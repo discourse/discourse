@@ -185,6 +185,23 @@ bg:
           deleted_stage: "Изтрита"
           save: "Запази"
       ai_agent:
+        external:
+          replies: "Отговори:"
+          access: "Достъп"
+          status: "Статус"
+          no_groups: "Без"
+          list_status:
+            disabled: "Деактивирани"
+            active: "Активни"
+        tool_groups:
+          users: "Потребители"
+        tool_summary:
+          fewer: "Покажете по-малко"
+        tools_modal:
+          group: "Група"
+          selected: "избрани (%{count})"
+          all_groups: "Всички групи"
+          group_count: "%{name} (%{count})"
         name: "Име"
         edit: "Редактирай"
         export: "Експорт "
@@ -252,6 +269,12 @@ bg:
           primary: "Основен"
           relevance: "Приложимост"
         primary_badge: "Основен"
+        hierarchy:
+          topics_count:
+            one: "%{count} тема"
+            other: "%{count} теми"
+          tree:
+            preset_label: "Покажи"
       decision_models:
         no_preset: "Без"
         display_name: "Име"
@@ -351,7 +374,7 @@ bg:
             total_count: "Общо"
       summarization:
         chat:
-          summarize: "Обобщаване"
+          panel_title: "Сумарно"
       ai_search:
         related_replies:
           one: "%{count} отговор"
@@ -366,4 +389,5 @@ bg:
           tooltip:
             actions:
               disable: "Деактивиране"
+        search_placeholder: "Търсете или попитайте AI"
         search_messages: "Съобщения"

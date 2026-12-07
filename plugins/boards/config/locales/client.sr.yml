@@ -29,6 +29,7 @@ sr:
           other: "%{count} odgovora"
       manage:
         name: "Ime foruma"
+        board_description: "Opis"
         constraint_categories: "Kategorije"
         constraint_tags: "Tagovi"
         columns:

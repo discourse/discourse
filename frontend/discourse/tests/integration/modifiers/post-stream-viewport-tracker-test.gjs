@@ -1,4 +1,4 @@
-import { render, settled, waitFor } from "@ember/test-helpers";
+import { find, render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import PostStreamViewportTracker, {
   disableCloaking,
@@ -12,7 +12,7 @@ function postSelector(post, { cloaked }) {
 
   return cloaked
     ? `${selector}.post-stream--cloaked`
-    : `${selector}:not(.post-stream--cloaked)`;
+    : `${selector}:not(.post-stream--cloaked, [style])`;
 }
 
 module(
@@ -125,6 +125,41 @@ module(
         .doesNotHaveAttribute("style", "post 3 is not cloaked");
     });
 
+    test("keeps the size of an uncloaked post until the next frame", async function (assert) {
+      const post = this.posts[1];
+      const element = find(postSelector(post, { cloaked: true }));
+      const cloakedHeight = element.style.height;
+
+      // The size is kept for a single frame, which polling could miss. The
+      // timeline's time is the same for everything that runs within a frame.
+      const renders = [];
+      const observer = new MutationObserver(() =>
+        renders.push({
+          frame: document.timeline.currentTime,
+          hasContents: element.childElementCount > 0,
+          height: element.style.height,
+        })
+      );
+      observer.observe(element, { attributes: true, childList: true });
+
+      this.moveInsideCloakingArea(post, true);
+      await waitFor(postSelector(post, { cloaked: false }));
+      observer.disconnect();
+
+      assert.deepEqual(
+        renders.map(({ hasContents, height }) => ({ hasContents, height })),
+        [
+          { hasContents: true, height: cloakedHeight },
+          { hasContents: true, height: "" },
+        ],
+        "the contents are back before the size is released"
+      );
+      assert.true(
+        renders.at(-1).frame > renders[0].frame,
+        "the size is released in a later frame"
+      );
+    });
+
     test("only rerenders the posts whose cloaking state changed", async function (assert) {
       const [post1, post2, post3] = this.posts;
 
@@ -150,11 +185,11 @@ module(
 
       assert.deepEqual(
         [...this.evaluations],
-        [[post3, 1]],
-        "only the uncloaked post is evaluated"
+        [[post3, 2]],
+        "only the uncloaked post is evaluated, to restore it and to release its size"
       );
       assert.deepEqual(
-        this.styleMutatedPostNumbers(),
+        [...new Set(this.styleMutatedPostNumbers())],
         [3],
         "only the style of the uncloaked post is written"
       );
@@ -176,8 +211,8 @@ module(
 
       assert.deepEqual(
         [...this.evaluations],
-        [[post1, 1]],
-        "only the post with cloaking prevented is evaluated"
+        [[post1, 2]],
+        "only the post with cloaking prevented is evaluated, to restore it and to release its size"
       );
       assert
         .dom(postSelector(post2, { cloaked: true }))

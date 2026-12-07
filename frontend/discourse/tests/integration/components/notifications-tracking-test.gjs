@@ -1,5 +1,3 @@
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import NotificationsTracking from "discourse/components/notifications-tracking";

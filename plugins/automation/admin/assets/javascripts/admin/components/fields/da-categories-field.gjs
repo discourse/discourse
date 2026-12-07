@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { isBlank } from "@ember/utils";
 import Category from "discourse/models/category";

@@ -1,12 +1,12 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import DockedComposer from "discourse/components/docked-composer";
+import bodyClass from "discourse/helpers/body-class";
 import { ajax } from "discourse/lib/ajax";
 import { buildQuote } from "discourse/lib/quote";
 import DButton from "discourse/ui-kit/d-button";
@@ -14,7 +14,7 @@ import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import { isGPTBot } from "../lib/ai-bot-helper.js";
+import { agentForUser } from "../lib/ai-bot-helper.js";
 
 const DRAFT_KEY_PREFIX = "ai-bot-docked-draft-";
 
@@ -29,9 +29,11 @@ const DRAFT_KEY_PREFIX = "ai-bot-docked-draft-";
  * generating" icon while the bot is replying.
  */
 export default class AiBotDockedComposer extends Component {
-  @service appEvents;
   @service aiBotDockedSubmit;
   @service aiBotStreamingState;
+  @service appEvents;
+  @service capabilities;
+  @service currentUser;
   @service siteSettings;
   @service store;
 
@@ -150,6 +152,15 @@ export default class AiBotDockedComposer extends Component {
     );
   }
 
+  get isExternalBotPm() {
+    return (
+      this.topic?.is_bot_pm &&
+      this.currentUser.ai_enabled_agents?.some(
+        (agent) => agent.id === this.topic.ai_agent_id && agent.external_bot
+      )
+    );
+  }
+
   get topicId() {
     return this.topic?.id;
   }
@@ -192,7 +203,7 @@ export default class AiBotDockedComposer extends Component {
   }
 
   get botUser() {
-    return this.topic?.details?.allowed_users?.find(isGPTBot) ?? null;
+    return this.topic?.details?.allowed_users?.find(agentForUser) ?? null;
   }
 
   get showPlaceholder() {
@@ -329,11 +340,13 @@ export default class AiBotDockedComposer extends Component {
       inProgressUploadsCount,
     });
     if (result) {
-      this.pendingBotReply = true;
-      clearTimeout(this.#pendingBotReplyTimeout);
-      this.#pendingBotReplyTimeout = setTimeout(() => {
-        this.pendingBotReply = false;
-      }, 10000);
+      if (!this.isExternalBotPm) {
+        this.pendingBotReply = true;
+        clearTimeout(this.#pendingBotReplyTimeout);
+        this.#pendingBotReplyTimeout = setTimeout(() => {
+          this.pendingBotReply = false;
+        }, 10000);
+      }
       schedule("afterRender", () => {
         window.scrollTo({ top: document.documentElement.scrollHeight });
       });
@@ -468,6 +481,9 @@ export default class AiBotDockedComposer extends Component {
   }
 
   <template>
+    {{#if this.isExternalBotPm}}
+      {{bodyClass "has-external-bot-pm"}}
+    {{/if}}
     {{#if this.showPlaceholder}}
       <div
         class="ai-bot-reply-placeholder"
@@ -498,6 +514,7 @@ export default class AiBotDockedComposer extends Component {
       @onSubmit={{this.onSubmit}}
       @placeholder={{i18n "discourse_ai.ai_bot.conversations.placeholder"}}
       @show={{this.isBotPm}}
+      @submitOnEnter={{if this.capabilities.isMobileDevice false}}
       @submitTitle={{i18n "discourse_ai.ai_bot.conversations.header"}}
       @topicId={{this.topicId}}
       @uploaderId="ai-bot-docked-file-uploader"

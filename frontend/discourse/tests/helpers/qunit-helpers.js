@@ -38,6 +38,7 @@ import { clearHTMLCache } from "discourse/helpers/custom-html";
 import { resetUsernameDecorators } from "discourse/helpers/decorate-username-selector";
 import { resetBeforeAuthCompleteCallbacks } from "discourse/instance-initializers/auth-complete";
 import { resetDragAdoptionForTesting } from "discourse/lib/-internals/drag-and-drop/native-drag-adoption";
+import { resetEscapeLayersForTesting } from "discourse/lib/-internals/escape-layer";
 import { resetAdminPluginConfigNav } from "discourse/lib/admin-plugin-config-nav";
 import { clearPluginHeaderActionComponents } from "discourse/lib/admin-plugin-header-actions";
 import { resetAdditionalReportModes } from "discourse/lib/admin-report-additional-modes";
@@ -52,12 +53,14 @@ import { clearDesktopNotificationHandlers } from "discourse/lib/desktop-notifica
 import { visible as isVisible } from "discourse/lib/dom-utils";
 import { clearRegisteredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
 import { resetElementClassLeasesForTesting } from "discourse/lib/element-class-lease";
+import { resetFilterTypeSuggesters } from "discourse/lib/filter-suggestions";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import { restoreBaseUri } from "discourse/lib/get-url";
 import { cleanUpHashtagTypeClasses } from "discourse/lib/hashtag-type-registry";
 import { reset as resetLinkLookup } from "discourse/lib/link-lookup";
 import { resetMentions } from "discourse/lib/link-mentions";
 import { forceMobile, resetMobile } from "discourse/lib/mobile";
+import { resetMobileFooterTabDeclarations } from "discourse/lib/mobile-tab-bar";
 import { resetModelExtensions } from "discourse/lib/model-extensions";
 import { resetModelTransformers } from "discourse/lib/model-transformers";
 import { resetNotificationTypeRenderers } from "discourse/lib/notification-types-manager";
@@ -219,6 +222,7 @@ export function testCleanup(app) {
 
   User.resetCurrent();
   resetMobile();
+  resetEscapeLayersForTesting();
   noteKeyboardEvidence();
   resetAdditionalReportModes();
   resetAdminReportRelatedItemsRenderers();
@@ -266,6 +270,7 @@ export function testCleanup(app) {
   clearToolbarCallbacks();
   resetNotificationTypeRenderers();
   resetSidebarPanels();
+  resetMobileFooterTabDeclarations();
   clearExtraGlimmerHeaderIcons();
   clearExtraGlimmerHeaderButtons();
   resetOnKeyUpCallbacks();
@@ -308,6 +313,7 @@ export function testCleanup(app) {
   resetDragSourcesForTesting();
   resetPointerDragForTesting();
   resetElementClassLeasesForTesting();
+  resetFilterTypeSuggesters();
   clearBacklog();
 }
 

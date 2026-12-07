@@ -34,6 +34,7 @@ sw:
           other: "Wamiliki"
       manage:
         name: "Jina"
+        board_description: "Maelezo"
         constraint_categories: "Kategoria"
         constraint_tags: "Lebo"
         columns:

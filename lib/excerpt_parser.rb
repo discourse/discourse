@@ -27,6 +27,7 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
     @start_excerpt = false
     @start_hashtag_icon = false
     @in_details_depth = 0
+    @in_a = false
     @image_mode = normalize_image_mode(options)
   end
 
@@ -42,6 +43,7 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
     me = new(length, options)
     parser = Nokogiri::HTML4::SAX::Parser.new(me, Encoding::UTF_8)
     catch(:done) { parser.parse(html) }
+    me.close_link
     excerpt = me.excerpt.strip
     excerpt = excerpt.gsub(/\s*\n+\s*/, "\n\n") if options[:keep_onebox_source] ||
       options[:keep_onebox_body]
@@ -109,7 +111,7 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
     when "a"
       unless @strip_links
         include_tag(name, attributes)
-        @in_a = true
+        @in_a = !suppressed?
       end
     when "aside"
       css_class = attribute_value(attributes, "class")
@@ -136,6 +138,7 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
         if css_class.include?("excerpt") && !css_class.include?("excerpt hidden")
           @excerpt = +""
           @current_length = 0
+          @in_a = false
           @start_excerpt = true
         elsif css_class.include?("hashtag-icon-placeholder")
           @start_hashtag_icon = true
@@ -162,10 +165,7 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
   def end_element(name)
     case name
     when "a"
-      unless @strip_links
-        characters("</a>", truncate: false, count_it: false, encode: false)
-        @in_a = false
-      end
+      close_link
     when "p", "br"
       if @keep_newlines
         characters("<br>", truncate: false, count_it: false, encode: false)
@@ -201,7 +201,7 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
     before_string: nil,
     after_string: nil
   )
-    return if @in_quote || @in_details_depth > 1 || (@in_details_depth == 1 && !@in_summary)
+    return if suppressed?
 
     # we call length on this so might as well ensure we have a string
     string = string.to_s
@@ -215,7 +215,7 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
         @excerpt << (encode ? ERB::Util.html_escape(slice) : slice)
       end
       @excerpt << (@text_entities ? "..." : "&hellip;")
-      @excerpt << "</a>" if @in_a
+      close_link
       @excerpt << after_string if after_string
       throw :done
     end
@@ -225,11 +225,22 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
     @current_length += string.length if count_it
   end
 
+  # Callers embed the excerpt in their own markup, so a dangling `<a>` would wrap it.
+  def close_link
+    return if !@in_a
+    @excerpt << "</a>"
+    @in_a = false
+  end
+
   def emoji?(string)
     EMOJI_REGEX.match?(string)
   end
 
   private
+
+  def suppressed?
+    @in_quote || @in_details_depth > 1 || (@in_details_depth == 1 && !@in_summary)
+  end
 
   def attribute_value(attributes, target)
     i = 0

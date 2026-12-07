@@ -13,7 +13,10 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dScrollEdges from "discourse/ui-kit/modifiers/d-scroll-edges";
 import { i18n } from "discourse-i18n";
 
-function addTabPanel(panelKey, { primary = false, createActions } = {}) {
+function addTabPanel(
+  panelKey,
+  { primary = false, createActions, ownsRoute, isNestedRoute } = {}
+) {
   withPluginApi((api) => {
     api.addSidebarPanel(
       (BaseCustomSidebarPanel) =>
@@ -28,6 +31,8 @@ function addTabPanel(panelKey, { primary = false, createActions } = {}) {
               url: "/",
               primary,
               createActions,
+              ownsRoute,
+              isNestedRoute,
             };
           }
         }
@@ -62,6 +67,59 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
       .doesNotExist("Eject is exclusive to Hub");
   });
 
+  test("applies the configured tabs and order before calculating overflow", async function (assert) {
+    ["one", "two", "three", "four"].forEach((key) => addTabPanel(key));
+    this.siteSettings.mobile_footer_navigation_tabs = "four|one|three";
+
+    await render(<template><MobileTabBar /></template>);
+
+    assert.deepEqual(
+      tabKeys(),
+      ["four", "one", "three"],
+      "shows only the configured sections in their saved order"
+    );
+    assert.dom(".mobile-tab-bar__more").doesNotExist("the remaining tabs fit");
+  });
+
+  test("keeps Menu and Create when every tab is hidden", async function (assert) {
+    this.currentUser.set("can_create_topic", true);
+    this.siteSettings.mobile_footer_navigation_tabs = "";
+    addTabPanel("one");
+
+    await render(<template><MobileTabBar /></template>);
+
+    assert.dom(".mobile-tab-bar__tabs").doesNotExist("leaves out the tabs");
+    assert.dom(".mobile-tab-bar__menu").exists("keeps the menu button");
+    assert.dom(".mobile-tab-bar__create").exists("keeps the create button");
+  });
+
+  test("omits a lone Topics tab in a custom list", async function (assert) {
+    this.siteSettings.mobile_footer_navigation_tabs = "main";
+    addTabPanel("one");
+
+    await render(<template><MobileTabBar /></template>);
+
+    assert
+      .dom(".mobile-tab-bar__tabs")
+      .doesNotExist("a lone Topics tab uses the menu");
+  });
+
+  test("counts Topics under More as a displayed tab", async function (assert) {
+    ["one", "two", "three", "four"].forEach((key) => addTabPanel(key));
+    this.siteSettings.mobile_footer_navigation_tabs = "one|two|three|four|main";
+
+    await render(<template><MobileTabBar /></template>);
+
+    assert.true(
+      this.owner.lookup("service:mobile-tab-bar").hasTab("main"),
+      "Topics is available through More"
+    );
+    await click(".mobile-tab-bar__more");
+    assert
+      .dom(".mobile-tab-bar__more-item[data-key='main']")
+      .exists("More shows Topics");
+  });
+
   test("gathers the sections past three under More when they don't fit", async function (assert) {
     ["one", "two", "three", "four"].forEach((key) => addTabPanel(key));
 
@@ -91,6 +149,9 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
     await click(".mobile-tab-bar__more");
 
     assert.dom(".mobile-tab-bar__more").hasClass("--active");
+    assert
+      .dom(".mobile-tab-bar")
+      .doesNotHaveClass("--no-section", "keeps the highlight on More");
     assert.dom(".mobile-tab-bar__more").hasAttribute("aria-current", "page");
     assert
       .dom(".mobile-tab-bar__more-item[data-key='four']")
@@ -204,19 +265,60 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
       .hasClass("mobile-tab-bar__create", "the create button ends the bar");
   });
 
-  test("offers every section's create actions, the current section's first", async function (assert) {
+  test("puts the current section's Create actions first in the default layout", async function (assert) {
     this.currentUser.setProperties({
       can_create_topic: true,
       can_send_private_messages: false,
     });
+    addTabPanel("docs", {
+      createActions: [{ label: "New doc", icon: "file", action() {} }],
+      ownsRoute: ({ name }) => name === "docs.index",
+    });
+    sinon.stub(this.owner.lookup("service:router"), "currentRoute").value({
+      name: "docs.index",
+    });
+    await render(<template><MobileTabBar /></template>);
+
+    await click(".mobile-tab-bar__create");
+
+    assert.deepEqual(
+      findAll(".mobile-tab-bar__create-action").map((button) =>
+        button.textContent.trim()
+      ),
+      ["New doc", "New topic"],
+      "offers the current section's action before the forum's action"
+    );
+  });
+
+  test("keeps a hidden section's nested navigation and prioritizes its Create actions", async function (assert) {
+    this.currentUser.setProperties({
+      can_create_topic: true,
+      can_send_private_messages: false,
+    });
+    this.siteSettings.mobile_footer_navigation_tabs = "one";
+    addTabPanel("one");
     let created;
     addTabPanel("docs", {
       createActions: [
         { label: "New doc", icon: "file", action: () => (created = "doc") },
       ],
+      ownsRoute: ({ name }) => name === "docs.show",
+      isNestedRoute: () => true,
+    });
+    sinon.stub(this.owner.lookup("service:router"), "currentRoute").value({
+      name: "docs.show",
     });
 
     await render(<template><MobileTabBar /></template>);
+    const mobileTabBar = this.owner.lookup("service:mobile-tab-bar");
+    assert.true(mobileTabBar.isNestedPage, "keeps the section back button");
+    assert.true(mobileTabBar.isTitledPage, "keeps the section title");
+    assert
+      .dom(".mobile-tab-bar__tab.--active")
+      .doesNotExist("leaves the bar without a highlighted tab");
+    assert
+      .dom(".mobile-tab-bar")
+      .hasClass("--no-section", "hides the highlight for an omitted section");
     await click(".mobile-tab-bar__create");
 
     const buttons = [
@@ -225,12 +327,13 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
 
     assert.deepEqual(
       buttons.map((button) => button.textContent.trim()),
-      ["New topic", "New doc"]
+      ["New doc", "New topic"],
+      "puts the hidden current section's action first"
     );
 
-    await click(buttons.at(-1));
+    await click(buttons[0]);
 
-    assert.strictEqual(created, "doc");
+    assert.strictEqual(created, "doc", "runs the hidden section's action");
   });
 
   test("runs the only create action without a menu", async function (assert) {

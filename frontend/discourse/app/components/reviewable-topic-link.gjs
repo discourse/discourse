@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import ReviewableTags from "discourse/components/reviewable-tags";
 import TopicStatus from "discourse/components/topic-status";

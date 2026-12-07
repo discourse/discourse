@@ -62,7 +62,10 @@ module(
       );
 
       assert.dom(".confirm-session #password").exists();
-      assert.dom(".confirm-session__passkey .btn").exists();
+      assert
+        .dom(".confirm-session__passkey .btn")
+        .exists()
+        .hasText(i18n("user.passkeys.confirm_button"));
       assert.dom(".confirm-session__email-code .btn").exists();
       assert.dom(".confirm-session__email-code .btn").hasClass("btn-default");
       assert.dom(".confirm-session__provider-btn.facebook").exists();
@@ -241,7 +244,7 @@ module(
       );
     });
 
-    test("hides email code fallback when currentUser has second factor enabled and model methods are omitted", async function (assert) {
+    test("offers email code fallback even when currentUser has second factor enabled and model methods are omitted", async function (assert) {
       this.siteSettings.enable_local_logins = true;
       this.siteSettings.enable_local_logins_via_email = true;
       this.currentUser.set("second_factor_enabled", true);
@@ -249,7 +252,52 @@ module(
       await render(<template><ConfirmSession /></template>);
 
       assert.dom(".confirm-session #password").exists();
-      assert.dom(".confirm-session__email-code").doesNotExist();
+      assert.dom(".confirm-session__email-code").exists();
+    });
+
+    test("transitions to second-factor-auth when email code verification returns a 2FA challenge nonce", async function (assert) {
+      let capturedOrigin;
+      const dialog = this.owner.lookup("service:dialog");
+      const router = this.owner.lookup("service:router");
+      const cancelSpy = sinon.spy(dialog, "cancel");
+      sinon
+        .stub(router, "currentURL")
+        .get(() => "/u/alice/preferences/security");
+      const transitionStub = sinon.stub(router, "transitionTo");
+
+      pretender.post("/u/confirm-session/email-code.json", () =>
+        response({ success: "OK", email: "robin@example.com" })
+      );
+      pretender.post("/u/confirm-session.json", (request) => {
+        capturedOrigin = new URLSearchParams(request.requestBody).get("origin");
+        return response(403, {
+          second_factor_challenge_nonce: "test-nonce",
+        });
+      });
+
+      this.model = {
+        methods: {
+          password: false,
+          passkey: false,
+          email_code: true,
+          external_providers: [],
+        },
+      };
+
+      await render(
+        <template><ConfirmSession @model={{this.model}} /></template>
+      );
+
+      await click(".confirm-session__email-code .btn");
+      await fillIn(".confirm-session .d-otp-input", "654321");
+
+      assert.strictEqual(capturedOrigin, "/u/alice/preferences/security");
+      assert.true(cancelSpy.calledOnce);
+      assert.true(
+        transitionStub.calledOnceWithExactly("second-factor-auth", {
+          queryParams: { nonce: "test-nonce" },
+        })
+      );
     });
   }
 );

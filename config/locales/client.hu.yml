@@ -358,6 +358,7 @@ hu:
       removed: "Eltávolítva %{label}"
       move_up: "Mozgatás fel"
       move_down: "Mozgatás le"
+      move_to: "áthelyezés ide:"
       position: "%{position} / %{total}"
     emails_are_disabled: "Egy adminisztrátor letiltotta a kimenő e-maileket. Semmilyen értesítő e-mail nem lesz elküldve."
     emails_are_disabled_no_smtp: "Minden kimenő e-mail le van tiltva, mivel nincs beállítva SMTP-szerver. Semmiféle e-mailt nem lehet kiküldeni."
@@ -777,26 +778,6 @@ hu:
         enable_plugins: "Bővítmények engedélyezése"
         delete_confirm: "Biztosan törölni szeretné a letiltott bővítmények által létrehozott összes moderációs tételt?"
         ignore_success: "A letiltott bővítmények által létrehozott összes moderációs tétel törlésre került."
-      explain:
-        why: "magyarázza el, miért került ez a tétel a sorba"
-        title: "Moderációs tételek pontozása"
-        formula: "Képlet"
-        subtotal: "Részösszeg"
-        total: "Összesen"
-        min_score_visibility: "Minimális pont a láthatósághoz"
-        score_to_hide: "Pontszám a bejegyzés elrejtéséhez"
-        take_action_bonus:
-          name: "intézkedett"
-          title: "Ha egy stábtag úgy dönt, hogy intézkedik, akkor a jelzés bónuszt kap."
-        user_accuracy_bonus:
-          name: "felhasználói pontosság"
-          title: "Azok a felhasználók, akik előzőleg egyetértettek a jelzéssel, bónuszt kapnak."
-        trust_level_bonus:
-          name: "bizalmi szint"
-          title: "A magasabb bizalmi szintű felhasználók jelentései magasabb pontszámot kapnak."
-        type_bonus:
-          name: "típusbónusz"
-          title: "A személyzet bizonyos jelentéstípusokhoz bónuszpontokat rendelhet, hogy azok magasabb prioritást élvezzenek."
       revise_and_reject_post:
         title: "Felülvizsgálat"
         reason: "Ok"
@@ -859,19 +840,6 @@ hu:
           reason_placeholder: "Ok…"
           confirm_button: "Eltávolítás megerősítése"
           cancel_button: "Mégse"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (a legutóbbi megjelölés)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (a legutóbbi %{count} megjelölés)"
-        agreed:
-          one: "%{count}% egyetért"
-          other: "%{count}% egyetért"
-        disagreed:
-          one: "%{count}% nem ért egyet"
-          other: "%{count}% nem ért egyet"
-        ignored:
-          one: "%{count}% figyelmen kívül hagyja"
-          other: "%{count}% figyelmen kívül hagyta"
       topics:
         topic: "Téma"
         reviewable_count: "Számláló"
@@ -961,6 +929,8 @@ hu:
         approve_post: "Jóváhagyod ezt a bejegyzést?"
         approve_topic: "Jóváhagyod ezt a témát?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Megjelölt bejegyzés"
           flagged_by: "Megjelölte"
@@ -1106,6 +1076,8 @@ hu:
       this_weekend: "Hétvégén"
       start_of_next_business_week: "Hétfő"
       start_of_next_business_week_alt: "Jövő hétfőn"
+      start_of_next_business_week_saturday: "Szombat"
+      start_of_next_business_week_sunday: "Vasárnap"
       next_week: "Jövő héten"
       two_weeks: "Két hét múlva"
       next_month: "Jövő hónapban"
@@ -1965,7 +1937,6 @@ hu:
         never_used: "Sosem volt használva"
         not_allowed_error: "A jelkulcs regisztrációs folyamata lejárt, megszakadt vagy nem engedélyezett."
         already_added_error: "Már regisztrálta ezt a jelkulcsot. Nem kell újból regisztrálnia."
-        confirm_button: "vagy jelkulcs használata"
       change_about:
         title: "Névjegy módosítása"
         error: "Hiba történt az érték módosításakor."
@@ -2339,6 +2310,7 @@ hu:
         cannot_send_password_reset_email: "Nem sikerült elküldeni a jelszó-visszaállítási e-mailt."
         instructions: "Erősítse meg személyazonosságát a művelet befejezéséhez."
         fine_print: "Arra kérjük, hogy erősítse meg személyazonosságát, mivel ez egy potenciálisan érzékeny művelet. A hitelesítést követően csak néhány óra inaktivitás után kérhetjük az újbóli hitelesítést."
+        confirm_code: "Megerősítés"
       password:
         title: "Jelszó"
         too_short:
@@ -3575,8 +3547,6 @@ hu:
         actions: "Csoportos műveletek"
         move_messages_to_inbox: "Áthelyezés a bejövő üzenetek közé"
         archive_messages: "Áthelyezés az archívumba"
-        change_notification_level: "Értesítési szint módosítása"
-        choose_new_category: "Válassza ki az új kategóriát a témákhoz:"
         selected_count:
           one: "%{count} kiválasztva"
           other: "%{count} kiválasztva"
@@ -3670,9 +3640,6 @@ hu:
       new_topic: "Új téma"
       new_message: "Új üzenet"
     topic:
-      filter_to:
-        one: "%{count} bejegyzés a témában"
-        other: "%{count} bejegyzés a témában"
       create: "Új téma"
       create_long: "Új téma létrehozása"
       create_group: "Új téma és vázlatok"
@@ -4673,6 +4640,8 @@ hu:
         left:
           one: "%{count} van hátra"
           other: "%{count} van hátra"
+    flagging_profile:
+      action: "Jelölés"
     flagging_topic:
       title: "Köszönjük, hogy megőrizte közösségünket!"
       action: "Téma jelölése"
@@ -6392,7 +6361,6 @@ hu:
         save: "Mentés"
         cancel: "Mégse"
         continue: "Folytatás"
-        copy_key: "Másolás"
         key_copied_to_clipboard: "API-kulcs a vágólapra másolva"
         back: "Vissza az API-kulcsokhoz"
         revoke: "Visszavonás"
@@ -6429,7 +6397,6 @@ hu:
         user_placeholder: Felhasználónév megadása
         description_placeholder: Mire fogják használni ezt a kulcsot?
         save: Mentés
-        new_key: Új API kulcs
         revoked: Visszavonva
         delete: Végleges törlés
         not_shown_again: Ez a gomb nem jelenik meg újra. A folytatás előtt győződj meg róla, hogy készítettél egy másolatot róla.
@@ -6819,22 +6786,17 @@ hu:
             title: "További lehetőségek"
         themes_and_components:
           breadcrumb_title: "Személyre szabás"
-          install: "Telepítés"
           theme_site_settings:
             title: "Téma oldal beállításai"
             description: "Beállítások, amelyek lehetővé teszik a témák számára, hogy nagyobb kontrollt gyakoroljanak a teljes webhelyélmény felett azáltal, hogy felülírják a webhely alapvető beállításainak egy kis részét."
           themes:
             title: "Témák"
             description: "Webhelyszintű témák, amelyek megváltoztatják a webhely általános megjelenését és hangulatát minden felhasználó számára."
-            themes_intro: "A kezdéshez telepítsen új témát, vagy hozzon létre saját témát a semmiből ezen erőforrások segítségével."
-            new_theme: "Új téma"
             back: "Vissza a témákhoz"
             install: "Telepítés"
           components:
             title: "Összetevők"
             description: "Testreszabások, amelyek megváltoztatják a fórum kialakításának felületi elemeit, vagy további front-end szolgáltatásokat adnak hozzá"
-            components_intro: "A kezdéshez telepítsen egy új összetevőt, vagy készítsen sajátot a semmiből ezen erőforrások segítségével."
-            new_component: "Új öszetevő"
             back: "Vissza az összetevőkhöz"
             install: "Telepítés"
             name: "Név"
@@ -7026,9 +6988,6 @@ hu:
         install: "Telepítés"
         delete: "Törlés"
         delete_confirm: 'Biztosan törli a "%{theme_name}" elemet?'
-        bulk_delete: "Biztos benne?"
-        bulk_themes_delete_confirm: "Ezzel eltávolítja a következő témákat, így azokat az oldal egyetlen felhasználója sem használhatja többé:"
-        bulk_components_delete_confirm: "Ezzel eltávolítja a következő összetevőket, így azokat az oldal egyetlen felhasználója sem használhatja többé:"
         color: "Szín"
         opacity: "Áttetszőség"
         copy: "Megkettőz"
@@ -7070,9 +7029,6 @@ hu:
           themes_intro_new: "A kezdéshez telepítsen új témát, vagy hozzon létre saját témát a semmiből ezen erőforrások segítségével."
           components_intro_new: "Telepítsen egy új összetevőt a kezdéshez, vagy hozzon létre sajátot a semmiből az alábbi erőforrások segítségével."
           themes_intro_img_alt: "Új téma helyőrző"
-          beginners_guide_title: "Útmutató kezdőknek a Discourse Témák használatához"
-          developers_guide_title: "Fejlesztői útmutató a Discourse témákhoz"
-          browse_themes: "Közösségi témák böngészése"
           customize_desc: "Személyre szabás:"
           title: "Témák"
           description: "A témák kiterjedt testreszabások, amelyek megváltoztatják a fórum stílusának több elemét, és gyakran további kezelőfelület-szolgáltatásokat is tartalmaznak."
@@ -7134,16 +7090,9 @@ hu:
             one: "%{count} kiválasztva"
             other: "%{count} kiválasztva"
           cancel: "Mégse"
-          broken_theme_tooltip: "A téma CSS, HTML vagy YAML hibákat tartalmaz"
           broken_theme: "Hibás téme letiltása"
-          disabled_component_tooltip: "Ez az összetevő le van tiltva"
-          default_theme_tooltip: "Ez a téma a webhely alapértelmezett témája"
           updates_available_tooltip: "Frissítések érhetők el ehhez a témához"
           update_available: "Frissítésre szorul"
-          and_x_more:
-            one: "és még további %{count}."
-            other: "és még további %{count}."
-          collapse: Összecsukás
           uploads: "Feltöltések"
           no_uploads: "Feltölthet a témához társított elemeket, például betűtípusokat és képeket"
           add_upload: "Feltöltés hozzáadása"
@@ -7988,7 +7937,6 @@ hu:
         admin: "Adminisztrátor?"
         suspended: "Felfüggesztett?"
         staged: "Lépcsőzetes?"
-        show_admin_profile: "Adminisztrátor"
         manage_user: "Felhasználó kezelése"
         show_public_profile: "Publikus profil megjelenítése"
         action_logs: "Műveleti naplók"
@@ -8144,10 +8092,8 @@ hu:
         confirm_cancel_penalty: "Biztos hogy el akarja engedni a büntetést?"
         trust_level_2_users: "2. szintű bizalmi szint felhasználói"
         trust_level_3_requirements: "3. bizalmi szint követelményei"
-        trust_level_locked_tip: "A bizalom szintje zárolva van, a rendszer nem lépteti elő vagy csökkenti a felhasználót"
-        trust_level_unlocked_tip: "A bizalom szintje nincs zárolva, a rendszer előléptetheti vagy lefokozhatja a felhasználót"
-        lock_trust_level: "Bizalmi szint zárolása"
-        unlock_trust_level: "Bizalmi szint feloldása"
+        trust_level_locked: "Zárva"
+        trust_level_automatic: "Autómatikus"
         silenced_count: "Némított"
         suspended_count: "Felfüggesztett"
         last_six_months: "Elmúlt 6 hónap"
@@ -8316,6 +8262,36 @@ hu:
             label: "Emodzsi hozzáadása"
         nav_title: "Beállítások"
         no_results: "Nincs találat."
+        sections:
+          ungrouped: "Egyéb"
+        units:
+          days:
+            one: "nap"
+            other: "nap"
+          hours:
+            one: "óra"
+            other: "óra"
+          minutes:
+            one: "perc"
+            other: "perc"
+          months:
+            one: "hónap"
+            other: "hónap"
+          percent:
+            one: "százalék"
+            other: "százalék"
+          posts:
+            one: "bejegyzéssel"
+            other: "bejegyzések"
+          tags:
+            one: "címke"
+            other: "címkék"
+          topics:
+            one: "témával"
+            other: "témák"
+          users:
+            one: "felhasználóval"
+            other: "felhasználók"
         more_site_setting_results:
           one: "A keresés több, mint %{count} találatot adott. Kérlek, pontosítsd a keresést vagy válassz egy kategóriát!"
           other: "A keresés több, mint %{count} találatot adott. Kérlek, pontosítsd a keresést vagy válassz egy kategóriát!"

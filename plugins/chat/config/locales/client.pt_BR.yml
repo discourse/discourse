@@ -10,6 +10,19 @@ pt_BR:
       site_settings:
         categories:
           chat: Chat
+        sections:
+          chat_general: "Geral"
+        units:
+          messages:
+            one: "mensagem"
+            other: "mensagens"
+        chat_preferred_index:
+          channels: "Canais"
+          my_threads: "Minhas linhas de discussão"
+        chat_archive_destination_topic_status:
+          archived: "Arquivados"
+          open: "Aberto (open)"
+          closed: "Fechado (closed)"
   js:
     admin:
       site_settings:
@@ -330,6 +343,7 @@ pt_BR:
         none: "Nenhum"
       title: "chat"
       title_capitalized: "Chat"
+      chat_with_user: "Conversar com %{username}"
       upload: "Anexar arquivo"
       upload_to_channel: "Enviar para %{title}"
       upload_to_thread: "Enviar para linha de discussão"

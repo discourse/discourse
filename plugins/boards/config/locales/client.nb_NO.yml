@@ -35,6 +35,7 @@ nb_NO:
           other: "Eiere"
       manage:
         name: "Navn"
+        board_description: "Beskrivelse"
         slug: "Navn i URL"
         constraint_categories: "Kategorier"
         constraint_tags: "Stikkord"

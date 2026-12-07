@@ -83,6 +83,7 @@ describe McpPrimitiveUpdater do
         "discourse_update_site_setting",
         "discourse_create_category",
         "discourse_delete_category",
+        "discourse_get_setup_guide",
         "discourse_set_theme_code",
         "discourse_install_theme",
         "discourse_sync_remote_theme",

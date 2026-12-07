@@ -59,8 +59,10 @@ after_initialize do
   end
 
   add_to_serializer(:topic_view, :can_vote) { object.topic.can_vote? }
-  add_to_serializer(:topic_view, :vote_count) { object.topic.vote_count }
-  add_to_serializer(:topic_view, :user_voted) do
+  add_to_serializer(:topic_view, :vote_count, include_condition: -> { object.topic.can_vote? }) do
+    object.topic.vote_count
+  end
+  add_to_serializer(:topic_view, :user_voted, include_condition: -> { object.topic.can_vote? }) do
     scope.user ? object.topic.user_voted?(scope.user) : false
   end
 
@@ -267,20 +269,7 @@ after_initialize do
     title: "Set topic vote",
     description: "Casts or removes the authenticated user's vote on a visible votable topic.",
     implementation: DiscourseTopicVoting::McpTools::SetVote,
-    input_schema: {
-      type: "object",
-      properties: {
-        topic_id: {
-          type: "integer",
-          minimum: 1,
-        },
-        voted: {
-          type: "boolean",
-        },
-      },
-      required: %w[topic_id voted],
-      additionalProperties: false,
-    },
+    input_schema: DiscourseTopicVoting::McpTools::SetVote::INPUT_SCHEMA,
     output_schema: DiscourseTopicVoting::McpTools::SetVote::OUTPUT_SCHEMA,
     required_scopes: DiscourseTopicVoting::McpTools::SetVote::REQUIRED_SCOPES,
     annotations: {

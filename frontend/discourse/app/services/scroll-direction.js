@@ -1,9 +1,9 @@
 import { tracked } from "@glimmer/tracking";
-import { throttle } from "@ember/runloop";
+import { cancel, throttle } from "@ember/runloop";
 import Service, { service } from "@ember/service";
-import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
+import discourseLater from "discourse/lib/later";
 
 // Small buffer so that very tiny scrolls don't trigger mobile header switch
 const MOBILE_SCROLL_TOLERANCE = 5;
@@ -23,6 +23,8 @@ export default class ScrollDirection extends Service {
   #lastScroll = null;
   #bottomHit = 0;
   #paused = false;
+  #unpauseTimer = null;
+  #bottomHitTimer = null;
 
   constructor() {
     super(...arguments);
@@ -34,6 +36,8 @@ export default class ScrollDirection extends Service {
 
   willDestroy() {
     window.removeEventListener("scroll", this.onScroll);
+    cancel(this.#unpauseTimer);
+    cancel(this.#bottomHitTimer);
     this.router.off("routeWillChange", this.routeWillChange);
     this.router.off("routeDidChange", this.routeDidChange);
   }
@@ -52,7 +56,11 @@ export default class ScrollDirection extends Service {
     this.lastScrollDirection = UNSCROLLED;
 
     // Allow a bit of extra time for any DOM shifts to settle
-    discourseDebounce(this.unpause, PAUSE_AFTER_TRANSITION_MS);
+    cancel(this.#unpauseTimer);
+    this.#unpauseTimer = discourseLater(
+      this.unpause,
+      PAUSE_AFTER_TRANSITION_MS
+    );
   }
 
   @bind
@@ -123,7 +131,8 @@ export default class ScrollDirection extends Service {
       // If the user reaches the very bottom of the topic, we only want to reset
       // this scroll direction after a second scroll down. This is a nicer event
       // similar to what Safari and Chrome do.
-      discourseDebounce(this, this.#setBottomHit, 1000);
+      cancel(this.#bottomHitTimer);
+      this.#bottomHitTimer = discourseLater(this, this.#setBottomHit, 1000);
 
       if (this.#bottomHit === 1) {
         this.lastScrollDirection = UNSCROLLED;

@@ -51,6 +51,7 @@ ar:
           other: "المالكون"
       manage:
         name: "الاسم"
+        board_description: "الوصف"
         slug: "المسار"
         constraint_categories: "الفئات"
         constraint_tags: "الوسوم"

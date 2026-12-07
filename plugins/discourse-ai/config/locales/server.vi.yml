@@ -68,8 +68,6 @@ vi:
           text_color: "màu chữ"
         approve_label: "Đồng ý"
         reject_label: "Không"
-        category_access_levels:
-          readonly: "Xem"
       agents:
         smart_dates:
           name: "Ngày thông minh"
