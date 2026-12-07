@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";

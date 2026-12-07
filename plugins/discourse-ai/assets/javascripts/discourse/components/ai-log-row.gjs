@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";

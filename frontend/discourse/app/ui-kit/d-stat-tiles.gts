@@ -1,5 +1,5 @@
 import type { TOC } from "@ember/component/template-only";
-import { concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { number } from "discourse/lib/formatter";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";

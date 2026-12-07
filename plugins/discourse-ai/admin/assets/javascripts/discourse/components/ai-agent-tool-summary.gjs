@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import DTooltip from "discourse/float-kit/components/d-tooltip";

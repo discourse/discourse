@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 
 const Toggle = <template>
