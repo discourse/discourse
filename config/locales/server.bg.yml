@@ -1061,6 +1061,7 @@ bg:
     errors: "%{errors}"
     not_available: "Не е налично. Опитайте %{suggestion}?"
     something_already_taken: "Нещо се случи, вероятно потребителското име или имейл адреса са вече регистрирани. Опитайте да използвате връзката за забравена парола."
+    omniauth_confirm_title: "Влезте с %{provider}"
     omniauth_confirm_button: "Напред"
     new_registrations_disabled: "В момента новите регистации са забранени."
     password_too_long: "Паролата е ограничена до 200 символа."
