@@ -11,8 +11,6 @@ export interface CodeEditorParams {
   cmAutocomplete: typeof import("@codemirror/autocomplete");
   /** The `@codemirror/language` module. */
   cmLanguage: typeof import("@codemirror/language");
-  /** The `@codemirror/lint` module, for reporting diagnostics. */
-  cmLint: typeof import("@codemirror/lint");
   /** The `@codemirror/state` module. */
   cmState: typeof import("@codemirror/state");
   /** The `@codemirror/view` module. */

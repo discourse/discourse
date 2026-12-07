@@ -57,12 +57,6 @@ en:
         folded_lines: "Folded lines"
         unfolded_lines: "Unfolded lines"
         to: "to"
-      completion_sections:
-        recommended: "Recommended"
-        properties: "Properties"
-        methods: "Methods"
-        metadata: "Metadata"
-        globals: "Globals"
       liquid:
         sections:
           tags: "Tags"

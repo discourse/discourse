@@ -1,6 +1,5 @@
 import * as cmAutocomplete from "@codemirror/autocomplete";
 import * as cmLanguage from "@codemirror/language";
-import * as cmLint from "@codemirror/lint";
 import * as cmState from "@codemirror/state";
 import * as cmView from "@codemirror/view";
 import * as lezerCommon from "@lezer/common";
@@ -12,7 +11,6 @@ export function buildCodeEditorParams(): CodeEditorParams {
   return {
     cmAutocomplete,
     cmLanguage,
-    cmLint,
     cmState,
     cmView,
     lezerCommon,

@@ -17,7 +17,7 @@ export default class VariableInput extends Component {
 
   @action
   async loadEditor() {
-    const [editor, language] = await Promise.allSettled([
+    const [editor, language, variables] = await Promise.allSettled([
       loadCodemirrorEditor(),
       loadExpressionLanguage(),
       this.workflowsNodeTypes.loadWorkflowVars(),
@@ -27,7 +27,7 @@ export default class VariableInput extends Component {
       return;
     }
 
-    for (const { status, reason } of [editor, language]) {
+    for (const { status, reason } of [editor, language, variables]) {
       if (status === "rejected") {
         // eslint-disable-next-line no-console
         console.error(reason);

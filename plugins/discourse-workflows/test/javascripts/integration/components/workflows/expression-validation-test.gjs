@@ -8,14 +8,6 @@ import { buildHoverTooltip } from "discourse/plugins/discourse-workflows/admin/l
 import { buildValidation } from "discourse/plugins/discourse-workflows/admin/lib/workflows/expression-extensions/validation";
 import { expressionUtils } from "discourse/plugins/discourse-workflows/admin/lib/workflows/expression-language/index";
 
-function diagnosticsOf(cmLint, state) {
-  const found = [];
-  cmLint.forEachDiagnostic(state, ({ severity, message }, from, to) =>
-    found.push({ severity, message, from, to })
-  );
-  return found;
-}
-
 module(
   "Integration | Component | Workflows | expression validation",
   function (hooks) {
@@ -29,15 +21,11 @@ module(
 
     test("reports an unclosed expression until it is closed", async function (assert) {
       const value = "Hi {{ $json.title";
-      let cmLint;
       let editorView;
-      const extensions = (cmParams) => {
-        cmLint = cmParams.cmLint;
-        return [
-          expressionUtils(cmParams).expressionLanguage(),
-          buildValidation(cmParams),
-        ];
-      };
+      const extensions = (cmParams) => [
+        expressionUtils(cmParams).expressionLanguage(),
+        buildValidation(cmParams),
+      ];
       const onSetup = (view) => (editorView = view);
 
       await render(
@@ -51,18 +39,12 @@ module(
       );
       await waitFor(".cm-wf-error");
 
-      assert.deepEqual(
-        diagnosticsOf(cmLint, editorView.state),
-        [
-          {
-            severity: "error",
-            message: i18n(
-              "discourse_workflows.expression_language.unclosed_expression"
-            ),
-            from: 3,
-            to: value.length,
-          },
-        ],
+      assert.dom(".cm-line").hasText(value, "the whole input is still shown");
+      assert.strictEqual(
+        [...this.element.querySelectorAll(".cm-wf-error")]
+          .map((element) => element.textContent)
+          .join(""),
+        "{{ $json.title",
         "the open expression is an error running to the end of the input"
       );
 
@@ -71,11 +53,9 @@ module(
       });
       await waitUntil(() => !this.element.querySelector(".cm-wf-error"));
 
-      assert.deepEqual(
-        diagnosticsOf(cmLint, editorView.state),
-        [],
-        "closing the expression clears the error"
-      );
+      assert
+        .dom(".cm-wf-error")
+        .doesNotExist("closing the expression clears the error");
     });
 
     test("shows the error in the same hover tooltip as the docs", async function (assert) {
@@ -118,13 +98,24 @@ module(
         document.querySelectorAll(".cm-tooltip-hover .cm-tooltip-section");
       await waitUntil(() => sectionsShown().length === 2, { timeout: 3000 });
 
-      const sections = [...sectionsShown()];
       assert
-        .dom(sections[0])
+        .dom(".cm-tooltip-hover .cm-wf-hover-tooltip--error")
         .hasText(
           i18n("discourse_workflows.expression_language.unclosed_expression")
         );
-      assert.dom(".cm-wf-hover-tooltip__name", sections[1]).hasText("$json");
+      assert
+        .dom(".cm-tooltip-hover .cm-wf-hover-tooltip__name")
+        .hasText("$json");
+
+      const tooltipLeft = document
+        .querySelector(".cm-tooltip-hover")
+        .getBoundingClientRect().left;
+      const leftOf = (text) => editorView.coordsAtPos(value.indexOf(text)).left;
+      assert.true(
+        Math.abs(tooltipLeft - leftOf("$json")) <
+          Math.abs(tooltipLeft - leftOf("{{")),
+        "the tooltip sits at the hovered name, not where the expression opens"
+      );
     });
   }
 );

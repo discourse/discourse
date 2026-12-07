@@ -90,6 +90,18 @@
         background: var(--tertiary-low);
         color: var(--primary);
       }
+
+      // Doubled class: the base theme styles headings with the same selector.
+      &.cm-tooltip > ul > completion-section {
+        padding: 0.1em 0.4em;
+        opacity: 1;
+        font-size: var(--font-down-3);
+        font-weight: 700;
+        color: var(--primary-medium);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border-bottom: 1px solid var(--primary-low);
+      }
     }
 
     // Info tooltip panel next to autocomplete — inherits font-size
@@ -179,7 +191,6 @@
 
     // Validation underlines
     .cm-wf-error {
-      background-image: none;
       text-decoration: wavy underline var(--danger);
       text-decoration-skip-ink: none;
       text-underline-offset: 3px;
@@ -339,6 +350,10 @@
     max-width: 260px;
     font-size: var(--font-down-2);
 
+    &--error {
+      border-left: 3px solid var(--danger);
+    }
+
     &__name {
       color: var(--tertiary);
       margin-bottom: 0.15em;
@@ -348,15 +363,6 @@
       color: var(--primary-high);
       line-height: 1.3;
     }
-  }
-
-  // Shares the hover tooltip with the docs above, so it matches their sizing.
-  .cm-tooltip-lint .cm-diagnostic {
-    margin-left: 0;
-    padding: 0.4em 0.6em;
-    max-width: 260px;
-    font-size: var(--font-down-2);
-    border-left: 3px solid var(--danger);
   }
 
   .workflows-property-engine__collection-fields & {

@@ -1,7 +1,4 @@
-import {
-  completionSection,
-  standardCompletionSections,
-} from "discourse/lib/code-editor-completion-sections";
+import { i18n } from "discourse-i18n";
 import {
   ARRAY_METHODS,
   BOOLEAN_METHODS,
@@ -19,6 +16,24 @@ import {
   isInsideExpressionAt,
   resolveNodeValue,
 } from "./tree-utils.js";
+
+function section(name, rank) {
+  return { name, rank };
+}
+
+// Rank 1 is left for the sections an editor adds after the recommended ones.
+function sections() {
+  const name = (key) =>
+    i18n(`discourse_workflows.expression_docs.sections.${key}`);
+
+  return {
+    recommended: section(name("recommended"), 0),
+    properties: section(name("properties"), 2),
+    methods: section(name("methods"), 3),
+    metadata: section(name("metadata"), 4),
+    globals: section(name("globals"), 5),
+  };
+}
 
 function methodsForType(value) {
   if (value === null || value === undefined) {
@@ -56,9 +71,9 @@ export function buildExpressionUtils(cmParams, javascript) {
       isInsideExpressionAt(syntaxTree(state), pos),
     lookupMethodDoc,
     methodsForType,
-    section: completionSection,
+    section,
     globalDocs: GLOBAL_DOCS,
-    sections: standardCompletionSections(),
+    sections: sections(),
     globalCompletions: GLOBAL_COMPLETIONS,
     globalStaticMethods: GLOBAL_STATIC_METHODS,
   };
