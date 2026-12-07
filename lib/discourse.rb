@@ -1109,6 +1109,7 @@ module Discourse
 
     Scheduler::Defer.reset_after_fork
     if warmed
+      @warmed_preloader = true
       discard_inherited_message_bus_clients
       disconnect_redis_clients
       message_bus_backend = MessageBus.backend_instance
@@ -1195,6 +1196,11 @@ module Discourse
   def self.after_fork
     Scheduler::Defer.reset_after_fork
     Demon::DiscourseVips.release_inherited_worker if defined?(Demon::DiscourseVips)
+
+    if @warmed_preloader
+      I18n.clear_cached_overrides!
+      ExtraLocalesController.clear_cache!(all_sites: true)
+    end
 
     # note: some of this reconnecting may no longer be needed per https://github.com/redis/redis-rb/pull/414
     MessageBus.after_fork

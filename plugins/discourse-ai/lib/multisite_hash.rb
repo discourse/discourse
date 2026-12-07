@@ -5,8 +5,10 @@ module DiscourseAi
     def initialize(id)
       @hash = Hash.new { |h, k| h[k] = {} }
       @id = id
+      @pid = Process.pid
+      @mutex = Mutex.new
 
-      MessageBus.subscribe(channel_name) { |message| @hash[message.data] = {} }
+      MessageBus.subscribe(channel_name) { |message| hashes[message.data] = {} }
     end
 
     def channel_name
@@ -18,20 +20,35 @@ module DiscourseAi
     end
 
     def fetch(key)
-      @hash[current_db][key] ||= yield
+      hashes[current_db][key] ||= yield
     end
 
     def [](key)
-      @hash.dig(current_db, key)
+      hashes.dig(current_db, key)
     end
 
     def []=(key, val)
-      @hash[current_db][key] = val
+      hashes[current_db][key] = val
     end
 
     def flush!
-      @hash[current_db] = {}
+      hashes[current_db] = {}
       MessageBus.publish(channel_name, current_db)
+    end
+
+    private
+
+    def hashes
+      pid = Process.pid
+      if @pid != pid
+        @mutex.synchronize do
+          if @pid != pid
+            @hash.clear
+            @pid = pid
+          end
+        end
+      end
+      @hash
     end
 
     # TODO implement a GC so we don't retain too much memory

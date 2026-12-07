@@ -86,6 +86,7 @@ RSpec.describe CachedCounting do
     before do
       CachedCounting.reset
       CachedCounting.enable
+      RailsCacheCounter.clear_cache_data
     end
 
     after { CachedCounting.disable }
@@ -109,6 +110,31 @@ RSpec.describe CachedCounting do
       expected = { ["a,a", d1] => 21, ["b", d1] => 1, ["a,a", d2] => 1, ["d", d2] => 1 }
 
       expect(RailsCacheCounter.cache_data).to eq(expected)
+    end
+
+    it "leaves buffered counts in Redis when stopping the consumer" do
+      freeze_time
+      date = Time.now.utc.to_date
+      sleeping = Queue.new
+      CachedCounting
+        .stubs(:sleep)
+        .with do
+          sleeping << Thread.current
+          Thread.stop
+          true
+        end
+
+      stub_const(CachedCounting, :FLUSH_DB_ITERATIONS, 0) do
+        RailsCacheCounter.perform_increment!("retiring", async: true)
+        consumer = sleeping.pop(timeout: 5)
+        wait_for(timeout: 5) { consumer&.stop? }
+
+        CachedCounting.stop_and_flush
+      end
+
+      expect(RailsCacheCounter.cache_data).not_to have_key(["retiring", date])
+      CachedCounting.flush
+      expect(RailsCacheCounter.cache_data[["retiring", date]]).to eq(1)
     end
   end
 end

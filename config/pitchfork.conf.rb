@@ -4,29 +4,35 @@ discourse_path = File.expand_path(File.expand_path(File.dirname(__FILE__)) + "/.
 enable_logstash_logger = ENV["ENABLE_LOGSTASH_LOGGER"] == "1"
 stderr_log_path = "#{discourse_path}/log/unicorn.stderr.log"
 
+web_workers = (ENV["UNICORN_WORKERS"] || 3).to_i
 refork_after_setting = ENV["APP_SERVER_REFORK_AFTER"]
 if refork_after_setting
-  if !Pitchfork::REFORKING_AVAILABLE
-    raise "APP_SERVER_REFORK_AFTER requires Pitchfork reforking support"
-  end
-
-  require_relative "../lib/pitchfork_refork_patch"
-
   refork_limits = refork_after_setting.split(",", -1).map(&:strip)
   if refork_limits.empty? ||
        refork_limits.any? { |limit| limit != "false" && !limit.match?(/\A[1-9][0-9]*\z/) }
     raise "APP_SERVER_REFORK_AFTER must contain positive request counts or false"
   end
-  refork_after(refork_limits.map { |limit| limit == "false" ? false : Integer(limit, 10) })
 
-  around_refork do |server, worker, promote|
-    if !Discourse.fork_when_idle(&promote)
-      server.logger.info("#{worker.to_log} skipped promotion: background work is still running")
+  if web_workers < 2
+    warn "Ignoring APP_SERVER_REFORK_AFTER because reforking requires at least two web workers"
+    refork_after_setting = nil
+  else
+    if !Pitchfork::REFORKING_AVAILABLE
+      raise "APP_SERVER_REFORK_AFTER requires Pitchfork reforking support"
     end
-  end
 
-  before_worker_exit { |_server, _worker| Discourse.before_worker_exit }
-  before_service_worker_exit { |_server, _service| Discourse.before_service_exit }
+    require_relative "../lib/pitchfork_refork_patch"
+
+    refork_after(refork_limits.map { |limit| limit == "false" ? false : Integer(limit, 10) })
+    around_refork do |server, worker, promote|
+      if !Discourse.fork_when_idle(&promote)
+        server.logger.info("#{worker.to_log} skipped promotion: background work is still running")
+      end
+    end
+
+    before_worker_exit { |_server, _worker| Discourse.before_worker_exit }
+    before_service_worker_exit { |_server, _service| Discourse.before_service_exit }
+  end
 end
 
 if enable_logstash_logger
@@ -51,7 +57,7 @@ else
   logger console_logger
 end
 
-worker_processes (ENV["UNICORN_WORKERS"] || 3).to_i
+worker_processes web_workers
 
 # stree-ignore
 listen ENV["UNICORN_LISTENER"] || "#{ENV["UNICORN_BIND_ALL"] ? "" : "127.0.0.1:"}#{(ENV["UNICORN_PORT"] || 3000).to_i}", reuseport: true

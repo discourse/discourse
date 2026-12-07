@@ -88,6 +88,19 @@ RSpec.describe "translate accelerator" do
     end
   end
 
+  describe ".clear_cached_overrides!" do
+    it "reads updated overrides from the database" do
+      key = "user.email.not_allowed"
+      override_translation("en", key, "old text")
+      expect(I18n.t(key, locale: :en)).to eq("old text")
+      TranslationOverride.where(locale: "en", translation_key: key).update_all(value: "new text")
+
+      I18n.clear_cached_overrides!
+
+      expect(I18n.t(key, locale: :en)).to eq("new text")
+    end
+  end
+
   describe "plugins" do
     before do
       DiscoursePluginRegistry.register_locale(
