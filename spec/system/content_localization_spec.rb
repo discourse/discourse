@@ -217,7 +217,7 @@ describe "Content Localization" do
     context "with the new select controls" do
       with_select_controls(true)
 
-      it "saves the understood languages picked in the modal" do
+      it "saves the understood languages picked in the modal, and removes the last one" do
         site_local_user.user_option.update!(understood_languages: ["en"])
 
         sign_in(site_local_user)
@@ -232,17 +232,8 @@ describe "Content Localization" do
 
         modal = topic_page.open_content_language_preferences
         expect(modal).to have_removable_understood_language("ja")
-      end
-
-      it "lets users remove their last understood language from the modal" do
-        site_local_user.user_option.update!(understood_languages: ["en"])
-
-        sign_in(site_local_user)
-        topic_page.visit_topic(topic)
-
-        modal = topic_page.open_content_language_preferences
         expect(modal).to have_removable_understood_language("en")
-        modal.remove_understood_language("en").save
+        modal.remove_understood_language("en").remove_understood_language("ja").save
 
         modal = topic_page.open_content_language_preferences
         expect(modal).to have_understood_language_option("en")
