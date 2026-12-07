@@ -781,7 +781,21 @@ export default class KeyboardShortcutLib extends Service {
     }
   }
 
+  // Nested posts contain their replies, so the innermost one holding focus is the post that has it.
+  #focusedNestedPost() {
+    const active = document.activeElement;
+    if (!active || active === document.body) {
+      return null;
+    }
+    return Array.from(document.querySelectorAll(NESTED_POST_SELECTOR))
+      .filter((post) => post.contains(active))
+      .pop();
+  }
+
   #itemHasFocus() {
+    if (document.querySelector(".nested-view")) {
+      return !!this.#focusedNestedPost();
+    }
     const active = document.activeElement;
     const articles = this._findArticles();
     return (
@@ -820,7 +834,9 @@ export default class KeyboardShortcutLib extends Service {
     const contentOf = (post) =>
       post.querySelector(NESTED_POST_CONTENT_SELECTOR) || post;
 
-    let selected = posts.find((p) => p.hasAttribute("data-keyboard-selected"));
+    let selected =
+      this.#focusedNestedPost() ||
+      posts.find((p) => p.hasAttribute("data-keyboard-selected"));
 
     if (selected && !fast) {
       const rect = contentOf(selected).getBoundingClientRect();
