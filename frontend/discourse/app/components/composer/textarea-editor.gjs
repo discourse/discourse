@@ -11,6 +11,12 @@ import DTextarea from "discourse/ui-kit/d-textarea";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { isAutocompleteOpen } from "discourse/ui-kit/modifiers/d-autocomplete";
 
+/**
+ * @typedef {import("discourse/lib/composer/text-manipulation").EditorArgs} EditorArgs
+ *
+ * `eventPrefix` names the app events that add text to this editor, null for none.
+ * @extends {Component<{ Args: EditorArgs & { eventPrefix?: string | null } }>}
+ */
 export default class TextareaEditor extends Component {
   @service currentUser;
 

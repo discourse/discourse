@@ -4,6 +4,40 @@ import type {
   Meta,
   MinimalRequiredUppyFile,
 } from "@uppy/utils";
+import type { MarkdownOptions } from "discourse/lib/composer/rich-editor-extensions";
+
+/** Arguments every editor component accepts, so a host can swap one for another. */
+export interface EditorArgs {
+  /** Markdown content displayed in the editor. */
+  value?: string;
+  /** Placeholder displayed when the editor is empty. */
+  placeholder?: string;
+  /** Id set on the editable element. */
+  id?: string;
+  /** Class added to the editable element. */
+  class?: string;
+  /** Whether the editor is read-only. */
+  disabled?: boolean;
+  /**
+   * Additional keyboard shortcuts keyed by shortcut expression. A handler
+   * returning false consumes the key.
+   */
+  keymap?: Record<string, (event: KeyboardEvent) => boolean | void>;
+  /** Called when the markdown changes. */
+  change?: (value: { target: { value: string } }) => void;
+  /** Called when the editor receives focus. */
+  focusIn?: () => void;
+  /** Called when the editor loses focus. */
+  focusOut?: () => void;
+  /** Called with the editor's text operations after setup; may return a teardown. */
+  onSetup?: (textManipulation: TextManipulation) => undefined | (() => void);
+  /** Markdown cook options from the host. */
+  markdownOptions?: MarkdownOptions;
+  /** Called to submit, on Mod+Enter and, with `submitOnEnter`, on Enter. */
+  onSubmit?: () => void;
+  /** Whether a plain Enter submits. */
+  submitOnEnter?: boolean;
+}
 
 export interface ToolbarState {
   /** Whether the selection has strong emphasis. */
