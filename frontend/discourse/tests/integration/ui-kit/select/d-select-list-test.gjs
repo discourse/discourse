@@ -884,27 +884,6 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       assert.strictEqual(document.activeElement, input());
     });
 
-    test("panel field: Escape with a query clears it, and with none leaves it to the page", async function (assert) {
-      const held = tracked([]);
-      await renderHeld(held);
-
-      await focus(input());
-      await type("ap");
-      const clearing = await dispatched("keydown", () =>
-        triggerKeyEvent(input(), "keydown", "Escape")
-      );
-      assert.true(clearing?.defaultPrevented, "Escape is consumed to clear");
-      assert.dom(input()).hasValue("", "the query is cleared");
-
-      const leaving = await dispatched("keydown", () =>
-        triggerKeyEvent(input(), "keydown", "Escape")
-      );
-      assert.false(
-        leaving?.defaultPrevented,
-        "an empty field leaves Escape alone"
-      );
-    });
-
     test("panel field: the search shows the shared placeholder unless one is given", async function (assert) {
       const held = tracked([]);
       const setHeld = (next) => (held.value = next);
@@ -1739,29 +1718,39 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
   });
 
   module("escape", function () {
-    test("DSelectList leaves Escape alone when standalone", async function (assert) {
-      const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
-      await render(
-        <template>
-          <DSelectList
-            @onChange={{setHeld}}
-            @options={{FRUIT}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+    for (const multiple of [true, false]) {
+      test(`a ${multiple ? "multi" : "single"} DSelectList clears its query on Escape, then leaves Escape to the page`, async function (assert) {
+        const held = tracked([]);
+        const setHeld = (next) => (held.value = next);
+        await render(
+          <template>
+            <DSelectList
+              @multiple={{multiple}}
+              @onChange={{setHeld}}
+              @options={{FRUIT}}
+              @texts={{hash ariaLabel="Fruit"}}
+              @value={{held.value}}
+            />
+          </template>
+        );
 
-      await focus(input());
-      const event = await dispatched("keydown", () =>
-        triggerKeyEvent(input(), "keydown", "Escape")
-      );
-      assert.false(
-        event?.defaultPrevented,
-        "Escape reaches the page unconsumed"
-      );
-    });
+        await focus(input());
+        await type("ap");
+        const clearing = await dispatched("keydown", () =>
+          triggerKeyEvent(input(), "keydown", "Escape")
+        );
+        assert.true(clearing?.defaultPrevented, "Escape is consumed to clear");
+        assert.dom(input()).hasValue("", "the query is cleared");
+
+        const leaving = await dispatched("keydown", () =>
+          triggerKeyEvent(input(), "keydown", "Escape")
+        );
+        assert.false(
+          leaving?.defaultPrevented,
+          "Escape reaches the page unconsumed"
+        );
+      });
+    }
 
     test("DSelectList lets a containing menu close on Escape", async function (assert) {
       const held = tracked([]);

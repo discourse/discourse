@@ -1730,6 +1730,35 @@ module("Integration | ui-kit | select | field ownership", function (hooks) {
     }
   });
 
+  test("Tab from the panel's chip field leaves the popup like inline content", async function (assert) {
+    await render(
+      <template>
+        <DSelect
+          @multiple={{true}}
+          @options={{ITEMS}}
+          @panelChips={{true}}
+          @value={{array 1}}
+          @variant="button"
+        />
+        <button class="test-after" type="button">After</button>
+      </template>
+    );
+    await click(".d-select__trigger");
+    await focus(".d-select__panel .d-select__filter");
+    const event = new KeyboardEvent("keydown", {
+      key: "Tab",
+      bubbles: true,
+      cancelable: true,
+    });
+    document.activeElement.dispatchEvent(event);
+    await settled();
+
+    assert
+      .dom(".test-after")
+      .isFocused("Tab continues after the trigger in the page order");
+    assert.dom(".d-select__panel").doesNotExist("leaving closes the popup");
+  });
+
   test("trigger chip focus clears the active row until query navigation resumes", async function (assert) {
     await render(<template><MultiHost @value={{array 1 2}} /></template>);
     await click(".d-select__trigger");
