@@ -31,25 +31,6 @@ module SystemDrivers
   MOBILE_USER_AGENT =
     "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Mobile/15E148 Safari/604.1"
 
-  CLASSIC_WEBDRIVER_LIMITS = {
-    mobile: "mobile device emulation",
-    color_scheme: "color scheme emulation",
-    time: "browser clock overrides",
-    timezone: "browser timezone overrides",
-  }.freeze
-  private_constant :CLASSIC_WEBDRIVER_LIMITS
-
-  def self.skip_reason(metadata)
-    browser = browser_type
-    reason = metadata[:browser_skip]&.[](browser)
-    return reason if reason
-
-    return if %i[safari webkit].exclude?(browser)
-
-    _, capability = CLASSIC_WEBDRIVER_LIMITS.find { |key, _| metadata[key] }
-    "Requires #{capability}, unavailable through #{browser} WebDriver" if capability
-  end
-
   def self.allow_network_hosts(example)
     Array(example.metadata[:allow_network]).map(&:to_s).map(&:strip).reject(&:empty?).uniq.sort
   end
@@ -58,7 +39,7 @@ module SystemDrivers
   # suffix for the `allow_network:` host set so each set gets its own browser
   # (host-resolver-rules are a launch arg and can't be changed per-test).
   def self.driver_for(example)
-    driver = [browser_type]
+    driver = [:chromium]
     driver << :headless_shell if chromium_headless_shell?(example)
     driver << :mobile if example.metadata[:mobile]
     driver << example.metadata[:color_scheme] if example.metadata[:color_scheme]
@@ -71,100 +52,43 @@ module SystemDrivers
 
   def self.register!(example)
     name = driver_for(example)
-    browser = browser_type
-    MiniCapybaraDriver.register(name, browser:) { browser_options(example, browser) }
+    MiniCapybaraDriver.register(name, browser: :chromium) { browser_options(example) }
     Capybara.default_driver = name
   end
 
-  def self.browser_options(example, browser)
-    hosts = allow_network_hosts(example)
-    options = {
+  def self.browser_options(example)
+    headless_shell = chromium_headless_shell?(example)
+    unthrottled_frames = headless_shell && ENV["DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES"] == "1"
+    {
       mobile: !!example.metadata[:mobile],
       color_scheme: example.metadata[:color_scheme],
-      headless: browser != :safari && headless?,
+      headless: headless?,
       settle_script: "(timeout) => window.clientSettled?.(timeout)",
       document_ready_script:
         "!document.querySelector('discourse-assets') || !!document.querySelector('#main.ember-application')",
+      executable: headless_shell ? chromium_headless_shell_executable : chromium_executable,
+      args:
+        apply_base_chrome_args(
+          allow_network: allow_network_hosts(example),
+          use_script_cache: headless_shell,
+          unthrottled_frames:,
+        ),
+      preload_script: ("delete Document.prototype.startViewTransition;" if unthrottled_frames),
+      persistent_profile: headless_shell,
+      reuse_page: reuse_page?(example),
+      device_scale_factor:,
+      mobile_user_agent: MOBILE_USER_AGENT,
+      browser_log: ENV.fetch("DISCOURSE_CDP_BROWSER_LOG", File::NULL),
+      slow_motion_ms: ENV["SYSTEM_TEST_SLOW_MO_MS"].to_i,
+      direct_eval: ENV["NATIVE_CDP_DIRECT_EVAL"] == "1",
+      override_viewport: ENV["CHROME_NO_VIEWPORT"] != "1",
+      track_network: ENV["TAKE_SCREENSHOTS"] == "1",
+      ffmpeg_path: ENV.fetch("FFMPEG_PATH", "ffmpeg"),
+      block_service_workers: true,
+      download_root: Downloads::FOLDER,
     }
-
-    case browser
-    when :chromium, :edge
-      headless_shell = chromium_headless_shell?(example)
-      unthrottled_frames = headless_shell && ENV["DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES"] == "1"
-      executable =
-        if headless_shell
-          chromium_headless_shell_executable
-        elsif browser == :edge
-          edge_executable
-        else
-          chromium_executable
-        end
-      options.merge!(
-        executable:,
-        args:
-          apply_base_chrome_args(
-            allow_network: hosts,
-            use_script_cache: headless_shell,
-            unthrottled_frames:,
-          ),
-        preload_script: ("delete Document.prototype.startViewTransition;" if unthrottled_frames),
-        persistent_profile: headless_shell,
-        reuse_page: reuse_page?(example),
-        device_scale_factor:,
-        mobile_user_agent: MOBILE_USER_AGENT,
-        browser_log: ENV.fetch("DISCOURSE_CDP_BROWSER_LOG", File::NULL),
-        slow_motion_ms: ENV["SYSTEM_TEST_SLOW_MO_MS"].to_i,
-        direct_eval: ENV["NATIVE_CDP_DIRECT_EVAL"] == "1",
-        override_viewport: ENV["CHROME_NO_VIEWPORT"] != "1",
-        track_network: ENV["TAKE_SCREENSHOTS"] == "1",
-        ffmpeg_path: ENV.fetch("FFMPEG_PATH", "ffmpeg"),
-        block_service_workers: true,
-        download_root: Downloads::FOLDER,
-      )
-    when :firefox
-      if ENV["S3_SYSTEM_TEST_ENDPOINT"].present?
-        host = URI(ENV.fetch("S3_SYSTEM_TEST_ENDPOINT")).host
-        hosts.concat([host, "*.#{host}"]) if host
-      end
-      options.merge!(
-        allowed_hosts: hosts,
-        executable: firefox_executable,
-        endpoint: ENV["BIDI_BROWSER_URL"].presence,
-        track_network: ENV["TAKE_SCREENSHOTS"] == "1",
-      )
-    when :safari
-      options.merge!(
-        driver_path: ENV["SAFARIDRIVER_PATH"].presence,
-        endpoint: ENV["SAFARIDRIVER_URL"].presence,
-        download_directory: ENV["SAFARI_DOWNLOAD_DIRECTORY"].presence,
-        session_scope: -> { RSpec.current_example },
-      )
-    when :webkit
-      options.merge!(
-        driver_path: ENV["WEBKIT_WEBDRIVER_PATH"].presence,
-        endpoint: ENV["WEBKIT_WEBDRIVER_URL"].presence,
-        browser_path: ENV["WEBKIT_BROWSER_PATH"].presence,
-        session_scope: -> { RSpec.current_example },
-      )
-    end
-
-    options
   end
   private_class_method :browser_options
-
-  def self.browser_type
-    browser = ENV.fetch("SYSTEM_TEST_BROWSER", "chromium").to_sym
-    if %i[chromium edge firefox safari webkit].exclude?(browser)
-      raise ArgumentError, "SYSTEM_TEST_BROWSER must be chromium, edge, firefox, safari, or webkit"
-    end
-    browser
-  end
-
-  def self.server_host
-    # Firefox uses the app connection's address family to discover its default ICE route.
-    default_host = browser_type == :firefox ? "127.0.0.1" : "localhost"
-    ENV["CAPYBARA_SERVER_HOST"].presence || default_host
-  end
 
   def self.headless?
     (ENV["SYSTEM_TEST_HEADLESS"].presence || ENV["SELENIUM_HEADLESS"].presence) != "0"
@@ -172,10 +96,9 @@ module SystemDrivers
   private_class_method :headless?
 
   def self.chromium_headless_shell?(example)
-    browser_type == :chromium && headless? && ENV["CHROME_DEVTOOLS"] != "1" &&
-      ENV["SELENIUM_DEVTOOLS"] != "1" && ENV["CHROME_LOAD_EXTENSIONS_MANIFEST"].blank? &&
-      !example.metadata[:video] && !example.metadata[:trace] &&
-      chromium_headless_shell_executable.present?
+    headless? && ENV["CHROME_DEVTOOLS"] != "1" && ENV["SELENIUM_DEVTOOLS"] != "1" &&
+      ENV["CHROME_LOAD_EXTENSIONS_MANIFEST"].blank? && !example.metadata[:video] &&
+      !example.metadata[:trace] && chromium_headless_shell_executable.present?
   end
   private_class_method :chromium_headless_shell?
 
@@ -192,31 +115,12 @@ module SystemDrivers
   end
   private_class_method :chromium_headless_shell_executable
 
-  def self.firefox_executable
-    ENV["FIREFOX_PATH"].presence || MiniCapybaraDriver::BiDiBrowser.executable
-  end
-  private_class_method :firefox_executable
-
   def self.chromium_executable
     @chromium_executable ||= MiniCapybaraDriver::ChromiumInstallation.new.path
   end
 
   def self.reuse_page?(example)
     chromium_headless_shell?(example) && allow_network_hosts(example).empty?
-  end
-
-  def self.edge_executable
-    default_path =
-      if RUBY_PLATFORM.include?("darwin")
-        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
-      else
-        "/usr/bin/microsoft-edge"
-      end
-    executable = ENV["EDGE_PATH"].presence || default_path
-    unless File.executable?(executable)
-      raise ArgumentError, "Microsoft Edge is unavailable. Set EDGE_PATH to its executable."
-    end
-    executable
   end
 
   def self.device_scale_factor
@@ -298,7 +202,6 @@ module SystemDrivers
       "EXCLUDE *.localhost",
       "EXCLUDE #{Capybara.server_host}",
     )
-    resolver_rules << "EXCLUDE #{URI(Capybara.app_host).host}" if Capybara.app_host
     if ENV["S3_SYSTEM_TEST_ENDPOINT"].present?
       s3_system_test_domain = URI(ENV.fetch("S3_SYSTEM_TEST_ENDPOINT")).host
       resolver_rules.push("EXCLUDE #{s3_system_test_domain}", "EXCLUDE *.#{s3_system_test_domain}")
@@ -328,11 +231,7 @@ module SystemDrivers
 
     base_args
   end
-  private_class_method :apply_base_chrome_args,
-                       :browser_type,
-                       :chromium_executable,
-                       :edge_executable,
-                       :allow_network_hosts
+  private_class_method :apply_base_chrome_args, :chromium_executable, :allow_network_hosts
 end
 
 RSpec.configure do |config|
@@ -350,8 +249,7 @@ RSpec.configure do |config|
     Capybara.w3c_click_offset = false
 
     Capybara.configure do |capybara_config|
-      capybara_config.app_host = ENV["CAPYBARA_APP_HOST"].presence
-      capybara_config.server_host = SystemDrivers.server_host
+      capybara_config.server_host = ENV["CAPYBARA_SERVER_HOST"].presence || "localhost"
 
       capybara_config.server_port =
         (ENV["CAPYBARA_SERVER_PORT"].presence || "31_337").to_i + ENV["TEST_ENV_NUMBER"].to_i

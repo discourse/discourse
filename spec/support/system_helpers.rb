@@ -4,7 +4,7 @@ require "highline/import"
 module SystemHelpers
   include RSpec::Core::Pending
 
-  MACOS_KEYBOARD = /darwin/i.match?(RUBY_PLATFORM) || ENV["SYSTEM_TEST_BROWSER"] == "safari"
+  MACOS_KEYBOARD = /darwin/i.match?(RUBY_PLATFORM)
   private_constant :MACOS_KEYBOARD
   PLATFORM_KEY_MODIFIER = MACOS_KEYBOARD ? :meta : :control
 
@@ -87,9 +87,8 @@ module SystemHelpers
     SiteSetting.login_required = false
     SiteSetting.has_login_hint = false
     SiteSetting.global_notice = ""
-    app_host = URI(Capybara.app_host) if Capybara.app_host
-    SiteSetting.force_hostname = app_host&.host || Capybara.server_host
-    SiteSetting.port = app_host&.port || Capybara.server_port
+    SiteSetting.force_hostname = Capybara.server_host
+    SiteSetting.port = Capybara.server_port
     SiteSetting.external_system_avatars_url = ""
     SiteSetting.enable_user_tips = false
     if ENV["S3_SYSTEM_TEST_ENDPOINT"].present?

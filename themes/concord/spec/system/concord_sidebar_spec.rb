@@ -1625,11 +1625,7 @@ RSpec.describe "Concord sidebar" do
       screenshot("mobile-sticky-name")
     end
 
-    it "slides the channel list in on a slow phone",
-       mobile: true,
-       browser_skip: {
-         firefox: "Requires CDP CPU throttling",
-       } do
+    it "slides the channel list in on a slow phone", mobile: true do
       20.times { |i| Fabricate(:category, name: "Campsite #{i.to_s.rjust(2, "0")}") }
       visit("/latest")
       menu = find(".concord-channel-header__menu")

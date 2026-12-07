@@ -144,13 +144,6 @@ RSpec.configure do |config|
 
   config.order = "random"
   config.infer_spec_type_from_file_location!
-  if system_specs_requested
-    config.define_derived_metadata(type: :system) do |metadata|
-      if (reason = SystemDrivers.skip_reason(metadata))
-        metadata[:skip] ||= reason
-      end
-    end
-  end
 
   # If you're not using ActiveRecord, or you'd prefer not to run each of your
   # examples within a transaction, remove the following line or assign false
@@ -206,21 +199,7 @@ RSpec.configure do |config|
       s3_system_test_urls = [s3_endpoint.to_s, s3_bucket_endpoint.to_s]
     end
 
-    allowed_urls = s3_system_test_urls
-    ENV
-      .values_at("SAFARIDRIVER_URL", "WEBKIT_WEBDRIVER_URL")
-      .compact_blank
-      .each do |driver_url|
-        endpoint = URI(driver_url)
-        allowed_urls << ->(request) do
-          request.scheme == endpoint.scheme && request.host == endpoint.host &&
-            request.port == endpoint.port &&
-            request.path.match?(
-              %r{\A#{Regexp.escape(endpoint.path.delete_suffix("/"))}/(?:status|session(?:/.*)?)\z},
-            )
-        end
-      end
-    WebMock.disable_net_connect!(allow_localhost: true, allow: allowed_urls)
+    WebMock.disable_net_connect!(allow_localhost: true, allow: s3_system_test_urls)
 
     # Registering this from inside before(:suite) makes it run at the end of the
     # before(:each) chain. It must run after the specs' `sign_in`, so the auth

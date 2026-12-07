@@ -36,22 +36,20 @@ module PageObjects
 
     def allow_clipboard
       page.driver.with_browser_page do |browser_page|
-        if browser_page.respond_to?(:prepare_clipboard)
-          browser_page.prepare_clipboard
-        else
-          browser_page.context.grant_permissions(["clipboard-read"], origin: browser_page.url)
-          browser_page.context.grant_permissions(["clipboard-write"], origin: browser_page.url)
-        end
+        browser_page.context.grant_permissions(
+          %w[clipboard-read clipboard-write],
+          origin: browser_page.url,
+        )
       end
     end
 
     def read_clipboard
-      evaluate_clipboard("navigator.clipboard.readText().then(arguments[0])")
+      page.evaluate_async_script("navigator.clipboard.readText().then(arguments[0])")
     end
 
     def write_clipboard(content, html: false, plain_text: content)
       if html
-        evaluate_clipboard(
+        page.evaluate_async_script(
           "navigator.clipboard.write([
         new ClipboardItem({
           'text/html': new Blob([arguments[0]], { type: 'text/html' }),
@@ -62,7 +60,7 @@ module PageObjects
           plain_text,
         )
       else
-        evaluate_clipboard(
+        page.evaluate_async_script(
           "navigator.clipboard.writeText(arguments[0]).then(arguments[1])",
           content,
         )
@@ -74,7 +72,7 @@ module PageObjects
       image_data = File.read(image_path)
       image_base64 = Base64.strict_encode64(image_data)
 
-      evaluate_clipboard(<<~JAVASCRIPT)
+      page.evaluate_async_script(<<~JAVASCRIPT)
         const htmlBlob = new Blob(['<img src="data:image/png;base64,placeholder"/>'], { type: 'text/html' });
         const imageBlob = new Blob([Uint8Array.from(atob("#{image_base64}"), c => c.charCodeAt(0))], { type: 'image/png' });
         const item = new ClipboardItem({ 'text/html': htmlBlob, 'image/png': imageBlob });
@@ -139,16 +137,6 @@ module PageObjects
           paused_request.resume
           browser_page.unroute(pattern, handler:)
         end
-      end
-    end
-
-    private
-
-    def evaluate_clipboard(script, *args)
-      if page.driver.respond_to?(:evaluate_clipboard)
-        page.driver.evaluate_clipboard(script, *args)
-      else
-        page.evaluate_async_script(script, *args)
       end
     end
   end

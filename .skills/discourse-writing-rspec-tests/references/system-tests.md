@@ -124,7 +124,7 @@ it "sets the correct query param on filter change"
 
 ## Freezing Time
 
-For time-sensitive system tests, use the `time:` metadata key instead of calling `freeze_time` manually. On drivers that support browser clock overrides, it freezes Ruby server time and offsets the browser clock while timers continue to run.
+For time-sensitive system tests, use the `time:` metadata key instead of calling `freeze_time` manually. This freezes Ruby server time and offsets the browser clock while timers continue to run.
 
 ```rb
 it "shows the post timestamp correctly", time: Time.zone.parse("2024-01-15 10:00:00") do

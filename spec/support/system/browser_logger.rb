@@ -3,8 +3,9 @@
 # Captures browser console messages and page errors during system specs
 # and dumps them into the failure output.
 class SystemBrowserLogger
+  attr_reader :logs
+
   def initialize(page)
-    @page = page
     @logs = []
 
     page.on(
@@ -31,11 +32,6 @@ class SystemBrowserLogger
         }
       end,
     )
-  end
-
-  def logs
-    @page.drain_browser_logs if @page.respond_to?(:drain_browser_logs)
-    @logs
   end
 
   # Appends the captured console/page-error messages to a failure-output buffer,
