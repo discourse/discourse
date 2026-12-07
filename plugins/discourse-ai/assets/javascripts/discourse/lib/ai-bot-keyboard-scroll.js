@@ -1,50 +1,29 @@
+import { tracked } from "@glimmer/tracking";
+
 // While the keyboard is up, the posts scroll independently of the composer.
 // Keep the stream's space in the topic so switching scroll roots preserves the
 // document position, including when the user was near the end of the topic.
 export default class AiBotKeyboardScroll {
+  @tracked stream = null;
+
   #composer;
-  #stream;
   #spacer;
-  #anchor;
-  #anchorTop;
+  #fittedTop;
   #restoreFrame;
   #onScroll;
   #contentObserver;
-
-  #remember = () => {
-    const rect = this.#stream.getBoundingClientRect();
-    const y = (rect.top + rect.bottom) / 2;
-    let post = document
-      .elementFromPoint((rect.left + rect.right) / 2, y)
-      ?.closest("[data-post-number]");
-    if (!post || !this.#stream.contains(post)) {
-      // A date separator or the margin between posts can cover the midpoint.
-      post = Array.from(
-        this.#stream.querySelectorAll("[data-post-number]")
-      ).find((element) => element.getBoundingClientRect().bottom > y);
-    }
-    if (post) {
-      this.#anchor = post.dataset.postNumber;
-      this.#anchorTop = post.getBoundingClientRect().top;
-    }
-    this.#onScroll();
-  };
 
   constructor(composer, onScroll) {
     this.#composer = composer;
     this.#onScroll = onScroll;
   }
 
-  get stream() {
-    return this.#stream;
-  }
-
   open(stream) {
-    if (!stream || this.#stream === stream) {
+    if (!stream || this.stream === stream) {
       return;
     }
     this.close(false);
-    this.#stream = stream;
+    this.stream = stream;
     const rect = stream.getBoundingClientRect();
     // The final post's margin can collapse through the stream. Include that
     // space up to the following loading indicator when taking it out of flow.
@@ -57,7 +36,7 @@ export default class AiBotKeyboardScroll {
     stream.classList.add("ai-bot-keyboard-scroll__posts");
     this.fit();
     stream.scrollTop = stream.getBoundingClientRect().top - rect.top;
-    stream.addEventListener("scroll", this.#remember, { passive: true });
+    stream.addEventListener("scroll", this.#onScroll, { passive: true });
     this.#contentObserver = new MutationObserver(this.#onScroll);
     this.#contentObserver.observe(stream, {
       childList: true,
@@ -66,11 +45,11 @@ export default class AiBotKeyboardScroll {
     });
     stream.toggleAttribute("data-post-stream-scroll-root", true);
     stream.dispatchEvent(new Event("post-stream:scroll-root"));
-    this.#remember();
+    this.#onScroll();
   }
 
   fit() {
-    const stream = this.#stream;
+    const stream = this.stream;
     if (!stream) {
       return;
     }
@@ -84,6 +63,7 @@ export default class AiBotKeyboardScroll {
     );
     const rect = stream.getBoundingClientRect();
     const column = this.#spacer.getBoundingClientRect();
+    this.#fittedTop = top;
     stream.style.setProperty(
       "--stream-top",
       `${stream.offsetTop + top - rect.top}px`
@@ -101,13 +81,16 @@ export default class AiBotKeyboardScroll {
 
   close(restore) {
     cancelAnimationFrame(this.#restoreFrame);
-    const stream = this.#stream;
+    const stream = this.stream;
     if (!stream) {
       return;
     }
+    // A streamed reply or uncloaked post can move the reading position without
+    // firing a scroll event. Capture it while the stream still owns scrolling.
+    const anchor = restore ? this.#readingPosition() : null;
     this.#contentObserver.disconnect();
-    this.#stream = null;
-    stream.removeEventListener("scroll", this.#remember);
+    this.stream = null;
+    stream.removeEventListener("scroll", this.#onScroll);
     stream.classList.remove("ai-bot-keyboard-scroll__posts");
     for (const property of [
       "--stream-top",
@@ -121,10 +104,8 @@ export default class AiBotKeyboardScroll {
     this.#spacer.remove();
     stream.removeAttribute("data-post-stream-scroll-root");
     stream.dispatchEvent(new Event("post-stream:scroll-root"));
-    const id = this.#anchor;
-    const top = this.#anchorTop;
-    this.#anchor = null;
-    if (restore && id) {
+    if (anchor) {
+      const { id, top } = anchor;
       const restorePosition = () => {
         const post = stream.querySelector(`[data-post-number="${id}"]`);
         if (post && stream.isConnected) {
@@ -137,6 +118,27 @@ export default class AiBotKeyboardScroll {
       this.#restoreFrame = requestAnimationFrame(() => {
         this.#restoreFrame = requestAnimationFrame(restorePosition);
       });
+    }
+  }
+
+  #readingPosition() {
+    const rect = this.stream.getBoundingClientRect();
+    const y = (rect.top + rect.bottom) / 2;
+    // Compare rectangles in the same coordinate space, including when the
+    // midpoint has moved outside the visual viewport during keyboard dismissal.
+    let post;
+    for (const element of this.stream.querySelectorAll("[data-post-number]")) {
+      post = element;
+      if (element.getBoundingClientRect().bottom > y) {
+        break;
+      }
+    }
+    if (post) {
+      return {
+        id: post.dataset.postNumber,
+        // WebKit can shift the entire fixed stream as it dismisses the keyboard.
+        top: this.#fittedTop + (post.getBoundingClientRect().top - rect.top),
+      };
     }
   }
 }

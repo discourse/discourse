@@ -223,6 +223,39 @@ RSpec.describe "AI Bot docked composer" do
     end
   end
 
+  it "keeps the pending reply visible at the bottom of the keyboard-open conversation",
+     mobile: true do
+    Jobs.run_later!
+    page.current_window.resize_to(390, 844)
+    8.times { |i| Fabricate(:post, topic: pm, user: user, raw: "Conversation message #{i}") }
+    topic_page.visit_topic(pm)
+    editor = find(".ai-bot-docked-composer")
+    editor.find(".ai-bot-docked-composer__toolbar-toggle").click
+    editor.find("textarea").fill_in(with: "Waiting for a reply")
+    page.execute_script(<<~JS)
+      Object.defineProperty(visualViewport, "height", { configurable: true, value: 425 });
+      visualViewport.dispatchEvent(new Event("resize"));
+    JS
+    stream = find(".post-stream.ai-bot-keyboard-scroll__posts")
+    editor.find(".docked-composer__submit-btn").click
+    expect(stream).to have_css(".ai-bot-reply-placeholder__username", obscured: false)
+
+    page.execute_script(<<~JS)
+      delete visualViewport.height;
+      visualViewport.dispatchEvent(new Event("resize"));
+    JS
+    expect(page).to have_no_css(".post-stream .ai-bot-reply-placeholder", visible: :all)
+    expect(page).to have_css(".ai-bot-reply-placeholder", visible: :all)
+
+    editor.find("textarea").click
+    page.execute_script(<<~JS)
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      Object.defineProperty(visualViewport, "height", { configurable: true, value: 425 });
+      visualViewport.dispatchEvent(new Event("resize"));
+    JS
+    expect(stream).to have_css(".ai-bot-reply-placeholder__username", obscured: false)
+  end
+
   it "scrolls the formatting toolbar and sends a reply on a narrow screen", mobile: true do
     page.current_window.resize_to(390, 844)
     topic_page.visit_topic(pm)

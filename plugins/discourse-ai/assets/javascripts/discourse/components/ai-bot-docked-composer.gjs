@@ -12,6 +12,7 @@ import bodyClass from "discourse/helpers/body-class";
 import { ajax } from "discourse/lib/ajax";
 import { buildQuote } from "discourse/lib/quote";
 import DButton from "discourse/ui-kit/d-button";
+import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -19,6 +20,7 @@ import { i18n } from "discourse-i18n";
 import { agentForUser } from "../lib/ai-bot-helper.js";
 import AiBotKeyboardScroll from "../lib/ai-bot-keyboard-scroll.js";
 
+const SCROLL_TO_BOTTOM_THRESHOLD = 100;
 const DRAFT_KEY_PREFIX = "ai-bot-docked-draft-";
 
 /**
@@ -78,7 +80,7 @@ export default class AiBotDockedComposer extends Component {
 
     const distFromBottom =
       totalScrollable - (stream?.scrollTop ?? window.scrollY);
-    const hasContentBelow = distFromBottom > 100;
+    const hasContentBelow = distFromBottom > SCROLL_TO_BOTTOM_THRESHOLD;
     if (hasContentBelow !== this.hasContentBelow) {
       this.hasContentBelow = hasContentBelow;
     }
@@ -271,6 +273,10 @@ export default class AiBotDockedComposer extends Component {
     return this.topic?.details?.allowed_users?.find(agentForUser) ?? null;
   }
 
+  get placeholderScrollRoot() {
+    return this.#keyboardScroll?.stream;
+  }
+
   get showPlaceholder() {
     return this.isBotPm && this.pendingBotReply && !!this.botUser;
   }
@@ -349,6 +355,20 @@ export default class AiBotDockedComposer extends Component {
   registerPlaceholder(element) {
     this.#placeholderEl = element;
     this.#alignWithPost();
+
+    const stream = this.#keyboardScroll?.stream;
+    if (stream?.contains(element)) {
+      // When the keyboard reopens, the stream can reach its old bottom before
+      // Ember appends the waiting row. Keep readers at the end following it.
+      const remainingPosts =
+        stream.scrollHeight -
+        element.offsetHeight -
+        stream.clientHeight -
+        stream.scrollTop;
+      if (remainingPosts <= SCROLL_TO_BOTTOM_THRESHOLD) {
+        this.#scrollPostsToBottom();
+      }
+    }
   }
 
   @action
@@ -574,21 +594,27 @@ export default class AiBotDockedComposer extends Component {
       {{bodyClass "has-external-bot-pm"}}
     {{/if}}
     {{#if this.showPlaceholder}}
-      <div
-        class="ai-bot-reply-placeholder"
-        {{didInsert this.registerPlaceholder}}
+      <DConditionalInElement
+        @append={{true}}
+        @element={{this.placeholderScrollRoot}}
+        @inline={{not this.placeholderScrollRoot}}
       >
-        <div class="ai-bot-reply-placeholder__row">
-          <div class="ai-bot-reply-placeholder__avatar">
-            {{dAvatar this.botUser imageSize="large"}}
-          </div>
-          <div class="ai-bot-reply-placeholder__body">
-            <span
-              class="ai-bot-reply-placeholder__username"
-            >{{this.botUser.username}}</span>
+        <div
+          class="ai-bot-reply-placeholder"
+          {{didInsert this.registerPlaceholder}}
+        >
+          <div class="ai-bot-reply-placeholder__row">
+            <div class="ai-bot-reply-placeholder__avatar">
+              {{dAvatar this.botUser imageSize="large"}}
+            </div>
+            <div class="ai-bot-reply-placeholder__body">
+              <span
+                class="ai-bot-reply-placeholder__username"
+              >{{this.botUser.username}}</span>
+            </div>
           </div>
         </div>
-      </div>
+      </DConditionalInElement>
     {{/if}}
     {{#if (and this.isBotPm this.keyboardSpacerHeight)}}
       <div

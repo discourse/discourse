@@ -9,7 +9,7 @@ module("Unit | Lib | ai-bot-keyboard-scroll", function (hooks) {
     sinon.restore();
   });
 
-  test("dismissal keeps the cloaked post reached by scrolling at its reading position", async function (assert) {
+  test("dismissal preserves the visible cloaked post after content shifts without scrolling", async function (assert) {
     const stream = document.createElement("div");
     document.getElementById("qunit-fixture").append(stream);
     stream.innerHTML = `
@@ -18,7 +18,12 @@ module("Unit | Lib | ai-bot-keyboard-scroll", function (hooks) {
     `;
     const first = stream.firstElementChild;
     const cloaked = stream.lastElementChild;
-    const hitTest = sinon.stub(document, "elementFromPoint").returns(first);
+    const streamRect = sinon
+      .stub(stream, "getBoundingClientRect")
+      .returns(new DOMRect(0, 0, 300, 300));
+    const firstRect = sinon
+      .stub(first, "getBoundingClientRect")
+      .returns(new DOMRect(0, 0, 300, 250));
     const position = sinon.stub(cloaked, "getBoundingClientRect");
     const scrollBy = sinon.stub(window, "scrollBy");
     this.keyboardScroll = new AiBotKeyboardScroll(
@@ -27,11 +32,16 @@ module("Unit | Lib | ai-bot-keyboard-scroll", function (hooks) {
     );
 
     this.keyboardScroll.open(stream);
-    hitTest.returns(cloaked);
-    position.returns(new DOMRect(0, 100, 300, 150));
     stream.dispatchEvent(new Event("scroll"));
 
-    position.returns(new DOMRect(0, 3000, 300, 150));
+    // A layout change moves a different post under the reading position.
+    // WebKit also shifts the entire fixed stream by the old keyboard offset.
+    streamRect.returns(new DOMRect(0, 272, 300, 300));
+    firstRect.returns(new DOMRect(0, 272, 300, 100));
+    position.callsFake(() => {
+      const top = this.keyboardScroll.stream ? 372 : 3000;
+      return new DOMRect(0, top, 300, 150);
+    });
     this.keyboardScroll.close(true);
 
     assert.deepEqual(

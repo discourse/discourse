@@ -5,6 +5,7 @@ html.ai-bot-keyboard-scroll {
 }
 
 .post-stream.ai-bot-keyboard-scroll__posts {
+  --ai-bot-placeholder-height: calc(var(--stream-height) * 0.6);
   position: fixed;
   top: var(--stream-top, 0);
   left: var(--stream-left, 0);
