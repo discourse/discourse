@@ -22,6 +22,9 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
+
+    // A portrait video would stand taller than the screen at the width of a post.
+    max-height: 80dvh;
   }
 
   &__video {
@@ -54,7 +57,7 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
 
     &.--dimmed {
       opacity: 0.35;
