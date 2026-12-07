@@ -53,6 +53,11 @@ export default <template>
       {{/if}}
       {{#if @controller.isProfileRedesign}}
         <UserProfileHeader
+          @adminDelete={{@controller.adminDelete}}
+          @adminDeleteOptions={{@controller.adminDeleteOptions}}
+          @canCheckEmails={{@controller.canCheckEmails}}
+          @canDeleteUser={{@controller.canDeleteUser}}
+          @hasTrustLevel={{@controller.hasTrustLevel}}
           @notificationLevel={{@controller.userNotificationLevel}}
           @onFlag={{@controller.flagProfile}}
           @onUpdateNotificationLevel={{@controller.updateNotificationLevel}}

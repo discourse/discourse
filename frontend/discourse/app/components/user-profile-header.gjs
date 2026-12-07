@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
@@ -15,6 +16,7 @@ import { prioritizeNameInUx } from "discourse/lib/settings";
 import { emojiUnescape } from "discourse/lib/text";
 import { escapeExpression } from "discourse/lib/utilities";
 import UserNotificationsDropdown from "discourse/select-kit/components/user-notifications-dropdown";
+import CollapsedInfo from "discourse/templates/user/collapsed-info";
 import DAvatarFlair from "discourse/ui-kit/d-avatar-flair";
 import DButton from "discourse/ui-kit/d-button";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
@@ -28,6 +30,8 @@ export default class UserProfileHeader extends Component {
   @service modal;
   @service siteSettings;
   @service userStatus;
+
+  @tracked detailsExpanded = false;
 
   get user() {
     return this.args.user;
@@ -165,6 +169,11 @@ export default class UserProfileHeader extends Component {
   }
 
   @action
+  toggleDetails() {
+    this.detailsExpanded = !this.detailsExpanded;
+  }
+
+  @action
   editUserStatus() {
     this.modal.show(UserStatusModal, {
       model: {
@@ -213,6 +222,10 @@ export default class UserProfileHeader extends Component {
               style={{this.user.profileBackgroundUrl}}
             ></div>
           {{/if}}
+          <PluginOutlet
+            @name="before-user-profile-avatar"
+            @outletArgs={{lazyHash model=this.user}}
+          />
           <UserProfileAvatar @user={{this.user}} />
           {{#if this.showUserStatus}}
             {{#if this.user.status}}
@@ -372,6 +385,12 @@ export default class UserProfileHeader extends Component {
               {{/if}}
             </ul>
           {{/if}}
+
+          <PluginOutlet
+            @connectorTagName="div"
+            @name="user-profile-primary"
+            @outletArgs={{lazyHash model=this.user}}
+          />
         </div>
 
         <ul class="user-profile-header__actions">
@@ -453,7 +472,39 @@ export default class UserProfileHeader extends Component {
               />
             </li>
           {{/if}}
+
+          <li>
+            <DButton
+              aria-controls="collapsed-info-panel"
+              aria-expanded={{if this.detailsExpanded "true" "false"}}
+              class="btn-default user-profile-toggle-btn"
+              @action={{this.toggleDetails}}
+              @ariaLabel={{if
+                this.detailsExpanded
+                "user.sr_collapse_profile"
+                "user.sr_expand_profile"
+              }}
+              @icon={{if this.detailsExpanded "angles-up" "angles-down"}}
+              @title={{if
+                this.detailsExpanded
+                "user.sr_collapse_profile"
+                "user.sr_expand_profile"
+              }}
+            />
+          </li>
         </ul>
+      </div>
+
+      <div class="user-profile-header__details">
+        <CollapsedInfo
+          @adminDelete={{@adminDelete}}
+          @adminDeleteOptions={{@adminDeleteOptions}}
+          @canCheckEmails={{@canCheckEmails}}
+          @canDeleteUser={{@canDeleteUser}}
+          @collapsedInfo={{not this.detailsExpanded}}
+          @hasTrustLevel={{@hasTrustLevel}}
+          @model={{this.user}}
+        />
       </div>
     </div>
   </template>

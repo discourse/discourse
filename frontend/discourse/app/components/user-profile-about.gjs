@@ -82,6 +82,15 @@ export default class UserProfileAbout extends Component {
       <section class="user-profile-about">
         <h3>{{i18n "user.bio"}}</h3>
 
+        <PluginOutlet
+          @connectorTagName="div"
+          @name="before-user-profile-bio"
+          @outletArgs={{lazyHash
+            model=this.user
+            publicUserFields=@publicUserFields
+          }}
+        />
+
         {{#if this.showBio}}
           <DHtmlWithLinks class="user-profile-about__bio">
             {{trustHTML this.user.bio_cooked}}
@@ -161,6 +170,11 @@ export default class UserProfileAbout extends Component {
                 {{/if}}
               </li>
             {{/if}}
+            <PluginOutlet
+              @connectorTagName="li"
+              @name="user-location-and-website"
+              @outletArgs={{lazyHash model=this.user}}
+            />
           </ul>
         {{/if}}
 
