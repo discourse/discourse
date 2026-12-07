@@ -365,34 +365,36 @@ export default class SelectCustomizations {
     );
     this.#names = names;
     this.#kindOptionKeys = Object.keys(kindConfig ?? {});
-    for (const key of this.#kindOptionKeys) {
-      // TODO (select-kit-rework-merge): Drop the REMOVED_TEXT_NAMES reservation.
-      assert(
-        `DSelect: @kindConfig key "${key}" collides with a core option`,
-        !CORE_CONFIG_KEYS.has(key as keyof SelectPresentationConfig) &&
-          !Object.hasOwn(REMOVED_TEXT_NAMES, key)
-      );
-    }
     this.#kindTextKeys = new Set(
       kindTextLayers(textSchema.kindTexts)
         .flatMap((layer) => Object.keys(layer))
         .filter((key) => !isCoreTextKey(key))
     );
-    for (const key of this.#kindTextKeys) {
-      const collision = Object.keys(DEFAULT_SELECT_TEXTS).find(
-        (core) => core.toLowerCase() === key.toLowerCase()
-      );
-      assert(
-        `DSelect: @kindTexts key "${key}" collides with the core text "${collision}"; text keys are case-sensitive`,
-        !collision
-      );
-    }
     this.#wrapperKeys = Object.keys(textSchema.kindTextWrappers ?? {});
-    for (const key of this.#wrapperKeys) {
-      assert(
-        `DSelect: @kindTextWrappers can't wrap "${key}", a text that must never be empty`,
-        !UNWRAPPABLE_TEXTS.has(key)
-      );
+    if (DEBUG) {
+      for (const key of this.#kindOptionKeys) {
+        // TODO (select-kit-rework-merge): Drop the REMOVED_TEXT_NAMES reservation.
+        assert(
+          `DSelect: @kindConfig key "${key}" collides with a core option`,
+          !CORE_CONFIG_KEYS.has(key as keyof SelectPresentationConfig) &&
+            !Object.hasOwn(REMOVED_TEXT_NAMES, key)
+        );
+      }
+      for (const key of this.#kindTextKeys) {
+        const collision = Object.keys(DEFAULT_SELECT_TEXTS).find(
+          (core) => core.toLowerCase() === key.toLowerCase()
+        );
+        assert(
+          `DSelect: @kindTexts key "${key}" collides with the core text "${collision}"; text keys are case-sensitive`,
+          !collision
+        );
+      }
+      for (const key of this.#wrapperKeys) {
+        assert(
+          `DSelect: @kindTextWrappers can't wrap "${key}", a text that must never be empty`,
+          !UNWRAPPABLE_TEXTS.has(key)
+        );
+      }
     }
     const tiers: Setup[][] = [[], [], []];
     let sealed = false;

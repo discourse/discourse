@@ -1056,7 +1056,9 @@ export default class SelectEngine {
     this.#args.attachResolvedOptions(() => this.config);
     // Catch a both-sources misconfiguration up front (before any menu opens); the same
     // check also runs per load for a live `options` source that turns non-empty later.
-    this.#assertSingleSource();
+    if (DEBUG) {
+      this.#assertSingleSource();
+    }
     // Checked here, during render, because the resolver's own check runs inside an async
     // data source that turns a throw into a rejection instead of failing the render.
     if (DEBUG && this.hasValue) {
@@ -1507,7 +1509,9 @@ export default class SelectEngine {
     _context: unknown,
     opts: SelectLoadRequest = {}
   ): SelectOption[] | Promise<SelectOption[]> {
-    this.#assertSingleSource();
+    if (DEBUG) {
+      this.#assertSingleSource();
+    }
     return this.#source.rows(opts);
   }
 
@@ -2113,7 +2117,7 @@ export default class SelectEngine {
   }
 
   // `options` and `load` are mutually exclusive; the construction-time source kind wins.
-  // Warns once when both are supplied — checked here rather than only in the constructor
+  // Development builds warn once when both are supplied — checked here rather than only in the constructor
   // because a live `options` source can turn non-empty after construction.
   #assertSingleSource(): void {
     if (this.#dualSourceWarned || !this.#args.isAsync) {

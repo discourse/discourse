@@ -447,7 +447,11 @@ export class SelectTextResolver {
         );
         return undefined;
       }
-      if (TRANSLATION_KEY.test(entry) && I18n.lookup(entry) !== undefined) {
+      if (
+        DEBUG &&
+        TRANSLATION_KEY.test(entry) &&
+        I18n.lookup(entry) !== undefined
+      ) {
         this.#init.notices.warn(
           `DSelect: text "${key}" is the translation key "${entry}" given as a string; it is shown as is. Pass { translationKey: "${entry}" } to translate it.`,
           "discourse.d-select.texts-translation-key-as-string",
@@ -491,7 +495,7 @@ export class SelectTextResolver {
 
   /** Translates a `{ translationKey }` entry, catching a message that needs a value the text doesn't pass. */
   #translate(key: string, locale: string, values: object): string | undefined {
-    if (I18n.lookup(locale) === undefined) {
+    if (DEBUG && I18n.lookup(locale) === undefined) {
       this.#init.notices.warn(
         `DSelect: text "${key}" uses the translation key "${locale}", which isn't in the locale`,
         "discourse.d-select.texts-missing-translation",
@@ -539,9 +543,10 @@ export class SelectTextResolver {
     try {
       result = callback();
     } catch (error) {
+      // Production strips assertions, so only a development build has one to pass through.
       if (
+        DEBUG &&
         error instanceof Error &&
-        /^Assertion Failed/.test(error.message) &&
         /^Assertion Failed: DSelect: /.test(error.message)
       ) {
         throw error;
