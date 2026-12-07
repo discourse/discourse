@@ -132,7 +132,6 @@ export default class AiAgentToolSummary extends Component {
           </div>
 
           <div class="ai-agent-tool-summary__settings">
-            {{yield to="contextCost"}}
             {{#if this.forcedToolNames}}
               <div class="ai-agent-tool-summary__forced">
                 {{i18n
@@ -159,6 +158,10 @@ export default class AiAgentToolSummary extends Component {
                 @icon="circle-question"
               />
             </div>
+          </div>
+
+          <div class="ai-agent-tool-summary__context-cost">
+            {{yield to="contextCost"}}
           </div>
         {{else}}
           {{yield to="contextCost"}}
