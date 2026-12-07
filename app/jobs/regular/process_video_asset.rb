@@ -4,8 +4,9 @@ module Jobs
   class ProcessVideoAsset < ::Jobs::Base
     sidekiq_options queue: "low", concurrency: 5
 
-    MAX_URL_WAIT_RETRIES = 5
+    MAX_URL_WAIT_RETRIES = 8
     URL_WAIT_DELAY = 15.seconds
+    LONGEST_URL_WAIT_DELAY = 15.minutes
     INITIAL_POLL_DELAY = 30.seconds
     MAX_SUBMIT_RETRIES = 3
 
@@ -21,8 +22,10 @@ module Jobs
       if provider.storage_mode_discourse_store? && upload.url.blank?
         retry_count = args[:retry_count].to_i
         if retry_count < MAX_URL_WAIT_RETRIES
+          # The upload exists before its file is in the store, which takes a large video
+          # minutes to get to.
           Jobs.enqueue_in(
-            URL_WAIT_DELAY,
+            [URL_WAIT_DELAY * 2**retry_count, LONGEST_URL_WAIT_DELAY].min,
             :process_video_asset,
             args.merge(retry_count: retry_count + 1),
           )

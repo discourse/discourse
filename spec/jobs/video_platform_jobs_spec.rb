@@ -456,6 +456,46 @@ RSpec.describe VideoPlatform do
       )
     end
 
+    context "when the video's file is not in the store yet" do
+      subject(:execute) { described_class.new.execute(video_asset_id: asset.id, retry_count:) }
+
+      fab!(:asset) do
+        SiteSetting.authorized_extensions = "mp4"
+        Fabricate(
+          :video_asset,
+          upload: Fabricate(:video_upload, url: "", skip_video_conversion: true),
+        )
+      end
+
+      let(:retry_count) { 3 }
+
+      before { freeze_time }
+
+      it "looks again later, after longer each time" do
+        execute
+
+        expect(asset.reload).to be_state_queued
+        expect_job_enqueued(
+          job: :process_video_asset,
+          args: {
+            video_asset_id: asset.id,
+            retry_count: 4,
+          },
+          at: 2.minutes.from_now,
+        )
+      end
+
+      context "when it was looked for as often as it may be" do
+        let(:retry_count) { described_class::MAX_URL_WAIT_RETRIES }
+
+        it "fails the video" do
+          execute
+
+          expect(asset.reload).to have_attributes(state: "failed", error_code: "missing_source_url")
+        end
+      end
+    end
+
     it "sends a video its provider is already encoding no second time" do
       SiteSetting.authorized_extensions = "mp4"
       asset =
