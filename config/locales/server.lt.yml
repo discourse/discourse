@@ -2332,7 +2332,6 @@ lt:
     file_missing: "Atsiprašome, turite pateikti failą, kurį norite įkelti."
     empty: "Atsiprašome, bet jūsų pateiktas failas yra tuščias."
     failed: "Atsiprašome, bet nepavyko įkelti. Prašau, pabandykite dar kartą."
-    png_to_jpg_conversion_failure_message: "Konvertuojant iš PNG į JPG įvyko klaida."
     optimize_failure_message: "Optimizuojant įkeltą vaizdą įvyko klaida."
     download_failure: "Nepavyko atsisiųsti failo iš išorinio teikėjo."
     create_multipart_failure: "Nepavyko sukurti kelių dalių įkėlimo išorinėje parduotuvėje."

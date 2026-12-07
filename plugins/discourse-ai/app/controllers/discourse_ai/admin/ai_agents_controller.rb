@@ -66,6 +66,13 @@ module DiscourseAi
                    mcp_servers: mcp_servers,
                    settings: {
                      rag_images_enabled: SiteSetting.ai_rag_images_enabled,
+                     tool_discovery: {
+                       minimum_tools: DiscourseAi::Agents::ToolDiscovery::MINIMUM_SELECTED_TOOLS,
+                       token_count:
+                         DiscourseAi::Tokenizer::OpenAiCl100kTokenizer.size(
+                           DiscourseAi::Agents::Tools::ToolDiscovery.signature.to_json,
+                         ),
+                     },
                    },
                  },
                }

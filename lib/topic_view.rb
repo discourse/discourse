@@ -1003,7 +1003,7 @@ class TopicView
 
   def calculate_page
     posts_count =
-      is_mega_topic? ? @post_number : unfiltered_posts.where("post_number <= ?", @post_number).count
+      is_mega_topic? ? @post_number : unfiltered_posts.where(post_number: ..@post_number).count
     ((posts_count - 1) / @limit) + 1
   end
 

@@ -2289,7 +2289,6 @@ uk:
       s3_upload_config: '{{setting:enable_s3_uploads}} увімкнено, але %{missing_settings} все ще потрібно налаштувати. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">Див. розділ «Як налаштувати завантаження зображень до S3?», щоб дізнатися більше</a>.'
       s3_backup_config: 'Для параметра {{setting:backup_location}} встановлено значення S3, але для параметра %{missing_settings} все ще потрібно встановити значення. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">Див. розділ «Як налаштувати завантаження зображень до S3?», щоб дізнатися більше</a>.'
       s3_cdn: 'Сервер налаштовано для завантаження файлів на S3, але CDN S3 не налаштовано. Це може призвести до великих витрат на S3 і зниження продуктивності сайту. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Дивіться «Використання сховища об’єктів для завантажень», щоб дізнатися більше</a>.'
-      image_magick: 'Сервер налаштований на створення мініатюр великих зображень, але ImageMagick не встановлено. Встановіть ImageMagick за допомогою вашого улюбленого менеджера пакунків або <a href="https://www.imagemagick.org/script/download.php" target="_blank">завантажте останній випуск</a>.'
       failing_emails: 'Існують завдання електронної пошти %{num_failed_jobs} , які не вдалося виконати. Перевірте ваш app.yml і переконайтеся, що налаштування поштового сервера правильні. Перегляньте невдалі <a href="%{base_path}/sidekiq/retries" target="_blank">завдання в Sidekiq</a>.'
       subfolder_ends_in_slash: "Ваша вкладена тека налаштована неправильно; DISCOURSE_RELATIVE_URL_ROOT закінчується косою рискою."
       translation_overrides: "Деякі з ваших змін перекладу застаріли. Будь ласка, перевірте свої <a href='%{base_path}/admin/customize/site_texts?outdated=true'>налаштування тексту</a>."
@@ -5408,7 +5407,6 @@ uk:
     failed: "Вибачте, але ваше завантаження не вдалося. Будь ласка спробуйте ще раз."
     ico_as_avatar: "На жаль, зображення ICO не можна використовувати як аватари."
     unsupported_avatar_format: "Вибачте, цей формат файлу не може бути використаний як аватар."
-    png_to_jpg_conversion_failure_message: "Під час конвертації PNG у JPG сталася помилка."
     optimize_failure_message: "Під час оптимізації завантаженого зображення сталася помилка."
     download_failure: "Не вдалося завантажити файл зовнішнього постачальника."
     size_mismatch_failure: "Розмір файлу, завантаженого на S3, не збігається з очікуваним розміром завантаження. %{additional_detail}"

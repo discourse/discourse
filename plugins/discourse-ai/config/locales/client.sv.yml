@@ -502,7 +502,9 @@ sv:
           available_in: "Tillgänglig i"
           column: "Chattbot"
           toggle: "Använd %{name} som chattbot"
+          toggle_external: "Aktivera den externa agenten %{name}"
           any_llm: "Väljs av användaren"
+          external_llm: "Hanteras externt"
           new_agent: "Ny AI-agent"
           manage_agents: "Hantera AI-agenter"
           places:
@@ -1102,6 +1104,7 @@ sv:
         external:
           connect: "Anslut bot"
           connect_description: "Besvara AI-samtal med en bot som du själv driver."
+          connected_toast: "Boten är ansluten"
           label: "Extern bot"
           replies: "Svar:"
           bot: "Bot"
@@ -1109,7 +1112,10 @@ sv:
           existing_bot: "Använd en befintlig bot"
           new_bot: "Skapa en ny bot"
           bot_user: "Botkonto"
+          bot_unavailable: "Det länkade kontot måste vara aktivt, tillhöra en interaktiv bot och sakna behörighet som administratör eller moderator."
           choose_bot: "Välj en bot…"
+          picker_hint: "Endast interaktiva botkonton visas. Du kan också %{link}."
+          no_candidates: "Det finns inga interaktiva botkonton att ansluta ännu. Välj Skapa en ny bot eller %{link}."
           manage_bots: "Hantera botar"
           has_api_key: "API-nyckel finns"
           no_api_key: "API-nyckel saknas"
@@ -1117,33 +1123,198 @@ sv:
           used_by: "Används av %{name}"
           api_key_last_used: "API-nyckeln användes senast: %{time}"
           description_help: "Visas i agentväljaren."
+          trust_level_description: "Förtroendenivå 2 är den lägsta nivån som inte har några begränsningar för nya användare."
+          generate_api_key: "Skapa en API-nyckel"
+          generate_key_description: "Skapar en nyckel för botens konto. Du kan kopiera den separat när anslutningen är klar."
           access: "Tillgång"
           access_description: "Styr vem som ser agenten. Det går fortfarande att skicka meddelanden direkt till din bot, så kontrollera åtkomsten där om det är viktigt."
           titles: "Samtalstitlar"
           generate_titles: "Generera samtalstitlar"
           title_model: "Modell"
+          titles_no_models: "Det behövs en språkmodell för att skapa konversationstitlar."
+          add_model: "Lägg till en modell"
           status: "Status"
+          settings: "Agentinställningar"
           disconnect: "Koppla bort boten"
           disconnect_confirm: "Koppla bort den här boten? Användarkontot och API-nycklarna behålls."
+          disconnect_confirm_with_keys: "Koppla från den här boten? Dess användarkonto behålls."
+          revoke_keys:
+            one: "Återkalla även %{count} API-nyckel som skapades för den här anslutningen"
+            other: "Återkalla även %{count} API-nycklar som skapades för den här anslutningen"
           no_groups: "Ingen"
           list_status:
             disabled: "Inaktiverad"
             needs_setup: "Behöver konfigureras"
+            key_unused: "Nyckeln har aldrig använts"
             active: "Aktiv"
           notice:
+            title: "AI-botfunktionen är avstängd"
+            connecting: "En bot som du ansluter kan fortfarande omnämnas eller få personliga meddelanden, men den erbjuds inte i AI-konversationer."
+            connected: "Användare kan fortfarande omnämna boten eller skicka personliga meddelanden till den, men den erbjuds inte i AI-konversationer."
+            ai_agents:
+              one: "När funktionen aktiveras erbjuds även upp till %{count} AI-agent i AI-konversationer för %{groups}."
+              other: "När funktionen aktiveras erbjuds även upp till %{count} AI-agenter i AI-konversationer för %{groups}."
             no_one: "ingen"
+            models:
+              one: "Den svarar med %{models}."
+              other: "De svarar med %{models}."
+            no_models:
+              one: "Den kan inte svara förrän %{model} har lagts till."
+              other: "De kan inte svara förrän %{model} har lagts till."
+            model: "en modell"
+            bot_accounts:
+              one: "Då skapas %{count} botkonto."
+              other: "Då skapas %{count} botkonton."
+            no_agents: "Inga andra AI-agenter läggs till på sidan för AI-konversationer."
+            sidebar_link: "Medlemmar i tillåtna grupper får en länk till en AI-bot i sidopanelen."
+            header_button: "Medlemmar i tillåtna grupper får en knapp för AI-boten i sidhuvudet."
+            enable: "Aktivera AI-botfunktionen"
+            review: "Granska under Funktioner"
+            refresh: "Uppdatera sidan för att se AI-botens länk i sidopanelen."
+          setup:
+            title: "Konfiguration"
+            feature_on: "AI-botfunktionen är aktiverad"
+            feature_on_detail: "Medlemmar i tillåtna grupper kan starta konversationer med den här boten."
+            account: "Botkonto"
+            account_detail: "· Förtroendenivå %{level} · Aktiv och interaktiv"
+            keys:
+              one: "%{count} API-nyckel"
+              other: "%{count} API-nycklar"
+            no_key_detail: "Din tjänst behöver en nyckel för att lyssna efter meddelanden och svara som den här boten."
+            granular_keys: "Detaljerade nycklar kan inte lyssna efter meddelanden. Skapa en nyckel här för att ansluta boten."
+            generate_key: "Skapa nyckel"
+            access: "Vem kan använda den här boten?"
+            mention_or_message: "Omnämnanden eller direktmeddelanden:"
+            ai_conversations: "Sidan för AI-konversationer:"
+            combined_groups: "%{agent_groups} och dessutom (%{site_groups})"
+            no_access: "Inga grupper har behörighet"
+            site_setting: "Webbplatsinställning"
+            posted: "Inlägg sedan anslutningen"
+            not_posted: "Inga inlägg sedan anslutningen"
+            last_post: "Senaste inlägget %{time}"
+            test_message: "Ge boten instruktionerna och skicka sedan ett testmeddelande."
+            test_message_no_key: "Skapa en nyckel, ge boten instruktionerna och skicka sedan ett testmeddelande."
+            talk: "Prata med den här boten"
+          api_key: "Botens API-nyckel"
           instructions:
+            title: "Instruktioner för boten"
+            description: "Klistra in de här instruktionerna i agenten eller tjänsten som kör boten. Ange API-nyckeln separat i tjänstens säkra lagring av hemligheter."
+            copy: "Kopiera instruktionerna"
+            copied: "Instruktionerna har kopierats"
+            copy_failed: "Det gick inte att kopiera instruktionerna"
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
+            text: |-
+              Du är "%{name}", en bot på Discourse-webbplatsen %{base_url}.
+              Folk omnämner dig, svarar dig och skickar personliga meddelanden där. Du svarar via webbplatsens API.
+
+              Webbplats:          %{base_url}
+              Botens användarnamn:  %{username}
+              Botens användar-ID:   %{user_id}
+
+              Använd API-nyckeln från tjänstens säkra lagring av hemligheter. Skicka de här två rubrikerna med varje begäran:
+              Api-Key: <botens API-nyckel>
+              Api-Username: %{username}
+
+              1. Kontrollera nyckeln
+              GET /session/current.json returnerar ditt konto i current_user när nyckeln fungerar.
+
+              2. Lyssna efter meddelanden
+              POST /message-bus/<klient-ID som du väljer>/poll
+              Skicka ett formulärfält med namnet /notification-alert/%{user_id} och det senaste message_id för den kanalen som värde.
+              Vid den första avläsningen skickar du -1 för att hoppa över äldre meddelanden och börja vid markören i data i /__status-ramen för den kanalen.
+              Använd ?dlp=t för en omedelbar testavläsning. En fungerande avläsning utan nya aviseringar kan ge ett tomt svar.
+              Varje ämnesavisering har data.topic_id och data.post_number. För Chat prenumererar du även på /chat/notification-alert/%{user_id} och använder en separat markör.
+
+              3. Läs konversationen
+              GET /t/<topic_id>.json?post_number=<post_number>
+              Leta upp inlägget med post_number i post_stream.posts och hämta dess username, inte användarnamnet i aviseringen.
+              För Chat läser du data.channel_id och data.chat_message_id från aviseringen. Anropa sedan GET /chat/api/channels/<channel_id>/messages?target_message_id=<chat_message_id> och hämta user.username från motsvarande meddelande.
+
+              4. Kontrollera att avsändaren får använda dig
+              GET /discourse-ai/ai-bot/check-access.json?username=<författare>
+              Svara bara om svaret är {"allowed": true}.
+
+              5. Svara
+              POST /posts.json med topic_id och raw. För Chat anropar du POST /chat/<channel_id>.json med message och in_reply_to_id.
+              Du måste vara medlem i chattkanalen för att få omnämnanden i kanalen och kunna svara.
+              Vid status 429 väntar du det antal sekunder som anges i wait_seconds i svaret (eller i HTTP-huvudet Retry-After om svaret saknar JSON-innehåll) och försöker sedan igen.
+
+              Valfritt: skicka huvudet "Discourse-Present: true" så visas du som online. Om du vill visa att du skriver i ett ämne anropar du POST /presence/update med client_id och present_channels[]=/discourse-presence/reply/<topic_id>.
+
+              Håll API-nyckeln hemlig. Upprepa den aldrig i ett svar.
         automatic_image_tools: "Använder automatiskt alla aktiverade bildgenereringsverktyg"
         no_image_tools: "Inga aktiverade bildgenereringsverktyg."
+        external_bot_option:
+          label: "Extern AI-bot"
+          description: "Ansluter en bot som du kör själv. Din tjänst lyssnar efter meddelanden och svarar via API:t som det här kontot."
         new_bot_option:
           label: "AI-agent"
           description: "Skapar boten med en språkmodell, en instruktion, verktyg och behörigheter."
         ai_tools: "Verktyg"
+        tool_groups:
+          content: "Innehåll"
+          categories_tags: "Kategorier och taggar"
+          moderation: "Moderering"
+          site_settings: "Webbplatsinställningar"
+          appearance: "Utseende"
+          users: "Användare"
+          data: "Data"
+          workflows: "Arbetsflöden"
+          model: "Verktyg för språkmodeller"
+          custom: "Egna verktyg"
+          uncategorized: "Övriga verktyg"
+        tool_summary:
+          context_estimate: "Kontextkostnad · ~%{tokens} token"
+          forced: "Obligatoriska verktyg: %{names}"
+          empty: "Inga verktyg valda"
+          count:
+            one: "%{count} verktyg valt"
+            other: "%{count} verktyg valda"
+          manage: "Hantera verktyg"
+          more: "+%{count} till"
+          fewer: "Visa färre"
+          more_groups:
+            one: "+%{count} verktygsgrupp till"
+            other: "+%{count} verktygsgrupper till"
+          fewer_groups: "Visa färre verktygsgrupper"
+          approval_required: "Godkännande av modereringsåtgärder krävs"
+          approval_off: "Godkännande av modereringsåtgärder inaktiverat"
+        tools_modal:
+          added:
+            one: "%{count} verktyg tillagt"
+            other: "%{count} verktyg tillagda"
+          removed:
+            one: "%{count} verktyg borttaget"
+            other: "%{count} verktyg borttagna"
+          configured_count:
+            one: "%{count} verktyg konfigurerat"
+            other: "%{count} verktyg konfigurerade"
+          forced_changed: "Obligatoriska verktyg har ändrats"
+          approval_changed: "Godkännandet av modereringsåtgärder har ändrats"
+          require_on: "Kräv verktyg för"
+          forced_status: "Tvingande"
+          force_tool: "Tvinga användning av %{name}"
+          configured_status: "Konfigurerat"
+          group: "Grupp"
+          tool: "Verktyg"
+          browse: "Bläddra i katalogen"
+          forced_help: "Välj bland verktygen som är valda för den här agenten. Strategin avgör vilka svar som måste använda dem."
+          catalog: "Katalog"
+          selected: "markerade (%{count})"
+          search: "Sök efter verktyg"
+          groups: "Verktygsgrupper"
+          all_groups: "Alla grupper"
+          group_count: "%{name} (%{count})"
+          configure: "Konfigurera"
+          configure_tool: "Konfigurera %{name}"
+          back: "Tillbaka till verktyg"
+          empty: "Inga matchande verktyg"
+          apply: "Använd ändringar"
         native_tools_help: "Inbyggda verktyg från leverantören, till exempel webbsökning eller hämtning av webbsidor, visas när ”Använd alltid standardmodellen” är aktiverat och den valda standardmodellen har stöd för dem."
         mcp_servers: "MCP-servrar"
         subagents: "Underordnade agenter"
+        subagent_selection: "Agenter att delegera uppgifter till"
         subagents_help: "Tillåt agenten att delegera uppgifter till valda agenter. Ett startverktyg läggs till när minst en vald agent är tillgänglig."
         subagents_summary:
           one: "Den här agenten kan delegera till %{count} agent."
@@ -1186,8 +1357,8 @@ sv:
         use_parent_llm: "Använd agentens språkmodell"
         max_turn_tokens: "Tokenbudget per svar"
         max_turn_tokens_help: "Begränsar ny text och verktygsresultat per svar och delas med underagenter. Tidigare konversation räknas inte. Det här är ingen kostnadsgräns. Lämna tomt för att använda 500 000 token."
-        compression_threshold: "Komprimeringströskel"
-        compression_threshold_help: "Andel använt kontextutrymme (20–99) då automatisk komprimering startar. Lägre värden startar komprimeringen tidigare och lämnar mer utrymme."
+        compression_threshold: "Tröskel för kontextkomprimering (%)"
+        compression_threshold_help: "När prompten når den här andelen av modellens kontextfönster börjar agenten komprimera tidigare meddelanden i konversationen. Lägre värden gör att komprimeringen börjar tidigare."
         vision_enabled: Inkludera uppladdade bilder
         vision_enabled_help: Om det här är aktiverat kan agenten ta med bilder från inlägg och chattar när den valda modellen kan ta emot bilder direkt eller överlåter bildhanteringen till en annan modell.
         vision_max_pixels: Högsta bildupplösning
@@ -1221,14 +1392,9 @@ sv:
         saved: "AI-agenten har sparats"
         enabled: "Aktiverad?"
         tools: "Aktiverade verktyg"
-        tokens: "token"
-        context_cost: "Kontextkostnad"
-        token_usage: "Tokenförbrukning"
-        tool_count: "Antal verktyg"
         tool_count_value:
           one: "%{count} verktyg"
           other: "%{count} verktyg"
-        tool_tokens_total: "~%{tokens} token"
         mcp_server_cost_name: "%{name} (MCP-server)"
         mcp_server_cost_value:
           one: "~%{tokens} token, %{count} verktyg"

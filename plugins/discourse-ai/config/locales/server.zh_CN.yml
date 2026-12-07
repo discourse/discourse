@@ -678,7 +678,6 @@ zh_CN:
         bot_user_unsupported: "此代理仅供内部功能使用，不能由机器人用户使用。"
         cannot_delete_system_agent: "系统智能体无法删除，请改为将其禁用。"
         cannot_edit_system_agent: "系统智能体只能重命名，无法编辑工具或系统提示，只能禁用并复制。"
-        cannot_have_duplicate_tools: "不能有重复的工具"
         native_tool_requires_forced_llm: "提供商原生工具需要启用“强制默认 LLM”的默认 LLM。"
         native_tool_unsupported_by_llm: "所选的默认 LLM 不支持已启用的提供商原生工具之一"
         invalid_subagent_ids: "子代理 ID 必须是一个整数列表。"

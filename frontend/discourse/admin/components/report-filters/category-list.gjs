@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import FilterComponent from "discourse/admin/components/report-filters/filter";
 import Category from "discourse/models/category";

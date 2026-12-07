@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
@@ -132,7 +131,6 @@ export default class AiAgentToolSummary extends Component {
           </div>
 
           <div class="ai-agent-tool-summary__settings">
-            {{yield to="contextCost"}}
             {{#if this.forcedToolNames}}
               <div class="ai-agent-tool-summary__forced">
                 {{i18n
@@ -159,6 +157,10 @@ export default class AiAgentToolSummary extends Component {
                 @icon="circle-question"
               />
             </div>
+          </div>
+
+          <div class="ai-agent-tool-summary__context-cost">
+            {{yield to="contextCost"}}
           </div>
         {{else}}
           {{yield to="contextCost"}}

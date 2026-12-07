@@ -790,6 +790,24 @@ zh_TW:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "工具"
+        tool_groups:
+          content: "內容"
+          categories_tags: "分類與標籤"
+          moderation: "管理"
+          site_settings: "網站設定"
+          appearance: "外觀"
+          users: "使用者"
+        tool_summary:
+          more: "+%{count} 更多"
+          fewer: "顯示更少"
+        tools_modal:
+          group: "群組"
+          tool: "工具"
+          selected: "選取了 (%{count})"
+          all_groups: "所有群組"
+          group_count: "%{name} (%{count})"
+          configure: "設定"
+          back: "返回工具"
         native_tools_help: "啟用“始終使用默認語言模型”且所選默認語言模型支持提供商原生工具時，這些工具（例如網絡搜尋或頁面獲取）將顯示。"
         mcp_servers: "MCP 服務器"
         subagents: "子代理程式"
@@ -828,8 +846,6 @@ zh_TW:
         description: "描述"
         no_llm_selected: "未選擇語言模型"
         use_parent_llm: "使用智能體的語言模型"
-        compression_threshold: "壓縮閾值"
-        compression_threshold_help: "上下文使用百分比（20-99%），超過該百分比時自動壓縮開始生效。數值越低，壓縮觸發越早，從而保留更多空間。"
         vision_enabled: 包含圖片上傳
         vision_enabled_help: 啟用後，當所選模型使用原生圖片輸入，或將圖片處理委派給其他模型時，此代理程式可包含貼文及聊天中的圖片。
         vision_max_pixels: 最大圖片尺寸
@@ -863,13 +879,8 @@ zh_TW:
         saved: "智能體已保存"
         enabled: "已啟用？"
         tools: "啟用的工具"
-        tokens: "token"
-        context_cost: "上下文成本"
-        token_usage: "Token 使用情況"
-        tool_count: "工具計數"
         tool_count_value:
           other: "%{count} 個工具"
-        tool_tokens_total: "~%{tokens} Token"
         mcp_server_cost_name: "%{name}（MCP 服務器）"
         mcp_server_cost_value:
           other: "約 %{tokens} 個權杖，%{count} 個工具"

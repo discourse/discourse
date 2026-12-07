@@ -258,7 +258,6 @@ it:
         approve_label: "Sì"
         reject_label: "No"
       agents:
-        cannot_have_duplicate_tools: "Non sono ammessi strumenti duplicati"
         github_helper:
           name: "Assistente GitHub"
           description: "Bot IA specializzato nell'assistenza con attività e domande relative a GitHub"

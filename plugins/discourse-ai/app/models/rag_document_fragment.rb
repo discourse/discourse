@@ -18,7 +18,17 @@ class RagDocumentFragment < ActiveRecord::Base
       id_type = UploadReference.type_for_attribute("upload_id")
       digest_upload_ids =
         upload_ids.compact_blank.filter_map { |id| id_type.serialize(id) }.uniq - already_queued
-      digest_upload_ids.each do |upload_id|
+      return if digest_upload_ids.empty?
+
+      status = indexing_status_for_upload_ids(target, digest_upload_ids)
+      incomplete_upload_ids =
+        digest_upload_ids.select do |upload_id|
+          upload_status = status[upload_id]
+          upload_status.nil? || upload_status[:total].to_i.zero? ||
+            upload_status[:left].to_i.positive?
+        end
+
+      incomplete_upload_ids.each do |upload_id|
         Jobs.enqueue(
           :digest_rag_upload,
           target_id: target.id,
@@ -48,8 +58,12 @@ class RagDocumentFragment < ActiveRecord::Base
       end
     end
 
-    def indexing_status(agent, uploads)
-      embeddings_table = DiscourseAi::Embeddings::Schema.for(self).table
+    def indexing_status(target, uploads)
+      indexing_status_for_upload_ids(target, uploads.map(&:id))
+    end
+
+    def indexing_status_for_upload_ids(target, upload_ids)
+      schema = DiscourseAi::Embeddings::Schema.for(self)
 
       results =
         DB.query(
@@ -62,13 +76,16 @@ class RagDocumentFragment < ActiveRecord::Base
         FROM uploads
         LEFT OUTER JOIN rag_document_fragments rdf ON uploads.id = rdf.upload_id AND rdf.target_id = :target_id
           AND rdf.target_type = :target_type
-        LEFT OUTER JOIN #{embeddings_table} eft ON rdf.id = eft.rag_document_fragment_id
+        LEFT OUTER JOIN #{schema.table} eft ON rdf.id = eft.rag_document_fragment_id
+          AND eft.model_id = :model_id AND eft.strategy_id = :strategy_id
         WHERE uploads.id IN (:upload_ids)
         GROUP BY uploads.id
       SQL
-          target_id: agent.id,
-          target_type: agent.class.to_s,
-          upload_ids: uploads.map(&:id),
+          target_id: target.id,
+          target_type: target.class.to_s,
+          upload_ids: upload_ids,
+          model_id: schema.vector_def.id,
+          strategy_id: schema.vector_def.strategy_id,
         )
 
       results.reduce({}) do |acc, r|
