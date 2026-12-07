@@ -3641,9 +3641,15 @@ module(
       assert.dom("[role='combobox']").hasValue("Apple");
       assert.strictEqual(selectionIcons().length, 1, "drawn at rest");
       assert.dom(selectionIcons()[0]).hasClass("d-icon-far-heart");
+      assert
+        .dom(".d-select__trigger")
+        .doesNotIncludeText("Apple", "the label is the input's value alone");
 
       await click("[role='combobox']");
       assert.strictEqual(selectionIcons().length, 1, "drawn while focused");
+      assert
+        .dom(".d-select__trigger")
+        .doesNotIncludeText("Apple", "focus draws no label beside the input");
 
       await fillIn("[role='combobox']", "ban");
       assert.strictEqual(selectionIcons().length, 0, "hidden while typing");
