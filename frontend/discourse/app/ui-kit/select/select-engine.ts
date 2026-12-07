@@ -975,7 +975,7 @@ export default class SelectEngine {
       resolveOneSync: (value) => this.#valueResolver.resolveOneSync(value),
       isDisabledPick: (entry) => this.#isDisabledPick(entry),
       applyLegacyOnChange: (value, payload) =>
-        applyLegacySelectKitOnChange(this, value, payload),
+        applyLegacySelectKitOnChange(this, value, payload, this.#args),
     });
     this.#selectionUpdates = new SelectionUpdates({
       engine: this,

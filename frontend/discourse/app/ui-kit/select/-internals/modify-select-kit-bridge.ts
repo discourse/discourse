@@ -94,7 +94,10 @@ const FACADES = new WeakMap<SelectEngine, LegacySelectKitComponent>();
 /** The callback kind, registration name and source each facade has already reported. */
 const REPORTED = new WeakMap<LegacySelectKitComponent, Set<string>>();
 
-function facadeFor(engine: SelectEngine): LegacySelectKitComponent {
+function facadeFor(
+  engine: SelectEngine,
+  args: SelectArgsView
+): LegacySelectKitComponent {
   const existing = FACADES.get(engine);
   if (existing) {
     return existing;
@@ -135,7 +138,8 @@ function facadeFor(engine: SelectEngine): LegacySelectKitComponent {
     // While `isLoading` holds an update, the write goes through its scope, so a hand pick made
     // meanwhile wins and the late write is dropped.
     select(value, record) {
-      const target = record ?? engine.resolveSingleSync(value) ?? { id: value };
+      const target = record ??
+        engine.resolveSingleSync(value) ?? { [args.valueField]: value };
       if (loading) {
         loading.scope.select(target);
       } else {
@@ -268,7 +272,7 @@ export function applyLegacySelectKitContent(
   }
 
   const records = options.map((option) => option.record);
-  const facade = facadeFor(engine);
+  const facade = facadeFor(engine, args);
   facade.content = records;
   for (const target of targets) {
     report(facade, "content", target, contentCallbackSources([target]));
@@ -303,18 +307,20 @@ export function applyLegacySelectKitContent(
  * @param records - The resolved record(s), already matching the arity (a single record for
  *   single-select, an array for multi) — passed through as-is to preserve the legacy
  *   callback signature.
+ * @param args - The engine's args, for the value field of a record made from a bare id.
  */
 export function applyLegacySelectKitOnChange(
   engine: SelectEngine,
   value: SelectValue,
-  records: SelectRecord | SelectRecord[] | null
+  records: SelectRecord | SelectRecord[] | null,
+  args: SelectArgsView
 ): void {
   const targets = legacySelectKitIdentifiers(engine);
   if (!hasOnChangePluginApiCallbacks(targets)) {
     return;
   }
 
-  const facade = facadeFor(engine);
+  const facade = facadeFor(engine, args);
   for (const target of targets) {
     report(facade, "onChange", target, onChangeCallbackSources([target]));
   }

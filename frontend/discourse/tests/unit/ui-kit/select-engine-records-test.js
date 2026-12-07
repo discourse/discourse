@@ -4373,6 +4373,30 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
     });
   }
 
+  test("legacy selectKit.select of an unknown value emits that value under any valueField", function (assert) {
+    let selectKit;
+    appendLegacyContent((component) => {
+      selectKit = component.selectKit;
+      return [];
+    });
+    const onChange = sinon.spy();
+    const engine = new SelectEngine({
+      kind: "disabled-picks-bridge",
+      options: [],
+      valueField: "slug",
+      onChange,
+    });
+    engine.buildRows(engine.loadOptions());
+
+    selectKit.select("fresh");
+
+    assert.strictEqual(
+      onChange.firstCall?.args[0],
+      "fresh",
+      "the value the legacy code asked for"
+    );
+  });
+
   test("own pick settings refuse an otherwise unknown key without leaving properties or a staged record", function (assert) {
     const record = { id: "blocked", name: "Blocked" };
     const state = trackedObject({ value: null });
