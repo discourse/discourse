@@ -166,6 +166,18 @@ RSpec.describe VideoPlatform do
       end
     end
 
+    context "when the download fails" do
+      let(:master) { { status: "ready", url: "https://master.mux.com/mux_asset_1/master.mp4" } }
+
+      it "fails, so that it is tried again" do
+        stub_request(:get, "https://master.mux.com/mux_asset_1/master.mp4").to_return(status: 503)
+
+        expect { execute }.to raise_error(StandardError, /HTTP 503/)
+
+        expect(asset.reload.source_backed_up_at).to be_nil
+      end
+    end
+
     context "when the provider sends the download on to another address" do
       let(:master) { { status: "ready", url: "https://master.mux.com/mux_asset_1/master.mp4" } }
 
@@ -195,7 +207,7 @@ RSpec.describe VideoPlatform do
           },
         )
 
-        execute
+        expect { execute }.to raise_error(StandardError, /redirected too many times/)
 
         expect(asset.reload.source_backed_up_at).to be_nil
         expect(asset.upload.reload.url).to be_blank

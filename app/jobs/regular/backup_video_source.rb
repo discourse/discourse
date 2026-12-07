@@ -48,14 +48,6 @@ module Jobs
         output_bytes: bytes_written,
         created_at: Time.zone.now,
       )
-    rescue => e
-      Discourse.warn_exception(
-        e,
-        message: "BackupVideoSource failed for asset #{args[:video_asset_id]}",
-        env: {
-          video_asset_id: args[:video_asset_id],
-        },
-      )
     ensure
       tempfile&.close!
     end
