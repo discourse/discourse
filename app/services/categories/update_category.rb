@@ -69,7 +69,7 @@ module Categories
     end
 
     def can_assign_moderation_acl(guardian:, params:)
-      !params.acl_provided? || guardian.is_admin?
+      !params.acl_provided? || (guardian.is_admin? && SiteSetting.enable_category_moderation_acl)
     end
 
     def move_category(category:, attributes:)

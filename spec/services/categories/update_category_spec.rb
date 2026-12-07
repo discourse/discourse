@@ -24,6 +24,17 @@ RSpec.describe Categories::UpdateCategory do
 
     before { SiteSetting.enable_category_moderation_acl = true }
 
+    context "when an admin sends an ACL while the ACL setting is off" do
+      before { SiteSetting.enable_category_moderation_acl = false }
+
+      it { is_expected.to fail_a_policy(:can_assign_moderation_acl) }
+
+      it "changes nothing" do
+        expect { result }.not_to change { AccessControlList.count }
+        expect(category.reload.name).not_to eq("Renamed")
+      end
+    end
+
     context "when a non-admin sends an ACL" do
       let(:guardian) { moderator.guardian }
 

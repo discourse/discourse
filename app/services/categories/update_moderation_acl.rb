@@ -39,7 +39,7 @@ module Categories
     end
 
     def can_assign_moderation_acl(guardian:)
-      guardian.is_admin?
+      guardian.is_admin? && SiteSetting.enable_category_moderation_acl
     end
 
     def apply_acl(guardian:, category:, params:)

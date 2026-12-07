@@ -1926,6 +1926,16 @@ RSpec.describe CategoriesController do
 
     before { SiteSetting.enable_category_moderation_acl = true }
 
+    it "rejects an admin sending acl while the ACL setting is off" do
+      SiteSetting.enable_category_moderation_acl = false
+      sign_in(admin)
+
+      expect { put_category(acl:) }.not_to change { AccessControlList.count }
+
+      expect(response.status).to eq(403)
+      expect(category.reload.name).not_to eq("Renamed")
+    end
+
     it "leaves the ACL unchanged when acl is omitted" do
       sign_in(admin)
       put_category(acl:)

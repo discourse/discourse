@@ -25,6 +25,16 @@ RSpec.describe Categories::UpdateModerationAcl do
 
     before { SiteSetting.enable_category_moderation_acl = true }
 
+    context "when the ACL setting is off" do
+      before { SiteSetting.enable_category_moderation_acl = false }
+
+      it { is_expected.to fail_a_policy(:can_assign_moderation_acl) }
+
+      it "does not write anything" do
+        expect { result }.not_to change { AccessControlList.count }
+      end
+    end
+
     context "when the contract is invalid" do
       let(:params) { { category_id: nil, acl_entries: } }
 
