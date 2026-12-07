@@ -262,9 +262,9 @@ export default class UpcomingEventsAgenda extends Component {
         @rightHeaderToolbar={{@rightHeaderToolbar}}
       >
         <:beforeEvents>
-          {{#unless (or this.hasLoaded this.error)}}
-            <DConditionalLoadingSpinner @condition={{true}} />
-          {{/unless}}
+          <DConditionalLoadingSpinner
+            @condition={{not (or this.hasLoaded this.error)}}
+          />
           {{#if (and this.error (not this.hasLaterError))}}
             <PageError @message={{this.error}} @retry={{this.retry}} />
           {{/if}}
