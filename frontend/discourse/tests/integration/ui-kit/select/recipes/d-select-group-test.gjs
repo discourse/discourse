@@ -115,6 +115,10 @@ module(
       only.value = [10, 11];
       await settled();
       assert.deepEqual(optionValues(), ["10"]);
+
+      only.value = [];
+      await settled();
+      assert.deepEqual(optionValues(), [], "an empty allowlist offers none");
     });
 
     test("finds a group by its full name or its name, in any case and without accents", async function (assert) {
