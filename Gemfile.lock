@@ -850,7 +850,7 @@ DEPENDENCIES
   memory_profiler
   message_bus
   messageformat-wrapper
-  mini_capybara_driver (~> 0.1.0)
+  mini_capybara_driver
   mini_mime
   mini_progress
   mini_racer

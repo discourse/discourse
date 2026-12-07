@@ -308,14 +308,10 @@ jobs:
 
       - name: Prepare Chromium
         if: matrix.build_type == 'system' || matrix.build_type == 'frontend'
-        env:
-          MINI_CAPYBARA_BROWSER_IMAGE_CACHE: /home/discourse/.cache
         run: |
-          chromium=$(bundle exec mini_capybara_driver install chromium)
-          echo "CHROMIUM_PATH=$chromium" >> "$GITHUB_ENV"
+          bundle exec mini_capybara_driver install chromium
           if [[ "${{ matrix.build_type }}" == system ]]; then
-            shell=$(bundle exec mini_capybara_driver install chromium --headless-shell)
-            echo "CHROMIUM_HEADLESS_SHELL_PATH=$shell" >> "$GITHUB_ENV"
+            bundle exec mini_capybara_driver install chromium --headless-shell
           fi
 
       - name: Precompile the JS bundles

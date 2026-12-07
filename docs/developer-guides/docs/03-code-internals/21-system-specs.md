@@ -10,6 +10,8 @@ Rails system specs use RSpec and Discourse's Capybara driver. It talks to Chromi
 
 Run `bundle install`, `pnpm i`, and `bundle exec mini_capybara_driver install --with-deps chromium` to get the Chromium build pinned by the driver gem. Set `CHROMIUM_PATH` to use a different executable.
 
+Install Chrome Headless Shell with `bundle exec mini_capybara_driver install chromium --headless-shell`. Eligible headless tests pick it up automatically.
+
 Since the Discourse app is an Ember Single Page Application, there are some unique constraints and challenges to writing system specs. It's important to keep in mind that you should always be observing for changes in the DOM in your tests, not manually waiting for things to happen or adding artificial sleep time. Also, the JavaScript build is separate from the Rails server, which means you must be running the frontend bundler when writing system specs.
 
 ## Running system specs

@@ -53,7 +53,7 @@ describe "Recalculate Scores Form" do
       )
       expect(recalculate_scores_modal).to have_disabled_submit_button
 
-      expect(Jobs::RecalculateScores.jobs.count).to eq(1)
+      try_until_success { expect(Jobs::RecalculateScores.jobs.count).to eq(1) }
     end
 
     it "requires a date for a custom range" do
@@ -75,7 +75,7 @@ describe "Recalculate Scores Form" do
       expect(recalculate_scores_modal.status).to have_content(
         I18n.t("js.gamification.recalculating"),
       )
-      expect(Jobs::RecalculateScores.jobs.count).to eq(1)
+      try_until_success { expect(Jobs::RecalculateScores.jobs.count).to eq(1) }
     end
   end
 

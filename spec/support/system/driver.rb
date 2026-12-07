@@ -142,7 +142,7 @@ module SystemDrivers
       unthrottled_frames = headless_shell && ENV["DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES"] == "1"
       executable =
         if headless_shell
-          ENV.fetch("CHROMIUM_HEADLESS_SHELL_PATH")
+          chromium_headless_shell_executable
         elsif browser == :edge
           edge_executable
         else
@@ -222,12 +222,25 @@ module SystemDrivers
   private_class_method :headless?
 
   def self.chromium_headless_shell?(example)
-    browser_type == :chromium && headless? && ENV["CHROMIUM_HEADLESS_SHELL_PATH"].present? &&
-      ENV["CHROME_DEVTOOLS"] != "1" && ENV["SELENIUM_DEVTOOLS"] != "1" &&
-      ENV["CHROME_LOAD_EXTENSIONS_MANIFEST"].blank? && !example.metadata[:video] &&
-      !example.metadata[:trace]
+    browser_type == :chromium && headless? && ENV["CHROME_DEVTOOLS"] != "1" &&
+      ENV["SELENIUM_DEVTOOLS"] != "1" && ENV["CHROME_LOAD_EXTENSIONS_MANIFEST"].blank? &&
+      !example.metadata[:video] && !example.metadata[:trace] &&
+      chromium_headless_shell_executable.present?
   end
   private_class_method :chromium_headless_shell?
+
+  def self.chromium_headless_shell_executable
+    return if ENV["CHROMIUM_PATH"].present? && ENV["CHROMIUM_HEADLESS_SHELL_PATH"].blank?
+    return @chromium_headless_shell_executable if defined?(@chromium_headless_shell_executable)
+
+    @chromium_headless_shell_executable =
+      MiniCapybaraDriver::ChromiumInstallation.new(headless_shell: true).path
+  rescue MiniCapybaraDriver::ChromiumInstallation::Error
+    raise if ENV["CHROMIUM_HEADLESS_SHELL_PATH"].present?
+
+    @chromium_headless_shell_executable = nil
+  end
+  private_class_method :chromium_headless_shell_executable
 
   def self.firefox_major_version
     @firefox_versions ||= {}
