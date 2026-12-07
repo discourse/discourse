@@ -341,7 +341,6 @@ export default class DiscoursePostEventStatus extends Component {
     <section
       class={{dConcatClass
         "event__section event-actions event-status"
-        (if @occurrence "--occurrence")
         (if
           this.watchingInviteeStatus
           (concat "status-" this.watchingInviteeStatus)
