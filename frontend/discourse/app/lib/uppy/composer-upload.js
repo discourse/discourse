@@ -609,6 +609,7 @@ export default class UppyComposerUpload {
             this.appEvents.trigger(
               `${this.composerEventPrefix}:all-uploads-complete`
             );
+            displayUploadErrors(this.#bufferedUploadErrors, this.siteSettings);
             this.#reset();
           }
         });
