@@ -73,7 +73,7 @@ describe "Tags intersection" do
 
     let(:chooser) { PageObjects::Components::UiKit::DSelect.at(".tags-intersection-chooser") }
 
-    it "navigates when adding and removing tags with the new select controls" do
+    it "navigates when adding and removing tags, and to the canonical tag URL at one tag" do
       visit("/tags/intersection/sour/tangy")
       expect(page).to have_css(".tags-intersection-chooser .d-select__chip", count: 2)
       expect(chooser.chip_labels).to eq(%w[sour tangy])
@@ -87,9 +87,7 @@ describe "Tags intersection" do
       chooser.remove_name("tangy")
 
       expect(page).to have_current_path("/tags/intersection/sour/sweet")
-    end
 
-    it "navigates to the canonical tag URL when the new select controls narrow to one tag" do
       visit("/tags/intersection/sour/tangy")
 
       chooser.remove_name("tangy")

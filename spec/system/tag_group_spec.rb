@@ -220,18 +220,18 @@ describe "Tag Groups" do
   context "with the new select controls" do
     with_select_controls(true)
 
-    it "shows the group's tags and parent tag in the new select controls" do
-      tag_group = Fabricate(:tag_group, name: "Ats", tags: [tag1, tag2], parent_tag: parent_tag)
+    it "shows, creates and edits tag groups with existing and brand-new tags" do
+      ats = Fabricate(:tag_group, name: "Ats", tags: [tag1, tag2], parent_tag: parent_tag)
+      tag_group = Fabricate(:tag_group, name: "Animals", tags: [tag1, tag2])
+      Fabricate(:tag, name: "rats")
 
-      tag_groups_page.visit_tag_group(tag_group)
+      tag_groups_page.visit_tag_group(ats)
 
       expect(page).to have_css(".group-tags-list .tag-chooser.d-select .d-select__chip", count: 2)
       expect(tag_groups_page.tags_chooser.chip_labels).to contain_exactly("cats", "bats")
       expect(page).to have_css(".parent-tag-section .tag-chooser.d-select[data-name='parent-tag']")
       expect(page).to have_no_css(".parent-tag-section .tag-chooser.d-select .d-select__chip")
-    end
 
-    it "creates a tag group with existing and brand-new tags with the new select controls" do
       tag_groups_page.visit
       tag_groups_page.click_new_tag_group
       tag_groups_page.fill_name("New Test Group")
@@ -269,11 +269,6 @@ describe "Tag Groups" do
       created = TagGroup.find_by(name: "New Test Group")
       expect(created.tags.pluck(:name)).to contain_exactly("cats", "new-tag-one", "new-tag-two")
       expect(created.parent_tag).to eq(parent_tag)
-    end
-
-    it "swaps existing tags and adds brand-new tags with the new select controls" do
-      Fabricate(:tag, name: "rats")
-      tag_group = Fabricate(:tag_group, name: "Animals", tags: [tag1, tag2])
 
       tag_groups_page.visit
       tag_groups_page.click_tag_group("Animals")
