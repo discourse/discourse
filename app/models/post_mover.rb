@@ -27,6 +27,8 @@ class PostMover
     @chronological_order = chronological_order
 
     topic = Topic.find_by_id(id)
+    ensure_review_not_bypassed!(topic.category, %i[reply])
+
     if topic.archetype != @original_topic.archetype &&
          [@original_topic.archetype, topic.archetype].include?(Archetype.private_message)
       raise Discourse::InvalidParameters
@@ -39,6 +41,11 @@ class PostMover
   end
 
   def to_new_topic(title, category_id = nil, tag_ids: nil, tags: nil)
+    if !@move_to_pm
+      category = Category.find_by(id: category_id || SiteSetting.uncategorized_category_id)
+      ensure_review_not_bypassed!(category, post_ids.one? ? %i[topic] : %i[topic reply])
+    end
+
     @move_type = PostMover.move_types[:new_topic]
     @creating_new_topic = true
 
@@ -72,6 +79,19 @@ class PostMover
   end
 
   private
+
+  def ensure_review_not_bypassed!(category, post_types)
+    guardian = Guardian.new(user)
+    return if guardian.is_staff? || guardian.is_category_group_moderator?(category)
+
+    if post_types.include?(:topic) && guardian.topic_posting_review_required?(category)
+      raise Discourse::InvalidAccess
+    end
+
+    if post_types.include?(:reply) && guardian.reply_posting_review_required?(category)
+      raise Discourse::InvalidAccess
+    end
+  end
 
   def update_topic_excerpt(topic)
     topic.update_excerpt(topic.first_post.excerpt_for_topic)
