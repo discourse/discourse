@@ -98,6 +98,15 @@ module(
       });
     }
 
+    test("four spaces after a line break stay text", async function (assert) {
+      this.typeAfterBreak("    ");
+
+      assert.dom(".ProseMirror pre").doesNotExist("no code block");
+      assert
+        .dom(".ProseMirror > p:first-child br:not(.ProseMirror-trailingBreak)")
+        .exists("the line break stays");
+    });
+
     test("markup after other inline nodes stays text", async function (assert) {
       this.typeAfterBreak(
         "- ",
