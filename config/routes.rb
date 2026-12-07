@@ -77,6 +77,19 @@ Discourse::Application.routes.draw do
       :format => false
   get "videos/:token/manifest/*path" => "videos#manifest", :format => false
   get "videos/:token/local-media/*path" => "videos#local_media", :format => false
+  get "uploads/:site/videos/*path" => "videos#public_local_media",
+      :format => false,
+      :constraints => {
+        site: /\w+/,
+      }
+  if Rails.env.test?
+    get "uploads/:site/test_:index/videos/*path" => "videos#public_local_media",
+        :format => false,
+        :constraints => {
+          site: /\w+/,
+          index: /\d+/,
+        }
+  end
   get "videos/:token/storyboard/*path" => "videos#storyboard", :format => false
   get "videos/:token/tracks/:track_id" => "videos#track", :format => false
 
