@@ -68,6 +68,9 @@ module(
         "alert"
       );
 
+      pretender.post("/uploads/lookup-urls", () =>
+        response([{ short_url: "upload://abc.txt", url: "/uploads/abc.txt" }])
+      );
       const requests = [];
       pretender.post("/uploads.json", (request) => {
         const file = request.requestBody.get("file");
