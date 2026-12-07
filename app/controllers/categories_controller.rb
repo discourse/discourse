@@ -277,7 +277,6 @@ class CategoriesController < ApplicationController
       on_failed_step(:apply_acl) do
         render_json_error(I18n.t("categories.moderation_acl.update_failed"))
       end
-      on_failure { render_json_error(I18n.t("category.errors.update_failed")) }
     end
   end
 

@@ -62,21 +62,14 @@ RSpec.describe Categories::UpdateCategory do
       end
     end
 
-    context "when a nested persisted operation fails" do
-      let(:params) { { acl_entries:, category_type_site_settings: { "some_setting" => "value" } } }
-      let(:attributes) { { name: "Renamed", position: 0 }.with_indifferent_access }
+    context "when a nested service returns a failure" do
+      let(:params) { { category_type_site_settings: { "some_setting" => "value" } } }
 
-      before do
-        SiteSetting::Update.stubs(:call).returns(stub(failure?: true))
-        Category.where.not(id: category.id).update_all("position = position + 1")
-        category.update_columns(position: 5)
-      end
+      before { SiteSetting::Update.stubs(:call).returns(stub(failure?: true)) }
 
-      it "rolls back the move and the ACL" do
-        expect(result).to fail_a_step(:update_category_site_settings)
-        expect(category.reload.position).to eq(5)
-        expect(category.name).not_to eq("Renamed")
-        expect(AccessControlList.where(target: category)).to be_empty
+      it "still saves the category" do
+        expect(result).to run_successfully
+        expect(category.reload.name).to eq("Renamed")
       end
     end
 

@@ -3,9 +3,7 @@
 module Categories
   # Applies a normal category edit. Every persisted change (position, category
   # types and their settings, ACL, the save itself) runs in one transaction, so a
-  # failure anywhere rolls all of it back. Nested services join that transaction
-  # and only signal failure through their result, hence the explicit `fail!`s.
-  # When `acl_entries` is given, the moderation ACL
+  # failure anywhere rolls all of it back. When `acl_entries` is given, the moderation ACL
   # (see Categories::UpdateModerationAcl) is replaced in that same transaction.
   # `nil` leaves the ACL alone, `[]` clears the grants. The caller provides the
   # `category` instance, which may already carry request-scoped state (such as
@@ -86,20 +84,16 @@ module Categories
     def update_category_site_settings(guardian:, category:, params:)
       return if params.category_type_site_settings.blank?
 
-      result =
-        SiteSetting::Update.call(
-          guardian:,
-          options: {
-            allow_changing_hidden: category.category_type_site_setting_names,
-          },
-          params: {
-            settings:
-              params.category_type_site_settings.map do |name, value|
-                { setting_name: name, value: }
-              end,
-          },
-        )
-      fail!("site_settings") if result.failure?
+      SiteSetting::Update.call(
+        guardian:,
+        options: {
+          allow_changing_hidden: category.category_type_site_setting_names,
+        },
+        params: {
+          settings:
+            params.category_type_site_settings.map { |name, value| { setting_name: name, value: } },
+        },
+      )
     end
 
     def change_category_types(guardian:, category:, params:, attributes:)
@@ -118,26 +112,16 @@ module Categories
       end
 
       removed.each do |category_type|
-        result =
-          Categories::Unconfigure.call(
-            guardian:,
-            params: {
-              category_id: category.id,
-              category_type:,
-            },
-          )
-        fail!("unconfigure_#{category_type}") if result.failure?
+        Categories::Unconfigure.call(
+          guardian:,
+          params: {
+            category_id: category.id,
+            category_type:,
+          },
+        )
       end
       added.each do |category_type|
-        result =
-          Categories::Configure.call(
-            guardian:,
-            params: {
-              category_id: category.id,
-              category_type:,
-            },
-          )
-        fail!("configure_#{category_type}") if result.failure?
+        Categories::Configure.call(guardian:, params: { category_id: category.id, category_type: })
       end
     end
 

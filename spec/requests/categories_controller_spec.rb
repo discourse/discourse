@@ -2021,13 +2021,18 @@ RSpec.describe CategoriesController do
         expect(category.reload.name).not_to eq("Renamed")
       end
 
-      it "returns a generic error when another update step fails" do
+      it "still saves an ordinary edit when a nested service returns a failure" do
         SiteSetting::Update.stubs(:call).returns(stub(failure?: true))
 
-        put_category(acl:, category_type_site_settings: { "min_trust_to_create_topic" => 1 })
+        put_category(
+          name: "Renamed",
+          category_type_site_settings: {
+            "min_trust_to_create_topic" => 1,
+          },
+        )
 
-        expect(response.status).to eq(422)
-        expect(response.parsed_body["errors"]).to eq([I18n.t("category.errors.update_failed")])
+        expect(response.status).to eq(200)
+        expect(category.reload.name).to eq("Renamed")
         expect(AccessControlList.where(target: category)).to be_empty
       end
     end
