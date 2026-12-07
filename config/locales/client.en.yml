@@ -4491,6 +4491,7 @@ en:
         post:
           count:
             label: Posts
+            invalid_range: "Minimum posts cannot be greater than maximum posts."
           min:
             placeholder: minimum
             aria_label: filter by minimum number of posts
@@ -4504,6 +4505,7 @@ en:
             after: after
         views:
           label: Views
+          invalid_range: "Minimum views cannot be greater than maximum views."
         min_views:
           placeholder: minimum
           aria_label: filter by minimum views

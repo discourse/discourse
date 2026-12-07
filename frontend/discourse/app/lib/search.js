@@ -390,6 +390,65 @@ export function isValidSearchTerm(searchTerm, siteSettings) {
   return trimmed.length >= siteSettings.min_search_term_length;
 }
 
+const SEARCH_TERM_BLOCKS_REGEXP = /(([^" \t\n\x0B\f\r]+)?(("[^"]+")?))/g;
+const MIN_POSTS_PREFIX = /^min_posts:/i;
+const MAX_POSTS_PREFIX = /^max_posts:/i;
+const MIN_VIEWS_PREFIX = /^min_views:/i;
+const MAX_VIEWS_PREFIX = /^max_views:/i;
+
+function parseFilterNumber(value) {
+  if (value == null) {
+    return null;
+  }
+
+  const trimmed = String(value).trim();
+  if (!trimmed.length) {
+    return null;
+  }
+
+  const num = Number(trimmed);
+  return Number.isFinite(num) ? num : null;
+}
+
+export function isInvalidRange(min, max) {
+  const minNum = parseFilterNumber(min);
+  const maxNum = parseFilterNumber(max);
+  return minNum !== null && maxNum !== null && minNum > maxNum;
+}
+
+export function validateSearchRangeFilters(searchTerm) {
+  if (!searchTerm) {
+    return { invalidPostsRange: false, invalidViewsRange: false };
+  }
+
+  const blocks = searchTerm.match(SEARCH_TERM_BLOCKS_REGEXP) || [];
+  let minPosts = null;
+  let maxPosts = null;
+  let minViews = null;
+  let maxViews = null;
+
+  for (const block of blocks) {
+    if (!block) {
+      continue;
+    }
+
+    if (minPosts === null && MIN_POSTS_PREFIX.test(block)) {
+      minPosts = block.replace(MIN_POSTS_PREFIX, "");
+    } else if (maxPosts === null && MAX_POSTS_PREFIX.test(block)) {
+      maxPosts = block.replace(MAX_POSTS_PREFIX, "");
+    } else if (minViews === null && MIN_VIEWS_PREFIX.test(block)) {
+      minViews = block.replace(MIN_VIEWS_PREFIX, "");
+    } else if (maxViews === null && MAX_VIEWS_PREFIX.test(block)) {
+      maxViews = block.replace(MAX_VIEWS_PREFIX, "");
+    }
+  }
+
+  return {
+    invalidPostsRange: isInvalidRange(minPosts, maxPosts),
+    invalidViewsRange: isInvalidRange(minViews, maxViews),
+  };
+}
+
 export function applySearchAutocomplete(inputElement, siteSettings, owner) {
   const autocompleteHandler = new TextareaAutocompleteHandler(inputElement);
   const modifiers = [];

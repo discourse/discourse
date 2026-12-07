@@ -4500,4 +4500,23 @@ RSpec.describe Topic do
       expect(pm.nested_view?).to eq(false)
     end
   end
+
+  describe "#is_category_topic?" do
+    fab!(:topic)
+
+    it "memoizes false results and resets on reload" do
+      fresh_topic = Topic.find(topic.id)
+
+      queries =
+        track_sql_queries do
+          expect(fresh_topic.is_category_topic?).to eq(false)
+          expect(fresh_topic.is_category_topic?).to eq(false)
+        end
+
+      expect(queries.size).to eq(1)
+
+      Fabricate(:category, topic_id: fresh_topic.id)
+      expect(fresh_topic.reload.is_category_topic?).to eq(true)
+    end
+  end
 end
