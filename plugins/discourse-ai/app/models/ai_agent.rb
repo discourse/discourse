@@ -90,6 +90,8 @@ class AiAgent < ActiveRecord::Base
 
   after_update :regenerate_rag_fragments
   after_update :sync_spam_detection_model, if: :saved_change_to_default_llm_id?
+  # RAG workers lock the agent before its sources. Take the same lock before dependent destroys.
+  before_destroy(prepend: true) { self.class.lock.exists?(id) }
   before_destroy :ensure_not_system
   after_destroy :remove_destroyed_agent_from_subagents
   after_destroy :sync_bot_user_activation

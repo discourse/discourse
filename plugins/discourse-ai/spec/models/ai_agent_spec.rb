@@ -16,6 +16,18 @@ RSpec.describe AiAgent do
 
   before { enable_current_plugin }
 
+  it "locks the agent before destroying its RAG sources" do
+    agent = Fabricate(:ai_agent)
+    source = RagDocumentSource.create!(target: agent, url: "https://example.com/kb")
+
+    queries = track_sql_queries { agent.reload.destroy! }
+
+    source_delete = queries.index { |sql| sql.include?('DELETE FROM "rag_document_sources"') }
+    expect(source_delete).to be_present
+    expect(queries.take(source_delete)).to include(/FROM "ai_agents".*FOR UPDATE/)
+    expect(RagDocumentSource.exists?(source.id)).to eq(false)
+  end
+
   describe "external bots" do
     fab!(:interactive_bot) { Fabricate(:bot, interactive_bot: true) }
     fab!(:non_interactive_bot, :bot)

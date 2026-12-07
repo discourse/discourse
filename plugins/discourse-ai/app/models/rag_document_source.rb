@@ -48,9 +48,22 @@ class RagDocumentSource < ActiveRecord::Base
     "pending"
   end
 
+  def with_target_lock
+    transaction do
+      next unless AiAgent.lock.exists?(target_id)
+
+      begin
+        lock!
+      rescue ActiveRecord::RecordNotFound
+        next
+      end
+
+      yield
+    end
+  end
+
   def promote_pending_upload!(upload)
-    target.with_lock do
-      lock!
+    with_target_lock do
       return if pending_upload_id != upload.id
 
       old_upload_id = upload_id

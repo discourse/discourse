@@ -18,6 +18,18 @@ RSpec.describe DiscourseAi::Rag::DocumentSourceRefresher do
     SiteSetting.ai_embeddings_enabled = true
   end
 
+  it "skips indexing when the agent was deleted during the fetch" do
+    fetched_source = source
+    agent.reload.destroy!
+    DiscourseAi::Rag::WebPageFetcher.stubs(:fetch).returns(
+      not_modified: false,
+      url: fetched_source.url,
+      text: "Knowledge from the deleted source.",
+    )
+
+    expect_not_enqueued_with(job: :digest_rag_upload) { described_class.refresh(fetched_source) }
+  end
+
   it "keeps existing knowledge active until the fetched replacement is indexed" do
     manual_upload = Fabricate(:upload)
     old_upload = Fabricate(:upload)
