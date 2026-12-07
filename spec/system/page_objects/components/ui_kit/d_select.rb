@@ -187,20 +187,30 @@ module PageObjects
             const viewport = panel.querySelector(".d-virtual-list");
             const values = new Map();
             const finish = () => done([...values].sort(([a], [b]) => a - b).map(([, value]) => value));
-            // Returns how far to scroll so the last rendered row (overscan included) comes to the
-            // top, which skips no row.
+            // Returns how far to scroll so the last row of the run that starts in view comes to
+            // the top, which skips no row. The list also keeps the held row mounted wherever it
+            // scrolls, so a mounted row past a gap in the indexes is not part of that run.
             const collect = () => {
-              let last;
-              for (const option of panel.querySelectorAll('[role="option"][data-value]')) {
+              const options = [...panel.querySelectorAll('[role="option"][data-value]')].sort(
+                (a, b) => a.dataset.index - b.dataset.index
+              );
+              for (const option of options) {
                 values.set(Number(option.dataset.index), option.dataset.value);
-                if (!last || Number(option.dataset.index) > Number(last.dataset.index)) {
-                  last = option;
-                }
               }
+              const bottom = viewport?.getBoundingClientRect().bottom ?? Infinity;
+              let at = options.findLastIndex((option) => option.getBoundingClientRect().top < bottom);
+              while (
+                at >= 0 &&
+                at + 1 < options.length &&
+                Number(options[at + 1].dataset.index) === Number(options[at].dataset.index) + 1
+              ) {
+                at++;
+              }
+              const last = options[at];
               const offset = last
                 ? last.getBoundingClientRect().top - viewport?.getBoundingClientRect().top
                 : 0;
-              return Math.max(offset, viewport?.clientHeight ?? 0);
+              return Math.max(offset, 1);
             };
             const settle = () =>
               new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));

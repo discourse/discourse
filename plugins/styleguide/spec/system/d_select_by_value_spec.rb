@@ -14,195 +14,132 @@ describe "UiKit | DSelect page object by value" do
     sign_in(admin)
   end
 
-  context "with the start examples" do
-    before do
-      visit "/styleguide/molecules/select?group=start"
-      expect(page).to have_css("[data-identifier='sg-default'][data-trigger]")
-    end
+  it "drives the start examples by value and by name, each scoped to its own select" do
+    visit "/styleguide/molecules/select?group=start"
+    default_select = select_at("sg-default")
+    multi = select_at("sg-multi")
 
-    it "selects by value and by name, and reads the selection" do
-      default_select = select_at("sg-default")
+    default_select.select_value("published")
+    expect(default_select).to have_selected_value("published")
+    expect(default_select).to have_selected_name("Published")
+    expect(default_select.value).to eq("published")
 
-      default_select.select_value("published")
-      expect(default_select).to have_selected_value("published")
-      expect(default_select).to have_selected_name("Published")
-      expect(default_select.value).to eq("published")
+    default_select.select_name("Archived")
+    expect(default_select).to have_selected_value("archived")
+    expect(default_select).to have_no_selected_name("Published")
 
-      default_select.select_name("Archived")
-      expect(default_select).to have_selected_value("archived")
-      expect(default_select).to have_no_selected_name("Published")
-    end
+    # Option checks open the panel when it is closed.
+    expect(default_select).to have_option_value("draft")
+    expect(default_select).to have_no_option_value("missing")
+    expect(default_select).to have_option_name("Scheduled")
+    expect(default_select).to have_no_option_name("Missing")
+    expect(default_select.option_values).to eq(%w[draft published archived scheduled])
 
-    it "checks options in its own panel, opening it when needed" do
-      default_select = select_at("sg-default")
+    default_select.search("pub")
+    expect(page).to have_css("[data-identifier='sg-default'][data-trigger][aria-expanded='true']")
+    default_select.close
+    expect(page).to have_css("[data-identifier='sg-default'][data-trigger][aria-expanded='false']")
 
-      expect(default_select).to have_option_value("draft")
-      expect(default_select).to have_no_option_value("missing")
-      expect(default_select).to have_option_name("Scheduled")
-      expect(default_select).to have_no_option_name("Missing")
-      expect(default_select.option_values).to eq(%w[draft published archived scheduled])
-    end
+    multi.select_value("101")
+    multi.select_value("105")
+    expect(multi).to have_selected_value("101,105")
+    expect(multi).to have_selected_name("Maya Alvarez,Sora Tanaka")
+    multi.remove("101")
+    expect(multi).to have_selected_value("105")
 
-    it "closes again" do
-      default_select = select_at("sg-default")
+    # Selecting in one select while another one's panel is open leaves the other alone.
+    multi.search("so")
+    default_select.select_value("scheduled")
+    expect(default_select).to have_selected_value("scheduled")
+    expect(multi).to have_selected_value("105")
 
-      default_select.search("pub")
-      expect(page).to have_css("[data-identifier='sg-default'][data-trigger][aria-expanded='true']")
+    static =
+      PageObjects::Components::UiKit::DSelect.at("[data-identifier='sg-static'][data-trigger]")
+    expect(static).to have_option_value("mentions")
+    static.close
+    expect(static.trigger).to match_css("[aria-expanded='false']")
+    static.close
+    static.select_value("mentions")
+    expect(static).to have_selected_value("mentions")
+  end
 
-      default_select.close
-      expect(page).to have_css(
-        "[data-identifier='sg-default'][data-trigger][aria-expanded='false']",
+  it "works when built before the page renders, including on an inner input" do
+    late = select_at("sg-default")
+    inner =
+      PageObjects::Components::UiKit::DSelect.at(
+        "[data-identifier='sg-default'][data-trigger] .d-select__input",
       )
-    end
 
-    it "builds a multi-select value and removes a chip" do
-      multi = select_at("sg-multi")
+    visit "/styleguide/molecules/select?group=start"
+    late.select_value("draft")
+    expect(late).to have_selected_value("draft")
+    inner.select_value("published")
+    expect(inner).to have_selected_value("published")
 
-      multi.select_value("101")
-      multi.select_value("105")
-      expect(multi).to have_selected_value("101,105")
-      expect(multi).to have_selected_name("Maya Alvarez,Sora Tanaka")
-
-      multi.remove("101")
-      expect(multi).to have_selected_value("105")
-    end
-
-    it "stays scoped to its own select while another one is open" do
-      multi = select_at("sg-multi")
-      default_select = select_at("sg-default")
-
-      multi.search("so")
-      default_select.select_value("scheduled")
-
-      expect(default_select).to have_selected_value("scheduled")
-      expect(multi).to have_selected_value("")
-    end
-
-    it "works when built before the page renders" do
-      late = select_at("sg-default")
-      visit "/styleguide/molecules/select?group=start"
-
-      late.select_value("draft")
-      expect(late).to have_selected_value("draft")
-    end
-
-    it "works on mobile", mobile: true do
-      default_select = select_at("sg-default")
-
-      default_select.search("arch")
-      default_select.select_value("archived")
-
-      expect(default_select).to have_selected_value("archived")
-    end
+    visit "/styleguide/molecules/select?group=start"
+    inner.select_value("archived")
+    expect(inner).to have_selected_value("archived")
   end
 
-  context "with the selection examples" do
-    before do
-      visit "/styleguide/molecules/select?group=selection"
-      expect(page).to have_css("[data-identifier='sg-clearable'][data-trigger]")
-    end
+  it "works on mobile", mobile: true do
+    visit "/styleguide/molecules/select?group=start"
+    default_select = select_at("sg-default")
 
-    it "clears the selection" do
-      clearable = select_at("sg-clearable")
-      expect(clearable).to have_selected_value("103")
+    default_select.search("arch")
+    default_select.select_value("archived")
 
-      clearable.clear
-      expect(clearable).to have_selected_value("")
-    end
-
-    it "searches through the panel filter of a button select" do
-      toggle = select_at("sg-toggle")
-
-      toggle.search("Fran")
-
-      expect(toggle).to have_option_value("fr")
-      expect(toggle).to have_no_option_value("de")
-    end
-
-    it "sees the options disabled at the selection cap" do
-      maximum = select_at("sg-maximum")
-
-      expect(maximum).to have_disabled_option("12")
-    end
+    expect(default_select).to have_selected_value("archived")
   end
 
-  context "with a list longer than the window" do
-    before do
-      visit "/styleguide/molecules/select?group=limits"
-      expect(page).to have_css("[data-identifier='sg-large-list'][data-trigger]")
-    end
+  it "clears, searches through a panel filter, and sees options disabled at the cap" do
+    visit "/styleguide/molecules/select?group=selection"
+    clearable = select_at("sg-clearable")
+    expect(clearable).to have_selected_value("103")
+    clearable.clear
+    expect(clearable).to have_selected_value("")
 
-    it "finds a row that is not mounted yet" do
-      large = select_at("sg-large-list")
+    toggle = select_at("sg-toggle")
+    toggle.search("Fran")
+    expect(toggle).to have_option_value("fr")
+    expect(toggle).to have_no_option_value("de")
+    # A second search replaces the first.
+    toggle.search("Deutsch")
+    expect(toggle).to have_option_value("de")
+    expect(toggle).to have_no_option_value("fr")
+    toggle.close
+    expect(toggle.trigger).to match_css("[aria-expanded='false']")
 
-      large.select_value(60)
-
-      expect(large).to have_selected_value("60")
-    end
+    expect(select_at("sg-maximum")).to have_disabled_option("12")
   end
 
-  context "with a form example" do
-    before do
-      visit "/styleguide/molecules/select?group=data"
-      expect(page).to have_css("[data-test-select-form] .form-kit")
-    end
+  it "finds rows that are not mounted, and collects every window in order" do
+    visit "/styleguide/molecules/select?group=limits"
+    large = select_at("sg-large-list")
 
-    it "reads and sets DSelect fields through the form page object" do
-      form = PageObjects::Components::FormKit.new("[data-test-select-form] .form-kit")
+    large.select_value(60)
+    expect(large).to have_selected_value("60")
 
-      expect(form.field("locale")).to have_value("es")
-      form.field("locale").select("fr")
-      expect(form.field("locale")).to have_value("fr")
+    expect(large).to have_option_value(60)
+    expect(large.option_values).to eq((1..5000).map(&:to_s))
+    expect(large).to have_option_value(30)
+    large.select_value(75)
+    expect(large).to have_selected_value(75)
+  end
 
-      expect(form.field("locales")).to have_value("en")
-      form.field("locales").select("Deutsch")
-      expect(form.field("locales")).to have_value("en,de")
-    end
+  it "reads and sets DSelect fields through the form page object" do
+    visit "/styleguide/molecules/select?group=data"
+    form = PageObjects::Components::FormKit.new("[data-test-select-form] .form-kit")
+
+    expect(form.field("locale")).to have_value("es")
+    form.field("locale").select("fr")
+    expect(form.field("locale")).to have_value("fr")
+
+    expect(form.field("locales")).to have_value("en")
+    form.field("locales").select("Deutsch")
+    expect(form.field("locales")).to have_value("en,de")
   end
 
   context "with edge cases" do
-    it "resolves an inner input lazily before visiting and again after revisiting" do
-      select =
-        PageObjects::Components::UiKit::DSelect.at(
-          "[data-identifier='sg-default'][data-trigger] .d-select__input",
-        )
-
-      visit "/styleguide/molecules/select?group=start"
-      select.select_value("published")
-      expect(select).to have_selected_value("published")
-
-      visit "/styleguide/molecules/select?group=start"
-      select.select_value("archived")
-      expect(select).to have_selected_value("archived")
-    end
-
-    it "opens a static trigger and closes through its controller" do
-      visit "/styleguide/molecules/select?group=start"
-      select =
-        PageObjects::Components::UiKit::DSelect.at("[data-identifier='sg-static'][data-trigger]")
-
-      expect(select).to have_option_value("mentions")
-      select.close
-      expect(select.trigger).to match_css("[aria-expanded='false']")
-      select.close
-      select.select_value("mentions")
-      expect(select).to have_selected_value("mentions")
-    end
-
-    it "replaces searches and closes a button select through its panel filter" do
-      visit "/styleguide/molecules/select?group=selection"
-      select =
-        PageObjects::Components::UiKit::DSelect.at("[data-identifier='sg-toggle'][data-trigger]")
-
-      select.search("Fran")
-      expect(select).to have_option_value("fr")
-      select.search("Deutsch")
-      expect(select).to have_option_value("de")
-      expect(select).to have_no_option_value("fr")
-      select.close
-      expect(select.trigger).to match_css("[aria-expanded='false']")
-    end
-
     it "compares punctuated hooks literally when selecting and removing" do
       visit "/styleguide/molecules/select?group=start"
       select =
@@ -267,20 +204,6 @@ describe "UiKit | DSelect page object by value" do
           )
           expect(select.public_send("has_no_option_#{hook}?", previous)).to eq(true)
         end
-    end
-
-    it "checks and collects every window in order, including rows above the current window" do
-      visit "/styleguide/molecules/select?group=limits"
-      select =
-        PageObjects::Components::UiKit::DSelect.at(
-          "[data-identifier='sg-large-list'][data-trigger]",
-        )
-
-      expect(select).to have_option_value(60)
-      expect(select.option_values).to eq((1..5000).map(&:to_s))
-      expect(select).to have_option_value(30)
-      select.select_value(75)
-      expect(select).to have_selected_value(75)
     end
   end
 end
