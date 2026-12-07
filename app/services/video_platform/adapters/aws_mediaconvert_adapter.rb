@@ -179,8 +179,12 @@ module VideoPlatform
         status = (detail["status"] || "").upcase
         case status
         when "COMPLETE"
-          finalize_completed_asset!(asset, job_details: extract_webhook_details(detail))
-          { handled: true, asset_token: asset.token, state: "ready" }
+          # Finishing a video takes a request to the bucket for each of its files, which is
+          # longer than the sender waits. The job that asks after the video does it.
+          if !asset.state_ready?
+            Jobs.enqueue(:poll_video_asset_status, video_asset_id: asset.id, attempt: 0)
+          end
+          { handled: true, asset_token: asset.token, state: asset.state }
         when "PROGRESSING", "STATUS_UPDATE"
           record_progress!(asset, progress_percent: detail.dig("jobProgress", "jobPercentComplete"))
           { handled: true, asset_token: asset.token, state: asset.state }
@@ -500,23 +504,6 @@ module VideoPlatform
               duration_ms: output.duration_in_ms,
               width: output.video_details&.width_in_px,
               height: output.video_details&.height_in_px,
-            }
-          end,
-        )
-      end
-
-      def extract_webhook_details(detail)
-        outputs =
-          (detail["outputGroupDetails"] || [])
-            .reject { |group| group["type"] == "FILE_GROUP" }
-            .flat_map { |group| group["outputDetails"] || [] }
-
-        ladder_details(
-          outputs.map do |output|
-            {
-              duration_ms: output["durationInMs"],
-              width: output.dig("videoDetails", "widthInPx"),
-              height: output.dig("videoDetails", "heightInPx"),
             }
           end,
         )

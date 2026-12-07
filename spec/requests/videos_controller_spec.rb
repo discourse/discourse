@@ -910,6 +910,71 @@ RSpec.describe VideosController do
       expect(response.status).to eq(404)
     end
 
+    context "when AWS says that a MediaConvert job is done" do
+      fab!(:provider) do
+        VideoProvider.create!(
+          name: "MediaConvert",
+          adapter: "aws_mediaconvert",
+          credentials: {
+            webhook_secret: "eventbridge_secret",
+          },
+        )
+      end
+      fab!(:asset) do
+        SiteSetting.authorized_extensions = "mp4"
+        Fabricate(
+          :video_asset,
+          video_provider: provider,
+          state: :processing,
+          external_job_id: "job_1",
+        )
+      end
+
+      let(:secret) { "eventbridge_secret" }
+
+      def receive_webhook
+        post "/videos/webhooks/#{provider.id}",
+             params: {
+               detail: {
+                 status: "COMPLETE",
+                 jobId: "job_1",
+                 userMetadata: {
+                   discourse_video_token: asset.token,
+                 },
+               },
+             }.to_json,
+             headers: {
+               "CONTENT_TYPE" => "application/json",
+               "X-Discourse-Video-Webhook-Secret" => secret,
+             }
+      end
+
+      it "leaves finishing the video to the job that asks after it" do
+        receive_webhook
+
+        expect(response.status).to eq(200)
+        expect(asset.reload).to be_state_processing
+        expect_job_enqueued(
+          job: :poll_video_asset_status,
+          args: {
+            video_asset_id: asset.id,
+            attempt: 0,
+          },
+        )
+      end
+
+      context "when the request has another secret" do
+        let(:secret) { "guessed" }
+
+        it "is refused" do
+          receive_webhook
+
+          expect(response.status).to eq(403)
+          expect_not_enqueued_with(job: :poll_video_asset_status)
+        end
+      end
+    end
+
     it "verifies Mux webhook signatures and rejects tampered payloads" do
       provider =
         VideoProvider.create!(
