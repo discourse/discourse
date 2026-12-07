@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import DButton from "discourse/ui-kit/d-button";
 
 const ShareSource = <template>

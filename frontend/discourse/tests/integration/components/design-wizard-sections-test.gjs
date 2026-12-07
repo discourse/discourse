@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { array } from "@ember/helper";
 import { click, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ColorsSection from "discourse/components/design-wizard/colors-section";

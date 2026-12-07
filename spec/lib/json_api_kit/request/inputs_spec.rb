@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 RSpec.describe JsonApiKit::Request::Inputs do
-  subject(:inputs) { described_class.for(request, resource:) }
+  subject(:inputs) { described_class.for(action) }
 
+  let(:action) { JsonApiKit::Request::Action.new(request:, resource:, kind:) }
+  let(:kind) { nil }
   let(:request) { instance_double(ActionDispatch::Request, **request_attributes) }
   let(:request_attributes) do
     { query_parameters: parameters, raw_post: json, request_method: "POST", path_parameters: {} }
@@ -40,6 +42,14 @@ RSpec.describe JsonApiKit::Request::Inputs do
         )
       end
     end
+
+    context "when the action kind is unknown" do
+      let(:kind) { :unknown }
+
+      it "raises an ArgumentError" do
+        expect { inputs }.to raise_error(ArgumentError, "Unknown action kind: :unknown.")
+      end
+    end
   end
 
   describe "#query" do
@@ -63,6 +73,14 @@ RSpec.describe JsonApiKit::Request::Inputs do
         end
 
         it "supplies the query without preparing the update body" do
+          expect(query.to_h[:fields]).to eq("topics" => ["title"])
+        end
+      end
+
+      context "when the request runs a transition action" do
+        let(:kind) { :transition }
+
+        it "accepts query parameters" do
           expect(query.to_h[:fields]).to eq("topics" => ["title"])
         end
       end
@@ -105,6 +123,16 @@ RSpec.describe JsonApiKit::Request::Inputs do
       let(:parameters) { {} }
       let(:json) { "{" }
       let(:request_attributes) { super().merge(request_method: "DELETE") }
+
+      it "leaves the request body unread" do
+        body
+        expect(request).not_to have_received(:raw_post)
+      end
+    end
+
+    context "when the request runs a transition action" do
+      let(:json) { "{" }
+      let(:kind) { :transition }
 
       it "leaves the request body unread" do
         body

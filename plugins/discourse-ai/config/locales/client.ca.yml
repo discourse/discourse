@@ -196,6 +196,18 @@ ca:
           list_status:
             disabled: "Desactivat"
             active: "Actiu"
+        tool_groups:
+          moderation: "Moderació"
+          appearance: "Aparença"
+          users: "Usuaris"
+        tool_summary:
+          more: "+%{count} més"
+          fewer: "Mostra'n menys"
+        tools_modal:
+          group: "Grup"
+          selected: "seleccionat (%{count})"
+          all_groups: "Tots els grups"
+          group_count: "%{name} (%{count})"
         name: "Nom"
         edit: "Edita"
         export: "Exporta"

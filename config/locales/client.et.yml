@@ -185,6 +185,7 @@ et:
     topic_admin_menu: "teema toimingud"
     reorder:
       removed: "Eemaldatud %{label}"
+      move_to: "liiguta"
       position: "%{position} %{total}-st"
     emails_are_disabled: "Kõik väljuvad meilid on administraatori poolt blokeeritud. Ühtegi teavitust meili teel ei saadeta."
     software_update_prompt:

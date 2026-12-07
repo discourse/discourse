@@ -631,6 +631,24 @@ ru:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "Инструменты"
+        tool_groups:
+          content: "Содержание"
+          categories_tags: "Категории и теги"
+          moderation: "Модерация"
+          site_settings: "Настройки сайта"
+          appearance: "Внешний вид"
+          users: "По пользователям"
+        tool_summary:
+          more: "+еще %{count}"
+          fewer: "Показать меньше"
+        tools_modal:
+          configured_status: "Настроено"
+          group: "Группа"
+          tool: "Инструмент"
+          selected: "выбрано (%{count})"
+          all_groups: "Все группы"
+          group_count: "%{name} (%{count})"
+          configure: "Настроить"
         mcp_servers: "Серверы MCP"
         mcp_server_tools_help: "На некоторых серверах MCP по умолчанию доступны все инструменты. Настройте их доступность для каждого агента отдельно, чтобы уменьшить расход токенов и обеспечить более целенаправленный выбор инструментов."
         mcp_server_choose_tools: "Выберите инструменты"
@@ -652,7 +670,6 @@ ru:
         description: "Описание"
         no_llm_selected: "Языковая модель не выбрана"
         use_parent_llm: "Используйте языковую модель агента."
-        compression_threshold_help: "Процент использования контекста (20–99), при котором включается автоматическое сжатие. Более низкие значения запускают сжатие раньше, сохраняя больший запас по времени."
         vision_enabled: Включить загрузку изображений
         vision_max_pixels: Максимальный размер изображения
         vision_max_pixel_sizes:
@@ -684,10 +701,6 @@ ru:
         saved: "Агент сохранён"
         enabled: "Включено?"
         tools: "Включенные инструменты"
-        tokens: "токены"
-        context_cost: "Стоимость контекста"
-        token_usage: "Использование токенов"
-        tool_count: "Количество инструментов"
         mcp_tools_modal:
           select_all: "Выбрать все"
           clear_all: "Сбросить все"

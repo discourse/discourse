@@ -10,6 +10,7 @@ DiscourseEvents::Engine.routes.draw do
       :defaults => {
         format: :json,
       }
+  get "/discourse-post-event/events/agenda" => "events#agenda", :defaults => { format: :json }
   get "/discourse-post-event/events/:id" => "events#show"
   get "/discourse-post-event/events/:event_id/occurrences/participants" =>
         "occurrence_participants#index"
