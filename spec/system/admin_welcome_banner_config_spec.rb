@@ -41,7 +41,7 @@ describe "Admin Welcome Banner Config" do
     context "with the new select controls" do
       with_select_controls(true)
 
-      it "switches between locales and loads appropriate translations" do
+      it "switches between locales, loading and saving their translations" do
         TranslationOverride.upsert!(
           "fr",
           "js.welcome_banner.header.new_members",
@@ -58,12 +58,6 @@ describe "Admin Welcome Banner Config" do
 
         expect(config_page.header_new_members_value).to eq("Bienvenue %{preferred_display_name}!")
         expect(config_page.search_placeholder_value).to eq("Rechercher")
-      end
-
-      it "saves translations to the selected locale" do
-        config_page.visit
-
-        config_page.select_locale("fr")
 
         config_page.fill_header_new_members("Bonjour %{preferred_display_name}!")
         config_page.submit
