@@ -12,7 +12,7 @@ export function initializeFormTemplateAnswers(form, fields, values) {
   if (values) {
     initialValues.set(form, {
       saved: cloneJSON(values),
-      displayed: collectFormTemplateAnswers(form, fields, false),
+      displayed: collectFormTemplateAnswers(form, fields, false) ?? {},
     });
   }
 }
