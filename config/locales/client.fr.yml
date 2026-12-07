@@ -383,10 +383,13 @@ fr:
     skip_to_top: "Retour en haut de page"
     skip_user_nav: "Passer au contenu du profil"
     reorder:
+      actions: "Actions pour %{label}"
+      actions_description: "Utilisez les touches fléchées pour vous déplacer entre les lignes. Appuyez sur Entrée pour effectuer des actions."
       remove: "Supprimer %{label}"
       removed: "Suppression de %{label}"
       move_up: "Déplacer vers le haut"
       move_down: "Déplacer vers le bas"
+      move_to: "déplacer vers"
       position: "%{position} sur %{total}"
     emails_are_disabled: "L'e-mail sortant a été désactivé par un administrateur. Aucune notification par e-mail ne sera envoyée."
     emails_are_disabled_no_smtp: "Tous les e-mails sortants sont désactivés, car aucun serveur SMTP n'a été configuré. Aucun e-mail d'aucune sorte ne peut être envoyé."
@@ -538,6 +541,19 @@ fr:
       pm_title: "Messages suggérés"
     admin_onboarding_banner:
       congrats_onboarding_complete: "Félicitations pour avoir terminé le processus d'intégration !"
+      tabs_label: "Comment mettre en place ta communauté"
+      step_by_step: "Pas à pas"
+      agent:
+        tab: "Avec un agent IA"
+        intro: "Collez ce prompt dans votre agent IA. Il se connectera à ce site, vous demandera votre choix et vous présentera un plan avant toute modification."
+        restart_note: "Certains agents ne détectent une nouvelle connexion qu'après un redémarrage. Si le vôtre ne trouve pas les outils de ce site après votre connexion, redémarrez-le ou ouvrez une nouvelle conversation et collez à nouveau le prompt."
+        prompt: "Aidez-moi à configurer mon site Discourse à l'adresse %{site_url}. Connectez-vous à son serveur MCP à l'adresse %{mcp_url} (instructions : %{instructions_url}), puis appelez discourse_get_setup_guide et montrez-moi un plan avant de modifier quoi que ce soit."
+        copy_prompt: "Copier le prompt"
+        prompt_copied: "Prompt copié"
+        safety_note: "Ne collez jamais de mot de passe ni de jeton dans la conversation. Vous pouvez déconnecter les agents à tout moment dans la section Applications MCP de <a href='%{preferences_url}'>vos préférences de sécurité</a>."
+        connected: "Votre agent IA est connecté. Poursuivez la conversation."
+        show_prompt: "Afficher le prompt"
+        hide_prompt: "Masquer le prompt"
       select_theme:
         title: "Personnalisez votre site"
         show_light_screenshot: "Afficher une capture d'écran claire"
@@ -555,11 +571,16 @@ fr:
         theme:
           title: "Choisissez un thème"
       sections:
+        colors: "Modes de couleur par défaut"
         fonts: "Polices"
         logo: "Logo"
         homepage: "Page d'accueil"
       theme:
         selected: "Sélectionné"
+      colors:
+        palette: "Palette"
+        manage_palettes_prompt: "Vous souhaitez une palette personnalisée ou contrôler les palettes que les membres peuvent choisir ?"
+        manage_palettes: "Gérer les palettes de couleurs"
       fonts:
         base_font: "Corps"
         heading_font: "Titres"
@@ -888,6 +909,8 @@ fr:
       deleted_post: "(message supprimé)"
       deleted_user: "(utilisateur supprimé)"
       user:
+        profile_header: "En-tête du profil lorsqu'il est signalé"
+        card_background: "Arrière-plan de la carte utilisateur lorsqu'elle est signalée"
         bio: "Biographie"
         website: "Site Web"
         username: "Nom d'utilisateur"
@@ -989,6 +1012,10 @@ fr:
           title: "Examinés"
         all:
           title: "Tout"
+      pending_post_approval: "Publication approuvée"
+      pending_topic_approval: "Approbation du sujet"
+      pending_account_approval: "Approbation du compte"
+      account_review: "Examen du compte"
       context_question:
         is_this_post: "Est-ce que ce %{reviewable_type} est %{reviewable_human_score_types} ?"
         delimiter: "ou"
@@ -999,6 +1026,7 @@ fr:
         approve_topic: "Approuver ce sujet ?"
       types:
         reviewable_flagged_profile:
+          title: "Profil signalé"
           noun: "profil"
         reviewable_flagged_post:
           title: "Message signalé"
@@ -1026,6 +1054,8 @@ fr:
           title: "Commentaire signalé"
           noun: "commentaire"
       flagged_as: "Signalé comme"
+      view_image: "Afficher l'image"
+      profile_flagged_as: "Profil signalé comme"
       post_flagged_as: "Publication signalée comme"
       chat_flagged_as: "Discussion signalée comme"
       queued_post_label: "Publication en file d'attente"
@@ -1146,7 +1176,9 @@ fr:
       start_of_next_business_week: "Lundi"
       start_of_next_business_week_alt: "Lundi prochain"
       start_of_next_business_week_saturday: "Samedi"
+      start_of_next_business_week_saturday_alt: "Samedi prochain"
       start_of_next_business_week_sunday: "Dimanche"
+      start_of_next_business_week_sunday_alt: "Dimanche prochain"
       next_week: "La semaine prochaine"
       two_weeks: "Dans deux semaines"
       next_month: "Le mois prochain"
@@ -1558,7 +1590,9 @@ fr:
         rate_limit_error: "Les archives du compte peuvent être téléchargées une fois par jour, veuillez réessayer demain."
       new_private_message: "Créer un message direct"
       private_message: "Message direct"
+      private_message_user: "Message %{username}"
       private_messages: "Messages directs"
+      delete_user: "Supprimer %{username}"
       upcoming_changes:
         title: "Modifications à venir"
         for_user:
@@ -1591,6 +1625,7 @@ fr:
         mute_option: "En sourdine"
         mute_option_title: "Vous ne recevrez aucune notification, aucun message privé et aucun message direct de discussion de la part de cet utilisateur."
         normal_option: "Normal"
+        notification_level_for_user: "Notifications de %{username}: %{level}"
         normal_option_title: "Vous recevrez une notification si cet utilisateur vous répond, vous cite ou vous mentionne."
       notification_schedule:
         title: "Planification des notifications"
@@ -1764,6 +1799,8 @@ fr:
       unread_message_count: "Messages"
       admin_delete: "Supprimer"
       users: "Utilisateurs"
+      staff_only_setting: "Réservé au personnel. %{username} ne peut pas modifier ça."
+      self_only_setting: "Seul %{username} peut utiliser ceci."
       muted_users: "En sourdine"
       muted_users_instructions: "Ignorer toutes les notifications et tous les messages directs provenant de ces utilisateurs."
       allowed_pm_users: "Autorisés"

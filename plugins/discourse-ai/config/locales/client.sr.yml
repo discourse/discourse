@@ -185,6 +185,13 @@ sr:
           list_status:
             disabled: "Isključeno"
             active: "Aktivni"
+        tool_groups:
+          users: "Korisnici"
+        tools_modal:
+          group: "Grupa"
+          selected: "odabrano (%{count})"
+          all_groups: "Sve grupe"
+          configure: "Konfiguriši"
         name: "Ime foruma"
         edit: "Izmeni"
         export: "Izvoz"

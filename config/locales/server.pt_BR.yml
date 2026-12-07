@@ -89,6 +89,7 @@ pt_BR:
   redirect_warning: "Não foi possível confirmar se o link selecionado foi postado no fórum. Se deseja continuar mesmo assim, selecione o link abaixo."
   on_another_topic: "Em outro tópico"
   topic_category_changed: "De %{from} para %{to}"
+  topic_category_changed_from: "De %{from}"
   topic_tag_changed:
     added_and_removed: "Adicionou %{added} e removeu %{removed}"
     added: "Adicionou %{added}"
@@ -1687,7 +1688,6 @@ pt_BR:
       queue_size: "A quantidade de processos na fila é de %{queue_size}, o que é um número alto. Isso pode indicar um problema com os processos do Sidekiq, ou pode ser necessário adicionar mais trabalhadores do Sidekiq."
       ram: "Seu servidor está rodando com menos de 1 GB de memória total. Pelo menos 1 GB é a quantidade de memória recomendada."
       s3_cdn: 'O servidor está configurado para enviar arquivos para S3, mas não há nenhum S3 CDN configurado. Isso pode ocasionar custos S3 elevados e queda de desempenho no site. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Veja "Usando armazenamento de objeto para envios" para saber mais</a>.'
-      image_magick: 'O servidor está configurado para criar miniaturas de imagens grandes, mas o ImageMagick não está instalado. Instale o ImageMagick usando seu gerenciador de pacotes favorito ou <a href="https://www.imagemagick.org/script/download.php" target="_blank">baixe a versão mais recente</a>.'
       failing_emails: 'Existem tarefas de e-mail %{num_failed_jobs} que falharam. Verifique seu app.yml e se as configurações do servidor de e-mail estão corretas. <a href="%{base_path}/sidekiq/retries" target="_blank">Veja os trabalhos com falha no Sidekiq</a>.'
       subfolder_ends_in_slash: "Sua configuração de subdiretórios está incorreta. DISCOURSE_RELATIVE_URL_ROOT termina com uma barra."
       translation_overrides: "Algumas das suas substituições de tradução estão desatualizadas. Consulte suas <a href='%{base_path}/admin/customize/site_texts?outdated=true'>personalizações de texto</a>."
@@ -4173,7 +4173,6 @@ pt_BR:
     file_missing: "Desculpe, você deve fornecer um arquivo para upload."
     empty: "Desculpe, mas o arquivo que você forneceu está vazio."
     failed: "Desculpe, houve uma falha no seu envio. Tente novamente."
-    png_to_jpg_conversion_failure_message: "Ocorreu um erro ao converter PNG em JPG."
     optimize_failure_message: "Ocorreu um erro ao otimizar a imagem enviada."
     download_failure: "Falha ao baixar o arquivo do provedor externo."
     size_mismatch_failure: "O tamanho do arquivo enviado para S3 não corresponde ao tamanho pretendido do envio externo. %{additional_detail}"

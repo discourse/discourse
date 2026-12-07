@@ -247,6 +247,21 @@ ug:
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          content: "مەزمۇن"
+          categories_tags: "سەھىپە ۋە بەلگە"
+          moderation: "رىياسەتچىلىك"
+          site_settings: "بېكەت تەڭشىكى"
+          appearance: "كۆرۈنۈش"
+          users: "ئىشلەتكۈچى"
+        tool_summary:
+          more: "+%{count} تېخىمۇ كۆپ"
+          fewer: "ئازراق كۆرسەت"
+        tools_modal:
+          group: "گۇرۇپپا"
+          all_groups: "بارلىق گۇرۇپپىلار"
+          group_count: "%{name} (%{count})"
+          configure: "سەپلە"
         name: "ئىسمى"
         edit: "تەھرىر"
         export: "چىقار"

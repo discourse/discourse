@@ -195,6 +195,18 @@ gl:
           list_status:
             disabled: "Desactivado"
             active: "Activo"
+        tool_groups:
+          moderation: "Moderación"
+          appearance: "Aparencia"
+          users: "Usuarios"
+        tool_summary:
+          more: "+%{count} máis"
+          fewer: "Amosar menos"
+        tools_modal:
+          group: "Grupo"
+          selected: "seleccionados (%{count})"
+          all_groups: "Todos os grupos"
+          group_count: "%{name} (%{count})"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"

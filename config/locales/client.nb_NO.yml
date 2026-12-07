@@ -223,6 +223,7 @@ nb_NO:
     skip_user_nav: "Gå til profilinnhold"
     reorder:
       removed: "Fjernet %{label}"
+      move_to: "gå til"
       position: "%{position} av %{total}"
     emails_are_disabled: "All utgående e-post har blitt deaktivert globalt av en administrator. Ingen e-postvarslinger vil bli sendt."
     emails_are_disabled_non_staff: "Utgående e-post er deaktivert for brukere som ikke er blant staben."

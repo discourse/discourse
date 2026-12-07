@@ -649,6 +649,25 @@ es:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "Herramientas"
+        tool_groups:
+          content: "Contenido"
+          categories_tags: "Categorías y etiquetas"
+          moderation: "Moderación"
+          site_settings: "Ajustes del sitio"
+          appearance: "Aspecto"
+          users: "Usuarios"
+        tool_summary:
+          more: "+%{count} más"
+          fewer: "Mostrar menos"
+        tools_modal:
+          configured_status: "Configurado"
+          group: "Grupo"
+          tool: "Herramienta"
+          selected: "seleccionados (%{count})"
+          all_groups: "Todos los grupos"
+          group_count: "%{name} (%{count})"
+          configure: "Configurar"
+          back: "Volver a las herramientas"
         mcp_servers: "Servidores MCP"
         mcp_server_tools_help: "Los servidores MCP seleccionados exponen todas sus herramientas por defecto. Limítalas por agente para reducir el uso de tokens y mantener centrada la elección de herramientas."
         mcp_server_tool_count:
@@ -678,7 +697,6 @@ es:
         description: "Descripción"
         no_llm_selected: "No se ha seleccionado ningún modelo de idioma"
         use_parent_llm: "Usar modelo de idioma del agente"
-        compression_threshold_help: "Porcentaje de uso del contexto (20-99) a partir del cual se activa la compresión automática. Los valores más bajos activan la compresión antes, preservando más espacio libre."
         vision_max_pixel_sizes:
           low: 'Baja calidad: más barato (256x256)'
           medium: Calidad media (512x512)
@@ -708,14 +726,9 @@ es:
         saved: "Agente guardado"
         enabled: "¿Activado?"
         tools: "Herramientas activadas"
-        tokens: "tokens"
-        context_cost: "Coste del contexto"
-        token_usage: "Uso del token"
-        tool_count: "Recuento de herramientas"
         tool_count_value:
           one: "%{count} herramienta"
           other: "%{count} herramientas"
-        tool_tokens_total: "~%{tokens} tokens"
         mcp_server_cost_name: "%{name} (servidor MCP)"
         mcp_server_cost_value:
           one: "~%{tokens} tokens, %{count} herramienta"
