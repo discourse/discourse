@@ -78,6 +78,11 @@ export function handleFieldKeydown(
   if (
     event.key === previousKey &&
     !event.isComposing &&
+    // With a modifier the key belongs to the browser or the system, like Alt+Left for Back.
+    !event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey &&
     input.selectionStart === 0 &&
     input.selectionEnd === 0 &&
     engine.hasValue &&

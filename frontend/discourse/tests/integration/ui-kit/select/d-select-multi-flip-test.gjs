@@ -553,6 +553,33 @@ module("Integration | ui-kit | select | DSelect multi flip", function (hooks) {
     );
   });
 
+  for (const modifier of ["altKey", "metaKey", "shiftKey", "ctrlKey"]) {
+    test(`ArrowLeft with ${modifier} stays with the browser`, async function (assert) {
+      await render(<template><MultiHost @value={{array 1 2}} /></template>);
+
+      const input = find(TRIGGER_INPUT);
+      input.focus();
+      const event = new KeyboardEvent("keydown", {
+        key: "ArrowLeft",
+        [modifier]: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      input.dispatchEvent(event);
+      await settled();
+
+      assert.strictEqual(
+        document.activeElement,
+        input,
+        "focus stays in the input"
+      );
+      assert.false(
+        event.defaultPrevented,
+        "the browser keeps the key, such as Alt+Left for Back"
+      );
+    });
+  }
+
   test("a composing ArrowLeft does not enter the chips", async function (assert) {
     await render(<template><MultiHost @value={{array 1 2}} /></template>);
 
