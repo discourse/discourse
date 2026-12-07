@@ -6,8 +6,10 @@ module DiscourseReactions::ReactionsSerializerHelpers
     return { reactions: {}, reaction_users_count: {} } if posts.blank?
 
     # Already-loaded associations may predate changes made by another request.
-    preloaded_like_post_ids = posts.filter_map { |post| post.id if post.post_actions.loaded? }
-    preloaded_reaction_post_ids = posts.filter_map { |post| post.id if post.reactions.loaded? }
+    preloaded_like_post_ids =
+      posts.filter_map { |post| post.id if post.association(:post_actions).loaded? }
+    preloaded_reaction_post_ids =
+      posts.filter_map { |post| post.id if post.association(:reactions).loaded? }
 
     ActiveRecord::Associations::Preloader.new(
       records: posts,
@@ -18,12 +20,16 @@ module DiscourseReactions::ReactionsSerializerHelpers
     reaction_post_ids = []
 
     posts.each do |post|
-      if post.post_actions.any? { |pa|
-           pa.post_action_type_id == PostActionType::LIKE_POST_ACTION_ID && !pa.trashed?
-         }
+      if post
+           .association(:post_actions)
+           .target
+           .any? { |post_action|
+             post_action.post_action_type_id == PostActionType::LIKE_POST_ACTION_ID &&
+               !post_action.trashed?
+           }
         like_post_ids << post.id
       end
-      reaction_post_ids << post.id if post.reactions.any?
+      reaction_post_ids << post.id if post.association(:reactions).target.any?
     end
 
     like_post_ids |= preloaded_like_post_ids
@@ -124,7 +130,9 @@ module DiscourseReactions::ReactionsSerializerHelpers
           .filter_map do |reaction|
             count =
               if ignored_user_ids_set.present?
-                reaction.reaction_users.count { |ru| !ignored_user_ids_set.include?(ru.user_id) }
+                loaded_association_or_fetch(reaction, :reaction_users).count do |ru|
+                  !ignored_user_ids_set.include?(ru.user_id)
+                end
               else
                 reaction.reaction_users_count
               end
@@ -246,7 +254,10 @@ module DiscourseReactions::ReactionsSerializerHelpers
     return nil if scope.is_anonymous?
 
     post.emoji_reactions.each do |reaction|
-      reaction_user = reaction.reaction_users.find { |ru| ru.user_id == scope.user.id }
+      reaction_user =
+        loaded_association_or_fetch(reaction, :reaction_users).find do |ru|
+          ru.user_id == scope.user.id
+        end
       next if reaction_user.blank?
 
       if reaction.reaction_users_count
@@ -261,7 +272,7 @@ module DiscourseReactions::ReactionsSerializerHelpers
     end
 
     like =
-      post.post_actions.find do |post_action|
+      loaded_association_or_fetch(post, :post_actions).find do |post_action|
         post_action.post_action_type_id == PostActionType::LIKE_POST_ACTION_ID &&
           !post_action.trashed? && post_action.user_id == scope.user.id
       end
@@ -304,10 +315,13 @@ module DiscourseReactions::ReactionsSerializerHelpers
     return nil if scope.user.blank?
 
     if !post.precomputed_reactions.nil? && post.association(:post_actions).loaded?
-      post.post_actions.find do |post_action|
-        post_action.post_action_type_id == PostActionType.types[:like] &&
-          post_action.user_id == scope.user.id && !post_action.trashed?
-      end
+      post
+        .association(:post_actions)
+        .target
+        .find do |post_action|
+          post_action.post_action_type_id == PostActionType.types[:like] &&
+            post_action.user_id == scope.user.id && !post_action.trashed?
+        end
     else
       PostAction.find_by(
         user_id: scope.user.id,
@@ -321,14 +335,17 @@ module DiscourseReactions::ReactionsSerializerHelpers
     return false if scope.is_anonymous?
 
     like_post_action =
-      post.post_actions.find do |post_action|
+      loaded_association_or_fetch(post, :post_actions).find do |post_action|
         post_action.post_action_type_id == PostActionType::LIKE_POST_ACTION_ID &&
           post_action.user_id == scope.user.id && !post_action.trashed?
       end
+    return false if like_post_action.blank?
 
     has_matching_reaction_user =
       post.emoji_reactions.any? do |reaction|
-        reaction.reaction_users.any? { |ru| ru.user_id == scope.user.id } &&
+        loaded_association_or_fetch(reaction, :reaction_users).any? do |ru|
+          ru.user_id == scope.user.id
+        end &&
           (
             if SiteSetting.discourse_reactions_allow_any_emoji
               reaction.reaction_value != DiscourseReactions::Reaction.main_reaction_id
@@ -340,7 +357,7 @@ module DiscourseReactions::ReactionsSerializerHelpers
           )
       end
 
-    like_post_action.present? && !has_matching_reaction_user
+    !has_matching_reaction_user
   end
 
   def self.op_reactions_data_for_topic(topic, scope)
@@ -362,4 +379,10 @@ module DiscourseReactions::ReactionsSerializerHelpers
       },
     }
   end
+
+  def self.loaded_association_or_fetch(record, name)
+    association = record.association(name)
+    association.loaded? ? association.target : record.public_send(name)
+  end
+  private_class_method :loaded_association_or_fetch
 end
