@@ -596,11 +596,13 @@ class TopicView
   end
 
   def has_deleted?
-    @predelete_filtered_posts
-      .with_deleted
-      .where.not(deleted_at: nil)
-      .where("posts.post_number > 1")
-      .exists?
+    return @has_deleted if defined?(@has_deleted)
+    @has_deleted =
+      @predelete_filtered_posts
+        .with_deleted
+        .where.not(deleted_at: nil)
+        .where("posts.post_number > 1")
+        .exists?
   end
 
   def topic_user

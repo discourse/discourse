@@ -2151,7 +2151,9 @@ class Topic < ActiveRecord::Base
   end
 
   def is_category_topic?
-    @is_category_topic ||= Category.exists?(topic_id: id.to_i)
+    return false if new_record?
+    return @is_category_topic unless @is_category_topic.nil?
+    @is_category_topic = Category.exists?(topic_id: id.to_i)
   end
 
   def reset_bumped_at(post_or_post_id = nil)
