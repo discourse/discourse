@@ -60,6 +60,23 @@ RSpec.describe VideoProvider do
       retries&.clear
     end
 
+    it "keeps its adapter while a removal is queued" do
+      provider = described_class.create!(name: "Old", adapter: "mux")
+      queue = Sidekiq::Queue.new("low")
+      Sidekiq.redis do |redis|
+        redis.lpush("queue:low", cleanup_job_for(provider).merge("queue" => "low").to_json)
+      end
+
+      provider.adapter = "bunny_stream"
+
+      expect(provider).not_to be_valid
+      expect(provider.errors[:adapter]).to contain_exactly(
+        I18n.t("video_platform.errors.adapter_has_cleanup_pending"),
+      )
+    ensure
+      queue&.clear
+    end
+
     it "rejects unregistered adapters" do
       provider = described_class.new(name: "Bad", adapter: "nonexistent")
       expect(provider.valid?).to eq(false)
