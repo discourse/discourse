@@ -971,6 +971,7 @@ export default class SelectEngine {
       }),
       stagePicks: (picks) => this.#valueResolver.stage(picks),
       authorityRecord: (key) => this.#valueResolver.authorityRecord(key),
+      pickInput: (entry) => this.#listComposer.pickInput(entry),
       resolveOneSync: (value) => this.#valueResolver.resolveOneSync(value),
       isDisabledPick: (entry) => this.#isDisabledPick(entry),
       applyLegacyOnChange: (value, payload) =>

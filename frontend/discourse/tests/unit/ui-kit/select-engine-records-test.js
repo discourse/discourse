@@ -3683,6 +3683,45 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
     }
   });
 
+  test("a row picked under a query leaves its query-only settings in the list", async function (assert) {
+    const record = { id: "a", name: "Record" };
+    const input = selectOption(record, { description: "Source detail" });
+    customize((spec) =>
+      spec.content((options, { filter }) =>
+        options.map((option) =>
+          filter ? option.with({ label: `Results for ${filter}` }) : option
+        )
+      )
+    );
+    const state = trackedObject({ value: null });
+    // Only a search finds the record, so at rest the chip has nothing but the pick to go on.
+    const engine = new SelectEngine({
+      load: async (filter) => (filter ? [input] : []),
+      getValue: () => state.value,
+      onChange: (value) => (state.value = value),
+    });
+
+    engine.setFilter("q");
+    const [row] = engine.buildRows(
+      await engine.loadOptions(engine.loadContext)
+    );
+    assert.strictEqual(
+      row.resolved.label,
+      "Results for q",
+      "the row is listed"
+    );
+    engine.select(row.option);
+    engine.setFilter("");
+
+    const held = engine.heldOption(record);
+    assert.strictEqual(held.label, "Record", "the chip shows no query label");
+    assert.strictEqual(
+      held.description,
+      "Source detail",
+      "the chip keeps what the source gave the option"
+    );
+  });
+
   test("retains inputs dropped by a native content step", function (assert) {
     const records = [
       { id: "a", name: "Keep" },

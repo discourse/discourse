@@ -118,6 +118,12 @@ export default class ListComposer {
   /** The none option, kept while its label stays the same so its row never re-renders. */
   #none?: { label: string; option: SelectOption };
 
+  /**
+   * Each listed option's own option from the source, before content steps. A pick stores that
+   * one, because what a step adds under a query belongs to the list, not to the chip.
+   */
+  #sourceOptions = new WeakMap<object, SelectOption>();
+
   constructor(opts: {
     args: SelectArgsView;
     getFilter: () => string;
@@ -422,6 +428,17 @@ export default class ListComposer {
     );
   }
 
+  /**
+   * The option a pick of `entry` stores: the source's own option for a listed option, else the
+   * entry itself.
+   *
+   * @param entry - The picked option or record.
+   * @returns What the pick keeps of the entry.
+   */
+  pickInput(entry: SelectOptionLike): SelectOptionLike {
+    return this.#sourceOptions.get(entry) ?? entry;
+  }
+
   /** Forgets that the held value leads the list, once no list is shown. */
   listHidden(): void {
     this.#heldFirstKey = undefined;
@@ -720,13 +737,17 @@ export default class ListComposer {
       return option;
     }
     const record = this.#viewRecord(key, option) ?? option.record;
-    const made = before.get(key)?.record ?? record;
-    return this.#withResolved(
+    const source = before.get(key);
+    const listed = this.#withResolved(
       key,
-      this.#onRecord(record, option, made),
+      this.#onRecord(record, option, source?.record ?? record),
       byOption,
       resolvedOf
     );
+    if (source && source !== listed) {
+      this.#sourceOptions.set(listed, source);
+    }
+    return listed;
   }
 
   /**

@@ -65,6 +65,7 @@ export default class SelectionActions {
   #runAction: (option: SelectOption) => void;
   #stagePicks: (picks: readonly StagedPick[]) => void;
   #authorityRecord: (key: string) => SelectRecord | undefined;
+  #pickInput: (entry: SelectOptionLike) => SelectOptionLike;
   #resolveOneSync: (value: SelectId) => SelectRecord | undefined;
   #isDisabledPick: (entry: SelectOptionLike) => boolean;
   #applyLegacyOnChange: (
@@ -91,6 +92,8 @@ export default class SelectionActions {
     stagePicks: (picks: readonly StagedPick[]) => void;
     /** The record a key stands for by `valueRecords`, the local source or the extras. */
     authorityRecord: (key: string) => SelectRecord | undefined;
+    /** What a pick of a listed option keeps of it: the source's option, without list-only settings. */
+    pickInput: (entry: SelectOptionLike) => SelectOptionLike;
     resolveOneSync: (value: SelectId) => SelectRecord | undefined;
     /** Whether the key's merged resolved option is disabled, with the pick's own input at pick tier. */
     isDisabledPick: (entry: SelectOptionLike) => boolean;
@@ -111,6 +114,7 @@ export default class SelectionActions {
     this.#runAction = opts.runAction;
     this.#stagePicks = opts.stagePicks;
     this.#authorityRecord = opts.authorityRecord;
+    this.#pickInput = opts.pickInput;
     this.#resolveOneSync = opts.resolveOneSync;
     this.#isDisabledPick = opts.isDisabledPick;
     this.#applyLegacyOnChange = opts.applyLegacyOnChange;
@@ -627,7 +631,7 @@ export default class SelectionActions {
     return {
       key,
       record: this.#authorityRecord(key) ?? record,
-      input: entry,
+      input: this.#pickInput(entry),
     };
   }
 
