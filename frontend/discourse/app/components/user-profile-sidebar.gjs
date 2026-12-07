@@ -402,17 +402,15 @@ export default class UserProfileSidebar extends Component {
         {{#if (or this.secondaryName this.user.title)}}
           <div class="user-profile-sidebar__meta">
             {{#if this.secondaryName}}
-              <span
+              <div
                 class="user-profile-sidebar__secondary-name"
-              >{{this.secondaryName}}</span>
+              >{{this.secondaryName}}</div>
             {{/if}}
             {{#if this.user.title}}
               {{#if this.secondaryName}}
-                <span class="dot-separator"></span>
+                <div class="dot-separator"></div>
               {{/if}}
-              <span
-                class="user-profile-sidebar__title"
-              >{{this.user.title}}</span>
+              <div class="user-profile-sidebar__title">{{this.user.title}}</div>
             {{/if}}
           </div>
         {{/if}}
@@ -506,24 +504,27 @@ export default class UserProfileSidebar extends Component {
       }}
         <ul class="user-profile-sidebar__details">
           {{#if this.user.location}}
-            <li>{{dIcon "location-dot"}} {{this.user.location}}</li>
+            <li>
+              {{dIcon "location-dot"}}
+              <div>{{this.user.location}}</div>
+            </li>
           {{/if}}
           {{#if this.user.last_seen_at}}
             <li>
               {{dIcon "clock"}}
-              <span>
+              <div>
                 {{i18n "user.last_seen"}}
                 {{dAgeWithTooltip this.user.last_seen_at format="medium"}}
-              </span>
+              </div>
             </li>
           {{/if}}
           {{#if this.user.website_name}}
             <li>
               {{dIcon "globe"}}
               {{#if this.user.isBasic}}
-                <span
+                <div
                   title={{this.user.website}}
-                >{{this.user.website_name}}</span>
+                >{{this.user.website_name}}</div>
               {{else}}
                 {{! eslint-disable ember/template-link-rel-noopener }}
                 <a
@@ -539,24 +540,26 @@ export default class UserProfileSidebar extends Component {
       {{/if}}
 
       {{#if this.user.trustLevel}}
-        <section class="user-trust-level --tl-{{this.user.trust_level}}">
-          <span class="user-trust-level__icon">{{dIcon "shield-halved"}}</span>
-          <div class="user-trust-level__name">
-            {{this.user.trustLevel.name}}
+        <section class="user-profile-sidebar__section --trust-level">
+          <div class="user-trust-level --tl-{{this.user.trust_level}}">
+            <div class="user-trust-level__icon">{{dIcon "shield-halved"}}</div>
+            <div class="user-trust-level__name">
+              {{this.user.trustLevel.name}}
+            </div>
+            <div class="user-trust-level__level">
+              {{this.trustLevelOf}}
+            </div>
+            <ol class="user-trust-level__segments">
+              {{#each this.trustLevelSegments as |segment|}}
+                <li class={{if segment.filled "--filled"}}></li>
+              {{/each}}
+            </ol>
           </div>
-          <div class="user-trust-level__level">
-            {{this.trustLevelOf}}
-          </div>
-          <ol class="user-trust-level__segments">
-            {{#each this.trustLevelSegments as |segment|}}
-              <li class={{if segment.filled "--filled"}}></li>
-            {{/each}}
-          </ol>
         </section>
       {{/if}}
 
       {{#if this.showFeaturedTopic}}
-        <section class="user-profile-sidebar__featured-topic">
+        <section class="user-profile-sidebar__section --featured-topic">
           <h3>{{i18n "user.featured_topic"}}</h3>
           <LinkTo
             class="user-profile-sidebar__featured-topic-link"
@@ -572,51 +575,49 @@ export default class UserProfileSidebar extends Component {
             {{#if this.featuredTopicCategory}}
               {{dCategoryLink this.featuredTopicCategory}}
             {{/if}}
-            <span
+            <div
               class="user-profile-sidebar__featured-topic-count"
               title={{this.featuredTopicReplies.label}}
             >
               {{dIcon "comment" aria-label=this.featuredTopicReplies.label}}
-              <span
-                aria-hidden="true"
-              >{{this.featuredTopicReplies.value}}</span>
-            </span>
-            <span
+              <div aria-hidden="true">{{this.featuredTopicReplies.value}}</div>
+            </div>
+            <div
               class="user-profile-sidebar__featured-topic-count --likes"
               title={{this.featuredTopicLikes.label}}
             >
               {{dIcon "heart" aria-label=this.featuredTopicLikes.label}}
-              <span aria-hidden="true">{{this.featuredTopicLikes.value}}</span>
-            </span>
+              <div aria-hidden="true">{{this.featuredTopicLikes.value}}</div>
+            </div>
           </div>
         </section>
       {{/if}}
 
       {{#if this.stats.length}}
-        <section class="user-profile-sidebar__stats">
+        <section class="user-profile-sidebar__section --stats">
           <h3>{{i18n "user.summary.stats"}}</h3>
           <ul>
             {{#each this.stats as |stat|}}
               <li class="user-profile-sidebar__stat stats-{{stat.key}}">
-                <span class="user-profile-sidebar__stat-label">
+                <div class="user-profile-sidebar__stat-label">
                   {{stat.label}}
-                </span>
-                <span class="user-profile-sidebar__stat-value">
+                </div>
+                <div class="user-profile-sidebar__stat-value">
                   {{#if stat.route}}
                     <LinkTo @route={{stat.route}}>{{stat.value}}</LinkTo>
                   {{else}}
-                    {{stat.value}}
+                    <span>{{stat.value}}</span>
                   {{/if}}
                   {{#if stat.qualifier}}
                     <span
                       class="user-profile-sidebar__stat-qualifier"
                     >{{stat.qualifier}}</span>
                   {{/if}}
-                </span>
+                </div>
                 {{#if stat.help}}
-                  <span
+                  <div
                     class="user-profile-sidebar__stat-help"
-                  >{{stat.help}}</span>
+                  >{{stat.help}}</div>
                 {{/if}}
               </li>
             {{/each}}
@@ -630,7 +631,7 @@ export default class UserProfileSidebar extends Component {
       {{/if}}
 
       {{#if this.user.filteredGroups.length}}
-        <section class="user-profile-sidebar__groups">
+        <section class="user-profile-sidebar__section --groups">
           <h3>{{i18n "groups.title" count=this.user.filteredGroups.length}}</h3>
           <ul class="user-profile-sidebar__groups-list">
             {{#each this.shownGroups as |group|}}
@@ -650,7 +651,7 @@ export default class UserProfileSidebar extends Component {
                   {{else}}
                     {{dIcon "users"}}
                   {{/if}}
-                  {{group.name}}
+                  <div>{{group.name}}</div>
                 </LinkTo>
               </li>
             {{/each}}
