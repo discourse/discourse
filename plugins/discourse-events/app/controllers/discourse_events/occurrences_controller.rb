@@ -37,14 +37,7 @@ module DiscourseEvents
       guardian.ensure_can_see!(event.post)
       start = Events::Finder.time_param(start_param, :starts_at)
       return render json: { occurrences: [] } unless event.recurring? || start || key
-      date =
-        (
-          if key
-            event.occurrence_for_key(key, include_past: true)
-          else
-            event.occurrence_for_legacy_start(start, include_past: true)
-          end
-        )
+      date = event.resolve_occurrence(key:, starts_at: start, include_past: true)
       raise Discourse::NotFound if (key || start) && !date
       return render json: { occurrences: [] } if !date && event.current_event_date&.withdrawn?
       date ||= {

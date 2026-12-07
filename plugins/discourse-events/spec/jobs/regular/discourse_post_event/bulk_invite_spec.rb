@@ -209,9 +209,10 @@ describe Jobs::DiscoursePostEventBulkInvite do
               current_user_id: user_1.id,
               invitees: [{ identifier: invitee_1.username, attendance: "interested" }],
             )
-            expect(
-              response_model.users(post_event_1, post_event_1.starts_at, "interested"),
-            ).to contain_exactly(invitee_1)
+            date = post_event_1.occurrence_at(post_event_1.starts_at)
+            summary =
+              DiscourseEvents::Events::OccurrenceSummary.new(post_event_1, invitee_1.guardian)
+            expect(summary.as_json([date]).sole).to include(status: :interested, interested: 1)
           end
 
           it "creates the invitees" do

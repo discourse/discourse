@@ -198,14 +198,14 @@ describe "discourse_post_event_recurrence" do
 
     answers =
       keys.map do |key|
-        start = event.occurrence_for_key(key).fetch(:starts_at)
+        start = event.resolve_occurrence(key:).fetch(:starts_at)
         [start, responses.attendance(event, start).pick("effective.status")]
       end
     statuses = DiscourseEvents::Events::Invitee.statuses
     expect(answers).to eq(
       [[first + 2.days, statuses[:going]], [first + 3.days, statuses[:interested]]],
     )
-    expect(event.occurrence_for_legacy_start(first + 2.days)).to be_nil
+    expect(event.resolve_occurrence(starts_at: first + 2.days)).to be_nil
   end
 
   it "uses the nominal UTC date for all-day links and the latest schedule for rollover" do
@@ -228,7 +228,7 @@ describe "discourse_post_event_recurrence" do
     event.update!(original_starts_at: start + 1.day)
     stale_event.set_next_recurrent_event_date
     expect(stale_event.reload.starts_at).to eq_time(start + 1.day)
-    expect(stale_event.occurrence_for_key(key)).to be_nil
+    expect(stale_event.resolve_occurrence(key:)).to be_nil
   end
 
   context "when the recurring event is closed" do

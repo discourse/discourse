@@ -9,15 +9,6 @@ module DiscourseEvents
       class AtCapacity < Discourse::InvalidParameters
       end
 
-      def self.users(event, starts_at, status)
-        ids =
-          attendance(event, starts_at).where(
-            "effective.status = ?",
-            Invitee.statuses.fetch(status.to_sym),
-          ).select("effective.user_id")
-        User.where(id: ids)
-      end
-
       def self.attendance(event, *starts)
         dates =
           starts.map { |date| sanitize_sql_array(["(CAST(? AS timestamp))", date.utc]) }.join(", ")
@@ -90,14 +81,7 @@ module DiscourseEvents
         changed_invitee =
           event.with_lock do
             raise Discourse::InvalidAccess unless event.can_user_update_attendance?(guardian.user)
-            date =
-              (
-                if occurrence_key
-                  event.occurrence_for_key(occurrence_key)
-                else
-                  event.occurrence_for_legacy_start(starts_at)
-                end
-              )
+            date = event.resolve_occurrence(key: occurrence_key, starts_at:)
             raise Discourse::InvalidParameters.new(:starts_at) unless date
             starts_at = date[:starts_at]
             raise Discourse::InvalidAccess if EventDate.ended?(starts_at, date[:ends_at])

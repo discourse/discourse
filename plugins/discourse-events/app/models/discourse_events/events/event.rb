@@ -306,14 +306,20 @@ module DiscourseEvents
         raise Discourse::InvalidParameters.new(:current_occurrence_key)
       end
 
-      def occurrence_for_key(key, include_past: false)
-        occurrence_schedule.resolve(key, include_past:)
+      def resolve_occurrence(key: nil, starts_at: nil, include_past: false)
+        return occurrence_schedule.resolve(key, include_past:) if key
+        return if !starts_at || occurrence_namespace
+
+        date = occurrence_at(starts_at, include_past:)
+        date if date && !occurrence_schedule.ambiguous_start?(date[:starts_at])
       end
 
-      def occurrence_for_legacy_start(start, include_past: false)
-        return if !start || occurrence_namespace
-        date = occurrence_at(start, include_past:)
-        date if date && !occurrence_schedule.ambiguous_start?(date[:starts_at])
+      def attendance_for_occurrences(first, *following)
+        stored = first[:event_date]
+        return AttendanceHistory.attendance(stored) if stored&.attendance_recorded?
+        return if first[:starts_at] < starts_at || stored&.finished_at
+
+        OccurrenceResponse.attendance(self, first.fetch(:starts_at), *following.pluck(:starts_at))
       end
 
       def occurrence_at(start, include_past: false)

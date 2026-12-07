@@ -15,7 +15,8 @@ module DiscourseEvents
         current = @event.starts_at
         event_date = dates.first[:event_date]
         recorded = event_date&.attendance_recorded?
-        if !recorded && (dates.first[:starts_at] < current || event_date&.finished_at)
+        attendance = @event.attendance_for_occurrences(*dates)
+        unless attendance
           # Standing reservations describe the current series, not its attendance history.
           past = dates.first
           return [
@@ -28,13 +29,6 @@ module DiscourseEvents
             },
           ]
         end
-        starts = dates.pluck(:starts_at)
-        attendance =
-          if recorded
-            AttendanceHistory.attendance(event_date)
-          else
-            OccurrenceResponse.attendance(@event, *starts)
-          end
         can_display = @guardian.can_display_invitee_details?(@event)
         own =
           if @guardian.user && can_display

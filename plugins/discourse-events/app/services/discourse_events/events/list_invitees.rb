@@ -43,11 +43,10 @@ module DiscourseEvents
       end
 
       def fetch_occurrence(event:, params:)
-        if params.occurrence_key.present?
-          event.occurrence_for_key(params.occurrence_key)
-        else
-          event.occurrence_for_legacy_start(params.occurrence_starts_at)
-        end
+        event.resolve_occurrence(
+          key: params.occurrence_key.presence,
+          starts_at: params.occurrence_starts_at,
+        )
       end
 
       def fetch_invitees(event:, params:)

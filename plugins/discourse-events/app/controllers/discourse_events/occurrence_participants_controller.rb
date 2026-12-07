@@ -14,25 +14,19 @@ module DiscourseEvents
         raise Discourse::InvalidParameters.new(:status)
       end
 
-      date =
-        if params[:occurrence_key].present?
-          event.occurrence_for_key(params[:occurrence_key], include_past: true)
-        else
-          starts_at = Events::Finder.time_param(params.require(:starts_at), :starts_at)
-          event.occurrence_for_legacy_start(starts_at, include_past: true)
-        end
+      key = params[:occurrence_key].presence
+      starts_at = Events::Finder.time_param(params.require(:starts_at), :starts_at) unless key
+      date = event.resolve_occurrence(key:, starts_at:, include_past: true)
       raise Discourse::InvalidParameters.new(:starts_at) unless date
+      attendance = event.attendance_for_occurrences(date)
       users =
-        if date[:event_date]&.attendance_recorded?
-          User.where(
-            id:
-              Events::AttendanceHistory.where(
-                event_date_id: date[:event_date].id,
-                status: Events::Invitee.statuses.fetch(status.to_sym),
-              ).select(:user_id),
-          )
-        elsif date[:starts_at] >= event.starts_at && !date[:event_date]&.finished_at
-          Events::OccurrenceResponse.users(event, date[:starts_at], status)
+        if attendance
+          ids =
+            attendance.where(
+              "effective.status = ?",
+              Events::Invitee.statuses.fetch(status.to_sym),
+            ).select("effective.user_id")
+          User.where(id: ids)
         else
           User.none
         end
