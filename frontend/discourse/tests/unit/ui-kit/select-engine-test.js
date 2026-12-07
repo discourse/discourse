@@ -605,7 +605,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       assert.strictEqual(items[0].record.name, "new-tag");
     });
 
-    test("does not offer create when an exact match already exists", function (assert) {
+    test("does not offer create when an option's shown label already matches", function (assert) {
       const engine = new SelectEngine({
         allowCreate: true,
         createOption: (filter) => ({ id: filter, __create: true }),
@@ -616,6 +616,14 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       assert.false(
         items.some((d) => d.flags.create),
         "no create item when the term already matches an item"
+      );
+
+      const labelled = engine.buildRows([
+        selectOption({ id: 2, name: "fruit-2" }, { label: "Apple" }),
+      ]);
+      assert.false(
+        labelled.some((d) => d.flags.create),
+        "no create item when the term matches the label the option shows"
       );
     });
 

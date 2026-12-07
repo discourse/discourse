@@ -839,9 +839,11 @@ export default class ListComposer {
     }
     const term = filter.toLowerCase();
     if (
-      records.some(
-        (record) =>
-          String(this.#args.recordLabel(record) ?? "").toLowerCase() === term
+      options.some(
+        (option) =>
+          String(
+            option.settings.label ?? this.#args.recordLabel(option.record) ?? ""
+          ).toLowerCase() === term
       )
     ) {
       return null;
