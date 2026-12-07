@@ -436,6 +436,35 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       );
     });
 
+    test("DSelectList keeps Enter on a disabled row from submitting a form", async function (assert) {
+      const options = [selectOption(FRUIT[1], { disabled: true }), FRUIT[0]];
+      const onChange = sinon.spy();
+      await render(
+        <template>
+          <DSelectList
+            @onChange={{onChange}}
+            @options={{options}}
+            @texts={{hash ariaLabel="Fruit"}}
+          />
+        </template>
+      );
+
+      await focus(input());
+      await type("a");
+      await triggerKeyEvent(input(), "keydown", "ArrowUp");
+      assert.dom(activeRow()).hasText("Banana", "the disabled match is active");
+      const enter = new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      });
+      input().dispatchEvent(enter);
+      await settled();
+
+      assert.true(enter.defaultPrevented, "Enter submits no form");
+      assert.false(onChange.called, "the disabled row is not picked");
+    });
+
     test("DSelectList accepts mixed options and emits records", async function (assert) {
       const apple = { id: "apple", name: "Apple" };
       const pear = { id: "pear", name: "Pear" };
