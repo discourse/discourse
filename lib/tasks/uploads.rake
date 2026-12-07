@@ -589,6 +589,15 @@ def sync_access_control(async: true, concurrency: 10)
           end
         end
         .each(&:wait)
+
+      VideoAsset
+        .where(upload_id: uploads.map(&:id))
+        .pluck(:id)
+        .each do |video_asset_id|
+          Jobs::SyncVideoAssetSecurity.new.execute(video_asset_id:)
+        rescue => error
+          errors << "Error updating access control for video #{video_asset_id}: #{error.message}"
+        end
     end
 
     executor.shutdown

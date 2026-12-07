@@ -212,6 +212,51 @@ RSpec.describe "tasks/uploads" do
     end
   end
 
+  describe "uploads:sync_access_control" do
+    fab!(:asset) do
+      SiteSetting.authorized_extensions = "mp4"
+      provider =
+        Fabricate(
+          :video_provider,
+          adapter: "cloudflare_stream",
+          config: {
+            "account_id" => "acct_123",
+          },
+          credentials: {
+            api_token: "cf_tok_123",
+          },
+        )
+      Fabricate(
+        :direct_video_asset,
+        video_provider: provider,
+        state: :ready,
+        external_asset_id: "cf_uid_1",
+      )
+    end
+
+    before do
+      setup_s3
+      stub_s3_store
+      enable_secure_uploads
+      asset.upload.update!(secure: true)
+    end
+
+    it "has a video's provider match the video's security when run without jobs" do
+      restrict_playback =
+        stub_request(
+          :post,
+          "https://api.cloudflare.com/client/v4/accounts/acct_123/stream/cf_uid_1",
+        ).with(body: { requireSignedURLs: true }.to_json).to_return(
+          status: 200,
+          body: { success: true }.to_json,
+        )
+
+      capture_stdout { invoke_rake_task("uploads:sync_access_control", "true") }
+
+      expect(restrict_playback).to have_been_requested
+    end
+  end
+
   describe "uploads:disable_secure_uploads" do
     def invoke_task
       capture_stdout { invoke_rake_task("uploads:disable_secure_uploads") }
