@@ -196,12 +196,30 @@ class PostRevisor
       return
     end
 
+    visible_categories = Category.where(id: [old_category.id, new_category.id])
+    small_action_audiences.each do |audience|
+      visible_categories = visible_categories.where(id: audience[:category_ids])
+    end
+    visible_category_ids = visible_categories.pluck(:id)
+    old_category = nil if visible_category_ids.exclude?(old_category.id)
+    new_category = nil if visible_category_ids.exclude?(new_category.id)
+    return if !old_category && !new_category
+
+    translation =
+      if old_category && new_category
+        "topic_category_changed"
+      elsif old_category
+        "topic_category_changed_from"
+      else
+        "topic_category_changed_to"
+      end
+
     topic.add_moderator_post(
       user,
       I18n.t(
-        "topic_category_changed",
-        from: "##{old_category.slug_ref}",
-        to: "##{new_category.slug_ref}",
+        translation,
+        from: old_category && "##{old_category.slug_ref}",
+        to: new_category && "##{new_category.slug_ref}",
       ),
       post_type: Post.types[:whisper],
       action_code: "category_changed",
@@ -214,9 +232,34 @@ class PostRevisor
       return
     end
 
+    audiences = small_action_audiences
+    if topic.private_message?
+      pm_tag_group_ids = SiteSetting.pm_tags_allowed_for_groups_map
+      if SiteSetting.granular_anonymous_and_logged_in_groups_permissions
+        pm_tag_group_ids -= [Group::AUTO_GROUPS[:everyone]]
+      end
+      pm_tags_visible =
+        audiences.all? do |audience|
+          reader_group_ids = audience[:group_ids] + [Group::AUTO_GROUPS[:logged_in_users]]
+          (reader_group_ids & pm_tag_group_ids).any?
+        end
+      return if !pm_tags_visible
+    end
+
+    visible_tags = Tag.where(name: added_tags + removed_tags)
+    audiences.each do |audience|
+      next if audience[:group_ids].include?(Group::AUTO_GROUPS[:admins])
+      visible_tags =
+        visible_tags.where(id: DiscourseTagging.visible_tags_for_groups(**audience).select(:id))
+    end
+    visible_tag_names = visible_tags.pluck(:name)
+    added_tags &= visible_tag_names
+    removed_tags &= visible_tag_names
+    return if added_tags.empty? && removed_tags.empty?
+
     topic.add_moderator_post(
       user,
-      tags_changed_raw(added: added_tags, removed: removed_tags),
+      tags_changed_raw(added: added_tags, removed: removed_tags, guardian: Guardian.new(user)),
       post_type: Post.types[:whisper],
       action_code: "tags_changed",
       custom_fields: {
@@ -226,22 +269,82 @@ class PostRevisor
     )
   end
 
-  def self.tags_changed_raw(added:, removed:)
+  def self.small_action_audiences
+    # staff receive whisper email context without configured whisper access
+    implicit_groups = Group::AUTO_GROUPS.values_at(:admins, :moderators)
+    audience_group_ids =
+      (SiteSetting.whispers_allowed_groups_map | implicit_groups) - [Group::AUTO_GROUPS[:staff]]
+    audience_group_ids.map do |group_id|
+      group_ids = [group_id, Group::AUTO_GROUPS[:everyone], Group::AUTO_GROUPS[:trust_level_0]]
+      if Group::AUTO_GROUPS.values_at(:admins, :moderators).include?(group_id)
+        group_ids << Group::AUTO_GROUPS[:staff]
+      elsif Group.trust_group_ids.include?(group_id)
+        group_ids |= Group.desired_trust_level_groups(group_id - Group::AUTO_GROUPS[:trust_level_0])
+      end
+
+      categories = Category.all
+      unless group_id == Group::AUTO_GROUPS[:admins] &&
+               !SiteSetting.suppress_secured_categories_from_admin
+        categories =
+          Category.where(read_restricted: false).or(
+            Category.where(
+              id:
+                CategoryGroup.where(
+                  group_id: group_ids + [Group::AUTO_GROUPS[:logged_in_users]],
+                ).select(:category_id),
+            ),
+          )
+      end
+      { group_ids:, category_ids: categories.select(:id) }
+    end
+  end
+  private_class_method :small_action_audiences
+
+  def self.tags_changed_raw(added:, removed:, guardian:)
     if removed.present? && added.present?
       I18n.t(
         "topic_tag_changed.added_and_removed",
-        added: tag_list_to_raw(added),
-        removed: tag_list_to_raw(removed),
+        added: tag_list_to_raw(added, guardian:),
+        removed: tag_list_to_raw(removed, guardian:),
       )
     elsif added.present?
-      I18n.t("topic_tag_changed.added", added: tag_list_to_raw(added))
+      I18n.t("topic_tag_changed.added", added: tag_list_to_raw(added, guardian:))
     elsif removed.present?
-      I18n.t("topic_tag_changed.removed", removed: tag_list_to_raw(removed))
+      I18n.t("topic_tag_changed.removed", removed: tag_list_to_raw(removed, guardian:))
     end
   end
 
-  def self.tag_list_to_raw(tag_list)
-    tag_list.sort.map { |tag_name| "##{tag_name}" }.join(", ")
+  def self.tag_list_to_raw(tag_list, guardian:)
+    hashtag_ref =
+      /\A[\u00C0-\u1FFF\u2C00-\uD7FF\w:-](?:[\u00C0-\u1FFF\u2C00-\uD7FF\w:.-]{0,99}[\u00C0-\u1FFF\u2C00-\uD7FF\w:-])?\z/
+    simple_ref = /\A[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*\z/
+    safe_names = tag_list.select { |name| name.match?(simple_ref) && name.match?(hashtag_ref) }
+    higher_ranked_types =
+      HashtagAutocompleteService
+        .ordered_types_for_context("topic-composer")
+        .take_while { |candidate| candidate != "tag" }
+    conflicting_refs =
+      higher_ranked_types
+        .flat_map do |candidate|
+          HashtagAutocompleteService.data_source_from_type(candidate).lookup(guardian, safe_names)
+        end
+        .to_set { |item| UrlHelper.unencode(item.ref || item.slug).downcase(:fold) }
+
+    tag_list
+      .sort_by(&:downcase)
+      .map do |name|
+        if safe_names.exclude?(name)
+          next name if name.match?(/\A[\p{L}\p{N}]+(?:[ -][\p{L}\p{N}]+)*\z/)
+
+          text = name.gsub(/\s+/, " ")
+          fence = "`" * (text.scan(/`+/).map(&:length).max.to_i + 1)
+          next "#{fence} #{text} #{fence}"
+        end
+
+        ref = conflicting_refs.include?(name.downcase(:fold)) ? "#{name}::tag" : name
+        ref.match?(hashtag_ref) ? "##{ref}" : name
+      end
+      .join(", ")
   end
 
   def self.tag_change_noop?(topic, incoming)
