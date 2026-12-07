@@ -31,8 +31,9 @@ module DiscourseEvents
           end
 
         if can_display
-          counts = attendance.group("effective.starts_at", "effective.status").count
-          samples = sample_users(attendance)
+          attending = attendance.where("effective.status = ?", Invitee.statuses[:going])
+          counts = attending.group("effective.starts_at").count
+          samples = sample_users(attending)
         end
 
         dates.map do |date|
@@ -41,10 +42,9 @@ module DiscourseEvents
             date_attributes(date, ended: recorded || EventDate.ended?(starts_at, date[:ends_at]))
           item[:status] = Invitee.statuses.key(own[starts_at])
           if can_display
-            going = counts.fetch([starts_at, Invitee.statuses[:going]], 0)
+            going = counts.fetch(starts_at, 0)
             item.merge!(
               going:,
-              interested: counts.fetch([starts_at, Invitee.statuses[:interested]], 0),
               at_capacity: @event.max_attendees.present? && going >= @event.max_attendees,
               sample_users: samples.fetch(starts_at, []),
             )
@@ -66,9 +66,9 @@ module DiscourseEvents
         }
       end
 
-      def sample_users(attendance)
+      def sample_users(attending)
         ranked =
-          attendance.where("effective.status = ?", Invitee.statuses[:going]).select(
+          attending.select(
             "effective.*, ROW_NUMBER() OVER (PARTITION BY effective.starts_at ORDER BY effective.user_id) AS position",
           )
         pairs =

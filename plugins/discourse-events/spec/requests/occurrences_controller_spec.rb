@@ -160,7 +160,7 @@ RSpec.describe DiscourseEvents::OccurrencesController do
       expect(response.status).to eq(200)
       date = response.parsed_body.fetch("occurrences").first
       expect(date).to include("status" => nil)
-      expect(date.keys).not_to include("sample_users", "going", "interested")
+      expect(date.keys).not_to include("sample_users", "going")
       put path, params: { starts_at: date.fetch("starts_at"), status: "going" }
       expect(response.status).to eq(403)
     end
@@ -241,8 +241,8 @@ RSpec.describe DiscourseEvents::OccurrencesController do
       put path, params: { starts_at: second, status: "interested" }
       expect(response.status).to eq(200)
       dates = response.parsed_body.fetch("occurrences")
-      expect(dates.second).to include("going" => 0, "interested" => 1, "status" => "interested")
-      expect(dates.third).to include("going" => 1, "interested" => 0, "status" => "going")
+      expect(dates.second).to include("going" => 0, "status" => "interested")
+      expect(dates.third).to include("going" => 1, "status" => "going")
       expect(invitee.reload).to be_recurring
 
       freeze_time(event.original_starts_at + 1.hour)

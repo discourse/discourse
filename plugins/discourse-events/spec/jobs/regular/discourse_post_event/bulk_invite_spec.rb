@@ -212,7 +212,7 @@ describe Jobs::DiscoursePostEventBulkInvite do
             date = post_event_1.occurrence_at(post_event_1.starts_at)
             summary =
               DiscourseEvents::Events::OccurrenceSummary.new(post_event_1, invitee_1.guardian)
-            expect(summary.as_json([date]).sole).to include(status: :interested, interested: 1)
+            expect(summary.as_json([date]).sole).to include(status: :interested)
           end
 
           it "creates the invitees" do

@@ -56,7 +56,7 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
     const dates = [
       { starts_at: event.startsAt, going: 0, sample_users: [] },
       { starts_at: "2026-06-11T14:00:00Z", going: 995, sample_users: [user] },
-    ].map((date) => ({ ...date, interested: 2 }));
+    ];
     stubApi.call(this, event, {
       async occurrences() {
         return dates;
@@ -87,7 +87,6 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
         ends_at: "2026-06-04T15:00:00Z",
         status: "going",
         going: 2,
-        interested: 0,
         current: true,
       },
       {
@@ -96,7 +95,6 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
         ends_at: "2026-06-11T15:00:00Z",
         status: null,
         going: 4,
-        interested: 2,
         at_capacity: true,
       },
     ];
