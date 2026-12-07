@@ -36,7 +36,7 @@ pl_PL:
     code_editor:
       resize: "Zmień rozmiar edytora kodu"
       load_failed: "Edytor kodu nie mógł się załadować. Odśwież stronę, aby spróbować ponownie."
-      tab_hint: "Naciśnij Escape, a następnie Tab, aby przenieść fokus poza edytor."
+      tab_hint: "Naciśnij Escape, a następnie Tab, aby przenieść aktywność poza edytor."
       completions: "Uzupełnienia"
       search:
         find: "Znajdź"
@@ -487,6 +487,8 @@ pl_PL:
       announcement: "Przeniesiono %{label} na pozycję %{position} z %{total}"
       announcement_cross_list: "Przeniesiono %{label} do %{list}, pozycja %{position} z %{total}"
       handle: "Zmień kolejność %{label}"
+      actions: "Czynności dotyczące %{label}"
+      actions_description: "Używaj klawiszy strzałek, żeby przechodzić między wierszami. Naciśnij Enter, żeby wykonać czynność."
       handle_description: "Użyj klawiszy strzałek, aby poruszać się między wierszami. Naciśnij Enter, aby wyświetlić opcje przesuwania."
       handle_description_drag_only: "Przeciągnij, aby przesunąć ten wiersz."
       remove: "Usuń %{label}"
@@ -495,6 +497,7 @@ pl_PL:
       move_down: "Przenieś niżej"
       move_to_top: "Przenieś na górę"
       move_to_bottom: "Przenieś na dół"
+      move_to: "Przenieś do"
       move_to_list: "Przenieś do %{list}"
       position: "%{position} z %{total}"
       at_start: "%{label} jest już pierwszy"
@@ -671,6 +674,19 @@ pl_PL:
       expand: "Rozwiń kroki konfiguracji"
       collapse: "Zwiń kroki konfiguracji"
       dismiss: "Odrzuć konfigurację"
+      tabs_label: "Sposoby zakładania społeczności"
+      step_by_step: "Krok po kroku"
+      agent:
+        tab: "Z agentem AI"
+        intro: "Wklej ten monit do swojego agenta AI. Połączy się z tą stroną, zapyta o Twoje preferencje i wyświetli plan przed wprowadzeniem jakichkolwiek zmian."
+        restart_note: "Niektórzy agenci nawiązują nowe połączenie dopiero po ponownym uruchomieniu. Jeśli Twój agent nie może znaleźć narzędzi tej witryny po zalogowaniu, uruchom ją ponownie lub rozpocznij nowy czat i wklej ponownie monit."
+        prompt: "Pomóż mi skonfigurować moją witrynę Discourse pod adresem %{site_url}. Połącz się z jej serwerem MCP pod adresem %{mcp_url} (instrukcje: %{instructions_url}), a następnie wywołaj discourse_get_setup_guide i pokaż mi plan przed wprowadzeniem jakichkolwiek zmian."
+        copy_prompt: "Kopiuj monit"
+        prompt_copied: "Skopiowano monit"
+        safety_note: "Nigdy nie wklejaj hasła ani tokena do czatu. Możesz w dowolnym momencie rozłączyć agentów w sekcji Aplikacje MCP w <a href='%{preferences_url}'>preferencjach bezpieczeństwa</a>."
+        connected: "Twój agent AI jest połączony. Kontynuuj na czacie."
+        show_prompt: "Pokaż monit"
+        hide_prompt: "Ukryj monit"
       select_theme:
         title: "Dostosuj swoją witrynę"
         description: "Spersonalizuj swoją witrynę za pomocą logo, kolorów i układu."
@@ -718,7 +734,7 @@ pl_PL:
           title: "Wygląd i odczucia"
           description: "Wybierz czcionki i to, co członkowie zobaczą w pierwszej kolejności."
       sections:
-        colors: "Tryby kolorów witryny"
+        colors: "Domyślne tryby kolorów"
         fonts: "Czcionki"
         logo: "Logo"
         homepage: "Strona główna"
@@ -727,9 +743,9 @@ pl_PL:
         applying: "Zastosowanie…"
         custom_theme_notice: "Twoja witryna używa obecnie motywu %{name} jako domyślnego. Wybierz motyw poniżej, aby go podejrzeć. Zapisanie spowoduje zastąpienie obecnego motywu."
       colors:
-        description: "Ustaw domyślną paletę dla każdego trybu. Preferencje dotyczące wyglądu członków decydują o tym, którą paletę zobaczą."
-        light_palette: "Jasna paleta"
-        dark_palette: "Ciemna paleta"
+        palette: "Paleta"
+        manage_palettes_prompt: "Chcesz mieć własną paletę lub decydować, z jakich palet mogą wybierać członkowie?"
+        manage_palettes: "Zarządzaj paletami kolorów"
         modes:
           label: "Tryby kolorów"
           both: "Jasny i ciemny"
@@ -738,9 +754,6 @@ pl_PL:
       fonts:
         base_font: "Treść"
         heading_font: "Nagłówki"
-      logo:
-        description: "Pojawia się w górnej nawigacji witryny, a także w górnej części powiadomień e-mail witryny."
-        help_text: "Zalecany rozmiar to 600 x 80 pikseli."
       homepage:
         topics: "Tematy"
         categories: "Kategorie"
@@ -938,9 +951,9 @@ pl_PL:
           many: "Czy na pewno chcesz usunąć te <b>%{count}</b> zakładek?"
           other: "Czy na pewno chcesz usunąć te <b>%{count}</b> zakładek?"
     copy_codeblock:
-      copied: "skopiowane!"
-      copy: "skopiuj kod do schowka"
-      fullscreen: "pokaż kod na pełnym ekranie"
+      copied: "Skopiowano!"
+      copy: "Skopiuj kod do schowka"
+      fullscreen: "Pokaż kod na pełnym ekranie"
       view_code: "Zobacz kod"
     drafts:
       label: "Szkice"
@@ -1046,12 +1059,12 @@ pl_PL:
       none_found: "Nie znaleziono tematów."
       title:
         search: "Wyszukaj temat"
-        placeholder: "tutaj wpisz tytuł tematu, adres URL lub id"
+        placeholder: "Wpisz tutaj tytuł tematu, adres URL lub identyfikator"
     choose_message:
       none_found: "Nie znaleziono wiadomości."
       title:
         search: "Wyszukaj wiadomość"
-        placeholder: "tutaj wpisz tytuł wiadomości, adres URL lub id"
+        placeholder: "Wpisz tutaj tytuł wiadomości, adres URL lub identyfikator"
     dsa_statements:
       title: "Klasyfikacja DSA"
       help_title: "O klasyfikacji w ramach ustawy o usługach cyfrowych UE"
@@ -1091,26 +1104,6 @@ pl_PL:
         enable_plugins: "Włącz wtyczki"
         delete_confirm: "Czy na pewno chcesz usunąć wszystkie elementy kolejki recenzji utworzone przez wyłączone wtyczki?"
         ignore_success: "Wszystkie elementy kolejki recenzji utworzone przez wyłączone wtyczki zostały usunięte."
-      explain:
-        why: "wyjaśnij, dlaczego ten element znalazł się w kolejce"
-        title: "Punktacja elementów kolejki recenzji"
-        formula: "Formuła"
-        subtotal: "Suma częściowa"
-        total: "Łącznie"
-        min_score_visibility: "Minimalny wynik dla widoczności"
-        score_to_hide: "Wynik do ukrycia wpisu"
-        take_action_bonus:
-          name: "Podjęto działanie"
-          title: "Gdy członek personelu zdecyduje się na działanie, flaga otrzymuje premię."
-        user_accuracy_bonus:
-          name: "celność użytkownika"
-          title: "Użytkownicy, których flagi były wcześniej uzgodnione, otrzymują bonus."
-        trust_level_bonus:
-          name: "Poziom zaufania"
-          title: "Flagi utworzone przez użytkowników o wyższym poziomie zaufania mają wyższy wynik."
-        type_bonus:
-          name: "bonus typu"
-          title: "Niektórym typom flag personel może przypisać premię, aby nadać im wyższy priorytet."
       revise_and_reject_post:
         title: "Sprawdź"
         reason: "Powód"
@@ -1156,6 +1149,8 @@ pl_PL:
       deleted_user: "(użytkownik usunięty)"
       user:
         avatar: "Awatar po oflagowaniu"
+        profile_header: "Nagłówek profilu w przypadku oflagowania"
+        card_background: "Tło karty użytkownika w przypadku oflagowania"
         bio: "Biografia"
         website: "Stronie internetowej"
         username: "Nazwa użytkownika"
@@ -1180,27 +1175,6 @@ pl_PL:
           reason_placeholder: "Powód..."
           confirm_button: "Potwierdź usunięcie"
           cancel_button: "Anuluj"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (z ostatniej flagi)"
-          few: "%{agreed}, %{disagreed}, %{ignored} (z ostatnich %{count} flag)"
-          many: "%{agreed}, %{disagreed}, %{ignored} (z ostatnich %{count} flag)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (z ostatnich %{count} flag)"
-        agreed:
-          one: "%{count}% zgadza się"
-          few: "%{count}% zgadza się"
-          many: "%{count}% zgadza się"
-          other: "%{count}% zgadza się"
-        disagreed:
-          one: "%{count}% nie zgadza się "
-          few: "%{count}% nie zgadza się "
-          many: "%{count}% nie zgadza się "
-          other: "%{count}% nie zgadza się "
-        ignored:
-          one: "%{count}% zignorowało"
-          few: "%{count}% zignorowało"
-          many: "%{count}% zignorowało"
-          other: "%{count}% zignorowało"
       topics:
         topic: "Temat"
         reviewable_count: "Liczba"
@@ -1289,6 +1263,10 @@ pl_PL:
           title: "Wszystkie sprawdzone"
         all:
           title: "Wszystko"
+      pending_post_approval: "Zatwierdzenie wpisu"
+      pending_topic_approval: "Zatwierdzenie tematu"
+      pending_account_approval: "Zatwierdzenie konta"
+      account_review: "Przegląd konta"
       context_question:
         is_this_post: "Czy to jest %{reviewable_type} %{reviewable_human_score_types}?"
         delimiter: "lub"
@@ -1297,10 +1275,10 @@ pl_PL:
         suspect_user: "Czy ta osoba to spam?"
         approve_post: "Zatwierdzić ten wpis?"
         approve_topic: "Zatwierdzić ten temat?"
-        something_wrong_with_post: "Czy coś jest nie tak z tym wpisem?"
-        something_wrong_with_topic: "Czy coś jest nie tak z tym tematem?"
-        something_wrong_with_account: "Czy coś jest nie tak z tym kontem?"
       types:
+        reviewable_flagged_profile:
+          title: "Oflagowany profil"
+          noun: "profil"
         reviewable_flagged_post:
           title: "Oflagowany wpis"
           flagged_by: "Oflagowany przez"
@@ -1327,6 +1305,8 @@ pl_PL:
           title: "Oflagowany komentarz"
           noun: "komentarz"
       flagged_as: "Oflagowany jako"
+      view_image: "Wyświetl obraz"
+      profile_flagged_as: "Profil oflagowano jako"
       post_flagged_as: "Wpis oflagowano jako"
       chat_flagged_as: "Czat oflagowano jako"
       queued_post_label: "Wpis w kolejce"
@@ -1341,6 +1321,7 @@ pl_PL:
         target_deleted: "Wpis usunięty"
         target_deleted_by: "Wpis usunięty przez %{username} · %{relativeDate}"
         queued_post_deleted_by: "Wpis z kolejki usunięty przez %{username} · %{relativeDate}"
+        queued_for_approval_by: "Oczekuje na zatwierdzenie przez %{username} · %{relativeDate}"
         flagged: "Oflagowany"
         flagged_as_by: "Oflagowany jako %{flagReason} przez %{username} · %{relativeDate}"
         claimed: "Przejęto"
@@ -1483,6 +1464,10 @@ pl_PL:
       this_weekend: "W ten weekend"
       start_of_next_business_week: "Poniedziałek"
       start_of_next_business_week_alt: "Następny poniedziałek"
+      start_of_next_business_week_saturday: "Sobota"
+      start_of_next_business_week_saturday_alt: "Następna sobota"
+      start_of_next_business_week_sunday: "Niedziela"
+      start_of_next_business_week_sunday_alt: "Następna niedziela"
       next_week: "Następny tydzień"
       two_weeks: "Dwa tygodnie"
       next_month: "Następny miesiąc"
@@ -1814,18 +1799,19 @@ pl_PL:
       "15": "Szkice"
       "17": "Linki"
     categories:
-      categories_label: "kategorie"
-      subcategories_label: "podkategorie"
-      no_subcategories: "brak podkategorii"
-      remove_filter: "usuń filtr"
+      categories_label: "Kategorie"
+      subcategories_label: "Podkategorie"
+      no_subcategories: "Brak podkategorii"
+      remove_filter: "Usuń filtr"
       plus_more_count:
         one: "+%{count} więcej"
         few: "+%{count} więcej"
         many: "+%{count} więcej"
         other: "+%{count} więcej"
-      view_all: "pokaż wszystkie"
+      view_all: "Pokaż wszystkie"
       category: "Kategoria"
       category_list: "Wyświetl listę kategorii"
+      page_layout: "Układ strony kategorii"
       reorder:
         title: "Zmień kolejność kategorii"
         title_long: "Zmień kolejność listy kategorii"
@@ -1919,7 +1905,14 @@ pl_PL:
         rate_limit_error: "Archiwa konta można pobrać raz dziennie, spróbuj ponownie jutro."
       new_private_message: "Nowa wiadomość"
       private_message: "Wiadomość"
+      private_message_user: "Wiadomość %{username}"
       private_messages: "Wiadomości"
+      filter_posts_in_topic:
+        one: "Pokaż %{count} wpis użytkownika %{username} tego tematu"
+        few: "Pokaż %{count} wpisy użytkownika %{username} tego tematu"
+        many: "Pokaż %{count} wpisów użytkownika %{username} tego tematu"
+        other: "Pokaż %{count} wpisów użytkownika %{username} tego tematu"
+      delete_user: "Usuń %{username}"
       upcoming_changes:
         title: "Nadchodzące zmiany"
         for_user:
@@ -1952,6 +1945,7 @@ pl_PL:
         mute_option: "Wyciszenie"
         mute_option_title: "Nie będziesz otrzymywać żadnych powiadomień, prywatnych wiadomości ani bezpośrednich wiadomości na czacie od tego użytkownika."
         normal_option: "Normalny"
+        notification_level_for_user: "Powiadomienia od %{username}: %{level}"
         normal_option_title: "Zostaniesz powiadomiony, jeśli ten użytkownik odpowie ci, zacytuje lub o tobie wspomni."
       notification_schedule:
         title: "Harmonogram powiadomień"
@@ -2008,7 +2002,6 @@ pl_PL:
         perm_default: "Włącz powiadomienia"
         perm_denied_btn: "Odmowa uprawnienia"
         perm_denied_expl: "Odmówiłeś/łaś dostępu dla powiadomień. Pozwól na powiadomienia w ustawieniach przeglądarki."
-        disable: "Wyłącz powiadomienia"
         enable: "Włącz powiadomienia"
         enable_failed: "Nie można włączyć powiadomień. Twoja przeglądarka zablokowała żądanie lub usługa push jest niedostępna."
         each_browser_note: "Uwaga: musisz zmienić to ustawienie w każdej używanej przeglądarce. Wszystkie powiadomienia zostaną wyłączone, jeśli wstrzymasz powiadomienia z menu użytkownika, niezależnie od tego ustawienia."
@@ -2135,6 +2128,8 @@ pl_PL:
       unread_message_count: "Wiadomości"
       admin_delete: "Usuń"
       users: "Użytkownicy"
+      staff_only_setting: "Tylko dla personelu. %{username} nie może tego zmienić."
+      self_only_setting: "Tylko %{username} może z tego korzystać."
       muted_users: "Uciszeni"
       muted_users_instructions: "Wstrzymaj wszystkie wpisy, powiadomienia i wiadomości od tych użytkowników."
       allowed_pm_users: "Dozwolone"
@@ -2371,6 +2366,7 @@ pl_PL:
         choose_new: "Wyberz nowe hasło"
         choose: "Wybierz hasło"
         verify_identity: "Aby kontynuować, zweryfikuj swoją tożsamość."
+        revoke_apps: "Wyloguj się także ze wszystkich podłączonych aplikacji (zalecane, jeśli uważasz, że ktoś inny uzyskał dostęp do Twojego konta)"
         title: "Reset hasła"
         remove: "Usuń hasło"
         remove_disabled: "Aby usunąć hasło, konto musi się logować co najmniej za pomocą innej metody (np. klucza dostępu lub powiązanego konta zewnętrznego)."
@@ -2415,11 +2411,11 @@ pl_PL:
         short_description: |
           Chroń swoje konto za pomocą jednorazowych kodów bezpieczeństwa lub fizycznych kluczy bezpieczeństwa.
         extended_description: |
-          Uwierzytelnianie dwuskładnikowe zapewnia dodatkowe bezpieczeństwo konta, wymagając jednorazowego tokena oprócz hasła. Tokeny można generować na <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>urządzeniach z systemem Android</a> i <a href="https://www.google.com/search?q=authenticator+apps+for+ios">systemem iOS</a>.
-        oauth_enabled_warning: "Pamiętaj, że logowanie kontem społecznościowym zostanie wyłączone po włączeniu uwierzytelniania dwuskładnikowego na Twoim koncie."
+          Uwierzytelnianie dwuskładnikowe dodaje krok weryfikacji podczas logowania, również w przypadku korzystania z konta zewnętrznego. Tokeny można generować na urządzeniach <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>z systemem Android</a> i <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> .
         use: "Użyj aplikacji Authenticator"
         enforced_with_oauth_notice: "Musisz włączyć uwierzytelnianie dwuskładnikowe. Zostaniesz poproszony o użycie tej opcji tylko podczas logowania przy użyciu hasła, a nie przy użyciu zewnętrznego uwierzytelniania lub metod logowania społecznościowego."
         enforced_notice: "Aby uzyskać dostęp do tej witryny, musisz włączyć uwierzytelnianie dwuskładnikowe."
+        external_login_required: "Aby potwierdzić swoją tożsamość przed skorzystaniem z uwierzytelniania dwuskładnikowego, wyloguj się i zaloguj ponownie."
         disable: "Wyłącz"
         disable_confirm: "Czy na pewno chcesz wyłączyć uwierzytelnianie dwuskładnikowe?"
         delete: "Usuń"
@@ -2469,13 +2465,15 @@ pl_PL:
         never_used: "Nigdy nie używany"
         not_allowed_error: "Upłynął limit czasu procesu rejestracji klucza dostępu, został anulowany lub jest niedozwolony."
         already_added_error: "Już zarejestrowałeś ten klucz dostępu. Nie musisz rejestrować go ponownie."
-        confirm_button: "lub użyj klucza dostępu"
+        confirm_button: "Potwierdź za pomocą klucza dostępu"
+        external_login_required: "Aby potwierdzić swoją tożsamość przed zarządzaniem kluczami dostępu, wyloguj się i zaloguj ponownie."
       change_about:
         title: "Zmień O mnie"
         error: "Wystąpił błąd podczas zmiany tej wartości."
       change_username:
         title: "Zmień nazwę użytkownika"
         confirm: "Czy na pewno chcesz zmienić swoją nazwę użytkownika?"
+        confirm_other: "Czy jesteś absolutnie pewien, że chcesz zmienić nazwę użytkownika %{username}?"
         taken: "Przykro nam, ale ta nazwa jest zajęta."
         invalid: "Ta nazwa jest niepoprawna. Powinna zawierać jedynie liczby i litery."
       add_email:
@@ -2488,6 +2486,7 @@ pl_PL:
         success: "Wysłaliśmy wiadomość do potwierdzenia na podany adres e-mail."
         success_via_admin: "Wysłaliśmy wiadomość e-mail na ten adres. Użytkownik będzie musiał postępować zgodnie z instrukcjami potwierdzenia zawartymi w wiadomości e-mail."
         success_staff: "Wysłaliśmy wiadomość na bieżący adres. Proszę przestrzegać informacji dotyczących potwierdzenia adresu."
+        success_staff_via_admin: "Wysłaliśmy wiadomość e-mail na aktualny adres użytkownika. Użytkownik będzie musiał postępować zgodnie z instrukcjami potwierdzenia zawartymi w wiadomości."
         back_to_preferences: "Powrót do preferencji"
         confirm_success: "Twój e-mail został zmieniony."
         confirm: "Potwierdź"
@@ -2873,12 +2872,25 @@ pl_PL:
         title: "Potwierdź dostęp"
         incorrect_password: "Wpisane hasło jest nieprawidłowe."
         incorrect_passkey: "Ten klucz dostępu jest nieprawidłowy."
+        incorrect_code: "Ten kod jest niepoprawny lub wygasł. Poproś o nowy kod i spróbuj ponownie."
         logged_in_as: "Jesteś zalogowany jako: "
         forgot_password: "Zapomniałeś hasła?"
         password_reset_email_sent: "Wysłano wiadomość e-mail z resetem hasła."
         cannot_send_password_reset_email: "Nie można wysłać wiadomości e-mail z resetem hasła."
         instructions: "Aby dokończyć tę czynność, potwierdź swoją tożsamość."
         fine_print: "Prosimy o potwierdzenie Twojej tożsamości, ponieważ jest to potencjalnie wrażliwe działanie. Po uwierzytelnieniu zostaniesz poproszony o ponowne uwierzytelnienie po kilku godzinach bezczynności."
+        use_email_code: "Potwierdź kodem e-mail"
+        send_email_code: "Wyślij kod weryfikacyjny"
+        code_instructions: "Wysłaliśmy 6-cyfrowy kod na adres <b>%{email}</b>. Wprowadź go poniżej, aby potwierdzić swoją tożsamość."
+        code_instructions_generic: "Wysłaliśmy 6-cyfrowy kod na Twój adres e-mail. Wprowadź go poniżej, aby potwierdzić swoją tożsamość."
+        confirm_code: "Potwierdź"
+        resend_code: "Wyślij ponownie kod"
+        resend_code_countdown: "Wyślij ponownie kod (%{count}s)"
+        code_resent: "Wysłaliśmy nowy kod."
+        use_another_method: "Użyj innej metody"
+        confirm_with_provider: "Potwierdź za pomocą %{provider}"
+        cannot_send_email_code: "Nie udało się wysłać kodu weryfikacyjnego."
+        external_login_required: "Aby potwierdzić swoją tożsamość, wyloguj się i zaloguj ponownie."
       password:
         title: "Hasło"
         too_short:
@@ -3031,7 +3043,7 @@ pl_PL:
       prev_page: "podczas próby wczytania"
       reasons:
         network: "Błąd sieci"
-        server: "błąd serwera"
+        server: "Błąd serwera"
         forbidden: "Brak dostępu"
         unknown: "Błąd"
         not_found: "Nie znaleziono strony"
@@ -3299,7 +3311,7 @@ pl_PL:
       use_password_instead: "Zamiast tego zaloguj się za pomocą hasła"
       email_me_code: "Wyślij mi na e-mail jednorazowy kod logowania"
       signup_title: "Utwórz swoje konto"
-      signup_instructions: "Podaj swój adres e-mail, aby dołączyć do tej społeczności. Wyślemy Ci kod potwierdzający i gotowe!"
+      signup_email_instructions: "Podaj swój adres e-mail, aby dołączyć do tej społeczności."
       user_fields_title: "Prawie gotowe"
       user_fields_instructions: "Jeszcze tylko kilka szczegółów, aby zakończyć tworzenie konta."
       signup_details_title: "Wybierz swoją nazwę użytkownika i awatar"
@@ -3318,6 +3330,10 @@ pl_PL:
       username_unavailable: "Ta nazwa użytkownika jest niedostępna. Spróbuj %{suggestion}."
     login:
       header_title: "Witamy ponownie"
+      invitation_gate:
+        title: "Do tej społeczności można dołączyć tylko na zaproszenie"
+        description: "Aby dołączyć, otwórz otrzymany link z zaproszeniem. Jeśli nie masz zaproszenia, skontaktuj się z właścicielem społeczności, aby o nie poprosić."
+        existing_member: "Jesteś już członkiem tej społeczności? Zaloguj się poniżej."
       title: "Zaloguj się"
       username: "Użytkownik"
       password: "Hasło"
@@ -3362,7 +3378,6 @@ pl_PL:
       not_allowed_from_ip_address: "Nie możesz się zalogować z tego adresu IP."
       admin_not_allowed_from_ip_address: "Nie możesz się zalogować jako admin z tego adresu IP."
       resend_activation_email: "Kliknij tutaj, aby ponownie wysłać email z aktywacją konta."
-      omniauth_disallow_totp: "Twoje konto ma włączone uwierzytelnianie dwuskładnikowe. Zaloguj się za pomocą swojego hasła."
       works_with: "Działa z"
       activate_account: "Aktywuj konto"
       resend_title: "Wyślij ponownie e-mail aktywacyjny"
@@ -3440,6 +3455,7 @@ pl_PL:
       standard: Standardowe
       fluentui: Fluent Emoji
       noto: Noto Emoji
+      noto_3d: Emoji 3D Noto
       twemoji: Twemoji
     category_page_style:
       categories_only: "Tylko kategorie"
@@ -3458,6 +3474,8 @@ pl_PL:
       disabled: "Nie wyświetlaj"
       sidebar_footer: "Wyświetl w stopce paska bocznego"
       header: "Wyświetl w nagłówku"
+    allowed_user_locales:
+      all: "Wszystkie języki"
     category_scope:
       all: "Wszystkie kategorie publiczne i prywatne"
       public: "Kategorie publiczne"
@@ -3583,6 +3601,9 @@ pl_PL:
         size_too_small: "%{provided_file_size} jest mniejsze niż minimalna dozwolona wartość %{min_file_size}"
     emoji_picker:
       filter_placeholder: Szukaj emoji
+      search_placeholder: "Szukaj według nazwy emoji i aliasu..."
+      no_results: "Brak wyników"
+      favorites: "Często używane"
       smileys_&_emotion: Buźki i emocje
       people_&_body: Ludzie i ciało
       animals_&_nature: Zwierzęta i przyroda
@@ -3720,6 +3741,12 @@ pl_PL:
       emoji: "Emoji :)"
       more_emoji: "więcej…"
       options: "Opcje"
+      ai_content:
+        menu: "Oznacz treść AI..."
+        code: "Kod"
+        quote: "Cytat"
+        details: "Detale"
+        placeholder: "Treść AI"
       whisper: "szept"
       unlist: "zastrzeżony"
       add_warning: "To jest oficjalne ostrzeżenie."
@@ -4474,6 +4501,7 @@ pl_PL:
         default_item: "pozycja do sprawdzenia #%{reviewable_id}"
     topics:
       new_messages_marker: "ostatnia wizyta"
+      list_options: "Opcje listy"
       bulk:
         select: "Wybór zbiorczy"
         confirm: "Potwierdź"
@@ -4570,8 +4598,6 @@ pl_PL:
         convert_to_public_topic: "Upublicznij tematy"
         convert_to_private_message: "Utwórz prywatne wiadomości"
         notification_level: "Aktualizuj powiadomienia"
-        change_notification_level: "Zmień poziom powiadomień"
-        choose_new_category: "Wybierz nową kategorię dla tematów:"
         selected_count:
           one: "%{count} wybrano"
           few: "%{count} wybrano"
@@ -4827,11 +4853,6 @@ pl_PL:
       add_to_reply: "Dodaj do odpowiedzi"
       added_to_reply: "Zapisano. Treść zostanie dodana przy następnym otwarciu odpowiedzi."
     topic:
-      filter_to:
-        one: "%{count} post w temacie"
-        few: "%{count} posty w temacie"
-        many: "%{count} postów w temacie"
-        other: "%{count} postów w temacie"
       create: "Nowy temat"
       create_shared_draft: "Nowy udostępniony szkic"
       create_long: "Utwórz nowy temat"
@@ -5037,7 +5058,8 @@ pl_PL:
         back_description: "Wróć do ostatniego nieprzeczytanego wpisu"
         replies_short: "%{current} / %{total}"
       progress:
-        title: postęp tematu
+        title: "Postęp tematu"
+        position: "Postęp tematu, %{current} z %{total}"
         jump_prompt: "przejdź do…"
         jump_prompt_of:
           one: "z %{count} wpisu"
@@ -5190,19 +5212,19 @@ pl_PL:
       invite_private:
         title: "Zaproś do dyskusji"
         email_or_username: "Adres email lub nazwa użytkownika zapraszanej osoby"
-        email_or_username_placeholder: "adres email lub nazwa użytkownika"
+        email_or_username_placeholder: "Adres e-mail lub nazwa użytkownika"
         action: "Zaproś"
         success: "Wskazany użytkownik został zaproszony do udziału w tej dyskusji."
         success_group: "Zaprosiliśmy tę grupę do uczestnictwa w tej wiadomości"
         error: "Przepraszamy, wystąpił błąd w trakcie zapraszania użytkownika(-czki)."
         not_allowed: "Przepraszamy, ten użytkownik nie może zostać zaproszony."
-        group_name: "nazwa grupy"
+        group_name: "Nazwa grupy"
       controls: "Ustawienia tematu"
       invite_reply:
         title: "Zaproś"
-        username_placeholder: "nazwa użytkownika"
+        username_placeholder: "Nazwa użytkownika"
         action: "Wyślij zaproszenie"
-        help: "zaproś innych do tego tematu e-mailem lub powiadomieniem"
+        help: "Zaproś innych do tego tematu e-mailem lub powiadomieniem"
         to_forum: "Wyślemy krótką wiadomość e-mail umożliwiającą znajomemu natychmiastowe dołączenie poprzez kliknięcie linku."
         discourse_connect_enabled: "Wpisz nazwę użytkownika osoby, którą chcesz zaprosić do tego tematu."
         to_topic_blank: "Podaj nazwę użytkownika lub e-mail osoby którą chcesz zaprosić do tego tematu."
@@ -5224,11 +5246,11 @@ pl_PL:
         cancel: "Usuń filtr"
       move_to:
         title: "Przenieś do"
-        action: "przenieś do"
+        action: "Przenieś do"
         error: "Podczas przenoszenia wpisów wystąpił błąd."
       split_topic:
         title: "Przenieś do nowego tematu"
-        action: "przenieś do nowego tematu"
+        action: "Przenieś do nowego tematu"
         topic_name: "Nowy tytuł tematu"
         radio_label: "Nowy temat"
         error: "Wystąpił błąd podczas przenoszenia wpisów do nowego tematu."
@@ -5239,7 +5261,7 @@ pl_PL:
           other: "Masz zamiar utworzyć nowy temat, składający się z <b>%{count}</b> wybranych przez ciebie wpisów."
       merge_topic:
         title: "Przenieś do Istniejącego Tematu"
-        action: "przenieś do istniejącego tematu"
+        action: "Przenieś do istniejącego tematu"
         error: "Wystąpił błąd podczas przenoszenia wpisów do danego tematu."
         radio_label: "Istniejący temat"
         instructions:
@@ -5250,7 +5272,7 @@ pl_PL:
         chronological_order: "zachować porządek chronologiczny po połączeniu"
       move_to_new_message:
         title: "Przejdź do nowej wiadomości"
-        action: "przejdź do nowej wiadomości"
+        action: "Przejdź do nowej wiadomości"
         message_title: "Tytuł nowej wiadomości"
         radio_label: "Nowa wiadomość"
         participants: "Uczestnicy"
@@ -5261,7 +5283,7 @@ pl_PL:
           other: "Za chwilę utworzysz nową wiadomość i wypełnisz ją wybranymi <b>%{count}</b> postami."
       move_to_existing_message:
         title: "Przejdź do istniejącej wiadomości"
-        action: "przejdź do istniejącej wiadomości"
+        action: "Przejdź do istniejącej wiadomości"
         radio_label: "Istniejąca wiadomość"
         participants: "Uczestnicy"
         instructions:
@@ -5271,7 +5293,7 @@ pl_PL:
           other: "Wybierz wiadomość, do której chcesz przenieść te <b>%{count}</b> postów."
       merge_posts:
         title: "Scal wybrane wpisy"
-        action: "scal wybrane wpisy"
+        action: "Scal wybrane wpisy"
         error: "Wystąpił błąd podczas łączenia wybranych wpisów"
       publish_page:
         title: "Publikowanie strony"
@@ -5289,9 +5311,9 @@ pl_PL:
         publishing_settings: "Ustawienia publikowania"
       change_owner:
         title: "Zmiana właściciela"
-        action: "zmień właściciela"
+        action: "Zmiana właściciela"
         error: "Wystąpił błąd podczas zmiany właściciela wpisów."
-        placeholder: "nazwa nowego właściciela"
+        placeholder: "Nazwa użytkownika nowego właściciela"
         instructions:
           one: "Wybierz nowego właściciela posta przez <b>@ %{old_user}</b>"
           few: "Wybierz nowego właściciela postów %{count} autorstwa <b>@ %{old_user}</b>"
@@ -5309,24 +5331,24 @@ pl_PL:
         error: "Wystąpił błąd podczas zmiany znacznika czasu tego tematu."
         instructions: "Wybierz nowy znacznik czasu dla tematu. Wpisy w temacie zostaną zaktualizowane o tę samą różnicę."
       multi_select:
-        select: "wybierz"
-        selected: "wybrano (%{count})"
+        select: "Wybierz"
+        selected: "Wybrano (%{count})"
         select_post:
-          label: "wybierz"
+          label: "Wybierz"
           title: "Dodaj wpis do zaznaczenia"
         selected_post:
-          label: "zaznaczone"
+          label: "Wybrane"
           title: "Kliknij aby usunąć wpis z zaznaczenia"
         select_replies:
-          label: "wybierz +replies"
+          label: "Wybierz i odpowiedzi"
           title: "Dodaj wpis i wszystkie jego odpowiedzi do wyboru"
         select_below:
-          label: "wybierz + poniżej"
+          label: "Wybierz i poniżej"
           title: "Dodaj wpis i wszystko po nim do wyboru"
-        delete: usuń wybrane
-        cancel: anuluj wybieranie
-        select_all: zaznacz wszystkie
-        deselect_all: odznacz wszystkie
+        delete: Usuń wybrane
+        cancel: Anuluj wybieranie
+        select_all: Wybierz wszystkie
+        deselect_all: Usuń wybór wszystkich
         description:
           one: Wybrano <b>%{count}</b> wpis.
           few: "Wybrano <b>%{count}</b> wpisy."
@@ -5354,6 +5376,9 @@ pl_PL:
         actions: "Działania zbiorcze"
     post:
       accessible_heading: "wpis %{username} %{date}"
+      accessible_reply_heading: "wpis autorstwa %{username} %{date}, w odpowiedzi na wpis nr%{replyTo}"
+      ai_generated: "AI"
+      ai_generated_title: "Ta treść została częściowo lub w całości wygenerowana przez sztuczną inteligencję"
       heading_anchor: "Łącze nagłówka"
       confirm_delete: "Czy na pewno chcesz usunąć ten post?"
       quote_reply: "Cytuj"
@@ -5512,6 +5537,7 @@ pl_PL:
         upload_not_authorized: "Przepraszamy, plik który próbujesz wgrać jest nie dozwolony (dozwolone rozszerzenia: %{authorized_extensions})."
         no_uploads_authorized: "Przepraszamy, żadne pliki nie są upoważnione do przesyłania."
         image_upload_not_allowed_for_new_user: "Przepraszamy, ale nowi użytkownicy nie mogą wgrywać obrazów."
+        media_upload_not_allowed: "Przepraszamy, nie masz uprawnień do przesyłania obrazów, filmów ani plików audio."
         attachment_upload_not_allowed_for_new_user: "Przepraszamy, ale nowi użytkownicy nie mogą wgrywać załączników."
         attachment_download_requires_login: "Przepraszamy, musisz się zalogować, aby pobierać załączniki."
       cancel_composer:
@@ -5800,6 +5826,11 @@ pl_PL:
         delete_title: "Edytuj tę kategorię"
         delete_description: "Po usunięciu tej kategorii i jej ustawień nie będzie można odzyskać. Tematy w niej zawarte będą musiały zostać wcześniej ponownie przypisane."
         delete_title_forbidden: "Nie można usunąć tej kategorii"
+      empty_state:
+        title: "Rozpocznij rozmowę"
+        body: "Nowe tematy w tej kategorii będą pojawiać się tutaj."
+        create_topic: "Utwórz pierwszy temat"
+        edit_category: "Edytuj kategorię"
       create: "Nowa kategoria"
       create_with_type: "Nowa kategoria %{typeName}"
       create_long: "Utwórz nową kategorię"
@@ -5829,7 +5860,12 @@ pl_PL:
         icon_required: "Wybierz ikonę."
         groups_required: "Wybierz co najmniej jedną grupę dla tego trybu zatwierdzania."
       name: "Nazwa kategorii"
-      untitled: "Kategoria bez tytułu"
+      name_and_style: "Nazwa kategorii i styl"
+      choose_style: "Wybierz styl kategorii (aktualnie %{style})"
+      choose_style_with_icon: "Wybierz styl kategorii (aktualnie ikona %{name})"
+      choose_style_with_emoji: "Wybierz styl kategorii (aktualnie emoji %{name})"
+      choose_style_with_emoji_tone: "Wybierz styl kategorii (aktualnie emoji %{name} , %{tone})"
+      icon_search_placeholder: "Szukaj…"
       description: "Opis"
       logo: "Grafika z logo kategorii"
       logo_dark: "Obraz logo kategorii w trybie ciemnym"
@@ -5837,10 +5873,6 @@ pl_PL:
       background_image: "Grafika z tłem kategorii"
       background_image_dark: "Obraz tła ciemnej kategorii"
       style: "Styl"
-      icon: "Ikona"
-      emoji: "Emoji"
-      select_emoji: "Wybierz emoji"
-      select_icon: "Wybierz ikonę"
       background_color: "Kolor"
       foreground_color: "Kolor tekstu"
       color_validations:
@@ -5848,22 +5880,15 @@ pl_PL:
         incorrect_length: "musi być zgodny z formatem #RRGGBB lub #RGB"
         non_hexdecimal: "może zawierać wyłącznie znaki szesnastkowe (0-9, AF)"
       styles:
-        type: "Styl"
         icon: "Ikona"
         emoji: "Emoji"
         square: "Kwadrat"
-        options:
-          square: "Kwadrat"
-          icon: "Ikona"
-          emoji: "Emoji"
       color_used: "Kolor w użyciu"
-      predefined_colors: "Predefiniowane opcje kolorów"
       name_placeholder: "Zalecane jedno lub dwa słowa"
       category_types: "Typy kategorii"
       unknown_category_type: "Nieznany typ kategorii"
       unknown_category_type_description: "Typ kategorii '%{categoryType}' nie jest obsługiwany lub wyłączony w tej kategorii."
       category_types_no_results: "Nie znaleziono innych typów kategorii"
-      color_placeholder: "Dowolny kolor sieciowy"
       delete_confirm: "Czy na pewno chcesz usunąć tę kategorię?"
       delete_error: "Podczas próby usunięcia tej kategorii wystąpił błąd."
       list: "Wymień kategorie"
@@ -6065,6 +6090,27 @@ pl_PL:
           few: "%{count} pozostało"
           many: "%{count} pozostało"
           other: "%{count} pozostało"
+    flagging_profile:
+      action: "Oflaguj"
+      flag_user: "Oflaguj %{username}"
+      anonymous_description: 'Aby zgłosić nielegalną treść na tym profilu, wyślij wiadomość e-mail na adres <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>.'
+      by_you:
+        spam: "Oflagowałeś ten profil jako spam, moderatorzy zostali powiadomieni."
+        inappropriate: "Oflagowałeś ten profil jako nieodpowiedni, moderatorzy zostali powiadomieni."
+        illegal: "Oflagowałeś ten profil jako nielegalny, moderatorzy zostali powiadomieni."
+        notify_moderators: "Oflagowałeś ten profil do uwagi moderatora, moderatorzy zostali powiadomieni."
+        custom: "Oflagowałeś ten profil jako %{custom}, moderatorzy zostali powiadomieni."
+        generic: "Oflagowałeś ten profil, moderatorzy zostali powiadomieni."
+      pending_review:
+        one: "Ten profil ma %{count} flagę oczekującą. <a href='%{url}'>Przejrzyj</a>"
+        few: "Ten profil ma %{count} flagi oczekujące. <a href='%{url}'>Przejrzyj</a>"
+        many: "Ten profil ma %{count} flag oczekujących. <a href='%{url}'>Przejrzyj</a>"
+        other: "Ten profil ma %{count} flag oczekujących. <a href='%{url}'>Przejrzyj</a>"
+      description:
+        spam: "Ten profil reklamuje spam lub zawiera linki do niego."
+        inappropriate: "Ten profil zawiera treści obraźliwe lub nieodpowiednie."
+        illegal: "Uważam, że ten profil zawiera treści niezgodne z prawem."
+        notify_moderators: "Coś jeszcze na tym profilu wymaga uwagi moderatora."
     flagging_topic:
       title: "Dziękujemy za dbanie o kulturę w naszej społeczności!"
       action: "Zgłoś temat"
@@ -6500,9 +6546,9 @@ pl_PL:
     tagging:
       all_tags: "Wszystkie tagi"
       other_tags: "Inne tagi"
-      selector_tags: "tagi"
-      selector_no_tags: "brak tagów"
-      selector_remove_filter: "usuń filtr"
+      selector_tags: "Tagi"
+      selector_no_tags: "Brak tagów"
+      selector_remove_filter: "Usuń filtr"
       tags: "Tagi"
       choose_for_topic: "Opcjonalne tagi…"
       choose_for_topic_required:
@@ -6709,9 +6755,30 @@ pl_PL:
       forward: "Do przodu"
       share: "Udostępnij"
       dismiss: "Odrzuć"
+    mobile_tab_bar:
+      label: "Sekcje witryny"
+      new_topic: "Nowy temat"
+      new_personal_message: "Nowa prywatna wiadomość"
+      create: "Utwórz"
+      menu: "Menu"
+      more: "Więcej"
+      menu_with_reviewables:
+        one: "Menu, %{count} pozycja do przejrzenia"
+        few: "Menu, %{count} pozycje do przejrzenia"
+        many: "Menu, %{count} pozycji do przejrzenia"
+        other: "Menu, %{count} pozycji do przejrzenia"
+      back: "Poprzednia"
+      topics: "Tematy"
+      drafts:
+        one: "Szkice (%{count})"
+        few: "Szkice (%{count})"
+        many: "Szkice (%{count})"
+        other: "Szkice (%{count})"
+      hub: "Hub"
     safe_mode:
       enabled: "Tryb bezpieczny jest włączony, aby z niego wyjść zamknij to okno przeglądrki"
-    theme_preview_notice: "Aktualnie wyświetlany jest podgląd motywu. Zamknij tę kartę lub okno przeglądarki, aby powrócić do normalnej konfiguracji witryny."
+    theme_preview_notice: "Obecnie przeglądasz motyw."
+    exit_theme_preview: "Wyjdź z podglądu"
     theme_preview_failed: "Nie można wyświetlić podglądu motywu, ponieważ motyw nie istnieje lub nie masz uprawnień dostępu do niego."
     image_removed: "(obraz usunięty)"
     pause_notifications:
@@ -6757,6 +6824,7 @@ pl_PL:
       expand_btn: "Rozwiń tabelę"
       view_table: "Zobacz tabelę"
     second_factor_auth:
+      no_available_method: "Żadna z Twoich obecnych metod dwuskładnikowego uwierzytelniania nie może zostać użyta w tym żądaniu. Zacznij od nowa."
       redirect_after_success: "Uwierzytelnianie dwuskładnikowe powiodło się. Przekierowanie do poprzedniej strony…"
     sidebar:
       title: "Pasek boczny"
@@ -6995,6 +7063,7 @@ pl_PL:
       select_template: "Wybierz szablony formularzy"
     form_templates:
       upload_field:
+        type_and_extension_required: "Wybierz plik pasujący do %{types} z jednym z następujących rozszerzeń: %{extensions}."
         upload: "Prześlij"
         uploading: "Wgrywanie"
       errors:
@@ -7405,8 +7474,10 @@ pl_PL:
             management: "Aktualizacje rejestracji"
             manual: "Zarządzane przez administratorów"
             automatic: "Automatyczne"
+            dynamic: "Zarejestrowane przez klienta"
             manual_description: "Administratorzy zarządzają nazwą tego klienta i adresami URI przekierowań. Odświeżanie metadanych ich nie zmieni, dlatego należy je aktualizować."
             automatic_description: "Nazwa i identyfikatory URI przekierowania są aktualizowane na podstawie opublikowanych metadanych klienta. Zmiana którejkolwiek z nich powoduje przełączenie obu na zarządzanie administracyjne."
+            dynamic_description: "Ten klient zarejestrował się po połączeniu. Edycja jego nazwy lub identyfikatorów URI przekierowania przełącza go do zarządzania administracyjnego i zachowuje go, nawet jeśli nikt go jeszcze nie autoryzował."
             create: "Dodaj klienta"
             created: "Dodano klienta OAuth."
             edit: "Edytuj klienta OAuth"
@@ -7458,6 +7529,7 @@ pl_PL:
             registration_type:
               pre_registered: "Zarejestrowany wcześniej"
               cimd: "Metadane identyfikatora klienta"
+              dcr: "Rejestracja dynamiczna"
             authorization_status:
               active: "Aktywni"
               server_disabled: "Serwer wyłączony"
@@ -8682,14 +8754,19 @@ pl_PL:
         save: "Zapisz"
         cancel: "Anuluj"
         continue: "Kontynuuj"
-        copy_key: "Kopiuj"
+        copy_key: "Kopiuj klucz API"
         key_copied_to_clipboard: "Klucz API skopiowano do schowka"
+        key_copy_failed: "Nie udało się skopiować klucza API"
         back: "Powrót do kluczy API"
         revoke: "Odbierz"
         undo_revoke: "Anuluj cofnięcie"
         revoked: "Unieważniono"
         delete: Usuń bezpowrotnie
         no_api_keys: "Nie masz jeszcze żadnych kluczy API."
+        filtered_by_username: "Wyświetlanie kluczy API dla %{username}"
+        show_all: "Pokaż wszystkie klucze"
+        no_keys_for_user: "Brak kluczy API dla tego konta."
+        load_more: "Załaduj więcej kluczy"
       api:
         generate_master: "Generuj główny klucz API"
         none: "Nie ma teraz aktywnych kluczy API."
@@ -8719,7 +8796,7 @@ pl_PL:
         user_placeholder: Wprowadź nazwę użytkownika
         description_placeholder: Do czego będzie używany ten klucz?
         save: Zapisz
-        new_key: Nowy klucz API
+        new_key: Nowy klucz
         revoked: Unieważniono
         delete: Usuń bezpowrotnie
         not_shown_again: Ten klucz nie będzie ponownie wyświetlany. Upewnij się, że wykonałeś/łaś kopię, zanim przejdziesz dalej.
@@ -8757,6 +8834,8 @@ pl_PL:
               delete: Usuń wpis.
               recover: Odzyskaj wpis.
               list: Lista najnowszych postów i postów prywatnych. Obsługiwany jest również RSS.
+            private_messages:
+              list: Wyświetlaj osobiste wiadomości w skrzynce odbiorczej użytkownika, na listach wysłanych, nowych, nieprzeczytanych i archiwalnych. Klucze dla wszystkich użytkowników muszą być ograniczone do konkretnych nazw użytkowników.
             revisions:
               read: "Pobierz najnowszą lub określoną wersję."
               modify: "Ukryj, pokaż, usuń z listy, wypisz ponownie lub przywróć wersje."
@@ -9050,19 +9129,11 @@ pl_PL:
           site_contact_group_help: |
             Grupa, która zostanie zaproszona do wszystkich automatycznie wysyłanych prywatnych wiadomości.
           your_organization: "Twoja organizacja"
-          your_organization_description: "Szczegóły dotyczące tego, kto zarządza tą witryną i pod jaką jurysdykcją."
+          your_organization_description: "Szczegóły dotyczące osób zarządzających tą witryną."
           company_name: "Nazwa"
           company_name_placeholder: "PrzykładowaSA"
           company_url: "Strona internetowa"
           company_url_placeholder: "https://przykładowa-sa.pl"
-          governing_law: "Obowiązujące prawo"
-          governing_law_placeholder: "Prowincja, stan lub kraj"
-          governing_law_help: |
-            Określ jurysdykcję dla warunków prawnych witryny, zazwyczaj tam, gdzie firma jest zarejestrowana lub działa.
-          city_for_disputes: "Miasto do sporów"
-          city_for_disputes_placeholder: "Miasto"
-          city_for_disputes_help: |
-            Określ miasto rozstrzygania sporów prawnych związanych z tym forum.
           extra_groups:
             heading: "Lista grup"
             description: "Dodatkowe grupy do wyświetlenia na stronie „O nas”."
@@ -9103,6 +9174,7 @@ pl_PL:
             invalid_applies_to: "Wymagane"
             topic: "tematy"
             post: "wpisy"
+            userprofile: "profile użytkowników"
             chat_message: "wiadomości czatu"
             enabled: "Włącz tę niestandardową flagę po zapisaniu"
             create_warning: "Po użyciu niestandardowej flagi można ją jedynie wyłączyć lub edytować, ale nie usunąć."
@@ -9128,22 +9200,17 @@ pl_PL:
             title: "Więcej opcji"
         themes_and_components:
           breadcrumb_title: "Wygląd"
-          install: "Zainstaluj"
           theme_site_settings:
             title: "Ustawienia witryny motywu"
             description: "Ustawienia umożliwiające motywom większą kontrolę nad całym działaniem witryny poprzez nadpisanie niewielkiego podzbioru podstawowych ustawień witryny."
           themes:
             title: "Motywy"
             description: "Motywy obejmujące całą witrynę, które zmieniają jej ogólny wygląd i charakter dla wszystkich użytkowników."
-            themes_intro: "Zainstaluj nowy motyw, aby rozpocząć, lub stwórz własny od podstaw, korzystając z tych zasobów."
-            new_theme: "Nowy motyw"
             back: "Powrót do motywów"
             install: "Zainstaluj"
           components:
             title: "Komponenty"
             description: "Dostosowania zmieniające elementy powierzchni projektu forum lub dodające dodatkowe funkcje front-endu"
-            components_intro: "Zainstaluj nowy komponent, aby rozpocząć, lub stwórz własny od podstaw, korzystając z tych zasobów."
-            new_component: "Nowy komponent"
             back: "Powrót do komponentów"
             install: "Zainstaluj"
             name: "Nazwa"
@@ -9349,9 +9416,6 @@ pl_PL:
         install: "Zainstaluj"
         delete: "Usuń"
         delete_confirm: 'Czy na pewno chcesz usunąć "%{theme_name}"?'
-        bulk_delete: "Jesteś pewny/a?"
-        bulk_themes_delete_confirm: "Spowoduje to odinstalowanie następujących motywów. Nie będą one już dostępne dla użytkowników Twojej witryny:"
-        bulk_components_delete_confirm: "Spowoduje to odinstalowanie następujących komponentów, z których żaden użytkownik Twojej witryny nie będzie mógł już korzystać:"
         color: "Kolor"
         opacity: "Widoczność"
         copy: "Powiel"
@@ -9393,9 +9457,6 @@ pl_PL:
           themes_intro_new: "Zainstaluj nowy motyw, aby rozpocząć, lub stwórz własny od podstaw, korzystając z tych zasobów."
           components_intro_new: "Zainstaluj nowy komponent, aby rozpocząć, lub stwórz własny od podstaw, korzystając z tych zasobów."
           themes_intro_img_alt: "Nowy symbol zastępczy motywu"
-          beginners_guide_title: "Poradnik początkującego użytkownika motywów Discourse"
-          developers_guide_title: "Poradnik kreatora motywów Discourse"
-          browse_themes: "Przeglądaj motywy społeczności"
           install_more_themes: "Zainstaluj więcej motywów"
           install_more_themes_description: "Przeglądaj popularne motywy społeczności lub zainstaluj jeden z pliku lub repozytorium git."
           customize_desc: "Personalizacja:"
@@ -9464,18 +9525,9 @@ pl_PL:
             many: "%{count} wybrano"
             other: "%{count} wybrano"
           cancel: "Anuluj"
-          broken_theme_tooltip: "Ten motyw ma błędy w CSS, HTML lub YAML"
           broken_theme: "Wyłącz zepsuty motyw"
-          disabled_component_tooltip: "Ten komponent został wyłączony"
-          default_theme_tooltip: "Ten motyw jest domyślnym motywem witryny"
           updates_available_tooltip: "Dostępne są aktualizacje dla tego motywu"
           update_available: "Wymaga aktualizacji"
-          and_x_more:
-            one: "i %{count} więcej."
-            few: "i %{count} więcej."
-            many: "i %{count} więcej."
-            other: "i %{count} więcej."
-          collapse: Zwiń
           uploads: "Pliki"
           no_uploads: "Możesz załadować zasoby do swojego motywu np. fonty lub obrazy"
           add_upload: "Dodaj plik"
@@ -9628,6 +9680,7 @@ pl_PL:
           inactive_filter: "Nieaktywny"
           updates_available_filter: "Dostępne aktualizacje"
           theme_setting_saved: "Ustawienia motywu zostały zapisane!"
+          setting_link_label: "Link do ustawienia %{name}"
           theme_site_setting_saved: "Ustawienia motywu witryny zostały zapisane!"
         schema:
           title: "Edytuj ustawienie %{name}"
@@ -9675,8 +9728,8 @@ pl_PL:
           title: "Kolory"
           edit: "Edytuj"
           view: "Widok"
-          set_default_light: "Ustaw jako jasną paletę w domyślnym motywie (%{theme})"
-          set_default_dark: "Ustaw jako ciemną paletę w domyślnym motywie (%{theme})"
+          set_default_light: "Ustaw jako jasny"
+          set_default_dark: "Ustaw jako ciemny"
           set_default_success: "%{schemeName} ustaw jako domyślną paletę dla %{themeName}"
           saved_refreshing: "Zapisane! Odświeżanie kolorów..."
           from_theme: "Z motywu: %{name}"
@@ -9904,6 +9957,7 @@ pl_PL:
             mcp_client_updated: "aktualizacja klienta MCP OAuth"
             delete_user: "usunięcie użytkownika"
             create_bot: "Utwórz bota"
+            change_bot_interactivity: "Zmień interaktywność bota"
             change_trust_level: "zmiana poziomu zaufania"
             change_username: "zmień nazwę użytkownika"
             change_site_setting: "zmiana ustawień serwisu"
@@ -9967,11 +10021,14 @@ pl_PL:
             change_name: "zmień nazwe"
             topic_timestamps_changed: "zmieniono znaczniki czasowe wątku"
             approve_user: "zatwierdzony użytkownik"
+            approve_account_review: "zatwierdzony przegląd konta"
             removed_avatar: "usunięto awatar"
             web_hook_create: "utwórz webhooka"
             web_hook_update: "zaktualizuj webhooka"
             web_hook_destroy: "zniszcz webhooka"
             web_hook_deactivate: "deaktywuj webhooka"
+            web_hook_ping: "Ping webhooka"
+            web_hook_redeliver: "Ponowne wysłanie webhooka"
             embeddable_host_create: "utwórz hosta do osadzania"
             embeddable_host_update: "zmodyfikuj hosta do osadzania"
             embeddable_host_destroy: "usuń hosta do osadzania"
@@ -10330,6 +10387,9 @@ pl_PL:
               description: "Konto do integracji, webhooków lub automatycznego publikowania za pośrednictwem interfejsu API."
           back: "Powrót do botów"
           help: "Boty to konta użytkowników, które nie mogą się logować w celu integracji i automatycznego publikowania."
+          interactive_bot: "Interaktywny"
+          interactive_column: "Interaktywny?"
+          interactive_bot_description: "Powiadom bota o wzmiankach, odpowiedziach i prywatnych wiadomościach. Dodaj je do selektora wiadomości prywatnych w czacie."
           generate_api_key: "Wygeneruj klucz API"
           generate_api_key_description: "Potrzebne tylko dla usług zewnętrznych, które działają jako ten bot. Wtyczki Discourse nie wymagają tego."
           scope_mode_description: "Klucz ma uprawnienia wyłącznie tego bota."
@@ -10393,8 +10453,8 @@ pl_PL:
         silence_reason_hidden_label: "Dlaczego wyciszasz? Ten tekst będzie widoczny tylko dla personelu i tego użytkownika. Niech będzie krótki."
         silence_reason_title: "Powód wyciszenia"
         silence_reason_placeholder: "Powód wyciszenia"
-        silence_message: "Wiadomość Email"
-        silence_message_placeholder: "Opcjonalnie podaj więcej informacji na temat tej czynności. Zostaną one dołączone do wiadomości e-mail wysłanej do uciszonego użytkownika."
+        silence_notice_message: "Wiadomość do użytkownika"
+        silence_notice_message_placeholder: "Opcjonalnie możesz dodać szczegóły do wiadomości, którą otrzyma uciszony użytkownik."
         suspended_until: "(do %{until})"
         suspend_forever: "Zawieś na zawsze"
         cant_suspend: "Nie można zawiesić tego użytkownika."
@@ -10403,6 +10463,7 @@ pl_PL:
         post_edits: "Edycje wpisu"
         view_edits: "Wyświetl zmiany"
         penalty_post_actions: "Co chcesz zrobić z powiązanym wpisem?"
+        penalty_remove_profile_content: "Usuń również publiczną zawartość profilu, w tym imię, biografię i awatar"
         penalty_post_delete: "Usuń ten wpis"
         penalty_post_delete_replies: "Usuń wpis + wszelkie odpowiedzi"
         penalty_post_delete_all: "Usuń wszystkie tematy użytkownika + wszystkie odpowiedzi"
@@ -10437,7 +10498,7 @@ pl_PL:
         admin: "Administrator?"
         suspended: "Zawieszony?"
         staged: "Etapowy?"
-        show_admin_profile: "Administrator"
+        show_admin_profile_for_user: "Strona administracyjna dla %{username}"
         manage_user: "Zarządzaj użytkownikiem"
         show_public_profile: "Pokaż profil publiczny"
         action_logs: "Logi akcji"
@@ -10610,10 +10671,12 @@ pl_PL:
         confirm_cancel_penalty: "Na pewno chcesz odrzucić listę przewinień?"
         trust_level_2_users: "Użytkownicy o 2. poziomie zaufania"
         trust_level_3_requirements: "Wymagania 3. poziomu zaufania"
-        trust_level_locked_tip: "poziom zaufania jest zablokowany, system nie będzie awansować lub degradować tego użytkownika"
-        trust_level_unlocked_tip: "poziom zaufania jest odblokowany, system może awansować lub degradować tego użytkownika"
-        lock_trust_level: "Zablokuj poziom zaufania"
-        unlock_trust_level: "Odblokuj poziom zaufania"
+        trust_level_locked: "Zablokowany"
+        trust_level_automatic: "Automatyczne"
+        trust_level_locked_tip: "Automatyczne awanse i degradacje są wyłączone."
+        trust_level_unlocked_tip: "Discourse może automatycznie awansować lub zdegradować tego użytkownika."
+        lock_trust_level: "Zablokuj poziom"
+        unlock_trust_level: "Odblokuj poziom"
         silenced_count: "Wyciszony"
         suspended_count: "Zawieszeni"
         last_six_months: "Ostatnie 6 miesięcy"
@@ -10728,6 +10791,7 @@ pl_PL:
           text: "Tekst"
           textarea: "Obszar tekstowy"
           date: "Data"
+          number: "Liczba"
           confirm: "Potwierdzenie"
           dropdown: "Lista rozwijana"
           multiselect: "Wielokrotny wybór"
@@ -10735,6 +10799,10 @@ pl_PL:
         description: "Możesz dostosować dowolny tekst na swoim forum."
         search: "Wyszukaj tekst lub klucze tłumaczeń"
         search_label: "Szukaj"
+        preview:
+          label: "Podgląd tekstu dla %{key}"
+          customized: "Twój tekst"
+          default: "Domyślny"
         theme: "Motyw lub komponent"
         all_themes: "Wszystkie teksty witryny"
         theme_disabled: "Wyłączone"
@@ -10827,15 +10895,88 @@ pl_PL:
             label: "Dodaj emoji"
         nav_title: "Ustawienia"
         no_results: "Brak wyników wyszukiwania"
+        sections:
+          ungrouped: "Inne"
+        units:
+          characters:
+            one: "znak"
+            few: "znaki"
+            many: "znaków"
+            other: "znaków"
+          days:
+            one: "dzień"
+            few: "dni"
+            many: "dni"
+            other: "dni"
+          hours:
+            one: "godzina"
+            few: "godziny"
+            many: "godzin"
+            other: "godzin"
+          megapixels:
+            one: "megapiksel"
+            few: "megapiksele"
+            many: "megapikseli"
+            other: "megapikseli"
+          mentions:
+            one: "wzmianka"
+            few: "wzmianki"
+            many: "wzmianek"
+            other: "wzmianek"
+          milliseconds:
+            one: "milisekunda"
+            few: "milisekundy"
+            many: "milisekund"
+            other: "milisekund"
+          minutes:
+            one: "minuta"
+            few: "minuty"
+            many: "minut"
+            other: "minut"
+          months:
+            one: "miesiąc"
+            few: "miesiące"
+            many: "miesięcy"
+            other: "miesięcy"
+          percent:
+            one: "procent"
+            few: "procent"
+            many: "procent"
+            other: "procent"
+          posts:
+            one: "wpis"
+            few: "wpisy"
+            many: "wpisów"
+            other: "wpisów"
+          seconds:
+            one: "sekunda"
+            few: "sekundy"
+            many: "sekund"
+            other: "sekund"
+          tags:
+            one: "tag"
+            few: "tagi"
+            many: "tagów"
+            other: "tagów"
+          topics:
+            one: "temat"
+            few: "tematy"
+            many: "tematów"
+            other: "tematów"
+          users:
+            one: "użytkownik"
+            few: "użytkowników"
+            many: "użytkowników"
+            other: "użytkowników"
         more_site_setting_results:
           one: "Jest więcej niż %{count} wynik. Zawęź wyszukiwanie lub wybierz kategorię."
           few: "Jest więcej niż %{count} wyników. Zawęź wyszukiwanie lub wybierz kategorię."
           many: "Jest więcej niż %{count} wyników. Zawęź wyszukiwanie lub wybierz kategorię."
           other: "Jest więcej niż %{count} wyników. Zawęź wyszukiwanie lub wybierz kategorię."
         clear_filter: "Wyczyść"
-        add_url: "dodaj URL"
-        add_host: "dodaj host"
-        add_group: "dodaj grupę"
+        add_url: "Dodaj adres URL"
+        add_host: "Dodaj host"
+        add_group: "Dodaj grupę"
         uploaded_image_list:
           label: "Edytuj listę"
           empty: "Nie ma jeszcze zdjęć. Proszę jakieś przesłać."
@@ -10912,6 +11053,9 @@ pl_PL:
           default:
             prompt: "Zmiana tego ustawienia może mieć daleko idące lub niezamierzone konsekwencje dla Twojej witryny. Czy na pewno chcesz kontynuować?"
             confirm: "Tak, jestem pewny/a"
+          allowed_user_locales:
+            prompt: "Użytkownicy, których zapisany język został usunięty, będą używać domyślnego języka witryny. Zapisane przez nich wybory zostaną zachowane i użyte ponownie, jeśli te języki będą później dozwolone. Czy chcesz kontynuować?"
+            confirm: "Tak, zaktualizuj języki interfejsu"
           min_password_length:
             prompt: "Zamierzasz zmienić swoją politykę dotyczącą haseł. Będzie to miało wpływ na wszystkich użytkowników, którzy od tej pory będą zmieniać swoje hasła. Czy na pewno chcesz kontynuować?"
             confirm: "Tak, zaktualizuj politykę haseł"
@@ -10957,7 +11101,7 @@ pl_PL:
           modal_title: Grupy odznak
         granted_by: Przyznana przez
         granted_at: Przyznana
-        reason_help: (Link do wpisu lub tematu)
+        reason_help: Link do wpisu lub tematu
         save: Zapisz
         delete: Usuń
         delete_confirm: Czy na pewno chcesz usunąć tę odznakę?

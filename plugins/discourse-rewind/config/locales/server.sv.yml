@@ -5,3 +5,9 @@
 # https://translate.discourse.org/
 
 sv:
+  site_settings:
+    discourse_rewind_enabled: "Aktivera Discourse Rewind så att medlemmarna får en rolig årssammanfattning av sin aktivitet i forumet."
+  discourse_rewind:
+    invalid_year: "Rewind kan bara skapas i januari eller december."
+    user_not_found: "Användaren hittades inte eller kan inte visas."
+    cannot_share_when_profile_hidden: "För att dela din Rewind måste du tillåta att andra ser din offentliga profil."

@@ -62,7 +62,7 @@ module DiscourseAi
             Designer,
             ForumResearcher,
             Discover,
-            DiscourseAdminAssistant,
+            AdminAssistant,
           ].freeze
         end
 
@@ -107,13 +107,12 @@ module DiscourseAi
           AiAgent.all_agents.filter do |agent|
             next false if !user.in_any_groups?(agent.allowed_group_ids)
 
-            if agent.system
-              instance = agent.new
-              instance.required_tools == [] || (instance.required_tools - available_tools).empty?
-            else
-              true
-            end
+            !agent.system || agent.required_tools_available?(available_tools)
           end
+        end
+
+        def required_tools_available?(available_tools)
+          (new.required_tools - available_tools).empty?
         end
 
         def find_by(id: nil, name: nil, user:)
@@ -131,6 +130,7 @@ module DiscourseAi
         def all_available_tools
           tools = [
             Tools::ListCategories,
+            Tools::FindCategory,
             Tools::ListUsers,
             Tools::Time,
             Tools::Search,
@@ -147,6 +147,8 @@ module DiscourseAi
             Tools::EditPost,
             Tools::CreateCategory,
             Tools::EditCategory,
+            Tools::SetCategoryPermissions,
+            Tools::DeleteCategory,
             Tools::ChangeTopicCategory,
             Tools::SetTopicTimer,
             Tools::SetSlowMode,
@@ -161,12 +163,15 @@ module DiscourseAi
             Tools::SettingContext,
             Tools::ReadSiteSetting,
             Tools::ListUpcomingChanges,
+            Tools::ListMcpActivity,
+            Tools::LoadAdminTools,
             Tools::ChangeSiteSetting,
             Tools::GenerateAppearanceChange,
             Tools::SaveAppearanceChange,
             Tools::ActivateAppearanceChange,
             Tools::RevertAppearanceChange,
             Tools::ListAppearanceChanges,
+            Tools::InstallPopularTheme,
             Tools::ThemeAppHandoff,
             Tools::EnableMcpThemeAccess,
             Tools::RandomPicker,
@@ -317,10 +322,11 @@ module DiscourseAi
             SentimentClassifier => -36,
             EmotionClassifier => -37,
             AdminDashboardHighlights => -38,
-            DiscourseAdminAssistant => -39,
+            AdminAssistant => -39,
             AskAiQueryRewriter => -40,
             AskAiSynthesis => -41,
             AskAiReporter => -42,
+            ChatSummarizer => -43,
           }.freeze
         end
       end
@@ -348,6 +354,11 @@ module DiscourseAi
 
       def stop_chain_on_pending_approval?
         false
+      end
+
+      # The most changes one request can queue for approval, or nil for no limit.
+      def max_pending_approvals_per_request
+        nil
       end
 
       def temperature
@@ -453,8 +464,30 @@ module DiscourseAi
         false
       end
 
+      def prepare_next_completion(prompt:, context:, llm:)
+        return if !context.tool_discovery
+
+        tools = context.tool_discovery.active_tools
+        return if tools == context.runtime_tools
+
+        context.runtime_tools = tools
+        context.runtime_tools_llm_model_id = llm&.llm_model&.id
+        prompt.tools = tools.map(&:signature)
+      end
+
+      # Explanations for features this agent can't offer in the context.
+      def unavailable_feature_messages(_context)
+        []
+      end
+
       def craft_prompt(context, llm: nil)
         available_tools = runtime_tools(llm: llm, context: context)
+        context.tool_discovery =
+          if context.allow_tool_discovery && context.server_owned_tools &&
+               @ai_agent&.tools.to_a.size >= ToolDiscovery::MINIMUM_SELECTED_TOOLS
+            ToolDiscovery.for(available_tools, forced_tools: force_tool_use)
+          end
+        available_tools = context.tool_discovery.active_tools if context.tool_discovery
         context.runtime_tools = available_tools
         context.runtime_tools_llm_model_id = llm&.llm_model&.id
         messages = delegated_vision_messages(context, llm)
@@ -463,6 +496,7 @@ module DiscourseAi
         prompt_insts = <<~TEXT.strip
           #{system_insts}
           #{available_tools.map(&:custom_system_message).compact_blank.join("\n")}
+          #{unavailable_feature_messages(context).join("\n")}
           TEXT
 
         if context.custom_instructions.present?

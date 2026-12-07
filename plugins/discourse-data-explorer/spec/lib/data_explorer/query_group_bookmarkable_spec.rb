@@ -43,8 +43,8 @@ describe DiscourseDataExplorer::QueryGroupBookmarkable do
   let!(:query_group1) { Fabricate(:query_group, query: query1, group: group0) }
   let!(:query_group2) { Fabricate(:query_group, query: query1, group: group1) }
   # User is member of both groups.
-  let!(:group_user1) { Fabricate(:group_user, user: user, group: group0) }
-  let!(:group_user2) { Fabricate(:group_user, user: user, group: group1) }
+  fab!(:group_user1) { Fabricate(:group_user, user: user, group: group0) }
+  fab!(:group_user2) { Fabricate(:group_user, user: user, group: group1) }
 
   # Group 1 also has access to query2.
   let!(:query_group3) { Fabricate(:query_group, query: query2, group: group1) }
@@ -53,7 +53,7 @@ describe DiscourseDataExplorer::QueryGroupBookmarkable do
   let!(:query_group4) { Fabricate(:query_group, query: query1, group: group2) }
 
   # User is a member of Group 3, which has no access to Query 1.
-  let!(:group_user3) { Fabricate(:group_user, user: user, group: group3) }
+  fab!(:group_user3) { Fabricate(:group_user, user: user, group: group3) }
 
   # User bookmarked the same Query 1 twice, from different Groups (0 and 1)
   let!(:bookmark1) do
@@ -102,6 +102,17 @@ describe DiscourseDataExplorer::QueryGroupBookmarkable do
       # bookmarks is now empty, because user is not a member of any Groups with permission to see the query
       expect(registered_bookmarkable.perform_list_query(user, guardian)).to be_empty
     end
+  end
+
+  it "exports links only for visible report bookmarks" do
+    job = Jobs::ExportUserArchive.new
+    job.archive_for_user = user
+    links = job.bookmarks_export.to_h { |id, _type, link, *| [id, link] }
+
+    expect(links.fetch(query_group1.id)).to eq(
+      "#{Discourse.base_url}/g/#{group0.name}/reports/#{query1.id}",
+    )
+    expect(links.fetch(query_group4.id)).to eq("")
   end
 
   describe "#perform_search_query" do
@@ -179,6 +190,44 @@ describe DiscourseDataExplorer::QueryGroupBookmarkable do
       expect {
         registered_bookmarkable.validate_before_create(guardian, query_group1)
       }.not_to raise_error
+    end
+  end
+
+  describe "#visible_scope" do
+    it "only includes the query groups the user can see" do
+      expect(registered_bookmarkable.visible_scope(guardian)).to contain_exactly(
+        query_group1,
+        query_group2,
+        query_group3,
+      )
+      expect(registered_bookmarkable.visible_scope(admin_user.guardian)).to include(query_group4)
+
+      query2.update!(hidden: true)
+      group_user1.delete
+
+      expect(registered_bookmarkable.visible_scope(user.reload.guardian)).to contain_exactly(
+        query_group2,
+      )
+    end
+
+    it "hides a reminder from the notifications of a user who left the group" do
+      reminder =
+        Fabricate(
+          :notification,
+          user:,
+          topic: nil,
+          notification_type: Notification.types[:bookmark_reminder],
+          data: {
+            bookmarkable_type: "DiscourseDataExplorer::QueryGroup",
+            bookmarkable_id: query_group1.id,
+          }.to_json,
+        )
+
+      expect(Notification::Feed.new(user).notifications).to contain_exactly(reminder)
+
+      group_user1.delete
+
+      expect(Notification::Feed.new(User.find(user.id)).notifications).to be_empty
     end
   end
 

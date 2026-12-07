@@ -76,6 +76,7 @@ import { registerDesktopNotificationHandler } from "discourse/lib/desktop-notifi
 import { downloadCalendar } from "discourse/lib/download-calendar";
 import { registeredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
 import { isDevelopment, isTesting } from "discourse/lib/environment";
+import { registerFilterTypeSuggester } from "discourse/lib/filter-suggestions";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import { registerHashtagType } from "discourse/lib/hashtag-type-registry";
 import { makeArray } from "discourse/lib/helpers";
@@ -84,6 +85,7 @@ import {
   registerHighlightJSPlugin,
 } from "discourse/lib/highlight-syntax";
 import { registerIconRenderer, replaceIcon } from "discourse/lib/icon-library";
+import { registerMobileFooterTab } from "discourse/lib/mobile-tab-bar";
 import {
   defineModelAccessor,
   defineModelMethod,
@@ -2896,6 +2898,18 @@ class _PluginApi {
   }
 
   /**
+   * Declares an experimental mobile footer tab for the admin picker. Call
+   * before checking user permissions so admins can configure tabs they
+   * cannot personally access. The key must match the runtime sidebar panel.
+   *
+   * @param {{key: string, label: string, primary?: boolean}} tab The stable
+   * panel key, translation key, and whether it appears before other add-ons.
+   */
+  registerMobileFooterTab(tab) {
+    registerMobileFooterTab(tab);
+  }
+
+  /**
    * EXPERIMENTAL. Do not use.
    * Support for adding links to specific admin sidebar sections.
    *
@@ -3882,6 +3896,17 @@ class _PluginApi {
    */
   registerBlockConditionType(ConditionClass) {
     _registerConditionType(ConditionClass, this.source);
+  }
+
+  /**
+   * Register an async value suggester for a custom filter option type used on
+   * the `/filter` page.
+   *
+   * @param {string} type - Matches the `type` field on a filter option entry.
+   * @param {Function} callback - Async function returning `{ term, description?, quote? }[]`.
+   */
+  registerFilterTypeSuggester(type, callback) {
+    registerFilterTypeSuggester(type, callback);
   }
 
   // The module may not have been evaluated yet, and registers itself when it is.

@@ -14,11 +14,14 @@ class Blog::Publication::Publish
   model :publication
   policy :can_publish_article
   policy :blog_ready, class_name: Blog::Policy::Ready
+  policy :blog_published, class_name: Blog::Publication::Policy::BlogPublished
 
   only_if(:releasing_current_draft) do
     step :submit_current_draft
     step :approve_current_draft
   end
+
+  step :ensure_public_category
 
   transaction do
     model :publication, :lock_publication
@@ -39,6 +42,8 @@ class Blog::Publication::Publish
     step :clear_schedule
     step :log_publication
   end
+
+  only_if(:discussion_awaits_embedding) { step :sync_discussion_embedding }
 
   private
 
@@ -76,6 +81,16 @@ class Blog::Publication::Publish
       on_success { |publication:| context[:revision] = publication.approved_revision }
       on_failed_policy(:revision_is_latest_submission) { fail!(I18n.t("blog.editorial.stale")) }
       on_failure { fail!(I18n.t("invalid_access")) }
+    end
+  end
+
+  def ensure_public_category(publication:)
+    Blog::EnsurePublicCategory.call(params: { blog_id: publication.blog_id }) do
+      on_failure do
+        fail!(
+          Blog::Readiness.new(publication.blog).error || I18n.t("blog.errors.category_unavailable"),
+        )
+      end
     end
   end
 
@@ -162,5 +177,14 @@ class Blog::Publication::Publish
       topic_id: publication.discussion_topic_id,
       revision_id: revision.id,
     )
+  end
+
+  def discussion_awaits_embedding(publication:)
+    blog = publication.blog
+    blog.show_discussion && !Blog::DiscussionEmbedding.embeddable?(blog)
+  end
+
+  def sync_discussion_embedding
+    Blog::DiscussionEmbedding.sync
   end
 end

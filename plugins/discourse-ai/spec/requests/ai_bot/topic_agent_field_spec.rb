@@ -246,6 +246,26 @@ RSpec.describe "AI agent topic custom field" do
       )
     end
 
+    it "leaves access to an external bot to the bot itself" do
+      external_bot = Fabricate(:bot, interactive_bot: true)
+      Fabricate(
+        :ai_agent,
+        external_bot: true,
+        user: external_bot,
+        allowed_group_ids: [Group::AUTO_GROUPS[:staff]],
+      )
+
+      post "/posts.json",
+           params: {
+             raw: "Hello there, this is a personal message for a bot.",
+             title: "External bot personal message",
+             archetype: Archetype.private_message,
+             target_recipients: external_bot.username,
+           }
+
+      expect(response.status).to eq(200)
+    end
+
     it "rejects a direct PM to a legacy LLM user" do
       legacy_user =
         User.new(

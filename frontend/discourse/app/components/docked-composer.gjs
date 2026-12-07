@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { destroy } from "@ember/destroyable";
-import { fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import { trackedArray } from "@ember/reactive/collections";
@@ -51,6 +50,8 @@ export default class DockedComposer extends Component {
   /** @type {HTMLInputElement | null} */
   fileInputEl = null;
   #rootElement = null;
+  #typingTime = 0;
+  #lastTypedValue = "";
 
   #handlePaste = (event) => {
     if (!this.inputElement || document.activeElement !== this.inputElement) {
@@ -168,6 +169,10 @@ export default class DockedComposer extends Component {
     return this.uploads?.length > 0 || this.inProgressUploads?.length > 0;
   }
 
+  get #draftTimingKey() {
+    return `${this.draftKey}-timing`;
+  }
+
   @action
   setupEditor(textManipulation) {
     this.inputElement?.removeEventListener(
@@ -196,6 +201,11 @@ export default class DockedComposer extends Component {
     const saved = this.keyValueStore.get(this.draftKey);
     if (saved) {
       this.reply = saved;
+      this.#resetTypingTime(saved);
+      const timing = this.keyValueStore.getObject(this.#draftTimingKey);
+      if (timing?.reply === saved) {
+        this.#typingTime = timing.typingTime ?? 0;
+      }
       this.syncAutoResizeHeight();
     }
   }
@@ -204,14 +214,23 @@ export default class DockedComposer extends Component {
   persistDraft(value) {
     if (value?.length) {
       this.keyValueStore.set({ key: this.draftKey, value });
+      this.keyValueStore.setObject({
+        key: this.#draftTimingKey,
+        value: { reply: value, typingTime: this.#typingTime },
+      });
     } else {
       this.keyValueStore.remove(this.draftKey);
+      this.keyValueStore.remove(this.#draftTimingKey);
     }
   }
 
   @action
   onReplyChange(event) {
     const value = event?.target?.value ?? "";
+    if (value !== this.#lastTypedValue) {
+      this.#typingTime += 100;
+      this.#lastTypedValue = value;
+    }
     this.reply = value;
     this.persistDraft(value);
     this.syncAutoResizeHeight();
@@ -228,6 +247,7 @@ export default class DockedComposer extends Component {
   @action
   setReply(value) {
     this.reply = value ?? "";
+    this.#resetTypingTime(this.reply);
     this.persistDraft(this.reply);
   }
 
@@ -322,6 +342,7 @@ export default class DockedComposer extends Component {
     try {
       const result = await this.args.onSubmit({
         raw: this.reply,
+        typingTime: this.#typingTime,
         uploads: this.uploads,
         inProgressUploadsCount: this.inProgressUploads.length,
       });
@@ -330,6 +351,7 @@ export default class DockedComposer extends Component {
       if (!result) {
         return;
       }
+      this.#resetTypingTime();
       this.reply = "";
       this.uploads = trackedArray();
       this.persistDraft("");
@@ -381,6 +403,11 @@ export default class DockedComposer extends Component {
       "--docked-composer-drag-offset",
       `${offset}px`
     );
+  }
+
+  #resetTypingTime(value = "") {
+    this.#lastTypedValue = value;
+    this.#typingTime = 0;
   }
 
   <template>

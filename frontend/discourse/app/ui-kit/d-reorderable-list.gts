@@ -1,12 +1,12 @@
 import Component from "@glimmer/component";
 import { DEBUG } from "@glimmer/env";
+import { cached } from "@glimmer/tracking";
 import { assert } from "@ember/debug";
 import {
   associateDestroyableChild,
   isDestroying,
   registerDestructor,
 } from "@ember/destroyable";
-import { fn, hash } from "@ember/helper";
 import { action, get } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import type Owner from "@ember/owner";
@@ -14,6 +14,7 @@ import { next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import type MenuService from "discourse/float-kit/services/menu";
+import ElementClassLease from "discourse/lib/element-class-lease";
 import type A11yService from "discourse/services/a11y";
 import ItemScope from "discourse/ui-kit/-internals/cursor/item-scope";
 import { step } from "discourse/ui-kit/-internals/cursor/navigation";
@@ -28,9 +29,15 @@ import CreateRow from "discourse/ui-kit/d-reorderable-list/-internals/parts/crea
 import HandlePart from "discourse/ui-kit/d-reorderable-list/-internals/parts/handle";
 import HandleSlotPart from "discourse/ui-kit/d-reorderable-list/-internals/parts/handle-slot";
 import RemovePart from "discourse/ui-kit/d-reorderable-list/-internals/parts/remove";
+import {
+  registerReorderTarget,
+  registerTouchReorder,
+  type ReorderDrop,
+} from "discourse/ui-kit/d-reorderable-list/-internals/touch-reorder";
 import type {
   DReorderableListSignature,
   MoveTarget,
+  ReorderableMenuAction,
   Row,
 } from "discourse/ui-kit/d-reorderable-list/types";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -38,15 +45,13 @@ import dElement from "discourse/ui-kit/helpers/d-element";
 import dDragAndDropSource, {
   type DragPreviewRenderer,
 } from "discourse/ui-kit/modifiers/d-drag-and-drop-source";
-import dDragAndDropTarget, {
-  DropTargetEvent,
-  registerDragAndDropTarget,
-} from "discourse/ui-kit/modifiers/d-drag-and-drop-target";
 import { i18n } from "discourse-i18n";
 
 export type {
+  ReorderableDestination,
   ReorderableGroupApi,
   ReorderableGroupMember,
+  ReorderableMenuAction,
   ReorderableMove,
   ReorderableRowApi,
 } from "discourse/ui-kit/d-reorderable-list/types";
@@ -58,6 +63,7 @@ export type {
  * fraction of what is on screen.
  */
 const CURSOR_TARGET = ".d-reorderable-list__handle, [data-reorderable-cursor]";
+const NO_MENU_ACTIONS = [] as const;
 
 /**
  * The list root, for telling this list's own rows and controls from those of
@@ -79,6 +85,27 @@ const LIST_ROOT = ".d-reorderable-list";
  */
 const ARROW_INERT =
   '[role="switch"], [role="checkbox"], button:not([role]):not([aria-haspopup])';
+
+/**
+ * Menu actions are rebuilt on every recompute, so they are compared by what
+ * they show. Their callbacks are not compared, which is why `@menuActions`
+ * callbacks must read any state beyond their item when they run.
+ */
+function sameMenuActions(
+  a: readonly ReorderableMenuAction[],
+  b: readonly ReorderableMenuAction[]
+): boolean {
+  return (
+    a === b ||
+    (a.length === b.length &&
+      a.every(
+        (menuAction, index) =>
+          menuAction.label === b[index]!.label &&
+          menuAction.icon === b[index]!.icon &&
+          menuAction.destructive === b[index]!.destructive
+      ))
+  );
+}
 
 /**
  * A reorderable list: the standard shell for any surface where the user
@@ -148,26 +175,44 @@ export default class DReorderableList<T> extends Component<
   @service declare a11y: A11yService;
   @service declare menu: MenuService;
 
-  rowClassFor = (row: Row<T>): string | undefined => {
-    const { rowClass } = this.args;
-    if (typeof rowClass === "function") {
-      return rowClass(row.item, { index: row.index, movable: row.movable });
+  /** Update host-supplied classes without overwriting an active drag's feedback. */
+  rowClasses = modifier((element: Element, rows: [Row<T>]) => {
+    let names = this.args.rowClass;
+    if (typeof names === "function") {
+      const [row] = rows;
+      names = names(row.item, { index: row.index, movable: row.movable });
     }
-    return rowClass;
-  };
+    const classes = names?.match(/\S+/g);
+    if (classes) {
+      const leases = classes.map(
+        (name) => new ElementClassLease(element, name)
+      );
+      return () => leases.forEach((lease) => lease.release());
+    }
+  });
 
-  /**
-   * Applied by the handle wherever it renders, so the component knows the row
-   * kept its one control regardless of where a manual placement put it.
-   */
-  registerHandle = modifier((element: Element, [key]: [string]) => {
-    this.#handles.set(key, element as HTMLElement);
+  /** A manually placed grip still belongs to the row that yielded it. */
+  registerHandle = modifier((handle: HTMLElement) => {
+    const key = handle.dataset.reorderableHandleKey!;
+    this.#handles.set(key, handle);
     return () => {
-      if (this.#handles.get(key) === element) {
+      if (this.#handles.get(key) === handle) {
         this.#handles.delete(key);
       }
     };
   });
+
+  registerTouchDrag = modifier((handle: HTMLElement) =>
+    registerTouchReorder(handle, () => ({
+      row: this.#ownRowFor(handle),
+      type: this.dragType,
+      data: {
+        key: handle.dataset.reorderableHandleKey!,
+        listId: this.listIdOrDefault,
+        item: this.rowFor(handle.dataset.reorderableHandleKey!)?.item,
+      },
+    }))
+  );
 
   /**
    * Guards the manual-placement contract: a movable row under
@@ -189,9 +234,12 @@ export default class DReorderableList<T> extends Component<
       if (isDestroying(this)) {
         return;
       }
-      // A row with nowhere to go is yielded no handle to place, so it has
-      // none to be missing.
-      if (!this.rowFor(key)?.rendersHandle) {
+      // A sibling can register before this row rerenders with its new destinations.
+      // Check the rendered cursor to see whether a handle was yielded.
+      if (
+        !element.isConnected ||
+        element.hasAttribute("data-reorderable-cursor")
+      ) {
         return;
       }
       assert(
@@ -202,22 +250,27 @@ export default class DReorderableList<T> extends Component<
   });
 
   /**
-   * Registers the list's root element as a drop target while the list is an
-   * empty group member — the one state with no rows to land on. Applied
-   * statically and registered imperatively: a conditionally curried modifier
-   * breaks on the classic-component element wrapper the shell falls back to
-   * for non-shortcut tags. Deliberately consumes `acceptsRootDrops`, so it
-   * re-registers exactly when the items or group change — never mid-drag.
+   * Empty group members need a root target. Keeping the modifier static also
+   * supports custom list tags rendered through the classic-component wrapper.
    */
   rootDropTarget = modifier((element: Element) => {
     if (!this.acceptsRootDrops) {
       return;
     }
-    return registerDragAndDropTarget(element, () => ({
-      accepts: this.dragType,
-      position: "inside" as const,
+    return registerReorderTarget(element, () => this.dragType, {
+      position: "inside",
+      canDrop: ({ source }) => this.#canDrop(source),
       onDrop: this.onEmptyRootDrop,
-    }));
+    });
+  });
+
+  /** Reading the key from the DOM keeps the registration alive across row refreshes. */
+  rowDropTarget = modifier((element: Element) => {
+    const key = element.getAttribute("data-reorderable-key")!;
+    return registerReorderTarget(element, () => this.dragType, {
+      canDrop: ({ source }) => this.#canDrop(source, key),
+      onDrop: (event) => this.#onRowDrop(key, event),
+    });
   });
 
   /** Dismisses a move menu whose row no longer belongs to the list. */
@@ -432,7 +485,7 @@ export default class DReorderableList<T> extends Component<
   handleFor = (key: string): HTMLElement | undefined => this.#handles.get(key);
 
   /** The list's one move menu. Public: the template reads its state. */
-  menuCoordinator: MoveMenuCoordinator;
+  menuCoordinator: MoveMenuCoordinator<T>;
 
   /** The list's root element, held for post-move focus restoration. */
   #listElement: Element | null = null;
@@ -446,6 +499,7 @@ export default class DReorderableList<T> extends Component<
    * it.
    */
   #handles = new Map<string, HTMLElement>();
+  #previousRows: Row<T>[] = [];
 
   /**
    * The row focus is in, read only by the focus handler that decides whether
@@ -495,10 +549,10 @@ export default class DReorderableList<T> extends Component<
       listId: () => this.listIdOrDefault,
       handleFor: (key: string) => this.handleFor(key),
       rowFor: (key: string) => this.rowFor(key),
-      siblings: () => this.siblings(),
+      siblings: (item) => this.siblings(item),
       move: (key: string, target: MoveTarget) =>
         this.#engine.move(key, target, "menu"),
-      canSpill: (target: MoveTarget) => !!this.#engine.spillTarget(target),
+      canSpill: (target, item) => !!this.#engine.spillTarget(target, item),
       onRefusedMove: (key: string) => this.#engine.announceRefusal(key),
     });
     // Without this the coordinator is never destroyed, so a menu left open at
@@ -671,6 +725,7 @@ export default class DReorderableList<T> extends Component<
    * translated control labels, computed in one pass so the template and the
    * event handlers read one consistent projection of `@items`.
    */
+  @cached
   get rows(): Row<T>[] {
     const { disabled, items, label, movable, removable } = this.args;
     const seen = new Set<string>();
@@ -687,24 +742,49 @@ export default class DReorderableList<T> extends Component<
 
       const itemLabel = label(item);
       const rowMovable = !disabled && (movable ? movable(item) : true);
+      const canRemove = !disabled && (removable ? removable(item) : true);
+      const removeLabel = i18n("reorder.remove", { label: itemLabel });
+      const commands = rowMovable ? this.args.menuActions?.(item) : undefined;
+      const removeInMenu = !!commands && !!this.args.onRemove && canRemove;
+      const menuActions = removeInMenu
+        ? [
+            ...commands,
+            {
+              label: removeLabel,
+              icon: "trash-can",
+              action: () => this.onRemove(key),
+              destructive: true,
+            },
+          ]
+        : (commands ?? NO_MENU_ACTIONS);
       return {
         item,
         key,
         index,
         movable: rowMovable,
+        menuOnly: !!this.args.menuOnly?.(item),
         isFirst: false,
         isLast: false,
         canMoveUp: false,
         canMoveDown: false,
-        hasDestinations: false,
+        showMoveToTop: false,
+        showMoveToBottom: false,
+        hasMenu: false,
+        menuActions,
+        removeInMenu,
         rendersHandle: false,
         label: itemLabel,
-        handleLabel: i18n("reorder.handle", { label: itemLabel }),
+        handleLabel: i18n(
+          menuActions.length ? "reorder.actions" : "reorder.handle",
+          {
+            label: itemLabel,
+          }
+        ),
         // The element carrying the description lives inside the handle's
         // button: a bare `span` is not a legal child of `ul` or `tbody`.
         descriptionId: `${guidFor(this)}-move-${index}`,
-        removable: !disabled && (removable ? removable(item) : true),
-        removeLabel: i18n("reorder.remove", { label: itemLabel }),
+        removable: canRemove,
+        removeLabel,
         yieldControls: rowMovable && this.isManual,
       };
     });
@@ -716,26 +796,28 @@ export default class DReorderableList<T> extends Component<
     // The generation invalidates this after construction-time registry writes
     // without making the registry itself reactive during member construction.
     const groupGeneration = group?.generation();
-    const hasGroupDestinations =
-      !!group &&
-      groupGeneration !== undefined &&
-      (group.siblings(this.listIdOrDefault).length > 0 ||
-        (!!this.args.spill &&
-          (!!group.neighbour(this.listIdOrDefault, "previous") ||
-            !!group.neighbour(this.listIdOrDefault, "next"))));
+    const destinationIds = this.#crossListDestinationIds();
     for (const [seqIndex, row] of movableRows.entries()) {
       row.isFirst = seqIndex === 0;
       row.isLast = seqIndex === movableRows.length - 1;
       row.canMoveUp = !alone && !row.isFirst;
       row.canMoveDown = !alone && !row.isLast;
-      row.hasDestinations =
-        row.canMoveUp || row.canMoveDown || hasGroupDestinations;
+      row.showMoveToTop = seqIndex > 1;
+      row.showMoveToBottom = seqIndex < movableRows.length - 2;
+      row.hasMenu =
+        row.canMoveUp ||
+        row.canMoveDown ||
+        row.menuActions.length > 0 ||
+        (groupGeneration !== undefined &&
+          destinationIds.some(
+            (listId) => group?.canMoveTo?.(row.item, listId) !== false
+          ));
       // A grouped handle remains the cross-list drag source without a menu.
-      row.rendersHandle = row.hasDestinations || inGroup;
+      row.rendersHandle = row.hasMenu || (inGroup && !row.menuOnly);
       row.yieldControls &&= row.rendersHandle;
     }
 
-    return rows;
+    return this.#reuseUnchangedRows(rows);
   }
 
   /**
@@ -749,8 +831,13 @@ export default class DReorderableList<T> extends Component<
    * are still registering at that point.
    */
   @action
-  siblings(): { listId: string; listLabel: string }[] {
-    return this.args.group?.siblings(this.listIdOrDefault) ?? [];
+  siblings(item: T): { listId: string; listLabel: string }[] {
+    const { group } = this.args;
+    return (
+      group
+        ?.siblings(this.listIdOrDefault)
+        .filter(({ listId }) => group.canMoveTo?.(item, listId) !== false) ?? []
+    );
   }
 
   /**
@@ -822,35 +909,76 @@ export default class DReorderableList<T> extends Component<
   }
 
   /**
-   * Refuses a row's own in-list drag as a drop candidate, which is what keeps
-   * the drop indicator from offering a row a position relative to itself. A
-   * same-valued key arriving from another group member is a different item
-   * and stays droppable.
+   * The drop path for the list's own root element, registered only while the
+   * list is an empty group member — the one state with no rows to land on.
    *
-   * @param rowKey - This row's key.
-   * @param feedback - The target modifier's gate payload.
-   */
-  @action
-  canDropOnRow(
-    rowKey: string,
-    { source }: { source: { data: Record<string, unknown> } }
-  ) {
-    return (
-      source.data.key !== rowKey || source.data.listId !== this.listIdOrDefault
-    );
-  }
-
-  /**
-   * The drop path for one row target. The payload carries only the dragged
-   * row's key; the item and both indices are resolved against the current
-   * rows here, so a host that replaced its items mid-drag still lands the
-   * drop on the right thing — or refuses it when the key is gone.
-   *
-   * @param targetKey - The key of the row the drop landed on.
    * @param event - The target modifier's drop payload.
    */
   @action
-  onRowDrop(targetKey: string, { position, source }: DropTargetEvent) {
+  onEmptyRootDrop({ source }: ReorderDrop) {
+    if (!this.acceptsRootDrops || this.rows.length > 0) {
+      return;
+    }
+    this.#engine.commitCrossMove(
+      source.data.listId as string | undefined,
+      source.data.key as string,
+      0,
+      "drag"
+    );
+  }
+
+  // Keeping unchanged handles mounted preserves focus and drag registrations across edits.
+  #reuseUnchangedRows(rows: Row<T>[]): Row<T>[] {
+    this.#previousRows = rows.map((row, index) => {
+      const previous = this.#previousRows[index];
+      const fields = Object.keys(row) as (keyof Row<T>)[];
+      return previous &&
+        fields.every((field) =>
+          field === "menuActions"
+            ? sameMenuActions(previous.menuActions, row.menuActions)
+            : previous[field] === row[field]
+        )
+        ? previous
+        : row;
+    });
+    return this.#previousRows;
+  }
+
+  /**
+   * Every list a row could leave for, from the menu or by spilling past an
+   * end: resolved once per recompute so only `canMoveTo` runs per row.
+   */
+  #crossListDestinationIds(): string[] {
+    const { group, spill } = this.args;
+    if (!group) {
+      return [];
+    }
+    const ids = new Set(
+      group.siblings(this.listIdOrDefault).map(({ listId }) => listId)
+    );
+    if (spill) {
+      for (const direction of ["previous", "next"] as const) {
+        const neighbour = group.neighbour(this.listIdOrDefault, direction);
+        if (neighbour) {
+          ids.add(neighbour.listId);
+        }
+      }
+    }
+    return [...ids];
+  }
+
+  #canDrop({ data }: ReorderDrop["source"], targetKey?: string) {
+    if (data.listId === this.listIdOrDefault) {
+      return targetKey !== undefined && targetKey !== data.key;
+    }
+    return (
+      this.args.group?.canMoveTo?.(data.item as T, this.listIdOrDefault) !==
+      false
+    );
+  }
+
+  /** Resolve both keys against the current rows in case the host refreshed mid-drag. */
+  #onRowDrop(targetKey: string, { position, source }: ReorderDrop) {
     const rows = this.rows;
     const targetRow = rows.find((candidate) => candidate.key === targetKey);
     if (!targetRow?.movable) {
@@ -889,25 +1017,6 @@ export default class DReorderableList<T> extends Component<
     this.#engine.commitSeqMove("drag", rows, seq, from, to);
   }
 
-  /**
-   * The drop path for the list's own root element, registered only while the
-   * list is an empty group member — the one state with no rows to land on.
-   *
-   * @param event - The target modifier's drop payload.
-   */
-  @action
-  onEmptyRootDrop({ source }: DropTargetEvent) {
-    if (!this.acceptsRootDrops || this.rows.length > 0) {
-      return;
-    }
-    this.#engine.commitCrossMove(
-      source.data.listId as string | undefined,
-      source.data.key as string,
-      0,
-      "drag"
-    );
-  }
-
   #keyFor(item: T, index: number): string {
     const { key } = this.args;
     if (key === "@index") {
@@ -933,7 +1042,7 @@ export default class DReorderableList<T> extends Component<
   #removeControls(): HTMLElement[] {
     return Array.from(
       this.#listElement?.querySelectorAll<HTMLElement>(
-        ".d-reorderable-list__remove"
+        ".d-reorderable-list__remove, [data-reorderable-menu-remove]"
       ) ?? []
     ).filter((control) => control.closest(LIST_ROOT) === this.#listElement);
   }
@@ -1006,6 +1115,8 @@ export default class DReorderableList<T> extends Component<
       // its own by construction, where a descendant selector from the root
       // reaches a nested list's handles as readily as this row's.
       this.handleFor(row.key)?.focus();
+      // A moved subtree can register its manually placed handle after this render callback.
+      this.#restoreLostFocus(() => this.handleFor(row.key));
     });
   }
 
@@ -1055,26 +1166,22 @@ export default class DReorderableList<T> extends Component<
                   registration. }}
               {{#if row.movable}}
                 <Item
-                  class={{dConcatClass
-                    "d-reorderable-list__row"
-                    (this.rowClassFor row)
-                  }}
+                  class="d-reorderable-list__row"
                   data-reorderable-cursor={{unless row.rendersHandle "true"}}
                   data-reorderable-key={{row.key}}
                   role={{@itemRole}}
                   tabindex={{unless row.rendersHandle "-1"}}
                   {{dDragAndDropSource
                     type=this.dragType
-                    data=(hash key=row.key listId=this.listIdOrDefault)
+                    data=(hash
+                      key=row.key listId=this.listIdOrDefault item=row.item
+                    )
                     dragHandle=(this.handleFor row.key)
                     dragPreview=this.rowDragPreview
-                    disabled=(not row.rendersHandle)
+                    disabled=(or row.menuOnly (not row.rendersHandle))
                   }}
-                  {{dDragAndDropTarget
-                    accepts=this.dragType
-                    canDrop=(fn this.canDropOnRow row.key)
-                    onDrop=(fn this.onRowDrop row.key)
-                  }}
+                  {{this.rowDropTarget}}
+                  {{this.rowClasses row}}
                   {{this.verifyKeyboardPath}}
                 >
                   {{#if (and (not this.isManual) row.rendersHandle)}}
@@ -1082,6 +1189,7 @@ export default class DReorderableList<T> extends Component<
                       @isOpen={{eq this.menuCoordinator.openKey row.key}}
                       @onOpen={{this.menuCoordinator.openMenu}}
                       @register={{this.registerHandle}}
+                      @registerTouchDrag={{this.registerTouchDrag}}
                       @row={{row}}
                     />
                   {{else if reservesHandleSlot}}
@@ -1102,10 +1210,15 @@ export default class DReorderableList<T> extends Component<
                           onOpen=this.menuCoordinator.openMenu
                           isOpen=(eq this.menuCoordinator.openKey row.key)
                           register=this.registerHandle
+                          registerTouchDrag=this.registerTouchDrag
                         )
                       )
                       remove=(if
-                        (and this.rendersRemoveManually row.removable)
+                        (and
+                          this.rendersRemoveManually
+                          row.removable
+                          (not row.removeInMenu)
+                        )
                         (component
                           RemovePart
                           row=row
@@ -1114,10 +1227,22 @@ export default class DReorderableList<T> extends Component<
                           onRemove=this.onRemove
                         )
                       )
+                      removeItem=(if
+                        (and
+                          this.rendersRemoveManually
+                          row.removable
+                          (not row.removeInMenu)
+                        )
+                        (fn this.onRemove row.key)
+                      )
                     )
                     to="row"
                   }}
-                  {{#if (and this.rendersRemove row.removable)}}
+                  {{#if
+                    (and
+                      this.rendersRemove row.removable (not row.removeInMenu)
+                    )
+                  }}
                     <RemovePart
                       @buttonClass={{this.removeButtonClass}}
                       @icon={{this.removeIcon}}
@@ -1131,14 +1256,12 @@ export default class DReorderableList<T> extends Component<
                     arrow cursor lands on. Out of the tab sequence: Tab reaches
                     the controls the row renders, not the row. }}
                 <Item
-                  class={{dConcatClass
-                    "d-reorderable-list__row"
-                    (this.rowClassFor row)
-                  }}
+                  class="d-reorderable-list__row"
                   data-reorderable-cursor="true"
                   data-reorderable-key={{row.key}}
                   role={{@itemRole}}
                   tabindex="-1"
+                  {{this.rowClasses row}}
                 >
                   {{#if reservesHandleSlot}}
                     <HandleSlotPart />

@@ -51,12 +51,14 @@
 #                            An empty list means no audience; anonymous access requires anonymous_users.
 #                            Linked audience restrictions still apply after auto-promotion and permanent status.
 #                          - allow_enabled_for: (optional array) restricts the audience admins can pick.
-#                            Valid values: everyone, staff, specific_groups.
+#                            Valid values: everyone, logged_in_users, staff, specific_groups.
 #
 #                            `everyone` must be the only value and means the change can't be scoped to
 #                            groups; the admin UI then shows the impact role's groups as a locked audience,
-#                            so make the role match who the change affects. Omit the key to let admins
-#                            pick any groups, starting from the impact role's groups.
+#                            so make the role match who the change affects. `logged_in_users` must
+#                            also be the only value and restricts the change to signed-in users,
+#                            including after auto-promotion or when permanent. Omit the key to let
+#                            admins pick any groups, starting from the impact role's groups.
 # depends_on            - One or more boolean settings that must be true for this setting to take effect.
 # depends_on_values     - Optional hash of depends_on setting names to values that make this setting take effect.
 #                         Use this when the parent setting is not boolean, for example an enum setting.
@@ -65,6 +67,10 @@
 #                         If left blank, no special behavior is applied and the setting is shown as normal.
 # dependent_setting_display - Optional display mode for hidden dependent settings. "inline" renders the setting
 #                         under its parent instead of as a separate row.
+# section               - Optional group key for a plugin's own settings page. Settings are grouped by section in
+#                         file order, titled by admin.site_settings.sections.<key>. Prefix plugin keys with the plugin name.
+# unit                  - Optional unit shown after number inputs, translated by admin.site_settings.units.<unit>.
+# field_format          - Optional FormKit size for the setting's field: small, medium, large, max or full.
 #
 #
 #
@@ -149,12 +155,6 @@ required:
     default: ""
     area: "about|legal"
   company_url:
-    default: ""
-    area: "about|legal"
-  governing_law:
-    default: ""
-    area: "about|legal"
-  city_for_disputes:
     default: ""
     area: "about|legal"
 
@@ -384,7 +384,7 @@ basic:
   desktop_category_page_style:
     client: true
     enum: "CategoryPageStyle"
-    default: "categories_and_latest_topics"
+    default: "categories_boxes"
     area: "categories|interface"
   mobile_category_page_style:
     client: true
@@ -626,6 +626,10 @@ basic:
     default: false
     hidden: true
     client: true
+  browser_pageview_retention_months:
+    default: 3
+    min: 1
+    hidden: true
   clean_up_browser_pageview_events:
     default: true
     hidden: true
@@ -741,7 +745,7 @@ login:
     hidden: true
   allow_passkeys_for_2fa:
     client: true
-    default: false
+    default: true
     area: "login"
   allow_new_registrations:
     client: true
@@ -1545,6 +1549,10 @@ posting:
   notify_users_after_responses_deleted_on_flagged_post:
     default: false
     area: "posts_and_topics"
+  enable_ai_content_labelling_in_composer:
+    client: true
+    default: true
+    area: "posts_and_topics"
   traditional_markdown_linebreaks:
     client: true
     default: false
@@ -1971,9 +1979,15 @@ posting:
     hidden: true
 
 content_localization:
-  allow_user_locale:
+  allowed_user_locales:
+    default: "all"
+    type: list
     client: true
-    default: true
+    list_type: locale
+    allow_any: false
+    enum: "AllowedUserLocaleSiteSetting"
+    requires_confirmation: "simple"
+    validator: "AllowedUserLocalesValidator"
     area: "localization"
   content_localization_enabled:
     client: true
@@ -2028,24 +2042,24 @@ content_localization:
   set_locale_from_accept_language_header:
     default: false
     client: true
-    validator: "AllowUserLocaleEnabledValidator"
+    validator: "AllowedUserLocalesEnabledValidator"
     area: "localization"
     depends_on:
-      - "allow_user_locale"
+      - "allowed_user_locales"
   set_locale_from_cookie:
     default: false
     client: true
-    validator: "AllowUserLocaleEnabledValidator"
+    validator: "AllowedUserLocalesEnabledValidator"
     area: "localization"
     depends_on:
-      - "allow_user_locale"
+      - "allowed_user_locales"
   set_locale_from_param:
     default: false
     client: true
-    validator: "AllowUserLocaleEnabledValidator"
+    validator: "AllowedUserLocalesEnabledValidator"
     area: "localization"
     depends_on:
-      - "allow_user_locale"
+      - "allowed_user_locales"
 
 nested_replies:
   nested_replies_enabled:
@@ -2852,15 +2866,9 @@ files:
     client: true
     hidden: true
   composer_media_optimization_image_convert_enabled:
-    default: false
+    default: true
     hidden: true
     client: true
-    upcoming_change:
-      status: "alpha"
-      impact: "feature,all_members"
-      learn_more_url: "https://meta.discourse.org/t/-/402705"
-      allow_enabled_for:
-        - everyone
   composer_media_optimization_gif_conversion_threshold:
     default: 512000
     hidden: true
@@ -3468,6 +3476,11 @@ rate_limits:
   rate_limit_create_topic: 15
   rate_limit_create_post: 5
   rate_limit_new_user_create_post: 30
+  max_interactive_bot_posts_per_day:
+    default: 1000
+    min: 1
+    max: 10000
+    hidden: true
   rate_limit_search_anon_global_per_minute:
     hidden: true
     default: 150
@@ -3697,6 +3710,19 @@ navigation:
       - "top"
       - "bottom"
     area: "navigation"
+  mobile_footer_navigation_tabs:
+    default: "*"
+    type: list
+    list_type: mobile_footer_tabs
+    client: true
+    area: "navigation"
+    depends_on:
+      - mobile_footer_navigation
+    # Recheck visibility on every toggle, including when the experiment is turned off.
+    depends_on_values:
+      mobile_footer_navigation:
+        - true
+    depends_behavior: "hidden"
   sidebar_seeded:
     default: false
     hidden: true
@@ -4318,9 +4344,6 @@ uncategorized:
     default: true
     area: "posts_and_topics"
 
-  concord_in_wizard:
-    default: true
-    hidden: true
   enable_site_owner_onboarding:
     client: true
     default: true
@@ -4513,7 +4536,7 @@ user_preferences:
 
 mcp:
   mcp_server_enabled:
-    default: false
+    default: true
     client: true
     area: "mcp"
     requires_confirmation: simple_on_enable
@@ -4540,6 +4563,16 @@ mcp:
     depends_on_values:
       mcp_oauth_client_id_metadata_policy:
         - approved_domains
+    depends_behavior: "hidden"
+    dependent_setting_display: "inline"
+  mcp_oauth_dynamic_client_registration:
+    default: true
+    area: "mcp"
+    depends_on:
+      - mcp_oauth_client_id_metadata_policy
+    depends_on_values:
+      mcp_oauth_client_id_metadata_policy:
+        - any_domain
     depends_behavior: "hidden"
     dependent_setting_display: "inline"
   mcp_access_token_lifetime_minutes:
@@ -4836,7 +4869,7 @@ experimental:
     hidden: true
     area: "experimental"
     upcoming_change:
-      status: "alpha"
+      status: "stable"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/414613"
   enable_composer_redesign:
@@ -4859,6 +4892,15 @@ experimental:
       impact: "other,all_members"
       body_class: true
       learn_more_url: "https://meta.discourse.org/t/-/414357"
+  flaggable_user_profiles:
+    default: false
+    client: true
+    hidden: true
+    area: "experimental"
+    upcoming_change:
+      status: "alpha"
+      impact: "feature,all_members"
+      learn_more_url: "https://meta.discourse.org/t/-/418513"
   review_queue_consistent_answers:
     default: false
     client: true
@@ -4883,7 +4925,7 @@ experimental:
     hidden: true
     area: "experimental"
     upcoming_change:
-      status: "experimental"
+      status: "alpha"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/412529"
   prioritize_recently_used_tags:
@@ -5099,3 +5141,11 @@ experimental:
       status: "experimental"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/413150"
+  mobile_footer_navigation:
+    default: false
+    hidden: true
+    client: true
+    upcoming_change:
+      status: "experimental"
+      impact: "feature,all_members"
+      learn_more_url: "https://meta.discourse.org/t/-/417307"

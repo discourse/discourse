@@ -53,11 +53,6 @@ RSpec.describe "Nested view replying" do
   end
 
   describe "floating reply button" do
-    it "is visible for logged-in users" do
-      nested_view.visit_nested(topic)
-      expect(nested_view).to have_floating_reply_button
-    end
-
     it "is visible for anonymous users and opens the login flow" do
       Capybara.reset_sessions!
       nested_view.visit_nested(topic)
@@ -69,14 +64,20 @@ RSpec.describe "Nested view replying" do
       expect(page).to have_css("#login-account-name")
     end
 
-    it "opens the composer for a top-level reply" do
+    it "lets the reader publish a top-level reply and restores the floating reply button" do
       nested_view.visit_nested(topic)
+      expect(nested_view).to have_floating_reply_button
+
       nested_view.click_floating_reply_button
       expect(composer).to be_opened
+
+      expect(nested_view).to have_no_floating_reply_button
 
       composer.fill_content("A top-level reply via floating button")
       composer.submit
       expect(composer).to be_closed
+      expect(nested_view).to have_floating_reply_button
+      expect(nested_view).to have_post_text("A top-level reply via floating button")
 
       expect(nested_view).to have_nested_view
       expect(page).to have_current_path(%r{/t/})

@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { get } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
@@ -305,6 +304,7 @@ export default class Rewind extends Component {
               @enabled={{this.hasMoreReports}}
               @isLoading={{this.isLoadingMore}}
               @root={{this.scrollWrapper}}
+              @rootMargin="0px 0px 200% 0px"
             />
 
             {{#if this.isLoadingMore}}

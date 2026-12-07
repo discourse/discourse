@@ -68,6 +68,7 @@ hu:
         edit_post: "Bejegyzés szerkesztése"
         edit_tag: "Címke szerkesztése"
         create_category: "Kategória létrehozása"
+        delete_category: "Kategória törlése"
         move_posts: "Bejegyzések áthelyezése"
         search: "Keresés"
         tags: "Címkék felsorolása"
@@ -104,6 +105,8 @@ hu:
         errors:
           not_found: "A téma nem található."
     appearance_authoring:
+      component_on: "Be"
+      component_off: "Ki"
       default_theme: "Alapértelmezett téma"
       colors:
         light:

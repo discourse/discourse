@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { array } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -94,8 +93,10 @@ export default class DiscoveryNavigation extends Component {
   }
 
   @action
-  reorderCategories() {
-    this.modal.show(ReorderCategories);
+  reorderCategories({ enableFixedPositions = false } = {}) {
+    return this.modal.show(ReorderCategories, {
+      model: { enableFixedPositions },
+    });
   }
 
   <template>

@@ -7,9 +7,9 @@ describe "Admin About Config Area Page" do
   let(:config_area) { PageObjects::Pages::AdminAboutConfigArea.new }
   let(:about_page) { PageObjects::Pages::About.new }
 
-  let!(:extra_group_1) { Fabricate(:group, name: "extra1") }
-  let!(:extra_group_2) { Fabricate(:group, name: "extra2") }
-  let!(:extra_group_3) { Fabricate(:group, name: "extra3") }
+  fab!(:extra_group_1) { Fabricate(:group, name: "extra1") }
+  fab!(:extra_group_2) { Fabricate(:group, name: "extra2") }
+  fab!(:extra_group_3) { Fabricate(:group, name: "extra3") }
 
   before { sign_in(admin) }
 
@@ -29,8 +29,6 @@ describe "Admin About Config Area Page" do
 
       SiteSetting.company_name = "kitty company inc."
       SiteSetting.company_url = "https://kitty.company"
-      SiteSetting.governing_law = "kitty jurisdiction"
-      SiteSetting.city_for_disputes = "no disputes allowed"
 
       SiteSetting.about_page_extra_groups = "#{extra_group_1.id}|#{extra_group_2.id}"
       SiteSetting.about_page_extra_groups_initial_members = 5
@@ -74,12 +72,6 @@ describe "Admin About Config Area Page" do
       )
       expect(config_area.your_organization_section.company_url_input.value).to eq(
         "https://kitty.company",
-      )
-      expect(config_area.your_organization_section.governing_law_input.value).to eq(
-        "kitty jurisdiction",
-      )
-      expect(config_area.your_organization_section.city_for_disputes_input.value).to eq(
-        "no disputes allowed",
       )
 
       expect(config_area.group_listing_section.groups_input.value).to eq(
@@ -229,16 +221,12 @@ describe "Admin About Config Area Page" do
 
       config_area.your_organization_section.company_name_input.fill_in("lil' company")
       config_area.your_organization_section.company_url_input.fill_in("https://lil.company")
-      config_area.your_organization_section.governing_law_input.fill_in("wild west law")
-      config_area.your_organization_section.city_for_disputes_input.fill_in("teeb el shouq")
 
       config_area.your_organization_section.submit
       expect(config_area.your_organization_section).to have_saved_successfully
 
       expect(SiteSetting.company_name).to eq("lil' company")
       expect(SiteSetting.company_url).to eq("https://lil.company")
-      expect(SiteSetting.governing_law).to eq("wild west law")
-      expect(SiteSetting.city_for_disputes).to eq("teeb el shouq")
     end
   end
 
@@ -264,7 +252,7 @@ describe "Admin About Config Area Page" do
 
   describe "localized about content" do
     before do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       SiteSetting.content_localization_enabled = true
       SiteSetting.content_localization_supported_locales = "ja"
       SiteSetting.title = "English community"

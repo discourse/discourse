@@ -10,10 +10,18 @@ sv:
       site_settings:
         categories:
           discourse_post_event: "Discourse-evenemang"
+          discourse_events: "Evenemang"
+      web_hooks:
+        calendar_event:
+          group_name: "Kalenderhändelse"
+          calendar_event_created: "Kalenderhändelse skapas"
+          calendar_event_updated: "Kalenderhändelse uppdateras"
+          calendar_event_destroyed: "Kalenderhändelse tas bort"
   js:
     notifications:
       titles:
         event_reminder: "händelsepåminnelse"
+        event_invitation: "evenemangsinbjudan"
       popup:
         event_reminder: Händelsepåminnelse
     discourse_automation:
@@ -24,15 +32,47 @@ sv:
             topic_id:
               label: Ämnes-ID
     discourse_events:
+      title: "Evenemang"
       livestream:
         zoom:
+          join: "Anslut till Zoom"
+          frame_title: "Zoom-webbinarium"
+          open_in_zoom: "Öppna i Zoom"
+          pause_notifications:
+            paused: "Aviseringar pausas tills du lämnar webbinariet."
+            resume: "Återuppta aviseringar"
+          load_error: "Du har lämnat webbinariet eller så går det inte att läsa in Zoom på den här sidan."
+          too_early: "Du kan ansluta till webbinariet närmare evenemangets starttid"
+          view_topic: "Visa ämnet för evenemanget"
           guest_prompt:
+            title: "Anslut till webbinariet"
+            message: "Du måste skapa ett konto på webbplatsen för att chatta under livesändningen. Vill du registrera dig eller hoppa över?"
             register: "Registrera"
+            skip: "Hoppa över"
+        chat:
+          sign_up_to_chat: "Skapa ett konto för att chatta"
+          rsvp_to_event: "Anmäl dig till evenemanget för att börja chatta"
+          rsvp_to_event_with_link: "Anmäl dig till <a href='%{url}'>evenemanget</a> för att börja chatta"
+          rsvp_body: "Håll kontakten med andra deltagare före, under och efter evenemanget."
+      calendar_prompt:
+        title: "Lägg till det här evenemanget i kalendern?"
+        subscribed: 'Det här evenemanget läggs till i din <a href="%{calendarUrl}">kalender som du prenumererar på</a>.'
+        dismiss: "Stäng kalenderförslaget"
+        subscribe: "Prenumerera på dina evenemang"
+        subscribe_with_preferences: "Prenumerera på evenemang eller ändra aviseringsinställningar"
       preferences:
         reminders:
+          title: "Påminnelser om evenemang"
+          description: "För evenemang som du deltar i eller är intresserad av. Organisatören bestämmer när påminnelser skickas."
+          preference: "Skicka evenemangspåminnelser via"
           preferences:
+            personal_message: "Skicka ett personligt meddelande"
             notification: "Notifikation"
             none: "Ingen"
+        all_events: "Discourse Events – Alla evenemang"
+        all_events_description: "Alla evenemang i forumet"
+        my_events: "Discourse Events – Mina evenemang"
+        my_events_description: "Evenemang som du deltar i eller är intresserad av"
       on_holiday: "På semester"
       disable_holiday: "Inaktivera"
       enable_holiday: "Aktivera"
@@ -41,14 +81,18 @@ sv:
         header_title: "Helgdagar"
         pick_region_description: "Välj en region för att se helgdagarna för den regionen."
         disabled_holidays_description: "Inaktiverade helgdagar kommer att exkluderas från personalens helgdagskalender."
+        header_description: "Välj en region för att se helgdagar där. Inaktiverade helgdagar visas inte i personalens helgdagskalender."
       date: "Datum"
       add_to_calendar: "Lägg till i Google Kalender"
+      toggle_timezone_offset_title: "Växla tidszonsförskjutning"
+      local_time: "Lokal tid"
       region:
         title: "Region"
         none: "Ingen"
         use_current_region: "Använd nuvarande region"
         select_region: "Välj en region ..."
         names:
+          ae: "Förenade arabemiraten"
           ar: "Argentina"
           at: "Österrike"
           au_act: "Australien (au_act)"
@@ -181,9 +225,15 @@ sv:
           hk: "Hongkong"
           hr: "Kroatien"
           hu: "Ungern"
+          id: "Indonesien"
           ie: "Irland"
           im: "Isle of Man"
           in: "Indien"
+          in_gj: "Indien (in_gj)"
+          in_mh: "Indien (in_mh)"
+          in_rj: "Indien (in_rj)"
+          in_tn: "Indien (in_tn)"
+          in_ka: "Indien (in_ka)"
           is: "Island"
           it_bl: "Italien (it_bl)"
           it_fi: "Italien (it_fi)"
@@ -199,6 +249,7 @@ sv:
           it: "Italien"
           je: "Jersey"
           jp: "Japan"
+          ke: "Kenya"
           kr: "Korea (Republiken)"
           kz: "Kazakstan (Republiken Kazakstan)"
           li: "Liechtenstein"
@@ -305,6 +356,7 @@ sv:
           ve: "Venezuela"
           vi: "Jungfruöarna (USA)"
           za: "Sydafrika"
+          zw: "Zimbabwe"
       toolbar_button:
         today: "Idag"
         month: "Månad"
@@ -317,35 +369,72 @@ sv:
       search: "Sök..."
       group_availability: "%{group}-tillgänglighet"
     discourse_workflows:
+      node_unavailable:
+        requires_post_event: "Kräver att evenemang är aktiverade"
+      nodes:
+        "trigger:event_ended": "Evenemanget avslutades"
+        "trigger:event_participation_changed": "Ändrad status för evenemangsdeltagande"
+      node_descriptions:
+        "trigger:event_ended": "Startar när ett evenemangstillfälle når sin sluttid"
+        "trigger:event_participation_changed": "Startar när en användare anmäler sig till, ändrar sin anmälan till eller avanmäler sig från ett evenemang"
       post_event:
         topic_id: "Ämnes-ID"
+        topic_id_description: "Starta bara för evenemang i det här ämnet. Lämna tomt för att matcha alla evenemang."
     discourse_post_event:
+      new_event: "Nytt evenemang"
+      onebox:
+        all_day: "Hela dagen"
+        all_day_range: "Hela dagen · %{start} → %{end}"
       notifications:
+        before_event_reminder: "Ett evenemang börjar snart"
+        after_event_reminder: "Ett evenemang har avslutats"
+        ongoing_event_reminder: "Ett evenemang pågår"
         invite_user_notification: "%{username} %{description}"
         invite_user_predefined_attendance_notification: "%{username} har automatiskt ställt in din närvaro och bjudit in dig till %{eventName}"
+        an_event: "ett evenemang"
       event_description:
         show_more: "Visa mer"
         show_less: "Visa mindre"
       edit_reason: "Evenemang uppdaterat"
+      edit_reason_closed: "Evenemanget stängdes"
+      edit_reason_opened: "Evenemanget öppnades"
       topic_title:
         starts_at: "Evenemanget börjar: %{date}"
         ended_at: "Evenemanget slutade: %{date}"
         ends_in_duration: "Slutar %{duration}"
       show_all: "Visa alla"
+      show_participants: "Visa deltagare"
       participants:
         one: "%{count} användare deltog."
         other: "%{count} användare deltog."
       invite: "Meddela användare"
       add_to_calendar: "Lägg till i kalender"
       send_pm_to_creator: "Skicka PM till %{username}"
+      leave: "Ta bort min anmälan"
       edit_event: "Redigera evenemang"
       export_event: "Exportera evenemang"
       created_by: "Skapat av"
+      created_and_hosted_by: "Skapat och arrangerat av"
+      hosted_by: "Arrangeras av"
+      co_hosted_by: "Samarrangeras av"
+      other_hosts:
+        one: "och %{count} till"
+        other: "och %{count} till"
+      all_hosts:
+        one: "%{count} värd"
+        other: "%{count} värdar"
       bulk_invite: "Massinbjudan"
       close_event: "Stäng evenemang"
+      open_event: "Öppna evenemanget igen"
+      destroy_event: "Evenemanget togs bort"
       invitees_modal:
+        title_invited: "Deltagande i evenemanget"
         title_participated: "Lista över användare som deltog"
         filter_placeholder: "Filtrera användare"
+        remove_invitee: "Ta bort deltagaren från listan"
+        add_invitee: "Lägg till deltagaren i listan"
+        this_event: "Det här evenemanget"
+        first_event_only: "Bara första tillfället"
       bulk_invite_modal:
         confirm: "bekräfta"
         text: "Ladda upp CSV-fil"
@@ -357,8 +446,11 @@ sv:
         description_private: "För privata evenemang godkänns endast gruppnamn för massinbjudningar."
         download_sample_csv: "Ladda ner ett CSV-exempel"
         send_bulk_invites: "Skicka inbjudningar"
+        add_attendee: "Lägg till deltagare"
         group_selector_placeholder: "Välj en grupp ..."
         user_selector_placeholder: "Välj användare ..."
+        attendance_label: "Anmälan"
+        recurring: "Tillämpa anmälan på det här evenemanget och alla följande"
         inline_title: "Inbäddad massinbjudan"
         csv_title: "CSV-massinbjudan"
       upcoming_events:
@@ -366,17 +458,48 @@ sv:
         creator: "Skapare"
         status: "Status"
         starts_at: "Börjar"
+        all_events: "Alla evenemang"
+        my_events: "Mina evenemang"
       upcoming_events_list:
         title: "Kommande evenemang"
+        empty: "Inga kommande evenemang"
+        all_day: "Hela dagen"
+        error: "Det gick inte att hämta evenemang"
+        try_again: "Försök igen"
+        view_all: "Visa alla"
+      category:
+        sort_topics_by_event_start_date: "Sortera ämnen efter evenemangets startdatum."
+        disable_topic_resorting: "Inaktivera omsortering av ämnen."
+        settings_sections:
+          event_sorting: "Sortering av evenemang"
       preview:
         more_than_one_event: "Du kan inte ha mer än ett evenemang."
       models:
         invitee:
+          no_users: "Inga användare hittades"
+          this_event: "Det här evenemanget"
+          this_and_following: "Det här evenemanget och alla följande"
+          leave_event: "Ta bort min anmälan"
           status:
             going: "Kommer"
+            not_going: "Deltar inte"
             interested: "Intresserad"
+            going_count:
+              one: "%{count} deltar"
+              other: "%{count} deltar"
+            not_going_count:
+              one: "%{count} kommer inte"
+              other: "%{count} kommer inte"
+            interested_count:
+              one: "%{count} är intresserad"
+              other: "%{count} är intresserade"
+            invited_count:
+              one: "%{count} inbjuden användare"
+              other: "%{count} inbjudna användare"
         event:
+          expired: "Avslutat"
           closed: "Stängd"
+          full: "Fullbokat"
           status:
             standalone:
               title: "Fristående"
@@ -387,13 +510,37 @@ sv:
             private:
               title: "Privat"
               description: "Endast inbjudna användare kan besöka ett privat evenemang."
+      allow_anonymous_livestream: "Tillåt anonyma besökare att titta på livesändningen"
+      recording:
+        watch: "Titta på inspelningen"
+        add: "Lägg till inspelningslänk"
       recording_modal:
+        add_title: "Lägg till inspelning"
+        edit_title: "Redigera inspelning"
+        label: "Länk till inspelning"
         save: "Spara"
+        remove: "Ta bort inspelning"
+        edit_reason: "Inspelningslänken uppdaterades"
+        no_event: "Evenemanget hittades inte i sitt inlägg."
       composer:
         name_placeholder: "Evenemangsnamn"
+        end_date_placeholder: "Slutdatum"
+        location_or_url_placeholder: "Lägg till plats eller webbadress"
+        location_placeholder: "Lägg till plats"
         url_placeholder: "Lägg till URL"
+        recording_placeholder: "Lägg till en länk till inspelningen"
+        max_attendees_placeholder: "Obegränsat antal deltagare"
+        max_attendees_display:
+          one: "Max %{count} deltagare"
+          other: "Max %{count} deltagare"
+        no_rsvps_label: "Anmälningar samlas inte in"
+        description_placeholder: "Lägg till en beskrivning av evenemanget"
         event_title_placeholder: "Evenemangsnamn"
         create_event_button: "Skapa händelse"
+        action_title: "Skapa ett nytt evenemang"
+        all_day: "Hela dagen"
+        livestream: "Livesändning"
+        livestream_chat_disabled: "Aktivera chatten för att skapa kanaler för livesändningar."
         reminder:
           units:
             minutes:
@@ -405,9 +552,21 @@ sv:
             days:
               one: "dag"
               other: "dagar"
+            weeks:
+              one: "vecka"
+              other: "veckor"
+          before: "%{unit} före"
+          after: "%{unit} efter"
+          notification_title: "Meddela deltagare"
+          bump_topic_title: "Flytta upp ämnet"
+          remove: "Ta bort påminnelsen"
       composer_actions:
         create_event:
           label: "Skapa händelse"
+          desc: "Skapa ett nytt evenemang i den här kategorin"
+        create_topic:
+          label: "Skapa ämne"
+          desc: "Skapa ett vanligt ämne i stället för ett evenemang"
       builder_modal:
         custom_fields:
           label: "Anpassade fält"
@@ -415,49 +574,104 @@ sv:
           description: "Tillåtna anpassade fält definieras i platsinställningar. Anpassade fält används för att överföra data till andra plugins."
         create_event_title: "Skapa evenemang"
         update_event_title: "Redigera evenemang"
+        advanced_settings_title: "Avancerade inställningar"
         confirm_delete: "Är du säker på att du vill ta bort detta evenemang?"
         confirm_close: "Är du säker på att du vill stänga detta evenemang?"
+        confirm_open: "Är du säker på att du vill öppna det här evenemanget igen?"
         create: "Skapa"
         update: "Spara"
         attach: "Skapa händelse"
         add_reminder: "Lägg till påminnelse"
+        show_local_time:
+          label: "Visa lokal tid"
+          description: "Datum och tider visas med tidszonen: %{timezone}. Använd det här för evenemang som äger rum på en plats, så att tiderna motsvarar platsens tidszon."
         timezone:
           label: Tidszon
           remove_timezone: Ingen tidszon (UTC)
+        starts_at:
+          label: "Startdatum"
+        ends_at:
+          label: "Slutdatum"
+        all_day:
+          label: "Heldagsevenemang"
+          description: "Ett heldagsevenemang har inga särskilda tider, utan bara ett datum. Evenemanget pågår från dagens början till dess slut."
         reminders:
           label: "Påminnelser"
+          types:
+            bump_topic: "Flytta upp ämnet"
+            notification: "Meddela deltagare"
           units:
             minutes: "minuter"
             hours: "timmar"
             days: "dagar"
+            weeks: "veckor"
           periods:
             before: "innan"
             after: "efter"
+        recurrence_until:
+          label: "Till och med (inklusive datumet)"
         recurrence:
           label: "Upprepning"
           none: "Ingen upprepning"
           every_day: "Varje dag"
           every_weekday: "Varje veckodag"
+          every_week: "Varje %{weekday}"
+          every_two_weeks: "Varannan %{weekday}"
+          every_four_weeks: "Var 4:e vecka på %{weekday}"
+          every_month: "Månadens %{ordinal} %{weekday}"
           ordinals:
+            first: "första"
+            second: "andra"
+            third: "tredje"
+            fourth: "fjärde"
             last: "senaste"
+        max_attendees:
+          label: "Max antal deltagare"
+          placeholder: "Ingen gräns"
         attendance:
+          label: "Hur många användare kan anmäla sig till det här evenemanget?"
+          unlimited: "Obegränsat"
+          up_to: "Upp till..."
           none: "Ingen"
+        allow_chat:
+          label: "Chattintegrering"
+          checkbox_label: "Skapa och hantera en evenemangsspecifik chattkanal"
+        livestream:
+          label: "Livesändning"
+          checkbox_label: "Bädda in webbadressen som video och öppna en chattkanal för deltagarna under livesändningen"
+        recording:
+          label: "Inspelning"
+          placeholder: "Lägg till en länk till inspelningen"
         location:
           label: "Plats"
+          label_or_url: "Plats eller webbadress"
+          placeholder: "Lägg till en plats, länk eller något annat."
         url:
           label: "URL"
           placeholder: "Valfritt"
           add: "Lägg till URL"
         description:
           label: "Beskrivning"
+          placeholder: "Berätta lite mer om evenemanget. Radbrytningar och länkar stöds."
         name:
           label: "Evenemangsnamn"
           placeholder: "Valfritt, som standard används ämnesrubriken"
         invitees:
           label: "Inbjudna grupper"
+        hosts:
+          label: "Värdar"
+          description: "Värdarna visas på evenemanget tillsammans med dess skapare."
         event_type:
+          label: "Typ av anmälan"
           public:
             title: "Offentligt"
+            description: "Alla kan anmäla sig."
+          private:
+            title: "Endast inbjudna"
+            description: "Endast medlemmar i utvalda grupper kan delta."
+        delete_confirmation_message: "Ta bort det här evenemanget?"
+        image:
+          label: "Bild för evenemang"
       invite_user_or_group:
         title: "Meddela användare eller grupp(er)"
         invite: "Skicka"

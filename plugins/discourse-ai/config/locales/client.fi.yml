@@ -163,6 +163,13 @@ fi:
               description: "Kun tämä määritetään, se asettaa ylärajan mallin luomien saneiden enimmäismäärälle. Noudattaa LLM:n tuotossaneiden enimmäisrajaa."
     discourse_ai:
       title: "Tekoäly"
+      review_bulk:
+        refresh: "Päivitä"
+        columns:
+          user: "Käyttäjä"
+          reason: "Liputettu merkinnällä"
+          created: "Luotu"
+          status: "Tila"
       dsa_classification:
         suggest: "Ehdota tekoälyllä"
       copied: "Kopioitiin"
@@ -171,9 +178,18 @@ fi:
         type: "Tyyppi"
         error: "Virhe"
         response: "Vastaus"
+      post_image_captions:
+        image_descriptions:
+          apply: "Käytä"
       discourse_workflows:
         ai_agent:
           mode: "Tila"
+        ai_tool:
+          tool_ref: "Työkalu"
+          list_item: "Luettelokohde"
+          add_list_item: "Lisää kohde"
+        mcp_tool:
+          tool_name: "Työkalu"
         classify:
           text: "Teksti"
           upload_ids: "Kuvat"
@@ -233,7 +249,6 @@ fi:
             emotion: "Tunne"
         summarization:
           name: "Yhteenvedot"
-          description: "Tarjoaa yhteenvetopainikkeen, jonka avulla kävijät voivat tehdä yhteenvetoja aiheita"
           topic_summaries: "Ketjujen yhteenvedot"
           gists: "Ketjuluettelon lyhyet yhteenvedot"
         search:
@@ -248,12 +263,8 @@ fi:
         discord:
           name: "Discord-integraatio"
           search: "Discord-haku"
-        inference:
-          name: "Päätellyt käsitteet"
+        concepts:
           description: "Luokittelee ketjuja ja viestejä kiinnostuksen kohteisiin ja tunnisteisiin."
-          generate_concepts: "Käsitteiden päättely"
-          match_concepts: "Käsitteiden sovittaminen"
-          deduplicate_concepts: "Käsitteiden deduplikaatio"
         ai_helper:
           description: "Auttaa käyttäjiä vuorovaikutuksessa yhteisön kanssa, kuten ketjujen luomisessa, viestien kirjoittamisessa ja sisällön lukemisessa"
           proofread: Oikolue teksti
@@ -268,6 +279,9 @@ fi:
           post_illustrator: "Viestin havainnollistaja"
           setting_groups:
             automation: "Automaatio"
+        review_queue:
+          setting_groups:
+            settings: "Asetukset"
         image_caption:
           setting_groups:
             settings: "Asetukset"
@@ -463,7 +477,38 @@ fi:
           deleted_stage: "Poistettu"
           save: "Tallenna"
       ai_agent:
+        external:
+          replies: "Vastaukset:"
+          bot: "Botti"
+          access: "Käyttöoikeudet"
+          title_model: "Malli"
+          status: "Tila"
+          no_groups: "Ei valittu"
+          list_status:
+            disabled: "Pois käytöstä"
+            active: "Aktiivinen"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Työkalut"
+        tool_groups:
+          content: "Sisältö"
+          categories_tags: "Kategoriat ja tunnisteet"
+          moderation: "Valvonta"
+          site_settings: "Sivustoasetukset"
+          appearance: "Ulkoasu"
+          users: "Käyttäjiä"
+        tool_summary:
+          more: "+%{count} muuta"
+          fewer: "Näytä vähemmän"
+        tools_modal:
+          configured_status: "Määritetty"
+          group: "Ryhmä"
+          tool: "Työkalu"
+          selected: "valittuna (%{count})"
+          all_groups: "Kaikki ryhmät"
+          group_count: "%{name} (%{count})"
+          configure: "Määritä"
         tool_strategies:
           all: "Käytä kaikkiin vastauksiin"
           replies:
@@ -609,6 +654,42 @@ fi:
         delete: "Poista"
         embedding: "Upottaminen"
         tool: "Työkalu"
+      concepts:
+        edit: "Muokkaa"
+        seed:
+          refresh: "Päivitä"
+        delete: "Poista"
+        columns:
+          status: "Tila"
+          topics: "Aiheet"
+          posts: "Viestejä"
+        statuses:
+          active: "Aktiivinen"
+        form:
+          name: "Nimi"
+          description: "Kuvaus"
+          status: "Tila"
+        shared_topics_count:
+          one: "%{count} ketju"
+          other: "%{count} ketjua"
+        tagged_topics: "Tunnisteelliset ketjut"
+        topic_columns:
+          topic: "Ketju"
+          primary: "Ensisijainen"
+          relevance: "Osuvuus"
+        primary_badge: "Ensisijainen"
+        promote_to_tag:
+          tag_name: "Tunnisteen nimi"
+        views:
+          list: "Luettelo"
+        hierarchy:
+          topics_count:
+            one: "%{count} ketju"
+            other: "%{count} ketjua"
+          columns:
+            level: "Taso"
+          tree:
+            preset_label: "Näytä"
       decision_models:
         no_preset: "Ei valittu"
         display_name: "Nimi"
@@ -880,7 +961,6 @@ fi:
         filter_standalone: "Erillinen"
       ai_bot:
         title: "Tekoälybotti"
-        llm: "Malli:"
         pm_warning: "Valvojat tarkkailevat säännöllisesti tekoälychatbotin viestejä"
         cancel_streaming: "Lopeta vastaus"
         try_again: "Yritä uudelleen"
@@ -937,9 +1017,9 @@ fi:
           mixtral-8x7B-Instruct-V0:
             "1": "Mixtral-8x7B V0.1"
         conversations:
+          tab_label: "Tekoäly"
           header: "Miten voin auttaa?"
           submit: "Lähetä kysymys"
-          disclaimer: "Generatiivinen tekoäly voi tehdä virheitä. Tarkista tärkeät tiedot."
           placeholder: "Kysy kysymys..."
           new: "Uusi kysymys"
           min_input_length_message:
@@ -970,9 +1050,8 @@ fi:
             total_count: "Yhteensä"
       summarization:
         chat:
-          title: "Tee yhteenveto viesteistä"
-          description: "Valitse vaihtoehto alla yhteenvedon tekemiseksi haluttuna ajanjaksona lähetetystä keskustelusta."
-          summarize: "Tee yhteenveto"
+          title: "Tiivistä tekoälyllä"
+          panel_title: "Yhteenveto"
           since:
             one: "Viimeinen tunti"
             other: "Viimeiset %{count} tuntia"

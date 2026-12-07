@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
-import { concat, fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -55,11 +54,13 @@ export default class Types extends Component {
       event.preventDefault();
       event.stopPropagation();
 
-      logSearchLinkClick({
-        searchLogId: this.args.searchLogId,
-        searchResultId: result.id,
-        searchResultType: resultType.type,
-      });
+      if (this.args.searchLogId) {
+        logSearchLinkClick({
+          searchLogId: this.args.searchLogId,
+          searchResultId: result.id,
+          searchResultType: resultType.type,
+        });
+      }
 
       const link = event.currentTarget.querySelector("a.search-link");
       if (link?.href) {

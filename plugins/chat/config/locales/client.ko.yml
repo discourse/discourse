@@ -10,6 +10,17 @@ ko:
       site_settings:
         categories:
           chat: 채팅
+        sections:
+          chat_general: "일반"
+        units:
+          messages:
+            other: "메시지"
+        chat_preferred_index:
+          channels: "채널"
+        chat_archive_destination_topic_status:
+          archived: "저장됨"
+          open: "열기"
+          closed: "닫힘"
   js:
     admin:
       site_settings:
@@ -137,6 +148,7 @@ ko:
         none: "없음"
       title: "채팅"
       title_capitalized: "채팅"
+      chat_with_user: "%{username}과 채팅"
       upload: "파일 첨부"
       upload_to_channel: "%{title}에 업로드"
       upload_to_thread: "스레드에 업로드"
@@ -318,17 +330,6 @@ ko:
           other: "%{count}일"
       flagging:
         action: "신고 메시지"
-      emoji_picker:
-        objects: "사물"
-        people_&_body: "사람과 신체"
-        travel_&_places: "여행 및 장소"
-        animals_&_nature: "동물 및 자연"
-        food_&_drink: "음식 및 음료"
-        activities: "활동"
-        flags: "신고"
-        symbols: "기호"
-        search_placeholder: "이모티콘 이름과 별칭으로 검색..."
-        no_results: "결과 없음"
       thread:
         title: "제목"
         view_thread: 스레드 보기

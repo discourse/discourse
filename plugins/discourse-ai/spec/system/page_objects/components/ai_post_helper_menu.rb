@@ -81,8 +81,7 @@ module PageObjects
       end
 
       def has_no_post_selection_primary_buttons?
-        page.has_no_css?(QUOTE_SELECTOR) || page.has_no_css?(EDIT_SELECTOR) ||
-          page.has_no_css?(SHARE_SELECTOR)
+        page.has_no_css?([QUOTE_SELECTOR, EDIT_SELECTOR, SHARE_SELECTOR].join(", "))
       end
 
       def has_suggestions?

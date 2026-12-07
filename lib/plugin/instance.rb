@@ -155,6 +155,16 @@ class Plugin::Instance
       end
   end
 
+  # NOTE (martin): This is only temporary for us to roll out this settings
+  # form one plugin at a time, we can remove it soonish
+  def use_horizontal_settings_form(enabled)
+    @use_horizontal_settings_form = enabled
+  end
+
+  def use_horizontal_settings_form?
+    @use_horizontal_settings_form == true
+  end
+
   def any_settings?
     configurable? && plugin_settings.values.length.positive?
   end
@@ -937,6 +947,11 @@ class Plugin::Instance
     seed_data[key] = value
   end
 
+  # The callback receives the first admin after moderation has been granted.
+  def register_first_admin_bootstrap(&block)
+    DiscoursePluginRegistry.register_first_admin_bootstrap(block, self)
+  end
+
   def register_seed_path_builder(&block)
     DiscoursePluginRegistry.register_seed_path_builder(&block)
   end
@@ -1157,6 +1172,10 @@ class Plugin::Instance
   # for route parameters containing the same literal identifier. All configured restrictions in one
   # scope row must match; use separate rows for alternate identifier systems.
   #
+  # Use required_params_for_all_users for scopes that expose a user's private data. Keys for all
+  # users must then restrict those parameters, so they cannot reach other users' data by acting as
+  # an admin.
+  #
   # This scope lets you remove members from a group. Additionally, you can specify which group ids
   # are allowed. Registering an existing resource and action replaces conflicting mapping arrays.
   def add_api_key_scope(resource, action)
@@ -1193,7 +1212,8 @@ class Plugin::Instance
   end
 
   # Register a primitive exposed through Discourse's MCP server. Registered
-  # primitives remain disabled until an admin enables them.
+  # primitives remain disabled until an admin enables them, unless they pass
+  # `default_enabled: true`, which enables them on new sites.
   def register_mcp_tool(identifier, **attributes)
     register_mcp_primitive(:tool, identifier, **attributes)
   end
@@ -1633,6 +1653,13 @@ class Plugin::Instance
   def register_bookmarkable(klass)
     return if Bookmark.registered_bookmarkable_from_type(klass.model.name).present?
     DiscoursePluginRegistry.register_bookmarkable(RegisteredBookmarkable.new(klass), self)
+  end
+
+  def register_notification_visibility_rule(types:, &rule)
+    raise ArgumentError, "types cannot be empty" if types.blank?
+
+    Notification.types.fetch_values(*types)
+    DiscoursePluginRegistry.notification_visibility_rules << { plugin: self, types:, rule: }
   end
 
   ##

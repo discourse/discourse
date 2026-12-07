@@ -4,27 +4,49 @@ module DiscourseMcp
   module Tools
     module TagGroupSupport
       TAG_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          name: OutputSchema::STRING,
-          slug: OutputSchema::STRING,
+        SchemaDefinition.object(
+          id: SchemaDefinition.integer,
+          name: SchemaDefinition.string,
+          slug: SchemaDefinition.string,
         )
       GROUP_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          name: OutputSchema::STRING,
-          tags: {
-            type: "array",
-            items: TAG_SCHEMA,
-          },
-          parent_tag: {
-            type: "array",
-            items: TAG_SCHEMA,
-          },
-          one_per_topic: OutputSchema::BOOLEAN,
-          permissions: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          id: SchemaDefinition.integer,
+          name: SchemaDefinition.string,
+          tags: SchemaDefinition.array(items: TAG_SCHEMA),
+          parent_tag: SchemaDefinition.array(items: TAG_SCHEMA),
+          one_per_topic: SchemaDefinition::BOOLEAN,
+          permissions: SchemaDefinition::OBJECT,
         )
       ATTRIBUTES = %w[name tags parent_tag one_per_topic permissions].freeze
+
+      ID_SCHEMA = SchemaDefinition.integer(minimum: 1).freeze
+      NAME_SCHEMA = SchemaDefinition.string(min_length: 1, max_length: 100).freeze
+      SELECTOR_SCHEMA = {
+        oneOf: [SchemaDefinition.object(id: ID_SCHEMA), SchemaDefinition.object(name: NAME_SCHEMA)],
+      }.freeze
+      INPUT_PROPERTIES = {
+        name: NAME_SCHEMA,
+        tags: SchemaDefinition.array(items: SELECTOR_SCHEMA, max_items: 1000),
+        parent_tag: {
+          anyOf: [SELECTOR_SCHEMA, { type: "null" }],
+        },
+        one_per_topic: SchemaDefinition::BOOLEAN,
+        permissions: {
+          type: "object",
+          minProperties: 1,
+          maxProperties: 1000,
+          propertyNames: {
+            pattern: "^(0|[1-9][0-9]*)$",
+            # $ can match before a trailing newline
+            not: {
+              pattern: "[^0-9]",
+            },
+          },
+          additionalProperties: SchemaDefinition.string(enum: %w[full readonly]),
+        },
+        allow_tag_creation: SchemaDefinition::BOOLEAN,
+      }.freeze
 
       module_function
 
@@ -100,21 +122,30 @@ module DiscourseMcp
 
     class SearchTagGroups
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: [],
+          q: SchemaDefinition.string(max_length: 250),
+          names:
+            SchemaDefinition.array(
+              items: TagGroupSupport::NAME_SCHEMA,
+              min_items: 1,
+              max_items: 100,
+            ),
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 1000),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          results: {
-            type: "array",
-            items:
-              OutputSchema.object(
-                name: OutputSchema::STRING,
-                tags: {
-                  type: "array",
-                  items: TagGroupSupport::TAG_SCHEMA,
-                },
-              ),
-          },
-          limit: OutputSchema::INTEGER,
-          truncated: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          results:
+            SchemaDefinition.array(
+              items:
+                SchemaDefinition.object(
+                  name: SchemaDefinition.string,
+                  tags: SchemaDefinition.array(items: TagGroupSupport::TAG_SCHEMA),
+                ),
+            ),
+          limit: SchemaDefinition.integer,
+          truncated: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)
@@ -132,13 +163,16 @@ module DiscourseMcp
 
     class ListTagGroups
       REQUIRED_SCOPES = [Scopes::TAG_GROUPS_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: [],
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 100),
+          offset: SchemaDefinition.integer(minimum: 0, maximum: 1_000_000),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          tag_groups: {
-            type: "array",
-            items: TagGroupSupport::GROUP_SCHEMA,
-          },
-          has_more: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          tag_groups: SchemaDefinition.array(items: TagGroupSupport::GROUP_SCHEMA),
+          has_more: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)
@@ -160,7 +194,8 @@ module DiscourseMcp
 
     class GetTagGroup
       REQUIRED_SCOPES = [Scopes::TAG_GROUPS_READ].freeze
-      OUTPUT_SCHEMA = OutputSchema.object(tag_group: TagGroupSupport::GROUP_SCHEMA)
+      INPUT_SCHEMA = SchemaDefinition.object(tag_group_id: TagGroupSupport::ID_SCHEMA)
+      OUTPUT_SCHEMA = SchemaDefinition.object(tag_group: TagGroupSupport::GROUP_SCHEMA)
 
       def self.call(arguments:, request_context:)
         request_context.guardian.ensure_is_staff!
@@ -172,6 +207,8 @@ module DiscourseMcp
 
     class CreateTagGroup
       REQUIRED_SCOPES = [Scopes::TAG_GROUPS_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(required: %w[name], **TagGroupSupport::INPUT_PROPERTIES)
       OUTPUT_SCHEMA = GetTagGroup::OUTPUT_SCHEMA
 
       def self.call(arguments:, request_context:)
@@ -185,6 +222,12 @@ module DiscourseMcp
 
     class UpdateTagGroup
       REQUIRED_SCOPES = [Scopes::TAG_GROUPS_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[tag_group_id],
+          **TagGroupSupport::INPUT_PROPERTIES,
+          tag_group_id: TagGroupSupport::ID_SCHEMA,
+        )
       OUTPUT_SCHEMA = GetTagGroup::OUTPUT_SCHEMA
 
       def self.call(arguments:, request_context:)
@@ -201,8 +244,17 @@ module DiscourseMcp
 
     class DeleteTagGroup
       REQUIRED_SCOPES = [Scopes::TAG_GROUPS_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          tag_group_id: TagGroupSupport::ID_SCHEMA,
+          expected_name: TagGroupSupport::NAME_SCHEMA,
+          confirm: SchemaDefinition::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(deleted: OutputSchema::BOOLEAN, tag_group_id: OutputSchema::INTEGER)
+        SchemaDefinition.object(
+          deleted: SchemaDefinition::BOOLEAN,
+          tag_group_id: SchemaDefinition.integer,
+        )
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import withEventValue from "discourse/helpers/with-event-value";
 import ComboBox from "discourse/select-kit/components/combo-box";
@@ -94,14 +93,22 @@ export default class AdminPenaltyReason extends Component {
       {{/if}}
     </div>
 
+    {{yield}}
+
     <div class="penalty-message-controls">
-      <label>{{i18n "admin.user.suspend_message"}}</label>
+      <label>{{i18n
+          (if
+            (eq @penaltyType "silence")
+            "admin.user.silence_notice_message"
+            "admin.user.suspend_message"
+          )
+        }}</label>
       <textarea
         class="suspend-message"
         placeholder={{i18n
           (if
             (eq @penaltyType "silence")
-            "admin.user.silence_message_placeholder"
+            "admin.user.silence_notice_message_placeholder"
             "admin.user.suspend_message_placeholder"
           )
         }}

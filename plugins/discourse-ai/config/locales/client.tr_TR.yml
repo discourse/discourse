@@ -62,6 +62,7 @@ tr_TR:
     discourse_workflows:
       nodes:
         "action:ai_agent": "Yapay Zeka Ajanı"
+        "action:ai_tool": "Yapay Zeka Aracı"
     discourse_automation:
       scriptables:
         llm_report:
@@ -238,6 +239,13 @@ tr_TR:
               description: "Sistem kullanıcısı tarafından oluşturulan gönderilerin etiketlenmesine izin ver."
     discourse_ai:
       title: "YZ"
+      review_bulk:
+        refresh: "Yenile"
+        columns:
+          user: "Kullanıcı"
+          reason: "Bayrak ekleme nedeni:"
+          created: "Oluşturulma"
+          status: "Durum"
       dsa_classification:
         suggest: "YZ ile öner"
       copied: "Kopyalandı"
@@ -248,10 +256,22 @@ tr_TR:
         type: "Tür"
         error: "Hata"
         response: "Yanıt"
+      post_image_captions:
+        image_descriptions:
+          apply: "Uygula"
       discourse_workflows:
         ai_agent:
           agent_id: "Ajan"
           mode: "Mod"
+        ai_tool:
+          tool_ref: "Araç"
+          arguments: "Tartışmalar"
+          list_item: "Liste ögesi"
+          add_list_item: "Öge ekle"
+        mcp_tool:
+          mcp_server_id: "MCP sunucusu"
+          tool_name: "Araç"
+          arguments: "Tartışmalar"
         classify:
           text: "Metin"
           upload_ids: "Görüntüler"
@@ -324,7 +344,6 @@ tr_TR:
             emotion: "Duygu"
         summarization:
           name: "Özetler"
-          description: "Ziyaretçilerin konuları özetlemesine olanak tanıyan bir özetleme düğmesi sunar"
           topic_summaries: "Konu özetleri"
           gists: "Konu listesinin kısa özetleri"
           setting_groups:
@@ -355,12 +374,8 @@ tr_TR:
           setting_groups:
             settings: "Temel Ayarlar"
             discord_configuration: "Discord Yapılandırması"
-        inference:
-          name: "Çıkarılan kavramlar"
+        concepts:
           description: "Konuları ve gönderileri ilgi alanlarına/etiketlere göre sınıflandırır."
-          generate_concepts: "Kavram çıkarımı"
-          match_concepts: "Kavram eşleştirme"
-          deduplicate_concepts: "Kavram tekilleştirme"
           setting_groups:
             settings: "Temel Ayarlar"
             topic_criteria: "Konu Kriterleri"
@@ -386,6 +401,9 @@ tr_TR:
             enabled_features: "Etkinleştirilmiş Özellikler"
             automation: "Otomasyon"
             agents: "Ajanlar"
+        review_queue:
+          setting_groups:
+            settings: "Ayarlar"
         image_caption:
           setting_groups:
             settings: "Ayarlar"
@@ -619,7 +637,41 @@ tr_TR:
           deleted_stage: "Silindi"
           save: "Kaydet"
       ai_agent:
+        external:
+          replies: "Yanıtlar:"
+          bot: "Bot"
+          access: "Erişim"
+          title_model: "Model"
+          status: "Durum"
+          no_groups: "Hiçbiri"
+          list_status:
+            disabled: "Devre Dışı"
+            active: "Aktif"
+          notice:
+            no_one: "hiç kimse"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Araçlar"
+        tool_groups:
+          content: "İçerik"
+          categories_tags: "Kategoriler ve etiketler"
+          moderation: "Moderasyon"
+          site_settings: "Site ayarları"
+          appearance: "Görünüm"
+          users: "Kullanıcılar"
+        tool_summary:
+          more: "+%{count} tane daha"
+          fewer: "Daha az göster"
+        tools_modal:
+          configured_status: "Yapılandırılmış"
+          group: "Grup"
+          tool: "Araç"
+          selected: "(%{count}) seçildi"
+          all_groups: "Tüm gruplar"
+          group_count: "%{name} (%{count})"
+          configure: "Yapılandır"
+          back: "Araçlara geri dön"
         mcp_servers: "MCP sunucuları"
         mcp_server_tools_help: "Seçilen MCP sunucuları, varsayılan olarak tüm araçlarını kullanıma sunar. Jeton kullanımını azaltmak ve araç seçimini odaklı tutmak için bunları aracı başına daraltın."
         mcp_server_tool_count:
@@ -649,7 +701,6 @@ tr_TR:
         description: "Açıklama"
         no_llm_selected: "Dil modeli seçilmedi"
         use_parent_llm: "Ajanın dil modelini kullan"
-        compression_threshold_help: "Otomatik sıkıştırmanın devreye girdiği bağlam kullanım yüzdesi (20–99). Daha düşük değerler sıkıştırmayı daha erken tetikler ve daha fazla boşluk bırakır."
         vision_max_pixel_sizes:
           low: Düşük kalite - en ucuz (256x256)
           medium: Orta kalite (512x512)
@@ -679,14 +730,9 @@ tr_TR:
         saved: "Ajan kaydedildi"
         enabled: "Etkin mi?"
         tools: "Etkinleştirilmiş araçlar"
-        tokens: "jetonlar"
-        context_cost: "Bağlam Maliyeti"
-        token_usage: "Jeton Kullanımı"
-        tool_count: "Alet Sayısı"
         tool_count_value:
           one: "%{count} araç"
           other: "%{count} araç"
-        tool_tokens_total: "~%{tokens} Jetonlar"
         mcp_server_cost_name: "%{name} (MCP sunucusu)"
         mcp_server_cost_value:
           one: "~%{tokens} belirteç, %{count} araç"
@@ -858,6 +904,43 @@ tr_TR:
         mcp_server_oauth_client_secret: "MCP sunucusu OAuth istemci gizli anahtarı"
         modal:
           title: "Yeni kimlik bilgisi oluştur"
+      concepts:
+        edit: "Düzenle"
+        seed:
+          refresh: "Yenile"
+        delete: "Sil"
+        columns:
+          status: "Durum"
+          topics: "Konular"
+          posts: "Gönderi"
+        statuses:
+          all: "Tüm durumlar"
+          active: "Aktif"
+        form:
+          name: "Ad"
+          description: "Açıklama"
+          status: "Durum"
+        shared_topics_count:
+          one: "%{count} konu"
+          other: "%{count} konu"
+        tagged_topics: "Etiketli konular"
+        topic_columns:
+          topic: "Konu"
+          primary: "Birincil"
+          relevance: "İlgi"
+        primary_badge: "Birincil"
+        promote_to_tag:
+          tag_name: "Etiket adı"
+        views:
+          list: "Liste"
+        hierarchy:
+          topics_count:
+            one: "%{count} konu"
+            other: "%{count} konu"
+          columns:
+            level: "Seviye"
+          tree:
+            preset_label: "Göster"
       decision_models:
         no_preset: "Hiçbiri"
         display_name: "Ad"
@@ -1237,8 +1320,7 @@ tr_TR:
         filter_conversation: "Konuşma"
       ai_bot:
         title: "YZ botu"
-        agent: "Ajan:"
-        llm: "Model:"
+        agent_menu_heading: "Ajan"
         pm_warning: "YZ sohbet robotu mesajları moderatörler tarafından düzenli olarak izlenir."
         cancel_streaming: "Yanıtı durdur"
         try_again: "Tekrar deneyin"
@@ -1301,9 +1383,9 @@ tr_TR:
           mixtral-8x7B-Instruct-V0:
             "1": "Mixtral-8x7B V0.1"
         conversations:
+          tab_label: "YZ"
           header: "Nasıl yardımcı olabilirim?"
           submit: "Soru gönder"
-          disclaimer: "Üretken YZ, hata yapabilir. Önemli bilgileri doğrulayın."
           placeholder: "Soru sorun..."
           new: "Yeni Soru"
           min_input_length_message:
@@ -1336,9 +1418,8 @@ tr_TR:
             total_count: "Toplam"
       summarization:
         chat:
-          title: "Mesajları özetle"
-          description: "İstediğiniz zaman diliminde gönderilen konuşmayı özetlemek için aşağıdaki seçeneklerden birini belirleyin."
-          summarize: "Özetle"
+          title: "Yapay zeka ile özetle"
+          panel_title: "Özet"
           since:
             one: "Son bir saat"
             other: "Son %{count} saat"

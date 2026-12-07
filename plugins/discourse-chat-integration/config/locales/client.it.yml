@@ -49,9 +49,6 @@ it:
         save: "Salva Canale"
         cancel: "Annulla"
         provider: "Fornitore"
-        channel_validation:
-          ok: "Valido"
-          fail: "Formato non valido"
       edit_rule_modal:
         cancel: Annulla
         provider: Fornitore

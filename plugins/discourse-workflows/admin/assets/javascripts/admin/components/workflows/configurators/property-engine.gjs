@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { i18n } from "discourse-i18n";
 import CONTROL_REGISTRY from "../../../lib/workflows/control-registry.js";
@@ -78,7 +77,7 @@ export default class PropertyEngineConfigurator extends Component {
 
   <template>
     {{#each this.allFields key="name" as |field|}}
-      {{#if (fieldVisible field @configuration)}}
+      {{#if (fieldVisible field @configuration this.metadata)}}
         {{#let (this.controlEntry field) as |entry|}}
           {{#if (eq entry.kind "structural")}}
             <entry.renderer

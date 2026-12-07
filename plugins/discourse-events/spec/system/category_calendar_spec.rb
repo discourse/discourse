@@ -5,6 +5,21 @@ describe "Category calendar" do
   fab!(:user)
   fab!(:category)
 
+  let(:boat_event) do
+    post =
+      Fabricate(
+        :post,
+        topic: Fabricate(:topic, title: "Sell a boat party", category:, user: admin),
+        user: admin,
+      )
+    Fabricate(
+      :event,
+      post:,
+      status: DiscourseEvents::Events::Event.statuses[:standalone],
+      original_starts_at: Time.current,
+    )
+  end
+
   let(:category_page) { PageObjects::Pages::Category.new }
 
   context "with events_calendar_categories" do
@@ -13,13 +28,7 @@ describe "Category calendar" do
       SiteSetting.discourse_post_event_enabled = true
       SiteSetting.events_calendar_categories = category.id.to_s
 
-      PostCreator.create!(
-        admin,
-        title: "Sell a boat party",
-        category: category.id,
-        raw: "[event start=\"#{Time.now.iso8601}\"]\n[/event]",
-      )
-
+      boat_event
       sign_in(admin)
     end
 
@@ -51,8 +60,8 @@ describe "Category calendar" do
       it "does not crash the page" do
         category_page.visit(category)
 
-        expect(category_page).to have_no_selector("#category-events-calendar .fc")
         expect(category_page).to have_content("Sell a boat party")
+        expect(category_page).to have_no_selector("#category-events-calendar .fc")
       end
     end
   end
@@ -64,13 +73,7 @@ describe "Category calendar" do
       # postId should be irrelevant now, it's a legacy property
       SiteSetting.calendar_categories = "categoryId=#{category.id};postId=2313"
 
-      PostCreator.create!(
-        admin,
-        title: "Sell a boat party",
-        category: category.id,
-        raw: "[event start=\"#{Time.now.iso8601}\"]\n[/event]",
-      )
-
+      boat_event
       sign_in(admin)
     end
 
@@ -115,10 +118,18 @@ describe "Category calendar" do
       end
 
       it "displays the event with the correct color" do
-        create_post(
-          user: admin,
-          topic: Fabricate(:topic, category: category, tags: [tag]),
-          raw: "[event start=\"2026-06-03 10:00\" end=\"2026-06-03 11:00\"]\n[/event]",
+        post =
+          Fabricate(
+            :post,
+            topic: Fabricate(:topic, category:, tags: [tag], user: admin),
+            user: admin,
+          )
+        Fabricate(
+          :event,
+          post:,
+          status: DiscourseEvents::Events::Event.statuses[:standalone],
+          original_starts_at: "2026-06-03 10:00 UTC",
+          original_ends_at: "2026-06-03 11:00 UTC",
         )
 
         category_page.visit(category)
@@ -142,10 +153,18 @@ describe "Category calendar" do
       end
 
       it "displays the event with the correct color" do
-        create_post(
-          user: admin,
-          category: category_for_color,
-          raw: "[event start=\"2026-06-03 10:00\" end=\"2026-06-03 11:00\"]\n[/event]",
+        post =
+          Fabricate(
+            :post,
+            topic: Fabricate(:topic, category: category_for_color, user: admin),
+            user: admin,
+          )
+        Fabricate(
+          :event,
+          post:,
+          status: DiscourseEvents::Events::Event.statuses[:standalone],
+          original_starts_at: "2026-06-03 10:00 UTC",
+          original_ends_at: "2026-06-03 11:00 UTC",
         )
 
         category_page.visit(category_for_color)

@@ -21,15 +21,10 @@ describe "User AI preferences" do
     context "when discoveries are enabled" do
       before { enable_legacy_discover }
 
-      it "shows the setting on the user preferences page" do
+      it "offers the preference checked by default and saves when the user turns it off" do
         user_preferences_ai_page.visit(user)
+
         expect(user_preferences_ai_page).to have_ai_preference("pref-ai-search-discoveries")
-      end
-
-      it "saves the setting when toggled" do
-        user.user_option.update!(ai_search_discoveries: true)
-        user_preferences_ai_page.visit(user)
-
         expect(user_preferences_ai_page).to have_ai_preference_checked("pref-ai-search-discoveries")
 
         user_preferences_ai_page.toggle_setting("pref-ai-search-discoveries")

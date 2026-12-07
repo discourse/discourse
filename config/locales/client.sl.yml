@@ -230,6 +230,7 @@ sl:
     topic_admin_menu: "dejanja teme"
     reorder:
       removed: "Je odstranil %{label}"
+      move_to: "prestavi v"
       position: "%{position} od %{total}"
     emails_are_disabled: "Vsa odhodna e-pošta je bila globalno onemogočena iz strani administratorja. E-poštna obvestila ne bodo poslana."
     software_update_prompt:
@@ -503,15 +504,6 @@ sl:
       order_by: "Uredi po"
       date_filter: "Objavljeno med"
       in_reply_to: "v odgovor na"
-      explain:
-        why: "pojasnite, zakaj se je ta predmet znašel v čakalni vrsti"
-        formula: "Formula"
-        subtotal: "Delna vsota"
-        total: "Skupaj"
-        take_action_bonus:
-          name: "ukrepal"
-        trust_level_bonus:
-          name: "nivo zaupanja"
       revise_and_reject_post:
         reason: "Razlog"
         send_pm: "Pošlji ZS"
@@ -625,6 +617,8 @@ sl:
       context_question:
         delimiter: "ali"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Prijavljen prispevek"
           flagged_by: "Prijavljen od"
@@ -711,6 +705,8 @@ sl:
       this_weekend: "Ta vikend"
       start_of_next_business_week: "Ponedeljek"
       start_of_next_business_week_alt: "Naslednji ponedeljek"
+      start_of_next_business_week_saturday: "Sobota"
+      start_of_next_business_week_sunday: "Nedelja"
       next_week: "Naslednji teden"
       two_weeks: "Dva tedna"
       next_month: "Naslednji mesec"
@@ -1330,7 +1326,6 @@ sl:
         show_key_description: "Vnesite ročno"
         short_description: |
           Zaščitite svoj račun z varnostnimi kodami za enkratno uporabo ali fizičnimi varnostnimi ključi.
-        oauth_enabled_warning: "Preverjanje v dveh korakih bo onemogočilo prijavo z družabnimi omrežji."
         use: "Uporabite aplikacijo Authenticator"
         enforced_notice: "Obvezno morate vklopiti preverjanje v dveh korakih za dostop to tega spletnega mesta."
         disable: "Onemogoči"
@@ -1638,6 +1633,7 @@ sl:
         incorrect_password: "Vneseno geslo ni pravilno."
         logged_in_as: "Prijavljeni ste kot: "
         instructions: "Za dokončanje tega dejanja potrdite svojo identiteto."
+        confirm_code: "Potrdi"
       password:
         title: "Geslo"
         common: "To geslo je preveč običajno."
@@ -1932,7 +1928,6 @@ sl:
       not_allowed_from_ip_address: "Ne morete se prijaviti s tega IP naslova."
       admin_not_allowed_from_ip_address: "Ne morete se prijaviti kot administrator iz tega IP naslova."
       resend_activation_email: "Kliknite tukaj za ponovno pošiljanje aktivacijskega e-sporočila."
-      omniauth_disallow_totp: "Vaš račun ima vklopljeno preverjanje v dveh korakih. Prijavite se z vašim geslom."
       activate_account: "Aktiviraj račun"
       resend_title: "Ponovno pošlji aktivacijsko e-sporočilo"
       change_email: "Spremeni e-naslov"
@@ -2057,6 +2052,10 @@ sl:
     composer:
       emoji: "Emoji :)"
       options: "Možnosti"
+      ai_content:
+        code: "Koda"
+        quote: "Citiraj"
+        details: "Podrobnosti"
       whisper: "šepet"
       unlist: "izločeno"
       add_warning: "To je uradno opozorilo."
@@ -2408,8 +2407,6 @@ sl:
         toggle: "preklopi množično izbiro tem"
         actions: "Množična dejanja"
         move_messages_to_inbox: "Prestavi v Prejeto"
-        change_notification_level: "Spremeni raven obveščanja"
-        choose_new_category: "Izberi novo kategorijo za temo:"
         progress:
           one: "Napredek: <strong>%{count}</strong> tema"
           two: "Napredek: <strong>%{count}</strong> temi"
@@ -2468,11 +2465,6 @@ sl:
     share_target:
       new_message: "Novo ZS"
     topic:
-      filter_to:
-        one: "%{count} prispevek v temi"
-        two: "%{count} prispevka v temi"
-        few: "%{count} prispevki v temi"
-        other: "%{count} prispevkov v temi"
       create: "Nova tema"
       open_draft: "Odpri osnutek"
       private_message: "Novo zasebno sporočilo"
@@ -2596,7 +2588,7 @@ sl:
         back_description: "Pojdi nazaj na zadnji neprebrani prispevek"
         replies_short: "%{current} / %{total}"
       progress:
-        title: napredek teme
+        title: "napredek teme"
         jump_prompt_of:
           one: "od %{count} prispevka"
           two: "od %{count} prispevkov"
@@ -2834,10 +2826,8 @@ sl:
           label: "izbran"
           title: "Kliknite za odstranitev prispevka iz izbranih"
         select_replies:
-          label: "izberi +odgovore"
           title: "Dodaj prispevek in vse njegove odgovore med izbrane"
         select_below:
-          label: "izberi +nadaljnje"
           title: "Dodaj prispevek in vse nadaljnje med izbrane"
         delete: izbriši izbrano
         cancel: prekliči izbiro
@@ -3090,16 +3080,10 @@ sl:
       validations:
         icon_required: "Izberite ikono."
       description: "Opis"
-      icon: "Ikona"
-      emoji: "Emoji"
       background_color: "Barva"
       styles:
         icon: "Ikona"
         emoji: "Emoji"
-        options:
-          icon: "Ikona"
-          emoji: "Emoji"
-      color_placeholder: "Katerakoli spletna barva"
       delete_confirm: "Ste prepričani da želite izbrisati kategorijo?"
       delete_error: "Prišlo je do napake pri brisanju kategorije."
       no_description: "Dodajte opis kategorije."
@@ -3227,6 +3211,8 @@ sl:
           two: "%{count} preostala"
           few: "%{count} preostali"
           other: "%{count} preostalih"
+    flagging_profile:
+      action: "Prijavi"
     flagging_topic:
       action: "Prijavi temo"
       notify_action: "Opozorilo"
@@ -3614,6 +3600,17 @@ sl:
       forward: "Naprej"
       share: "Deli"
       dismiss: "Opusti"
+    mobile_tab_bar:
+      new_topic: "Nova tema"
+      create: "Ustvari"
+      more: "Več"
+      back: "Nazaj"
+      topics: "Tem"
+      drafts:
+        one: "Osnutki (%{count})"
+        two: "Osnutki (%{count})"
+        few: "Osnutki (%{count})"
+        other: "Osnutki (%{count})"
     safe_mode:
       enabled: "Varni način je vklopljen, za izklop varnega načina zaprite okno brskalnika."
     image_removed: "(slika odstranjena)"
@@ -4150,7 +4147,6 @@ sl:
         save: "Shrani"
         cancel: "Prekliči"
         continue: "Nadaljuj"
-        copy_key: "Kopiraj"
         revoke: "Odstrani"
         revoked: "Preklican"
       api:
@@ -4399,7 +4395,6 @@ sl:
           convert_component_alert_generic: "Ali ste prepričani, da želite pretvoriti to komponento v temo?"
           convert_theme_alert_generic: "Ali ste prepričani, da želite pretvoriti to temo v komponento?"
           cancel: "Prekliči"
-          collapse: Skrči
           uploads: "Prenosi"
           upload: "Prenesi"
           unsaved_changes_alert: "Niste shranili sprememb - ali jih želite zavreči in nadaljevati?"
@@ -4705,7 +4700,6 @@ sl:
         silence_modal_title: "Utišaj uporabnika/co"
         silence_duration: "Za kako dolgo bo uporabnik utišan?"
         silence_reason_placeholder: "Razlog za utišanje"
-        silence_message: "E-sporočilo za uporabnika"
         suspended_until: "(do %{until})"
         cant_suspend: "Ta uporabnik ne more biti suspendiran."
         penalty_post_actions: "Kaj bi rad naredil/a z asociiranim prispevkom?"
@@ -4721,7 +4715,6 @@ sl:
         admin: "Admin?"
         suspended: "Suspendiran?"
         staged: "Prirejen?"
-        show_admin_profile: "Admin"
         show_public_profile: "Pokaži javni profil"
         action_logs: "Dnevnik akcij"
         ip_lookup: "Poizvedba IP"
@@ -4793,9 +4786,7 @@ sl:
         suspend_modal_title: "Suspendiraj uporabnika"
         trust_level_2_users: "Uporabniki na nivoju zaupanja 2"
         trust_level_3_requirements: "Zahteve za nivo zaupanja 3"
-        trust_level_locked_tip: "nivo zaupanja je zaklenjen, sistem ne bo spreminjal nivo zaupanja uporabnika"
-        lock_trust_level: "Zakleni nivo zaupanja"
-        unlock_trust_level: "Odkleni nivo zaupanja"
+        trust_level_automatic: "Samodejno"
         silenced_count: "Utišani"
         suspended_count: "Suspendirani"
         other_matches_list:
@@ -4871,6 +4862,8 @@ sl:
           dropdown: "Spustni meni"
       site_text:
         search_label: "Išči"
+        preview:
+          default: "Privzeto"
         theme_disabled: "Onemogočeno"
         filters: "Filtri"
         edit: "Uredi"
@@ -4890,6 +4883,44 @@ sl:
       site_settings:
         nav_title: "Nastavitve"
         no_results: "Iskanje nima zadetkov."
+        sections:
+          ungrouped: "Drugo"
+        units:
+          days:
+            one: "dan"
+            two: "dneva"
+            few: "dnevi"
+            other: "dni"
+          hours:
+            one: "ura"
+            two: "uri"
+            few: "ure"
+            other: "ur"
+          minutes:
+            one: "minuta"
+            two: "minuti"
+            few: "minute"
+            other: "minut"
+          months:
+            one: "mesec"
+            two: "meseca"
+            few: "meseci"
+            other: "mesecev"
+          posts:
+            one: "prispevek"
+            two: "prispevkov"
+            few: "prispevkov"
+            other: "prispevkov"
+          topics:
+            one: "tema"
+            two: "tem"
+            few: "tem"
+            other: "tem"
+          users:
+            one: "uporabnik"
+            two: "uporabnika"
+            few: "uporabnikov"
+            other: "uporabnikov"
         clear_filter: "Počisti"
         add_group: "dodaj skupino"
         uploaded_image_list:
@@ -4947,7 +4978,7 @@ sl:
           modal_title: Skupine značk
         granted_by: Podeljeno od
         granted_at: Podeljeno
-        reason_help: (povezava na prispevek ali temo)
+        reason_help: povezava na prispevek ali temo
         save: Shrani
         delete: Izbriši
         delete_confirm: Si prepričan, da želiš odstraniti to značko?

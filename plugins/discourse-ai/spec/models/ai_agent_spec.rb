@@ -16,6 +16,77 @@ RSpec.describe AiAgent do
 
   before { enable_current_plugin }
 
+  describe "external bots" do
+    fab!(:interactive_bot) { Fabricate(:bot, interactive_bot: true) }
+    fab!(:non_interactive_bot, :bot)
+    fab!(:user)
+
+    it "validates the linked interactive bot and preserves its active state" do
+      agent = Fabricate.build(:ai_agent, external_bot: true)
+
+      inactive = Fabricate(:bot, interactive_bot: true, active: false)
+      model_bot = Fabricate(:bot, interactive_bot: true)
+      llm_model.update_columns(user_id: model_bot.id)
+
+      [
+        nil,
+        user,
+        Discourse.system_user,
+        non_interactive_bot,
+        inactive,
+        model_bot,
+      ].each do |invalid_user|
+        agent.user = invalid_user
+        expect(agent).not_to be_valid
+        expect(agent.errors[:base]).to be_present
+      end
+
+      agent.user = interactive_bot
+      agent.save!
+      [true, false].each do |external_bot|
+        expect(Fabricate.build(:ai_agent, external_bot:, user: interactive_bot)).not_to be_valid
+      end
+
+      agent.update!(enabled: false)
+      expect(interactive_bot.reload).to be_active
+      interactive_bot.update!(interactive_bot: false)
+      agent.update!(description: "Still editable")
+      expect(agent.update(enabled: true)).to eq(false)
+      agent.destroy!
+      expect(interactive_bot.reload).to be_active
+    end
+
+    it "requires external agents to be connected to a bot created outside the model" do
+      agent = Fabricate.build(:ai_agent, external_bot: true)
+
+      expect do
+        expect { agent.create_user! }.to raise_error(
+          I18n.t("discourse_ai.ai_bot.agents.bot_user_unsupported"),
+        )
+      end.not_to change(User, :count)
+    end
+
+    it "allows every conversation modality" do
+      agent =
+        Fabricate(
+          :ai_agent,
+          external_bot: true,
+          user: interactive_bot,
+          allow_personal_messages: false,
+          allow_topic_mentions: false,
+          allow_chat_direct_messages: false,
+          allow_chat_channel_mentions: false,
+        )
+
+      expect(agent).to have_attributes(
+        allow_personal_messages: true,
+        allow_topic_mentions: true,
+        allow_chat_direct_messages: true,
+        allow_chat_channel_mentions: true,
+      )
+    end
+  end
+
   describe "bot account activation" do
     fab!(:agent, :ai_agent)
 
@@ -519,9 +590,9 @@ RSpec.describe AiAgent do
     expect(DiscourseAi::AiHelper::Assistant.prompt_cache[:value]).to eq("cached prompts")
   end
 
-  it "validates tools" do
-    Fabricate(:ai_tool, id: 1)
-    Fabricate(:ai_tool, id: 2, name: "Archie search", tool_name: "search")
+  it "identifies conflicting tools" do
+    custom_tool = Fabricate(:ai_tool, name: "Example")
+    custom_read = Fabricate(:ai_tool, name: "read", tool_name: "read")
 
     expect(basic_agent.valid?).to eq(true)
 
@@ -530,37 +601,43 @@ RSpec.describe AiAgent do
 
     basic_agent.tools = %w[search image_generation search]
     expect(basic_agent.valid?).to eq(false)
-    expect(basic_agent.errors[:tools]).to eq(["Can not have duplicate tools"])
+    expect(basic_agent.errors.full_messages_for(:tools)).to eq(
+      ["Tools include search more than once. Select it only once."],
+    )
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-2", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_read.id}", { test: "test" }, false],
     ]
     expect(basic_agent.valid?).to eq(true)
     expect(basic_agent.errors[:tools]).to eq([])
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-1", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
     ]
     expect(basic_agent.valid?).to eq(false)
-    expect(basic_agent.errors[:tools]).to eq(["Can not have duplicate tools"])
+    expect(basic_agent.errors.full_messages_for(:tools)).to eq(
+      ["Tools include Example (custom) more than once. Select it only once."],
+    )
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-2", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_read.id}", { test: "test" }, false],
       "image_generation",
     ]
     expect(basic_agent.valid?).to eq(true)
     expect(basic_agent.errors[:tools]).to eq([])
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-2", { test: "test" }, false],
-      "Search",
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_read.id}", { test: "test" }, false],
+      "Read",
     ]
     expect(basic_agent.valid?).to eq(false)
-    expect(basic_agent.errors[:tools]).to eq(["Can not have duplicate tools"])
+    expect(basic_agent.errors.full_messages_for(:tools)).to eq(
+      ["Tools include Read and Read (custom). Both use the tool name read. Select one."],
+    )
   end
 
   describe "provider-native tools" do

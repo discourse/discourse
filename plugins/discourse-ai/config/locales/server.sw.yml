@@ -66,6 +66,12 @@ sw:
       edit_category:
         errors:
           not_found: "Kategoria haijapatikana."
+      set_category_permissions:
+        errors:
+          not_found: "Kategoria haijapatikana."
+      delete_category:
+        errors:
+          not_found: "Kategoria haijapatikana."
       change_topic_category:
         errors:
           not_found: "Mada haijapatikana."

@@ -70,6 +70,12 @@ gl:
       edit_category:
         errors:
           not_found: "Non foi posíbel atopar a categoría."
+      set_category_permissions:
+        errors:
+          not_found: "Non foi posíbel atopar a categoría."
+      delete_category:
+        errors:
+          not_found: "Non foi posíbel atopar a categoría."
       change_topic_category:
         errors:
           not_found: "Non foi posíbel atopar o tema."

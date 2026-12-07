@@ -132,8 +132,10 @@ RSpec.describe "AI logs admin page" do
     Fabricate.times(50, :ai_api_audit_log, feature_name: "recent-feature")
     ai_logs_page.visit
 
-    ai_logs_page.select_feature(log.feature_name)
+    expect(page).to have_css(".ai-logs__row", count: 50)
+    expect(ai_logs_page).to have_no_log(log)
 
+    ai_logs_page.select_feature(log.feature_name)
     expect(ai_logs_page).to have_log(log)
   end
 
@@ -178,7 +180,7 @@ RSpec.describe "AI logs admin page" do
 
     search_input = find("input[placeholder='#{I18n.t("js.discourse_ai.logs.search_placeholder")}']")
     search_input.click
-    "@#{admin.username}".each_char { |char| search_input.send_keys(char) }
+    search_input.send_keys("@#{admin.username}")
 
     within(".autocomplete.ac-user") { find(".username", text: admin.username).click }
 
@@ -188,12 +190,12 @@ RSpec.describe "AI logs admin page" do
     expect(ai_logs_page).to have_no_log(log)
   end
 
-  it "closes the user picker once a space ends the @username" do
+  it "closes the user picker at a token boundary and keeps focus while searching live" do
     ai_logs_page.visit
 
     search_input = find("input[placeholder='#{I18n.t("js.discourse_ai.logs.search_placeholder")}']")
     search_input.click
-    "@#{admin.username}".each_char { |char| search_input.send_keys(char) }
+    search_input.send_keys("@#{admin.username}")
     expect(page).to have_css(".autocomplete.ac-user .username")
 
     search_input.send_keys(" ")
@@ -202,14 +204,9 @@ RSpec.describe "AI logs admin page" do
     # the mention context is gone, so the next search token must not reopen it
     search_input.send_keys("topic:")
     expect(page).to have_no_css(".autocomplete.ac-user")
-  end
 
-  it "keeps focus in the search box while typing and searching live" do
-    ai_logs_page.visit
-
-    search_input = find("input[placeholder='#{I18n.t("js.discourse_ai.logs.search_placeholder")}']")
-    search_input.click
-    "123".each_char { |character| search_input.send_keys(character) }
+    search_input.fill_in(with: "")
+    search_input.send_keys("123")
 
     expect(search_input.value).to eq("123")
     expect(page.evaluate_script("document.activeElement.placeholder")).to eq(
@@ -238,25 +235,6 @@ RSpec.describe "AI logs admin page" do
 
     find(".d-filter-controls__toggle-filters").click
     expect(page).to have_css(".ai-logs .d-filter-controls__dropdown", count: 2)
-  end
-
-  it "flags active filters hiding behind a collapsed drawer" do
-    ai_logs_page.visit
-    unless ai_logs_page.has_expanded_filter_dropdowns?
-      find(".d-filter-controls__toggle-filters").click
-    end
-
-    ai_logs_page.select_model(llm_model.display_name)
-    expect(page).to have_css(".ai-logs__filters--drawer-active")
-    expect(ai_logs_page).to have_no_tinted_filter_toggle
-
-    find(".d-filter-controls__toggle-filters").click
-    expect(page).to have_no_css(".ai-logs .d-filter-controls__dropdown")
-    expect(ai_logs_page).to have_tinted_filter_toggle
-
-    find(".d-filter-controls__toggle-filters").click
-    expect(page).to have_css(".ai-logs .d-filter-controls__dropdown", count: 2)
-    expect(ai_logs_page).to have_no_tinted_filter_toggle
   end
 
   it "restores model and period filters from the URL" do
@@ -296,10 +274,25 @@ RSpec.describe "AI logs admin page" do
     expect(ai_logs_page).to have_no_log(log)
   end
 
-  it "clears shared and specialized filters" do
+  it "flags active filters behind a collapsed drawer and lets admins clear them" do
     ai_logs_page.visit
+    expect(ai_logs_page).to have_log(log)
+    unless ai_logs_page.has_expanded_filter_dropdowns?
+      find(".d-filter-controls__toggle-filters").click
+    end
 
     ai_logs_page.select_model(llm_model.display_name)
+    expect(page).to have_css(".ai-logs__filters--drawer-active")
+    expect(ai_logs_page).to have_no_tinted_filter_toggle
+
+    find(".d-filter-controls__toggle-filters").click
+    expect(page).to have_no_css(".ai-logs .d-filter-controls__dropdown")
+    expect(ai_logs_page).to have_tinted_filter_toggle
+
+    find(".d-filter-controls__toggle-filters").click
+    expect(page).to have_css(".ai-logs .d-filter-controls__dropdown", count: 2)
+    expect(ai_logs_page).to have_no_tinted_filter_toggle
+
     ai_logs_page.select_period(I18n.t("js.discourse_ai.logs.periods.day"))
     expect(page).to have_current_path(/model=#{llm_model.id}/, url: true)
     expect(page).to have_current_path(/period=day/, url: true)

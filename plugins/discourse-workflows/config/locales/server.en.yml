@@ -27,6 +27,7 @@ en:
       generation_failed: "The workflow could not be generated and validated. Please try again or refine your request."
       clarification_required: "More information is needed before the workflow can be generated."
       creation_failed: "The workflow could not be saved. No workflow was created."
+      unavailable_prompt: "Workflow creation is not available in this conversation. Reason: %{reason} When an administrator asks you to create a workflow, tell them this reason. Do not only say that you lack a tool or send them to the workflow editor without explaining why."
       availability:
         available: "Workflow creation is available. Saving requires explicit approval."
         restricted: "Workflow creation is unavailable on this site."
@@ -259,6 +260,9 @@ en:
         execution_failed: "Called workflow finished with status '%{status}'."
         execution_failed_with_error: "Called workflow finished with status '%{status}': %{error}"
         payload_too_large: "Workflow call payload exceeds the maximum size of %{max} bytes."
+      badge:
+        reason_id_requires_prefix: "Use post:%{id} for a post ID or topic:%{id} for a topic ID."
+        reason_id_not_found: "No post was found for %{reference}."
     post:
       destroy_context: "Deleted by a workflow"
     flag_post:
