@@ -45,6 +45,7 @@ class VideosController < ApplicationController
 
     filename = params.require(:filename).to_s
     filesize = params.require(:filesize).to_i
+    raise Discourse::InvalidParameters.new(:filesize) if filesize <= 0
     duration_ms = params[:duration_ms].presence&.to_i
     for_private_message = ActiveModel::Type::Boolean.new.cast(params[:for_private_message])
 

@@ -289,6 +289,15 @@ RSpec.describe VideosController do
       expect(response.parsed_body.dig("video_asset", "state")).to eq("queued")
     end
 
+    it "refuses an upload said to have no size" do
+      sign_in(user)
+
+      post "/videos/direct-uploads.json", params: { filename: "demo.mov", filesize: 0 }
+
+      expect(response.status).to eq(400)
+      expect(Upload.where(original_filename: "demo.mov")).to be_empty
+    end
+
     it "holds a video to the size limit for videos, not the one for other files" do
       sign_in(user)
       SiteSetting.max_attachment_size_kb = 1024
