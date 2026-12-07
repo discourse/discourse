@@ -2,6 +2,19 @@
 
 RSpec.describe VideoProvider do
   describe "validations and storage_mode" do
+    def cleanup_job_for(provider)
+      {
+        "class" => "Jobs::DeleteVideoAssetStorage",
+        "args" => [
+          {
+            "video_provider_id" => provider.id,
+            "external_asset_id" => "mux_asset_1",
+            "current_site_id" => RailsMultisite::ConnectionManagement.current_db,
+          },
+        ],
+      }
+    end
+
     it "automatically derives storage_mode from registered adapter" do
       provider =
         described_class.create!(
@@ -20,17 +33,7 @@ RSpec.describe VideoProvider do
     it "keeps its adapter while videos migrated away are still to be removed from it" do
       provider = described_class.create!(name: "Old", adapter: "mux")
       scheduled = Sidekiq::ScheduledSet.new
-      scheduled.schedule(
-        1.hour.from_now.to_f,
-        "class" => "Jobs::DeleteVideoAssetStorage",
-        "args" => [
-          {
-            "video_provider_id" => provider.id,
-            "external_asset_id" => "mux_asset_1",
-            "current_site_id" => RailsMultisite::ConnectionManagement.current_db,
-          },
-        ],
-      )
+      scheduled.schedule(1.hour.from_now.to_f, cleanup_job_for(provider))
 
       provider.adapter = "bunny_stream"
 
@@ -40,6 +43,21 @@ RSpec.describe VideoProvider do
       )
     ensure
       scheduled&.clear
+    end
+
+    it "keeps its adapter while a removal that failed is still to be tried again" do
+      provider = described_class.create!(name: "Old", adapter: "mux")
+      retries = Sidekiq::RetrySet.new
+      retries.schedule(10.minutes.from_now.to_f, cleanup_job_for(provider))
+
+      provider.adapter = "bunny_stream"
+
+      expect(provider).not_to be_valid
+      expect(provider.errors[:adapter]).to contain_exactly(
+        I18n.t("video_platform.errors.adapter_has_cleanup_pending"),
+      )
+    ensure
+      retries&.clear
     end
 
     it "rejects unregistered adapters" do

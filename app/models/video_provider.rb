@@ -2,6 +2,7 @@
 
 class VideoProvider < ActiveRecord::Base
   SEEDED_ID_THRESHOLD = 0
+  CLEANUP_JOB = "Jobs::DeleteVideoAssetStorage"
 
   enum :storage_mode, { discourse_store: 0, provider_managed: 1 }, prefix: true
   enum :source_retention_policy,
@@ -114,9 +115,19 @@ class VideoProvider < ActiveRecord::Base
   end
 
   # Videos migrated away are removed from this provider a while later, by a job that needs
-  # its adapter and credentials.
+  # its adapter and credentials. A removal that failed waits to be tried again.
   def cleanup_pending?
-    persisted? && Jobs.scheduled_for(:delete_video_asset_storage, video_provider_id: id).present?
+    return false if !persisted?
+
+    site = RailsMultisite::ConnectionManagement.current_db
+    [Sidekiq::ScheduledSet.new, Sidekiq::RetrySet.new].any? do |waiting|
+      waiting.any? do |job|
+        next false if job.klass != CLEANUP_JOB
+
+        args = job.args.first
+        args["video_provider_id"] == id && args["current_site_id"] == site
+      end
+    end
   end
 
   def retention_applicable?
