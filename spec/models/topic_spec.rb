@@ -3408,6 +3408,39 @@ RSpec.describe Topic do
       SiteSetting.embed_truncate = false
       expect(post.topic.expandable_first_post?).to eq(false)
     end
+
+    it "is false when the topic embed has been soft-deleted" do
+      post = Fabricate(:post)
+      embed = Fabricate(:topic_embed, post:, content_truncated: true)
+      embed.trash!
+
+      expect(post.topic.expandable_first_post?).to eq(false)
+      expect(Topic.find(post.topic_id).expandable_first_post?).to eq(false)
+    end
+
+    it "queries only content_truncated without loading the full topic_embed row" do
+      post = Fabricate(:post)
+      Fabricate(:topic_embed, post:, content_truncated: true, embed_content_cache: "x" * 1000)
+      topic = Topic.find(post.topic_id)
+
+      queries = track_sql_queries { expect(topic.expandable_first_post?).to eq(true) }
+
+      expect(topic.association(:topic_embed)).not_to be_loaded
+      expect(queries.length).to eq(1)
+      expect(queries.first).to include("content_truncated")
+      expect(queries.first).not_to include("embed_content_cache")
+      expect(queries.first).not_to include("topic_embeds.*")
+    end
+
+    it "reuses an already loaded topic_embed without querying" do
+      post = Fabricate(:post)
+      Fabricate(:topic_embed, post:, content_truncated: false)
+      topic = Topic.includes(:topic_embed).find(post.topic_id)
+
+      queries = track_sql_queries { expect(topic.expandable_first_post?).to eq(false) }
+
+      expect(queries).to be_empty
+    end
   end
 
   it "has custom fields" do
