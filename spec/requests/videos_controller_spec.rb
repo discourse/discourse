@@ -902,6 +902,14 @@ RSpec.describe VideosController do
   end
 
   describe "provider webhooks" do
+    it "has nothing at the address of a provider that sends no webhooks" do
+      provider = VideoProvider.create!(name: "Worker", adapter: "remote_transcoder")
+
+      post "/videos/webhooks/#{provider.id}", params: "{}"
+
+      expect(response.status).to eq(404)
+    end
+
     it "verifies Mux webhook signatures and rejects tampered payloads" do
       provider =
         VideoProvider.create!(

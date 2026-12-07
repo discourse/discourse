@@ -17,5 +17,7 @@ class VideoWebhooksController < ApplicationController
     render json: { error: e.message }, status: :forbidden
   rescue JSON::ParserError
     render json: { error: "invalid_json" }, status: :bad_request
+  rescue NotImplementedError
+    render json: { error: "webhooks_not_supported" }, status: :not_found
   end
 end
