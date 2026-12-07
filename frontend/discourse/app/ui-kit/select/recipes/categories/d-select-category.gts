@@ -2,12 +2,10 @@ import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { hash } from "@ember/helper";
 import { action } from "@ember/object";
-import type Owner from "@ember/owner";
 import { service } from "@ember/service";
 import { continueWith } from "discourse/lib/continue-with";
 import { makeArray } from "discourse/lib/helpers";
 import Category from "discourse/models/category";
-import { assertNoRemovedTextArgs } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import DSelect, {
   type DSelectSignature,
 } from "discourse/ui-kit/select/d-select";
@@ -133,11 +131,6 @@ export default class DSelectCategory extends Component<DSelectCategorySignature>
         ? i18n("category.select_with_subcategories_count", { category, count })
         : i18n("category.select_with_subcategories", { category }),
   };
-
-  constructor(owner: Owner, args: DSelectCategorySignature["Args"]) {
-    super(owner, args);
-    assertNoRemovedTextArgs("DSelectCategory", args);
-  }
 
   get legacyKind() {
     if (this.args.legacyKind) {

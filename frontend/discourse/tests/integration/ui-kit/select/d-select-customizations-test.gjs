@@ -1367,14 +1367,14 @@ module(
         <template>
           <DSelect
             @kind="recipe"
-            @kindConfig={{hash ariaLabel="Mine"}}
+            @kindConfig={{hash iconOnly="Mine"}}
             @options={{ITEMS}}
           />
         </template>
       );
 
       assert.true(
-        message?.includes("ariaLabel"),
+        message?.includes("iconOnly"),
         `the assertion names the colliding key: ${message}`
       );
     });

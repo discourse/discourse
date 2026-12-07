@@ -1,14 +1,12 @@
 import Component from "@glimmer/component";
 import { hash } from "@ember/helper";
 import { action } from "@ember/object";
-import type Owner from "@ember/owner";
 import { service } from "@ember/service";
 import { makeArray } from "discourse/lib/helpers";
 import { findUsersByUsernames, searchUsers } from "discourse/lib/user-search";
 import { emailValid } from "discourse/lib/utilities";
 import type User from "discourse/models/user";
 import { isSelectOption } from "discourse/ui-kit/select/-internals/engine/select-option";
-import { assertNoRemovedTextArgs } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import DSelect, {
   type DSelectSignature,
 } from "discourse/ui-kit/select/d-select";
@@ -209,11 +207,6 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
       );
     },
   };
-
-  constructor(owner: Owner, args: DSelectUserSignature["Args"]) {
-    super(owner, args);
-    assertNoRemovedTextArgs("DSelectUser", args);
-  }
 
   /**
    * Both select-kit names, because the email, group and user chooser extended the user chooser

@@ -34,7 +34,6 @@ import VariantPresenter, {
   type SelectVariant,
 } from "discourse/ui-kit/select/-internals/coordinators/variant-presenter";
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/customizations";
-import { assertNoRemovedTextArgs } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
 import MultiChips from "discourse/ui-kit/select/-internals/parts/multi-chips";
@@ -574,7 +573,6 @@ export default class DSelect extends Component<DSelectSignature> {
 
   constructor(owner: Owner, args: DSelectSignature["Args"]) {
     super(owner, args);
-    assertNoRemovedTextArgs("DSelect", args);
     this.interaction = new InteractionCoordinator({
       engine: this.engine,
       presenter: this.presenter,

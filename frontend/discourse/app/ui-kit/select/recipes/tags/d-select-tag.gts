@@ -3,7 +3,6 @@ import { cached, tracked } from "@glimmer/tracking";
 import { assert } from "@ember/debug";
 import { hash } from "@ember/helper";
 import { action } from "@ember/object";
-import type Owner from "@ember/owner";
 import { service } from "@ember/service";
 import { waitForPromise } from "@ember/test-waiters";
 import { modifier } from "ember-modifier";
@@ -23,7 +22,6 @@ import {
 import type Site from "discourse/models/site";
 import type User from "discourse/models/user";
 import type SiteSettingsService from "discourse/services/site-settings";
-import { assertNoRemovedTextArgs } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import DSelect, {
   type DSelectSignature,
 } from "discourse/ui-kit/select/d-select";
@@ -220,11 +218,6 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
    * the record the list shows rather than one built from its name.
    */
   @tracked private _rows = new Map<number, SelectRecord>();
-
-  constructor(owner: Owner, args: DSelectTagSignature["Args"]) {
-    super(owner, args);
-    assertNoRemovedTextArgs("DSelectTag", args);
-  }
 
   get #creationAllowed() {
     return this.args.allowCreate && this.site.can_create_tag && !this.#zeroCap;

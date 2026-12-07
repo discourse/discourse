@@ -1,8 +1,6 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import type Owner from "@ember/owner";
-import { assertNoRemovedTextArgs } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import DSelect, {
   type DSelectSignature,
 } from "discourse/ui-kit/select/d-select";
@@ -66,11 +64,6 @@ export default class DSelectPermission extends Component<DSelectPermissionSignat
       "access_control.manage.access_permission_remove_description"
     ),
   };
-
-  constructor(owner: Owner, args: DSelectPermissionSignature["Args"]) {
-    super(owner, args);
-    assertNoRemovedTextArgs("DSelectPermission", args);
-  }
 
   /** The caller's permissions, each described by its record under the caller's settings. */
   @cached

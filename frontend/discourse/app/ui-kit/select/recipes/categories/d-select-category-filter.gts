@@ -3,12 +3,10 @@ import { DEBUG } from "@glimmer/env";
 import { warn } from "@ember/debug";
 import { hash } from "@ember/helper";
 import { action } from "@ember/object";
-import type Owner from "@ember/owner";
 import { service } from "@ember/service";
 import { continueWith } from "discourse/lib/continue-with";
 import Category from "discourse/models/category";
 import type User from "discourse/models/user";
-import { assertNoRemovedTextArgs } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import DSelect, {
   type DSelectSignature,
 } from "discourse/ui-kit/select/d-select";
@@ -100,11 +98,6 @@ export default class DSelectCategoryFilter extends Component<DSelectCategoryFilt
     removeFilter: i18n("categories.remove_filter"),
     noSubcategories: i18n("categories.no_subcategories"),
   };
-
-  constructor(owner: Owner, args: DSelectCategoryFilterSignature["Args"]) {
-    super(owner, args);
-    assertNoRemovedTextArgs("DSelectCategoryFilter", args);
-  }
 
   get filtering() {
     return this.heldId !== undefined;

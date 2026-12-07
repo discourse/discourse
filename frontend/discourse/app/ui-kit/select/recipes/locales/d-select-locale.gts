@@ -1,9 +1,7 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
-import type Owner from "@ember/owner";
 import { service } from "@ember/service";
 import { removeAccents } from "discourse/lib/utilities";
-import { assertNoRemovedTextArgs } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import DSelect, {
   type DSelectSignature,
 } from "discourse/ui-kit/select/d-select";
@@ -93,11 +91,6 @@ export default class DSelectLocale extends Component<DSelectLocaleSignature> {
         ? i18n("select_locale.languages")
         : i18n("select_locale.language"),
   };
-
-  constructor(owner: Owner, args: DSelectLocaleSignature["Args"]) {
-    super(owner, args);
-    assertNoRemovedTextArgs("DSelectLocale", args);
-  }
 
   get locales(): SelectOptionLike<LocaleRecord>[] {
     return this.args.locales ?? this.siteSettings.available_locales;

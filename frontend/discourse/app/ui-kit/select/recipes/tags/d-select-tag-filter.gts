@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { hash } from "@ember/helper";
 import { action } from "@ember/object";
-import type Owner from "@ember/owner";
 import { service } from "@ember/service";
 import {
   cleanTagName,
@@ -13,7 +12,6 @@ import {
 } from "discourse/lib/tag-source";
 import type Site from "discourse/models/site";
 import type SiteSettingsService from "discourse/services/site-settings";
-import { assertNoRemovedTextArgs } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import DSelect, {
   type DSelectSignature,
 } from "discourse/ui-kit/select/d-select";
@@ -138,11 +136,6 @@ export default class DSelectTagFilter extends Component<DSelectTagFilterSignatur
     noTags: i18n("tagging.selector_no_tags"),
     maxLoaded: i18n("tagging.filter_to_narrow_tags"),
   };
-
-  constructor(owner: Owner, args: DSelectTagFilterSignature["Args"]) {
-    super(owner, args);
-    assertNoRemovedTextArgs("DSelectTagFilter", args);
-  }
 
   get legacyKind() {
     if (this.args.legacyKind) {

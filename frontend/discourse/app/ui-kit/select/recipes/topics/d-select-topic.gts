@@ -1,8 +1,6 @@
 import Component from "@glimmer/component";
 import { hash } from "@ember/helper";
 import { action } from "@ember/object";
-import type Owner from "@ember/owner";
-import { assertNoRemovedTextArgs } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import DSelect, {
   type DSelectSignature,
 } from "discourse/ui-kit/select/d-select";
@@ -98,11 +96,6 @@ export default class DSelectTopic extends Component<DSelectTopicSignature> {
     placeholder: () => topicSearchPlaceholder(this.archetype),
     searchPlaceholder: () => topicSearchPlaceholder(this.archetype),
   };
-
-  constructor(owner: Owner, args: DSelectTopicSignature["Args"]) {
-    super(owner, args);
-    assertNoRemovedTextArgs("DSelectTopic", args);
-  }
 
   /** Regular topics unless the call site names another archetype, or none. */
   get archetype(): TopicPickerArchetype | null {

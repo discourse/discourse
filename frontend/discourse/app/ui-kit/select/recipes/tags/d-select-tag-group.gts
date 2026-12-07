@@ -1,12 +1,10 @@
 import Component from "@glimmer/component";
 import { hash } from "@ember/helper";
 import { action } from "@ember/object";
-import type Owner from "@ember/owner";
 import { service } from "@ember/service";
 import { makeArray } from "discourse/lib/helpers";
 import { searchTagGroups } from "discourse/lib/tag-source";
 import type SiteSettingsService from "discourse/services/site-settings";
-import { assertNoRemovedTextArgs } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import DSelect, {
   type DSelectSignature,
 } from "discourse/ui-kit/select/d-select";
@@ -76,11 +74,6 @@ export default class DSelectTagGroup extends Component<DSelectTagGroupSignature>
         ? i18n("tagging.tag_groups_label")
         : i18n("tagging.tag_group_label"),
   };
-
-  constructor(owner: Owner, args: DSelectTagGroupSignature["Args"]) {
-    super(owner, args);
-    assertNoRemovedTextArgs("DSelectTagGroup", args);
-  }
 
   get selectionValue() {
     return this.args.multiple ? this.#value : (this.#value[0] ?? null);

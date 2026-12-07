@@ -15,7 +15,6 @@ import {
   isCoreTextKey,
   kindTextLayers,
   RECIPE_TEXT_KEYS,
-  REMOVED_TEXT_NAMES,
   REQUIRED_SELECT_TEXTS,
   type SelectKindTexts,
   SelectTextNotices,
@@ -373,11 +372,9 @@ export default class SelectCustomizations {
     this.#wrapperKeys = Object.keys(textSchema.kindTextWrappers ?? {});
     if (DEBUG) {
       for (const key of this.#kindOptionKeys) {
-        // TODO (select-kit-rework-merge): Drop the REMOVED_TEXT_NAMES reservation.
         assert(
           `DSelect: @kindConfig key "${key}" collides with a core option`,
-          !CORE_CONFIG_KEYS.has(key as keyof SelectPresentationConfig) &&
-            !Object.hasOwn(REMOVED_TEXT_NAMES, key)
+          !CORE_CONFIG_KEYS.has(key as keyof SelectPresentationConfig)
         );
       }
       for (const key of this.#kindTextKeys) {
@@ -547,13 +544,6 @@ export default class SelectCustomizations {
       for (const key of Object.keys(partial)) {
         if (key === "texts") {
           continue;
-        }
-        // TODO (select-kit-rework-merge): Remove with REMOVED_TEXT_NAMES.
-        if (DEBUG && Object.hasOwn(REMOVED_TEXT_NAMES, key)) {
-          assert(
-            `DSelect: the "${key}" option was removed; return { texts: { ${REMOVED_TEXT_NAMES[key]}: … } }`,
-            false
-          );
         }
         if (!Object.hasOwn(declared, key)) {
           if (DEBUG) {

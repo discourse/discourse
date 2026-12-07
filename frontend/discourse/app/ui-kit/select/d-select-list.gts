@@ -23,7 +23,6 @@ import SelectHost, {
 import SelectListInteraction from "discourse/ui-kit/select/-internals/coordinators/select-list-interaction";
 import SelectListPresenter from "discourse/ui-kit/select/-internals/coordinators/select-list-presenter";
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/customizations";
-import { assertNoRemovedTextArgs } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import { legacySelectKitIdentifiers } from "discourse/ui-kit/select/-internals/modify-select-kit-bridge";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
 import MultiChips from "discourse/ui-kit/select/-internals/parts/multi-chips";
@@ -258,7 +257,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
 
   constructor(owner: Owner, args: DSelectListSignature["Args"]) {
     super(owner, args);
-    assertNoRemovedTextArgs("DSelectList", args);
     this.interaction = new SelectListInteraction({
       engine: this.engine,
       presenter: this.presenter,

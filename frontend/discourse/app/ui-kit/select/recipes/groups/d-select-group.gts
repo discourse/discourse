@@ -3,12 +3,10 @@ import { cached } from "@glimmer/tracking";
 import { assert } from "@ember/debug";
 import { hash } from "@ember/helper";
 import { action } from "@ember/object";
-import type Owner from "@ember/owner";
 import { service } from "@ember/service";
 import { makeArray } from "discourse/lib/helpers";
 import { removeAccents } from "discourse/lib/utilities";
 import type Site from "discourse/models/site";
-import { assertNoRemovedTextArgs } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import DSelect, {
   type DSelectSignature,
 } from "discourse/ui-kit/select/d-select";
@@ -116,11 +114,6 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
         ? i18n("select_group.groups")
         : i18n("select_group.group"),
   };
-
-  constructor(owner: Owner, args: DSelectGroupSignature["Args"]) {
-    super(owner, args);
-    assertNoRemovedTextArgs("DSelectGroup", args);
-  }
 
   /**
    * The caller's groups, or the site's, as they are: a group is labelled by its full name and

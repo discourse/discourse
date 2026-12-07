@@ -26,11 +26,6 @@ import {
 } from "discourse/ui-kit/-internals/windowing/virtualizer";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
-import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
-import DSelectCategoryFilter from "discourse/ui-kit/select/recipes/categories/d-select-category-filter";
-import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
-import DSelectTagFilter from "discourse/ui-kit/select/recipes/tags/d-select-tag-filter";
-import DSelectTagGroup from "discourse/ui-kit/select/recipes/tags/d-select-tag-group";
 import {
   DEFAULT_SELECT_TEXTS,
   renderSelectText,
@@ -1424,52 +1419,6 @@ function assertDescriptionRemoved(assert, selector, ids) {
   );
 }
 
-/** Renders DSelect with one removed text argument. */
-async function mountRemoved(name, label, load) {
-  switch (name) {
-    case "ariaLabel":
-      await render(
-        <template><DSelect @ariaLabel={{label}} @options={{ITEMS}} /></template>
-      );
-      break;
-    case "placeholder":
-      await render(
-        <template>
-          <DSelect @options={{ITEMS}} @placeholder={{label}} />
-        </template>
-      );
-      break;
-    case "searchPlaceholder":
-      await render(
-        <template>
-          <DSelect
-            @options={{ITEMS}}
-            @searchPlaceholder={{label}}
-            @variant="button"
-          />
-        </template>
-      );
-      break;
-    case "noResultsLabel":
-      await render(
-        <template>
-          <DSelect @noResultsLabel={{label}} @options={{ITEMS}} />
-        </template>
-      );
-      break;
-    case "noneLabel":
-      await render(
-        <template><DSelect @noneLabel={{label}} @options={{ITEMS}} /></template>
-      );
-      break;
-    case "loadingLabel":
-      await render(
-        <template><DSelect @load={{load}} @loadingLabel={{label}} /></template>
-      );
-      break;
-  }
-}
-
 module("Integration | ui-kit | select | texts", function (hooks) {
   setupRenderingTest(hooks);
 
@@ -2590,78 +2539,6 @@ module("Integration | ui-kit | select | texts", function (hooks) {
         .dom(".d-select__loading-status")
         .doesNotExist("empty loadingLabel with no loadingStatus is valid");
     });
-  });
-
-  // TODO (select-kit-rework-merge): Remove with REMOVED_TEXT_NAMES.
-  module("removed text names", function () {
-    const REMOVED = {
-      ariaLabel: "ariaLabel",
-      placeholder: "placeholder",
-      searchPlaceholder: "searchPlaceholder",
-      noResultsLabel: "noResults",
-      noneLabel: "noneLabel",
-      loadingLabel: "loadingLabel",
-    };
-
-    for (const [name, key] of Object.entries(REMOVED)) {
-      test(`@${name} is rejected, pointing at its text`, async function (assert) {
-        await expectAssertion(
-          assert,
-          () => mountRemoved(name, "Label", () => gate().promise),
-          new RegExp(`@${name}.*@texts=\\{\\{hash ${key}=`)
-        );
-      });
-    }
-
-    for (const name of [
-      "ariaLabel",
-      "placeholder",
-      "searchPlaceholder",
-      "noneLabel",
-      "loadingLabel",
-    ]) {
-      test(`a customization's "${name}" option is rejected, pointing at its text`, async function (assert) {
-        customize((selects) =>
-          selects.forIdentifier("texts-test", (spec) =>
-            spec.config(() => ({ [name]: "Label" }))
-          )
-        );
-        await expectAssertion(
-          assert,
-          () => mount({}),
-          new RegExp(`"${name}".*texts: \\{ ${REMOVED[name]}:`)
-        );
-      });
-    }
-
-    test("DSelectList rejects the removed arguments it took", async function (assert) {
-      await expectAssertion(
-        assert,
-        () =>
-          render(
-            <template>
-              <DSelectList @options={{ITEMS}} @searchPlaceholder="Find" />
-            </template>
-          ),
-        /@searchPlaceholder.*@texts/
-      );
-    });
-
-    for (const [component, Recipe] of Object.entries({
-      DSelectCategory,
-      DSelectCategoryFilter,
-      DSelectTag,
-      DSelectTagFilter,
-      DSelectTagGroup,
-    })) {
-      test(`${component} rejects its own removed arguments`, async function (assert) {
-        await expectAssertion(
-          assert,
-          () => render(<template><Recipe @placeholder="Old" /></template>),
-          new RegExp(`${component}: @placeholder.*@texts`)
-        );
-      });
-    }
   });
 
   module("warnings", function () {
