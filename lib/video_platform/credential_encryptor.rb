@@ -22,9 +22,16 @@ module VideoPlatform
     end
 
     def self.encryptor
-      key_len = ActiveSupport::MessageEncryptor.key_len("aes-256-gcm")
-      key = ActiveSupport::KeyGenerator.new(secret_base).generate_key(SALT, key_len)
-      ActiveSupport::MessageEncryptor.new(key, cipher: "aes-256-gcm")
+      ActiveSupport::MessageEncryptor.new(key_for(secret_base), cipher: "aes-256-gcm")
+    end
+
+    # Deriving the key is slow by design, and credentials are read while pages are rendered.
+    def self.key_for(secret)
+      @keys ||= {}
+      @keys[secret] ||= begin
+        key_len = ActiveSupport::MessageEncryptor.key_len("aes-256-gcm")
+        ActiveSupport::KeyGenerator.new(secret).generate_key(SALT, key_len)
+      end
     end
 
     def self.secret_base
