@@ -177,11 +177,6 @@ export default class SelectListInteraction {
   }
 
   @action
-  registerStripRoving(api: DRovingFocusApi | null): void {
-    this.#stripRoving = api;
-  }
-
-  @action
   registerChipRoving(api: DRovingFocusApi | null): void {
     this.#stripRoving = api;
   }
@@ -202,11 +197,6 @@ export default class SelectListInteraction {
       event.preventDefault();
       this.#engine.setFilter("");
     }
-  }
-
-  @action
-  focusStrip(index: number): boolean {
-    return this.#stripRoving?.focusIndex(index) ?? false;
   }
 
   @action
@@ -249,9 +239,7 @@ export default class SelectListInteraction {
     if (
       event.key === "Enter" &&
       !input.hasAttribute("aria-activedescendant") &&
-      !this.#engine.belowMinChars &&
-      (this.#engine.serverPending || this.#engine.serverAwaitingFirstPage) &&
-      !this.#engine.serverRevealPending
+      this.#engine.awaitingQueryResults
     ) {
       event.preventDefault();
       event.stopImmediatePropagation();

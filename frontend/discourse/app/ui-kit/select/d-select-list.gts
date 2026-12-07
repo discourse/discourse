@@ -300,8 +300,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
           footer=(and (has-block "footer") (not @suppressFooter))
         }}
         @filterInput={{this.interaction.filterInput}}
-        @focusFallback={{this.interaction.focusInput}}
-        @focusStrip={{this.interaction.focusStrip}}
         @hideEmptyQuery={{true}}
         @hintRole={{if this.interaction.focused "status"}}
         @host={{this.host}}
@@ -314,8 +312,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
         @onOptionMousedown={{this.interaction.preventPointerBlur}}
         @onRegisterListbox={{this.interaction.registerListbox}}
         @onRegisterRoving={{this.interaction.registerRoving}}
-        @onRegisterStripRoving={{this.interaction.registerStripRoving}}
-        @onStripResize={{this.listbox.remeasureListbox}}
         @presenter={{this.presenter}}
         @renderOptions={{this.renderOptions}}
         @reportsActive={{this.interaction.focused}}

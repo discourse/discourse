@@ -780,6 +780,18 @@ export default class SelectEngine {
   }
 
   /**
+   * Whether the results for the typed query are still on their way: a new query or a reload,
+   * not a reveal, which keeps the rows on screen correct. Enter waits for them.
+   */
+  get awaitingQueryResults(): boolean {
+    return (
+      !this.belowMinChars &&
+      (this.serverPending || this.serverAwaitingFirstPage) &&
+      !this.serverRevealPending
+    );
+  }
+
+  /**
    * Whether the in-flight load answers a new filter, the only load that waits for the
    * debounce. A reveal or a reload keeps the filter and starts at once.
    */

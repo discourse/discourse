@@ -396,9 +396,7 @@ export default class InteractionCoordinator {
     if (
       !activeRow &&
       !this.#presenter.isLocked &&
-      !this.#engine.belowMinChars &&
-      (this.#engine.serverPending || this.#engine.serverAwaitingFirstPage) &&
-      !this.#engine.serverRevealPending
+      this.#engine.awaitingQueryResults
     ) {
       event.preventDefault();
       event.stopImmediatePropagation();

@@ -182,16 +182,18 @@ interface SelectPanelSignature<State> {
     limitId: string;
     /** Live-region role for the selection-limit hint; omitted while it should stay quiet. */
     hintRole?: "status";
-    /** Whether to render held items above the results. */
-    showSelectionStrip?: boolean;
-    /** Focuses the host when the final held chip is removed. */
-    focusFallback: () => void;
-    /** Focuses a held chip by index. */
-    focusStrip: (index: number) => boolean;
-    /** Registers the held strip cursor with the host. */
-    onRegisterStripRoving: (api: DRovingFocusApi | null) => void;
-    /** Remeasures the results after the held strip changes size. */
-    onStripResize: () => void;
+    /** The held items' strip above the results, drawn while `show` is true. */
+    strip?: {
+      show: boolean;
+      /** Focuses the host when the final held chip is removed. */
+      focusFallback: () => void;
+      /** Focuses a held chip by index. */
+      focusStrip: (index: number) => boolean;
+      /** Registers the held strip cursor with the host. */
+      onRegisterRoving: (api: DRovingFocusApi | null) => void;
+      /** Remeasures the results after the held strip changes size. */
+      onResize: () => void;
+    };
     /** Resolves held items through the host cache. */
     resolveSelection: (
       value: unknown,
@@ -313,16 +315,16 @@ export default class SelectPanel<State> extends Component<
       </div>
     {{/if}}
 
-    {{#if @showSelectionStrip}}
+    {{#if @strip.show}}
       <SelectionStrip
         @engine={{@host.engine}}
-        @focusFallback={{@focusFallback}}
-        @focusStrip={{@focusStrip}}
+        @focusFallback={{@strip.focusFallback}}
+        @focusStrip={{@strip.focusStrip}}
         @hasSelectionBlock={{@blocks.selection}}
         @hasUnresolvedBlock={{@blocks.unresolved}}
         @locked={{@locked}}
-        @onRegisterRoving={{@onRegisterStripRoving}}
-        @onResize={{@onStripResize}}
+        @onRegisterRoving={{@strip.onRegisterRoving}}
+        @onResize={{@strip.onResize}}
         @resolveSelection={{@resolveSelection}}
         @returnToInput={{@returnToInput}}
         @value={{@value}}

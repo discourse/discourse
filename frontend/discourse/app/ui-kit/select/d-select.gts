@@ -1003,8 +1003,6 @@ export default class DSelect extends Component<DSelectSignature> {
               footer=(and (has-block "footer") (not @suppressFooter))
             }}
             @filterInput={{this.interaction.filterInput}}
-            @focusFallback={{this.focusAfterStrip}}
-            @focusStrip={{this.interaction.focusStrip}}
             @hintRole="status"
             @host={{this.host}}
             @label={{this.presenter.ariaLabelText}}
@@ -1019,8 +1017,6 @@ export default class DSelect extends Component<DSelectSignature> {
             @multiple={{@multiple}}
             @onOptionMousedown={{this.interaction.preventPointerBlur}}
             @onRegisterListbox={{this.interaction.registerListbox}}
-            @onRegisterStripRoving={{this.interaction.registerStripRoving}}
-            @onStripResize={{this.listbox.remeasureListbox}}
             @presenter={{this.presenter}}
             @renderOptions={{true}}
             @resolveSelection={{this.host.resolveMulti}}
@@ -1028,7 +1024,6 @@ export default class DSelect extends Component<DSelectSignature> {
               this.presenter.isDesktopTypeahead
               this.interaction.focusInput
             }}
-            @showSelectionStrip={{this.interaction.showSelectionStrip}}
             @state={{hash
               filter=this.engine.filter
               query=this.host.query
@@ -1044,6 +1039,13 @@ export default class DSelect extends Component<DSelectSignature> {
               belowMinimum=this.engine.belowMinimum
               remaining=this.engine.remaining
               close=menuArgs.close
+            }}
+            @strip={{hash
+              show=this.interaction.showSelectionStrip
+              focusFallback=this.focusAfterStrip
+              focusStrip=this.interaction.focusStrip
+              onRegisterRoving=this.interaction.registerStripRoving
+              onResize=this.listbox.remeasureListbox
             }}
             @value={{@value}}
           >
