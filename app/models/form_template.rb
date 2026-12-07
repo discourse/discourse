@@ -28,7 +28,9 @@ class FormTemplate < ActiveRecord::Base
   end
 
   def fields
-    YAML.safe_load(template)
+    YAML
+      .safe_load(template)
+      .each { |field| field.delete("validations") unless field["validations"].is_a?(Hash) }
   end
 
   def process!(guardian)

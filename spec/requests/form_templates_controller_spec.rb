@@ -280,6 +280,18 @@ RSpec.describe FormTemplatesController do
       expect(response.parsed_body["raw"]).to eq("### Details\n**Hello**\n\nWorld\n\n### Seats\n1e2")
     end
 
+    it "renders existing input fields with scalar validations" do
+      render_template.update_column(:template, "- type: input\n  id: seats\n  validations: false")
+      post "/form-templates/render.json",
+           params: {
+             category_id: category.id,
+             form_template_data: { id: render_template.id, answers: { seats: "two" } }.to_json,
+           }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["raw"]).to eq("### seats\ntwo")
+    end
+
     it "previews incomplete answers through the same custom renderer" do
       render_template.update!(output_template: "## Invitation\n{{ answers.description }}")
       post "/form-templates/render.json",
