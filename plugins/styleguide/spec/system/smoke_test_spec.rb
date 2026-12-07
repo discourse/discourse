@@ -264,7 +264,7 @@ RSpec.describe "Styleguide Smoke Test" do
     sign_in(admin)
   end
 
-  it "lets the user view the select examples" do
+  it "lets the user view the select examples and place the caret in a typeahead" do
     visit "/styleguide/molecules/select?group=start"
 
     expect(styleguide).to have_heading("Select")
@@ -274,6 +274,25 @@ RSpec.describe "Styleguide Smoke Test" do
     select.open
     expect(page).to have_text("Draft")
     screenshot_marker(label: "styleguide-select-open", only: :desktop)
+
+    # The first example is the default typeahead: the chosen label renders inside the input.
+    typeahead = first(".select-examples__control")
+    input = typeahead.find(".d-select__input")
+    input.click
+    find("[role='option']", text: "Draft").click
+    expect(typeahead).to have_field(with: "Draft")
+
+    selected_length = -> { page.evaluate_script(<<~JS, input) }
+          arguments[0].selectionEnd - arguments[0].selectionStart
+        JS
+
+    find(".styleguide-contents .d-page-header__title").click # blur to a resting, filled field
+    input.click
+    expect(page).to have_css("[role='listbox']")
+    expect(selected_length.call).to eq("Draft".length)
+
+    input.click
+    expect(selected_length.call).to eq(0)
   end
 
   it "shows the large virtualized list at the top and scrolled deep into the list" do
@@ -289,19 +308,32 @@ RSpec.describe "Styleguide Smoke Test" do
     screenshot_marker(label: "styleguide-select-large-deep", only: :desktop)
   end
 
-  it "shows options grouped under section headers" do
+  it "shows a custom selection, grouped options and a pinned footer" do
     visit "/styleguide/molecules/select?group=content"
     expect(styleguide).to have_heading("Select")
+
+    # Resting: the :selection block renders the compact avatar + name summary.
+    expect(page).to have_css(
+      "[data-identifier='sg-selection'][data-trigger] .d-select__presentation .select-examples__avatar",
+    )
+    page.scroll_to(find("[data-identifier='sg-selection'][data-trigger]"), align: :center)
+    screenshot_marker(label: "styleguide-select-selection-resting", only: :desktop)
+
+    # Open: the custom markup gives way to the plain editable label in the filter input.
+    selection = PageObjects::Components::UiKit::DSelect.by_identifier("sg-selection")
+    selection.open_trigger
+    expect(page).to have_css(selection.option_selector, text: "Maya Alvarez")
+    expect(page).to have_no_css(
+      "[data-identifier='sg-selection'][data-trigger] .d-select__presentation",
+    )
+    screenshot_marker(label: "styleguide-select-selection-open", only: :desktop)
+    selection.close
 
     grouped = PageObjects::Components::UiKit::DSelect.by_identifier("sg-grouped")
     grouped.open
     expect(page).to have_css(grouped.in_panel(".d-select__group-header"), minimum: 2)
     screenshot_marker(label: "styleguide-select-grouped", only: :desktop)
-  end
-
-  it "shows a pinned footer below the option list" do
-    visit "/styleguide/molecules/select?group=content"
-    expect(styleguide).to have_heading("Select")
+    grouped.close
 
     footer = PageObjects::Components::UiKit::DSelect.by_identifier("sg-footer")
     footer.open
@@ -309,7 +341,7 @@ RSpec.describe "Styleguide Smoke Test" do
     screenshot_marker(label: "styleguide-select-footer", only: :desktop)
   end
 
-  it "shows the picker gallery and a category row with its badge, count and lock" do
+  it "shows the picker gallery, a category row with its badge, count and lock, and the palettes" do
     visit "/styleguide/molecules/select?group=showcases"
     expect(styleguide).to have_heading("Select")
     screenshot_marker(label: "styleguide-select-pickers", only: :desktop)
@@ -322,10 +354,8 @@ RSpec.describe "Styleguide Smoke Test" do
     expect(page).to have_css(categories.in_panel(".select-showcases__category-status .topic-count"))
     expect(page).to have_css(categories.in_panel(".select-showcases__category-desc"))
     screenshot_marker(label: "styleguide-select-category", only: :desktop)
-  end
+    categories.close
 
-  it "lets the user compare the color palettes" do
-    visit "/styleguide/molecules/select?group=showcases"
     colors = PageObjects::Components::UiKit::DSelect.by_identifier("sg-colors")
 
     colors.open_trigger
@@ -349,7 +379,7 @@ RSpec.describe "Styleguide Smoke Test" do
     screenshot_marker(label: "styleguide-select-error", only: :desktop)
   end
 
-  it "shows disabled options and a limit message at the selection maximum" do
+  it "shows disabled options at the selection maximum and a first-class none row" do
     visit "/styleguide/molecules/select?group=selection"
     expect(styleguide).to have_heading("Select")
 
@@ -358,11 +388,7 @@ RSpec.describe "Styleguide Smoke Test" do
     expect(page).to have_css(maximum.in_panel(".d-select__panel .d-select__limit"))
     expect(page).to have_css(maximum.in_panel("[role='option'][aria-disabled='true']"))
     screenshot_marker(label: "styleguide-select-maximum", only: :desktop)
-  end
-
-  it "shows a first-class none row in the single-select list" do
-    visit "/styleguide/molecules/select?group=selection"
-    expect(styleguide).to have_heading("Select")
+    maximum.close
 
     none = PageObjects::Components::UiKit::DSelect.by_identifier("sg-none")
     none.open
@@ -389,51 +415,6 @@ RSpec.describe "Styleguide Smoke Test" do
     icon_only.select_value("right")
     expect(page).to have_css(".select-examples__aligned[data-alignment='right']")
     expect(page).to have_css("[data-identifier='sg-icon-only'][data-trigger] .d-icon-align-right")
-  end
-
-  it "shows a custom selection that becomes an editable label on open" do
-    visit "/styleguide/molecules/select?group=content"
-    expect(styleguide).to have_heading("Select")
-
-    # Resting: the :selection block renders the compact avatar + name summary.
-    expect(page).to have_css(
-      "[data-identifier='sg-selection'][data-trigger] .d-select__presentation .select-examples__avatar",
-    )
-    page.scroll_to(find("[data-identifier='sg-selection'][data-trigger]"), align: :center)
-    screenshot_marker(label: "styleguide-select-selection-resting", only: :desktop)
-
-    # Open: the custom markup gives way to the plain editable label in the filter input.
-    selection = PageObjects::Components::UiKit::DSelect.by_identifier("sg-selection")
-    selection.open_trigger
-    expect(page).to have_css(selection.option_selector, text: "Maya Alvarez")
-    expect(page).to have_no_css(
-      "[data-identifier='sg-selection'][data-trigger] .d-select__presentation",
-    )
-    screenshot_marker(label: "styleguide-select-selection-open", only: :desktop)
-  end
-
-  it "selects the typeahead's value on the first click and places the caret on the next" do
-    visit "/styleguide/molecules/select?group=start"
-    expect(styleguide).to have_heading("Select")
-
-    # The first example is the default typeahead: the chosen label renders inside the input.
-    typeahead = first(".select-examples__control")
-    input = typeahead.find(".d-select__input")
-    input.click
-    find("[role='option']", text: "Draft").click
-    expect(typeahead).to have_field(with: "Draft")
-
-    selected_length = -> { page.evaluate_script(<<~JS, input) }
-          arguments[0].selectionEnd - arguments[0].selectionStart
-        JS
-
-    find(".styleguide-contents .d-page-header__title").click # blur to a resting, filled field
-    input.click
-    expect(page).to have_css("[role='listbox']")
-    expect(selected_length.call).to eq("Draft".length)
-
-    input.click
-    expect(selected_length.call).to eq(0)
   end
 
   # this test will check if the index page is rendering correctly and also ensures that all component pages are
