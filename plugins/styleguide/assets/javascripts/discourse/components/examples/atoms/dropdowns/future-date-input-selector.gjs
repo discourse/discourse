@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import FutureDateInputSelector from "discourse/select-kit/components/future-date-input-selector";
 
 export default <template>

@@ -13,7 +13,6 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { registeredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
 import getURL from "discourse/lib/get-url";
 import { homepageNavigationDestination } from "discourse/lib/homepage-router-overrides";
-import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import DiscourseURL from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
 
@@ -112,7 +111,6 @@ export default class EditCategoryTabsController extends Controller {
   @tracked isLoadingSiteTextsLocale = false;
   @tracked siteTextEdits = {};
   @tracked siteTextOriginals = {};
-  @autoTrackedArray panels = [];
   saving = false;
   deleting = false;
   showTooltip = false;

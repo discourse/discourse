@@ -79,6 +79,7 @@ sv:
     enable_ai_bot_starred_conversations: "Tillåt användare att favoritmarkera AI-botkonversationer och visa dem i avsnittet Favoriter i sidopanelen."
     ai_default_llm_model: "Standardspråkmodell för AI-funktioner och agenter utan egen modell"
     ai_artifact_security: "AI-artefaktsystemet skapar IFRAME-element med körbar kod. I strikt läge krävs ett extra klick för att köra koden. I tillåtande läge körs koden direkt. Hybridläget gör att användaren kan ange data-ai-artifact-autorun för att visa den direkt. Avstängt läge inaktiverar artefaktsystemet."
+    ai_artifact_authoring_allowed_groups: "Betrodda grupper som får skapa och redigera AI-artefakter i sina egna redigerbara inlägg. Om inga grupper väljs kan bara administratörer skapa artefakter direkt. Artefaktens kod kan identifiera inloggade användare och använda artefaktlagringen med deras behörighet. Det ger inte rätt att dela artefakter separat. Ställ in {{setting:ai_artifact_security}} på strict för att kräva ett klick för förhandsvisningar i inlägg."
     ai_toxicity_enabled: "Aktivera modulen för klassificering av toxiskt innehåll."
     ai_toxicity_inference_service_api_endpoint: "URL där API:t för klassificering av toxiskt innehåll körs"
     ai_toxicity_inference_service_api_key: "API-nyckel för tjänsten som klassificerar toxiskt innehåll"
@@ -152,7 +153,8 @@ sv:
     ai_admin_dashboard_highlights_categories: "Kategorier som används när kategorier för AI-höjdpunkter anges med <strong>ta med</strong> eller <strong>uteslut</strong>."
     ai_summarization_enabled: "Aktivera AI-sammanfattningar"
     ai_summaries_for_crawlers: "Inkludera AI-sammanfattningar av ämnen i offentliga ämnessidor i HTML-format som visas för sökmotorer och andra sökrobotar, samt i sidornas Markdown-version. Kräver att {{setting:ai_summarization_enabled}} och {{setting:ai_summary_backfill_maximum_topics_per_hour}} är större än 0, så att sammanfattningarna hålls uppdaterade."
-    ai_summarization_agent: "Agenten som ska användas för sammanfattningsfunktionen"
+    ai_summarization_agent: "Agent som ska sammanfatta ämnen"
+    ai_chat_summarization_agent: "Agent som ska sammanfatta chattkanaler"
     ai_pm_summarization_allowed_groups: "Grupper som får skapa och visa sammanfattningar i personliga meddelanden."
     ai_summary_gists_enabled: "Skapa automatiskt korta sammanfattningar av de senaste svaren i ämnen"
     ai_summary_gists_agent: "Agent som används för att skapa korta ämnessammanfattningar. Sammanfattningar skapas alltid med det inbyggda verktyget för slutliga sammanfattningar. Andra verktyg och strukturerade svarsformat som har konfigurerats för agenten ignoreras."
@@ -161,7 +163,7 @@ sv:
     ai_bot_show_model_name: "Visa modellnamnet på AI-botens inlägg och chattsvar."
     ai_bot_enabled_llms: "LLM:er som kan väljas för AI-botkonversationer"
     ai_bot_enable_chat_warning: "Visa en varning när en chatt via privatmeddelande startas. Kan åsidosättas genom att redigera översättningssträngen: discourse_ai.ai_bot.pm_warning"
-    ai_bot_allowed_groups: "Medlemmar i dessa grupper kan chatta med AI-botar. Agenter som tillåter privata meddelanden använder i stället sina egna tillåtna grupper. Anonyma användare kan inte använda boten; om de väljs i den här inställningen kan de bara förhandsgranska sidan för samtal med AI-botar och uppmanas att logga in för att ställa en fråga."
+    ai_bot_allowed_groups: "Medlemmar i de här grupperna kan starta konversationer på AI-konversationssidan om de också tillhör någon av agentens tillåtna grupper. Den här inställningen styr inte omnämnanden, personliga meddelanden eller chatt utanför den sidan. Anonyma användare kan inte använda boten. Om gruppen läggs till här kan de bara förhandsgranska AI-konversationssidan och uppmanas att logga in för att ställa en fråga."
     ai_bot_debugging_allowed_groups: "Grupper som får se en felsökningsknapp på inlägg för att visa AI-begäran och svaret i råformat"
     ai_bot_public_sharing_allowed_groups: "Tillåt användare i dessa grupper att dela AI-botens personliga meddelanden offentligt via en unik länk. Obs: Om webbplatsen kräver inloggning krävs inloggning även för delade länkar."
     ai_bot_add_to_header: "Visa en knapp i sidhuvudet för att starta ett privatmeddelande med AI-boten"
@@ -359,6 +361,7 @@ sv:
       disclaimer: "AI-genererade observationer beskriver vilka frågor som har ställts, inte hur bra eller hjälpsamma svaren är. Förslag på uppföljningar är sådant som kan undersökas, inte bekräftade brister. Samma fråga kan förekomma under flera ämnen."
     ai_artifact:
       share_version_conflict: "Den här länken publicerar redan en annan version. Läs in sidan igen och välj Uppdatera den länkade versionen för att byta version."
+      stale_version: "Den här artefakten har en nyare version. Hämta den senaste versionen och försök igen."
       uploads_cannot_be_shared: "Det här artefaktet innehåller referenser till uppladdade filer som kan vara privata. Ta bort referenserna till filerna innan du publicerar en fristående länk."
       errors:
         max_keys_exceeded:
@@ -565,6 +568,9 @@ sv:
       decision_reason: "Beslutsmodellen bedömde sannolikheten för att det här inlägget är skräppost till %{probability}%."
       decision_refused: "Beslutsmodellen svarade inte, så inlägget markerades inte."
     ai_bot:
+      admin_assistant_access:
+        settings_off: "De här webbplatsinställningarna är inaktiverade: %{settings}."
+        upcoming_changes_off: "De här kommande ändringarna är inaktiverade: %{settings}. Aktivera dem på sidan Kommande ändringar, inte bland webbplatsinställningarna."
       sources:
         historical: "Discourse AI"
         spam_detection: "Skräppostidentifiering"
@@ -630,6 +636,7 @@ sv:
       default_pm_prefix: "[Namnlöst privatmeddelande från AI-bot]"
       thinking: "Tänker"
       tool_pending_approval: "Åtgärden kräver godkännande:"
+      tool_status: "%{status}…"
       spawn_agent:
         description: "Skicka en fristående instruktion till en av de tillåtna agenterna och returnera svaret"
         prompt_description: "Den fullständiga instruktionen som skickas till den valda agenten och visas i avsnittet med tankegången"
@@ -676,6 +683,9 @@ sv:
           existing_palettes: "Sparar valet av de här befintliga färgpaletterna utan att ändra webbplatsen, så att du kan förhandsgranska dem först."
           theme: "Sparar ett nytt tema baserat på Foundation, Discourse-kärnans standardutformning, utan att göra det till standardtema, så att du kan förhandsgranska det först."
           component: "Sparar det här utseendet som en komponent i det aktuella temat, inaktiverad så att du kan förhandsgranska den först. Temat och dess layout behålls."
+        earlier_preview_label: "Tidigare förhandsvisning"
+        earlier_preview_removed: "Tas bort när detta sparas"
+        save_appearance_replaces_draft: "Den ersätter den tidigare förhandsvisningen %{name}, som inte har publicerats."
         save_appearance_question: "Vill du spara det här?"
         activate_appearance_title: "Aktivera för alla: %{name}"
         activate_appearance_details: "Alla ser ändringen så snart du godkänner den. [Förhandsgranska den först](%{preview_url}). Du kan återställa ändringen senare."
@@ -769,10 +779,12 @@ sv:
         details_shortened: "Detaljerna har kortats ned så att de får plats i chatten."
       agents:
         forced_default_llm_required: "Välj en standardmodell för AI innan du kräver att agenten alltid använder den."
+        interactive_bot_required: "Välj en aktiv interaktiv bot utan personalbehörighet"
+        bot_already_connected: "Den här boten är redan kopplad till en AI-agent"
+        api_key_description: "Extern AI-agent: %{name}"
         bot_user_unsupported: "Den här agenten används internt av en funktion och kan inte ha ett botkonto"
         cannot_delete_system_agent: "Systemagenter kan inte tas bort; inaktivera dem i stället"
         cannot_edit_system_agent: "Systemagenter kan bara döpas om; verktyg och systeminstruktion får inte ändras. Inaktivera agenten och skapa en kopia i stället"
-        cannot_have_duplicate_tools: "Samma verktyg kan inte läggas till flera gånger"
         native_tool_requires_forced_llm: "Leverantörens inbyggda verktyg kräver att ”Använd alltid standardmodellen” är aktiverat för en standard-LLM"
         native_tool_unsupported_by_llm: "Den valda standard-LLM-modellen stöder inte ett av de aktiverade verktygen som är inbyggda i leverantören"
         invalid_subagent_ids: "Underagenternas ID:n måste anges i en lista med heltal"
@@ -826,6 +838,9 @@ sv:
         summarizer:
           name: "Sammanfattaren"
           description: "Standardagenten för AI-sammanfattningar"
+        chat_summarizer:
+          name: "Chattsammanfattare"
+          description: "Standardagent för AI-sammanfattningar av chattkanaler"
         short_summarizer:
           name: "Sammanfattaren (kort)"
           description: "Standardagenten för korta AI-sammanfattningar av ämnen i ämneslistor"
@@ -1052,6 +1067,7 @@ sv:
         search_discourse_navigation: "Söker i webbplatsens navigation"
         read_site_setting: "Läs webbplatsinställning"
         list_upcoming_changes: "Visa kommande ändringar"
+        list_mcp_activity: "Lista AI-agenternas aktivitet"
         change_site_setting: "Ändra webbplatsinställning"
         generate_appearance_change: "Skapar färgpaletter"
         save_appearance_change: "Spara ändring av utseendet"
@@ -1127,6 +1143,7 @@ sv:
         search_discourse_navigation: "Hitta kontrollerade länkar till tillgängliga sidor på webbplatsen"
         read_site_setting: "Läs det aktuella värdet för en webbplatsinställning"
         list_upcoming_changes: "Lista tillgängliga kommande ändringar och deras införandestatus"
+        list_mcp_activity: "Lista AI-agenterna som du har anslutit via MCP och vad de nyligen har gjort"
         change_site_setting: "Ändra värdet för en webbplatsinställning"
         generate_appearance_change: "Skapa tydliga färgpaletter och välj teckensnitt utifrån varumärkesfärger eller en webbplats"
         save_appearance_change: "Spara färgpaletter eller ett nytt tema utan att publicera dem"
@@ -1224,6 +1241,9 @@ sv:
           other: "Hittade %{count} sidor"
         read_site_setting: "Läser webbplatsinställningen %{setting_name}"
         list_upcoming_changes: "Listar kommande ändringar"
+        list_mcp_activity:
+          one: "Listar dina AI-agenters aktivitet från det senaste dygnet"
+          other: "Listar dina AI-agenters aktivitet från de senaste %{count} dygnen"
         change_site_setting: "Ändrar webbplatsinställningen %{setting_name} till '%{value}'"
         generate_appearance_change: "Skapade färgpaletter"
         list_appearance_changes: "Listade utseendeändringar"
@@ -1297,6 +1317,7 @@ sv:
         errors:
           not_found: "Inlägget hittades inte."
           not_allowed: "Du får inte redigera det här inlägget."
+          title_not_allowed: "Du får inte ändra rubriken på det här ämnet."
           nothing_to_edit: "Parametern raw eller title måste anges."
           no_reason: "En motivering till redigeringen krävs."
           revision_failed: "Det gick inte att spara ändringen av inlägget."
@@ -1463,6 +1484,9 @@ sv:
           invalid_value: "Ogiltigt värde: %{error}"
           failed: "Det gick inte att ändra webbplatsinställningen."
         success: "Webbplatsinställningen %{setting_name} har ändrats till '%{value}'."
+      list_mcp_activity:
+        errors:
+          not_allowed: "Endast administratörer får visa AI-agenternas aktivitet."
       list_upcoming_changes:
         errors:
           not_allowed: "Endast administratörer kan visa kommande ändringar."
@@ -1516,10 +1540,14 @@ sv:
       installed: "Installerat utan att göra temat till standardtema. Dela förhandsgranskningslänken och fråga sedan om temat ska publiceras."
       install_failed: "Det gick inte att installera temat. Försök igen senare eller installera det via Administration > Utseende > Teman."
       not_popular: "Det är inte ett av de färdiga teman som jag kan installera."
+      theme_not_found: "Den här webbplatsen har inget sådant tema."
+      theme_not_selectable: "Det temat kan inte anges som webbplatsens standardtema här."
       saved_existing_theme: "Sparat utan att webbplatsen ändras. Dela förhandsgranskningslänken och fråga sedan om temat ska publiceras."
       already_default: "%{name} är redan standardtema."
       theme_already_default: "Temat är redan standardtema."
       theme_repo_not_allowed: "Den här webbplatsen kan inte installera temat."
+      not_revisable: "Förhandsvisningen kan inte justeras: den tillhör inte den här administratören, är publicerad eller väntar på godkännande för publicering, har ändrats manuellt, gäller ett tema som webbplatsen inte längre använder eller väljer bara färgpaletter som webbplatsen redan har. Gör en separat ändring i stället."
+      revision_styles_invalid: "Stilarna från %{name} klarar inte kontrollerna med de här färgerna och kan därför inte återanvändas. Beskriv stilarna igen för att behålla dem."
       saved: "Sparat utan att webbplatsen ändras. Dela förhandsgranskningslänken och fråga sedan om ändringen ska publiceras. Teckensnitten ändras när den publiceras."
       live: "Utseendeändringen %{name} har publicerats. Be administratören att uppdatera sidan för att se ändringen. Sidor som redan är öppna visar det gamla utseendet tills de läses in igen."
       switched_back: "Återställde ändringen %{name}. Be administratören att uppdatera sidan för att se det återställda utseendet. Sidor som redan är öppna visar ändringens utseende tills de läses in igen."
@@ -1645,6 +1673,7 @@ sv:
         other: "Konfigurera de här inställningarna först: %{settings}"
       chat:
         no_targets: "Det fanns inga meddelanden under den valda perioden."
+        error: "Det gick inte att skapa sammanfattningen. Försök igen."
     sentiment:
       reports:
         overall_sentiment: "Övergripande sentiment (Positivt - Negativt)"
@@ -1741,10 +1770,20 @@ sv:
         disabled: "AI-översättningsfunktionen är inte fullständigt konfigurerad."
         all_posts_translated: "Alla inlägg i det här ämnet är redan översatta."
     concepts:
+      filter:
+        description: "Filtrera ämnen efter upptäckta begrepp"
+        concepts_any: "Ta med ämnen som matchar minst ett av de här begreppen"
+        concepts_all: "Ta med ämnen som matchar alla de här begreppen"
+        exclude_concept: "Uteslut ämnen med det här begreppet"
       errors:
         invalid_status: "Begreppets status måste vara aktiv, föreslagen eller inaktiv."
         invalid_parent: "Det överordnade begreppet måste finnas och får inte vara inaktivt."
         invalid_merge: "Välj ett giltigt målbegrepp som inte är inaktivt."
+        invalid_promote_to_tag: "Bara aktiva och föreslagna begrepp kan göras om till taggar."
+        tagging_disabled: "Taggar måste vara aktiverade innan ett begrepp kan göras om till en tagg."
+        invalid_tag_name: "Ange ett giltigt namn på taggen."
+        tag_name_too_long: "Taggens namn får vara högst %{max} tecken."
+        tag_already_exists: "Taggen ”%{name}” finns redan."
         curation_unavailable: "Aktivera upptäckta begrepp och AI-inbäddningar innan du kör rensningen."
         seed_unavailable: "Aktivera upptäckta begrepp och AI-inbäddningar innan du skapar begrepp."
         seed_in_progress: "Begrepp skapas redan."

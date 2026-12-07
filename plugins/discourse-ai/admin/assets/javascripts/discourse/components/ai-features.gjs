@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
@@ -227,6 +226,7 @@ export default class AiFeatures extends Component {
           @expandAll={{this.isSearching}}
           @modules={{this.filteredFeatures}}
           @onChange={{this.refreshFeatures}}
+          @targetModule={{@targetModule}}
         />
       {{else}}
         <div class="ai-features__no-results">

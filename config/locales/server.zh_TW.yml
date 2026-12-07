@@ -1730,7 +1730,6 @@ zh_TW:
       ram: "您的服務器運行的總內存不足 1 GB。建議使用至少 1 GB 的內存。"
       github_onebox_backoff: "GitHub 正在對伺服器套用速率限制，因此在限制重設前，GitHub 連結可能無法顯示預覽。設定 {{setting:github_onebox_access_tokens}} 可大幅提高上限。"
       s3_cdn: '伺服器已設定將檔案上傳至 S3，但未設定 S3 CDN。這可能導致高昂的 S3 費用及較慢的網站效能。<a href="https://meta.discourse.org/t/-/148916" target="_blank">請參閱「使用物件儲存空間上傳」以瞭解詳情</a>。'
-      image_magick: '服務器被配置為創建大圖片縮略圖，但是未安裝 ImageMagick。使用您喜愛的軟件包管理器安裝 ImageMagick 或<a href="https://www.imagemagick.org/script/download.php" target="_blank">下載最新版</a>。'
       failing_emails: '%{num_failed_jobs} 個電子郵件作業失敗。請檢查您的 app.yml 并確保郵件服務器設置正確。<a href="%{base_path}/sidekiq/retries" target="_blank">在 Sidekiq 中查看失敗的作業</a>。'
       subfolder_ends_in_slash: "您的子目錄設置不正確；DISCOURSE_RELATIVE_URL_ROOT 以斜杠結尾。"
       translation_overrides: "您的部分翻譯覆寫已過期。請檢查<a href='%{base_path}/admin/customize/site_texts?outdated=true'>文字自訂內容</a>。"
@@ -2599,7 +2598,6 @@ zh_TW:
     allow_changing_staged_user_tracking: "允許管理員變更暫存使用者的分類與標籤通知偏好設定。"
     use_email_for_username_and_name_suggestions: "使用電子郵件地址的第一部分建議使用者名稱與姓名。警告：這可能讓惡意人士更容易推測成員的電子郵件地址（因為許多人使用 `gmail.com` 等常見電子郵件提供者）。"
     use_name_for_username_suggestions: "在 SSO 與 OAuth 註冊流程中建議使用者名稱時，使用使用者的全名。"
-    suggest_weekends_in_date_pickers: "在日期選擇器建議中包含週末（星期六與星期日；若您只在平日星期一至星期五使用 Discourse，請停用）。"
     show_bottom_topic_map: "主題有 10 則以上回覆時，在主題底部顯示主題地圖。"
     show_topic_map_in_topics_without_replies: "即使主題沒有回覆，也顯示主題地圖。"
     enable_site_owner_onboarding: "在首頁向新管理員顯示面板，協助他們開始使用。重新啟用此設定可再次查看入門步驟。"
@@ -2633,7 +2631,6 @@ zh_TW:
     default_composition_mode: "設定社群編輯器的預設模式。豐富文字模式為多數使用者提供較現代且熟悉的撰寫體驗；Markdown 模式則可能適合技術性較高的使用者。成員可使用編輯器工具列中的切換按鈕在模式間切換。"
     reviewable_ui_refresh: "可在審核佇列中使用實驗性新版介面的群組。"
     content_localization_enabled: "依使用者的瀏覽器或使用者語言偏好顯示在地化內容。這類內容可能包括分類、標籤、貼文與主題。支援的語言區域設定於 {{setting:content_localization_supported_locales}}。"
-    content_localization_supported_locales: "使用者內容可翻譯成的支援語言區域清單。網站預設語言區域一律包含。需要 {{setting:content_localization_enabled}}。"
     content_localization_allowed_groups: "允許更新在地化內容的群組。需要 {{setting:content_localization_enabled}}。"
     content_localization_language_switcher: "在標頭顯示語言切換器，讓訪客在 Discourse 與使用者貢獻內容的翻譯版本間切換。使用 {{setting:content_localization_supported_locales}} 中定義的語言"
     content_localization_crawler_param: "啟用 {{setting:content_localization_enabled}} 與 {{setting:set_locale_from_param}} 時，向網路爬蟲提供在地化內容。支援語言區域清單定義於 {{setting:content_localization_supported_locales}}。"
@@ -4582,7 +4579,6 @@ zh_TW:
     file_missing: "抱歉，您必須提供要上傳的文件。"
     empty: "抱歉，您提供的文件是空的。"
     failed: "抱歉，上傳失敗。請再試一次。"
-    png_to_jpg_conversion_failure_message: "從 PNG 轉換為 JPG 時出錯。"
     optimize_failure_message: "最佳化上傳圖片時發生錯誤。"
     download_failure: "從外部提供者下載檔案失敗。"
     size_mismatch_failure: "上傳到 S3 的文件大小與外部上傳文件的預期大小不匹配。%{additional_detail}"

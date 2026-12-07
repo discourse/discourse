@@ -33,3 +33,5 @@ bg:
     more: "Повече"
   member_list:
     title: "Членове"
+    online: "На линия"
+    offline: "Извън линия"

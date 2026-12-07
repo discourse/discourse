@@ -62,6 +62,33 @@ RSpec.describe Admin::Config::SiteSettingsController do
         expect(response.parsed_body["site_settings"].map { |s| s["setting"] }).to match_array(
           %w[site_description enforce_second_factor],
         )
+        expect(response.parsed_body["site_settings"].pluck("has_history")).to eq([nil, nil])
+      end
+
+      it "includes setting history flags in one query when filtered by plugin" do
+        plugins = Discourse.plugins_by_name.merge("test-plugin" => Plugin::Instance.new)
+        plugin_settings =
+          SiteSetting.plugins.merge(title: "test-plugin", site_description: "test-plugin")
+        Discourse.stubs(:plugins_by_name).returns(plugins)
+        SiteSetting.stubs(:plugins).returns(plugin_settings)
+        StaffActionLogger.new(admin).log_site_setting_change("title", SiteSetting.title, "Changed")
+        StaffActionLogger.new(admin).log_site_setting_change("title", "Changed", SiteSetting.title)
+        UserHistory.create!(
+          acting_user: admin,
+          action: UserHistory.actions[:change_theme_site_setting],
+          subject: "site_description",
+        )
+
+        queries =
+          track_sql_queries do
+            get "/admin/config/site_settings.json", params: { plugin: "test-plugin" }
+          end
+
+        expect(response.status).to eq(200)
+        expect(
+          response.parsed_body["site_settings"].pluck("setting", "has_history"),
+        ).to contain_exactly(["title", true], ["site_description", false])
+        expect(queries.grep(/\bFROM "?user_histories\b/i).size).to eq(1)
       end
 
       it "returns site settings by area" do

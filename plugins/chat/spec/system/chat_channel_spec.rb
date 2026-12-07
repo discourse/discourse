@@ -385,9 +385,9 @@ RSpec.describe "Chat channel" do
   end
 
   context "when messages are separated by a day" do
-    before { Fabricate(:chat_message, chat_channel: channel_1, created_at: 2.days.ago) }
-
-    it "shows a date separator" do
+    it "shows a date separator", time: Time.utc(2026, 1, 15, 12) do
+      message_1.update!(created_at: Time.current)
+      Fabricate(:chat_message, chat_channel: channel_1, created_at: 2.days.ago)
       chat_page.visit_channel(channel_1)
 
       expect(page).to have_selector(".chat-message-separator__text", text: "Today")

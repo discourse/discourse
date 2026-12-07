@@ -3,6 +3,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
+import { i18n } from "discourse-i18n";
 
 export default class ChatDirectMessageButton extends Component {
   @service chat;
@@ -11,6 +12,10 @@ export default class ChatDirectMessageButton extends Component {
 
   get shouldRender() {
     return this.chat.userCanDirectMessage;
+  }
+
+  get label() {
+    return i18n("chat.chat_with_user", { username: this.args.user.username });
   }
 
   @action
@@ -35,10 +40,11 @@ export default class ChatDirectMessageButton extends Component {
   <template>
     {{#if this.shouldRender}}
       <DButton
-        class="btn-primary chat-direct-message-btn"
+        class="btn-default chat-direct-message-btn"
         @action={{this.startChatting}}
         @icon="d-chat"
-        @label="chat.title_capitalized"
+        @translatedAriaLabel={{this.label}}
+        @translatedTitle={{this.label}}
       />
     {{/if}}
   </template>

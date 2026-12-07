@@ -10,9 +10,6 @@ const INDENT = "  ";
 
 const PLAIN_TEXT_LANGS = ["auto", "text", "pre", "plain"];
 
-// cached hljs instance with custom plugins/languages
-let hljs;
-
 function isAiGenerated(params) {
   return getCodeFenceInfo(params)?.attributes.ai === "true";
 }
@@ -102,7 +99,7 @@ class CodeBlockWithLangSelectorNodeView {
     );
   };
 
-  constructor(node, view, getPos) {
+  constructor(node, view, getPos, highlightJsPath) {
     this.node = node;
     this.view = view;
     this.getPos = getPos;
@@ -115,7 +112,12 @@ class CodeBlockWithLangSelectorNodeView {
     this.contentDOM = code;
 
     this.#renderAiLabel();
-    this.#appendSelect();
+    // Plain code may not get a node view update when highlighting loads.
+    ensureHighlightJs(highlightJsPath).then((hljs) => {
+      if (this.getPos() !== undefined) {
+        this.#appendSelect(hljs);
+      }
+    });
   }
 
   update(node) {
@@ -129,7 +131,6 @@ class CodeBlockWithLangSelectorNodeView {
       this.#renderAiLabel();
       this.#updateLanguage();
     }
-    this.#appendSelect();
     return true;
   }
 
@@ -137,11 +138,14 @@ class CodeBlockWithLangSelectorNodeView {
     this.#select?.removeEventListener("change", this.#changeLanguage);
   }
 
-  #appendSelect() {
-    if (!hljs || this.#select) {
-      return;
-    }
+  ignoreMutation(mutation) {
+    return (
+      mutation.type !== "selection" &&
+      !this.contentDOM.contains(mutation.target)
+    );
+  }
 
+  #appendSelect(hljs) {
     const select = document.createElement("select");
     select.contentEditable = false;
     select.addEventListener("change", this.#changeLanguage);
@@ -348,7 +352,18 @@ const extension = {
       },
     },
   },
-  nodeViews: { code_block: CodeBlockWithLangSelectorNodeView },
+  nodeViews: {
+    code_block: ({ getContext }) => {
+      const { session } = getContext();
+      return (node, view, getPos) =>
+        new CodeBlockWithLangSelectorNodeView(
+          node,
+          view,
+          getPos,
+          session.highlightJsPath
+        );
+    },
+  },
   transformParsedHTML: normalizeCodeBlocks,
   keymap: () => ({
     Tab: indentCodeBlock(),
@@ -411,7 +426,7 @@ const extension = {
           : default_code_lang;
 
       return highlightPlugin(
-        (hljs = await ensureHighlightJs(session.highlightJsPath)),
+        await ensureHighlightJs(session.highlightJsPath),
         ["code_block", "html_block", "preview_source"],
         (node) =>
           node.type.name === "code_block"

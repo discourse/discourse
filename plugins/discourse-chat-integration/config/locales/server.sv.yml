@@ -19,13 +19,17 @@ sv:
     chat_integration_slack_transcript_quote: Slå in slack transkript i [quote] -taggar?
     errors:
       chat_integration_slack_api_configs_are_empty: "Du måste ange antingen en utgående webhook-URL, eller ett behörighetsbevis"
+      chat_integration_telegram_api_base_url_invalid: "Basadressen för Telegrams API måste vara en giltig webbadress med HTTPS och får inte innehålla inloggningsuppgifter, frågedel eller fragment."
     chat_integration_telegram_enabled: "Aktivera chattintegreringsleverantören för Telegram"
     chat_integration_telegram_access_token: "Din hjälpredas åtkomstbevis från Telegram-hjälpredefadern"
+    chat_integration_telegram_api_base_url: "Bas-URL som används för anrop till Telegram Bot API. Ändra den bara om du skickar förfrågningar via en betrodd HTTPS-proxy. Servrar i privata nätverk måste också läggas till i inställningen för tillåtna interna värdar."
     chat_integration_telegram_excerpt_length: "Telegram-inläggsutdragets längd"
     chat_integration_telegram_enable_slash_commands: "Tillåt att Telegram-prenumerationer hanteras genom 'slash commands'"
     chat_integration_discord_enabled: "Aktivera chattintegreringsleverantören för Discord"
     chat_integration_discord_message_content: "Meddelande att inkludera ovanför sammanfattningen vid sändning av en avisering till Discord"
     chat_integration_discord_excerpt_length: "Discord-inläggsutdragets längd"
+    chat_integration_guilded_enabled: "Aktivera Guilded som chattleverantör"
+    chat_integration_guilded_excerpt_length: "Längd på Guilded-inläggsutdrag"
     chat_integration_mattermost_enabled: "Aktivera chattintegreringsleverantören för Mattermost"
     chat_integration_mattermost_webhook_url: 'URL för Mattermost-webhook'
     chat_integration_mattermost_incoming_webhook_token: 'Verifieringsbevis som används för att autentisera inkommande förfrågningar'
@@ -51,14 +55,30 @@ sv:
     chat_integration_groupme_instance_names: " *Obligatoriskt* Namn på GroupMe-chattarna, separerade med ',' om det finns flera (i samma ordning som bot-ID:na)"
     chat_integration_teams_enabled: "Aktivera chattintegreringsleverantören för Microsoft Teams"
     chat_integration_teams_excerpt_length: "Microsoft Team-inläggsutdragets längd"
+    chat_integration_powerautomate_enabled: "Aktivera Microsoft Power Automate som integreringsleverantör"
+    chat_integration_powerautomate_excerpt_length: "Längd på Microsoft Power Automate-inläggsutdrag"
     chat_integration_webex_enabled: "Aktivera chattintegreringsleverantör för Webex Teams"
     chat_integration_webex_excerpt_length: "Webex Team-inläggsutdragets längd"
     chat_integration_google_enabled: "Aktivera chattintegreringsleverantör för 'Google Chatt'"
     chat_integration_google_excerpt_length: "Google Chatt-inläggsutdragets längd"
+  dashboard:
+    problem:
+      channel_errors: "Vissa kanaler för chattintegrering har fel. Läs mer i <a href='%{base_path}/admin/plugins/discourse-chat-integration'>avsnittet om chattintegrering</a>."
+      telegram_webhook_secret_missing: "Telegram-kommandon slutade fungera eftersom Telegram-åtkomsttokenen ändrades eller chattintegreringen inaktiverades. Inaktivera Telegram-leverantören och konfigurera den igen i <a href='%{base_path}/admin/plugins/discourse-chat-integration'>avsnittet om chattintegrering</a>."
   discourse_automation:
     scriptables:
       send_slack_message:
         title: Skicka Slack-meddelande
+      send_chat_integration_message:
+        title: Skicka meddelande till chattintegrering
+  discourse_workflows:
+    errors:
+      send_chat_integration_message:
+        channel_not_found: "Kanalen hittades inte: %{channel_id}"
+        provider_disabled: "Chattleverantören är inaktiverad eller saknas: %{provider}"
+        provider_failed: "Leverantören %{provider} kunde inte skicka meddelandet"
+        provider_failed_with_details: "Leverantören %{provider} kunde inte skicka meddelandet: %{details}"
+        message_required: "Ett meddelande krävs"
   chat_integration:
     all_categories: "(alla kategorier)"
     deleted_category: "(raderad kategori)"
@@ -69,10 +89,16 @@ sv:
       added_and_removed: "Lade till %{added} och tog bort %{removed}"
       added: "Lade till %{added}"
       removed: "Tog bort %{removed}"
+    errors:
+      provider_already_enabled: "Leverantören ”%{name}” är redan aktiverad"
+      provider_not_found: "Leverantören ”%{name}” hittades inte"
+      setting_update_failed: "Det gick inte att uppdatera inställningarna: %{errors}"
     provider:
       slack:
         errors:
+          auth_error: "Den angivna autentiseringstoken är ogiltig"
           action_prohibited: "Hjälpredan har inte behörighet att publicera inlägg i den kanalen"
+          channel_not_found: "Den angivna kanalen finns inte på Slack"
         status:
           header: |
             *Regler för denna kanal*
@@ -87,6 +113,7 @@ sv:
           error: "Tyvärr uppstod ett fel när regeln skapades."
         delete:
           success: "Regel har tagits bort"
+          error: "Det gick inte att ta bort regeln. Kör `/discourse status` om du vill visa en lista över regler."
         not_found:
           tag: "Taggen *%{name}* kan inte hittas."
           category: "Kategorin *%{name}* kan inte hittas. Tillgängliga kategorier: *%{list}*"
@@ -129,6 +156,7 @@ sv:
           topic_tag_changed:
             added_and_removed: "Lade till %{added} och tog bort %{removed}"
             added: "Lade till %{added}"
+            removed: "Borttagna %{removed}"
       telegram:
         unknown_chat: "Denna chatt är inte konfigurerad för %{site_title}. Be en administratör att lägga till kanalen med 'Chat ID' %{chat_id}."
         known_chat: "Denna chatt är konfigurerad för %{site_title}. Konfigurera den från admin-panelen. (chatt-ID: %{chat_id})"
@@ -147,8 +175,10 @@ sv:
         create:
           created: "Regel har skapats"
           updated: "Regel har uppdaterats"
+          error: "Det gick inte att skapa regeln."
         delete:
           success: "Regel har tagits bort"
+          error: "Det gick inte att ta bort regeln. Kör <code>/status</code> om du vill visa en lista över regler."
         not_found:
           tag: "Taggen <b>%{name}</b> kan inte hittas."
           category: "Kategorin <b>%{name}</b> kan inte hittas. Tillgängliga kategorier: <b>%{list}</b>"
@@ -179,8 +209,10 @@ sv:
         create:
           created: "Regel har skapats"
           updated: "Regel har uppdaterats"
+          error: "Det gick inte att skapa regeln."
         delete:
           success: "Regel har tagits bort"
+          error: "Det gick inte att ta bort regeln. Kör `/discourse status` om du vill visa en lista över regler."
         not_found:
           tag: "Taggen *%{name}* kan inte hittas."
           category: "Kategorin *%{name}* kan inte hittas. Tillgängliga kategorier: *%{list}*"

@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import SecretValueList from "discourse/admin/components/secret-value-list";
 import showFieldError from "discourse/admin/lib/show-field-error";
 

@@ -172,6 +172,19 @@ sw:
           summary_stage: "Muhtasari"
           save: "Hifadhi"
       ai_agent:
+        external:
+          replies: "Majibu:"
+          access: "Kufikia"
+          no_groups: "Hakuna"
+          list_status:
+            disabled: "Imezuiwa"
+            active: "Amilifu"
+        tool_groups:
+          users: "Watumiaji"
+        tools_modal:
+          group: "Kikundi"
+          selected: "(%{count}) imechaguliwa"
+          all_groups: "Vikundi vyote"
         name: "Jina"
         edit: "Hariri"
         export: "Hamisha"
@@ -231,6 +244,12 @@ sw:
         topic_columns:
           topic: "Mada"
           relevance: "Umuhimu"
+        hierarchy:
+          topics_count:
+            one: "%{count} topiki"
+            other: "%{count} Topiki"
+          tree:
+            preset_label: "Onyesha"
       decision_models:
         no_preset: "Hakuna"
         display_name: "Jina"
@@ -321,6 +340,9 @@ sw:
             category: "Kikundi"
           table:
             total_count: "Jumla"
+      summarization:
+        chat:
+          panel_title: "Muhtasari"
       ai_search:
         related_replies:
           one: "%{count} jibu"

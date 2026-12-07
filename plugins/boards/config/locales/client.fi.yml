@@ -43,6 +43,7 @@ fi:
           other: "Isännät"
       manage:
         name: "Nimi"
+        board_description: "Kuvaus"
         slug: "Polkutunnus"
         constraint_categories: "Kategoriat"
         constraint_tags: "Tunnisteet"

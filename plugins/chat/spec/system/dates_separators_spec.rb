@@ -82,6 +82,7 @@ RSpec.describe "Dates separators" do
         channel_page.send_message("message2")
       end
 
+      expect(sidebar_page).to have_unread_channel(channel_1)
       sidebar_page.open_channel(channel_1)
 
       expect(page).to have_css(
