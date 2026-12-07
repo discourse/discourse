@@ -230,3 +230,5 @@
   - ui-kit/d-date-picker
 - [#47372](https://github.com/discourse/discourse/pull/47372)
   - d-navigation
+- [#47373](https://github.com/discourse/discourse/pull/47373)
+  - composer-title
