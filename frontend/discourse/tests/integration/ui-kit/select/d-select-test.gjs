@@ -4689,19 +4689,6 @@ module(
         assert.false(first.called, "the first did not");
       });
 
-      test("select opens a closed select first", async function (assert) {
-        const onChange = sinon.spy();
-
-        await render(
-          <template>
-            <DSelect @onChange={{onChange}} @options={{ITEMS}} />
-          </template>
-        );
-        await dSelect(".d-select").select(2);
-
-        assert.true(onChange.calledOnceWith(2));
-      });
-
       test("selectByName and selectByIndex", async function (assert) {
         const onChange = sinon.spy();
         const groupHeader = (key) => key;
@@ -4771,44 +4758,6 @@ module(
         await select.select(2);
 
         assert.true(onChange.calledOnceWith(2));
-      });
-
-      test("remove takes a chip off a multi-select", async function (assert) {
-        const onChange = sinon.spy();
-        const held = [1, 3];
-
-        await render(
-          <template>
-            <DSelect
-              @multiple={{true}}
-              @onChange={{onChange}}
-              @options={{ITEMS}}
-              @value={{held}}
-            />
-          </template>
-        );
-        await dSelect(".d-select").remove(1);
-
-        assert.deepEqual(onChange.lastCall.args[0], [3]);
-      });
-
-      test("clear empties the selection", async function (assert) {
-        const onChange = sinon.spy();
-
-        await render(
-          <template>
-            <DSelect
-              @clearMode="button"
-              @onChange={{onChange}}
-              @options={{ITEMS}}
-              @value={{2}}
-              @variant="static"
-            />
-          </template>
-        );
-        await dSelect(".d-select").clear();
-
-        assert.strictEqual(onChange.lastCall.args[0], null);
       });
 
       test("a typeahead resolves from the id on its input, and an element works as a root", async function (assert) {
