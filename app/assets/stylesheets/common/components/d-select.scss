@@ -144,12 +144,6 @@
   }
 }
 
-// Leading icon and the growing value keep the trailing clear + caret pinned to the end.
-.d-select__leading-icon {
-  flex-shrink: 0;
-  color: var(--primary-medium);
-}
-
 .d-select__caption {
   flex-shrink: 0;
   margin-inline-end: var(--d-select-trigger-gap);
@@ -184,7 +178,10 @@
   }
 }
 
-.d-select__presentation {
+// A long value, count or chip name is cut short so it stays inside its field.
+.d-select__presentation,
+.d-select__chips-summary,
+.d-select__chip-label {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -213,6 +210,8 @@
   flex: 1 1 auto;
 }
 
+// The icons keep their size; the growing value keeps the trailing clear + caret pinned to the end.
+.d-select__leading-icon,
 .d-select__caret,
 .d-select__pending-icon {
   color: var(--primary-medium);
@@ -464,10 +463,19 @@
   overflow-wrap: anywhere;
 }
 
-// Scoped to the row to outrank the base icon size, which loads later.
-.d-select__option .d-select__option-selected-icon {
-  width: var(--d-select-option-marker-size);
-  height: var(--d-select-option-marker-size);
+.d-select__option {
+  // Scoped to the row to outrank the base icon size, which loads later.
+  .d-select__option-selected-icon {
+    width: var(--d-select-option-marker-size);
+    height: var(--d-select-option-marker-size);
+  }
+
+  &.--selected .d-select__option-selected-icon {
+    visibility: visible;
+
+    // Also restores the accent over the checkbox pair's muted unselected colour.
+    color: var(--tertiary);
+  }
 }
 
 .d-select__option-selected-icon {
@@ -534,13 +542,6 @@
   }
 }
 
-.d-select__option.--selected .d-select__option-selected-icon {
-  visibility: visible;
-
-  // Also restores the accent over the checkbox pair's muted unselected colour.
-  color: var(--tertiary);
-}
-
 .d-select__skeleton {
   padding: 0.5em 0.75em;
 }
@@ -569,23 +570,13 @@
   --d-skeleton-item-width: 4.5em;
 }
 
-:is(.d-select__chip, .d-select__strip-item):nth-child(5n + 2)
-  .d-skeleton--text {
-  --d-skeleton-item-width: 7.5em;
-}
-
-:is(.d-select__chip, .d-select__strip-item):nth-child(5n + 3)
-  .d-skeleton--text {
-  --d-skeleton-item-width: 3em;
-}
-
-:is(.d-select__chip, .d-select__strip-item):nth-child(5n + 4)
-  .d-skeleton--text {
-  --d-skeleton-item-width: 9.5em;
-}
-
-:is(.d-select__chip, .d-select__strip-item):nth-child(5n) .d-skeleton--text {
-  --d-skeleton-item-width: 6em;
+@each $nth,
+  $width in ("5n + 2": 7.5em, "5n + 3": 3em, "5n + 4": 9.5em, "5n": 6em)
+{
+  :is(.d-select__chip, .d-select__strip-item):nth-child(#{$nth})
+    .d-skeleton--text {
+    --d-skeleton-item-width: #{$width};
+  }
 }
 
 // Every placeholder in a select, in the trigger and in the list, shares one soft band anchored
@@ -814,11 +805,7 @@
 }
 
 .d-select__chips-summary {
-  min-width: 0;
-  overflow: hidden;
   color: var(--primary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .d-select__chips-more {
@@ -853,14 +840,6 @@
     outline: 2px solid var(--tertiary);
     outline-offset: 1px;
   }
-}
-
-// A long name is cut short so the chip stays inside the field.
-.d-select__chip-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .d-select__chip-remove {
@@ -971,13 +950,7 @@
     font: inherit;
   }
 
-  .d-select__chip {
-    min-width: 0;
-    max-width: 100%;
-  }
-
   .d-select__chip-label {
-    min-width: 0;
     overflow-wrap: anywhere;
   }
 
