@@ -53,6 +53,7 @@ const TOOL_GROUPS = {
     "SearchSettings",
     "SettingContext",
     "ListMcpActivity",
+    "ConnectAiApp",
   ],
   appearance: [
     "ActivateAppearanceChange",

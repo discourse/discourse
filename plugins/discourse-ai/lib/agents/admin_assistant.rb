@@ -69,6 +69,7 @@ module DiscourseAi
           Tools::SearchDiscourseNavigation,
           Tools::ListUpcomingChanges,
           Tools::ListMcpActivity,
+          Tools::ConnectAiApp,
           Tools::LoadAdminTools,
           *TOOL_GROUPS.values.flatten,
         ]
