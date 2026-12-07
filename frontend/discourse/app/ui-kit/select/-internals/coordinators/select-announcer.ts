@@ -324,7 +324,7 @@ export default class SelectAnnouncer {
   @action
   announceReveal(): void {
     if (!this.#canReport()) {
-      this.#cancelReveal();
+      this.#revealAnnounced = false;
       return;
     }
 
@@ -481,7 +481,7 @@ export default class SelectAnnouncer {
     this.#typeHintAnnounced = false;
     // A "loading more" interrupted by a close otherwise leaves its debt standing, and the next
     // open's first pending→settled transition pays it as a completion nobody started.
-    this.#cancelReveal();
+    this.#revealAnnounced = false;
   }
 
   /** Invalidates reports about the previous list without ending the open session. */
@@ -490,7 +490,7 @@ export default class SelectAnnouncer {
     this.#knownTotalQuery = null;
     this.#lastAnnouncedCount = null;
     this.#suppressNextCount = false;
-    this.#cancelReveal();
+    this.#revealAnnounced = false;
   }
 
   /** Confirms programmatic intent even when the controlled value does not change. */
@@ -575,13 +575,8 @@ export default class SelectAnnouncer {
       }
 
       if (added !== undefined) {
-        const record = this.#engine.resolveSingleSync(added);
         this.#say(
-          this.#engine.text("optionAdded", {
-            item: record
-              ? this.#engine.getSelectionLabel(record)
-              : String(added),
-          })
+          this.#engine.text("optionAdded", { item: this.#labelOf(added) })
         );
         if (this.#engine.filter !== "") {
           this.#suppressNextCount = true;
@@ -598,12 +593,9 @@ export default class SelectAnnouncer {
       // re-read. So the one single-select transition that needs saying out loud is this one.
       this.#say(this.#engine.text("selectionCleared"));
     } else if (nextValues != null && this.#speaksSinglePick()) {
-      const record = this.#engine.resolveSingleSync(nextValues);
       this.#say(
         this.#engine.text("optionSelected", {
-          item: record
-            ? this.#engine.getSelectionLabel(record)
-            : String(nextValues),
+          item: this.#labelOf(nextValues),
         })
       );
     } else if (origin && nextValues != null) {
@@ -617,7 +609,7 @@ export default class SelectAnnouncer {
   /** Cancels every deferred report, including delayed selection-update feedback. */
   cancelPending(): void {
     this.#cancelPendingCount();
-    this.#cancelReveal();
+    this.#revealAnnounced = false;
     this.#cancelHint();
     cancel(this.#updateTimer);
     this.#updateTimer = undefined;
@@ -662,11 +654,13 @@ export default class SelectAnnouncer {
     if (!message.trim()) {
       return;
     }
-    if (duration === undefined) {
-      this.#a11y.announce(message, "polite");
-    } else {
-      this.#a11y.announce(message, "polite", duration);
-    }
+    this.#a11y.announce(message, "polite", duration);
+  }
+
+  /** A held value's label, or the value itself when nothing resolves it. */
+  #labelOf(value: SelectId): string {
+    const record = this.#engine.resolveSingleSync(value);
+    return record ? this.#engine.getSelectionLabel(record) : String(value);
   }
 
   /** Names a single removed value; counts several. */
@@ -679,16 +673,9 @@ export default class SelectAnnouncer {
     if (value === undefined) {
       return;
     }
-    const record = this.#engine.resolveSingleSync(value);
     this.#say(
-      this.#engine.text("optionRemoved", {
-        item: record ? this.#engine.getSelectionLabel(record) : String(value),
-      })
+      this.#engine.text("optionRemoved", { item: this.#labelOf(value) })
     );
-  }
-
-  #cancelReveal(): void {
-    this.#revealAnnounced = false;
   }
 
   #resetSuppressionNextRunloop(): void {
