@@ -23,19 +23,16 @@ describe "UiKit | DSelect trigger parity" do
   end
 
   # A chip carried vertical padding the single-select had no equivalent of, and because no
-  # trigger variant declares a height the difference passed straight through to the field.
-  it "gives every trigger variant the same height in a row of fields" do
+  # trigger variant declares a height the difference passed straight through to the field. A chip
+  # and the query input beside it are the same kind of thing, so they read at the same size; and
+  # a category badge brings a smaller size of its own that must not survive into a trigger.
+  it "gives every trigger variant one height, and chips, badges and trigger text one size" do
     heights =
       %w[sg-hero-category sg-hero-tags sg-hero-notifications].map { |id| trigger_height(id) }
 
     expect(heights.max - heights.min).to be < 1.0,
     "trigger heights differ by #{(heights.max - heights.min).round(2)}px: #{heights.inspect}"
-  end
 
-  # A chip and the query input beside it are the same kind of thing, so they read at the same
-  # size; and a category badge brings a smaller size of its own that must not survive into a
-  # trigger, where it would undercut every sibling field.
-  it "renders chips, badges and trigger text at one size" do
     trigger_font =
       page.evaluate_script(
         "getComputedStyle(document.querySelector(" \

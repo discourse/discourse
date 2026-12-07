@@ -13,23 +13,18 @@ describe "UiKit | DSelect held values that can't be removed" do
     PageObjects::Components::UiKit::DSelect.by_identifier(identifier)
   end
 
-  it "keeps locked chips through clear" do
+  it "keeps locked chips through clear, in a capped field's strip, and in the group picker" do
     groups = select_for("sg-locked-values")
     expect(groups).to have_locked_value(1)
     expect(groups).to have_locked_value(2)
-
     groups.clear
     expect(groups).to have_selected_value("1,2")
-  end
 
-  it "shows a locked item in a capped field's strip" do
-    groups = select_for("sg-locked-strip")
-    groups.open
-    expect(groups).to have_locked_value(1)
-  end
+    strip = select_for("sg-locked-strip")
+    strip.open
+    expect(strip).to have_locked_value(1)
+    strip.close
 
-  it "locks a group in the group picker" do
-    groups = select_for("sg-locked-groups")
-    expect(groups).to have_locked_value("staff")
+    expect(select_for("sg-locked-groups")).to have_locked_value("staff")
   end
 end
