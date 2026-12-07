@@ -348,6 +348,11 @@ export default class WindowedListCoordinator {
     return true;
   }
 
+  /** Drops held letters when the list closes, so they never reach a later opening. */
+  forgetTypeAhead(): void {
+    this.#heldKeys = [];
+  }
+
   reannounceActive(): boolean {
     return this.#listboxRoving?.reannounceActive() ?? false;
   }

@@ -585,7 +585,10 @@ export default class DSelect extends Component<DSelectSignature> {
       announcer: this.announcer,
       capabilities: this.capabilities,
       onShow: () => this.args.onShow?.(),
-      onClose: () => this.args.onClose?.(),
+      onClose: () => {
+        this.listbox.forgetTypeAhead();
+        this.args.onClose?.();
+      },
       isMultiple: () => this.args.multiple,
       clearActive: () => this.listbox.clearCursor(),
       holdTypeAhead: (key) => this.listbox.holdTypeAhead(key),

@@ -2062,6 +2062,33 @@ module("Integration | ui-kit | select | DSelect (static)", function (hooks) {
       .isFocused("focus stays on the combobox trigger");
   });
 
+  test("letters typed into an empty list are not replayed when it next opens", async function (assert) {
+    const options = tracked([]);
+    await render(
+      <template>
+        <DefaultHost @options={{options.value}} @variant="static" />
+      </template>
+    );
+
+    await focus(".d-select__trigger");
+    await triggerKeyEvent(".d-select__trigger", "keydown", "C");
+    await triggerKeyEvent(".d-select__trigger", "keydown", "Escape");
+    options.value = [
+      { id: 1, name: "Apple" },
+      { id: 2, name: "Cherry" },
+    ];
+    await settled();
+    await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
+
+    assert
+      .dom(".d-select__trigger")
+      .hasAttribute(
+        "aria-activedescendant",
+        optionWithText("Apple").id,
+        "the list opens on its first option, not on the old letter's match"
+      );
+  });
+
   test("letters typed while the list opens all narrow the match", async function (assert) {
     const options = [
       { id: 1, name: "Apple" },
