@@ -1,0 +1,108 @@
+import { i18n } from "discourse-i18n";
+
+const TOOL_GROUPS = {
+  content: [
+    "CreateArtifact",
+    "ReadArtifact",
+    "UpdateArtifact",
+    "MarkAsSolved",
+    "Read",
+    "ReadPost",
+    "Search",
+    "SearchUploadedDocuments",
+    "Researcher",
+    "Summarize",
+    "SetTopicSummary",
+    "DraftReference",
+  ],
+  categories_tags: [
+    "ListCategories",
+    "FindCategory",
+    "CreateCategory",
+    "EditCategory",
+    "DeleteCategory",
+    "SetCategoryPermissions",
+    "ChangeTopicCategory",
+    "ListTags",
+    "CreateTag",
+    "EditTag",
+    "ChangeTopicTags",
+  ],
+  moderation: [
+    "AddReviewableNote",
+    "CloseTopic",
+    "DeleteTopic",
+    "EditPost",
+    "FlagPost",
+    "ListReviewables",
+    "LockPost",
+    "MovePosts",
+    "PerformReviewableAction",
+    "SetSlowMode",
+    "SetTopicTimer",
+    "SilenceUser",
+    "SuspendUser",
+    "UnlistTopic",
+  ],
+  site_settings: [
+    "ChangeSiteSetting",
+    "ListUpcomingChanges",
+    "LoadAdminTools",
+    "ReadSiteSetting",
+    "SearchDiscourseNavigation",
+    "SearchSettings",
+    "SettingContext",
+    "ListMcpActivity",
+  ],
+  appearance: [
+    "ActivateAppearanceChange",
+    "EnableMcpThemeAccess",
+    "GenerateAppearanceChange",
+    "InstallPopularTheme",
+    "ListAppearanceChanges",
+    "RevertAppearanceChange",
+    "SaveAppearanceChange",
+    "ThemeAppHandoff",
+  ],
+  users: ["Assign", "GrantBadge", "ListUsers"],
+  data: ["DbSchema", "DataTableQuery", "DataTableSchema", "DataTableWrite"],
+  workflows: ["CreateWorkflow", "GenerateWorkflow"],
+};
+
+const groupByToolId = new Map(
+  Object.entries(TOOL_GROUPS).flatMap(([group, ids]) =>
+    ids.map((id) => [id, group])
+  )
+);
+
+function groupId(tool) {
+  if (tool.native) {
+    return "model";
+  }
+  if (tool.id.startsWith("custom-")) {
+    return "custom";
+  }
+  if (tool.id.startsWith("Workflow")) {
+    return "workflows";
+  }
+  return groupByToolId.get(tool.id) ?? "uncategorized";
+}
+
+export function groupAgentTools(tools) {
+  const groups = new Map();
+  for (const tool of tools) {
+    const id = groupId(tool);
+    if (!groups.has(id)) {
+      groups.set(id, []);
+    }
+    groups.get(id).push(tool);
+  }
+
+  return [...Object.keys(TOOL_GROUPS), "model", "custom", "uncategorized"]
+    .filter((id) => groups.has(id))
+    .map((id) => ({
+      id,
+      name: i18n(`discourse_ai.ai_agent.tool_groups.${id}`),
+      tools: groups.get(id),
+    }));
+}

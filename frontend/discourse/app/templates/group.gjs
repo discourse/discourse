@@ -30,21 +30,14 @@ export default <template>
     <div class="group-details-container">
       <div class="group-info">
         {{#if
-          (or
-            @controller.model.flair_icon
-            @controller.model.flair_url
-            @controller.model.flair_bg_color
-          )
+          (or @controller.model.flair_url @controller.model.flair_bg_color)
         }}
           <div class="group-avatar-flair">
             <DAvatarFlair
               @flairBgColor={{@controller.model.flair_bg_color}}
               @flairColor={{@controller.model.flair_color}}
               @flairName={{@controller.model.name}}
-              @flairUrl={{or
-                @controller.model.flair_icon
-                @controller.model.flair_url
-              }}
+              @flairUrl={{@controller.model.flair_url}}
             />
           </div>
         {{/if}}

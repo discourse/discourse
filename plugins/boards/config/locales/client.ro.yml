@@ -36,6 +36,7 @@ ro:
           other: "Proprietari"
       manage:
         name: "Nume"
+        board_description: "Descriere"
         constraint_categories: "Categorii"
         constraint_tags: "Etichete"
         columns:

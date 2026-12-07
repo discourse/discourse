@@ -376,6 +376,8 @@ en:
       user_will_not_have_permission_on_create: "If you create this entity with these permissions, you will not have access to it. Continue?"
 
   topic_category_changed: "From %{from} to %{to}"
+  topic_category_changed_from: "From %{from}"
+  topic_category_changed_to: "To %{to}"
   topic_tag_changed:
     added_and_removed: "Added %{added} and removed %{removed}"
     added: "Added %{added}"
@@ -891,6 +893,8 @@ en:
     one: "Sorry, new users can only mention one other user in a post."
     other: "Sorry, new users can only mention %{count} users in a post."
   no_embedded_media_allowed_group: "Sorry, you can't include images, videos, or audio in posts. You can link to them within a sentence instead."
+  localization_adds_media: "Sorry, translations can't include images, videos, or audio that aren't in the original post."
+  edit_adds_media_needing_review: "Sorry, images, videos, or audio you add to a post need to be reviewed. Post them in a new reply instead."
   no_embedded_media_allowed: "Sorry, new users can't include images, videos, or audio in posts. You can link to them within a sentence instead."
   too_many_embedded_media:
     one: "Sorry, new users can only include one image, video, or audio file in a post."
@@ -909,6 +913,7 @@ en:
     other: "Sorry, you can only include %{count} quotes in a post."
   contains_blocked_word: "Sorry, you can't post the word '%{word}'; it's not allowed."
   contains_blocked_words: "Sorry, you can't post that. Not allowed: %{words}."
+  edit_adds_words_needing_approval: "Sorry, your edit includes words that need to be reviewed. Post them in a new reply instead."
 
   spamming_host: "Sorry you cannot post a link to that host."
   user_is_suspended: "Suspended users are not allowed to post."
@@ -1220,6 +1225,7 @@ en:
           base:
             at_least_one_granular_scope: "at least one must be selected"
             read_only_scope: "must be the global read scope"
+            all_users_scope_requires_parameters: "The %{scope_name} scope must be restricted to specific values for %{parameters} when the key is for all users."
 
   uncategorized_category_name: "Uncategorized"
 
@@ -1330,6 +1336,8 @@ en:
       first_day_topics_per_day: "We appreciate your enthusiasm! That said, for the safety of our community, you’ve reached the maximum number of topics a new user can create on their first day. Please wait %{time_left} and you’ll be able to create more new topics."
       create_topic: "You’re creating topics a bit too quickly. Please wait %{time_left} before trying again."
       create_post: "You’re replying a bit too quickly. Please wait %{time_left} before trying again."
+      create_interactive_bot_post: "This bot is posting too quickly. Please wait %{time_left} before trying again."
+      interactive_bot_posts_per_day: "This bot has reached its daily posting limit. Please wait %{time_left} before trying again."
       delete_post: "You’re deleting posts a bit too quickly. Please wait %{time_left} before trying again."
       public_group_membership: "You’re joining/leaving groups a bit too frequently. Please wait %{time_left} before trying again."
       topics_per_day: "You’ve reached the maximum new topics allowed per day. You can create more new topics in %{time_left}."
@@ -2235,7 +2243,6 @@ en:
       s3_upload_config: '{{setting:enable_s3_uploads}} is on, but %{missing_settings} must still be set. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">See "How to set up image uploads to S3?" to learn more</a>.'
       s3_backup_config: '{{setting:backup_location}} is set to S3, but %{missing_settings} must still be set. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">See "How to set up image uploads to S3?" to learn more</a>.'
       s3_cdn: 'The server is configured to upload files to S3, but there is no S3 CDN configured. This can lead to expensive S3 costs and slower site performance. <a href="https://meta.discourse.org/t/-/148916" target="_blank">See "Using Object Storage for Uploads" to learn more</a>.'
-      image_magick: 'The server is configured to create thumbnails of large images, but ImageMagick is not installed. Install ImageMagick using your favorite package manager or <a href="https://www.imagemagick.org/script/download.php" target="_blank">download the latest release</a>.'
       failing_emails: 'There are %{num_failed_jobs} email jobs that failed. Check your app.yml and ensure that the mail server settings are correct. <a href="%{base_path}/sidekiq/retries" target="_blank">See the failed jobs in Sidekiq</a>.'
       subfolder_ends_in_slash: "Your subfolder setup is incorrect; the DISCOURSE_RELATIVE_URL_ROOT ends in a slash."
       translation_overrides: "Some of your translation overrides are out of date. Please check your <a href='%{base_path}/admin/customize/site_texts?outdated=true'>text customizations</a>."
@@ -2266,6 +2273,7 @@ en:
     unavailable: "A random username could not be generated. Check the random username word lists in your site settings."
 
   site_settings:
+    browser_pageview_retention_months: "Number of months to keep individual browser pageviews and their session engagement data when cleanup is enabled."
     dsa_reporting_enabled: "Enable EU Digital Services Act (DSA) reporting and moderation tools. Requires {{setting:dsa_community_rules}}."
     dsa_notice_group: "Group receiving illegal content reports and reporter contact details. Defaults to admins."
     dsa_moderation_appeal_email: "Email address shown in moderation emails and system messages when DSA reporting is enabled. Leave blank to omit appeal instructions from those messages."
@@ -2647,6 +2655,7 @@ en:
     rate_limit_create_topic: "After creating a topic, users must wait (n) seconds before creating another topic."
     rate_limit_create_post: "After posting, users must wait (n) seconds before creating another post."
     rate_limit_new_user_create_post: "After posting, new users must wait (n) seconds before creating another post."
+    max_interactive_bot_posts_per_day: "Maximum number of posts, including replies and personal messages, each interactive bot can create in a 24-hour period."
 
     max_likes_per_day: "Maximum number of likes per user per day."
     max_flags_per_day: "Maximum number of flags per user per day."
@@ -3308,7 +3317,7 @@ en:
     allow_changing_staged_user_tracking: "Allow a staged user's category and tag notification preferences to be changed by an admin user."
     use_email_for_username_and_name_suggestions: "Use the first part of email addresses for username and name suggestions. Warning: This can make it easier for bad actors to discover the email address of your members (because many people use common email providers like `gmail.com`)."
     use_name_for_username_suggestions: "Use a user's full name when suggesting usernames during SSO and OAuth signup flows."
-    suggest_weekends_in_date_pickers: "Include weekends (Saturday and Sunday) in date picker suggestions (disable this if you use Discourse only on weekdays, Monday through Friday)."
+    suggest_weekends_in_date_pickers: "Include weekends in date picker suggestions (disable this if you use Discourse only on weekdays)."
     show_bottom_topic_map: "Shows the topic map at the bottom of the topic when it has 10 replies or more."
     show_topic_map_in_topics_without_replies: "Shows the topic map even if the topic has no replies."
     enable_site_owner_onboarding: "Shows a panel on the homepage to new admins to help them get started. Re-enable this setting to see the onboarding steps again."
@@ -3350,7 +3359,7 @@ en:
     default_composition_mode: "Set the default mode for your community's composer. Rich text mode provides a more modern, familiar writing experience for most users, while Markdown mode may be suitable for more technical audiences. Members can use a toggle in the composer toolbar to switch between modes."
     reviewable_ui_refresh: "Groups that can use the experimental new UI in the review queue."
     content_localization_enabled: "Displays localized content for users based on their browser or user language preferences. Such content may include categories, tags, posts, and topics. Supported locales are set in {{setting:content_localization_supported_locales}}."
-    content_localization_supported_locales: "List of supported locales that user content can be translated to. The site's default locale is always included. Requires {{setting:content_localization_enabled}}."
+    content_localization_supported_locales: "List of supported locales that user content can be translated to. The site's default locale is always included. Requires {{setting:content_localization_enabled}}. Content translation languages must also be allowed interface languages. The site default is always included."
     content_localization_allowed_groups: "Groups allowed to update localized content. Requires {{setting:content_localization_enabled}}."
     content_localization_language_switcher: "Show a language switcher in the header, allowing visitors to switch between translated versions of Discourse and user-contributed content. Uses languages defined in {{setting:content_localization_supported_locales}}"
     content_localization_crawler_param: "Serve localized content to web crawlers when {{setting:content_localization_enabled}} and {{setting:set_locale_from_param}} is enabled. The list of supported locales is defined in {{setting:content_localization_supported_locales}}."
@@ -3399,6 +3408,7 @@ en:
     update_whispers_allowed_groups_default: "We are updating the default for the {{setting:whispers_allowed_groups}} setting to allow staff to post whispers by default. If you have previously changed this setting, your configuration will not change unless you reset the setting."
     sidebar_user_navigation: "Moves the navigation for user pages — profile, activity, notifications, messages, invites and preferences — out of the horizontal tab bars and into a dedicated sidebar panel, the way the admin area works. On mobile the panel is served from the hamburger menu."
     mobile_footer_navigation: "Replaces the mobile header's menu button with a tab bar at the bottom of the screen. The footer navigation has a tab for each area of the site, a global menu button, and a button for writing new content. Plugins can add their own menu items and secondary menus using a new API."
+    mobile_footer_navigation_tabs: "Choose which tabs appear and in what order when {{setting:mobile_footer_navigation}} is enabled. The default follows the tabs registered by the site and its plugins. Users only see tabs for sections they can access."
     enable_generated_llms_txt: "Generates a concise /llms.txt when no custom file is uploaded. The document describes public discovery routes, the preferred Discourse MCP interface, and responsible agent access. To tune automated access, configure {{setting:slow_down_crawler_user_agents}} and {{setting:slow_down_crawler_rate}}."
     enable_markdown_endpoints: "Serve supported topics and topic lists as Markdown through .md URLs and requests with an Accept: text/markdown header. Normal visibility and profile privacy rules always apply."
 
@@ -3488,6 +3498,8 @@ en:
       invalid_uncategorized_category_setting: 'The "Uncategorized" category cannot be selected if ''allow uncategorized topics'' is not enabled.'
       uncategorized_category_missing: '''allow uncategorized topics'' cannot be enabled because the "Uncategorized" category no longer exists.'
       invalid_search_ranking_weights: "Value is invalid for search_ranking_weights site setting. Example: '{0.1,0.2,0.3,1.0}'. Note that maximum value for each weight is 1.0."
+      content_localization_disallowed_locales: "Add %{languages} to {{setting:allowed_user_locales}} before adding them as content translation languages."
+      allowed_user_locales_translation_conflict: "Remove %{languages} from {{setting:content_localization_supported_locales}} before removing them from {{setting:allowed_user_locales}}."
       content_localization_locale_limit: "The number of supported locales cannot exceed %{max}."
       content_localization_language_switcher_requirements: "The language switcher requires at least one language in both {{setting:allowed_user_locales}} and {{setting:content_localization_supported_locales}}. {{settings:content_localization_language_switcher,allowed_user_locales,content_localization_supported_locales|All required settings}}"
       content_localization_crawler_param_requirements: "You must first enable 'set locale from param' before enabling this setting."
@@ -3804,7 +3816,9 @@ en:
     auto_deleted_by_merge: "Automatically deleted by merge."
 
   login:
-    second_factor_external_login_required: "To confirm your identity before managing two-factor authentication, please log out and log in again with your external account."
+    second_factor_external_login_required: "To confirm your identity before managing two-factor authentication, please log out and log in again."
+    confirm_session_external_failed: "Unable to confirm your identity. Please try again."
+    confirm_session_external_mismatch: "The %{provider} account you signed in with does not match your current account."
     invalid_second_factor_method: "The selected two-factor method is invalid."
     not_enabled_second_factor_method: "The selected two-factor method is not enabled for your account."
     security_key_description: "When you have your physical security key prepared press the Authenticate with Security Key button below."
@@ -3882,6 +3896,8 @@ en:
         description: "For additional security measures, you need to confirm your 2FA before %{username} is granted admin access."
       discourse_connect_provider:
         description: "%{hostname} has requested that you confirm your 2FA. You'll be redirected back to the site once you confirm your 2FA."
+      confirm_session:
+        description: "Confirm your two-factor authentication to verify your identity and continue."
   admin:
     email:
       sent_test: "sent!"
@@ -3986,6 +4002,16 @@ en:
       ## %{code}
 
       This code expires in %{minutes} minutes. If you didn't request it, you can safely ignore this email.
+
+  session_confirmation_code_mailer:
+    title: "Session confirmation code"
+    subject_template: "%{code} is your confirmation code"
+    text_body_template: |
+      Use this code to confirm your identity on %{site_name}:
+
+      ## %{code}
+
+      This code expires in %{minutes} minutes. If you didn't request this code, someone may have access to your account and you should change your password or review your security settings.
 
   invite_mailer:
     title: "Invite Mailer"
@@ -5685,7 +5711,7 @@ en:
     empty: "Sorry, but the file you provided is empty."
     failed: "Sorry, but your upload failed. Please try again."
     ico_as_avatar: "Sorry, ICO images cannot be used as avatars."
-    png_to_jpg_conversion_failure_message: "An error happened when converting from PNG to JPG."
+    unsupported_avatar_format: "Sorry, this file format cannot be used as an avatar."
     optimize_failure_message: "An error occurred while optimizing the uploaded image."
     download_failure: "Downloading the file from the external provider failed."
     size_mismatch_failure: "The size of the file uploaded to S3 did not match the external upload's intended size. %{additional_detail}"
@@ -6540,8 +6566,8 @@ en:
         complete: "Profile kept unchanged."
       remove_profile_content:
         title: "Remove profile content"
-        description: "Agree with the flag and remove the current bio, website, avatar, profile header, user card background, and public profile fields."
-        confirm: "Clear the current bio, website, profile header, user card background, and public profile fields, and reset the avatar to the default? This includes edits made after the report. The member keeps their name, title, and location."
+        description: "Agree with the flag and remove public profile content, including the bio and avatar."
+        confirm: "Clear the current name, bio, location, website, profile header, user card background, and public profile fields, and reset the avatar to the default? This includes edits made after the report. The member keeps their username and title."
         complete: "Profile content cleared."
         note: "Removed public profile content."
       dismiss_profile_flag:

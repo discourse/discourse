@@ -10,6 +10,13 @@ pl_PL:
       llm_model:
         name: "Identyfikator modelu"
         max_prompt_tokens: "Okno kontekstowe"
+    errors:
+      models:
+        ai_agent:
+          attributes:
+            tools:
+              duplicate_tool: "uwzględnij %{tool} więcej niż raz. Wybierz tylko raz."
+              conflicting_tool_names: "uwzględnij %{builtin_tool} i %{custom_tool}. Oba używają nazwy narzędzia %{tool_name}. Wybierz jedno."
   dashboard:
     problem:
       ai_spam_scan_errors: "Funkcja wykrywania spamu AI nie mogła przeskanować postów, ponieważ jej model AI nie odpowiedział. Sprawdź konfigurację modelu, dostępność dostawcy lub problemy z kredytem. <a href='%{base_path}/admin/plugins/discourse-ai/ai-spam'>Sprawdź ustawienia wykrywania spamu</a>."
@@ -81,6 +88,7 @@ pl_PL:
     enable_ai_bot_starred_conversations: "Zezwól użytkownikom na wyróżnianie rozmów botów AI i wyświetlanie ich w sekcji oznaczonej gwiazdką na pasku bocznym."
     ai_default_llm_model: "Domyślny model języka dla funkcji i agentów AI, który nie określa własnego"
     ai_artifact_security: "System artefaktów AI generuje ramki IFRAME z kodem, który można uruchomić. Tryb ścisły wymusza dodatkowe kliknięcie, aby uruchomić kod. Tryb łagodny uruchamia kod natychmiast. Tryb hybrydowy pozwala użytkownikowi na podanie danych w trybie artefakt-sztuczna inteligencja-autorun, aby wyświetlić je natychmiast. Tryb wyłączony wyłącza system artefaktów."
+    ai_artifact_authoring_allowed_groups: "Zaufane grupy, które mogą tworzyć i edytować artefakty AI we własnych wpisch z możliwością edycji. Jeśli nie wybrano żadnych grup, tylko administratorzy mogą publikować treści bezpośrednio. Kod artefaktu może rozpoznawać zalogowanych użytkowników i korzystać z pamięci artefaktów w ich imieniu. Nie daje to jednak samodzielnych uprawnień do udostępniania. Ustaw opcję „ {{setting:ai_artifact_security}} ” na „strict”, żeby podgląd w poście wymagał kliknięcia."
     ai_toxicity_enabled: "Włącz moduł toksyczności."
     ai_toxicity_inference_service_api_endpoint: "Adres URL, pod którym działa interfejs API modułu toksyczności"
     ai_toxicity_inference_service_api_key: "Klucz dla API toksyczności"
@@ -154,7 +162,8 @@ pl_PL:
     ai_admin_dashboard_highlights_categories: "Kategorie używane, gdy zakres kategorii wyróżnień sztucznej inteligencji jest ustawiony na <strong>obejmują</strong> lub <strong>wykluczają</strong>."
     ai_summarization_enabled: "Włącz funkcję podsumowania"
     ai_summaries_for_crawlers: "Uwzględnij podsumowania tematów AI na publicznych stronach tematycznych HTML udostępnianych wyszukiwarkom i innym robotom indeksującym, a także w wersji Markdown tych stron. Wymaga wartości {{setting:ai_summarization_enabled}} i {{setting:ai_summary_backfill_maximum_topics_per_hour}} powyżej 0, aby podsumowania były aktualne."
-    ai_summarization_agent: "Agent do wykorzystania w funkcji podsumowania"
+    ai_summarization_agent: "Agent do wykorzystania w celu podsumowania tematu"
+    ai_chat_summarization_agent: "Agent do wykorzystania w celu podsumowania kanału czatu"
     ai_pm_summarization_allowed_groups: "Grupy mogą tworzyć i przeglądać podsumowania w wiadomościach prywatnych."
     ai_summary_gists_enabled: "Automatycznie generuj krótkie podsumowania najnowszych odpowiedzi w tematach"
     ai_summary_gists_agent: "Agent służący do generowania krótkich podsumowań tematów. Podczas ich generowania zawsze wykorzystywane jest wbudowane narzędzie „final-summary”; inne narzędzia oraz skonfigurowane w agencie formaty odpowiedzi strukturalnych są ignorowane."
@@ -163,7 +172,7 @@ pl_PL:
     ai_bot_show_model_name: "Pokaż nazwę modelu w postach bota AI i odpowiedziach czatu."
     ai_bot_enabled_llms: "Dostępne do wyboru LLM-y do rozmów z botami AI"
     ai_bot_enable_chat_warning: "Wyświetl ostrzeżenie po zainicjowaniu czatu PW. Można to pominąć, edytując ciąg tłumaczenia: discourse_ai.ai_bot.pm_warning"
-    ai_bot_allowed_groups: "Członkowie tych grup mogą prowadzić rozmowy z botami AI. Agenci, którzy zezwalają na wiadomości prywatne, korzystają z własnych, dozwolonych grup. Użytkownicy anonimowi nie mogą korzystać z bota; po dodaniu tego ustawienia mogą jedynie przeglądać stronę rozmów z botem AI i są proszeni o zalogowanie się w celu zadania pytania."
+    ai_bot_allowed_groups: "Członkowie tych grup mogą rozpoczynać rozmowy ze strony rozmów AI, jeśli należą również do jednej z dozwolonych grup agenta. To ustawienie nie ma wpływu na wzmianki, wiadomości prywatne ani czaty poza tą stroną. Użytkownicy anonimowi nie mogą korzystać z bota; po dodaniu tego ustawienia mogą jedynie przeglądać stronę rozmów bota AI i są proszeni o zalogowanie się w celu zadania pytania."
     ai_bot_debugging_allowed_groups: "Zezwól tym grupom na wyświetlanie przycisku debugowania w postach, który wyświetla surowe żądanie i odpowiedź AI"
     ai_bot_public_sharing_allowed_groups: "Zezwól tym grupom na udostępnianie osobistych wiadomości AI publicznie za pośrednictwem unikalnego, publicznie dostępnego linku. Uwaga: jeśli Twoja witryna wymaga logowania, udostępnianie również będzie wymagało logowania."
     ai_bot_add_to_header: "Wyświetl przycisk w nagłówku, aby rozpocząć wiadomość prywatną z botem AI"
@@ -361,6 +370,7 @@ pl_PL:
       disclaimer: "Obserwacje generowane przez sztuczną inteligencję opisują zadane pytania, a nie jakość czy przydatność odpowiedzi. Sugerowane działania następcze to możliwości zbadania tematu, a nie potwierdzone luki. Pytania mogą dotyczyć wielu przedmiotów."
     ai_artifact:
       share_version_conflict: "Ten link publikuje już inną wersję. Odśwież i wybierz „Aktualizuj przypiętą wersję”, aby ją zmienić."
+      stale_version: "Ten artefakt ma nowszą wersję. Pobierz najnowszą wersję i spróbuj ponownie."
       uploads_cannot_be_shared: "Ten artefakt odwołuje się do przesłanych plików, które mogą być prywatne. Usuń odniesienia do przesłanych plików przed opublikowaniem samodzielnego linku."
       errors:
         max_keys_exceeded:
@@ -571,6 +581,9 @@ pl_PL:
       decision_reason: "Model decyzyjny ocenił ten wpis jako %{probability}% prawdopodobieństwa, że jest spamem."
       decision_refused: "Model decyzyjny nie odpowiedział, więc wpis nie został oznaczony."
     ai_bot:
+      admin_assistant_access:
+        settings_off: "Te ustawienia witryny są wyłączone: %{settings}."
+        upcoming_changes_off: "Te nadchodzące zmiany są wyłączone: %{settings}. Włącz je na stronie „Nadchodzące zmiany”, a nie w ustawieniach witryny."
       sources:
         historical: "AI Discourse"
         spam_detection: "Wykrywanie spamu"
@@ -636,6 +649,7 @@ pl_PL:
       default_pm_prefix: "[PW bota AI bez tytułu]"
       thinking: "Myślenie"
       tool_pending_approval: "Ta czynność wymaga zatwierdzenia:"
+      tool_status: "%{status}…"
       spawn_agent:
         description: "Deleguj samodzielny monit do jednego z dozwolonych agentów i zwróć jego odpowiedź"
         prompt_description: "Kompletny, samodzielny monit wysyłany do wybranego agenta i wyświetlany w bloku myślowym"
@@ -646,6 +660,11 @@ pl_PL:
         unknown_post: "post"
       tool_errors:
         invocation_limit_reached: "To narzędzie osiągnęło skonfigurowany limit wywołań. Wykorzystaj już zebrane dowody."
+        approval_limit_reached:
+          one: "Ta zmiana nie została umieszczona w kolejce, ponieważ na żądanie można umieścić w kolejce do zatwierdzenia tylko %{count} zmiany. Poinformuj administratora, które zmiany pozostały i poproś go o ponowne złożenie wniosku po przejrzeniu tych oczekujących."
+          few: "Ta zmiana nie została umieszczona w kolejce, ponieważ na żądanie można umieścić w kolejce do zatwierdzenia tylko %{count} zmian. Poinformuj administratora, które zmiany pozostały i poproś go o ponowne złożenie wniosku po przejrzeniu tych oczekujących."
+          many: "Ta zmiana nie została umieszczona w kolejce, ponieważ na żądanie można umieścić w kolejce do zatwierdzenia tylko %{count} zmiany. Poinformuj administratora, które zmiany pozostały i poproś go o ponowne złożenie wniosku po przejrzeniu tych oczekujących."
+          other: "Ta zmiana nie została umieszczona w kolejce, ponieważ na żądanie można umieścić w kolejce do zatwierdzenia tylko %{count} zmiany. Poinformuj administratora, które zmiany pozostały i poproś go o ponowne złożenie wniosku po przejrzeniu tych oczekujących."
       subagent_errors:
         invalid_agent: "Żądany podagent jest nieprawidłowy."
         invalid_prompt: "Wymagany jest delegowany monit."
@@ -679,6 +698,9 @@ pl_PL:
           existing_palettes: "Zapisuje wybór palet, które witryna już ma, bez konieczności wprowadzania zmian w witrynie, dzięki czemu można je najpierw podejrzeć."
           theme: "Zapisuje nowy motyw bazujący na Foundation, domyślnym projekcie Core, nie czyniąc go jednak motywem domyślnym, dzięki czemu można go najpierw wyświetlić w podglądzie."
           component: "Zapisuje te style jako komponent bieżącego motywu, wyłączone, dzięki czemu można je najpierw wyświetlić. Witryna zachowuje swój motyw i układ."
+        earlier_preview_label: "Wcześniejszy podgląd"
+        earlier_preview_removed: "Usunięto po zapisaniu"
+        save_appearance_replaces_draft: "Zastępuje on wcześniejszy podgląd %{name}, który nie został jeszcze opublikowany."
         save_appearance_question: "Czy chcesz to zapisać?"
         activate_appearance_title: "Opublikuj na żywo: %{name}"
         activate_appearance_details: "Wszyscy zobaczą to od razu po zatwierdzeniu. [Najpierw wyświetl podgląd](%{preview_url}). Możesz później wrócić do poprzedniego widoku."
@@ -754,14 +776,15 @@ pl_PL:
         category_change: "Zmiana `%{field}` z %{before} → %{after}"
         category_group_access_label: "%{group}:"
         category_access_levels:
-          full: "Twórz, odpowiadaj, przeglądaj"
-          create_post: "Odpowiedz, zobacz"
-          readonly: "Zobacz"
+          full: "Możliwość tworzenia tematów, odpowiadania i przeglądania"
+          create_post: "Można odpowiedzieć i zobaczyć"
+          readonly: "Można zobaczyć"
           none: "Brak dostępu"
         category_group_access_change: "Zmiana `%{group}` z %{before} → %{after}"
         category_permissions_question: "Chcesz zmienić, kto ma dostęp do tej kategorii?"
-        category_make_private_question: "Chcesz ustawić tę kategorię jako prywatną?"
-        category_becomes_private: "Kategoria stanie się prywatna. Będą ją mogli zobaczyć tylko wymienione grupy i administratorzy."
+        category_make_private_for_groups_question: "Tylko %{groups} będzie widzieć tę kategorię. Czy chcesz ją ustawić jako prywatną?"
+        category_administrators: "administratorzy"
+        category_make_public_question: "Każdy będzie mógł zobaczyć tę kategorię. Czy chcesz ją upublicznić?"
         delete_category_title: "Usuń kategorię: %{category}"
         delete_category_details: "Trwale usuwa tę pustą kategorię. Tej czynności nie można cofnąć."
         delete_category_question: "Czy chcesz usunąć tę kategorię?"
@@ -773,10 +796,12 @@ pl_PL:
         details_shortened: "Szczegóły zostały skrócone, aby pasowały do czatu."
       agents:
         forced_default_llm_required: "Wybierz domyślny model języka, zanim zaczniesz wymagać od agenta, aby zawsze go używał."
+        interactive_bot_required: "Wybierz aktywnego, interaktywnego bota bez uprawnień personelu"
+        bot_already_connected: "Ten bot jest już połączony z agentem"
+        api_key_description: "Zewnętrzny agent AI: %{name}"
         bot_user_unsupported: "Ten agent jest używany wewnętrznie przez funkcję i nie może mieć użytkownika bota"
         cannot_delete_system_agent: "Nie można usunąć agentów systemowych, zamiast tego należy je wyłączyć"
         cannot_edit_system_agent: "Można zmienić tylko nazwy agentów systemowych, nie można edytować narzędzi ani komunikatów systemowych, zamiast tego należy je wyłączyć i utworzyć kopię"
-        cannot_have_duplicate_tools: "Nie można mieć duplikatów narzędzi"
         native_tool_requires_forced_llm: "Narzędzia natywne dostawcy wymagają domyślnego LLM z włączoną opcją „Wymuś domyślny LLM”"
         native_tool_unsupported_by_llm: "Wybrany domyślny program LLM nie obsługuje żadnego z włączonych narzędzi natywnych dostawcy"
         invalid_subagent_ids: "Identyfikatory podagentów muszą być listą liczb całkowitych"
@@ -830,6 +855,9 @@ pl_PL:
         summarizer:
           name: "Podsumowanie"
           description: "Domyślny agent używany do zasilania podsumowań AI"
+        chat_summarizer:
+          name: "Podsumowanie czatu"
+          description: "Domyślny agent używany do zasilania podsumowań AI dla kanałów czatu"
         short_summarizer:
           name: "Podsumowanie (forma krótka)"
           description: "Domyślny agent używana do zasilania krótkich podsumowań elementów list tematycznych przez AI"
@@ -1056,6 +1084,7 @@ pl_PL:
         search_discourse_navigation: "Przeszukiwanie nawigacji witryny"
         read_site_setting: "Odczytaj ustawienia witryny"
         list_upcoming_changes: "Wyświetl nadchodzące zmiany"
+        list_mcp_activity: "Wyświetl aktywność swojego agenta AI"
         change_site_setting: "Zmień ustawienia witryny"
         generate_appearance_change: "Budowanie palet"
         save_appearance_change: "Zapisz zmianę wyglądu"
@@ -1131,6 +1160,7 @@ pl_PL:
         search_discourse_navigation: "Znajdź zweryfikowane linki do dostępnych stron w tej witrynie"
         read_site_setting: "Odczytaj aktualną wartość ustawienia witryny"
         list_upcoming_changes: "Wyświetl listę dostępnych nadchodzących zmian i stan ich wdrożenia"
+        list_mcp_activity: "Wypisz agentów AI, z którymi nawiązałeś połączenie przez MCP, i wypisz, co ostatnio zrobili"
         change_site_setting: "Zmień wartość ustawienia witryny"
         generate_appearance_change: "Twórz czytelne palety i wybieraj czcionki z kolorów marki lub strony internetowej"
         save_appearance_change: "Zapisz palety lub nowy motyw bez ich aktywacji"
@@ -1252,6 +1282,11 @@ pl_PL:
           other: "Znaleziono %{count} miejsc docelowych"
         read_site_setting: "Ustawienia witryny do odczytania %{setting_name}"
         list_upcoming_changes: "Lista nadchodzących zmian"
+        list_mcp_activity:
+          one: "Wyświetlanie aktywności agenta AI z ostatniego dnia"
+          few: "Wyświetlanie aktywności agenta AI z ostatnich %{count} dni"
+          many: "Wyświetlanie aktywności agenta AI z ostatnich %{count} dni"
+          other: "Wyświetlanie aktywności agenta AI z ostatnich %{count} dni"
         change_site_setting: "Zmiana ustawień witryny %{setting_name} na '%{value}'"
         generate_appearance_change: "Zbudowane palety"
         list_appearance_changes: "Wymienione zmiany w wyglądzie"
@@ -1325,6 +1360,7 @@ pl_PL:
         errors:
           not_found: "Nie znaleziono wpisu."
           not_allowed: "Nie masz uprawnień do edycji tego wpisu."
+          title_not_allowed: "Nie masz uprawnień do zmiany tytułu tego tematu."
           nothing_to_edit: "Należy podać tekst surowy lub tytuł."
           no_reason: "Wymagane jest podanie powodu edycji."
           revision_failed: "Nie udało się poprawić wpisu."
@@ -1495,6 +1531,9 @@ pl_PL:
           invalid_value: "Nieprawidłowa wartość: %{error}"
           failed: "Nie udało się zmienić ustawień witryny."
         success: "Ustawienie witryny %{setting_name} zostało zmienione na „%{value}”."
+      list_mcp_activity:
+        errors:
+          not_allowed: "Tylko administratorzy mogą przeglądać aktywność agentów AI."
       list_upcoming_changes:
         errors:
           not_allowed: "Tylko administratorzy mogą przeglądać nadchodzące zmiany."
@@ -1548,10 +1587,14 @@ pl_PL:
       installed: "Zainstalowano bez ustawiania go jako motywu domyślnego. Udostępnij link do podglądu, a następnie zapytaj, czy chcesz go udostępnić."
       install_failed: "Nie udało się zainstalować motywu. Spróbuj ponownie później lub zainstaluj go w sekcji Administracja > Wygląd > Motywy."
       not_popular: "To nie jest gotowy motyw, który mogę zainstalować."
+      theme_not_found: "Ta witryna nie ma tego motywu."
+      theme_not_selectable: "Motywu tego nie można ustawić jako domyślnego motywu witryny."
       saved_existing_theme: "Zapisano bez zmiany strony. Udostępnij link do podglądu, a następnie zapytaj, czy chcesz go udostępnić."
       already_default: "%{name} jest już domyślnym motywem."
       theme_already_default: "Ten motyw jest już motywem domyślnym."
       theme_repo_not_allowed: "Ta witryna nie może zainstalować tego motywu."
+      not_revisable: "Tego podglądu nie da się zmienić: nie należy on do administratora, jest aktywny lub czeka na zatwierdzenie, ktoś go zmienił ręcznie, jest przeznaczony dla motywu, którego strona obecnie nie używa, lub wybiera tylko palety kolorów, które strona już ma. Wprowadź osobną zmianę."
+      revision_styles_invalid: "Style z %{name} nie przechodzą kontroli z tymi kolorami, więc nie mogą zostać przeniesione. Opisz style ponownie, aby je zachować."
       saved: "Zapisano bez zmiany strony. Udostępnij link do podglądu, a następnie zapytaj, czy chcesz go udostępnić. Czcionki zmieniają się po udostępnieniu."
       live: "%{name} jest aktywny. Poproś administratora o odświeżenie strony, aby go zobaczyć, ponieważ strony już otwarte zachowują stary wygląd, dopóki się nie załadują."
       switched_back: "Powrócono do %{name}. Poproś administratora o odświeżenie strony, aby ją zobaczyć, ponieważ strony już otwarte zachowują stary wygląd, dopóki nie zostaną ponownie załadowane."
@@ -1679,6 +1722,7 @@ pl_PL:
         other: "Najpierw skonfiguruj ustawienia: %{settings}"
       chat:
         no_targets: "W wybranym okresie nie było żadnych wiadomości."
+        error: "Wystąpił błąd podczas generowania podsumowania. Spróbuj ponownie."
     sentiment:
       reports:
         overall_sentiment: "Ogólny nastrój (pozytywny - negatywny)"
@@ -1781,10 +1825,20 @@ pl_PL:
         disabled: "Funkcja tłumaczenia AI nie jest w pełni skonfigurowana."
         all_posts_translated: "Wszystkie wpisy tego tematu są już przetłumaczone."
     concepts:
+      filter:
+        description: "Filtruj tematy według wywnioskowanej koncepcji"
+        concepts_any: "Uwzględnij tematy pasujące do którejkolwiek z tych koncepcji"
+        concepts_all: "Uwzględnij tematy odpowiadające wszystkim tym koncepcjom"
+        exclude_concept: "Wyklucz tematy z tą koncepcją"
       errors:
         invalid_status: "Status koncepcji musi być „aktywny”, „kandydat” albo „wycofany”."
         invalid_parent: "Koncepcja nadrzędna musi istnieć i nie może zostać wycofana."
         invalid_merge: "Wybierz poprawną, nieusuniętą koncepcję docelową, z którą chcesz połączyć obecną."
+        invalid_promote_to_tag: "Tylko niewycofane koncepcje mogą zostać awansowane do tagu."
+        tagging_disabled: "Przed awansowaniem koncepcji do tagu należy włączyć tagowanie."
+        invalid_tag_name: "Wpisz poprawną nazwę tagu."
+        tag_name_too_long: "Nazwa tagu nie może być dłuższa niż %{max} znaków."
+        tag_already_exists: "Tag „%{name}” już istnieje."
         curation_unavailable: "Przed rozpoczęciem selekcji włącz wywnioskowane pojęcia i osadzenia AI."
         seed_unavailable: "Włącz wnioskowane koncepcje i osadzenia AI przed zaszczepianiem koncepcji."
         seed_in_progress: "Zasiewanie koncepcji już trwa."

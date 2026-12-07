@@ -7,7 +7,6 @@ RSpec.describe "Flagging a user profile" do
 
   let(:flag_modal) { PageObjects::Modals::Flag.new }
   let(:review_page) { PageObjects::Pages::Review.new }
-  let(:toasts) { PageObjects::Components::Toasts.new }
 
   before { SiteSetting.flaggable_user_profiles = true }
 
@@ -17,17 +16,17 @@ RSpec.describe "Flagging a user profile" do
     it "offers an email link with the profile URL when anonymous illegal-content reporting is enabled" do
       SiteSetting.contact_email = "contact@example.com"
       visit(target.relative_url)
-      expect(page).to have_no_button(I18n.t("js.flagging_profile.action"))
+      expect(page).to have_no_css(".flag-profile")
 
       SiteSetting.allow_all_users_to_flag_illegal_content = true
       page.refresh
-      click_button(I18n.t("js.flagging_profile.action"))
+      click_button(class: "flag-profile")
       modal = PageObjects::Modals::AnonymousFlag.new
       expect(modal.body).to have_link(SiteSetting.contact_email)
 
       SiteSetting.email_address_to_report_illegal_content = "reports@example.com"
       visit("#{target.relative_url}/summary")
-      click_button(I18n.t("js.flagging_profile.action"))
+      click_button(class: "flag-profile")
       link = modal.body.find_link(SiteSetting.email_address_to_report_illegal_content)
       recipient, query = link[:href].split("?", 2)
       expect(recipient).to eq("mailto:reports@example.com")
@@ -41,7 +40,7 @@ RSpec.describe "Flagging a user profile" do
       SiteSetting.disable_emails = "no"
       Jobs.run_immediately!
       visit("#{target.relative_url}/summary")
-      click_button(I18n.t("js.flagging_profile.action"))
+      click_button(class: "flag-profile")
 
       notice_modal = PageObjects::Modals::DsaNotice.new
       expect(notice_modal).to be_open
@@ -78,13 +77,16 @@ RSpec.describe "Flagging a user profile" do
 
     sign_in(reporter)
     PageObjects::Pages::User.new.visit(target)
-    click_button(I18n.t("js.flagging_profile.action"))
+    click_button(class: "flag-profile")
     flag_modal.choose_type(:illegal)
     flag_modal.fill_message("The offer advertised in this profile appears to be illegal.")
     expect(flag_modal).to have_css(".flag-modal__create-flag:disabled")
     flag_modal.check_confirmation
     flag_modal.confirm_flag
-    expect(toasts).to have_success(I18n.t("js.flagging_profile.submitted"))
+    expect(page).to have_css(
+      ".user-profile-flagged-notice",
+      text: I18n.t("js.flagging_profile.by_you.illegal"),
+    )
 
     target.user_profile.update!(bio_raw: "Updated bio", card_background_upload: nil)
     sign_in(moderator)
@@ -123,10 +125,13 @@ RSpec.describe "Flagging a user profile" do
     target.user_profile.update!(bio_raw: "Reported biography")
     sign_in(reporter)
     visit(target.relative_url)
-    click_button(I18n.t("js.flagging_profile.action"))
+    click_button(class: "flag-profile")
     flag_modal.choose_type(:spam)
     flag_modal.confirm_flag
-    expect(toasts).to have_success(I18n.t("js.flagging_profile.submitted"))
+    expect(page).to have_css(
+      ".user-profile-flagged-notice",
+      text: I18n.t("js.flagging_profile.by_you.spam"),
+    )
 
     edited_bio = "Biography edited after the report"
     target.user_profile.update!(bio_raw: edited_bio)
@@ -146,14 +151,64 @@ RSpec.describe "Flagging a user profile" do
     expect(page).to have_no_content(edited_bio)
   end
 
+  it "lets a moderator remove profile content while suspending the owner" do
+    target.user_profile.update!(bio_raw: "Reported biography")
+    report =
+      Fabricate(:reviewable_flagged_profile, target: target.user_profile, created_by: reporter)
+    sign_in(moderator)
+
+    review_page.visit_reviewable(report)
+    review_page.select_bundled_action(report, "user_profile-suspend_user", bundle_index: 1)
+    penalty = PageObjects::Modals::PenalizeUser.new("suspend")
+    penalty.check_remove_profile_content
+    penalty.suspend("Offensive profile")
+
+    expect(penalty).to be_closed
+    expect(review_page).to have_reviewable_with_problem_confirmed_status(report)
+    expect(target.reload).to be_suspended
+    expect(target.user_profile.reload.bio_raw).to be_nil
+  end
+
+  it "shows moderators the pending report on the profile and links to it" do
+    report =
+      Fabricate(:reviewable_flagged_profile, target: target.user_profile, created_by: reporter)
+    sign_in(moderator)
+
+    PageObjects::Pages::User.new.visit(target)
+    notice = find(".user-profile-flagged-notice")
+    expect(notice).to have_text("This profile has 1 pending flag.")
+    notice.click_link("Review")
+
+    expect(page).to have_current_path("/review/#{report.id}")
+  end
+
+  it "lets a moderator delete the profile owner from the Yes menu" do
+    report =
+      Fabricate(:reviewable_flagged_profile, target: target.user_profile, created_by: reporter)
+    sign_in(moderator)
+
+    review_page.visit_reviewable(report)
+    review_page.select_bundled_action(report, "user_profile-delete_user", bundle_index: 1)
+    dialog = PageObjects::Components::Dialog.new
+    expect(dialog).to have_content(target.username)
+    dialog.click_danger
+
+    expect(review_page).to have_reviewable_with_problem_confirmed_status(report)
+    expect(User.exists?(target.id)).to eq(false)
+  end
+
   it "asks whether the profile is spam and lets a moderator dismiss the flag under No" do
     SiteSetting.review_queue_consistent_answers = true
     sign_in(reporter)
     PageObjects::Pages::User.new.visit(target)
-    click_button(I18n.t("js.flagging_profile.action"))
+    click_button(class: "flag-profile")
     flag_modal.choose_type(:spam)
     flag_modal.confirm_flag
-    expect(toasts).to have_success(I18n.t("js.flagging_profile.submitted"))
+    notice = I18n.t("js.flagging_profile.by_you.spam")
+    expect(page).to have_css(".user-profile-flagged-notice", text: notice)
+    expect(page).to have_no_css(".flag-profile")
+    page.refresh
+    expect(page).to have_css(".user-profile-flagged-notice", text: notice)
 
     sign_in(moderator)
     reviewable = ReviewableFlaggedProfile.sole
@@ -257,7 +312,7 @@ RSpec.describe "Flagging a user profile" do
     reporter.activate
     sign_in(reporter)
     visit(target.relative_url)
-    click_button(I18n.t("js.flagging_profile.action"))
+    click_button(class: "flag-profile")
     flag_modal.report_illegal_content
     expect(notice_modal).to have_field(
       I18n.t("js.dsa_notice.content_url"),

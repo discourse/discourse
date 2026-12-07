@@ -267,20 +267,7 @@ after_initialize do
     title: "Set topic vote",
     description: "Casts or removes the authenticated user's vote on a visible votable topic.",
     implementation: DiscourseTopicVoting::McpTools::SetVote,
-    input_schema: {
-      type: "object",
-      properties: {
-        topic_id: {
-          type: "integer",
-          minimum: 1,
-        },
-        voted: {
-          type: "boolean",
-        },
-      },
-      required: %w[topic_id voted],
-      additionalProperties: false,
-    },
+    input_schema: DiscourseTopicVoting::McpTools::SetVote::INPUT_SCHEMA,
     output_schema: DiscourseTopicVoting::McpTools::SetVote::OUTPUT_SCHEMA,
     required_scopes: DiscourseTopicVoting::McpTools::SetVote::REQUIRED_SCOPES,
     annotations: {

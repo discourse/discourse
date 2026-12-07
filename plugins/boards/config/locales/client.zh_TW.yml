@@ -41,6 +41,7 @@ zh_TW:
           other: "所有者"
       manage:
         name: "名稱"
+        board_description: "描述"
         slug: "縮寫"
         constraint_categories: "分類"
         constraint_tags: "標簽"

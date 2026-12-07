@@ -38,7 +38,73 @@ module("Unit | Service | admin-site-setting-store", function (hooks) {
     assert.false(this.store.dependenciesSatisfied(child));
   });
 
+  test("a boolean dependency uses the client value when the parent is absent", function (assert) {
+    const siteSettings = this.owner.lookup("service:site-settings");
+    const setting = build({ depends_on: ["parent_flag"] });
+
+    siteSettings.parent_flag = "false";
+    assert.false(
+      this.store.dependenciesSatisfied(setting),
+      "rejects a false client value"
+    );
+
+    siteSettings.parent_flag = "true";
+    assert.true(
+      this.store.dependenciesSatisfied(setting),
+      "accepts a true client value"
+    );
+  });
+
   module("isVisible", function () {
+    test("uses the site-wide rollout for an admin outside the audience", function (assert) {
+      this.owner.lookup("service:site-settings").mobile_footer_navigation =
+        false;
+      const setting = build({
+        setting: "mobile_footer_navigation_tabs",
+        depends_on: ["mobile_footer_navigation"],
+        depends_on_values: { mobile_footer_navigation: ["true"] },
+        depends_on_upcoming_change_values: { mobile_footer_navigation: true },
+        depends_behavior: "hidden",
+      });
+      this.store.register([setting]);
+
+      assert.true(
+        this.store.isVisible(setting),
+        "shows the picker to the admin"
+      );
+      assert.true(
+        this.store.dependenciesSatisfied(setting),
+        "allows the admin to edit it"
+      );
+    });
+
+    test("follows a hidden client setting absent from the admin response", function (assert) {
+      const siteSettings = this.owner.lookup("service:site-settings");
+      siteSettings.mobile_footer_navigation = false;
+      const setting = build({
+        setting: "mobile_footer_navigation_tabs",
+        depends_on: ["mobile_footer_navigation"],
+        depends_on_values: { mobile_footer_navigation: [true] },
+        depends_behavior: "hidden",
+      });
+      this.store.register([setting]);
+
+      assert.false(
+        this.store.isVisible(setting),
+        "hides the setting while the experiment is off"
+      );
+      siteSettings.mobile_footer_navigation = true;
+      assert.true(
+        this.store.isVisible(setting),
+        "shows the setting when the experiment is on"
+      );
+      siteSettings.mobile_footer_navigation = false;
+      assert.false(
+        this.store.isVisible(setting),
+        "hides the setting when the experiment is turned off again"
+      );
+    });
+
     test("non-hidden settings are always visible", function (assert) {
       const s = build({ depends_behavior: null });
       this.store.register([s]);

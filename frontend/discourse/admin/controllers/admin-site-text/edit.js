@@ -30,9 +30,8 @@ export default class AdminSiteTextEdit extends Controller {
     });
   }
 
-  @computed("buffered.value", "siteText.value")
   get saveDisabled() {
-    return this.siteText.value === this.get("buffered.value"); // TODO (devxp) we need a buffered proxy that works with tracked properties
+    return this.siteText.value === this.buffered.value;
   }
 
   @computed("siteText.{default_text,new_default,value,overridden,can_revert}")

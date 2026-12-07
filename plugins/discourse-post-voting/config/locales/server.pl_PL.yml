@@ -89,6 +89,7 @@ pl_PL:
     comment:
       errors:
         post_voting_not_enabled: "Komentowanie wpisów, które nie są częścią tematu głosowania na wpisy, jest niedozwolone."
+        requires_approval: "Ten komentarz wymaga zatwierdzenia przez moderatora i nie został wysłany."
         not_permitted: "Komentarze do powiązanych wpisów są niedozwolone."
         limit_exceeded: "Osiągnięto limit %{limit} komentarzy na wpis."
         perform: "Dodaj głosujący komentarz, który został oznaczony na tyle wysoko, że uciszył użytkownika."

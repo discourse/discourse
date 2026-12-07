@@ -74,11 +74,14 @@ module NestedReplies
       json
     end
 
-    def serialize_tree(post, children_map, reply_counts, descendant_counts = {})
+    def serialize_tree(post, children_map, reply_counts, descendant_counts = {}, seen = Set.new)
+      # A reply_to_post_number cycle would otherwise make this recursion unbounded.
+      seen << post.post_number
       node = serialize_post(post, reply_counts, descendant_counts)
-      children = children_map[post.post_number] || []
+      children =
+        (children_map[post.post_number] || []).reject { |child| seen.include?(child.post_number) }
       node[:children] = children.map do |child|
-        serialize_tree(child, children_map, reply_counts, descendant_counts)
+        serialize_tree(child, children_map, reply_counts, descendant_counts, seen)
       end
       node
     end

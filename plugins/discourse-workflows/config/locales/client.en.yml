@@ -35,6 +35,11 @@ en:
           description: "AI-assisted workflow authoring"
           workflow_authoring: "Workflow authoring"
     discourse_workflows:
+      liquid_editor:
+        sections:
+          recommended: "Recommended"
+          properties: "Properties"
+          metadata: "Metadata"
       admin_assistant:
         preview:
           label: "Workflow preview"
@@ -626,6 +631,7 @@ en:
         operation: "Operation"
         operations:
           unlist_topic: "Unlist topic"
+          list_topic: "List topic"
         topic_id: "Topic ID"
         actor_username: "Performed by user"
       limit:
@@ -801,7 +807,7 @@ en:
         operations:
           create: "Create topic"
           get: "Get topic"
-          list: "List topics"
+          list: "Get topic list"
           close: "Close topic"
           archive: "Archive topic"
           bump: "Bump topic"
