@@ -134,11 +134,17 @@ export default class ChatChannelSidebarContextMenu extends Component {
     this.menu.show(event.target, {
       identifier: "chat-channel-menu-notification-submenu",
       component: ChatChannelSidebarContextNotificationSubmenu,
+      // The panel holds only the menu itself, so the float does not
+      // announce itself as a dialog around it.
+      contentRole: "none",
+      // Opening it from the keyboard should land in it.
+      autofocus: true,
       modalForMobile: true,
       placement: "right-start",
       offset: { mainAxis: 10, crossAxis: -5 },
-      data: { channel: this.channel },
-      onClose: () => this.args.close(),
+      // Closing the submenu is not finishing with the menu: Escape steps back
+      // to the entry it came from, and only a choice closes both.
+      data: { channel: this.channel, closeAll: () => this.args.close() },
     });
   }
 
@@ -147,19 +153,32 @@ export default class ChatChannelSidebarContextMenu extends Component {
     this.menu.show(event.target, {
       identifier: "chat-channel-menu-mute-submenu",
       component: ChatChannelSidebarContextMuteSubmenu,
+      // The panel holds only the menu itself, so the float does not
+      // announce itself as a dialog around it.
+      contentRole: "none",
+      // Opening it from the keyboard should land in it.
+      autofocus: true,
       modalForMobile: true,
       placement: "right-start",
       offset: { mainAxis: 10, crossAxis: -5 },
-      data: { channel: this.channel },
-      onClose: () => this.args.close(),
+      // Closing the submenu is not finishing with the menu: Escape steps back
+      // to the entry it came from, and only a choice closes both.
+      data: { channel: this.channel, closeAll: () => this.args.close() },
     });
   }
 
   <template>
-    <DDropdownMenu class="chat-channel-sidebar-link-menu" as |dropdown|>
-      <dropdown.item>
+    <DDropdownMenu
+      aria-label={{i18n "chat.channel_menu_for" channel=this.channel.title}}
+      class="chat-channel-sidebar-link-menu"
+      role="menu"
+      as |dropdown|
+    >
+      <dropdown.item role="none">
         <DButton
+          aria-haspopup="menu"
           class="chat-channel-sidebar-link-menu__open-notification-settings"
+          role="menuitem"
           @action={{this.openNotificationSettings}}
           @forwardEvent={{true}}
           @icon="bell"
@@ -168,10 +187,11 @@ export default class ChatChannelSidebarContextMenu extends Component {
           @title="chat.channel_settings.notification_settings_context"
         />
       </dropdown.item>
-      <dropdown.item>
+      <dropdown.item role="none">
         {{#if this.currentUserMembership.muted}}
           <DButton
             class="chat-channel-sidebar-link-menu__unmute-channel"
+            role="menuitem"
             @action={{this.unmuteChannel}}
             @icon="bell"
             @label="chat.settings.unmute"
@@ -184,7 +204,9 @@ export default class ChatChannelSidebarContextMenu extends Component {
           </DButton>
         {{else}}
           <DButton
+            aria-haspopup="menu"
             class="chat-channel-sidebar-link-menu__open-mute-settings"
+            role="menuitem"
             @action={{this.openMuteSettings}}
             @forwardEvent={{true}}
             @icon="bell-slash"
@@ -194,18 +216,20 @@ export default class ChatChannelSidebarContextMenu extends Component {
           />
         {{/if}}
       </dropdown.item>
-      <dropdown.item>
+      <dropdown.item role="none">
         <DButton
           class="chat-channel-sidebar-link-menu__channel-settings"
+          role="menuitem"
           @action={{this.navigateToSettings}}
           @icon="gear"
           @label="chat.channel_settings.title"
           @title="chat.channel_settings.title"
         />
       </dropdown.item>
-      <dropdown.item>
+      <dropdown.item role="none">
         <DButton
           class="chat-channel-sidebar-link-menu__star-channel"
+          role="menuitem"
           @action={{this.toggleStarred}}
           @disabled={{this.isTogglingStarred}}
           @icon={{this.starIcon}}
@@ -213,9 +237,10 @@ export default class ChatChannelSidebarContextMenu extends Component {
           @title={{this.starLabel}}
         />
       </dropdown.item>
-      <dropdown.item>
+      <dropdown.item role="none">
         <DButton
           class="chat-channel-sidebar-link-menu__leave-channel --danger"
+          role="menuitem"
           @action={{this.leaveChannel}}
           @icon="xmark"
           @label={{this.leaveLabel}}

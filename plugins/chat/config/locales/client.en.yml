@@ -108,6 +108,7 @@ en:
       browse_all_channels: "Browse all channels"
       see_in: "See in"
       open_channel_menu: "Open channel menu"
+      channel_menu_for: "%{channel} channel options"
       move_to_channel:
         title: "Move messages to channel"
         instructions:
