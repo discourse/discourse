@@ -55,8 +55,7 @@ module DiscourseEvents
       has_one :image_upload, embed: :object, serializer: UploadSerializer
 
       def can_export_registrations
-        (object.registration_form.present? || object.registration_topic_id.present?) &&
-          scope.can_export_event_registrations?(object)
+        scope.can_export_event_registrations?(object) && object.has_registration_data?
       end
 
       def registration_form

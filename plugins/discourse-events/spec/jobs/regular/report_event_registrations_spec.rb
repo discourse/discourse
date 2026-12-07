@@ -18,6 +18,42 @@ RSpec.describe Jobs::ReportEventRegistrations do
   end
 
   describe "#execute" do
+    it "keeps report recipients in sync with the event category and its group membership" do
+      cohost = Fabricate(:user)
+      event.update!(host_user_ids: [cohost.id])
+      group = Fabricate(:group)
+      category = Fabricate(:private_category, group:)
+      event.post.topic.change_category_to_id(category.id)
+      Fabricate(:event_registration, event:)
+      report!
+      recipients = summary.topic.allowed_users
+      expect(recipients).not_to include(cohost)
+      group.add(cohost)
+      expect(recipients.reload).to include(cohost)
+      SiteSetting.discourse_events_enabled = false
+      group.remove(cohost)
+      expect(recipients.reload).not_to include(cohost)
+      category.set_permissions(everyone: :full)
+      category.save!
+      expect(recipients.reload).to include(cohost)
+      event.post.topic.change_category_to_id(Fabricate(:private_category, group:).id)
+      expect(recipients.reload).not_to include(cohost)
+    end
+
+    it "updates report recipients when the event post changes owners" do
+      previous = Fabricate(:admin)
+      replacement = Fabricate(:user)
+      post = create_post_with_event(previous, 'status="public"', 1.day.from_now)
+      Fabricate(:event_registration, event: post.event)
+      described_class.new.execute(event_id: post.id)
+      recipients = Topic.find(post.event.reload.registration_topic_id).allowed_users
+      post.set_owner(replacement, previous)
+      expect(recipients.reload.pluck(:id)).to contain_exactly(
+        replacement.id,
+        Discourse.system_user.id,
+      )
+    end
+
     it "posts a withdrawal to a new thread when the hosts deleted the PM" do
       registration = Fabricate(:event_registration, event:, member:)
       report!

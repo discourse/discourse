@@ -172,6 +172,39 @@ describe Jobs::DiscoursePostEventBulkInvite do
         context "when the event is public" do
           before { post_event_1.update_with_params!(status: 1) }
 
+          it "leaves registration to the invitee and preserves existing RSVPs" do
+            post_event_1.update!(
+              registration_form: {
+                title: "Workshop",
+                fields: [{ id: "meal", label: "Meal", type: "text", required: true }],
+              },
+              max_attendees: 1,
+            )
+            going =
+              post_event_1.invitees.create!(
+                user: invitee_3,
+                status: DiscourseEvents::Events::Invitee.statuses[:going],
+              )
+            described_class.new.execute(
+              event_id: post_event_1.id,
+              invitees: [
+                { identifier: invitee_4.username },
+                { identifier: invitee_3.username, attendance: "going" },
+              ],
+              recurring: true,
+              current_user_id: user_1.id,
+            )
+            expect(post_event_1.invitees.find_by!(user: invitee_4)).to have_attributes(
+              status: nil,
+              notified: true,
+              recurring: false,
+            )
+            expect(going.reload).to be_going
+            expect(going).not_to be_recurring
+            expect(post_event_1.going_count).to eq(1)
+            expect(post_event_1.registrations).to be_empty
+          end
+
           it "creates the invitees" do
             SystemMessage
               .expects(:create_from_system_user)

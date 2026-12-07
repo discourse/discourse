@@ -309,7 +309,7 @@ after_initialize do
   # DISCOURSE POST EVENT
 
   require_relative "app/jobs/regular/discourse_post_event_bulk_invite"
-  require_relative "jobs/onceoff/redact_event_registration_report_emails"
+  require_relative "jobs/onceoff/redact_legacy_event_registration_emails"
   Rails.application.config.filter_parameters += ["invitee.registration"]
   require_relative "jobs/regular/discourse_post_event/bump_topic"
   require_relative "jobs/regular/discourse_post_event/send_reminder"
@@ -508,6 +508,37 @@ after_initialize do
       DiscourseEvents::Events::Event.handle_post_event_webhooks(post, event_before)
     end
   end
+
+  # Report PMs remain accessible after the plugin is disabled.
+  # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
+  DiscourseEvent.on(:post_owner_changed) do |post, _, _|
+    DiscourseEvents::Events::Event.where(id: post.id).sync_registration_topic_recipients
+  end
+
+  DiscourseEvent.on(:topic_category_changed) do |topic, _|
+    DiscourseEvents::Events::Event.where(
+      id: topic.posts.select(:id),
+    ).sync_registration_topic_recipients
+  end
+
+  DiscourseEvent.on(:category_updated) do |category|
+    next unless category.is_a?(Category)
+    DiscourseEvents::Events::Event
+      .joins(post: :topic)
+      .where(topics: { category_id: category.id })
+      .sync_registration_topic_recipients
+  end
+
+  %i[user_added_to_group user_removed_from_group].each do |event_name|
+    DiscourseEvent.on(event_name) do |user, _group, **|
+      DiscourseEvents::Events::Event.sync_registration_topics_for_hosts(user.id)
+    end
+  end
+
+  DiscourseEvent.on(:group_destroyed) do |_group, user_ids|
+    DiscourseEvents::Events::Event.sync_registration_topics_for_hosts(user_ids)
+  end
+  # rubocop:enable Discourse/Plugins/UsePluginInstanceOn
 
   on(:post_destroyed) do |post|
     if SiteSetting.discourse_post_event_enabled && post.event

@@ -110,18 +110,44 @@ module DiscourseEvents
         (event_hosts.map(&:user_id) + [post.user_id]).uniq
       end
 
-      def sync_registration_topic_recipients
+      def has_registration_data?
+        registration_form.present? || registration_topic_id.present? || registrations.exists?
+      end
+
+      def registration_recipient_ids
+        return [] unless post
+        User
+          .where(id: registration_host_ids)
+          .select { |host| host.guardian.can_see?(post) }
+          .map(&:id)
+      end
+
+      def self.sync_registration_topic_recipients
+        # A worker may be creating the first report PM while access changes.
+        where
+          .not(registration_topic_id: nil)
+          .or(where(id: Registration.unreported.select(:event_id)))
+          .find_each { |event| event.with_lock { event.sync_registration_topic_recipients } }
+      end
+
+      def self.sync_registration_topics_for_hosts(user_ids)
+        where(id: EventHost.where(user_id: user_ids).select(:post_id)).or(
+          where(id: Post.where(user_id: user_ids).select(:id)),
+        ).sync_registration_topic_recipients
+      end
+
+      def sync_registration_topic_recipients(recipient_ids = nil)
         return unless registration_topic_id
-        topic = Topic.private_messages.find_by(id: registration_topic_id)
+        topic = Topic.with_deleted.private_messages.find_by(id: registration_topic_id)
         return unless topic
 
-        ids = registration_host_ids + [Discourse.system_user.id]
+        ids = (recipient_ids || registration_recipient_ids) | [Discourse.system_user.id]
         topic.topic_allowed_groups.delete_all
         topic.topic_allowed_users.where.not(user_id: ids).delete_all
         (ids - topic.topic_allowed_users.pluck(:user_id)).each do |user_id|
           topic.topic_allowed_users.create!(user_id:)
         end
-        topic
+        topic unless topic.trashed?
       end
 
       def self.attributes_protected_by_default
@@ -478,7 +504,11 @@ module DiscourseEvents
         invitees
           .where(notified: false)
           .find_each do |invitee|
-            create_notification!(invitee.user, post, predefined_attendance: predefined_attendance)
+            create_notification!(
+              invitee.user,
+              post,
+              predefined_attendance: predefined_attendance && !invitee.status.nil?,
+            )
             invitee.update!(notified: true)
           end
       end
@@ -588,7 +618,7 @@ module DiscourseEvents
         pruned = invitees.where.not(user_id: fetch_users.select(:id))
         pruned_user_ids = pruned.pluck(:user_id)
         pruned.delete_all
-        Registration.withdraw!(event_id: id, user_id: pruned_user_ids)
+        Registration.withdraw!(event: self, user_id: pruned_user_ids)
         Invitee.reset_topic_tracking!(user_ids: pruned_user_ids, topic_id: post.topic_id)
         unfollow_livestream_chat(pruned_user_ids)
       end
@@ -858,7 +888,9 @@ module DiscourseEvents
         EventHost.insert_all!(inserts) if inserts.present?
 
         association(:event_hosts).reset
-        sync_registration_topic_recipients if stale_ids.any? || inserts.any?
+        if stale_ids.any? || inserts.any?
+          self.class.where(id: id).sync_registration_topic_recipients
+        end
       end
 
       def apply_params_for_status(params)

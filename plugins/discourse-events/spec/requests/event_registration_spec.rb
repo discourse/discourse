@@ -43,6 +43,39 @@ RSpec.describe "Event registration" do
     sign_in(member)
   end
 
+  it "returns the existing RSVP when a member retries Going without a form" do
+    event.update!(registration_form: nil, max_attendees: 2)
+    post url, params: { invitee: { status: "going" } }
+    expect(response).to have_http_status(:ok)
+    invitee = event.invitees.sole
+    [2, 1].each do |capacity|
+      event.update!(max_attendees: capacity)
+      post url, params: { invitee: { status: "going" } }
+      expect(response).to have_http_status(:ok)
+      expect(event.invitees.reload.sole).to eq(invitee)
+    end
+  end
+
+  it "keeps a silent submission exportable after the host enables notifications and removes the form" do
+    definition["fields"].first["label"] = "withdrawn_at"
+    event.update!(registration_form: definition, registration_notify: false)
+    post url, params: { invitee: { status: "going", registration: payload.to_json } }
+    expect(response).to have_http_status(:ok)
+    event.update!(registration_notify: true, registration_form: nil)
+    Jobs::ReportEventRegistrations.new.execute(event_id: event.id)
+    expect(event.reload.registration_topic_id).to be_nil
+    expect(event.registrations.sole.report_skipped).to be(true)
+
+    sign_in(host)
+    get "/discourse-post-event/events/#{event.id}.json"
+    expect(response.parsed_body.dig("event", "can_export_registrations")).to be(true)
+    report = Jobs::ExportCsvFile.new
+    report.current_user = host
+    report.extra = { id: event.id }
+    row = report.get_header("event_registrations").zip(report.event_registrations_export.first).to_h
+    expect(row).to include("withdrawn_at" => nil, "withdrawn_at (2)" => "Design")
+  end
+
   it "snapshots the library form and returns only the questions to the member" do
     Jobs.run_immediately!
     admin = Fabricate(:admin)
@@ -410,7 +443,9 @@ RSpec.describe "Event registration" do
           "cooked" => [cooked, cooked],
         },
       )
-    2.times { Jobs::RedactEventRegistrationReportEmails.new.execute_onceoff({}) }
+    post.topic.trash!(host)
+    event.update_column(:registration_topic_id, nil)
+    2.times { Jobs::RedactLegacyEventRegistrationEmails.new.execute_onceoff({}) }
     expect(post.reload.raw).to eq(clean)
     expect(post.cooked).to include("Team contact: #{member.email}")
     expect(post.cooked).not_to include("Email: #{member.email}")
@@ -522,6 +557,55 @@ RSpec.describe "Event registration" do
     action = Post.find(withdrawal)
     expect(action.action_code).to eq("event_registration_withdrawal_erased")
     expect(action.custom_fields.keys).not_to include("action_code_who", "action_code_path")
+  end
+
+  it "preserves earlier RSVPs when the member withdraws from a later occurrence" do
+    event.update!(recurrence: "every_week")
+    earlier =
+      Fabricate(
+        :event_registration,
+        event:,
+        member:,
+        occurrence_starts_at: event.starts_at - 1.week,
+      )
+    superseded =
+      Fabricate(
+        :event_registration,
+        event:,
+        member:,
+        occurrence_starts_at: event.starts_at - 2.weeks,
+        recurring: true,
+      )
+    post url, params: { invitee: { status: "going", registration: payload.to_json } }
+    expect(response).to have_http_status(:ok)
+    current = event.registrations.last
+
+    delete "/discourse-post-event/events/#{event.id}/invitees/#{event.invitees.sole.id}.json"
+    expect(response).to have_http_status(:ok)
+    expect(earlier.reload.withdrawn_at).to be_nil
+    expect(superseded.reload.withdrawn_at).to be_nil
+    expect(current.reload.withdrawn_at).to be_present
+  end
+
+  it "withdraws a continuing RSVP that began at an earlier occurrence" do
+    event.update!(recurrence: "every_week")
+    invitee =
+      event.invitees.create!(
+        user: member,
+        status: DiscourseEvents::Events::Invitee.statuses[:going],
+        recurring: true,
+      )
+    series =
+      Fabricate(
+        :event_registration,
+        event:,
+        member:,
+        occurrence_starts_at: event.starts_at - 1.week,
+        recurring: true,
+      )
+    delete "/discourse-post-event/events/#{event.id}/invitees/#{invitee.id}.json"
+    expect(response).to have_http_status(:ok)
+    expect(series.reload.withdrawn_at).to be_present
   end
 
   it "stores each submission once and reports it to the same private topic" do

@@ -50,10 +50,7 @@ module DiscourseEvents
 
       def has_capacity(event:, params:, user:)
         params.status != :going || !event.at_capacity? ||
-          (
-            params.registration.present? &&
-              event.invitees.exists?(user_id: user.id, status: Invitee.statuses[:going])
-          )
+          event.invitees.with_status(:going).exists?(user_id: user.id)
       end
 
       def create_invitee(user:, event:, params:, guardian:)

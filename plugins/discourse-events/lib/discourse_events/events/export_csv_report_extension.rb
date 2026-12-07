@@ -3,6 +3,13 @@
 module DiscourseEvents
   module Events
     module ExportCsvReportExtension
+      REGISTRATION_METADATA_COLUMNS = %w[
+        submitted_at
+        occurrence_starts_at
+        recurring
+        withdrawn_at
+      ].freeze
+
       def post_event_export(&block)
         return enum_for(:post_event_export) unless block_given?
 
@@ -61,8 +68,7 @@ module DiscourseEvents
       def get_header(entity)
         if entity == "event_registrations"
           return(
-            registration_identity_columns +
-              %w[submitted_at occurrence_starts_at recurring withdrawn_at] +
+            registration_identity_columns + REGISTRATION_METADATA_COLUMNS +
               registration_columns.values.map { |label| safe_registration_cell(label) }
           )
         end
@@ -97,7 +103,7 @@ module DiscourseEvents
               .find_each do |row|
                 row.answer_fields.each { |field| columns[field["id"]] = field["label"] }
               end
-            seen = Set.new(%w[username email submitted_at occurrence_starts_at recurring])
+            seen = Set.new(%w[username email] + REGISTRATION_METADATA_COLUMNS)
             columns.transform_values! do |label|
               candidate = label
               suffix = 1

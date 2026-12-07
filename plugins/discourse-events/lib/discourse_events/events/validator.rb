@@ -187,8 +187,8 @@ module DiscourseEvents
              attributes.registration_form == event.registration_form &&
              attributes.registration_notify == event.registration_notify &&
              (
-               !event.registration_form && !event.registration_topic_id ||
-                 extract_hosts(raw).sort == event.hosts.pluck(:username_lower).sort
+               extract_hosts(raw).sort == event.hosts.pluck(:username_lower).sort ||
+                 !event.has_registration_data?
              )
           return true
         end

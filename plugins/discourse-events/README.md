@@ -14,6 +14,8 @@ RSVP-enabled events default to **No registration form**. Selecting a form opens 
 
 Signed-in members see their primary account email as a read-only field when they register. Form previews show the viewer’s own address.
 
+When a bulk invitation specifies Going for an event with registration enabled, new invitees receive an invitation to register. Existing attendees keep their response and recurrence choice. Withdrawing from a later occurrence preserves earlier one-time RSVPs. Hosts who can see the event can still export its submissions after removing the form.
+
 ## Customization
 
 ### Events

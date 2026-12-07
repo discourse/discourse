@@ -60,6 +60,7 @@ module DiscourseEvents
             email: user.email,
             occurrence_starts_at: occurrence(event, data),
             recurring: params.recurring,
+            report_skipped: !event.registration_notify,
             definition: event.registration_form,
             answers:,
           )
@@ -69,10 +70,24 @@ module DiscourseEvents
         raise InvalidSubmission, I18n.t("event_registration.required")
       end
 
-      def self.withdraw!(event_id:, user_id:)
+      def self.withdraw!(event:, user_id:)
         return if user_id.blank?
-        withdrawn = active.where(event_id:, user_id:).update_all(withdrawn_at: Time.current)
-        DB.after_commit { enqueue_report_for(event_id) } if withdrawn > 0
+        submissions = active.where(event:, user_id:)
+        if event.recurring?
+          # The invitee row represents the member's latest RSVP. Earlier occurrences
+          # keep their history, including any superseded recurring commitments.
+          latest =
+            where(event:, user_id:).select(
+              "DISTINCT ON (user_id) user_id, occurrence_starts_at",
+            ).order(:user_id, id: :desc)
+          submissions =
+            submissions.where("(user_id, occurrence_starts_at) IN (?)", latest).where(
+              "recurring OR occurrence_starts_at >= ?",
+              event.starts_at,
+            )
+        end
+        withdrawn = submissions.update_all(withdrawn_at: Time.current)
+        DB.after_commit { enqueue_report_for(event.id) } if withdrawn > 0
       end
 
       def self.enqueue_report_for(event_id)

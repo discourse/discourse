@@ -14,17 +14,18 @@ module Jobs
             .lock("FOR UPDATE OF discourse_post_event_events")
             .find_by(id: args[:event_id])
         next unless event
-        # Submissions made while notifications are off stay in the export and never reach the PM,
-        # even if notifications are turned back on later.
+        # Turning notifications off also cancels reports still in the queue.
         if !event.registration_notify
           event.registrations.unreported.update_all(report_skipped: true)
         end
         submissions = event.registrations.unreported.order(:id).lock.to_a
         withdrawals = event.registrations.pending_withdrawal.where.not(report_post_id: nil)
-        topic = event.sync_registration_topic_recipients
+        recipient_ids = event.registration_recipient_ids
+        topic = event.sync_registration_topic_recipients(recipient_ids)
         next if submissions.empty? && !topic && withdrawals.none?
+        next if !topic && recipient_ids.empty?
 
-        topic ||= create_topic(event)
+        topic ||= create_topic(event, recipient_ids)
         submissions.each { |submission| report_submission(topic, submission) }
         withdrawals.order(:id).lock.each { |submission| report_withdrawal(topic, submission) }
         refresh_summary(event, topic)
@@ -33,13 +34,13 @@ module Jobs
 
     private
 
-    def create_topic(event)
+    def create_topic(event, recipient_ids)
       post =
         PostCreator.create!(
           Discourse.system_user,
           raw: DiscourseEvents::Events::Registration.summary_body(event),
           archetype: Archetype.private_message,
-          target_usernames: User.where(id: event.registration_host_ids).pluck(:username).join(","),
+          target_user_ids: recipient_ids,
           title: I18n.t("event_registration.report_title", event: event.post.topic.title),
           skip_validations: true,
         )
