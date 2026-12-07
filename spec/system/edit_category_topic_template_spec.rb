@@ -14,7 +14,8 @@ describe "Edit category topic template" do
     expect(changes_banner).to be_visible
     changes_banner.click_save
 
-    expect(changes_banner).to be_hidden
-    expect(category.reload.topic_title_placeholder).to eq("Describe your issue briefly")
+    try_until_success do
+      expect(category.reload.topic_title_placeholder).to eq("Describe your issue briefly")
+    end
   end
 end

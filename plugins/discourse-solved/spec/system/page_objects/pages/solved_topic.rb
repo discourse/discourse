@@ -76,13 +76,11 @@ module PageObjects
       end
 
       def wait_for_solution_update(topic, message_id)
-        try_until_success do
-          expect(page.evaluate_script(<<~JS, "/topic/#{topic.id}", message_id)).to eq(true)
-                window.MessageBus?.callbacks.some(
-                  (callback) => callback.channel === arguments[0] && callback.last_id >= arguments[1]
-                )
-              JS
-        end
+        wait_for_browser_condition(<<~JS, "/topic/#{topic.id}", message_id)
+          window.MessageBus?.callbacks.some(
+            (callback) => callback.channel === arguments[0] && callback.last_id >= arguments[1]
+          )
+        JS
         page.driver.with_browser_page(&:settled)
       end
 

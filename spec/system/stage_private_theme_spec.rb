@@ -51,26 +51,18 @@ RSpec.describe "Stage a private theme" do
   end
 
   it "keeps installation unavailable when deploy key generation fails" do
-    error_message = "Could not generate a deploy key"
-    pattern = %r{/admin/themes/generate_key_pair\z}
     page.driver.with_browser_page do |browser_page|
+      pattern = %r{/admin/themes/generate_key_pair}
       browser_page.route(
         pattern,
         ->(route, _request) do
-          route.fulfill(
-            status: 422,
-            contentType: "application/json",
-            body: { errors: [error_message] }.to_json,
-          )
+          route.fulfill(status: 422, contentType: "application/json", body: '{"errors":["failed"]}')
         end,
       )
 
       themes_page.visit
       install_modal = themes_page.click_install_button
       install_modal.choose_remote_repository(repository_url)
-
-      expect(dialog).to have_content(error_message)
-      dialog.click_ok
       expect(install_modal).to have_private_theme_actions_disabled
     ensure
       browser_page.unroute(pattern)

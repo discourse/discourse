@@ -9,9 +9,7 @@ module PageObjects
       end
 
       def save
-        button = ".setting-controls .setting-controls__ok"
-        find(button).click
-        page.assert_no_selector(button)
+        find(".setting-controls .btn-success").click
         self
       end
 

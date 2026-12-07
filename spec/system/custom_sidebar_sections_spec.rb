@@ -145,7 +145,9 @@ describe "Custom sidebar sections" do
 
     expect(section_modal).to be_closed
 
-    expect(page).to have_css(".add-section:focus")
+    is_focused = page.evaluate_script("document.activeElement.classList.contains('add-section')")
+
+    expect(is_focused).to be true
 
     sidebar.click_add_section_button
 
@@ -165,7 +167,11 @@ describe "Custom sidebar sections" do
 
     sidebar.click_add_link_button
 
-    expect(page).to have_css(".d-icon-grid-picker-trigger:focus")
+    expect(
+      page.evaluate_script(
+        "document.activeElement.classList.contains('d-icon-grid-picker-trigger')",
+      ),
+    ).to be true
 
     picker = section_modal.first_link_icon_picker
     picker.expand.type_filter("globe")
@@ -526,9 +532,7 @@ describe "Custom sidebar sections" do
 
     expect(page).to have_css("[data-section-name='split-out']")
     expect(sidebar.primary_section_links("split-out")).to eq(["Sidebar Tags"])
-    try_until_success do
-      expect(sidebar.primary_section_links("my-section")).to eq(["Sidebar Categories"])
-    end
+    expect(sidebar.primary_section_links("my-section")).to eq(["Sidebar Categories"])
   end
 
   it "does not make sidebar links draggable on mobile", mobile: true do

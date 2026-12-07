@@ -114,16 +114,9 @@ RSpec.describe "Channel notice" do
         expect(drawer_page).to have_open_channel(private_channel)
 
         stream = Chat::Publisher.root_message_bus_channel(private_channel.id)
-        message_id = MessageBus.last_id(stream)
-        try_until_success do
-          expect(
-            page.evaluate_script(
-              "window.MessageBus?.callbacks.some((entry) => entry.channel === arguments[0] && entry.last_id >= arguments[1])",
-              stream,
-              message_id,
-            ),
-          ).to eq(true)
-        end
+        wait_for_browser_condition(<<~JS, stream, MessageBus.last_id(stream))
+          window.MessageBus?.callbacks.some((entry) => entry.channel === arguments[0] && entry.last_id >= arguments[1])
+        JS
 
         expect(page).to have_no_css(".chat-notices__notice")
       end

@@ -74,7 +74,12 @@ module SystemHelpers
             "/session/#{user.encoded_username}/become.json?redirect=false",
           )
 
-    expect(page).to have_content("Signed in to #{user.username} successfully", wait: 0)
+    status, body = page.evaluate_script(<<~JS)
+      [performance.getEntriesByType("navigation")[0]?.responseStatus, document.body.innerText]
+    JS
+
+    expect(body).to eq("Signed in to #{user.username} successfully")
+    expect(status).to eq(200)
   end
 
   def setup_system_test
@@ -123,6 +128,14 @@ module SystemHelpers
 
     backoff += frequency
     retry
+  end
+
+  def wait_for_browser_condition(expression, *arguments)
+    try_until_success do
+      unless page.evaluate_script(expression, *arguments)
+        raise Capybara::ExpectationNotMet, "Timed out waiting for #{expression}"
+      end
+    end
   end
 
   def wait_for_attribute(

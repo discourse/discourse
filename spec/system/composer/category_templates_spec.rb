@@ -568,7 +568,7 @@ describe "Composer Form Templates" do
       mini_tag_chooser = PageObjects::Components::SelectKit.new(".mini-tag-chooser")
 
       expect(page).to have_css("[name='1']", text: tag3.name.upcase)
-      expect(page).to have_select("2", with_options: [tag4.name.upcase])
+      expect(page).to have_css("[name='2']", text: tag4.name.upcase)
 
       mini_tag_chooser.select_row_by_name(tag1.name)
       expect(page).to have_select("1", selected: tag1.description)

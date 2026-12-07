@@ -8,8 +8,7 @@ module PageObjects
       end
 
       def confirm_changes
-        find(".composer-ai-helper-modal button.confirm:enabled", wait: 5).click
-        expect(page).to have_no_css(".composer-ai-helper-modal")
+        find(".d-modal__footer button.confirm", wait: 5).click
       end
 
       def discard_changes

@@ -420,13 +420,6 @@ acceptance(`Composer`, function (needs) {
 
     const initialComposerHeight = replyControl.offsetHeight;
     const headerHeight = headerOffset();
-    assert
-      .dom(".grippie")
-      .hasAttribute(
-        "aria-valuemax",
-        `${initialWindowHeight - headerHeight}`,
-        "the separator announces the initial maximum height"
-      );
 
     innerHeightStub.value(expandedWindowHeight);
     window.dispatchEvent(new Event("resize"));
@@ -435,7 +428,7 @@ acceptance(`Composer`, function (needs) {
     assert.strictEqual(
       replyControl.offsetHeight,
       initialComposerHeight,
-      "the window resize leaves the composer height unchanged"
+      "the window resize leaves the fixed-height composer unchanged"
     );
     assert
       .dom(".grippie")

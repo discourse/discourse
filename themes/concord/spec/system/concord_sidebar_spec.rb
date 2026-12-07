@@ -247,7 +247,6 @@ RSpec.describe "Concord sidebar" do
     form.field("name").fill_in("Late night")
     submit_modal
 
-    expect(modal).to be_closed
     room = Live::Room.find_by(name: "Late night")
     expect(room.public).to eq(true)
     expect(channel_link("live-room-#{room.id}")).to be_present

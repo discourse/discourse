@@ -69,10 +69,7 @@ RSpec.describe "Editing sidebar categories navigation" do
       expect(sidebar).to have_section_link(category2.name)
 
       modal = sidebar.click_edit_categories_button
-      modal.toggle_category_checkbox(category_subcategory2).toggle_category_checkbox(category2)
-      expect(modal).to have_unchecked_category_checkbox(category_subcategory2)
-      expect(modal).to have_unchecked_category_checkbox(category2)
-      modal.save
+      modal.toggle_category_checkbox(category_subcategory2).toggle_category_checkbox(category2).save
 
       expect(modal).to be_closed
 

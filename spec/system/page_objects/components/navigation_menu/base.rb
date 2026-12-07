@@ -203,7 +203,7 @@ module PageObjects
             section_selector =
               ".sidebar-section[data-section-name='#{name}'] .sidebar-section-header-wrapper"
 
-            find(section_selector).hover
+            locator(section_selector).hover
             expect(page).to have_css("button.sidebar-section-header-button", visible: true)
             find("#{section_selector} button.sidebar-section-header-button").click
           end

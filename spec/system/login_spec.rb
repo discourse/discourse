@@ -388,7 +388,7 @@ shared_examples "login scenarios" do
         login_link = wait_for_email_link(user, :email_login)
         visit login_link
         find(".toggle-second-factor-method").click
-        find('input[type="text"].second-factor-token-input').fill_in(with: "iAmValidBackupCode")
+        find(".second-factor-token-input").fill_in(with: "iAmValidBackupCode")
         find(".email-login-form .btn-primary").click
 
         expect(page).to have_css(".header-dropdown-toggle.current-user")

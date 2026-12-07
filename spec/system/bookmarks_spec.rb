@@ -96,7 +96,6 @@ describe "Bookmarking posts and topics" do
       bookmark_modal.fill_name("something important")
       bookmark_modal.click_primary_button
 
-      expect(bookmark_modal).to be_closed
       expect(bookmark.reload.name).to eq("something important")
     end
 

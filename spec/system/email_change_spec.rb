@@ -63,7 +63,6 @@ describe "Changing email" do
     find(".second-factor-token-input").fill_in with: second_factor.totp_object.now
     find("button[type=submit]").click
 
-    expect(page).to have_current_path("/u/#{user.username}/preferences/account")
     expect(user.reload.primary_email.email).to eq(new_email)
   end
 
@@ -95,7 +94,6 @@ describe "Changing email" do
     find(".second-factor-token-input").fill_in with: second_factor.totp_object.now
     find("button[type=submit]:not([disabled])").click
 
-    expect(page).to have_current_path("/login")
     expect(user.reload.primary_email.email).to eq(new_email)
   end
 

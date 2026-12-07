@@ -44,6 +44,8 @@ RSpec.describe "Share conversation" do
   end
 
   it "can share a conversation with a agent user" do
+    clip_text = nil
+
     agent = Fabricate(:ai_agent, name: "Tester")
     agent.create_user!
 
@@ -58,7 +60,10 @@ RSpec.describe "Share conversation" do
       exact_text: I18n.t("js.discourse_ai.ai_bot.conversation_shared"),
     )
 
-    clip_text = cdp.read_clipboard
+    try_until_success do
+      clip_text = cdp.read_clipboard
+      expect(clip_text).not_to eq("")
+    end
 
     conversation = <<~TEXT.strip
       <details class='ai-quote' data-ai-generated='true'>
@@ -83,18 +88,19 @@ RSpec.describe "Share conversation" do
   end
 
   it "can share a conversation" do
+    clip_text = nil
+
     pm
     pm_posts
 
     visit(pm.url)
 
     find("#post_2 .post-action-menu__share-ai").click
-    expect(page).to have_css(
-      "#post_2 .post-action-feedback-alert",
-      exact_text: I18n.t("js.discourse_ai.ai_bot.conversation_shared"),
-    )
 
-    clip_text = cdp.read_clipboard
+    try_until_success do
+      clip_text = cdp.read_clipboard
+      expect(clip_text).not_to eq("")
+    end
 
     conversation = <<~TEXT.strip
       <details class='ai-quote' data-ai-generated='true'>
@@ -125,7 +131,10 @@ RSpec.describe "Share conversation" do
       exact_text: I18n.t("js.discourse_ai.ai_bot.conversation_shared"),
     )
 
-    clip_text = cdp.read_clipboard
+    try_until_success do
+      clip_text = cdp.read_clipboard
+      expect(clip_text).not_to eq("")
+    end
 
     conversation = <<~TEXT.strip
       <details class='ai-quote' data-ai-generated='true'>

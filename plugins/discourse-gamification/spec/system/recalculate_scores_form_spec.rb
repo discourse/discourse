@@ -75,7 +75,7 @@ describe "Recalculate Scores Form" do
       expect(recalculate_scores_modal.status).to have_content(
         I18n.t("js.gamification.recalculating"),
       )
-      try_until_success { expect(Jobs::RecalculateScores.jobs.count).to eq(1) }
+      expect(Jobs::RecalculateScores.jobs.count).to eq(1)
     end
   end
 

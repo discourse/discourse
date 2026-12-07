@@ -195,10 +195,7 @@ describe "Live mesh file transfers", allow_network: ["*.local"] do
   end
 
   def wait_for_browser(expression)
-    try_until_success do
-      actual = page.evaluate_script("(#{expression}) === true")
-      expect(actual).to eq(true), "Timed out waiting for #{expression}"
-    end
+    wait_for_browser_condition("(#{expression}) === true")
   end
 
   def transfers

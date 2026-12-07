@@ -126,16 +126,12 @@ RSpec.describe "Nested view real-time updates" do
       expect(nested_view).to have_root_post(root_reply)
       expect(nested_view).to have_no_activity_log_link
 
-      # Confirm the topic subscription can receive messages before publishing the action.
+      # The tree can render before the first topic long poll is connected.
       channel = "/topic/#{topic.id}"
       message_id = MessageBus.publish(channel, { type: "test_probe" })
-      try_until_success do
-        last_id = page.evaluate_script(<<~JS, channel)
-          window.MessageBus.callbacks.find(({ channel }) => channel === arguments[0])?.last_id
-        JS
-        expect(last_id).to be_present
-        expect(last_id).to be >= message_id
-      end
+      wait_for_browser_condition(<<~JS, channel, message_id)
+        window.MessageBus?.callbacks.some((entry) => entry.channel === arguments[0] && entry.last_id >= arguments[1])
+      JS
 
       small_action = topic.add_small_action(admin, "closed.enabled")
 

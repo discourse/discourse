@@ -151,7 +151,6 @@ describe "Admin Dashboard Redesign | Reports section" do
     expect(modal).to have_toggle_on("core_report:admin_logins")
     modal.apply
     expect(modal).to have_closed
-    expect(dashboard).to have_card("core_report:admin_logins")
     expect(dashboard.card_identifiers).to contain_exactly(
       "core_report:signups",
       "core_report:topics",

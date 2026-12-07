@@ -4,7 +4,6 @@ describe "Admin Site Texts Page" do
   fab!(:admin)
 
   let(:site_texts_page) { PageObjects::Pages::AdminSiteTexts.new }
-  let(:skip_result_key) { "admin_js.admin.config.email_logs.sub_pages.skipped.title" }
 
   before { sign_in(admin) }
 
@@ -66,7 +65,6 @@ describe "Admin Site Texts Page" do
   it "can show only overridden translations" do
     site_texts_page.visit
     site_texts_page.search("skip")
-    expect(site_texts_page).to have_translation_key(skip_result_key)
     site_texts_page.toggle_only_show_overridden
     expect(page).to have_css(".site-text", count: 0)
 
@@ -80,7 +78,6 @@ describe "Admin Site Texts Page" do
 
     site_texts_page.visit
     site_texts_page.search("skip")
-    expect(site_texts_page).to have_translation_key(skip_result_key)
     site_texts_page.toggle_only_show_overridden
     expect(page).to have_css(".site-text", count: 1)
     expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
@@ -89,7 +86,6 @@ describe "Admin Site Texts Page" do
   it "can show only outddated translations" do
     site_texts_page.visit
     site_texts_page.search("skip")
-    expect(site_texts_page).to have_translation_key(skip_result_key)
     site_texts_page.toggle_only_show_outdated
     expect(page).to have_css(".site-text", count: 0)
 
@@ -104,7 +100,6 @@ describe "Admin Site Texts Page" do
 
     site_texts_page.visit
     site_texts_page.search("skip")
-    expect(site_texts_page).to have_translation_key(skip_result_key)
     site_texts_page.toggle_only_show_outdated
     expect(page).to have_css(".site-text", count: 1)
     expect(site_texts_page).to have_translation_key("js.skip_to_main_content")

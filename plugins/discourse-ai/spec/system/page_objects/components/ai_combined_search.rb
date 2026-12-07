@@ -19,7 +19,9 @@ module PageObjects
       def search_while_intent_pending(query)
         fill_query(query)
         # Capybara's Enter waits for AJAX, which would also wait for the held model.
-        page.driver.with_browser_page { |browser_page| browser_page.keyboard.press("Enter") }
+        page.driver.with_browser_page do |browser_page|
+          browser_page.locator("#welcome-banner-search-input").press("Enter")
+        end
       end
 
       def wait_for_intent_reply

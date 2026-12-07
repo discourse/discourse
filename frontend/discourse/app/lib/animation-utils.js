@@ -1,5 +1,5 @@
 import { waitForPromise } from "@ember/test-waiters";
-import { isRailsTesting, isTesting } from "discourse/lib/environment";
+import { isTesting } from "discourse/lib/environment";
 import { prefersReducedMotion } from "discourse/lib/utilities";
 
 export function waitForAnimationEnd(element) {
@@ -30,7 +30,7 @@ export function waitForAnimationEnd(element) {
 }
 
 export async function animateClosing(element, className = "-closing") {
-  if (!element || prefersReducedMotion() || isTesting() || isRailsTesting()) {
+  if (!element || prefersReducedMotion() || isTesting()) {
     return;
   }
   element.classList.add(className);

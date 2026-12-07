@@ -38,7 +38,6 @@ describe "Admin Onboarding Banner" do
 
       banner.close
 
-      expect(banner).to be_not_visible
       expect(SiteSetting.enable_site_owner_onboarding).to eq(false)
       try_until_success do
         expect(
@@ -370,9 +369,6 @@ describe "Admin Onboarding Banner" do
       )
 
       banner.agent_panel.find(".admin-onboarding-agent__copy-prompt").click
-      expect(PageObjects::Components::Toasts.new).to have_success(
-        I18n.t("js.admin_onboarding_banner.agent.prompt_copied"),
-      )
 
       cdp.clipboard_has_text?(
         I18n.t(

@@ -19,8 +19,7 @@ module PageObjects
 
       def select_language(locale)
         @menu.expand
-        @menu.option("[data-menu-option-id='#{locale}'] button").click
-        page.assert_selector("html[lang='#{locale.tr("_", "-")}'] #main.ember-application")
+        @menu.option("[data-menu-option-id='#{locale}']").click
       end
     end
   end

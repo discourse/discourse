@@ -488,9 +488,7 @@ describe Chat::Publisher do
       context "if threading_enabled is true for the channel" do
         before { channel.update!(threading_enabled: true) }
 
-        it "publishes the new thread message with its millisecond timestamp" do
-          message_1.update!(created_at: Time.zone.parse("2026-01-01T12:35:46.800Z"))
-
+        it "does publish to the new_messages_message_bus_channel" do
           messages =
             MessageBus.track_publish(
               described_class.new_messages_message_bus_channel(channel.id),
@@ -505,7 +503,7 @@ describe Chat::Publisher do
                 Chat::MessageSerializer
                   .new(message_1, { scope: Guardian.new(nil), root: false })
                   .as_json
-                  .merge(created_at: "2026-01-01T12:35:46.800Z"),
+                  .merge(created_at: message_1.created_at.iso8601(3)),
             },
           )
         end

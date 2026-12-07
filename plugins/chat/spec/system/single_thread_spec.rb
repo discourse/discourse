@@ -253,14 +253,14 @@ describe "Single thread in side panel" do
       end
     end
 
-    context "when messages were sent on different dates" do
+    context "when messages are separated by a day" do
       before do
         Fabricate(
           :chat_message,
           chat_channel: channel,
           thread: thread,
           user: user_2,
-          created_at: Time.utc(2020, 1, 2, 12),
+          created_at: 2.days.ago,
         )
         thread.update!(replies_count: 2)
         thread.update_last_message_id!
@@ -269,10 +269,7 @@ describe "Single thread in side panel" do
       it "shows a date separator" do
         chat_page.visit_thread(thread)
 
-        expect(page).to have_selector(
-          ".chat-thread .chat-message-separator__text",
-          text: "January 2, 2020",
-        )
+        expect(page).to have_selector(".chat-thread .chat-message-separator__text", text: "Today")
       end
     end
   end

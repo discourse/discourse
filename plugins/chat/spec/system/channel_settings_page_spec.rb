@@ -287,13 +287,20 @@ RSpec.describe "Channel - Info - Settings page" do
 
       expect {
         form.field("allow_channel_wide_mentions").toggle
+        form.submit
+
+        expect(toasts).to have_success(I18n.t("js.saved"))
+      }.to change { channel_1.reload.allow_channel_wide_mentions }.from(true).to(false)
+
+      toasts.close_button.click
+      expect(toasts).to have_no_message
+
+      expect {
         form.field("threading_enabled").toggle
         form.submit
 
         expect(toasts).to have_success(I18n.t("js.saved"))
-      }.to change { channel_1.reload.allow_channel_wide_mentions }.from(true).to(false).and change {
-              channel_1.reload.threading_enabled
-            }.from(false).to(true)
+      }.to change { channel_1.reload.threading_enabled }.from(false).to(true)
     end
 
     it "can close channel" do

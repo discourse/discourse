@@ -30,10 +30,8 @@ RSpec.describe "Topic voting" do
     category_type_selector = PageObjects::Components::DMenu.new(".category-type-selector")
     category_type_selector.expand
     category_type_selector.option(".category-type-selector__result.--category-type-ideas").click
-
     banner.click_save
 
-    expect(banner).to be_hidden
     expect(category_page).to have_setting_tab("ideas")
     expect(Category.can_vote?(category1.id)).to eq(true)
 

@@ -44,7 +44,16 @@ describe "Assign | Assigning posts" do
 
       # Use short polling after the reload. An update published between the backlog
       # snapshot and live registration otherwise waits for the long poll to expire.
-      allow(MessageBus).to receive(:long_polling_enabled?).and_return(false)
+      page.driver.with_browser_page { |browser_page| browser_page.add_init_script(script: <<~JS) }
+          Object.defineProperty(window, "MessageBus", {
+            configurable: true,
+            set(bus) {
+              delete window.MessageBus;
+              window.MessageBus = bus;
+              bus.enableLongPolling = false;
+            },
+          });
+        JS
       visit "/t/#{topic.id}"
 
       expect(topic_page).to have_post_assignment(post2, staff_user.username)

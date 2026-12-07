@@ -21,8 +21,8 @@ module PageObjects
         )
       end
 
-      def drag_to_bottom(&block)
-        drag_with_pointer(from: SCROLLER_SELECTOR, to: { x: 20, y: scrollarea_bottom }, &block)
+      def drag_to_bottom
+        drag_with_pointer(from: SCROLLER_SELECTOR, to: { x: 20, y: scrollarea_bottom })
       end
 
       def drag_by(y:, &block)

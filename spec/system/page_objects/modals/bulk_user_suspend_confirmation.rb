@@ -9,12 +9,9 @@ module PageObjects
 
       def wait_for_progress_subscription
         # The first poll starts at the latest message and skips any progress already published.
-        try_until_success do
-          subscribed = page.evaluate_script(<<~JS)
-            MessageBus.callbacks.some((callback) => callback.channel === "/bulk-user-suspend" && callback.last_id >= 0)
-          JS
-          expect(subscribed).to be(true)
-        end
+        wait_for_browser_condition(<<~JS)
+          MessageBus.callbacks.some((callback) => callback.channel === "/bulk-user-suspend" && callback.last_id >= 0)
+        JS
       end
 
       def confirm
