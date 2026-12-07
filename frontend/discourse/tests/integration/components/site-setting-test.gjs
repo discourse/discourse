@@ -1202,6 +1202,33 @@ module(
         );
     });
 
+    test("links upcoming change dependencies to the Upcoming Changes page", async function (assert) {
+      this.siteSettings.currentUserUpcomingChanges = { upcoming_parent: false };
+
+      await renderSetting({
+        setting: "dependent_setting",
+        value: "1",
+        type: "integer",
+        depends_on: ["upcoming_parent", "ordinary_parent"],
+        depends_on_humanized_names: ["Upcoming parent", "Ordinary parent"],
+      });
+
+      assert
+        .dom(".setting-depends-on-notice__text a:nth-of-type(1)")
+        .hasAttribute(
+          "href",
+          "/admin/config/upcoming-changes?changeNamesFilter=upcoming_parent",
+          "a disabled upcoming change links to its filtered listing"
+        );
+      assert
+        .dom(".setting-depends-on-notice__text a:nth-of-type(2)")
+        .hasAttribute(
+          "href",
+          "/admin/site_settings/category/all_results?filter=ordinary_parent",
+          "an ordinary dependency links to site settings"
+        );
+    });
+
     test("does not show the depends_on notice when setting has no dependencies", async function (assert) {
       await renderSetting({
         setting: "plain_setting",
