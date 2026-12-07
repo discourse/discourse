@@ -590,9 +590,8 @@ export default class DiscoursePostEvent extends Component {
                 {{/if}}
               </section>
             {{/if}}
-            <PluginOutlet
-              @name="discourse-post-event-info"
-              @outletArgs={{lazyHash
+            {{#let
+              (lazyHash
                 event=event
                 occurrence=this.selectedOccurrence
                 usesOccurrences=this.usesOccurrences
@@ -669,19 +668,23 @@ export default class DiscoursePostEvent extends Component {
                   recurring=event.recurrence
                   post=@post
                 )
-              }}
-            >
-              {{#unless
-                (or this.selectedOccurrence this.occurrenceUnavailable)
-              }}
-                <Dates @event={{event}} />
-              {{/unless}}
-              {{#if event.recurrence}}
-                <InfoSection class="event-recurrence" @icon="arrows-rotate">
-                  {{this.recurrenceLabel}}
-                </InfoSection>
-              {{/if}}
-              {{#if this.usesOccurrences}}
+              )
+              as |info|
+            }}
+              <PluginOutlet
+                @name="discourse-post-event-info"
+                @outletArgs={{info}}
+              >
+                {{#unless
+                  (or this.selectedOccurrence this.occurrenceUnavailable)
+                }}
+                  <info.Dates />
+                {{/unless}}
+                {{#if event.recurrence}}
+                  <InfoSection class="event-recurrence" @icon="arrows-rotate">
+                    {{this.recurrenceLabel}}
+                  </InfoSection>
+                {{/if}}
                 {{#if this.selectedOccurrence}}
                   {{#if
                     (and
@@ -723,68 +726,51 @@ export default class DiscoursePostEvent extends Component {
                   {{#each this.selectedDates key="starts_at" as |date|}}
                     <Dates @event={{event}} @occurrence={{date}} />
                     {{#if this.showStatus}}
-                      <Status
+                      <info.Status
                         @attendanceLabel={{i18n
                           "discourse_post_event.occurrences.attendance"
                           date=this.selectedDateLabel
                         }}
-                        @event={{event}}
                         @occurrence={{date}}
-                        @onRespond={{this.respondToOccurrence}}
-                        @onSeriesChange={{this.loadOccurrences}}
-                        @saving={{this.savingAttendance}}
                       />
                     {{/if}}
                   {{/each}}
-                  {{#if this.showOccurrenceStats}}
-                    <OccurrenceAttendance
-                      @dateLabel={{this.selectedDateLabel}}
-                      @event={{event}}
-                      @occurrence={{this.selectedOccurrence}}
-                    />
+                  {{#if info.Invitees}}
+                    <info.Invitees />
                   {{/if}}
                 {{/if}}
-              {{/if}}
-              <DiscoursePostEventLocation
-                @event={{event}}
-                @superseded={{this.locationSuperseded}}
-              />
-              <Url
-                @superseded={{this.urlSuperseded}}
-                @url={{this.displayUrl}}
-              />
-              <ChatChannel @event={{event}} />
+                <info.Location />
+                <info.Url />
+                <info.ChatChannel />
 
-              {{#unless (or this.readOnly this.usesOccurrences)}}
-                {{#if event.stats}}
-                  <Invitees @event={{event}} />
-                {{else if this.loadingDetails}}
-                  <InviteesPlaceholder />
-                {{/if}}
-              {{/unless}}
-
-              {{#if this.withDescription}}
-                <Description
-                  @clamp={{this.clampDescription}}
-                  @descriptionHtml={{event.descriptionHtml}}
-                />
-              {{/if}}
-
-              {{#unless this.readOnly}}
-                {{#unless this.usesOccurrences}}
-                  {{#if this.showStatus}}
-                    <Status @event={{event}} />
+                {{#unless (or this.readOnly this.usesOccurrences)}}
+                  {{#if event.stats}}
+                    <info.Invitees />
                   {{else if this.loadingDetails}}
-                    <StatusPlaceholder />
+                    <InviteesPlaceholder />
                   {{/if}}
                 {{/unless}}
 
-                {{#unless @hideLivestreamVideo}}
-                  <Livestream @event={{event}} @post={{@post}} />
-                  <Recording @event={{event}} @post={{@post}} />
+                {{#if this.withDescription}}
+                  <info.Description />
+                {{/if}}
+
+                {{#unless this.readOnly}}
+                  {{#unless this.usesOccurrences}}
+                    {{#if this.showStatus}}
+                      <info.Status />
+                    {{else if this.loadingDetails}}
+                      <StatusPlaceholder />
+                    {{/if}}
+                  {{/unless}}
+
+                  {{#unless @hideLivestreamVideo}}
+                    <Livestream @event={{event}} @post={{@post}} />
+                    <info.Recording />
+                  {{/unless}}
                 {{/unless}}
-              {{/unless}}
-            </PluginOutlet>
+              </PluginOutlet>
+            {{/let}}
           {{/if}}
         </div>
       </div>
