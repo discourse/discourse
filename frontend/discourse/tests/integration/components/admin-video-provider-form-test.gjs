@@ -58,6 +58,35 @@ function provider(attrs = {}) {
 module("Integration | Component | AdminVideoProviderForm", function (hooks) {
   setupRenderingTest(hooks, { stubRouter: true });
 
+  test("the webhook address is shown for a service that sends webhooks", async function (assert) {
+    const adapters = [
+      { ...ADAPTERS[0], capabilities: { webhooks: true } },
+      { ...ADAPTERS[1], capabilities: { webhooks: false } },
+    ];
+    const model = provider({
+      webhook_url: "https://forum.example.com/videos/webhooks/7",
+    });
+
+    await render(
+      <template>
+        <AdminVideoProviderForm @adapters={{adapters}} @provider={{model}} />
+      </template>
+    );
+
+    assert
+      .dom(".admin-video-provider-form__webhook-url code")
+      .hasText(
+        "https://forum.example.com/videos/webhooks/7",
+        "its address is there to be copied"
+      );
+
+    await formKit().field("adapter").select("from_a_plugin");
+
+    assert
+      .dom(".admin-video-provider-form__webhook-url")
+      .doesNotExist("a service that sends none is shown no address");
+  });
+
   test("saved config is shown in the control that fits its type", async function (assert) {
     const model = provider();
 

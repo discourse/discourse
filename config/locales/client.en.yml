@@ -7205,6 +7205,8 @@ en:
             provider_config: "Configuration"
             credentials: "Credentials"
             leave_blank_to_keep: "Leave blank to keep the stored value."
+            webhook_url: "Webhook address"
+            webhook_url_description: "Have the service send its webhooks to this address, so the site hears of a finished video without having to ask."
             lifecycle: "Storage and usage"
             source_retention_policy: "Original files"
             retention_policies:

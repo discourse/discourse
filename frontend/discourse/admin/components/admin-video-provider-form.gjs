@@ -307,6 +307,22 @@ export default class AdminVideoProviderForm extends Component {
                   {{/if}}
 
                   {{#unless @provider.seeded}}
+                    {{#if current.capabilities.webhooks}}
+                      {{! A provider has an address once it is saved. }}
+                      {{#if @provider.webhook_url}}
+                        <form.Container
+                          class="admin-video-provider-form__webhook-url"
+                          @format="large"
+                          @subtitle={{i18n
+                            "admin.config.video.form.webhook_url_description"
+                          }}
+                          @title={{i18n "admin.config.video.form.webhook_url"}}
+                        >
+                          <code>{{@provider.webhook_url}}</code>
+                        </form.Container>
+                      {{/if}}
+                    {{/if}}
+
                     {{#if current.credential_fields.length}}
                       <form.Section
                         @title={{i18n "admin.config.video.form.credentials"}}

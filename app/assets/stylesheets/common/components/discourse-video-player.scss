@@ -331,3 +331,10 @@
     }
   }
 }
+
+.admin-video-provider-form {
+  &__webhook-url code {
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+}

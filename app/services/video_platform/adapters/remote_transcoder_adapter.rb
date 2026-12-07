@@ -38,7 +38,7 @@ module VideoPlatform
           av1: true,
           direct_upload: false,
           backup_export: false,
-          webhooks: true,
+          webhooks: false,
         }
       end
 
