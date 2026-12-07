@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { service } from "@ember/service";
+import { rmsToPercent, sampleRms } from "discourse/lib/audio-input-level";
 import {
   authorizedExtensions,
   authorizesAllExtensions,
@@ -19,6 +20,7 @@ const MAX_RECORDING_DURATION_MS = 10 * 60 * 1000;
 const MEDIA_RECORDER_TIMESLICE_MS = 1000;
 const TIMER_INTERVAL_MS = 250;
 const WAVEFORM_SAMPLE_INTERVAL_MS = 50;
+const LIVE_WAVEFORM_BARS = 32;
 const RECORDING_FORMATS = [
   { extension: "weba", mimeType: "audio/webm;codecs=opus" },
   { extension: "m4a", mimeType: "audio/mp4" },
@@ -31,6 +33,7 @@ export default class ChatVoiceRecorder extends Component {
   @service siteSettings;
   @service toasts;
 
+  @tracked liveWaveform;
   @tracked duration = 0;
   @tracked state = "idle";
 
@@ -43,6 +46,7 @@ export default class ChatVoiceRecorder extends Component {
   #recordedBytes = 0;
   #recordingTooLarge = false;
   #requestId = 0;
+  #elapsedBeforeSegment = 0;
   #startedAt;
   #stoppedForSize = false;
   #stream;
@@ -81,7 +85,17 @@ export default class ChatVoiceRecorder extends Component {
   }
 
   get isActive() {
-    return this.state === "recording" || this.state === "stopping";
+    return this.state === "recording" || this.isPaused || this.isStopping;
+  }
+
+  get isPaused() {
+    return this.state === "paused";
+  }
+
+  get pauseLabel() {
+    return i18n(
+      this.isPaused ? "chat.voice_recorder.resume" : "chat.voice_recorder.pause"
+    );
   }
 
   get isRequesting() {
@@ -138,7 +152,7 @@ export default class ChatVoiceRecorder extends Component {
 
   @action
   cancelRecording() {
-    if (this.state !== "recording") {
+    if (this.state !== "recording" && !this.isPaused) {
       return;
     }
 
@@ -149,12 +163,37 @@ export default class ChatVoiceRecorder extends Component {
 
   @action
   finishRecording() {
-    if (this.state !== "recording") {
+    if (this.state !== "recording" && !this.isPaused) {
       return;
     }
 
     this.#discardRecording = false;
     this.#stopRecording();
+  }
+
+  @action
+  togglePause() {
+    if (this.isPaused) {
+      this.#mediaRecorder.resume();
+      this.#stream.getAudioTracks().forEach((track) => (track.enabled = true));
+      this.#startedAt = performance.now();
+      this.state = "recording";
+    } else if (this.state === "recording") {
+      this.#mediaRecorder.pause();
+      this.#stream.getAudioTracks().forEach((track) => (track.enabled = false));
+      this.#elapsedBeforeSegment = this.#elapsedDuration();
+      this.#startedAt = undefined;
+      this.duration = this.#elapsedBeforeSegment;
+      this.state = "paused";
+    }
+    this.a11y.announce(
+      i18n(
+        this.isPaused
+          ? "chat.voice_recorder.paused"
+          : "chat.voice_recorder.recording"
+      ),
+      "polite"
+    );
   }
 
   @action
@@ -234,7 +273,7 @@ export default class ChatVoiceRecorder extends Component {
       this.#discardRecording || this.args.draft !== draft;
     const recordingTooLarge = this.#recordingTooLarge;
     const stoppedForSize = this.#stoppedForSize;
-    const duration = Math.max(1, this.duration, Date.now() - this.#startedAt);
+    const duration = Math.max(1, this.#elapsedDuration());
     const metadata = this.#audioMetadata(duration);
 
     this.#cleanupCapture();
@@ -375,7 +414,8 @@ export default class ChatVoiceRecorder extends Component {
       this.#recordedBytes = 0;
       this.#recordingTooLarge = false;
       this.#stoppedForSize = false;
-      this.#startedAt = Date.now();
+      this.#elapsedBeforeSegment = 0;
+      this.#startedAt = performance.now();
       this.#startWaveformCapture(stream);
 
       recorder.ondataavailable = (event) => {
@@ -384,7 +424,7 @@ export default class ChatVoiceRecorder extends Component {
           this.#recordingTooLarge ||= !chunkStored;
 
           if (
-            this.state === "recording" &&
+            (this.state === "recording" || this.isPaused) &&
             (!chunkStored ||
               this.#recordedBytes + event.data.size >=
                 this.siteSettings.max_attachment_size_kb * 1024)
@@ -419,6 +459,8 @@ export default class ChatVoiceRecorder extends Component {
   }
 
   #stopRecording() {
+    this.#elapsedBeforeSegment = this.#elapsedDuration();
+    this.#startedAt = undefined;
     this.state = "stopping";
     window.clearInterval(this.#timer);
     this.#timer = undefined;
@@ -436,8 +478,18 @@ export default class ChatVoiceRecorder extends Component {
     return true;
   }
 
+  #elapsedDuration() {
+    return (
+      this.#elapsedBeforeSegment +
+      (this.#startedAt === undefined ? 0 : performance.now() - this.#startedAt)
+    );
+  }
+
   #updateDuration() {
-    this.duration = Date.now() - this.#startedAt;
+    if (this.isPaused) {
+      return;
+    }
+    this.duration = this.#elapsedDuration();
 
     if (this.duration >= MAX_RECORDING_DURATION_MS) {
       this.toasts.default({
@@ -455,7 +507,7 @@ export default class ChatVoiceRecorder extends Component {
   #audioMetadata(duration) {
     const waveform = encodeAudioWaveform(this.#waveformPeaks);
     if (!waveform) {
-      return;
+      return { audio_duration_ms: Math.round(duration) };
     }
 
     return {
@@ -476,22 +528,25 @@ export default class ChatVoiceRecorder extends Component {
     this.#waveformAnalyser = undefined;
     this.#waveformBuffer = undefined;
     this.#waveformPeaks = [];
+    this.liveWaveform = undefined;
     this.#waveformSource = undefined;
     this.#waveformTimer = undefined;
   }
 
   #sampleWaveform() {
-    this.#waveformAnalyser.getByteTimeDomainData(this.#waveformBuffer);
-    let sumOfSquares = 0;
-
-    for (const sample of this.#waveformBuffer) {
-      const amplitude = (sample - 128) / 128;
-      sumOfSquares += amplitude * amplitude;
+    if (this.isPaused || this.isStopping) {
+      return;
     }
-
-    this.#waveformPeaks.push(
-      Math.sqrt(sumOfSquares / this.#waveformBuffer.length)
-    );
+    const rms = sampleRms(this.#waveformAnalyser, this.#waveformBuffer);
+    this.#waveformPeaks.push(rms);
+    const recent = this.#waveformPeaks.slice(-LIVE_WAVEFORM_BARS);
+    this.liveWaveform = recent
+      .map((level, index) => {
+        const x = LIVE_WAVEFORM_BARS - recent.length + index + 0.5;
+        const height = Math.max(0.5, rmsToPercent(level) / 10);
+        return `M${x} ${11 - height}v${height * 2}`;
+      })
+      .join(" ");
   }
 
   #prepareWaveformContext() {
@@ -537,6 +592,7 @@ export default class ChatVoiceRecorder extends Component {
         class={{dConcatClass
           "chat-voice-recorder"
           (if this.isActive "is-active")
+          (if this.isPaused "is-paused")
         }}
         {{didUpdate this.discardOnDraftChange @draft}}
       >
@@ -556,12 +612,35 @@ export default class ChatVoiceRecorder extends Component {
               class="chat-voice-recorder__indicator"
             ></span>
             <span class="sr-only">{{i18n
-                "chat.voice_recorder.recording"
+                (if
+                  this.isPaused
+                  "chat.voice_recorder.paused"
+                  "chat.voice_recorder.recording"
+                )
               }}</span>
+            {{#if this.liveWaveform}}
+              <svg
+                aria-hidden="true"
+                class="chat-voice-recorder__waveform"
+                preserveAspectRatio="none"
+                viewBox="0 0 32 22"
+              >
+                <path d={{this.liveWaveform}} />
+              </svg>
+            {{/if}}
             <time class="chat-voice-recorder__duration">
               {{this.durationLabel}}
             </time>
           </span>
+
+          <Button
+            aria-label={{this.pauseLabel}}
+            class="chat-voice-recorder__pause"
+            disabled={{this.isStopping}}
+            title={{this.pauseLabel}}
+            @icon={{if this.isPaused "microphone" "pause"}}
+            {{on "click" this.togglePause}}
+          />
 
           <Button
             aria-label={{i18n "chat.voice_recorder.finish"}}

@@ -1,5 +1,12 @@
 import { tracked } from "@glimmer/tracking";
-import { click, render, settled, triggerKeyEvent } from "@ember/test-helpers";
+import {
+  click,
+  find,
+  render,
+  settled,
+  triggerKeyEvent,
+  waitUntil,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -24,6 +31,14 @@ class FakeMediaRecorder {
   start(timeslice) {
     this.state = "recording";
     this.timeslice = timeslice;
+  }
+
+  pause() {
+    this.state = "paused";
+  }
+
+  resume() {
+    this.state = "recording";
   }
 
   stop() {
@@ -54,7 +69,7 @@ class FakeAudioContext {
   }
 
   createAnalyser() {
-    return {
+    this.analyser = {
       fftSize: 256,
       getByteTimeDomainData(buffer) {
         buffer.forEach((_, index) => {
@@ -62,6 +77,7 @@ class FakeAudioContext {
         });
       },
     };
+    return this.analyser;
   }
 
   createMediaStreamSource() {
@@ -91,7 +107,10 @@ module("Component | ChatVoiceRecorder", function (hooks) {
     );
 
     this.track = { stop: sinon.stub() };
-    this.stream = { getTracks: () => [this.track] };
+    this.stream = {
+      getTracks: () => [this.track],
+      getAudioTracks: () => [this.track],
+    };
     this.getUserMedia = sinon.stub().resolves(this.stream);
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
@@ -223,6 +242,41 @@ module("Component | ChatVoiceRecorder", function (hooks) {
       "a bounded waveform is captured"
     );
     assert.true(this.track.stop.calledOnce, "the microphone track is released");
+  });
+
+  test("pausing freezes the live waveform and excludes paused time from the recording", async function (assert) {
+    const clock = performance.now.bind(performance);
+    let offset = 0;
+    sinon.stub(performance, "now").callsFake(() => clock() + offset);
+    await renderRecorder(this);
+    await click(".chat-voice-recorder__start");
+    assert.dom(".chat-voice-recorder__waveform path").hasAttribute("d", /M/);
+    const path = find(".chat-voice-recorder__waveform path");
+    const analyser = FakeAudioContext.lastInstance.analyser;
+    const samples = sinon
+      .stub(analyser, "getByteTimeDomainData")
+      .callsFake((buffer) => buffer.fill(128));
+    await waitUntil(() => path.getAttribute("d").endsWith("v1"));
+    offset = 2000;
+    await click(".chat-voice-recorder__pause");
+    assert.strictEqual(FakeMediaRecorder.lastInstance.state, "paused");
+    assert.false(this.track.enabled);
+    assert.dom(".chat-voice-recorder__duration").hasText("0:02");
+    const pausedWaveform = path.getAttribute("d");
+    const sampleCount = samples.callCount;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.strictEqual(path.getAttribute("d"), pausedWaveform);
+    assert.strictEqual(samples.callCount, sampleCount);
+    offset += 30000;
+    await click(".chat-voice-recorder__pause");
+    assert.true(this.track.enabled);
+    assert.strictEqual(FakeMediaRecorder.lastInstance.state, "recording");
+    offset += 1000;
+    await click(".chat-voice-recorder__pause");
+    await click(".chat-voice-recorder__finish");
+    const duration = this.onRecordingReady.firstCall.args[1].audio_duration_ms;
+    assert.true(duration >= 3000);
+    assert.true(duration < 5000);
   });
 
   test("editing a previous chat message cancels its pending microphone request", async function (assert) {

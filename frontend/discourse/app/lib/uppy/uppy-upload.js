@@ -293,7 +293,8 @@ export default class UppyUpload {
               completeResponse
             );
             this.config.uploadDone(
-              deepMerge(completeResponse, { file_name: file.name })
+              deepMerge(completeResponse, { file_name: file.name }),
+              file
             );
 
             this.#triggerInProgressUploadsEvent();
@@ -315,7 +316,10 @@ export default class UppyUpload {
           file.name,
           upload
         );
-        this.config.uploadDone(deepMerge(upload, { file_name: file.name }));
+        this.config.uploadDone(
+          deepMerge(upload, { file_name: file.name }),
+          file
+        );
 
         this.#triggerInProgressUploadsEvent();
         if (this.inProgressUploads.length === 0) {

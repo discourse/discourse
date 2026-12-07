@@ -24,14 +24,29 @@ export default class ChatComposerUpload extends Component {
   );
 
   #localPreviewUrl = null;
+  #localDurationMs;
+  #localWaveform;
+  #localWaveformVersion;
   @tracked _previewFailed = false;
 
   constructor() {
     super(...arguments);
 
     const data = this.args.upload?.data;
-    if (!this.args.isDone && data instanceof Blob && this.isMedia) {
+    if (
+      !this.args.isDone &&
+      data instanceof Blob &&
+      (this.isMedia || isAudio(this.fileName))
+    ) {
       this.#localPreviewUrl = URL.createObjectURL(data);
+      this.#localDurationMs = this.args.meta?.audio_duration_ms;
+      if (this.args.meta?.audio_waveform) {
+        this.#localWaveformVersion = this.args.meta.audio_waveform_version;
+        this.#localWaveform = Array.from(
+          atob(this.args.meta.audio_waveform),
+          (char) => char.charCodeAt(0)
+        );
+      }
     }
   }
 
@@ -47,6 +62,26 @@ export default class ChatComposerUpload extends Component {
     return this.args.isDone
       ? this.args.upload.original_filename
       : this.args.upload.fileName;
+  }
+
+  get hasAudioPreview() {
+    return (
+      isAudio(this.fileName) && (this.#localPreviewUrl || this.args.isDone)
+    );
+  }
+
+  get durationMs() {
+    return this.args.upload.audio_duration_ms ?? this.#localDurationMs;
+  }
+
+  get waveform() {
+    return this.args.upload.audio_waveform ?? this.#localWaveform;
+  }
+
+  get waveformVersion() {
+    return (
+      this.args.upload.audio_waveform_version ?? this.#localWaveformVersion
+    );
   }
 
   get isRecordedAudio() {
@@ -111,6 +146,7 @@ export default class ChatComposerUpload extends Component {
           "chat-composer-upload"
           (if this.isImage "chat-composer-upload--image")
           (if (isAudio this.fileName) "--audio")
+          (if this.hasAudioPreview "--audio-preview")
           (if this.isVideo "chat-composer-upload--video")
           (if this.hasPreview "chat-composer-upload--with-preview")
           (unless @isDone "chat-composer-upload--in-progress")
@@ -155,13 +191,13 @@ export default class ChatComposerUpload extends Component {
             {{else if this.isVideo}}
               {{dIcon "file-video"}}
             {{else if (isAudio this.fileName)}}
-              {{#if @isDone}}
+              {{#if this.hasAudioPreview}}
                 <ChatAudioPlayer
-                  @durationMs={{@upload.audio_duration_ms}}
+                  @durationMs={{this.durationMs}}
                   @shortPath={{@upload.short_path}}
                   @src={{this.previewSrc}}
-                  @waveform={{@upload.audio_waveform}}
-                  @waveformVersion={{@upload.audio_waveform_version}}
+                  @waveform={{this.waveform}}
+                  @waveformVersion={{this.waveformVersion}}
                 />
               {{else}}
                 {{dIcon "file-audio"}}

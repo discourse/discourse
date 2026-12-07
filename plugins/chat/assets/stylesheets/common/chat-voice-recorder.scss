@@ -35,12 +35,29 @@
     }
   }
 
+  &__waveform {
+    flex: 1;
+    inline-size: 0;
+    min-inline-size: 0;
+    max-inline-size: 10rem;
+    block-size: 1.6rem;
+    stroke: var(--tertiary);
+    stroke-width: 0.55;
+    stroke-linecap: round;
+  }
+
+  &.is-paused &__indicator {
+    animation: none;
+    background: var(--primary-medium);
+  }
+
   &__duration {
     color: var(--primary-high);
     font-variant-numeric: tabular-nums;
   }
 
   &__cancel,
+  &__pause,
   &__finish,
   &__start {
     min-block-size: 2.75rem;

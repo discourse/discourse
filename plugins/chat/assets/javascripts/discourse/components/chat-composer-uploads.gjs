@@ -8,6 +8,7 @@ import { bind } from "discourse/lib/decorators";
 import { openLightbox } from "discourse/lib/lightbox";
 import { cloneJSON } from "discourse/lib/object";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
+import { isAudio } from "discourse/lib/uploads";
 import UppyUpload from "discourse/lib/uppy/uppy-upload";
 import UppyMediaOptimization from "discourse/lib/uppy-media-optimization-plugin";
 import { clipboardHelpers } from "discourse/lib/utilities";
@@ -53,7 +54,10 @@ export default class ChatComposerUploads extends Component {
       });
     },
 
-    uploadDone: (upload) => {
+    uploadDone: (upload, file) => {
+      if (isAudio(file.name)) {
+        this.#audioUploadKeys.set(this.#attachmentKey(upload), file.id);
+      }
       this.uploads.push(upload);
       this._triggerUploadsChanged();
     },
@@ -73,6 +77,25 @@ export default class ChatComposerUploads extends Component {
   uploadDropZone = null;
 
   #previews = new WeakMap();
+  #audioUploadKeys = new Map();
+
+  get uploadTiles() {
+    return [
+      ...this.uploads.map((upload) => ({
+        key: this.#audioUploadKeys.get(this.#attachmentKey(upload)) ?? upload,
+        upload,
+        done: true,
+        remove: this.removeUpload,
+      })),
+      ...this.inProgressUploads.map((upload) => ({
+        key: upload.id,
+        upload,
+        meta: this.uppyUpload.uppyWrapper.uppyInstance.getFile(upload.id)?.meta,
+        done: false,
+        remove: this.cancelUploading,
+      })),
+    ];
+  }
 
   get inProgressUploads() {
     return this.uppyUpload.inProgressUploads;
@@ -89,6 +112,14 @@ export default class ChatComposerUploads extends Component {
     }
 
     this.uploads = this.existingUploads ? cloneJSON(this.existingUploads) : [];
+    const retained = new Set(
+      this.uploads.map((upload) => this.#attachmentKey(upload))
+    );
+    for (const key of this.#audioUploadKeys.keys()) {
+      if (!retained.has(key)) {
+        this.#audioUploadKeys.delete(key);
+      }
+    }
   }
 
   didInsertElement() {
@@ -120,6 +151,7 @@ export default class ChatComposerUploads extends Component {
 
   @action
   removeUpload(upload) {
+    this.#audioUploadKeys.delete(this.#attachmentKey(upload));
     removeValueFromArray(this.uploads, upload);
     this._triggerUploadsChanged();
   }
@@ -157,6 +189,10 @@ export default class ChatComposerUploads extends Component {
     };
   }
 
+  #attachmentKey(upload) {
+    return JSON.stringify([upload.id, upload.file_name]);
+  }
+
   @bind
   _pasteEventListener(event) {
     if (document.activeElement !== this.composerInputEl) {
@@ -189,22 +225,14 @@ export default class ChatComposerUploads extends Component {
     <div class="chat-composer-uploads" ...attributes>
       {{#if this.showUploadsContainer}}
         <div class="chat-composer-uploads-container">
-          {{#each this.uploads as |upload|}}
+          {{#each this.uploadTiles key="key" as |tile|}}
             <ChatComposerUpload
-              @isDone={{true}}
-              @onCancel={{fn this.removeUpload upload}}
-              @onPreview={{fn this.openPreview upload}}
-              @registerPreview={{fn this.registerPreview upload}}
-              @upload={{upload}}
-            />
-          {{/each}}
-
-          {{#each this.inProgressUploads as |upload|}}
-            <ChatComposerUpload
-              @onCancel={{fn this.cancelUploading upload}}
-              @onPreview={{fn this.openPreview upload}}
-              @registerPreview={{fn this.registerPreview upload}}
-              @upload={{upload}}
+              @isDone={{tile.done}}
+              @meta={{tile.meta}}
+              @onCancel={{fn tile.remove tile.upload}}
+              @onPreview={{fn this.openPreview tile.upload}}
+              @registerPreview={{fn this.registerPreview tile.upload}}
+              @upload={{tile.upload}}
             />
           {{/each}}
         </div>

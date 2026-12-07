@@ -1,6 +1,8 @@
 import {
   click,
+  find,
   render,
+  settled,
   triggerKeyEvent,
   waitFor,
   waitUntil,
@@ -213,6 +215,82 @@ module("Component | ChatComposerUploads", function (hooks) {
 
     await waitFor(".chat-composer-upload");
     await click(".chat-composer-upload__remove-btn");
+  });
+
+  test("keeps the playable local file and its position when the upload completes", async function (assert) {
+    const filename = "voice.wav";
+    const { promise, resolve } = Promise.withResolvers();
+    pretender.post(
+      "/uploads.json",
+      (request) => {
+        resolve(request);
+        return [
+          200,
+          { "Content-Type": "application/json" },
+          {
+            ...mockUploadResponse,
+            original_filename: filename,
+            extension: "wav",
+          },
+        ];
+      },
+      true
+    );
+    this.siteSettings.authorized_extensions += "|wav";
+    let api;
+    const register = (value) => (api = value);
+    await render(
+      <template>
+        <ChatComposerUploads
+          @fileUploadElementId="chat-widget-uploader"
+          @onRegisterApi={{register}}
+        />
+      </template>
+    );
+    // Two seconds of mono PCM silence at 8 kHz.
+    const header = Uint8Array.from(
+      atob("UklGRqQ+AABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YYA+AAA="),
+      (char) => char.charCodeAt(0)
+    );
+    const file = new File([header, new Uint8Array(16000).fill(128)], filename, {
+      type: "audio/wav",
+    });
+    await api.addFiles([file], {
+      meta: {
+        audio_duration_ms: 2000,
+        audio_waveform: btoa("x".repeat(40)),
+        audio_waveform_version: 1,
+      },
+    });
+    const request = await promise;
+    try {
+      await waitFor(".chat-audio-player__media");
+      const audio = find(".chat-audio-player__media");
+      const localUrl = audio.src;
+      assert.true(localUrl.startsWith("blob:"));
+      assert.dom(".upload-progress").exists();
+      assert.dom(".chat-audio-player").hasClass("--voice-message");
+      // Synthetic browser events cannot grant user activation for audio playback.
+      audio.preload = "metadata";
+      audio.load();
+      await waitUntil(() => audio.duration === 2);
+      audio.currentTime = 0.75;
+      await waitUntil(() => !audio.seeking);
+      const pause = sinon.spy(audio, "pause");
+      pretender.resolve(request);
+      await settled();
+      assert.dom(".upload-progress").doesNotExist();
+      assert.strictEqual(find(".chat-audio-player__media"), audio);
+      assert.strictEqual(audio.src, localUrl);
+      assert.strictEqual(audio.currentTime, 0.75);
+      assert.false(pause.called);
+    } finally {
+      if (
+        pretender.requestReferences.some((entry) => entry.request === request)
+      ) {
+        pretender.resolve(request);
+      }
+    }
   });
 
   test("upload starts and completes", async function (assert) {

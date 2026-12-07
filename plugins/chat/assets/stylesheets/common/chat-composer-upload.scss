@@ -41,7 +41,7 @@
     }
   }
 
-  &.--audio:not(.chat-composer-upload--in-progress) {
+  &.--audio-preview {
     block-size: auto;
     flex-direction: column;
     align-items: stretch;
