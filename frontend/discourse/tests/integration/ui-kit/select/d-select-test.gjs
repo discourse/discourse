@@ -2483,6 +2483,10 @@ module(
         pending.resolve(ITEMS);
       }
       await opening;
+      // The rows mount once the browser reports the list's height, which can come after
+      // `settled()`; the focus they take is what this test checks.
+      await waitUntil(() => optionWithText("Banana"));
+      await settled();
 
       await assertModalListFocus(assert, "Banana", "Cherry pie");
     });
