@@ -123,7 +123,7 @@ export default class SelectArgsView {
   constructor(live: SelectEngineInit = {}, hooks?: SelectEngineHooks) {
     // BRIDGE(5.1): the old single-argument form, until the tests pass hooks.
     if (!hooks) {
-      [live, hooks] = bridgeLegacyInit(live);
+      [live, hooks] = isLegacyInit(live) ? bridgeLegacyInit(live) : [live, {}];
     }
     this.live = live as SelectLiveArgs;
     this.hooks = hooks;
@@ -605,6 +605,24 @@ const LEGACY_REPLACING_READERS = new Set([
   "kindTextWrappers",
   "loadContext",
 ]);
+
+/** BRIDGE(5.1): whether an argument object uses the old form, with thunks or host callbacks. */
+function isLegacyInit(init: SelectEngineInit): boolean {
+  return Object.keys(init).some(
+    (key) =>
+      /^get[A-Z]/.test(key) ||
+      key === "legacyKinds" ||
+      [
+        "onChange",
+        "onReloadList",
+        "onReconfirm",
+        "onBulkUnchanged",
+        "onUpdateStart",
+        "requestClose",
+        "legacy",
+      ].includes(key)
+  );
+}
 
 /**
  * BRIDGE(5.1): reads the old single-argument form, whose live inputs were `get*` thunks and
