@@ -29,11 +29,25 @@ describe "UiKit | DSelect multi-select chip roving" do
     expect(combobox.chips.size).to eq(3)
   end
 
-  it "keeps the query input as the only tab stop and reaches chips by arrow keys" do
+  it "moves between chips by arrow keys and removes them by keyboard, as one journey" do
     add_three_chips
 
     # Every remove button is out of the tab order — the input is the sole tab stop.
     expect(combobox.remove_button_tabindexes).to eq(%w[-1 -1 -1])
+
+    # The multi overlay stays open across adds. float-kit owns Escape (document-level
+    # capture): from a chip it closes the menu, and focus stays on the chip.
+    expect(combobox).to have_listbox
+    combobox.focus_input
+    combobox.press(:left)
+    combobox.press(:escape)
+    expect(combobox).to have_no_listbox
+    expect(combobox.focused_chip_label).to eq("Sora Tanaka")
+
+    # ArrowDown is the reopen gesture: jump to the input and open the options.
+    combobox.press(:down)
+    expect(combobox).to have_listbox
+    expect(combobox.input_focused?).to eq(true)
 
     combobox.focus_input
     # ArrowLeft at the start of the (empty) query enters the chip nearest the input.
@@ -57,88 +71,34 @@ describe "UiKit | DSelect multi-select chip roving" do
     expect(combobox.focused_chip_label).to eq("Sora Tanaka")
     combobox.press(:right)
     expect(combobox.input_focused?).to eq(true)
-  end
-
-  it "removes a focused chip with the button's native Enter activation and returns to the input" do
-    add_three_chips
-
-    combobox.focus_input
-    combobox.press(:left) # onto Sora Tanaka (nearest the input)
-    expect(combobox.focused_chip_label).to eq("Sora Tanaka")
 
     # Enter is the button's NATIVE activation — the case a synthetic keydown can't cover.
+    combobox.press(:left)
+    expect(combobox.focused_chip_label).to eq("Sora Tanaka")
     combobox.press(:enter)
-
     expect(combobox.chip_labels).to eq(["Maya Alvarez", "Devon Park"])
     expect(combobox.input_focused?).to eq(true)
-  end
 
-  it "removes a focused chip with Backspace and moves focus to the previous chip" do
-    add_three_chips
-
+    # Backspace removes a focused chip and moves focus to the previous chip (Primer behavior).
+    combobox.add("Sora Tanaka")
     combobox.focus_input
-    combobox.press(:left) # Sora Tanaka
-    combobox.press(:left) # Devon Park
+    combobox.press(:left)
+    combobox.press(:left)
     expect(combobox.focused_chip_label).to eq("Devon Park")
-
     combobox.press(:backspace)
-
     expect(combobox.chip_labels).to eq(["Maya Alvarez", "Sora Tanaka"])
-    # Focus moves to the chip before the removed one (Primer behavior).
     expect(combobox.focused_chip_label).to eq("Maya Alvarez")
-  end
-
-  it "removes a focused chip with Delete" do
-    add_three_chips
 
     combobox.focus_input
-    combobox.press(:left) # Sora Tanaka
+    combobox.press(:left)
     combobox.press(:delete)
+    expect(combobox.chip_labels).to eq(["Maya Alvarez"])
 
-    expect(combobox.chip_labels).to eq(["Maya Alvarez", "Devon Park"])
-  end
-
-  it "returns focus to the input when the last chip is removed by keyboard" do
-    combobox.add("Maya Alvarez")
-    expect(combobox.chips.size).to eq(1)
-
+    # Removing the last chip by keyboard returns focus to the input.
     combobox.focus_input
-    combobox.press(:left) # onto the only chip
+    combobox.press(:left)
     combobox.press(:backspace)
-
     expect(combobox.chips.size).to eq(0)
-    expect(combobox.input_focused?).to eq(true)
-  end
-
-  it "closes the overlay on Escape from a chip, leaving focus on the chip" do
-    add_three_chips
-    # The multi overlay stays open across adds.
-    expect(combobox).to have_listbox
-
-    combobox.focus_input
-    combobox.press(:left) # onto a chip
-    expect(combobox.focused_chip_label).to eq("Sora Tanaka")
-
-    combobox.press(:escape)
-
-    # float-kit owns Escape (document-level capture); it closes the menu and focus stays
-    # on the chip, which remains arrow-navigable with the menu closed.
-    expect(combobox).to have_no_listbox
-    expect(combobox.focused_chip_label).to eq("Sora Tanaka")
-  end
-
-  it "reopens the menu with ArrowDown from a focused chip, moving focus to the input" do
-    add_three_chips
-    combobox.focus_input
-    combobox.press(:left) # onto a chip
-    combobox.press(:escape) # close; focus stays on the chip
-    expect(combobox).to have_no_listbox
-    expect(combobox.focused_chip_label).to eq("Sora Tanaka")
-
-    # ArrowDown is the reopen gesture: jump to the input and open the options.
-    combobox.press(:down)
-
-    expect(combobox).to have_listbox
     expect(combobox.input_focused?).to eq(true)
   end
 end
