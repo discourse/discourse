@@ -857,8 +857,12 @@ class PostRevisor
         modifications["cooked"][0] = cached_original_cooked || modifications["cooked"][0]
       end
 
-      if modifications["form_data"]
-        modifications["form_data"][0] = cached_original_form_data || modifications["form_data"][0]
+      if (@post.form_data || modifications["form_data"]) && (original = cached_original_form_data)
+        if original == @post.form_data
+          modifications.delete("form_data")
+        else
+          modifications["form_data"] = [original, @post.form_data]
+        end
       end
     end
 

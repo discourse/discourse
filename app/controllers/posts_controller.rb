@@ -660,9 +660,10 @@ class PostsController < ApplicationController
     changes[:raw] = post_revision.modifications["raw"][0] if post_revision.modifications[
       "raw"
     ].present? && post_revision.modifications["raw"][0] != post.raw
-    if post_revision.modifications["form_data"].present? &&
-         post_revision.modifications["form_data"][0] != post.form_data
-      changes[:form_data] = post_revision.modifications["form_data"][0]
+    # Ownership transfers clear the snapshot. A revert must not give it to the new owner.
+    form_change = post_revision.modifications["form_data"] if post.form_data
+    if form_change && form_change.first != post.form_data
+      changes[:form_data] = form_change.first
       # An answer-only revision has no raw change, so raw comes from the restored form.
       if !changes.key?(:raw) && (raw = restored_form_raw(changes[:form_data])) && raw != post.raw
         changes[:raw] = raw

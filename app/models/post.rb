@@ -990,7 +990,7 @@ class Post < ActiveRecord::Base
     old_user = user
     revise(
       actor,
-      { raw: raw, user_id: new_user.id, edit_reason: edit_reason },
+      { raw: raw, user_id: new_user.id, edit_reason: edit_reason, form_data: nil },
       bypass_bump: true,
       skip_revision: skip_revision,
       skip_validations: true,

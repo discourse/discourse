@@ -47,6 +47,10 @@ other rewrites rely on the fallback.
 
 - Submissions are limited to 64 KB, including the definition. A submission over
   the limit is rejected with a message asking for shorter answers.
+- Include uploaded files in the output template to keep them attached to the post.
+  Files referenced only by saved answers are eligible for orphan cleanup.
+- Changing post ownership clears the saved form. The new owner can edit the
+  published Markdown. Reverting an earlier edit keeps the saved form cleared.
 - The editor payload (`PostSerializer#form_submission`) is included only for
   users who can edit the post. Webhooks never include it. Account exports
   include the author's saved and queued form state.

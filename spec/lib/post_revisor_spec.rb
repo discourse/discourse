@@ -757,6 +757,22 @@ describe PostRevisor do
         expect(post.form_submission.answers).to eq(submission.answers)
       end
 
+      it "restores the original form when a markdown edit ends the grace period" do
+        changed = submission.with_answers({ "description" => "An edit in the grace period." })
+        PostRevisor.new(post).revise!(post.user, { raw: changed.render, form_data: changed.to_h })
+        expect(post.reload.version).to eq(1)
+
+        PostRevisor.new(post).revise!(
+          post.user,
+          { raw: "A replacement written in markdown.", edit_reason: "Rewrite" },
+        )
+        expect(post.reload.version).to eq(2)
+
+        post.revert_to(1)
+        expect(post.raw).to eq(submission.render)
+        expect(post.form_data).to eq(submission.to_h)
+      end
+
       it "drops a revision whose form change is undone within the grace period" do
         changed = submission.with_answers({ "description" => "A revised description." })
         PostRevisor.new(post).revise!(
