@@ -248,6 +248,42 @@ acceptance("Composer Form Template", function (needs) {
     assert.false(posted, "does not create a topic without the answers");
   });
 
+  test("waits for the selected template before submitting its answers", async function (assert) {
+    const submissions = [];
+    pretender.post("/posts", (request) => {
+      const data = parsePostData(request.requestBody);
+      submissions.push(JSON.parse(data.form_template_data));
+      return response({
+        success: true,
+        action: "create_post",
+        post: { id: 42, topic_id: 960, topic_slug: "x" },
+      });
+    });
+
+    await visit("/");
+    await click("#create-topic");
+    await fillIn("#reply-title", "A title that is long enough to be valid");
+    await fillIn("[name='full-name']", "John Smith");
+
+    const pending = Promise.withResolvers();
+    sinon.stub(FormTemplate, "findById").returns(pending.promise);
+    const chooser = selectKit(".form-template-chooser");
+    await chooser.expand();
+    await chooser.selectRowByValue(2);
+    await click("#reply-control button.create");
+    assert.deepEqual(submissions, [], "the previous answers are not submitted");
+
+    pending.resolve({ form_template: FORM_TEMPLATES[1] });
+    await settled();
+    await fillIn("[name='activity-date']", "2026-01-12");
+    await click("#reply-control button.create");
+    assert.deepEqual(
+      submissions,
+      [{ id: 2, answers: { "activity-date": "2026-01-12" } }],
+      "only the selected template and its answers are submitted"
+    );
+  });
+
   test("Composer opens with the specified form template selected", async function (assert) {
     await visit("/");
 

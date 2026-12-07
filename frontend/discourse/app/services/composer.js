@@ -1341,7 +1341,7 @@ export default class ComposerService extends Service {
     if (this.hasFormTemplate) {
       const model = this.model;
       const categoryId = model.categoryId;
-      const templateId = model.formTemplateId || this.formTemplateIds[0];
+      const templateId = model.formTemplateId;
       this.#renderingForm = true;
       try {
         const result = await renderFormTemplate(
@@ -1354,7 +1354,7 @@ export default class ComposerService extends Service {
           !result ||
           model !== this.model ||
           categoryId !== model.categoryId ||
-          templateId !== (model.formTemplateId || this.formTemplateIds?.[0])
+          templateId !== model.formTemplateId
         ) {
           return;
         }

@@ -583,7 +583,11 @@ export default class ComposerEditor extends Component {
 
   @action
   updateSelectedFormTemplateId(formTemplateId) {
-    this.selectedFormTemplateId = formTemplateId;
+    const id = Array.isArray(formTemplateId)
+      ? formTemplateId[0]
+      : formTemplateId;
+    this.composer.onSelectFormTemplate(null, id);
+    this.selectedFormTemplateId = id ?? [];
   }
 
   @action
