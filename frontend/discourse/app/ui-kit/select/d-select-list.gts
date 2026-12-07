@@ -17,9 +17,7 @@ import type { CapabilitiesService } from "discourse/services/capabilities";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import SelectHost, {
-  type SelectHostArgs,
-} from "discourse/ui-kit/select/-internals/coordinators/select-host";
+import SelectHost from "discourse/ui-kit/select/-internals/coordinators/select-host";
 import SelectListInteraction from "discourse/ui-kit/select/-internals/coordinators/select-list-interaction";
 import SelectListPresenter from "discourse/ui-kit/select/-internals/coordinators/select-list-presenter";
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/customizations";
@@ -29,14 +27,12 @@ import MultiChips from "discourse/ui-kit/select/-internals/parts/multi-chips";
 import SelectPanel, {
   type SelectPanelState,
 } from "discourse/ui-kit/select/-internals/parts/select-panel";
+import type { DSelectSignature } from "discourse/ui-kit/select/d-select";
 import type {
-  SelectCoreTexts,
   SelectHeldRow,
-  SelectKindTexts,
   SelectLoadRequest,
   SelectRecord,
   SelectResolvedOption,
-  SelectTextWrapper,
   SelectValue,
 } from "discourse/ui-kit/select/select-engine";
 
@@ -44,121 +40,66 @@ import type {
 export type SelectListState = SelectPanelState;
 
 /** Public API for a persistent select with an optional static list body. */
+/** The arguments `DSelectList` shares with `DSelect`, documented there. */
+type SharedArgs =
+  | "value"
+  | "onChange"
+  | "onSelect"
+  | "onDeselect"
+  | "options"
+  | "load"
+  | "loadContext"
+  | "filterBy"
+  | "valueField"
+  | "normalizeKey"
+  | "labelField"
+  | "iconField"
+  | "descriptionField"
+  | "valueRecords"
+  | "resolveValue"
+  | "resolveValues"
+  | "allowCreate"
+  | "createOption"
+  | "createUnresolvedRecord"
+  | "parsePaste"
+  | "debounce"
+  | "minChars"
+  | "maxLoaded"
+  | "hideSelected"
+  | "groupBy"
+  | "groupHeader"
+  | "maximum"
+  | "minimum"
+  | "lockedValues"
+  | "suppressFooter"
+  | "kind"
+  | "legacyKind"
+  | "kindConfig"
+  | "texts"
+  | "kindTexts"
+  | "kindTextWrappers"
+  | "identifier"
+  | "kindContext"
+  | "instanceContext"
+  | "searchIcon"
+  | "loadingStatus"
+  | "disabled"
+  | "retryable"
+  | "selectedIcon";
+
 interface DSelectListSignature {
-  Args: {
+  Args: Pick<DSelectSignature["Args"], SharedArgs> & {
     /**
      * Whether the list holds several values (the default) or one. With `false` a pick replaces
      * the held value, `@value` is one value or `null`, and `@onChange` receives one record.
      */
     multiple?: boolean;
-    /** Controlled held values: an array, or one value or `null` when `@multiple` is false. */
-    value?: SelectValue;
-    /** Receives the replacement value or values, resolved record or records and change metadata. */
-    onChange?: SelectHostArgs["onChange"];
-    /** Called for the values picked, a held one picked again included, after `@onChange`. */
-    onSelect?: SelectHostArgs["onSelect"];
-    /** Called for the values that left the selection, before `@onSelect`. */
-    onDeselect?: SelectHostArgs["onDeselect"];
-    /** Local options (records, or records wrapped with `selectOption`), or a function of the resolved config. */
-    options?: SelectHostArgs["options"];
-    /** Async query source, optionally paginating with total or hasMore. */
-    load?: SelectHostArgs["load"];
-    /** Reactive source inputs; a changed entry reloads the list, and arrays compare by their elements. */
-    loadContext?: SelectHostArgs["loadContext"];
-    /** Local filtering fields or predicate. */
-    filterBy?: SelectHostArgs["filterBy"];
-    /** Identity field; omit for object values. */
-    valueField?: string;
-    /** Maps an id to the key that decides identity; ids match exactly without it. Read once. */
-    normalizeKey?: SelectHostArgs["normalizeKey"];
-    /** Fallback display-label field. */
-    labelField?: string;
-    /** Record field holding each option's icon name. */
-    iconField?: string;
-    /** Record field holding each option's description. */
-    descriptionField?: string;
-    /** Already resolved held records. */
-    valueRecords?: SelectHostArgs["valueRecords"];
-    /** Resolves one held value; used when `@resolveValues` is absent. */
-    resolveValue?: SelectHostArgs["resolveValue"];
-    /** Resolves held values in one batch. */
-    resolveValues?: SelectHostArgs["resolveValues"];
-    /** Whether unmatched queries can create an option. */
-    allowCreate?: SelectHostArgs["allowCreate"];
-    /** Builds the create option's record from the current query. */
-    createOption?: SelectHostArgs["createOption"];
-    /** Builds the fallback for an unavailable held value. */
-    createUnresolvedRecord?: SelectHostArgs["createUnresolvedRecord"];
-    /** Parses pasted text into a selection batch. */
-    parsePaste?: SelectHostArgs["parsePaste"];
-    /** Query debounce in milliseconds; true uses the shared input delay. */
-    debounce?: boolean | number;
-    /** Minimum query length before calling the source, 2 or more; omit for none. */
-    minChars?: number;
-    /** Optional server row ceiling with a filter-to-narrow hint. Uncapped by default. */
-    maxLoaded?: number;
-    /** Omits held options from results without reloading. */
-    hideSelected?: boolean;
-    /** Groups the rows; see `DSelect`'s `@groupBy`. */
-    groupBy?: SelectHostArgs["groupBy"];
-    /** Builds a group's text header; see `DSelect`'s `@groupHeader`. */
-    groupHeader?: SelectHostArgs["groupHeader"];
-    /** Hard selection cap; false means no cap. Invalid numbers warn in development. */
-    maximum?: number | false;
-    /** Advisory selection minimum. */
-    minimum?: number;
-    /** Held ids that can't be removed; see `DSelect`'s `@lockedValues`. */
-    lockedValues?: SelectHostArgs["lockedValues"];
-    /** Skips a passed `:footer` block; see `DSelect`'s `@suppressFooter`. */
-    suppressFooter?: boolean;
-    /** Customization family, fixed at construction. */
-    kind?: string;
-    /**
-     * Temporary compatibility alias for the deprecated modifySelectKit bridge and legacy CSS;
-     * not a customization key.
-     */
-    legacyKind?: string | string[];
-    /** Declares live recipe config; core config keys remain reserved. */
-    kindConfig?: Record<string, unknown>;
-    /**
-     * Every text the select draws or speaks, by key: a translated string, `{ translationKey }`
-     * for a translation, or a function of the text's values. Each entry merges over the recipe's
-     * and the engine's defaults; `""` means the place shows nothing.
-     */
-    texts?: SelectCoreTexts;
-    /**
-     * A recipe's texts: defaults for engine texts and its own. A recipe built on another may pass
-     * a list, lowest first, so its functions can read or defer to the inner recipe's entries (see
-     * `SelectKindTexts`). Requires `@kind`; the recipe's own keys are fixed at construction.
-     */
-    kindTexts?: SelectKindTexts;
-    /**
-     * A recipe's final say over a text, run once on the result of every layer. Requires `@kind`;
-     * keys are fixed at construction, and texts that name a control can't be wrapped.
-     */
-    kindTextWrappers?: Readonly<Record<string, SelectTextWrapper | undefined>>;
-    /** Call-site customization identity. */
-    identifier?: string;
-    /** Recipe context supplied to customizations. */
-    kindContext?: object;
-    /** Call-site context supplied to customizations. */
-    instanceContext?: object;
-    /** A decorative trailing icon in the search field. */
-    searchIcon?: string;
-    /** Shows a status line, with a spinner, above the loading skeleton; off by default. */
-    loadingStatus?: boolean;
     /** Native search-input id, for a label's for attribute. */
     id?: string;
     /** Additional search-input description ids. */
     describedBy?: string;
     /** Marks the search input invalid. */
     invalid?: boolean;
-    /** Disables focus, editing and selection. */
-    disabled?: boolean;
-    /** Offers retry after a source error; defaults to true. */
-    retryable?: boolean;
-    /** Icon marking the held options, or `false` for none in a single list; see `DSelect`'s. */
-    selectedIcon?: string | false | null;
   };
   Element: HTMLDivElement;
   Blocks: {
