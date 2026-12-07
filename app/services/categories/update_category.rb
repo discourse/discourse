@@ -1,9 +1,12 @@
 # frozen_string_literal: true
 
 module Categories
-  # Applies a normal category edit. When `acl_entries` is given, the moderation ACL
-  # (see Categories::UpdateModerationAcl) is replaced in the same transaction as the
-  # ordinary save, so a failed save leaves the ACL untouched and vice versa.
+  # Applies a normal category edit. Every persisted change (position, category
+  # types and their settings, ACL, the save itself) runs in one transaction, so a
+  # failure anywhere rolls all of it back. Nested services join that transaction
+  # and only signal failure through their result, hence the explicit `fail!`s.
+  # When `acl_entries` is given, the moderation ACL
+  # (see Categories::UpdateModerationAcl) is replaced in that same transaction.
   # `nil` leaves the ACL alone, `[]` clears the grants. The caller provides the
   # `category` instance, which may already carry request-scoped state (such as
   # plugin param callback values).
@@ -38,15 +41,15 @@ module Categories
 
     policy :can_edit_category
     policy :can_assign_moderation_acl
-    step :move_category
     step :snapshot_custom_fields
     step :ensure_category_types_available
-    step :update_category_site_settings
-    step :change_category_types
-    step :configure_category_type_settings
-    step :merge_custom_fields
 
     transaction do
+      step :move_category
+      step :update_category_site_settings
+      step :change_category_types
+      step :configure_category_type_settings
+      step :merge_custom_fields
       step :apply_acl
       step :save_category
     end
@@ -83,16 +86,20 @@ module Categories
     def update_category_site_settings(guardian:, category:, params:)
       return if params.category_type_site_settings.blank?
 
-      SiteSetting::Update.call(
-        guardian:,
-        options: {
-          allow_changing_hidden: category.category_type_site_setting_names,
-        },
-        params: {
-          settings:
-            params.category_type_site_settings.map { |name, value| { setting_name: name, value: } },
-        },
-      )
+      result =
+        SiteSetting::Update.call(
+          guardian:,
+          options: {
+            allow_changing_hidden: category.category_type_site_setting_names,
+          },
+          params: {
+            settings:
+              params.category_type_site_settings.map do |name, value|
+                { setting_name: name, value: }
+              end,
+          },
+        )
+      fail!("site_settings") if result.failure?
     end
 
     def change_category_types(guardian:, category:, params:, attributes:)
@@ -111,16 +118,26 @@ module Categories
       end
 
       removed.each do |category_type|
-        Categories::Unconfigure.call(
-          guardian:,
-          params: {
-            category_id: category.id,
-            category_type:,
-          },
-        )
+        result =
+          Categories::Unconfigure.call(
+            guardian:,
+            params: {
+              category_id: category.id,
+              category_type:,
+            },
+          )
+        fail!("unconfigure_#{category_type}") if result.failure?
       end
       added.each do |category_type|
-        Categories::Configure.call(guardian:, params: { category_id: category.id, category_type: })
+        result =
+          Categories::Configure.call(
+            guardian:,
+            params: {
+              category_id: category.id,
+              category_type:,
+            },
+          )
+        fail!("configure_#{category_type}") if result.failure?
       end
     end
 

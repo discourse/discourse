@@ -62,6 +62,24 @@ RSpec.describe Categories::UpdateCategory do
       end
     end
 
+    context "when a nested persisted operation fails" do
+      let(:params) { { acl_entries:, category_type_site_settings: { "some_setting" => "value" } } }
+      let(:attributes) { { name: "Renamed", position: 0 }.with_indifferent_access }
+
+      before do
+        SiteSetting::Update.stubs(:call).returns(stub(failure?: true))
+        Category.where.not(id: category.id).update_all("position = position + 1")
+        category.update_columns(position: 5)
+      end
+
+      it "rolls back the move and the ACL" do
+        expect(result).to fail_a_step(:update_category_site_settings)
+        expect(category.reload.position).to eq(5)
+        expect(category.name).not_to eq("Renamed")
+        expect(AccessControlList.where(target: category)).to be_empty
+      end
+    end
+
     context "when the ACL is invalid" do
       let(:acl_entries) do
         [
