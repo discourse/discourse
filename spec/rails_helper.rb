@@ -86,7 +86,7 @@ Dir[Rails.root.join("spec/requests/examples/*.rb")].each { |f| require f }
 
 if system_specs_requested
   require_relative "support/system/driver"
-  system_support_files.each { |f| require f }
+  system_support_files.each { |f| require f unless f.include?("/playwright_benchmark/") }
   Dir[Rails.root.join("spec/system/helpers/**/*.rb")].each { |f| require f }
   Dir[Rails.root.join("spec/system/page_objects/**/base.rb")].each { |f| require f }
   Dir[Rails.root.join("spec/system/page_objects/**/*_base.rb")].each { |f| require f }
@@ -239,7 +239,7 @@ RSpec.configure do |config|
     SystemArtifacts.start(page, example)
 
     page.driver.with_browser_page do |browser_page|
-      $system_browser_logger = SystemBrowserLogger.new(browser_page)
+      $system_browser_logger = SystemBrowserLogger.for_example(browser_page)
 
       if (tz = example.metadata[:timezone])
         BrowserTime.override_timezone(browser_page, tz)
@@ -315,7 +315,9 @@ RSpec.configure do |config|
         )
       end
       TestTelemetry.time(:teardown_reset) do
-        if $!.nil? && example.exception.nil? && $system_browser_logger &&
+        if SystemDrivers.playwright_benchmark?
+          PlaywrightPageReuse.after_example(example) { Capybara.reset_session! }
+        elsif $!.nil? && example.exception.nil? && $system_browser_logger &&
              SystemDrivers.reuse_page?(example) && page.server
           reset_url = "#{page.server.base_url}#{BlockRequestsMiddleware::RESET_PAGE_PATH}"
           reused = page.driver.with_page_reuse(reset_url:) { Capybara.reset_session! }

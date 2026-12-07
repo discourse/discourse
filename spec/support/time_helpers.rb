@@ -61,7 +61,10 @@ end
 module BrowserTime
   # Offset Date.now while allowing browser timers and the Ember run loop to advance.
   def self.freeze(page, time)
-    page.driver.with_browser_page { |browser_page| browser_page.clock.install(time:) }
+    page.driver.with_browser_page do |browser_page|
+      browser_page.clock.install(time:)
+      browser_page.clock.resume if SystemDrivers.playwright_benchmark?
+    end
   end
 
   def self.override_timezone(browser_page, timezone)
