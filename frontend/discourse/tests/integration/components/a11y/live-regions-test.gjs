@@ -191,6 +191,26 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
     assert.dom(REGION).hasText("4 results", "the last message is always read");
   });
 
+  test("a waiting assertive message is not replaced by a polite one", async function (assert) {
+    disableClearA11yAnnouncementsInTests();
+    await render(<template><A11yLiveRegions /></template>);
+
+    const changes = watchRegion();
+    const a11y = getOwner(this).lookup("service:a11y");
+
+    a11y.announce("1 result", "polite");
+    await settled();
+    a11y.announce("Upload failed", "assertive");
+    a11y.announce("2 results", "polite");
+    await settled();
+
+    assert.deepEqual(
+      changes.map(({ text }) => text),
+      ["1 result", "Upload failed", "2 results"],
+      "the assertive message is written first, then the polite one"
+    );
+  });
+
   test("the region clears once a message has been sent", async function (assert) {
     await render(<template><A11yLiveRegions /></template>);
 

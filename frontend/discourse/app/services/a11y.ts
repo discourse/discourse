@@ -87,17 +87,36 @@ export default class A11y extends Service {
      */
     @tracked level: AnnouncementType = "polite";
 
-    #pending: { message: string; type: AnnouncementType } | null = null;
+    // One waiting message per urgency, so a polite message never replaces an urgent one.
+    #waiting: Record<AnnouncementType, string | null> = {
+      assertive: null,
+      polite: null,
+    };
     #lastChange = -Infinity;
     #timer: Timer | null = null;
 
+    get #next(): { message: string; type: AnnouncementType } | null {
+      for (const type of ["assertive", "polite"] as const) {
+        const message = this.#waiting[type];
+        if (message !== null) {
+          return { message, type };
+        }
+      }
+      return null;
+    }
+
     /**
-     * Queues a message, replacing any message still waiting. An empty message clears.
+     * Queues a message, replacing a waiting message of the same urgency. A waiting
+     * assertive message is written before a waiting polite one. An empty message clears.
      * @param message - Message to announce
      * @param type - Type of announcement
      */
     push(message: string, type: AnnouncementType): void {
-      this.#pending = message === "" ? null : { message, type };
+      if (message === "") {
+        this.#waiting = { assertive: null, polite: null };
+      } else {
+        this.#waiting[type] = message;
+      }
       this.#pump();
     }
 
@@ -120,7 +139,7 @@ export default class A11y extends Service {
         return;
       }
 
-      const pending = this.#pending;
+      const pending = this.#next;
       if (!pending && (this.text === "" || !clearAnnouncements)) {
         return;
       }
@@ -139,7 +158,7 @@ export default class A11y extends Service {
       } else {
         this.level = pending.type;
         this.text = pending.message;
-        this.#pending = null;
+        this.#waiting[pending.type] = null;
       }
       this.#lastChange = Date.now();
       this.#pump();
