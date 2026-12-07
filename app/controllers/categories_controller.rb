@@ -249,62 +249,32 @@ class CategoriesController < ApplicationController
 
   def update
     guardian.ensure_can_edit!(@category)
+    raise Discourse::InvalidParameters.new(:owner_user_ids) if params.key?(:owner_user_ids)
 
-    json_result(@category, serializer: CategorySerializer) do |cat|
-      category_params_for_log = category_params.dup
-
-      cat.move_to(category_params[:position].to_i) if category_params[:position]
-      category_params.delete(:position)
-
-      old_custom_fields = cat.custom_fields.dup
-      pending_custom_fields = category_params[:custom_fields]
-      category_params.delete(:custom_fields)
-
-      # Handles adding or removing category types registered by plugins
-      # based on the multi-type selector in the General tab for categories.
-      return nil unless manage_category_types(cat, pending_custom_fields || {})
-      cat.reload
-
-      if params[:category_type_settings].present?
-        # Re-run configure_category for each matching type so per-type
-        # category_settings (e.g. events_calendar_default_view) are persisted on
-        # edit, not just on create. Each type only sees its own keys so it
-        # cannot be invoked spuriously for other types' settings.
-        cat.category_types.each_key do |type_id|
-          type_class = Categories::TypeRegistry.get(type_id)
-          next unless type_class
-
-          # Skip plugin-enabling types for non-admins
-          next if type_class.enables_plugin? && !guardian.is_admin?
-
-          type_values =
-            params[:category_type_settings].slice(
-              *type_class.configuration_schema_keys(:category_settings),
-            )
-          next if type_values.empty?
-
-          type_class.configure_category(cat, guardian:, configuration_values: type_values)
-        end
+    attributes = category_params.to_h
+    Categories::UpdateCategory.call(
+      **service_params.deep_merge(params: update_service_params.merge(category_id: @category.id)),
+      category: @category,
+      attributes:,
+      log_attributes: attributes.dup,
+    ) do
+      on_success do |category:|
+        render json:
+                 success_json.merge(
+                   category: CategorySerializer.new(category, scope: guardian).serializable_hash,
+                 )
       end
-
-      merge_pending_custom_fields!(cat, pending_custom_fields)
-
-      old_permissions = cat.permissions_params
-      old_permissions = { Group[:everyone].name => 1 } if old_permissions.empty?
-
-      if result =
-           CategoryUpdater.update(
-             guardian,
-             cat,
-             category_params,
-             log_attributes: category_params_for_log,
-             old_permissions:,
-             old_custom_fields:,
-           )
-        Category.preload_user_fields!(guardian, [cat])
+      on_failed_contract { |contract| render_json_error(contract.errors.full_messages) }
+      on_failed_policy(:can_edit_category) { raise Discourse::InvalidAccess }
+      on_failed_policy(:can_assign_moderation_acl) { raise Discourse::InvalidAccess }
+      on_failed_step(:ensure_category_types_available) do |step|
+        render json: {
+                 errors: [category_type_unavailable_error(step.error)],
+               },
+               status: :unprocessable_entity
       end
-
-      result
+      on_failed_step(:save_category) { |category:| render_json_error(category) }
+      on_failure { render_json_error(I18n.t("categories.moderation_acl.update_failed")) }
     end
   end
 
@@ -326,25 +296,6 @@ class CategoriesController < ApplicationController
       on_failed_policy(:can_edit_category) { raise Discourse::InvalidAccess }
       on_failed_policy(:category_nested_replies_enabled) { raise Discourse::InvalidAccess }
       on_failure { render json: failed_json, status: :unprocessable_entity }
-    end
-  end
-
-  def update_moderation_acl
-    raise Discourse::InvalidParameters.new(:owner_user_ids) if params.key?(:owner_user_ids)
-
-    Categories::UpdateModerationAcl.call(
-      service_params.deep_merge(
-        params: {
-          category_id: params[:category_id],
-          acl_entries: params.permit(acl: %i[type id permission])[:acl]&.map(&:to_h) || [],
-        },
-      ),
-    ) do
-      on_success { render json: success_json }
-      on_failed_contract { |contract| render_json_error(contract.errors.full_messages) }
-      on_model_not_found(:category) { raise Discourse::NotFound }
-      on_failed_policy(:can_assign_moderation_acl) { raise Discourse::InvalidAccess }
-      on_failure { render_json_error(I18n.t("categories.moderation_acl.update_failed")) }
     end
   end
 
@@ -599,20 +550,6 @@ class CategoriesController < ApplicationController
 
   private
 
-  def merge_pending_custom_fields!(category, pending_custom_fields)
-    pending_custom_fields&.each do |key, value|
-      if value.nil? || value == ""
-        category.custom_fields.delete(key)
-      else
-        category.custom_fields[key] = if value.is_a?(TrueClass) || value.is_a?(FalseClass)
-          value.to_s
-        else
-          value
-        end
-      end
-    end
-  end
-
   def category_type_unavailable_error(category_type)
     type_id = category_type.to_sym
     type_class = Categories::TypeRegistry.get(type_id)
@@ -625,84 +562,25 @@ class CategoriesController < ApplicationController
     end
   end
 
-  def manage_category_types(category, pending_custom_fields)
-    # NOTE: The code in this block is pretty similar to what we are doing in
-    # configure_site_settings in Categories::Types::Base, however here we
-    # need to be able to update site settings across all category types for
-    # the category and it's best to do this in one query rather than
-    # multiple.
-    #
-    # Maybe in future we do something different, but this is a good starting point.
-    if params[:category_type_site_settings].present?
-      category_type_settings =
-        params[:category_type_site_settings].permit!.to_h.map do |name, value|
-          { setting_name: name, value: }
-        end
+  def update_service_params
+    {
+      acl_entries: acl_entries_param,
+      category_types: (Array(params[:category_types]) if params.key?(:category_types)),
+      category_type_settings: params[:category_type_settings]&.permit!&.to_h,
+      category_type_site_settings: params[:category_type_site_settings]&.permit!&.to_h,
+    }.compact
+  end
 
-      # We do this because we want to allow updating hidden settings for the
-      # category type, but not other settings. The configuration schema for a
-      # category type defines which settings it wants to change, so that's a
-      # good source to use as an allowlist here.
-      allowed_setting_names = category.category_type_site_setting_names
-      SiteSetting::Update.call(
-        guardian:,
-        options: {
-          allow_changing_hidden: allowed_setting_names,
-        },
-        params: {
-          settings: category_type_settings,
-        },
-      )
+  # nil (key omitted) leaves the ACL unchanged; an empty array clears the grants.
+  def acl_entries_param
+    return unless params.key?(:acl)
+
+    entries = params[:acl]
+    if !entries.is_a?(Array) || entries.any? { |entry| !entry.is_a?(ActionController::Parameters) }
+      raise Discourse::InvalidParameters.new(:acl)
     end
 
-    if params.has_key?(:category_types)
-      # Discussion can never be removed as a category type, so we always add it back.
-      new_category_types =
-        Array(params[:category_types]).compact_blank.map(&:to_sym) + [:discussion]
-      current_category_types = category.category_types.keys
-      removed_category_types = current_category_types - new_category_types
-      added_category_types = new_category_types - current_category_types
-
-      # Preflight availability check for all added types before any mutations.
-      # This prevents partial state changes if a type is unavailable.
-      added_category_types.each do |category_type|
-        type_class = Categories::TypeRegistry.get(category_type)
-        unless type_class&.available_for?(guardian)
-          render json: {
-                   errors: [category_type_unavailable_error(category_type)],
-                 },
-                 status: :unprocessable_entity
-          return false
-        end
-      end
-
-      # Some category custom fields (like
-      # DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD) control whether
-      # the type is enabled or not, so we need to remove them from the pending
-      # custom fields to avoid turning the type back on/off again.
-      (added_category_types + removed_category_types).each do |category_type|
-        Categories::TypeRegistry
-          .get(category_type)
-          .configuration_schema_keys(:category_custom_fields)
-          .each { |custom_field_key| pending_custom_fields.delete(custom_field_key) }
-      end
-
-      removed_category_types.each do |category_type|
-        Categories::Unconfigure.call(
-          guardian:,
-          params: {
-            category_id: category.id,
-            category_type:,
-          },
-        )
-      end
-
-      added_category_types.each do |category_type|
-        Categories::Configure.call(guardian:, params: { category_id: category.id, category_type: })
-      end
-    end
-
-    true
+    entries.map { |entry| entry.permit(:type, :id, :permission).to_h }
   end
 
   def topics_per_page
