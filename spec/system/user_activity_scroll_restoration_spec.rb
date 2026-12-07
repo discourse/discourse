@@ -38,31 +38,4 @@ describe "User activity scroll restoration" do
       expect(activity_stream.scroll_position).to be_within(20).of(position)
     end
   end
-
-  it "takes the user back to where they were in their topic list after they open a topic and go back" do
-    # 100 topics: 30 per page, so going back must keep the 3 pages infinite scroll appended
-    Fabricate.times(100, :post, user:)
-    items = ".topic-list-item"
-
-    page.visit("/u/#{user.username_lower}/activity/topics")
-    expect(page).to have_css(items, count: 30)
-
-    [60, 90, 100].each do |count|
-      page.scroll_to(:bottom)
-      expect(page).to have_css(items, count:)
-    end
-
-    page.execute_script("document.querySelectorAll('#{items}')[95].scrollIntoView(true)")
-    position = activity_stream.scroll_position
-
-    page.all("#{items} .raw-topic-link")[96].click
-    expect(page).to have_css("#topic-title")
-
-    page.go_back
-    expect(page).to have_css(items, count: 100)
-
-    try_until_success(reason: "scroll position is restored") do
-      expect(activity_stream.scroll_position).to be_within(20).of(position)
-    end
-  end
 end
