@@ -15,7 +15,7 @@ RSpec.describe "Admin Chat CSV exports" do
     chat_system_bootstrap
   end
 
-  it "exports chat messages" do
+  it "exports chat messages", browser_features: :completed_downloads do
     message_1 =
       Fabricate(
         :chat_message,

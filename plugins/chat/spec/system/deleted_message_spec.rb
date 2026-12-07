@@ -51,7 +51,8 @@ RSpec.describe "Deleted message" do
       context "when the current user is not admin" do
         fab!(:current_user, :user)
 
-        it "does not error when coming back to the channel from another channel" do
+        it "does not error when coming back to the channel from another channel",
+           browser_features: :simultaneous_browser_sessions do
           chat_page.visit_channel(channel_1)
           sidebar_component.click_link(channel_2.name)
 

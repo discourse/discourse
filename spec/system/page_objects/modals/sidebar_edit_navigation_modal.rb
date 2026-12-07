@@ -40,35 +40,25 @@ module PageObjects
       end
 
       def filter_by_selected
-        dropdown_filter.select_row_by_name(
-          I18n.t("js.sidebar.edit_navigation_modal_form.filter_dropdown.selected"),
-        )
-
-        self
+        select_filter("selected")
       end
 
       def filter_by_unselected
-        dropdown_filter.select_row_by_name(
-          I18n.t("js.sidebar.edit_navigation_modal_form.filter_dropdown.unselected"),
-        )
-
-        self
+        select_filter("unselected")
       end
 
       def filter_by_all
-        dropdown_filter.select_row_by_name(
-          I18n.t("js.sidebar.edit_navigation_modal_form.filter_dropdown.all"),
-        )
-
-        self
+        select_filter("all")
       end
 
       private
 
-      def dropdown_filter
-        PageObjects::Components::SelectKit.new(
-          ".sidebar__edit-navigation-menu__filter-dropdown",
-        ).tap(&:is_not_disabled?)
+      def select_filter(value)
+        selector = ".sidebar__edit-navigation-menu__filter-dropdown:not(.disabled)"
+        find("#{selector} .select-kit-header", visible: :all).click
+        find("#{selector}.is-expanded .select-kit-row[data-value='#{value}']").click
+        find("#{selector} .select-kit-header[data-value='#{value}']", visible: :all)
+        self
       end
     end
   end

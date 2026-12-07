@@ -178,6 +178,7 @@ RSpec.describe "Support Category Type Setup" do
 
       form.field(shared_issue_field).fill_in("We have this too")
       banner.click_save
+      expect(banner).to be_hidden
       expect(form.field(shared_issue_field)).to have_value("We have this too")
 
       override =

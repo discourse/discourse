@@ -82,13 +82,13 @@ describe "Category Localizations" do
         )
 
         form.field("locale").select("ja")
-        category_page.save_settings
+        category_page.save_settings(expect_success: true)
 
         page.refresh
         expect(form.field("locale")).to have_value("ja")
 
         form.field("locale").select_none
-        category_page.save_settings
+        category_page.save_settings(expect_success: true)
         page.refresh
         expect(form.field("locale")).to have_value(
           PageObjects::Components::DNativeSelect::NO_VALUE_OPTION,
@@ -114,7 +114,7 @@ describe "Category Localizations" do
           form.field("localizations.1.description").fill_in(
             "Demander de nouvelles fonctionnalités dans cette catégorie",
           )
-          category_page.save_settings
+          category_page.save_settings(expect_success: true)
           page.refresh
 
           expect(CategoryLocalization.where(category_id: mono_category.id).count).to eq(2)
@@ -162,7 +162,11 @@ describe "Category Localizations" do
           ).to contain_exactly("Spanish (Español)", "Japanese (日本語)")
 
           page.find(".edit-category-tab-localizations .remove-localization", match: :first).click
-          category_page.save_settings
+          expect(category_page).to have_selector(
+            ".edit-category-tab-localizations .form-kit__collection .form-kit__row",
+            count: 1,
+          )
+          category_page.save_settings(expect_success: true)
           page.refresh
 
           expect(CategoryLocalization.where(category_id: category.id).count).to eq(1)

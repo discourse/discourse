@@ -1,0 +1,10 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "bundler/setup"
+
+ENV["MINI_CAPYBARA_BROWSER_IMAGE_CACHE"] ||= ENV["DISCOURSE_TEST_BROWSER_IMAGE_CACHE"]
+
+command = ARGV.delete("--install") ? "install" : "path"
+ARGV.unshift(command, "chromium")
+load Gem.bin_path("mini_capybara_driver", "mini_capybara_driver")

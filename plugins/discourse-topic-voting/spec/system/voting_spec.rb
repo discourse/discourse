@@ -30,8 +30,12 @@ RSpec.describe "Topic voting" do
     category_type_selector = PageObjects::Components::DMenu.new(".category-type-selector")
     category_type_selector.expand
     category_type_selector.option(".category-type-selector__result.--category-type-ideas").click
+
+    # Adding a category type reloads the editor.
+    page.execute_script("document.documentElement.dataset.beforeCategoryTypeReload = ''")
     banner.click_save
 
+    expect(page).to have_no_css("html[data-before-category-type-reload]", visible: :all)
     expect(category_page).to have_setting_tab("ideas")
     expect(Category.can_vote?(category1.id)).to eq(true)
 

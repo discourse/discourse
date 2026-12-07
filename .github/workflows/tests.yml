@@ -76,14 +76,10 @@ jobs:
       DBUS_SESSION_BUS_ADDRESS: "unix:path=/dev/null"
       EMBER_ENV: development
       DISCOURSE_CI_MINIFY: ${{ matrix.build_type == 'system' && '1' || '' }}
-      DISCOURSE_SYSTEM_TEST_HEADLESS_SHELL: ${{ matrix.build_type == 'system' && '1' || '' }}
-      DISCOURSE_SYSTEM_TEST_NODE_READ_FAST: ${{ matrix.build_type == 'system' && '1' || '' }}
-      DISCOURSE_SYSTEM_TEST_REUSE_PAGE: ${{ matrix.build_type == 'system' && '1' || '' }}
       DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES: ${{ matrix.build_type == 'system' && '1' || '' }}
       DISCOURSE_TEST_TELEMETRY: ${{ matrix.build_type == 'system' && '1' || '' }}
       LOAD_PLUGINS: ${{ (matrix.target == 'core-plugins' || matrix.target == 'official-plugins' || matrix.target == 'plugins' || matrix.target == 'chat' || (matrix.target == 'themes' && matrix.build_type == 'system')) && '1' || '0' }}
       QUNIT_REUSE_BUILD: 1
-      PLAYWRIGHT_BROWSERS_PATH: /home/discourse/.cache/ms-playwright
       DEPRECATION_REPORT_GROUP: ${{ matrix.build_type }}-${{ matrix.target }}
 
     strategy:
@@ -310,25 +306,29 @@ jobs:
             exit 1
           fi
 
-      - name: Install Playwright
+      - name: Prepare Chromium
         if: matrix.build_type == 'system' || matrix.build_type == 'frontend'
+        env:
+          MINI_CAPYBARA_BROWSER_IMAGE_CACHE: /home/discourse/.cache
         run: |
+          chromium=$(bundle exec mini_capybara_driver install chromium)
+          echo "CHROMIUM_PATH=$chromium" >> "$GITHUB_ENV"
           if [[ "${{ matrix.build_type }}" == system ]]; then
-            pnpm exec playwright install chromium
-          else
-            pnpm playwright-install
+            shell=$(bundle exec mini_capybara_driver install chromium --headless-shell)
+            echo "CHROMIUM_HEADLESS_SHELL_PATH=$shell" >> "$GITHUB_ENV"
           fi
 
       - name: Precompile the JS bundles
         if: matrix.build_type == 'backend' || matrix.build_type == 'system'
         run: bin/rake assets:precompile:asset_processor assets:precompile:pretty_text
 
-      - name: Deploy Playwright outside node_modules
+      - name: Stage the system test source map reader
         if: matrix.build_type == 'system'
         run: |
-          pnpm deploy --filter @discourse/playwright-runner --prod tmp/playwright
-          echo "PLAYWRIGHT_CLI_EXECUTABLE_PATH=$PWD/tmp/playwright/node_modules/.bin/playwright" >> $GITHUB_ENV
-          echo "NODE_PATH=$PWD/tmp/playwright/node_modules${NODE_PATH:+:$NODE_PATH}" >> $GITHUB_ENV
+          mkdir -p tmp/system-test/node_modules
+          source_map_path=$(cd frontend/discourse && node -p 'require("path").dirname(require.resolve("source-map-js/package.json"))')
+          cp -R "$source_map_path" tmp/system-test/node_modules/source-map-js
+          echo "NODE_PATH=$PWD/tmp/system-test/node_modules${NODE_PATH:+:$NODE_PATH}" >> "$GITHUB_ENV"
 
       # Drop node_modules to match production
       - name: Remove node_modules
@@ -435,6 +435,7 @@ jobs:
             tmp/capybara/*.png
             tmp/capybara/*.zip
             tmp/capybara/*.webm
+            tmp/capybara/*-trace.json
 
       - name: Check for flaky tests report
         id: check-flaky-spec-report

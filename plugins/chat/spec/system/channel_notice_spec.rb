@@ -114,12 +114,15 @@ RSpec.describe "Channel notice" do
         expect(drawer_page).to have_open_channel(private_channel)
 
         stream = Chat::Publisher.root_message_bus_channel(private_channel.id)
-        page.driver.with_playwright_page do |browser_page|
-          browser_page.wait_for_function(
-            "([stream, id]) => window.MessageBus.callbacks.some((entry) => entry.channel === stream && entry.last_id >= id)",
-            arg: [stream, MessageBus.last_id(stream)],
-            timeout: Capybara.default_max_wait_time * 1000,
-          )
+        message_id = MessageBus.last_id(stream)
+        try_until_success do
+          expect(
+            page.evaluate_script(
+              "window.MessageBus?.callbacks.some((entry) => entry.channel === arguments[0] && entry.last_id >= arguments[1])",
+              stream,
+              message_id,
+            ),
+          ).to eq(true)
         end
 
         expect(page).to have_no_css(".chat-notices__notice")

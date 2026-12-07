@@ -59,6 +59,8 @@ describe "Admin Webhooks Page" do
     tag_chooser.expand
     tag_chooser.search(tag.name)
     tag_chooser.select_row_by_name(tag.name)
+    expect(tag_chooser).to have_selected_name(tag.name)
+    tag_chooser.collapse
 
     webhooks_page.fill_payload_url("https://www.example.com/4")
     webhooks_page.click_save

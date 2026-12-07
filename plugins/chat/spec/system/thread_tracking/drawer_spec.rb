@@ -82,6 +82,7 @@ describe "Thread tracking state | drawer" do
       chat_page.open_from_header
       drawer_page.open_channel(channel)
       drawer_page.open_thread_list
+      expect(thread_list_page).to have_thread(thread)
       expect(page).to have_no_css(".chat-header-icon .chat-channel-unread-indicator")
       expect(thread_list_page).to have_no_unread_item(thread.id)
       travel_to(1.minute.from_now)

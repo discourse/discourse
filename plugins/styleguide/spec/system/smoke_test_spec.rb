@@ -423,7 +423,7 @@ RSpec.describe "Styleguide Smoke Test" do
 
   def expect_no_render_errors_since(log_offset, section:)
     errors =
-      $playwright_logger
+      $system_browser_logger
         .logs
         .drop(log_offset)
         .filter_map do |log|
@@ -448,7 +448,7 @@ RSpec.describe "Styleguide Smoke Test" do
       it "renders #{section} sections: #{titles}" do
         items_in_tour.each_with_index do |item, index|
           path = "/styleguide#{item[:href]}"
-          log_offset = $playwright_logger.logs.size
+          log_offset = $system_browser_logger.logs.size
           if index.zero?
             visit path
           else

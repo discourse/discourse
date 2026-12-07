@@ -247,6 +247,7 @@ RSpec.describe "Concord sidebar" do
     form.field("name").fill_in("Late night")
     submit_modal
 
+    expect(modal).to be_closed
     room = Live::Room.find_by(name: "Late night")
     expect(room.public).to eq(true)
     expect(channel_link("live-room-#{room.id}")).to be_present
@@ -1624,15 +1625,17 @@ RSpec.describe "Concord sidebar" do
       screenshot("mobile-sticky-name")
     end
 
-    it "slides the channel list in on a slow phone", mobile: true do
+    it "slides the channel list in on a slow phone",
+       mobile: true,
+       browser_skip: {
+         firefox: "Requires CDP CPU throttling",
+       } do
       20.times { |i| Fabricate(:category, name: "Campsite #{i.to_s.rjust(2, "0")}") }
       visit("/latest")
       menu = find(".concord-channel-header__menu")
-      page.driver.with_playwright_page do |pw|
-        pw
-          .context
-          .new_cdp_session(pw)
-          .send_message("Emulation.setCPUThrottlingRate", params: { rate: 6 })
+      page.driver.with_browser_page do |browser_page|
+        session = browser_page.context.new_cdp_session(browser_page)
+        session.send_message("Emulation.setCPUThrottlingRate", params: { rate: 6 })
       end
 
       # Where the list is drawn each frame once its channels are in it.

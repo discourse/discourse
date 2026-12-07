@@ -314,6 +314,7 @@ describe "Admin editing objects type" do
       SETTING
 
       theme_settings_editor.save
+      expect(page).to have_no_css(".theme-settings-editor-dialog")
 
       expect(theme.reload.settings[:objects_setting].value).to eq(
         [

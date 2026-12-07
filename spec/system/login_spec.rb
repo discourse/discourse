@@ -290,14 +290,7 @@ shared_examples "login scenarios" do
       it "completes signup and redirects to the user api key authorization form" do
         mock_google_auth
 
-        # The login page can redirect while `visit` is waiting for Ember to boot.
-        # Let the form assertion wait for the redirect chain to finish instead.
-        page.driver.with_playwright_page do |browser_page|
-          browser_page.goto(
-            "#{page.server_url}/user-api-key/new?#{args.to_query}",
-            waitUntil: "commit",
-          )
-        end
+        visit "/user-api-key/new?#{args.to_query}"
 
         expect(page).to have_css(".authorize-api-key__scopes")
       end
@@ -305,11 +298,7 @@ shared_examples "login scenarios" do
       it "redirects when navigating to login with redirect param" do
         mock_google_auth
 
-        # Auto-login immediately navigates away from /login. Wait for the destination
-        # instead of having Capybara's visit helper inspect the transient Ember document.
-        page.driver.with_playwright_page do |pw_page|
-          pw_page.goto("#{page.server_url}/login?redirect=/about", waitUntil: "commit")
-        end
+        visit "/login?redirect=/about"
         expect(page).to have_current_path("/about")
       end
     end
@@ -399,7 +388,7 @@ shared_examples "login scenarios" do
         login_link = wait_for_email_link(user, :email_login)
         visit login_link
         find(".toggle-second-factor-method").click
-        find(".second-factor-token-input").fill_in(with: "iAmValidBackupCode")
+        find('input[type="text"].second-factor-token-input').fill_in(with: "iAmValidBackupCode")
         find(".email-login-form .btn-primary").click
 
         expect(page).to have_css(".header-dropdown-toggle.current-user")
@@ -484,7 +473,8 @@ RSpec.describe "System test sign-in navigation" do
     "/session/#{user.encoded_username}/become.json?redirect=false"
   end
 
-  it "uses the app response, updates the browser session and adds an entry to history" do
+  it "uses the app response, updates the browser session and adds an entry to history",
+     browser_features: :navigation_status do
     visit "/about"
     sign_in(user)
 
@@ -508,7 +498,8 @@ RSpec.describe "System test sign-in navigation" do
     ).to eq(admin.username)
   end
 
-  it "reports a failed sign-in as such, despite the page still navigating" do
+  it "reports a failed sign-in as such, despite the page still navigating",
+     browser_features: :navigation_status do
     expect { sign_in(inactive) }.to raise_error(
       RSpec::Expectations::ExpectationNotMetError,
       /is not active/,

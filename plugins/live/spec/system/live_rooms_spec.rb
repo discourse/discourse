@@ -106,7 +106,8 @@ describe "Live rooms" do
         expect(live_sidebar).to have_room(private_room.name)
       end
 
-      it "switches between presentation and tiled layouts from the menu" do
+      it "switches between presentation and tiled layouts from the menu",
+         browser_features: :document_preload do
         install_live_fake_media
 
         visit("/live/r/#{room.slug}")
@@ -121,7 +122,8 @@ describe "Live rooms" do
         expect(page).to have_css(".live-room-page.--tiled")
       end
 
-      it "publishes camera video, keeps it across widget transitions, and stops it from the widget" do
+      it "publishes camera video, keeps it across widget transitions, and stops it from the widget",
+         browser_features: :document_preload do
         install_live_fake_media
 
         visit("/live/r/#{room.slug}")
@@ -165,7 +167,7 @@ describe "Live rooms" do
         expect(page).to have_no_css(".live-call-widget")
       end
 
-      it "opens room actions from the widget overflow menu" do
+      it "opens room actions from the widget overflow menu", browser_features: :document_preload do
         install_live_fake_media
 
         visit("/live/r/#{room.slug}")
@@ -185,7 +187,8 @@ describe "Live rooms" do
         expect(page).to have_css(".live-room-info-modal")
       end
 
-      it "shows remote fake video when another user publishes a camera stream" do
+      it "shows remote fake video when another user publishes a camera stream",
+         browser_features: %i[simultaneous_browser_sessions document_preload] do
         using_session(:alice) do
           sign_in(user)
           install_live_fake_media(
@@ -235,7 +238,8 @@ describe "Live rooms" do
         end
       end
 
-      it "keeps remote video attached in widget mode" do
+      it "keeps remote video attached in widget mode",
+         browser_features: %i[simultaneous_browser_sessions document_preload] do
         using_session(:alice) do
           sign_in(user)
           install_live_fake_media
@@ -320,7 +324,8 @@ describe "Live rooms" do
         )
       end
 
-      it "lets a joined moderator publish camera video while a listener gets no capture buttons" do
+      it "lets a joined moderator publish camera video while a listener gets no capture buttons",
+         browser_features: %i[simultaneous_browser_sessions document_preload] do
         using_session(:moderator) do
           sign_in(user)
           install_live_fake_media

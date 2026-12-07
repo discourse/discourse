@@ -9,7 +9,9 @@ require_relative "../support/live_fake_media"
 # remote-debugging-port, which otherwise prevents launching the second browser.
 # Core blocks DNS by default; allow only local mDNS ICE host candidates so the
 # two browser processes can connect without relying on external STUN/TURN.
-describe "Live mesh file transfers", allow_network: ["*.local"] do
+describe "Live mesh file transfers",
+         allow_network: ["*.local"],
+         browser_features: %i[simultaneous_browser_sessions document_preload] do
   fab!(:alice) { Fabricate(:user, trust_level: TrustLevel[2]) }
   fab!(:bob) { Fabricate(:user, trust_level: TrustLevel[2]) }
   fab!(:sender_group) { Fabricate(:group).tap { |group| group.add(alice) } }
@@ -32,7 +34,7 @@ describe "Live mesh file transfers", allow_network: ["*.local"] do
     sign_in(user)
     install_live_fake_media
     # Observe native channel traffic without replacing the transport or messages.
-    page.driver.with_playwright_page { |browser| browser.add_init_script(script: <<~JS) }
+    page.driver.with_browser_page { |browser| browser.add_init_script(script: <<~JS) }
         window.__filePeers = [];
         window.__fileChannels = [];
         window.__fileChannelEvidence = { opened: 0, binarySent: 0, binaryReceived: 0, offersReceived: 0 };
@@ -195,11 +197,10 @@ describe "Live mesh file transfers", allow_network: ["*.local"] do
   end
 
   def wait_for_browser(expression)
-    page.driver.with_playwright_page do |browser|
-      browser.wait_for_function("() => (#{expression}) === true", timeout: 15_000).dispose
+    try_until_success(timeout: 15) do
+      actual = page.evaluate_script("(#{expression}) === true")
+      expect(actual).to eq(true), "Timed out waiting for #{expression}"
     end
-  rescue Playwright::TimeoutError
-    raise RSpec::Expectations::ExpectationNotMetError, "Timed out waiting for #{expression}"
   end
 
   def transfers
@@ -371,7 +372,8 @@ describe "Live mesh file transfers", allow_network: ["*.local"] do
     end
   end
 
-  it "requires acceptance before binary bytes and completes binary and empty files with matching bytes" do
+  it "requires acceptance before binary bytes and completes binary and empty files with matching bytes",
+     browser_features: %i[simultaneous_browser_sessions document_preload completed_downloads] do
     join_both
     bytes = [0, 255, 128, 13, 10, 0, 42] * 5000
     binary_wire_bytes = 0
@@ -423,7 +425,7 @@ describe "Live mesh file transfers", allow_network: ["*.local"] do
             "#{transfers}.some(t => t.id === #{id.to_json} && t.hasFile === true && !Object.hasOwn(t, 'blob'))",
           ),
         ).to eq(true)
-        page.driver.with_playwright_page do |browser|
+        page.driver.with_browser_page do |browser|
           download =
             browser.expect_download do
               find("[data-transfer-id='#{id}'] .live-file-transfer__save").click

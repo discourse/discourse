@@ -38,17 +38,16 @@ module PageObjects
       end
 
       def toggle_category_checkbox(category)
-        find(
-          ".sidebar-categories-form .sidebar-categories-form__category-row[data-category-id='#{category.id}'] .sidebar-categories-form__input",
-        ).click
-
+        find(checkbox_selector(category)).click
         self
       end
 
       def has_checkbox?(category, disabled: false)
-        has_selector?(
-          ".sidebar-categories-form .sidebar-categories-form__category-row[data-category-id='#{category.id}'] .sidebar-categories-form__input#{disabled ? "[disabled]" : ""}",
-        )
+        has_css?("#{checkbox_selector(category)}#{disabled ? "[disabled]" : ""}")
+      end
+
+      def has_unchecked_category_checkbox?(category)
+        has_css?("#{checkbox_selector(category)}:not(:checked)")
       end
 
       def has_category_row?(category)
@@ -99,6 +98,12 @@ module PageObjects
         has_css?(
           ".sidebar-categories-form__category-row[data-category-id='#{category.id}'] .sidebar-categories-form__category-description a.hashtag-cooked .hashtag-category-emoji",
         )
+      end
+
+      private
+
+      def checkbox_selector(category)
+        ".sidebar-categories-form .sidebar-categories-form__category-row[data-category-id='#{category.id}'] .sidebar-categories-form__input"
       end
     end
   end
