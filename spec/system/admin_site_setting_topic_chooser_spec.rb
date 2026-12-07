@@ -48,7 +48,7 @@ describe "Admin Site Setting Topic Selector Component" do
 
     before { SiteSetting.enable_new_select_controls = true }
 
-    it "can configure the setting with a topic found by its id" do
+    it "configures the setting with a topic found by its id, and names it when the page loads" do
       settings_page.visit
       settings_page.type_in_search("moderator guide topic")
 
@@ -65,10 +65,6 @@ describe "Admin Site Setting Topic Selector Component" do
         "moderator_guide_topic",
         value: topic.id,
       )
-    end
-
-    it "names the held topic when the page loads" do
-      SiteSetting.moderator_guide_topic = topic.id
 
       settings_page.visit
       settings_page.type_in_search("moderator guide topic")

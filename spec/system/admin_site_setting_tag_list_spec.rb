@@ -54,31 +54,7 @@ RSpec.describe "Admin tag list site setting" do
   context "with the new select controls" do
     with_select_controls(true)
 
-    it "saves and persists tag selections with the new select controls" do
-      settings_page.visit("digest_suppress_tags")
-
-      tag_chooser = settings_page.tag_list_setting("digest_suppress_tags")
-      tag_chooser.search(tag_1.name)
-      tag_chooser.select_name(tag_1.name)
-      tag_chooser.search(tag_2.name)
-      tag_chooser.select_name(tag_2.name)
-      tag_chooser.close
-
-      expect(settings_page).to have_tags_in_setting("digest_suppress_tags", [tag_1, tag_2])
-
-      settings_page.save_setting("digest_suppress_tags")
-
-      expect(settings_page.find_setting("digest_suppress_tags")).to have_no_css(
-        ".setting-controls__ok",
-      )
-      expect(SiteSetting.digest_suppress_tags.split("|")).to contain_exactly(tag_1.name, tag_2.name)
-
-      page.refresh
-
-      expect(settings_page).to have_tags_in_setting("digest_suppress_tags", [tag_1, tag_2])
-    end
-
-    it "does not save while the admin is still filtering with the new select controls" do
+    it "does not save while the admin is still filtering, then saves and persists the tags" do
       settings_page.visit("digest_suppress_tags")
 
       tag_chooser = settings_page.tag_list_setting("digest_suppress_tags")
@@ -95,6 +71,21 @@ RSpec.describe "Admin tag list site setting" do
         ".setting-controls__ok",
       )
       expect(SiteSetting.digest_suppress_tags).to eq("")
+
+      tag_chooser.close
+
+      expect(settings_page).to have_tags_in_setting("digest_suppress_tags", [tag_1, tag_2])
+
+      settings_page.save_setting("digest_suppress_tags")
+
+      expect(settings_page.find_setting("digest_suppress_tags")).to have_no_css(
+        ".setting-controls__ok",
+      )
+      expect(SiteSetting.digest_suppress_tags.split("|")).to contain_exactly(tag_1.name, tag_2.name)
+
+      page.refresh
+
+      expect(settings_page).to have_tags_in_setting("digest_suppress_tags", [tag_1, tag_2])
     end
   end
 end
