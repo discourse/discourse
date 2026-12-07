@@ -72,6 +72,8 @@ module Jobs
           error_message: nil,
         ),
       )
+      # A change of the video's security in the meantime went to the new provider only.
+      Jobs.enqueue(:sync_video_asset_security, video_asset_id: asset.id)
       asset.publish_status_update!
 
       if failed_copy[:storage_prefix].present? || failed_copy[:external_asset_id].present?

@@ -167,6 +167,9 @@ RSpec.describe VideoPlatform do
           "video_provider_id" => target.id,
           "storage_prefix" => "uploads/default/videos/aa/new111",
         )
+        expect(Jobs::SyncVideoAssetSecurity.jobs.last["args"].first).to include(
+          "video_asset_id" => asset.id,
+        )
       end
     end
   end
