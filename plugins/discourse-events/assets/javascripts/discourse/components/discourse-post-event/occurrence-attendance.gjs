@@ -5,7 +5,7 @@ import { userPath } from "discourse/lib/url";
 import DButton from "discourse/ui-kit/d-button";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import I18n, { i18n } from "discourse-i18n";
-import OccurrenceParticipants from "../modal/occurrence-participants.gjs";
+import PostEventInvitees from "../modal/post-event-invitees/index.gjs";
 
 const MAX_VISIBLE_PLACES = 5;
 
@@ -86,12 +86,10 @@ export default class OccurrenceAttendance extends Component {
 
   @action
   showParticipants() {
-    this.modal.show(OccurrenceParticipants, {
+    this.modal.show(PostEventInvitees, {
       model: {
-        eventId: this.args.event.id,
-        startsAt: this.args.occurrence.starts_at,
-        occurrenceKey: this.args.occurrence.occurrence_key,
-        ended: this.args.occurrence.ended,
+        event: this.args.event,
+        readOnlyOccurrence: this.args.occurrence,
         dateLabel: this.args.dateLabel,
       },
     });

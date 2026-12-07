@@ -17,7 +17,6 @@ import addEventToCalendar from "../../lib/add-event-to-calendar.js";
 import { occurrenceLink } from "../../lib/occurrence-link.js";
 import { buildParams, replaceRaw } from "../../lib/raw-event-helper.js";
 import { showPostEventEditor } from "../../lib/show-post-event-editor.js";
-import OccurrenceParticipants from "../modal/occurrence-participants.gjs";
 import PostEventBulkInvite from "../modal/post-event-bulk-invite.gjs";
 import PostEventInviteUserOrGroup from "../modal/post-event-invite-user-or-group.gjs";
 import PostEventInvitees from "../modal/post-event-invitees/index.gjs";
@@ -240,23 +239,13 @@ export default class DiscoursePostEventMoreMenu extends Component {
     this.menuApi.close();
 
     const occurrence = this.args.occurrence;
-    if (occurrence?.ended) {
-      return this.modal.show(OccurrenceParticipants, {
-        model: {
-          eventId: this.args.event.id,
-          startsAt: occurrence.starts_at,
-          occurrenceKey: occurrence.occurrence_key,
-          dateLabel: this.args.dateLabel,
-          ended: true,
-        },
-      });
-    }
-
     this.modal.show(PostEventInvitees, {
       model: {
         event: this.args.event,
         isRecurring: Boolean(this.args.event.recurrence),
         occurrenceKey: occurrence?.occurrence_key,
+        readOnlyOccurrence: occurrence?.ended ? occurrence : null,
+        dateLabel: this.args.dateLabel,
         title: this.args.event.title,
         extraClass: this.args.event.extraClass,
       },

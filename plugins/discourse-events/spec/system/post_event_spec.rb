@@ -278,6 +278,37 @@ describe "Post event" do
     expect(event.invitees.count).to eq(2)
   end
 
+  it "lets organizers browse a date’s participants without editing them" do
+    post =
+      PostCreator.create!(
+        admin,
+        title: "Weekly meetup",
+        raw: "[event start='2222-02-22 19:00' status='public' recurrence='every_week']\n[/event]",
+      )
+    [admin, user].each do |attendee|
+      Fabricate(
+        :post_event_invitee,
+        event: post.event,
+        user: attendee,
+        status: DiscourseEvents::Events::Invitee.statuses[:going],
+      )
+    end
+
+    stub_const(DiscourseEvents::OccurrenceParticipantsController, :PAGE_SIZE, 1) do
+      visit(post.topic.url)
+      find(".event-occurrences__attendance button").click
+      within(".occurrence-participants") do
+        expect(page).to have_css(".invitee", count: 1)
+        click_button(I18n.t("js.discourse_post_event.occurrence_participants.load_more"))
+        expect(page).to have_css(".invitee", count: 2)
+        expect(page).to have_no_css(".remove-invitee")
+        find("input").fill_in(with: user.username)
+        expect(page).to have_css(".invitee", count: 1)
+        expect(page).to have_css("[data-user-card='#{user.username}']")
+      end
+    end
+  end
+
   it "does not show participants button when event is standalone" do
     title = "My standalone event"
     raw = "[event name='standalone-event' status='standalone' start='2222-02-22 00:00']\n[/event]"
