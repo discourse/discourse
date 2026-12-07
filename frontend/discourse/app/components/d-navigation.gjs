@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action, get } from "@ember/object";
 import { service } from "@ember/service";
 import BreadCrumbs from "discourse/components/bread-crumbs";

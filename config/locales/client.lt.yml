@@ -472,6 +472,7 @@ lt:
       move_down: "Judėti žemyn"
       move_to_top: "Judėti į viršų"
       move_to_bottom: "Judėti į apačią"
+      move_to: "perkelti į"
       move_to_list: "Pereiti į %{list}"
       position: "%{position} iš %{total}"
       at_start: "%{label} jau yra pirmas"

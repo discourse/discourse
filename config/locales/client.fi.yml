@@ -333,6 +333,7 @@ fi:
       removed: "Poistettiin %{label}"
       move_up: "Siirrä ylös"
       move_down: "Siirrä alas"
+      move_to: "siirrä"
       position: "%{position}/%{total}"
     emails_are_disabled: "Ylläpitäjä on estänyt kaiken lähtevän sähköpostiliikenteen. Mitään sähköposti-ilmoituksia ei lähetetä."
     emails_are_disabled_non_staff: "Lähtevät sähköpostit on poistettu käytöstä muilta kuin henkilökunnan käyttäjiltä."

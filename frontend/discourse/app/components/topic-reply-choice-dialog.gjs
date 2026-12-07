@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import DButton from "discourse/ui-kit/d-button";
 import { categoryLinkHTML } from "discourse/ui-kit/helpers/d-category-link";

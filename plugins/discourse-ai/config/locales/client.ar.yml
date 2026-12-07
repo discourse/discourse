@@ -823,6 +823,25 @@ ar:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "الأدوات"
+        tool_groups:
+          content: "المحتوى"
+          categories_tags: "الفئات والوسوم"
+          moderation: "الإشراف"
+          site_settings: "إعدادات الموقع"
+          appearance: "المظهر"
+          users: "المستخدمون"
+        tool_summary:
+          more: "+%{count} أكثر"
+          fewer: "عرض أقل"
+        tools_modal:
+          configured_status: "مُهيأ"
+          group: "المجموعة"
+          tool: "أداة"
+          selected: "المحدَّدة (%{count})"
+          all_groups: "جميع المجموعات"
+          group_count: "‏%{name} ‏(%{count})"
+          configure: "التكوين"
+          back: "العودة إلى الأدوات"
         native_tools_help: "تظهر الأدوات الأصلية لمقدِّم الخدمة، مثل البحث على الويب أو جلب الصفحة، عند تمكين \"استخدام نموذج اللغة الافتراضي دائمًا\" وعندما يدعم نموذج اللغة الافتراضي المحدَّد هذه الأدوات."
         mcp_servers: "خوادم MCP"
         mcp_server_tools_help: "تُظهر خوادم MCP المحدَّدة جميع أدواتها افتراضيًا. حدِّد نطاقها لكل وكيل لتقليل استهلاك الرموز والحفاظ على تركيز اختيار الأدوات."
@@ -869,8 +888,6 @@ ar:
         description: "الوصف"
         no_llm_selected: "لم يتم تحديد نموذج لغة"
         use_parent_llm: "استخدم نموذج اللغة الخاص بالوكيل"
-        compression_threshold: "حدّ الضغط"
-        compression_threshold_help: "النسبة المئوية لاستخدام السياق (من 20 إلى 99) التي يبدأ عندها الضغط التلقائي. تؤدي القيم الأقل إلى بدء الضغط في وقت أبكر، ما يحافظ على مساحة أكبر."
         vision_enabled: تضمين تحميل الصور
         vision_max_pixels: الحد الأقصى لحجم الصورة
         vision_max_pixel_sizes:
@@ -902,10 +919,6 @@ ar:
         saved: "تم حفظ الوكيل"
         enabled: "مفعَّلة؟"
         tools: "الأدوات المفعَّلة"
-        tokens: "الرموز"
-        context_cost: "تكلفة السياق"
-        token_usage: "استخدام الرموز"
-        tool_count: "عدد الأدوات"
         tool_count_value:
           zero: "%{count} من الأدوات"
           one: "أداة واحدة (%{count})"
@@ -913,7 +926,6 @@ ar:
           few: "%{count} أدوات"
           many: "%{count} أداة"
           other: "%{count} أداة"
-        tool_tokens_total: "نحو %{tokens} رمز"
         mcp_server_cost_name: "%{name} (خادم MCP)"
         mcp_server_cost_value:
           zero: "نحو %{tokens} رمز، %{count} من الأدوات"

@@ -299,7 +299,6 @@ ru:
         reject_label: "Нет"
         empty_value: "Пустой"
       agents:
-        cannot_have_duplicate_tools: "Не может быть дублирующихся инструментов"
         admin_dashboard_highlights:
           description: "Составляет краткий отчет, отображаемый в верхней части административной панели, с объяснением изменений и моментов, заслуживающих внимания в этот период."
         github_helper:

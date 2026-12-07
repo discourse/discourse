@@ -334,12 +334,27 @@ vi:
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          content: "Nội dung"
+          categories_tags: "Chuyên mục & thẻ"
+          moderation: "Người kiểm duyệt"
+          site_settings: "Cài đặt trang web"
+          appearance: "Ngoại hình"
+          users: "Thành viên"
+        tool_summary:
+          more: "+%{count} khác"
+          fewer: "Hiển thị ít hơn"
+        tools_modal:
+          group: "Nhóm"
+          selected: "đã chọn (%{count})"
+          all_groups: "Các nhóm"
+          group_count: "%{name} (%{count})"
+          configure: "Cấu hình"
         name: "Tên"
         edit: "Sửa"
         export: "Xuất"
         import: "Nhập"
         description: "Mô tả"
-        compression_threshold: "Ngưỡng nén (Compression threshold)"
         user: Thành viên
         save: "Lưu lại"
         enabled: "Kích hoạt"

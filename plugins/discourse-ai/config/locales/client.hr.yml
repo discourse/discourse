@@ -213,6 +213,20 @@ hr:
           list_status:
             disabled: "Onemogućeno"
             active: "Aktivno"
+        tool_groups:
+          content: "Sadržaj"
+          moderation: "Moderiranje"
+          site_settings: "Postavke web-mjesta"
+          appearance: "Izgled"
+          users: "Korisnika"
+        tool_summary:
+          more: "+%{count} još"
+          fewer: "Prikaži manje"
+        tools_modal:
+          group: "Grupa"
+          selected: "odabrano (%{count})"
+          all_groups: "Sve grupe"
+          group_count: "%{name} (%{count})"
         name: "Ime"
         edit: "Uredi"
         export: "Izvoz"

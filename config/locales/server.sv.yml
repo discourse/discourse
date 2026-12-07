@@ -838,6 +838,8 @@ sv:
     one: "Tyvärr kan besökare bara nämna en annan användare i ett inlägg."
     other: "Tyvärr kan besökare bara nämna %{count} användare i ett inlägg."
   no_embedded_media_allowed_group: "Tyvärr får du inte bädda in bilder, videor eller ljud i inlägg. Du kan i stället länka till dem i en mening."
+  localization_adds_media: "Tyvärr får översättningar inte innehålla bilder, videor eller ljud som saknas i det ursprungliga inlägget."
+  edit_adds_media_needing_review: "Bilder, videor och ljud som du lägger till i ett inlägg måste granskas. Lägg dem i ett nytt svar i stället."
   no_embedded_media_allowed: "Tyvärr får nya användare inte bädda in bilder, videor eller ljud i inlägg. Du kan i stället länka till dem i en mening."
   too_many_embedded_media:
     one: "Tyvärr får nya användare bara bädda in en bild, en video eller en ljudfil i ett inlägg."
@@ -856,6 +858,7 @@ sv:
     other: "Tyvärr får du bara ha med %{count} citat i ett inlägg."
   contains_blocked_word: "Tyvärr, du kan inte använda ordet '%{word}'; det är inte tillåtet."
   contains_blocked_words: "Tyvärr, du kan inte skriva det. Ej tillåtet: %{words}."
+  edit_adds_words_needing_approval: "Tyvärr innehåller redigeringen ord som måste granskas. Skriv dem i ett nytt svar i stället."
   spamming_host: "Tyvärr kan du inte publicera en länk till den värden."
   user_is_suspended: "Avstängda användare har inte tillåtelse att göra inlägg"
   topic_not_found: "Något har gått fel. Kanske har ämnet stängts eller raderats medan du tittade på det?"
@@ -1144,6 +1147,7 @@ sv:
           base:
             at_least_one_granular_scope: "minst ett måste väljas"
             read_only_scope: "måste vara den globala läsbehörigheten"
+            all_users_scope_requires_parameters: "Om nyckeln gäller alla användare måste omfånget %{scope_name} begränsas till specifika värden för %{parameters}."
       <<: *errors
   uncategorized_category_name: "Ej kategoriserad"
   general_category_name: "Allmänt"
@@ -1243,6 +1247,8 @@ sv:
       first_day_topics_per_day: "Vi uppskattar din entusiasm! Med detta sagt, för säkerheten för vårt forum har du nått det maximala antalet ämnen som en ny användare kan skapa den första dagen. Vänta %{time_left}, så kan du skapa fler ämnen."
       create_topic: "Du skapar nya ämnen lite för snabbt. Vi ber dig vänta %{time_left} innan du försöker igen."
       create_post: "Du svarar lite för snabbt. Vi ber dig vänta %{time_left} innan du försöker igen."
+      create_interactive_bot_post: "Den här boten publicerar för snabbt. Vänta %{time_left} innan du försöker igen."
+      interactive_bot_posts_per_day: "Den här boten har nått sin dagliga publiceringsgräns. Vänta %{time_left} innan du försöker igen."
       delete_post: "Du raderar inlägg lite för snabbt. Vi ber dig vänta %{time_left} innan du försöker igen."
       public_group_membership: "Du går med i/lämnar grupper lite för ofta. Vi ber dig vänta %{time_left} innan du försöker igen."
       topics_per_day: "Du har uppnått det högsta tillåtna antalet nya ämnen per dag. Du kan skapa fler nya ämnen om %{time_left}."
@@ -2122,7 +2128,6 @@ sv:
       s3_upload_config: '{{setting:enable_s3_uploads}} är aktiverat, men %{missing_settings} måste fortfarande anges. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">Läs ”Så konfigurerar du bilduppladdning till S3” för mer information</a>.'
       s3_backup_config: '{{setting:backup_location}} är inställd på S3, men %{missing_settings} måste fortfarande anges. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">Läs ”Så konfigurerar du bilduppladdning till S3” för mer information</a>.'
       s3_cdn: 'Servern är konfigurerad att ladda upp filer till S3, men det finns ingen konfigurerad S3 CDN. Detta kan leda till dyra S3-kostnader och långsammare prestanda. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Läs mer i "Använda objektlagring för uppladdningar"</a>.'
-      image_magick: 'Servern är konfigurerad att skapa ikoner av stora bilder, men ImageMagick är inte installerad. Installera ImageMagick med din föredragna pakethanterare eller <a href="https://www.imagemagick.org/script/download.php" target="_blank">hämta den senaste utgåvan</a>.'
       failing_emails: 'Det finns %{num_failed_jobs} e-postutskick som har misslyckats. Kontrollera din app.yml för att säkerställa att serverinställningarna för e-post är korrekta. <a href="%{base_path}/sidekiq/retries" target="_blank">Se alla misslyckade utskick i Sidekiq</a>.'
       subfolder_ends_in_slash: "Inställningarna för dina undermappar är inte korrekt; DISCOURSE_RELATIV_URL_ROOT slutar med ett snedstreck."
       translation_overrides: "Vissa av dina översättningsåsidosättningar är inaktuella. Kontrollera dina <a href='%{base_path}/admin/customize/site_texts?outdated=true'>textanpassningar</a>."
@@ -2499,6 +2504,7 @@ sv:
     rate_limit_create_topic: "Efter att ha skapat ett ämne, måste användare vänta (n) sekunder innan de kan skapa ett nytt."
     rate_limit_create_post: "Efter att ha skrivit ett inlägg, måste användare vänta (n) sekunder innan de skriver ett nytt."
     rate_limit_new_user_create_post: "Efter att ha skrivit ett inlägg, måste nya användare vänta (n) sekunder innan de kan skriva ett nytt."
+    max_interactive_bot_posts_per_day: "Högsta antal inlägg, inklusive svar och personliga meddelanden, som varje interaktiv bot får skapa under en 24-timmarsperiod."
     max_likes_per_day: "Max antal gillningar per användare och dag."
     max_flags_per_day: "Max antal flaggningar per användare och dag."
     max_bookmarks_per_day: "Max antal bokmärken per användare och dag."
@@ -3115,6 +3121,7 @@ sv:
     update_whispers_allowed_groups_default: "Vi ändrar standardvärdet för inställningen {{setting:whispers_allowed_groups}} så att personalgruppen som standard får publicera viskningar. Om du redan har ändrat inställningen ändras inte din konfiguration, om du inte återställer inställningen."
     sidebar_user_navigation: "Flyttar navigeringen för användarsidor – profil, aktivitet, aviseringar, meddelanden, inbjudningar och inställningar – från de vågräta flikarna till en särskild sidopanel, som i administrationsområdet. På mobiler visas panelen i hamburgermenyn."
     mobile_footer_navigation: "Ersätter menyknappen högst upp på mobilskärmen med en flikrad längst ned. Navigeringsfältet i sidfoten har en flik för varje område på webbplatsen, en knapp för huvudmenyn och en knapp för att skriva nytt innehåll. Insticksmoduler kan lägga till egna menyval och undermenyer via ett nytt API."
+    mobile_footer_navigation_tabs: "Välj vilka flikar som ska visas och i vilken ordning när {{setting:mobile_footer_navigation}} är aktiverat. Som standard följer ordningen de flikar som webbplatsen och dess insticksmoduler registrerar. Användarna ser bara flikar för avsnitt som de har åtkomst till."
     enable_generated_llms_txt: "Genererar en kort /llms.txt om ingen egen fil har laddats upp. Dokumentet beskriver offentliga vägar till innehåll, det rekommenderade gränssnittet Discourse MCP och hur agenter bör få åtkomst på ett ansvarsfullt sätt. Justera automatiserad åtkomst med inställningarna {{setting:slow_down_crawler_user_agents}} och {{setting:slow_down_crawler_rate}}."
     enable_markdown_endpoints: "Visa ämnen och ämneslistor som Markdown via .md-URL:er och begäranden med rubriken Accept: text/markdown. Vanliga synlighetsregler och sekretessinställningar för profiler gäller alltid."
     errors:
@@ -5053,7 +5060,6 @@ sv:
     failed: "Tyvärr misslyckades din uppladdning. Försök igen."
     ico_as_avatar: "Tyvärr går det inte att använda ICO-bilder som profilbilder."
     unsupported_avatar_format: "Tyvärr kan det här filformatet inte användas som profilbild."
-    png_to_jpg_conversion_failure_message: "Ett fel uppstod vid konvertering från PNG till JPG."
     optimize_failure_message: "Det uppstod ett fel vid optimering av den uppladdade bilden."
     download_failure: "Det gick inte att hämta filen från den externa leverantören."
     size_mismatch_failure: "Storleken på filen som uppladdats till S3 matchade inte avsedd storlek på den externa uppladdningen. %{additional_detail}"

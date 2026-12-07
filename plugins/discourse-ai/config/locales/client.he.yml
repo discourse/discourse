@@ -549,6 +549,24 @@ he:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "כלים"
+        tool_groups:
+          content: "תוכן"
+          categories_tags: "קטגוריות ותגיות"
+          moderation: "פיקוח"
+          site_settings: "הגדרות האתר"
+          appearance: "מראה"
+          users: "משתמשים"
+        tool_summary:
+          more: "+%{count} נוסף"
+          fewer: "להציג פחות"
+        tools_modal:
+          configured_status: "מוגדר"
+          group: "קבוצה"
+          tool: "כלי"
+          selected: "נבחרו (%{count})"
+          all_groups: "כל הקבוצות"
+          group_count: "%{name} (%{count})"
+          configure: "הגדרה"
         tool_strategies:
           all: "החלה על כל התגובות"
           replies:

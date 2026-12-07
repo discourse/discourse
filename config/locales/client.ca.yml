@@ -224,6 +224,7 @@ ca:
     skip_user_nav: "Ves al contingut principal"
     reorder:
       removed: "Ha suprimit %{label}"
+      move_to: "mou a"
       position: "%{position} de %{total}"
     emails_are_disabled: "Tots els correus sortints han estat globalment inhabilitats per un administrador. No s'enviarà cap notificació de cap mena per correu electrònic."
     emails_are_disabled_non_staff: "El correu electrònic sortint ha estat desactivat per a usuaris que no siguin del personal."

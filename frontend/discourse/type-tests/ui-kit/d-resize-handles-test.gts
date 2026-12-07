@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import type { TrustedHTML } from "@ember/template";
 import DResizeHandles, {
   BOX_DIRECTIONS,
