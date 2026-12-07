@@ -2375,6 +2375,45 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
     );
   });
 
+  for (const [label, supersede] of [
+    ["new interaction intent", (engine) => engine.supersedeUpdate()],
+    [
+      "an update that writes nothing",
+      (engine) => engine.control.update(() => {}),
+    ],
+  ]) {
+    test(`a deferred change of an update superseded by ${label} never commits`, async function (assert) {
+      const queued = [];
+      withPluginApi((api) => {
+        api.registerValueTransformer(
+          "select-customizations",
+          ({ value: selects }) =>
+            selects.forAll((spec) =>
+              spec.change((next) => {
+                queued.push(next);
+              })
+            )
+        );
+      });
+
+      const { engine, changes } = controlled({ options: [A, B] });
+      const gate = deferred();
+      const done = engine.control.update(async (scope) => {
+        scope.select(A);
+        await gate.promise;
+      });
+      await supersede(engine);
+      queued.shift()();
+      gate.resolve();
+      await done;
+      assert.deepEqual(
+        changes,
+        [],
+        "the superseded update's write is dropped though nothing newer was proposed"
+      );
+    });
+  }
+
   test("a deferred change never commits once a newer change exists", async function (assert) {
     const queued = [];
     withPluginApi((api) => {
