@@ -4,7 +4,7 @@ import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import UserNav from "discourse/components/user-nav";
 import UserProfileAvatar from "discourse/components/user-profile-avatar";
-import UserProfileSidebar from "discourse/components/user-profile-sidebar";
+import UserProfileHeader from "discourse/components/user-profile-header";
 import bodyClass from "discourse/helpers/body-class";
 import formatUsername from "discourse/helpers/format-username";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -51,7 +51,15 @@ export default <template>
           @type="info"
         />
       {{/if}}
-      {{#unless @controller.isProfileRedesign}}
+      {{#if @controller.isProfileRedesign}}
+        <UserProfileHeader
+          @notificationLevel={{@controller.userNotificationLevel}}
+          @onFlag={{@controller.flagProfile}}
+          @onUpdateNotificationLevel={{@controller.updateNotificationLevel}}
+          @showAdminButton={{@controller.displayTopLevelAdminButton}}
+          @user={{@controller.model}}
+        />
+      {{else}}
         <section
           class="{{if @controller.collapsedInfo 'collapsed-info'}}
             about
@@ -556,7 +564,7 @@ export default <template>
             />
           </div>
         </section>
-      {{/unless}}
+      {{/if}}
 
       <div class="new-user-wrapper">
         <UserNav
@@ -574,22 +582,8 @@ export default <template>
           @user={{@controller.model}}
         />
 
-        <div
-          class="new-user-content-wrapper
-            {{if @controller.showProfileSidebar '--has-sidebar'}}"
-        >
+        <div class="new-user-content-wrapper">
           {{outlet}}
-          {{#if @controller.showProfileSidebar}}
-            <UserProfileSidebar
-              @notificationLevel={{@controller.userNotificationLevel}}
-              @onFlag={{@controller.flagProfile}}
-              @onUpdateNotificationLevel={{@controller.updateNotificationLevel}}
-              @removeNoFollow={{@controller.removeNoFollow}}
-              @showAdminButton={{@controller.displayTopLevelAdminButton}}
-              @summary={{@controller.userSummaryController.model}}
-              @user={{@controller.model}}
-            />
-          {{/if}}
         </div>
       </div>
     </section>

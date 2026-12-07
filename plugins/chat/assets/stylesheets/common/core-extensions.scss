@@ -5,7 +5,7 @@
 }
 
 .user-profile-controls,
-.user-profile-sidebar__actions {
+.user-profile-header__actions {
   > li:has(.compose-pm) {
     order: -2;
   }

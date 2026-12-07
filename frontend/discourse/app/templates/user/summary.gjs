@@ -2,6 +2,8 @@ import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
+import UserProfileAbout from "discourse/components/user-profile-about";
+import UserProfileStats from "discourse/components/user-profile-stats";
 import UserSummaryCategorySearch from "discourse/components/user-summary-category-search";
 import UserSummarySection from "discourse/components/user-summary-section";
 import UserSummaryTopic from "discourse/components/user-summary-topic";
@@ -28,6 +30,18 @@ export default <template>
   {{bodyClass "user-summary-page"}}
 
   <div class="user-content" id="user-content">
+    {{#if @controller.siteSettings.user_profile_redesign}}
+      <UserProfileAbout
+        @publicUserFields={{@controller.userController.publicUserFields}}
+        @removeNoFollow={{@controller.userController.removeNoFollow}}
+        @user={{@controller.user}}
+      />
+      <UserProfileStats
+        @summary={{@controller.model}}
+        @user={{@controller.user}}
+      />
+    {{/if}}
+
     {{#if
       (and
         @controller.siteSettings.enable_badges

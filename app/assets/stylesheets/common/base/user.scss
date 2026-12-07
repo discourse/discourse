@@ -646,6 +646,12 @@
   margin-bottom: 2em;
 }
 
+:where(body:not(.uc-user-profile-redesign)) .stats-title {
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  width: 100%;
+}
+
 .stats-section {
   ul {
     margin: 10px 0;

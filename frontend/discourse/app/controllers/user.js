@@ -1,4 +1,4 @@
-import Controller, { inject as controller } from "@ember/controller";
+import Controller from "@ember/controller";
 import EmberObject, { action, computed, set } from "@ember/object";
 import { service } from "@ember/service";
 import { dasherize } from "@ember/string";
@@ -19,9 +19,7 @@ export default class UserController extends Controller {
   @service modal;
   @service router;
   @service userNavSidebarStateManager;
-
   @optionalService adminTools;
-  @controller("user.summary") userSummaryController;
 
   @computed("currentUser.ignored_ids", "model.ignored", "model.muted")
   get userNotificationLevel() {
@@ -155,11 +153,6 @@ export default class UserController extends Controller {
 
   get isProfileRedesign() {
     return this.siteSettings.user_profile_redesign;
-  }
-
-  @computed("isProfileRedesign", "isSummaryRoute")
-  get showProfileSidebar() {
-    return this.isProfileRedesign && this.isSummaryRoute;
   }
 
   @computed("viewingSelf", "model.profile_hidden")
