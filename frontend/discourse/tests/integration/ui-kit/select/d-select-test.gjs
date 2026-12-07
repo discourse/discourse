@@ -1969,6 +1969,34 @@ module("Integration | ui-kit | select | DSelect (static)", function (hooks) {
       );
   });
 
+  test("a static select first drawn narrow gets the keyboard once the window widens", async function (assert) {
+    const narrow = tracked(true);
+    const site = this.owner.lookup("service:site");
+    Object.defineProperty(site, "mobileView", {
+      configurable: true,
+      get: () => narrow.value,
+    });
+
+    try {
+      await render(<template><Host @variant="static" /></template>);
+      narrow.value = false;
+      await settled();
+
+      await focus(".d-select__trigger");
+      await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
+
+      assert
+        .dom(".d-select__trigger")
+        .hasAttribute(
+          "aria-activedescendant",
+          find("[role='option']").id,
+          "the trigger points at the first option, as on a wide first render"
+        );
+    } finally {
+      delete site.mobileView;
+    }
+  });
+
   test("keyboard opening skips a disabled first option", async function (assert) {
     const items = [
       selectOption({ id: 1, name: "Apple" }, { disabled: true }),

@@ -854,6 +854,10 @@ export default class DSelect extends Component<DSelectSignature> {
       {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding }}
       {{on "mousedown" this.interaction.preventTriggerBlur}}
       {{didInsert this.interaction.registerStaticController}}
+      {{didUpdate
+        this.interaction.registerStaticController
+        this.presenter.overlayIsModal
+      }}
       {{didInsert this.assertDisabledIsAnArg}}
       {{didInsert this.interaction.openOnInsert @openOn}}
     >

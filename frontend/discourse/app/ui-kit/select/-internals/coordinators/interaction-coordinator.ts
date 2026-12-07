@@ -313,6 +313,8 @@ export default class InteractionCoordinator {
    * Attached to the DMenu root for every variant, so it self-gates: typeahead/multi keep the
    * input as their controller, `button`'s controller is the panel filter, and static in the
    * mobile modal roves the tabindex instead (no controller — DOM focus moves into the listbox).
+   * Runs again when the window crosses the modal breakpoint, so a select first drawn narrow
+   * still gets its controller once the window widens.
    */
   @action
   registerStaticController(element: HTMLElement): void {
