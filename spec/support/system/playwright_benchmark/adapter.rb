@@ -32,10 +32,8 @@ module BenchmarkPlaywright
 
   module Page
     def override_timezone(timezone)
-      session = context.new_cdp_session(self)
+      session = (@benchmark_timezone_session ||= context.new_cdp_session(self))
       session.send_message("Emulation.setTimezoneOverride", params: { timezoneId: timezone })
-    ensure
-      session&.detach
     end
 
     def settled
