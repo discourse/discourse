@@ -125,7 +125,7 @@
     }
 
     .sidebar-section-link-content-text {
-      @include ellipsis;
+      @include sidebar-section-label;
       min-width: 0;
       flex: 0 1 auto;
 

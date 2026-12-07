@@ -14,21 +14,21 @@ module DiscourseMcp
         icon
       ].freeze
       CATEGORY_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          name: OutputSchema::STRING,
-          slug: OutputSchema::STRING,
-          description: OutputSchema::STRING_OR_NULL,
-          parent_category_id: OutputSchema::INTEGER_OR_NULL,
-          color: OutputSchema::STRING,
-          text_color: OutputSchema::STRING,
-          style_type: OutputSchema::STRING,
-          emoji: OutputSchema::STRING_OR_NULL,
-          icon: OutputSchema::STRING_OR_NULL,
-          position: OutputSchema::INTEGER,
-          topic_count: OutputSchema::INTEGER,
-          can_delete: OutputSchema::BOOLEAN,
-          updated_at: OutputSchema::STRING,
+        SchemaDefinition.object(
+          id: SchemaDefinition.integer,
+          name: SchemaDefinition.string,
+          slug: SchemaDefinition.string,
+          description: SchemaDefinition.string(nullable: true),
+          parent_category_id: SchemaDefinition.integer(nullable: true),
+          color: SchemaDefinition.string,
+          text_color: SchemaDefinition.string,
+          style_type: SchemaDefinition.string,
+          emoji: SchemaDefinition.string(nullable: true),
+          icon: SchemaDefinition.string(nullable: true),
+          position: SchemaDefinition.integer,
+          topic_count: SchemaDefinition.integer,
+          can_delete: SchemaDefinition::BOOLEAN,
+          updated_at: SchemaDefinition.string,
         )
 
       module_function
@@ -82,11 +82,28 @@ module DiscourseMcp
       MAX_NAME_LENGTH = 50
       MAX_DESCRIPTION_LENGTH = CategoryCreator::MAX_DESCRIPTION_LENGTH
       MAX_STYLE_VALUE_LENGTH = 100
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[name],
+          name: SchemaDefinition.string(min_length: 1, max_length: MAX_NAME_LENGTH),
+          color: SchemaDefinition.string(pattern: "^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"),
+          text_color: SchemaDefinition.string(pattern: "^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"),
+          emoji:
+            SchemaDefinition.string(
+              min_length: 1,
+              max_length: MAX_STYLE_VALUE_LENGTH,
+              description:
+                "Emoji shortcode name without surrounding colons, for example dog or paw_prints. Colon-wrapped names are normalized.",
+            ),
+          icon: SchemaDefinition.string(min_length: 1, max_length: MAX_STYLE_VALUE_LENGTH),
+          parent_category_id: SchemaDefinition.integer(minimum: 1),
+          description: SchemaDefinition.string(max_length: MAX_DESCRIPTION_LENGTH),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          slug: OutputSchema::STRING,
-          name: OutputSchema::STRING,
+        SchemaDefinition.object(
+          id: SchemaDefinition.integer,
+          slug: SchemaDefinition.string,
+          name: SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)
@@ -110,7 +127,8 @@ module DiscourseMcp
 
     class GetCategory
       REQUIRED_SCOPES = [Scopes::CATEGORIES_READ].freeze
-      OUTPUT_SCHEMA = OutputSchema.object(category: CategorySupport::CATEGORY_SCHEMA)
+      INPUT_SCHEMA = SchemaDefinition.object(category_id: SchemaDefinition.integer(minimum: 1))
+      OUTPUT_SCHEMA = SchemaDefinition.object(category: CategorySupport::CATEGORY_SCHEMA)
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -125,7 +143,26 @@ module DiscourseMcp
       MAX_NAME_LENGTH = CreateCategory::MAX_NAME_LENGTH
       MAX_DESCRIPTION_LENGTH = CategoryUpdater::MAX_DESCRIPTION_LENGTH
       MAX_STYLE_VALUE_LENGTH = CreateCategory::MAX_STYLE_VALUE_LENGTH
-      OUTPUT_SCHEMA = OutputSchema.object(category: CategorySupport::CATEGORY_SCHEMA)
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[category_id],
+          category_id: SchemaDefinition.integer(minimum: 1),
+          name: SchemaDefinition.string(min_length: 1, max_length: MAX_NAME_LENGTH),
+          slug: SchemaDefinition.string(min_length: 1, max_length: 255),
+          color: SchemaDefinition.string(pattern: "^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"),
+          text_color: SchemaDefinition.string(pattern: "^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"),
+          emoji:
+            SchemaDefinition.string(
+              min_length: 1,
+              max_length: MAX_STYLE_VALUE_LENGTH,
+              description:
+                "Emoji shortcode name without surrounding colons, for example dog or paw_prints. Colon-wrapped names are normalized.",
+            ),
+          icon: SchemaDefinition.string(min_length: 1, max_length: MAX_STYLE_VALUE_LENGTH),
+          parent_category_id: SchemaDefinition.integer(nullable: true, minimum: 1),
+          description: SchemaDefinition.string(max_length: MAX_DESCRIPTION_LENGTH),
+        )
+      OUTPUT_SCHEMA = SchemaDefinition.object(category: CategorySupport::CATEGORY_SCHEMA)
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -146,8 +183,18 @@ module DiscourseMcp
 
     class DeleteCategory
       REQUIRED_SCOPES = [Scopes::CATEGORIES_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          category_id: SchemaDefinition.integer(minimum: 1),
+          expected_name:
+            SchemaDefinition.string(min_length: 1, max_length: UpdateCategory::MAX_NAME_LENGTH),
+          confirm: SchemaDefinition::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(deleted: OutputSchema::BOOLEAN, category_id: OutputSchema::INTEGER)
+        SchemaDefinition.object(
+          deleted: SchemaDefinition::BOOLEAN,
+          category_id: SchemaDefinition.integer,
+        )
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian

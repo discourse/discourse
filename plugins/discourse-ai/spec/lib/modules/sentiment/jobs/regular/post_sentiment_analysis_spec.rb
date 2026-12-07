@@ -46,6 +46,27 @@ describe Jobs::PostSentimentAnalysis do
       end
     end
 
+    it "skips a queued private message without sending it to a classifier" do
+      private_post = Fabricate(:private_message_post)
+      SentimentInferenceStubs.stub_classification(private_post)
+
+      job.execute(post_id: private_post.id)
+
+      expect(WebMock).not_to have_requested(:post, /.+/)
+      expect(ClassificationResult.where(target: private_post)).to be_empty
+    end
+
+    it "skips a post whose topic is missing without sending it to a classifier" do
+      reply = Fabricate(:post, post_number: 2)
+      reply.update_column(:topic_id, -1)
+      SentimentInferenceStubs.stub_classification(reply)
+
+      job.execute(post_id: reply.id)
+
+      expect(WebMock).not_to have_requested(:post, /.+/)
+      expect(ClassificationResult.where(target: reply)).to be_empty
+    end
+
     it "classifies using a decision model without enabling workflows" do
       model = Fabricate(:decision_model)
       SiteSetting.enable_discourse_workflows = false

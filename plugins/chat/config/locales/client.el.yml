@@ -10,6 +10,18 @@ el:
       site_settings:
         categories:
           chat: Συνομιλία
+        sections:
+          chat_general: "Γενικά"
+        units:
+          messages:
+            one: "μήνυμα"
+            other: "μηνύματα"
+        chat_preferred_index:
+          channels: "Κανάλια"
+        chat_archive_destination_topic_status:
+          archived: "Αρχειοθετημένο"
+          open: "Άνοιγμα"
+          closed: "Κλειστή"
   js:
     admin:
       site_settings:
@@ -230,6 +242,7 @@ el:
         none: "Κανένα"
       title: "συνομιλία"
       title_capitalized: "Συνομιλία"
+      chat_with_user: "Συνομιλία με %{username}"
       upload: "Επισύναψη αρχείου"
       upload_to_channel: "Μεταφόρτωση σε %{title}"
       upload_to_thread: "Μεταφόρτωση στο νήμα"

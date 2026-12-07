@@ -33,6 +33,53 @@ RSpec.describe RagDocumentFragment do
       }.to change(Jobs::DigestRagUpload.jobs, :size).by(2)
     end
 
+    it "only queues jobs for uploads that are not fully indexed" do
+      upload_3 = Fabricate(:upload)
+      indexed_fragment = Fabricate(:rag_document_fragment, target: agent, upload: upload_1)
+      store_embedding(indexed_fragment)
+      store_embedding(Fabricate(:rag_document_fragment, target: agent, upload: upload_2))
+      Fabricate(:rag_document_fragment, target: agent, upload: upload_2)
+
+      described_class.link_target_and_uploads(agent, [upload_1.id, upload_2.id, upload_3.id])
+
+      expect(
+        Jobs::DigestRagUpload.jobs.map { |job| job["args"].first["upload_id"] },
+      ).to contain_exactly(upload_2.id, upload_3.id)
+    end
+
+    it "does not count fragments indexed for another target" do
+      store_embedding(
+        Fabricate(:rag_document_fragment, target: Fabricate(:ai_agent), upload: upload_1),
+      )
+
+      expect { described_class.link_target_and_uploads(agent, [upload_1.id]) }.to change(
+        Jobs::DigestRagUpload.jobs,
+        :size,
+      ).by(1)
+    end
+
+    it "treats upload ids passed as strings like integers" do
+      store_embedding(Fabricate(:rag_document_fragment, target: agent, upload: upload_1))
+
+      expect { described_class.link_target_and_uploads(agent, [upload_1.id.to_s]) }.not_to change(
+        Jobs::DigestRagUpload.jobs,
+        :size,
+      )
+    end
+
+    it "queues uploads whose embeddings belong to a different model" do
+      fragment = Fabricate(:rag_document_fragment, target: agent, upload: upload_1)
+      DiscourseAi::Embeddings::Schema.for(
+        described_class,
+        vector_def: Fabricate(:open_ai_embedding_def),
+      ).store(fragment, [0.1] * vector_def.dimensions, "digest")
+
+      expect { described_class.link_target_and_uploads(agent, [upload_1.id]) }.to change(
+        Jobs::DigestRagUpload.jobs,
+        :size,
+      ).by(1)
+    end
+
     it "creates references between the agent an each upload" do
       described_class.link_target_and_uploads(agent, [upload_1.id, upload_2.id])
 
@@ -40,6 +87,14 @@ RSpec.describe RagDocumentFragment do
 
       expect(refs).to contain_exactly(upload_1.id, upload_2.id)
     end
+  end
+
+  def store_embedding(fragment)
+    DiscourseAi::Embeddings::Schema.for(described_class).store(
+      fragment,
+      [0.1] * vector_def.dimensions,
+      "digest",
+    )
   end
 
   describe ".update_target_uploads" do
@@ -65,6 +120,16 @@ RSpec.describe RagDocumentFragment do
       refs = UploadReference.where(target: agent).pluck(:upload_id)
 
       expect(refs).to contain_exactly(upload_2.id)
+    end
+
+    it "does not queue jobs for retained uploads that are already indexed" do
+      store_embedding(Fabricate(:rag_document_fragment, target: agent, upload: upload_1))
+
+      described_class.update_target_uploads(agent, [upload_1.id, upload_2.id])
+
+      expect(Jobs::DigestRagUpload.jobs.map { |job| job["args"].first["upload_id"] }).to eq(
+        [upload_2.id],
+      )
     end
 
     it "queues jobs to generate new fragments" do

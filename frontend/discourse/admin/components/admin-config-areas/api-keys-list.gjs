@@ -1,10 +1,28 @@
+import { hash } from "@ember/helper";
+import { LinkTo } from "@ember/routing";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import ApiKeyItem from "discourse/admin/components/api-key-item";
+import DButton from "discourse/ui-kit/d-button";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 const ApiKeysList = <template>
   <div class="container admin-api_keys">
-    {{#if @apiKeys}}
+    {{#if @username}}
+      <p class="admin-api_keys__filter">
+        {{i18n "admin.api_keys.filtered_by_username" username=@username}}
+        <LinkTo
+          class="btn btn-transparent btn-small"
+          @query={{hash username=null}}
+          @route="adminApiKeys.index"
+        >
+          {{dIcon "xmark"}}
+          {{i18n "admin.api_keys.show_all"}}
+        </LinkTo>
+      </p>
+    {{/if}}
+
+    {{#if @apiKeys.content.length}}
       <table class="d-table admin-api_keys__items">
         <thead class="d-table__header">
           <tr class="d-table__row">
@@ -20,11 +38,21 @@ const ApiKeysList = <template>
           </tr>
         </thead>
         <tbody class="d-table__body">
-          {{#each @apiKeys as |apiKey|}}
+          {{#each @apiKeys.content as |apiKey|}}
             <ApiKeyItem @apiKey={{apiKey}} />
           {{/each}}
         </tbody>
       </table>
+      {{#if @apiKeys.loadMoreUrl}}
+        <DButton
+          class="btn-default admin-api_keys__load-more"
+          @action={{@loadMore}}
+          @isLoading={{@apiKeys.loadingMore}}
+          @label="admin.api_keys.load_more"
+        />
+      {{/if}}
+    {{else if @username}}
+      <AdminConfigAreaEmptyList @emptyLabel="admin.api_keys.no_keys_for_user" />
     {{else}}
       <AdminConfigAreaEmptyList
         @ctaClass="admin-api_keys__add-api_key"

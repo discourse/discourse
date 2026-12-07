@@ -4,12 +4,12 @@ import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import AdminEditableField from "discourse/admin/components/admin-editable-field";
 import AdminUserExportsTable from "discourse/admin/components/admin-user-exports-table";
+import AdminUserSource from "discourse/admin/components/admin-user-source";
 import IpLookup from "discourse/admin/components/ip-lookup";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import i18nYesNo from "discourse/helpers/i18n-yes-no";
 import lazyHash from "discourse/helpers/lazy-hash";
 import routeAction from "discourse/helpers/route-action";
-import getURL from "discourse/lib/get-url";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DropdownSelectBox from "discourse/select-kit/components/dropdown-select-box";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
@@ -22,8 +22,27 @@ import dFormatDuration from "discourse/ui-kit/helpers/d-format-duration";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
+const ApiKeyRow = <template>
+  <div class="display-row admin-user__api-keys">
+    <div class="field">{{i18n "admin.api.active_keys"}}</div>
+    <div class="value">{{@count}}</div>
+    <div class="controls">
+      <LinkTo
+        class="btn btn-default"
+        @query={{@query}}
+        @route="adminApiKeys.index"
+      >
+        {{i18n "admin.api.manage_keys"}}
+      </LinkTo>
+    </div>
+  </div>
+</template>;
+
 export default <template>
-  <section class="details {{unless @controller.model.active 'not-activated'}}">
+  <section
+    class="details admin-user__details
+      {{unless @controller.model.active 'not-activated'}}"
+  >
     <div class="user-controls">
       {{#if @controller.model.canViewProfile}}
         <LinkTo
@@ -75,6 +94,16 @@ export default <template>
         <div class="field">{{i18n "admin.user.account_type"}}</div>
         <div class="value">{{dIcon "robot"}} {{i18n "admin.user.bot"}}</div>
       </div>
+      {{#if @controller.model.sources.length}}
+        <div class="display-row admin-user__bot-source">
+          <div class="field">{{i18n "admin.users.source"}}</div>
+          <div class="value">
+            {{#each @controller.model.sources as |source|}}
+              <AdminUserSource @source={{source}} />
+            {{/each}}
+          </div>
+        </div>
+      {{/if}}
     {{/if}}
 
     {{#if @controller.canChangeBotInteractivity}}
@@ -92,6 +121,13 @@ export default <template>
             "admin.users.bots.interactive_bot_description"
           }}</div>
       </div>
+    {{/if}}
+
+    {{#if (and @controller.isBot @controller.currentUser.admin)}}
+      <ApiKeyRow
+        @count={{@controller.model.api_key_count}}
+        @query={{@controller.apiKeyQueryParams}}
+      />
     {{/if}}
 
     <div class="display-row name">
@@ -354,7 +390,7 @@ export default <template>
     />
   </span>
 
-  <section class="details">
+  <section class="details admin-user__details">
     <h1>{{i18n "admin.user.permissions"}}</h1>
 
     {{#if @controller.siteSettings.must_approve_users}}
@@ -401,7 +437,9 @@ export default <template>
               @action={{@controller.deactivate}}
               @label="admin.user.deactivate_account"
             />
-            {{i18n "admin.user.deactivate_explanation"}}
+            <div class="admin-user__permission-help">{{i18n
+                "admin.user.deactivate_explanation"
+              }}</div>
           {{/if}}
         {{else}}
           {{#if @controller.model.can_send_activation_email}}
@@ -430,20 +468,11 @@ export default <template>
       <div class="controls">{{i18n "admin.user.staged_explanation"}}</div>
     </div>
 
-    {{#if @controller.currentUser.admin}}
-      <div class="display-row">
-        <div class="field">{{i18n "admin.api.active_keys"}}</div>
-        <div class="value">
-          {{@controller.model.api_key_count}}
-        </div>
-        <div class="controls">
-          <DButton
-            class="btn-default"
-            @href={{getURL "/admin/api/keys"}}
-            @label="admin.api.manage_keys"
-          />
-        </div>
-      </div>
+    {{#if (and (not @controller.isBot) @controller.currentUser.admin)}}
+      <ApiKeyRow
+        @count={{@controller.model.api_key_count}}
+        @query={{@controller.apiKeyQueryParams}}
+      />
     {{/if}}
 
     <div class="display-row">
@@ -495,17 +524,36 @@ export default <template>
     <div class="display-row">
       <div class="field">{{i18n "trust_level"}}</div>
       <div class="value">
-        <ComboBox
-          class="change-trust-level-dropdown"
-          @content={{@controller.site.trustLevels}}
-          @nameProperty="detailedName"
-          @onChange={{fn (mut @controller.model.trust_level)}}
-          @options={{hash
-            disabled=(not @controller.model.can_change_trust_level)
-          }}
-          @value={{@controller.model.trustLevel.id}}
-        />
-
+        <div class="admin-user__trust-level">
+          <ComboBox
+            class="change-trust-level-dropdown"
+            @content={{@controller.site.trustLevels}}
+            @nameProperty="detailedName"
+            @onChange={{fn (mut @controller.model.trust_level)}}
+            @options={{hash
+              disabled=(not @controller.model.can_change_trust_level)
+            }}
+            @value={{@controller.model.trustLevel.id}}
+          />
+          {{#if @controller.model.canLockTrustLevel}}
+            <span
+              class="admin-user__trust-level-state"
+              title={{i18n
+                (if
+                  @controller.hasLockedTrustLevel
+                  "admin.user.trust_level_locked_tip"
+                  "admin.user.trust_level_unlocked_tip"
+                )
+              }}
+            >{{i18n
+                (if
+                  @controller.hasLockedTrustLevel
+                  "admin.user.trust_level_locked"
+                  "admin.user.trust_level_automatic"
+                )
+              }}</span>
+          {{/if}}
+        </div>
         {{#if @controller.model.dirty}}
           <div>
             <DButton
@@ -520,29 +568,9 @@ export default <template>
             />
           </div>
         {{/if}}
-      </div>
-      <div class="controls">
         {{#if @controller.model.can_change_trust_level}}
-          {{#if @controller.model.canLockTrustLevel}}
-            {{#if @controller.hasLockedTrustLevel}}
-              {{dIcon "lock" title="admin.user.trust_level_locked_tip"}}
-              <DButton
-                class="btn-default"
-                @action={{fn @controller.lockTrustLevel false}}
-                @label="admin.user.unlock_trust_level"
-              />
-            {{else}}
-              {{dIcon "unlock" title="admin.user.trust_level_unlocked_tip"}}
-              <DButton
-                class="btn-default"
-                @action={{fn @controller.lockTrustLevel true}}
-                @label="admin.user.lock_trust_level"
-              />
-            {{/if}}
-          {{/if}}
           {{#if @controller.model.tl3Requirements}}
             <LinkTo
-              class="btn btn-default"
               @model={{@controller.model}}
               @route="adminUser.tl3Requirements"
             >
@@ -551,6 +579,29 @@ export default <template>
           {{/if}}
         {{/if}}
       </div>
+      {{#if
+        (and
+          @controller.model.can_change_trust_level
+          @controller.model.canLockTrustLevel
+        )
+      }}
+        <div class="controls">
+          <DButton
+            class="btn-default"
+            @action={{fn
+              @controller.lockTrustLevel
+              (not @controller.hasLockedTrustLevel)
+            }}
+            @icon={{if @controller.hasLockedTrustLevel "unlock" "lock"}}
+            @isLoading={{@controller.savingTrustLevelLock}}
+            @label={{if
+              @controller.hasLockedTrustLevel
+              "admin.user.unlock_trust_level"
+              "admin.user.lock_trust_level"
+            }}
+          />
+        </div>
+      {{/if}}
     </div>
 
     <div
@@ -577,7 +628,9 @@ export default <template>
             @icon="ban"
             @label="admin.user.unsuspend"
           />
-          {{i18n "admin.user.suspended_explanation"}}
+          <div class="admin-user__permission-help">{{i18n
+              "admin.user.suspended_explanation"
+            }}</div>
         {{else}}
           {{#if @controller.model.canSuspend}}
             <DButton
@@ -586,7 +639,9 @@ export default <template>
               @icon="ban"
               @label="admin.user.suspend"
             />
-            {{i18n "admin.user.suspended_explanation"}}
+            <div class="admin-user__permission-help">{{i18n
+                "admin.user.suspended_explanation"
+              }}</div>
           {{/if}}
         {{/if}}
       </div>
@@ -639,7 +694,9 @@ export default <template>
               @icon="microphone-slash"
               @label="admin.user.unsilence"
             />
-            {{i18n "admin.user.silence_explanation"}}
+            <div class="admin-user__permission-help">{{i18n
+                "admin.user.silence_explanation"
+              }}</div>
           {{else}}
             {{#if @controller.model.canSilence}}
               <DButton
@@ -648,7 +705,9 @@ export default <template>
                 @icon="microphone-slash"
                 @label="admin.user.silence"
               />
-              {{i18n "admin.user.silence_explanation"}}
+              <div class="admin-user__permission-help">{{i18n
+                  "admin.user.silence_explanation"
+                }}</div>
             {{/if}}
           {{/if}}
         </DConditionalLoadingSpinner>
@@ -689,7 +748,9 @@ export default <template>
               @icon="xmark"
               @label="admin.user.clear_penalty_history.title"
             />
-            {{i18n "admin.user.clear_penalty_history.description"}}
+            <div class="admin-user__permission-help">{{i18n
+                "admin.user.clear_penalty_history.description"
+              }}</div>
           </div>
         {{/if}}
       </div>

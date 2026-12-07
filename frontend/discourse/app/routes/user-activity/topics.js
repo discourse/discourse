@@ -9,12 +9,10 @@ export default class UserActivityTopics extends UserTopicListRoute {
   userActionType = UserAction.TYPES.topics;
 
   async model(params = {}) {
-    const model = await this.store.findFiltered("topicList", {
-      filter: `topics/created-by/${this.modelFor("user").get(
-        "username_lower"
-      )}`,
-      params,
-    });
+    const model = await this.findTopicList(
+      `topics/created-by/${this.modelFor("user").get("username_lower")}`,
+      params
+    );
 
     // andrei: we agreed that this is an anti pattern,
     // it's better to avoid mutating a rest model like this

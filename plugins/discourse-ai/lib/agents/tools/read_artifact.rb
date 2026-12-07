@@ -195,7 +195,7 @@ module DiscourseAi
           self.custom_raw = <<~MD
             ### Artifact created successfully
 
-            [ai-artifact id="#{artifact.id}"]
+            #{artifact.shortcode}
           MD
         end
 

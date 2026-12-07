@@ -846,26 +846,6 @@ fr:
         enable_plugins: "Activer les extensions"
         delete_confirm: "Voulez-vous vraiment supprimer tous les éléments de la file d'attente d'examen créés par des extensions désactivées ?"
         ignore_success: "Tous les éléments de la file d'attente d'examen créés par des extensions désactivées ont été supprimés."
-      explain:
-        why: "expliquer pourquoi cet élément s'est retrouvé dans la file d'attente"
-        title: "Évaluation des éléments de la file d'attente d'examen"
-        formula: "Formule"
-        subtotal: "Sous-total"
-        total: "Total"
-        min_score_visibility: "Score minimum pour la visibilité"
-        score_to_hide: "Score pour masquer le message"
-        take_action_bonus:
-          name: "est intervenu(e)"
-          title: "Lorsqu'un responsable choisit d'agir, le signalement reçoit un bonus."
-        user_accuracy_bonus:
-          name: "précision de l'utilisateur"
-          title: "Les utilisateurs dont les signalements ont généralement été approuvés obtiennent un bonus."
-        trust_level_bonus:
-          name: "niveau de confiance"
-          title: "Les signalements créés par des utilisateurs ayant un niveau de confiance plus élevé obtiennent un score plus élevé."
-        type_bonus:
-          name: "indiquer le bonus"
-          title: "Les responsables peuvent attribuer un bonus à certains types de signalements afin de leur conférer une priorité plus élevée."
       revise_and_reject_post:
         title: "Réviser"
         reason: "Raison"
@@ -929,19 +909,6 @@ fr:
           reason_placeholder: "Raison..."
           confirm_button: "Confirmer la suppression"
           cancel_button: "Annuler"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (du dernier signalement)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (des %{count} derniers signalements)"
-        agreed:
-          one: "%{count} % accepté"
-          other: "%{count} % acceptés"
-        disagreed:
-          one: "%{count} % rejeté"
-          other: "%{count} % rejetés"
-        ignored:
-          one: "%{count} % ignoré"
-          other: "%{count} % ignorés"
       topics:
         topic: "Sujet"
         reviewable_count: "Nombre"
@@ -1031,6 +998,8 @@ fr:
         approve_post: "Approuver cette publication ?"
         approve_topic: "Approuver ce sujet ?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Message signalé"
           flagged_by: "Signalé par"
@@ -1176,6 +1145,8 @@ fr:
       this_weekend: "Ce week-end"
       start_of_next_business_week: "Lundi"
       start_of_next_business_week_alt: "Lundi prochain"
+      start_of_next_business_week_saturday: "Samedi"
+      start_of_next_business_week_sunday: "Dimanche"
       next_week: "La semaine prochaine"
       two_weeks: "Dans deux semaines"
       next_month: "Le mois prochain"
@@ -1676,7 +1647,6 @@ fr:
         perm_default: "Activer les notifications"
         perm_denied_btn: "Permission refusée"
         perm_denied_expl: "Vous n'avez pas autorisé les notifications. Autorisez-les à partir des paramètres de votre navigateur."
-        disable: "Désactiver les notifications"
         enable: "Activer les notifications"
         enable_failed: "Impossible d'activer les notifications. Votre navigateur a bloqué la requête ou son service de notifications push est indisponible."
         each_browser_note: "Remarque : vous devez modifier ce paramètre sur chaque navigateur utilisé. Toutes les notifications seront désactivées si vous suspendez les notifications à partir du menu utilisateur, quel que soit ce paramètre."
@@ -2062,7 +2032,6 @@ fr:
         never_used: "Jamais utilisée"
         not_allowed_error: "Le processus d'enregistrement de la clé d'accès a expiré, a été annulé ou n'est pas autorisé."
         already_added_error: "Vous avez déjà enregistré cette clé d'accès. Vous n'avez pas besoin de le faire à nouveau."
-        confirm_button: "ou utilisez une clé d'accès"
       change_about:
         title: "Modifier la rubrique « À propos de moi »"
         error: "Une erreur s'est produite lors de la modification de cette valeur."
@@ -2451,12 +2420,17 @@ fr:
         title: "Confirmation de l'accès"
         incorrect_password: "Le mot de passe saisi est incorrect."
         incorrect_passkey: "Cette clé d'accès est incorrecte."
+        incorrect_code: "Ce code est incorrect ou a expiré. Veuillez demander un nouveau code et réessayer."
         logged_in_as: "Vous êtes connecté(e) en tant que : "
         forgot_password: "Mot de passe oublié ?"
         password_reset_email_sent: "E-mail de réinitialisation du mot de passe envoyé."
         cannot_send_password_reset_email: "Impossible d'envoyer l'e-mail de réinitialisation du mot de passe."
         instructions: "Veuillez confirmer votre identité afin de terminer cette action."
         fine_print: "Nous vous demandons de confirmer votre identité, car il s'agit d'une action potentiellement sensible. Une fois que vous serez authentifié(e), il ne vous sera demandé de vous réauthentifier qu'après quelques heures d'inactivité."
+        confirm_code: "Confirmer"
+        resend_code: "Renvoyer le code"
+        resend_code_countdown: "Renvoyer le code (%{count} s)"
+        code_resent: "Nous avons envoyé un nouveau code."
       password:
         title: "Mot de passe"
         too_short:
@@ -2816,7 +2790,6 @@ fr:
       use_password_instead: "Connectez-vous avec votre mot de passe à la place"
       email_me_code: "Envoyez-moi un code de connexion à usage unique par e-mail"
       signup_title: "Créer votre compte"
-      signup_instructions: "Saisissez votre adresse e-mail pour rejoindre cette communauté. Nous vous enverrons un code de confirmation et vous pourrez ensuite commencer !"
       user_fields_title: "Presque terminé"
       user_fields_instructions: "Encore quelques détails pour finaliser la création de votre compte."
       account_ready_continue: "Continuer"
@@ -3868,8 +3841,6 @@ fr:
         convert_to_public_topic: "Rendre les sujets publics"
         convert_to_private_message: "Transformer en messages personnels"
         notification_level: "Mettre à jour les notifications"
-        change_notification_level: "Modifier le niveau de notification"
-        choose_new_category: "Choisissez la nouvelle catégorie pour ces sujets :"
         selected_count:
           one: "Sélection : %{count}"
           other: "Sélection : %{count}"
@@ -4078,9 +4049,6 @@ fr:
       add_to_reply: "Ajouter à une réponse"
       added_to_reply: "Enregistré. Le contenu sera ajouté la prochaine fois que vous ouvrirez une réponse."
     topic:
-      filter_to:
-        one: "%{count} message dans le sujet"
-        other: "%{count} messages dans le sujet"
       create: "Créer un sujet"
       create_shared_draft: "Nouveau brouillon partagé"
       create_long: "Créer un nouveau sujet"
@@ -5182,6 +5150,8 @@ fr:
         left:
           one: "%{count} restant"
           other: "%{count} restants"
+    flagging_profile:
+      action: "Signalement"
     flagging_topic:
       title: "Merci d'avoir fait preuve de civisme dans notre communauté !"
       action: "Signaler le sujet"
@@ -7227,7 +7197,6 @@ fr:
         save: "Enregistrer"
         cancel: "Annuler"
         continue: "Continuer"
-        copy_key: "Copie"
         key_copied_to_clipboard: "Clé API copiée dans le presse-papiers"
         back: "Retour aux clés d'API"
         revoke: "Révoquer"
@@ -7264,7 +7233,6 @@ fr:
         user_placeholder: Saisissez un nom d'utilisateur
         description_placeholder: À quoi servira cette clé ?
         save: Enregistrer
-        new_key: Nouvelle clé d'API
         revoked: Révoquée
         delete: Supprimer définitivement
         not_shown_again: Cette clé ne sera plus affichée. Assurez-vous d'en avoir fait une copie avant de continuer.
@@ -7657,22 +7625,17 @@ fr:
             title: "Plus d'options"
         themes_and_components:
           breadcrumb_title: "Personnaliser"
-          install: "Installer"
           theme_site_settings:
             title: "Paramètres de thème du site"
             description: "Paramètres permettant aux thèmes d'exercer un contrôle plus étendu sur l'expérience globale du site en remplaçant un petit sous-ensemble de paramètres de base du site."
           themes:
             title: "Thèmes"
             description: "Thèmes globaux qui modifient l'apparence générale de votre site pour tous les utilisateurs."
-            themes_intro: "Installez un nouveau thème pour commencer ou créez le vôtre à partir de zéro en utilisant ces ressources."
-            new_theme: "Nouveau thème"
             back: "Retour aux thèmes"
             install: "Installer"
           components:
             title: "Composants"
             description: "Personnalisations qui modifient les éléments visibles de la mise en page de votre forum ou ajoutent des fonctionnalités supplémentaires à l'interface"
-            components_intro: "Installez un nouveau composant pour commencer ou créez le vôtre à partir de zéro à l'aide de ces ressources."
-            new_component: "Nouveau composant"
             back: "Retour aux composants"
             install: "Installer"
             name: "Nom"
@@ -7868,9 +7831,6 @@ fr:
         install: "Installer"
         delete: "Supprimer"
         delete_confirm: 'Voulez-vous vraiment supprimer « %{theme_name} » ?'
-        bulk_delete: "Voulez-vous continuer ?"
-        bulk_themes_delete_confirm: "Cette opération désinstallera les thèmes suivants, qui ne seront plus utilisables par les utilisateurs de votre site :"
-        bulk_components_delete_confirm: "Cette opération désinstallera les composants suivants, qui ne seront plus utilisables par les utilisateurs de votre site :"
         color: "Couleur"
         opacity: "Opacité"
         copy: "Dupliquer"
@@ -7912,9 +7872,6 @@ fr:
           themes_intro_new: "Installez un nouveau thème pour commencer ou créez le vôtre à partir de zéro en utilisant ces ressources."
           components_intro_new: "Installez un nouveau composant pour commencer ou créez le vôtre à partir de zéro à l'aide de ces ressources."
           themes_intro_img_alt: "Nouvel espace réservé au thème"
-          beginners_guide_title: "Guide d'utilisation des thèmes de Discourse pour débutants"
-          developers_guide_title: "Guide de développement de thèmes pour Discourse"
-          browse_themes: "Parcourir les thèmes de la communauté"
           install_more_themes: "Installer plus de thèmes"
           install_more_themes_description: "Parcourez les thèmes populaires de la communauté ou installez-en un à partir d'un fichier ou d'un dépôt git."
           customize_desc: "Personnaliser :"
@@ -7981,16 +7938,9 @@ fr:
             one: "Sélection : %{count}"
             other: "Sélection : %{count}"
           cancel: "Annuler"
-          broken_theme_tooltip: "Ce thème comporte des erreurs de CSS, HTML ou YAML"
           broken_theme: "Désactiver le thème cassé"
-          disabled_component_tooltip: "Ce composant a été désactivé"
-          default_theme_tooltip: "Ce thème est le thème par défaut du site"
           updates_available_tooltip: "Des mises à jour sont disponibles pour ce thème"
           update_available: "Nécessite une mise à jour"
-          and_x_more:
-            one: "et %{count} de plus."
-            other: "et %{count} de plus."
-          collapse: Réduire
           uploads: "Fichiers envoyés"
           no_uploads: "Vous pouvez envoyer des ressources associées à votre thème comme des polices ou des images"
           add_upload: "Ajouter un fichier"
@@ -8879,7 +8829,6 @@ fr:
         admin: "Administrateur ?"
         suspended: "Suspendu ?"
         staged: "Distant ?"
-        show_admin_profile: "Administration"
         manage_user: "Gérer l'utilisateur"
         show_public_profile: "Afficher le profil public"
         action_logs: "Journaux d'actions"
@@ -9041,10 +8990,7 @@ fr:
         confirm_cancel_penalty: "Voulez-vous vraiment annuler la pénalité ?"
         trust_level_2_users: "Utilisateurs de niveau de confiance 2"
         trust_level_3_requirements: "Prérequis du niveau de confiance 3"
-        trust_level_locked_tip: "le niveau de confiance est verrouillé, le système ne changera plus le niveau de confiance de cet utilisateur"
-        trust_level_unlocked_tip: "le niveau de confiance est déverrouillé, le système peut changer le niveau de confiance de cet utilisateur"
-        lock_trust_level: "Verrouiller le niveau de confiance"
-        unlock_trust_level: "Déverrouiller le niveau de confiance"
+        trust_level_automatic: "Automatique"
         silenced_count: "En sourdine"
         suspended_count: "Suspendus"
         last_six_months: "6 derniers mois"
@@ -9220,6 +9166,36 @@ fr:
             label: "Ajouter émoji"
         nav_title: "Paramètres"
         no_results: "Aucun résultat trouvé."
+        sections:
+          ungrouped: "Autre"
+        units:
+          days:
+            one: "jour"
+            other: "jours"
+          hours:
+            one: "heure"
+            other: "heures"
+          minutes:
+            one: "minute"
+            other: "minutes"
+          months:
+            one: "mois"
+            other: "mois"
+          percent:
+            one: "pourcentage"
+            other: "pourcentage"
+          posts:
+            one: "publication"
+            other: "messages"
+          tags:
+            one: "étiquette"
+            other: "étiquettes"
+          topics:
+            one: "sujet"
+            other: "sujets"
+          users:
+            one: "utilisateur"
+            other: "utilisateurs"
         more_site_setting_results:
           one: "Il y a plus de %{count} résultat. Veuillez affiner votre recherche ou sélectionner une catégorie."
           other: "Il y a plus de %{count} résultats. Veuillez affiner votre recherche ou sélectionner une catégorie."

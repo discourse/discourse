@@ -43,6 +43,7 @@ it:
           other: "Proprietari"
       manage:
         name: "Nome"
+        board_description: "Descrizione"
         slug: "Abbreviazione"
         constraint_categories: "Categorie"
         constraint_tags: "Etichette"

@@ -10,6 +10,35 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 module("Unit | Model | category", function (hooks) {
   setupTest(hooks);
 
+  test("search restricts selected IDs before applying the limit", function (assert) {
+    const categories = Array.from({ length: 7 }, (_, index) =>
+      Site.current().updateCategory({
+        id: 12345 + index,
+        name: `Match ${index}`,
+        slug: `match-${index}`,
+      })
+    );
+    sinon.stub(Category, "listByActivity").returns(categories);
+    assert.deepEqual(
+      Category.search("match", {
+        limit: 5,
+        selectCategoryIds: [categories[6].id],
+      }),
+      [categories[6]],
+      "finds the selected category past the limit"
+    );
+    assert.deepEqual(
+      Category.search("match", { selectCategoryIds: [] }),
+      [],
+      "empty scope matches nothing"
+    );
+    assert.deepEqual(
+      Category.search("match"),
+      categories.slice(0, 5),
+      "omitting the scope preserves results"
+    );
+  });
+
   test("parentCategory and subcategories", function (assert) {
     const foo = Site.current().updateCategory({
       id: 12345,

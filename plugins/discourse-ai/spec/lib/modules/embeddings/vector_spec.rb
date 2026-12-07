@@ -116,8 +116,10 @@ RSpec.describe DiscourseAi::Embeddings::Vector do
 
         text2 = vdef.prepare_target_text(topic_2)
 
+        # A scaled copy of the first embedding would tie in cosine distance.
+        other_embedding = [0.0037684, -0.0037684].cycle.take(vdef.dimensions)
         stub_vector_mapping(text, expected_embedding_1, task: :document)
-        stub_vector_mapping(text2, expected_embedding_2, task: :document)
+        stub_vector_mapping(text2, other_embedding, task: :document)
 
         vector.gen_bulk_reprensentations(Topic.where(id: [topic.id, topic_2.id]))
 

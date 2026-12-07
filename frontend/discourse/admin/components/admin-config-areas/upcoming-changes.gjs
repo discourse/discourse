@@ -265,7 +265,7 @@ export default class AdminConfigAreasUpcomingChanges extends Component {
             {{#each upcomingChanges as |change|}}
               <UpcomingChangeItem
                 @change={{change}}
-                @enabledForChanged={{@enabledForChanged}}
+                @enabledForChanged={{this.enabledForChanged}}
               />
             {{/each}}
           </tbody>

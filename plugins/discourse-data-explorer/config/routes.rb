@@ -23,6 +23,7 @@ Discourse::Application.routes.draw do
   get "/api/data-explorer/queries" => "discourse_data_explorer/queries#index"
   post "/api/data-explorer/queries" => "discourse_data_explorer/queries#create"
   patch "/api/data-explorer/queries/:id" => "discourse_data_explorer/queries#update"
+  delete "/api/data-explorer/queries/:id" => "discourse_data_explorer/queries#destroy"
   get "/api/data-explorer/queries/:id" => "discourse_data_explorer/queries#show"
   get "/api/data-explorer/cached_results/:id" => "discourse_data_explorer/cached_results#show"
   get "/api/data-explorer/queries/:id/cached-result" =>
@@ -36,10 +37,13 @@ Discourse::Application.routes.draw do
         relationship: "cached-result",
       }
   get "/api/data-explorer/queries/:id/relationships/groups" =>
-        "discourse_data_explorer/query_relationships#show",
-      :defaults => {
-        relationship: "groups",
-      }
+        "discourse_data_explorer/query_group_relationships#show"
+  post "/api/data-explorer/queries/:id/relationships/groups" =>
+         "discourse_data_explorer/query_group_relationships#create"
+  patch "/api/data-explorer/queries/:id/relationships/groups" =>
+          "discourse_data_explorer/query_group_relationships#update"
+  delete "/api/data-explorer/queries/:id/relationships/groups" =>
+           "discourse_data_explorer/query_group_relationships#destroy"
   get "/api/data-explorer/queries/:id/groups" =>
         "discourse_data_explorer/query_related_resources#index",
       :defaults => {

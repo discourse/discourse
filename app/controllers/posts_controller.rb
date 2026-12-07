@@ -253,7 +253,7 @@ class PostsController < ApplicationController
     # We don't need to validate edits to small action posts by staff
     opts = {}
     if post.post_type == Post.types[:small_action] && current_user.staff?
-      opts[:skip_validations] = true
+      post.skip_validation = true
     end
 
     if params.key?(:bypass_bump) || params[:post]&.key?(:bypass_bump)

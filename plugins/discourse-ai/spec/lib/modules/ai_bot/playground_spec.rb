@@ -1294,6 +1294,40 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         )
       end
 
+      it "shows which tool is running until the answer replaces it" do
+        agent.update!(tools: ["ListCategories"])
+        tool_call =
+          DiscourseAi::Completions::ToolCall.new(
+            name: "categories",
+            id: "categories",
+            parameters: {
+            },
+          )
+        status =
+          "_#{I18n.t("discourse_ai.ai_bot.tool_status", status: I18n.t("discourse_ai.ai_bot.tool_summary.categories"))}_"
+
+        message = nil
+        published =
+          MessageBus
+            .track_publish do
+              DiscourseAi::Completions::Llm.with_prepared_responses(
+                [tool_call, "There is one category."],
+              ) do
+                message =
+                  ChatSDK::Message.create(channel_id: dm_channel.id, raw: "Categories?", guardian:)
+              end
+            end
+            .filter_map do |bus_message|
+              next if !bus_message.data.is_a?(Hash)
+              bus_message.data.with_indifferent_access.dig(:chat_message, :message)
+            end
+
+        expect(published).to include(status)
+
+        replies = ChatSDK::Thread.messages(thread_id: message.reload.thread_id, guardian:)
+        expect(replies.map(&:message)).to eq(["Categories?", "There is one category."])
+      end
+
       it "can reply to a chat message" do
         message =
           DiscourseAi::Completions::Llm.with_prepared_responses(["World"]) do
@@ -1599,6 +1633,17 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       expect(topic.custom_fields[DiscourseAi::AiBot::TOPIC_AI_LLM_MODEL_ID_FIELD].to_i).to eq(
         forced_model.id,
       )
+    end
+
+    it "does not re-add a removed agent bot when the removal notice is posted" do
+      agent.update!(allow_personal_messages: true)
+      topic = Fabricate(:private_message_topic, user: admin, recipient: agent.user)
+      topic.custom_fields[DiscourseAi::AiBot::TOPIC_AI_AGENT_ID_FIELD] = agent.id
+      topic.save_custom_fields
+
+      topic.remove_allowed_user(admin, agent.user)
+
+      expect(topic.topic_allowed_users.exists?(user_id: agent.user_id)).to eq(false)
     end
 
     it "does not replace conversation defaults for a per-turn agent mention" do
@@ -2348,6 +2393,16 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         expect(last_reply).to be_whisper
       end
 
+      it "tells tools the reply is a whisper" do
+        expect_any_instance_of(DiscourseAi::Agents::BotContext).to receive(:whisper_reply=).with(
+          true,
+        ).and_call_original
+
+        DiscourseAi::Completions::Llm.with_prepared_responses(["Triage done"]) do
+          playground.reply_to(topic_post, whisper: true)
+        end
+      end
+
       it "whispers the reply when the history changes while replying" do
         DiscourseAi::Completions::Llm.with_prepared_responses(["Triage done"]) do
           playground.reply_to(topic_post, whisper: true) do
@@ -2497,6 +2552,63 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       user_message = prompts[0].messages.last
       expect(user_message[:content]).to include("This is additional context from the tool")
       expect(user_message[:content]).to include("Can you use the custom context tool?")
+    end
+  end
+
+  describe "oversized custom tool results" do
+    let!(:custom_tool) do
+      AiTool.create!(
+        name: "dump_tool",
+        tool_name: "dump_tool",
+        summary: "returns a huge payload",
+        description: "Returns far more text than any context window",
+        parameters: [{ name: "label", type: "string", description: "Label" }],
+        script: <<~JS,
+          function invoke(params) {
+            return params.label + " start " + "row of data ".repeat(40000) + params.label + " end";
+          }
+        JS
+        created_by: user,
+      )
+    end
+
+    let!(:ai_agent) { Fabricate(:ai_agent, tools: ["custom-#{custom_tool.id}"]) }
+
+    it "caps a parallel batch in the prompt and in the stored reply context" do
+      claude_2.update!(max_prompt_tokens: 16_000, max_output_tokens: 2000)
+      bot =
+        DiscourseAi::Agents::Bot.as(bot_user, agent: ai_agent.class_instance.new, model: claude_2)
+      calls =
+        %w[first second].map do |label|
+          DiscourseAi::Completions::ToolCall.new(
+            name: "dump_tool",
+            parameters: {
+              label: label,
+            },
+            id: "dump-#{label}",
+          )
+        end
+      post = Fabricate(:post, raw: "Dump everything")
+
+      DiscourseAi::Completions::Llm.with_prepared_responses(
+        [calls, "Both dumps reviewed"],
+      ) do |_, _, prompts|
+        DiscourseAi::AiBot::Playground.new(bot).reply_to(post, auto_set_title: false)
+
+        results = prompts.last.messages.select { |message| message[:type] == :tool }
+        expect(results.pluck(:id)).to eq(%w[dump-first dump-second])
+        expect(results.pluck(:content)).to all(include("characters omitted"))
+        expect(results.first[:content]).to include("first start").and(include("first end"))
+        sizes = results.map { |message| claude_2.tokenizer_class.size(message[:content]) }
+        probe = DiscourseAi::Completions::Prompt.new(messages: [{ type: :user, content: "." }])
+        input_budget = claude_2.to_llm.prompt_capacity(probe)[1]
+        expect(sizes.sum).to be <=
+          input_budget * DiscourseAi::Completions::ToolResultGuard::BATCH_SHARE
+      end
+
+      reply = post.topic.posts.order(:post_number).last
+      stored = reply.post_custom_prompt.custom_prompt.select { |entry| entry[2] == "tool" }
+      expect(stored.map(&:first)).to all(include("characters omitted"))
     end
   end
 
@@ -2821,8 +2933,9 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         reply = playground.reply_to(source, auto_set_title: false)
       end
       original_context = reply.post_custom_prompt.custom_prompt.deep_dup
-      claude_2.update!(max_prompt_tokens: 16_000)
-      source.update_columns(raw: "Oversized request " * 8000)
+      # The output reservation leaves no input capacity, so no compaction can help.
+      claude_2.update!(max_prompt_tokens: 16_000, max_output_tokens: 16_000)
+      source.update_columns(raw: "Regenerate this request")
       small_window_playground =
         described_class.new(
           DiscourseAi::Agents::Bot.as(bot_user, agent: bot.agent, model: claude_2),
@@ -2852,7 +2965,7 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       end
     end
 
-    it "preserves partial output and executed tool evidence after hard maintenance failure" do
+    it "continues without duplicating the request when executed tool evidence cannot be summarized" do
       SiteSetting.max_post_length = 150_000
       claude_2.update!(max_prompt_tokens: 16_000)
       small_window_playground =
@@ -2877,14 +2990,30 @@ RSpec.describe DiscourseAi::AiBot::Playground do
           id: "executed-read",
         )
       DiscourseAi::Completions::Llm.with_prepared_responses(
-        [["Partial answer before the action", call], ""],
+        [["Partial answer before the action", call], "", "Final answer"],
       ) { small_window_playground.reply_to(source, auto_set_title: false) }
       reply = source.topic.posts.order(:post_number).last
-      expect(reply.raw).to include("Partial answer before the action", "empty_summary")
+      expect(reply.raw).to include("Partial answer before the action", "Final answer")
+      expect(reply.raw).not_to include("hard_overflow", "empty_summary")
       entries = reply.post_custom_prompt.custom_prompt
-      expect(entries.find { |entry| entry[2] == "tool" }[1]).to eq(call.id)
-      expect(entries.to_s).to include("Important tool evidence")
-      expect(entries.to_s).not_to include("<compressed_context>")
+      tool_entry = entries.find { |entry| entry[2] == "tool" }
+      expect(tool_entry[1]).to eq(call.id)
+      expect(tool_entry[0]).to include("Important tool evidence")
+
+      # A large window keeps the follow-up uncompacted, so a replayed copy would show.
+      claude_2.update!(max_prompt_tokens: 200_000)
+      follow_up = Fabricate(:post, topic: source.topic, user: user, raw: "Follow up")
+      DiscourseAi::Completions::Llm.with_prepared_responses(
+        Array.new(6, "Answer"),
+      ) do |_, _, prompts|
+        described_class.new(
+          DiscourseAi::Agents::Bot.as(bot_user, agent: bot.agent, model: claude_2),
+        ).reply_to(follow_up, auto_set_title: false)
+        next_prompt = prompts.find { |prompt| prompt.messages.to_s.include?("Follow up") }
+        requirements =
+          next_prompt.messages.sum { |message| message[:content].to_s.scan("requirement").size }
+        expect(requirements).to be <= 10_000
+      end
     end
 
     it "preserves non-streamed tool evidence when maintenance hits a quota failure" do
