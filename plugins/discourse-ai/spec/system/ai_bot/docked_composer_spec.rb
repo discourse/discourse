@@ -186,6 +186,35 @@ RSpec.describe "AI Bot docked composer" do
   include_examples "a keyboard-anchored draft", :markdown, 620, 540, 3
   include_examples "a keyboard-anchored draft", :rich, 390, 844, 2
 
+  it "leaves two lines for typing in landscape with the keyboard and toolbar open", mobile: true do
+    page.current_window.resize_to(852, 393)
+    user.user_option.update!(composition_mode: UserOption.composition_mode_types[:markdown])
+    topic_page.visit_topic(pm)
+    editor = find(".ai-bot-docked-composer")
+    editor.find(".ai-bot-docked-composer__toolbar-toggle").click
+    input = editor.find("textarea.d-editor-input")
+    input.set("A long landscape draft " * 100)
+
+    # Visible height measured in the installed iPhone PWA with the iOS keyboard open.
+    page.execute_script(<<~JS)
+      Object.defineProperty(visualViewport, "height", { configurable: true, value: 113 });
+      visualViewport.dispatchEvent(new Event("resize"));
+    JS
+    try_until_success do
+      lines = input.evaluate_script(<<~JS)
+        (() => {
+          const style = getComputedStyle(this);
+          return (this.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom))
+            / parseFloat(style.lineHeight);
+        })()
+      JS
+      expect(lines).to be >= 2
+      expect(editor.evaluate_script("this.getBoundingClientRect().top")).to be >= 0
+      send_button = editor.find(".docked-composer__submit-btn")
+      expect(send_button.evaluate_script("this.getBoundingClientRect().bottom")).to be <= 113
+    end
+  end
+
   it "does not render the docked composer on regular topics" do
     topic_page.visit_topic(regular_topic)
 

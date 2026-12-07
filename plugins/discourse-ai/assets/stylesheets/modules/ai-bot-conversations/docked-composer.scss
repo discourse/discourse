@@ -74,13 +74,28 @@ body.has-ai-bot-docked-composer {
     left: 0;
     right: 0;
     box-sizing: border-box;
-    max-height: calc(
+    max-height: clamp(
+      min(
+        var(--ai-composer-typing-space, 0px),
+        var(--ai-composer-viewport-height)
+      ),
       (var(--ai-composer-viewport-height) - var(--header-offset, 0px)) /
-        var(--ai-composer-height-divisor, 3)
+        var(--ai-composer-height-divisor, 3),
+      var(--ai-composer-viewport-height)
     );
     padding-bottom: 0;
     margin-top: 0;
     transition: none;
+
+    @media (orientation: landscape) {
+      // Keep two lines readable even when the keyboard leaves very little height.
+      --ai-composer-typing-space: 4em;
+      padding-top: 0;
+
+      &:not(.docked-composer--toolbar-hidden) {
+        --ai-composer-typing-space: 7em;
+      }
+    }
 
     // Let the input shrink after the toolbar, header and uploads take their space.
     .docked-composer__inner {
