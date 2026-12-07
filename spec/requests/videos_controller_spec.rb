@@ -200,6 +200,25 @@ RSpec.describe VideosController do
       expect(asset.error_code).to eq("duration_exceeded")
     end
 
+    it "has the files of a finished encode on S3 checked against the upload's security" do
+      setup_s3
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :processing)
+      cb_token = provider.adapter_instance.issue_callback_token(asset)
+
+      post "/videos/transcoder/jobs/#{asset.token}/complete.json",
+           params: {
+             manifest_path: "master.m3u8",
+           },
+           headers: {
+             "Authorization" => "Bearer #{cb_token}",
+           }
+
+      expect(response.status).to eq(200)
+      expect(asset.reload).to be_state_ready
+      expect_job_enqueued(job: :sync_video_asset_security, args: { video_asset_id: asset.id })
+    end
+
     it "keeps a ready asset ready when a late failure is reported" do
       upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
       asset =

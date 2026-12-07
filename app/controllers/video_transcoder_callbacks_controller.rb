@@ -199,6 +199,10 @@ class VideoTranscoderCallbacksController < ApplicationController
     if !was_ready
       @adapter.import_poster_from_storage(@asset, poster_path) if poster_path.present?
       @asset.record_encode_usage!
+      # A file sent after the upload's security changed has the access it was signed for.
+      if Discourse.store.external?
+        Jobs.enqueue(:sync_video_asset_security, video_asset_id: @asset.id)
+      end
     end
     @asset.publish_status_update!
 
