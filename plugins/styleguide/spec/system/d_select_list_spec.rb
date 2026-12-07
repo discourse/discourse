@@ -51,9 +51,21 @@ describe "UiKit | DSelectList in a panel" do
     page.send_keys(:tab)
   end
 
-  it "gives each list one Tab stop, leaves the field from a chip, and selects in each" do
+  it "moves through two lists by keyboard, selects in each, and clears them" do
     open_panel
 
+    # Shift+Tab from a chip of the first list leaves the panel backward.
+    include_list.input.click
+    page.send_keys(:left)
+    expect(include_list.focused_chip_label).to eq("design-system")
+    page.send_keys(%i[shift tab])
+    expect(page).to have_css("[data-identifier='sg-select-list'][data-trigger]:focus")
+    # Focus leaving the panel closes it.
+    expect(page).to have_no_css("#{panel} .d-select.--list")
+    find("[data-identifier='sg-select-list'][data-trigger]").click
+    expect(page).to have_css("#{panel} .d-select.--list")
+
+    # Each list is one Tab stop; Tab leaves the field from a chip too.
     expect(include_list).to have_selected_name("design-system")
 
     include_list.input.click
@@ -93,31 +105,12 @@ describe "UiKit | DSelectList in a panel" do
     page.send_keys(:enter)
     expect(include_list).to have_selected_names("design-system", "accessibility")
     expect(exclude_list).to have_selected_name("theming")
-  end
 
-  it "leaves the first list backward from a chip" do
-    open_panel
-    include_list.input.click
-    page.send_keys(:left)
-    expect(include_list.focused_chip_label).to eq("design-system")
+    screenshot_marker(label: "dselect-list-panel")
 
-    page.send_keys(%i[shift tab])
-    expect(page).to have_css("[data-identifier='sg-select-list'][data-trigger]:focus")
-  end
-
-  it "drops the excluded tags when exclusion is turned off, and clears everything" do
-    open_panel
-
-    toggle_exclude
-    exclude_list.input.click
-    page.send_keys("theming")
-    expect_active("exclude", "theming")
-    page.send_keys(:enter)
-    expect(exclude_list).to have_selected_name("theming")
-
+    # Turning exclusion off drops the excluded tags, and the clear button empties everything.
     toggle_exclude
     expect(page).to have_no_css("#{panel} .select-examples__tag-list.--exclude")
-
     toggle_exclude
     expect(exclude_list).to have_no_selected_name("theming")
 
@@ -125,18 +118,5 @@ describe "UiKit | DSelectList in a panel" do
     expect(include_list).to have_no_selected_name("design-system")
     expect(page).to have_no_css("#{panel} .select-examples__tag-list.--exclude")
     expect(page).to have_no_css("#{panel} input[type='checkbox']:checked", visible: :all)
-  end
-
-  it "shows both lists with held tags" do
-    open_panel
-    toggle_exclude
-    exclude_list.input.click
-    page.send_keys("theming")
-    expect_active("exclude", "theming")
-    page.send_keys(:enter)
-    expect(exclude_list).to have_selected_name("theming")
-    include_list.input.click
-
-    screenshot_marker(label: "dselect-list-panel")
   end
 end
