@@ -180,6 +180,12 @@
     width: 100%;
   }
 
+  // Outrank core's `.admin-contents table td { overflow-wrap: break-word }`
+  // so long feature names wrap instead of pushing the table out of its card.
+  .ai-usage__features-cell {
+    overflow-wrap: anywhere;
+  }
+
   &__total-row {
     background: var(--primary-very-low);
 
