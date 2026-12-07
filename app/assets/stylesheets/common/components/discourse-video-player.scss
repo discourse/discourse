@@ -193,6 +193,14 @@
       outline: 2px solid var(--tertiary);
       outline-offset: -2px;
     }
+
+    &.--pending {
+      cursor: default;
+
+      .discourse-no-touch &:hover {
+        background-color: var(--primary-low);
+      }
+    }
   }
 
   &__storyboard-popover {

@@ -354,6 +354,33 @@ module("Integration | Component | DiscourseVideoPlayer", function (hooks) {
     );
   });
 
+  test("has its controls before playback starts", async function (assert) {
+    const asset = {
+      token: "tok_controls_1",
+      state: "ready",
+      manifest_url: "https://cdn.example.com/clip.mp4",
+      storyboard_url: "https://cdn.example.com/storyboard.vtt",
+    };
+
+    await render(
+      <template><DiscourseVideoPlayer @asset={{asset}} /></template>
+    );
+
+    assert.dom("video").doesNotExist("playback has not started");
+    assert
+      .dom(".discourse-video-player__toolbar")
+      .exists("the toolbar is there, so starting playback moves nothing");
+    assert
+      .dom(".discourse-video-player__storyboard-bar.--pending")
+      .exists("room is kept for the seek previews");
+    assert
+      .dom(".discourse-video-player__speed")
+      .exists("a speed can be picked ahead");
+    assert
+      .dom(".discourse-video-player__pip-btn")
+      .doesNotExist("what needs a playing video is left out");
+  });
+
   test("labels playback speeds with a translatable string", async function (assert) {
     const asset = {
       token: "tok_speed_1",

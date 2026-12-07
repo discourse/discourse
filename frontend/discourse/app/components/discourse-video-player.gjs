@@ -171,6 +171,11 @@ export default class DiscourseVideoPlayer extends Component {
     return this.isProcessing && this.isPlayable;
   }
 
+  /** Shown before playback starts, so that starting it moves nothing on the page. */
+  get showsControls() {
+    return !this.args.compact && (this.isActivated || this.isPlayable);
+  }
+
   get streamUrl() {
     if (!this.isTranscoded) {
       return this.originalUrl;
@@ -316,6 +321,9 @@ export default class DiscourseVideoPlayer extends Component {
   @action
   setupVideoElement(videoEl) {
     this.#videoEl = videoEl;
+    // A speed picked before playback started; loading a source resets the current one.
+    videoEl.defaultPlaybackRate = this.playbackRate;
+    videoEl.playbackRate = this.playbackRate;
 
     const linkedStart = this.videoPlaybackCoordinator.takeLinkedStart(this);
     if (linkedStart !== null) {
@@ -849,7 +857,7 @@ export default class DiscourseVideoPlayer extends Component {
         </div>
       {{/if}}
 
-      {{#if (and this.isActivated (not @compact))}}
+      {{#if this.showsControls}}
         {{#if this.storyboardCues.length}}
           <div
             aria-label={{i18n "video_platform.scrub_preview"}}
@@ -876,6 +884,11 @@ export default class DiscourseVideoPlayer extends Component {
               </div>
             {{/if}}
           </div>
+        {{else if this.storyboardUrl}}
+          <div
+            aria-hidden="true"
+            class="discourse-video-player__storyboard-bar --pending"
+          ></div>
         {{/if}}
 
         <div class="discourse-video-player__toolbar">
@@ -917,7 +930,7 @@ export default class DiscourseVideoPlayer extends Component {
           </div>
 
           <div class="discourse-video-player__toolbar-group">
-            {{#if this.tracks.length}}
+            {{#if (and this.isActivated this.tracks.length)}}
               <DButton
                 class="btn-flat btn-small discourse-video-player__cc-btn"
                 @action={{this.toggleCaptions}}
@@ -944,7 +957,7 @@ export default class DiscourseVideoPlayer extends Component {
               @title="video_platform.copy_timestamp"
             />
 
-            {{#if this.supportsPiP}}
+            {{#if (and this.isActivated this.supportsPiP)}}
               <DButton
                 class="btn-flat btn-small discourse-video-player__pip-btn"
                 @action={{this.togglePictureInPicture}}
