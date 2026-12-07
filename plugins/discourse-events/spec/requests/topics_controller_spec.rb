@@ -88,5 +88,50 @@ RSpec.describe TopicsController do
         )
       end
     end
+
+    context "with a registration report for an event in a personal message" do
+      fab!(:cohost, :user)
+      fab!(:source_pm) { Fabricate(:private_message_topic, user: admin, recipient: cohost) }
+      fab!(:event) { Fabricate(:event, post: Fabricate(:post, topic: source_pm, user: admin)) }
+      let(:report_url) { "/t/#{event.reload.registration_topic_id}.json" }
+
+      before do
+        event.update!(host_user_ids: [cohost.id])
+        Fabricate(:event_registration, event:)
+        Jobs::ReportEventRegistrations.new.execute(event_id: event.id)
+        sign_in(cohost)
+      end
+
+      it "revokes and restores report access with the cohost's source PM membership" do
+        get report_url
+        expect(response).to have_http_status(:ok)
+
+        SiteSetting.discourse_events_enabled = false
+        source_pm.remove_allowed_user(admin, cohost)
+        get report_url
+        expect(response).to have_http_status(:not_found)
+
+        source_pm.invite(admin, cohost.username)
+        get report_url
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "keeps report access through an allowed group until that group is removed" do
+        group = Fabricate(:group)
+        group.add(cohost)
+        source_pm.invite_group(admin, group)
+        expect(source_pm.allowed_users.reload).not_to include(cohost)
+        get report_url
+        expect(response).to have_http_status(:ok)
+
+        source_pm.remove_allowed_group(admin, group.name)
+        get report_url
+        expect(response).to have_http_status(:not_found)
+
+        source_pm.invite_group(admin, group)
+        get report_url
+        expect(response).to have_http_status(:ok)
+      end
+    end
   end
 end
