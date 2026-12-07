@@ -784,6 +784,7 @@ en:
     one: "Sorry, new users can only mention one other user in a post."
     other: "Sorry, new users can only mention %{count} users in a post."
   no_embedded_media_allowed_group: "Sorry, you can't include images, videos, or audio in posts. You can link to them within a sentence instead."
+  localization_adds_media: "Sorry, translations can't include images, videos, or audio that aren't in the original post."
   edit_adds_media_needing_review: "Sorry, images, videos, or audio you add to a post need to be reviewed. Post them in a new reply instead."
   no_embedded_media_allowed: "Sorry, new users can't include images, videos, or audio in posts. You can link to them within a sentence instead."
   too_many_embedded_media:
