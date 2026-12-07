@@ -24,3 +24,6 @@ gl:
           edit: "Editar"
           tabs:
             settings: "Configuración"
+        dfp_settings:
+          category: "Categoría"
+          save: "Gardar"

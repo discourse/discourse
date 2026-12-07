@@ -5,3 +5,64 @@
 # https://translate.discourse.org/
 
 sv:
+  discourse_workflows:
+    errors:
+      create_board_column:
+        board_not_found: "Det gick inte att hitta tavlan för den här kolumnen."
+        forbidden: "Användaren som kör arbetsflödet saknar behörighet att hantera den här tavlan."
+        invalid_params: "Det gick inte att skapa tavlans kolumn: %{errors}"
+        failed: "Det gick inte att skapa tavlans kolumn."
+      create_board:
+        forbidden: "Det gick inte att skapa tavlan: %{policy_reason}"
+        invalid_params: "Det gick inte att skapa tavlan: %{errors}"
+        acl_failed: "Det gick inte att skapa behörighetsreglerna för tavlan. Kontrollera de valda grupperna och behörigheterna."
+        failed: "Det gick inte att skapa tavlan."
+  site_settings:
+    boards_enabled: "Samla ämnen och fristående ”floater”-kort på konfigurerbara Kanban-tavlor med kolumner. Kort och kolumner kan flyttas med dra-och-släpp. Hantera tavlorna i ett särskilt gränssnitt med åtkomstkontroll för varje tavla. Kom igång på <a href='%{base_path}/boards'>/boards</a>."
+    boards_manage_board_allowed_groups: "Grupper som får skapa och konfigurera tavlor."
+  access_control_list:
+    errors:
+      "Boards::Board_user_will_lose_permission": "Om du gör den här ändringen förlorar du behörigheten att hantera tavlan. Vill du fortsätta?"
+      "Boards::Board_user_will_lose_permission_on_create": "Om du skapar tavlan med de här behörigheterna kommer du inte att kunna hantera den. Vill du fortsätta?"
+  boards:
+    board:
+      errors:
+        acl_update_failed: "Det gick inte att uppdatera tavlans behörigheter."
+        acl_create_failed: "Det gick inte att skapa tavlans behörigheter."
+    errors:
+      slug_unavailable: "Den tavelsökvägen används redan. Välj en annan sökväg."
+      board_not_found: "Tavlan hittades inte"
+      board_read_forbidden: "Du saknar behörighet att visa tavlan"
+      board_create_forbidden: "Du saknar behörighet att skapa tavlor"
+      board_write_forbidden: "Du saknar behörighet att ändra innehållet på tavlan"
+      board_manage_forbidden: "Du saknar behörighet att hantera tavlan"
+      column_not_found: "Kolumnen hittades inte"
+      column_move_out_of_bounds: "Kolumnen kan inte flyttas längre i den riktningen"
+      card_not_found: "Kortet hittades inte"
+      invalid_card_type: "Ogiltig korttyp"
+      unknown_group_ids: "Okända grupp-ID:n: %{group_ids}"
+      unknown_category_ids: "Okända kategori-ID:n: %{category_ids}"
+      unknown_tag_ids: "Okända tagg-ID:n: %{tag_ids}"
+      topic_covered_by_filter: "Det här är det enda kortet för ämnet på tavlan och det matchar tavlans filter. Därför kan det inte tas bort."
+      category_definition_topic: "Kategoribeskrivande ämnen kan inte läggas till på en tavla."
+      topic_already_in_column: "Ämnet har redan ett kort i den kolumnen."
+      invalid_assignee: "Det gick inte att hitta någon användare eller grupp med namnet ”%{name}”."
+      topic_does_not_match_constraints: "Ämnet uppfyller inte tavlans krav på kategori och taggar."
+      unknown_tag_name: "Okänt namn på tagg: ”%{tag_name}”"
+      unknown_tag_names: "Okända taggar: %{tag_names}"
+      cannot_assign: "Du saknar behörighet att tilldela."
+      assignment_carry_over_failed: "Det gick inte att föra över kortets tilldelning till ämnet."
+      cannot_use_same_tag_multiple_times: "Du kan inte använda samma tagg (%{tag_name}) flera gånger för kolumner på samma tavla."
+      cannot_reorder_recency_column: "Kort i kolumner som sorteras efter senaste aktivitet kan inte sorteras om."
+      invalid_column_sort: "Ogiltig kolumnsortering: %{sort}"
+    onebox:
+      archived: "Arkiverad tavla"
+      inline_to_card: "Kortet ”%{card_name}” på tavlan ”%{board_name}”"
+      inline_to_board: "Tavlan ”%{board_name}”"
+      created_by: "Skapad av %{username}"
+      column_count:
+        one: "%{count} kolumn"
+        other: "%{count} kolumner"
+      board: "Tavla"
+      card: "Kort på tavla"
+      updated_by: "Uppdaterad av %{username}"

@@ -163,6 +163,14 @@ th:
           deleted_stage: "ลบ"
           save: "บันทึก"
       ai_agent:
+        external:
+          replies: "ตอบ:"
+          access: "การเข้าถึง"
+          status: "สถานะ"
+          no_groups: "ไม่มี"
+          list_status:
+            disabled: "ปิดใช้งานแล้ว"
+            active: "ใช้งานอยู่"
         name: "ชื่อ"
         edit: "แก้ไข"
         export: "ส่งออก"
@@ -219,6 +227,13 @@ th:
         topic_columns:
           topic: "หัวข้อ"
           relevance: "เกี่ยวข้อง"
+        promote_to_tag:
+          tag_name: "ชื่อแท็ก"
+        hierarchy:
+          topics_count:
+            other: "%{count}กระทู้"
+          tree:
+            preset_label: "แสดง"
       decision_models:
         no_preset: "ไม่มี"
         display_name: "ชื่อ"
@@ -307,6 +322,9 @@ th:
             category: "หมวดหมู่"
           table:
             total_count: "ทั้งหมด"
+      summarization:
+        chat:
+          panel_title: "สรุป"
       ai_search:
         related_replies:
           other: "%{count} ตอบ"

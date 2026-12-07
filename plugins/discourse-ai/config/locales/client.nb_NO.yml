@@ -191,6 +191,14 @@ nb_NO:
           deleted_stage: "Slettet"
           save: "Lagre"
       ai_agent:
+        external:
+          replies: "Svar:"
+          access: "Tilgang"
+          status: "Status"
+          no_groups: "Ingen"
+          list_status:
+            disabled: "Deaktivert"
+            active: "Aktiv"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"
@@ -259,6 +267,14 @@ nb_NO:
           primary: "Primær"
           relevance: "Relevanse"
         primary_badge: "Primær"
+        hierarchy:
+          topics_count:
+            one: "%{count} emne"
+            other: "%{count} emner"
+          columns:
+            level: "Nivå"
+          tree:
+            preset_label: "Vis"
       decision_models:
         no_preset: "Ingen"
         display_name: "Navn"
@@ -370,7 +386,7 @@ nb_NO:
             total_count: "Totalt"
       summarization:
         chat:
-          summarize: "Oppsummer"
+          panel_title: "Sammendrag"
       ai_search:
         related_replies:
           one: "%{count} svar"

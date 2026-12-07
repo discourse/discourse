@@ -281,8 +281,6 @@ he:
           text_color: "צבע הטקסט"
         approve_label: "כן"
         reject_label: "לא"
-        category_access_levels:
-          readonly: "לראות"
         empty_value: "ריק"
       agents:
         cannot_have_duplicate_tools: "לא יכולים להיות כלים כפולים"

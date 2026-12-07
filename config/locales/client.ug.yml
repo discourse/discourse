@@ -11,7 +11,12 @@ ug:
       choice_description: "بۇ مەزمۇننىڭ نېمىشقا قانۇنسىز ئىكەنلىكىنى چۈشەندۈرۈپ تەپسىلىي دوكلات يوللاڭ."
       go_back: "قايت"
       title: "قانۇنسىز مەزمۇننى مەلۇم قىلىدۇ"
+      content_url: "مەزمۇننىڭ ئېنىق تور ئادرېسى"
+      explanation: "نېمىشقا بۇ مەزمۇننى قانۇنسىز دەپ قارايسىز؟"
+      explanation_help: "مەزمۇن ھەققىدكى پاكىت ۋە قانۇنسىز بولۇشى مۇمكىنلىكىنى چۈشەندۈرۈڭ. بەلگىلىك بىر قانۇننى نەقىل كەلتۈرۈشىڭىز ھاجەتسىز."
+      name: "تولۇق ئىسىم ياكى تەشكىلاتنىڭ ئىسمى"
       email: "ئېلخەت ئادرېسى"
+      declaration_section: "باياننامە"
     mcp_oauth_client_id_metadata_policy:
       disabled: "باشقۇرغۇچى تىزىملىتىشى ئۈچۈنلا"
       approved_domains: "دەلىللەنگەن تور دائىرىسىدىن كەلگەن CIMD"
@@ -826,23 +831,6 @@ ug:
         reviewable_known_source: "%{reviewableType} («%{pluginName}» قىستۇرمىدىن)"
         ignore_all: "ھەممىگە پەرۋا قىلما"
         enable_plugins: "قىستۇرما قوزغات"
-      explain:
-        why: "بۇ تۈرنىڭ نېمە ئۈچۈن ئاخىرىدا ئۆچرەتكە كىرگەنلىكىنى چۈشەندۈرۈڭ"
-        formula: "فورمۇلا"
-        subtotal: "تارماق جەمئىي"
-        total: "جەمئىي"
-        min_score_visibility: "كۆرۈشنىڭ ئەڭ تۆۋەن نومۇرى"
-        score_to_hide: "يازمىنى يوشۇرۇش نومۇرى"
-        take_action_bonus:
-          name: "تەدبىر قوللان"
-          title: "باشقۇرغۇچى ئەزالار تەدبىر قوللانغاندا پاش قىلىش تارتۇقلىنىدۇ."
-        user_accuracy_bonus:
-          name: "ئىشلەتكۈچىنىڭ توغرىلىقى"
-          title: "پاش قىلىشى ئىلگىرى ماقۇللانغان ئىشلەتكۈچى تارتۇقلىنىدۇ."
-        trust_level_bonus:
-          name: "ئىشەنچ دەرىجىسى"
-        type_bonus:
-          name: "تۈر مۇكاپاتى"
       revise_and_reject_post:
         title: "تۈزىتىش"
         reason: "سەۋەبى"
@@ -908,19 +896,6 @@ ug:
           reason_placeholder: "سەۋەبى..."
           confirm_button: "چىقىرىۋېتىشنى جەزملە"
           cancel_button: "ۋاز كەچ"
-      user_percentage:
-        summary:
-          one: "%{agreed}، %{disagreed}، %{ignored} (پاش قىلىش)"
-          other: "%{agreed}، %{disagreed}، %{ignored} (%{count} پاش قىلىش)"
-        agreed:
-          one: "%{count} قوشۇلغان"
-          other: "%{count} قوشۇلغان"
-        disagreed:
-          one: "%{count} قوشۇلمىغان"
-          other: "%{count} قوشۇلمىغان"
-        ignored:
-          one: "%{count} پەرۋا قىلمىغان"
-          other: "%{count} پەرۋا قىلمىغان"
       topics:
         topic: "تېما"
         reviewable_count: "ساناق"
@@ -1010,6 +985,8 @@ ug:
         approve_post: "بۇ يازمىنى تەستىقلامدۇ؟"
         approve_topic: "بۇ تېمىنى تەستىقلامدۇ؟"
       types:
+        reviewable_flagged_profile:
+          noun: "تەرجىمىھال"
         reviewable_flagged_post:
           title: "پاش قىلىنغان يازما"
           flagged_by: "پاش قىلغۇچى"
@@ -1157,6 +1134,8 @@ ug:
       this_weekend: "بۇ ھەپتە ئاخىرى"
       start_of_next_business_week: "دۈشەنبە"
       start_of_next_business_week_alt: "كېلەر دۈشەنبە"
+      start_of_next_business_week_saturday: "شەنبە"
+      start_of_next_business_week_sunday: "يەكشەنبە"
       next_week: "كېلەر ھەپتە"
       two_weeks: "ئىككى ھەپتە"
       next_month: "كېلەر ئاي"
@@ -2007,7 +1986,6 @@ ug:
         never_used: "ھەرگىز ئىشلىتىلمىگەن"
         not_allowed_error: "شىفىرلىق ئاچقۇچ ئارقىلىق تىزىملىتىش جەريانىنىڭ ۋاقتى ئۆتۈپ كەتتى، ئەمەلدىن قالدۇرۇلدى ياكى يول قويمايدۇ."
         already_added_error: "سىز بۇ شىفىرلىق ئاچقۇچنى تىزىملاتقان. ئۇنى قايتا تىزىملىتالمايسىز."
-        confirm_button: "ياكى شىفىرلىق ئاچقۇچ ئىشلىتىڭ"
       change_about:
         title: "ھەققىمدەنى ئۆزگەرت"
         error: "بۇ قىممەتنى ئۆزگەرتكەندە خاتالىق كۆرۈلدى"
@@ -2384,6 +2362,7 @@ ug:
         cannot_send_password_reset_email: "ئىم ئەسلىگە قايتۇرۇش ئېلخېتى يوللىيالمايدۇ."
         instructions: "بۇ مەشغۇلاتنى تاماملاش ئۈچۈن سالاھىيىتىڭىزنى جەزملەڭ."
         fine_print: "كىملىكىڭىزنى جەزملىشىڭىزنى سورايمىز چۈنكى بۇ يوشۇرۇن سەزگۈر مەشغۇلات. دەلىللەنگەندىن كېيىن، سىز بىر نەچچە سائەت مەشغۇلات قىلمىغاندىن كېيىن ئاندىن قايتا دەلىللەشنى تەلەپ قىلىدۇ."
+        confirm_code: "جەزملە"
       password:
         title: "ئىم"
         too_short:
@@ -3625,8 +3604,6 @@ ug:
         actions: "توپ مەشغۇلات"
         move_messages_to_inbox: "قوبۇللاش ساندۇقىغا يۆتكە"
         archive_messages: "ئارخىپقا يۆتكە"
-        change_notification_level: "ئۇقتۇرۇش دەرىجىسىنى ئۆزگەرت"
-        choose_new_category: "تېمىغا يېڭى سەھىپە تاللىنىدۇ:"
         selected_count:
           one: "%{count} تاللاندى"
           other: "%{count} تاللاندى"
@@ -3710,9 +3687,6 @@ ug:
       new_topic: "يېڭى تېما"
       new_message: "يېڭى ئۇچۇر"
     topic:
-      filter_to:
-        one: "تېمىدىكى %{count} يازما"
-        other: "تېمىدىكى %{count} يازما"
       create: "يېڭى تېما"
       create_long: "يېڭى تېما قۇر"
       open_draft: "دەسلەپكى نۇسخا ئاچ"
@@ -4679,6 +4653,8 @@ ug:
         left:
           one: "%{count} قالدى"
           other: "%{count} قالدى"
+    flagging_profile:
+      action: "پاش قىل"
     flagging_topic:
       title: "مەدەنىي جامائىتىمىزنى ئاسرىغىنىڭىزغا رەھمەت!"
       action: "تېما پاش قىل"
@@ -6320,7 +6296,6 @@ ug:
         save: "ساقلا"
         cancel: "ۋاز كەچ"
         continue: "داۋاملاشتۇر"
-        copy_key: "كۆچۈر"
         back: "API ئاچقۇچقا قايت"
         revoke: "بىكار قىل"
         undo_revoke: "بىكار قىلىشتىن يېنىۋال"
@@ -6356,7 +6331,6 @@ ug:
         user_placeholder: ئىشلەتكۈچى ئاتى كىرگۈزۈلىدۇ
         description_placeholder: بۇ ئاچقۇچ نېمىگە ئىشلىتىلىدۇ؟
         save: ساقلا
-        new_key: يېڭى API ئاچقۇچى
         revoked: بىكار قىلىندى
         delete: مەڭگۈلۈك ئۆچۈر
         not_shown_again: بۇ ئاچقۇچ قايتا كۆرۈنمەيدۇ. داۋاملاشتۇرۇشتىن بۇرۇن بىر نۇسخا كۆچۈرۈۋېلىڭ.
@@ -6744,21 +6718,16 @@ ug:
             title: "تېخىمۇ كۆپ تاللانما"
         themes_and_components:
           breadcrumb_title: "ئىختىيارى"
-          install: "ئورنات"
           theme_site_settings:
             title: "ئۆرنەك بېكەت تەڭشىكى"
           themes:
             title: "ئۆرنەك"
             description: "بېكەت دائىرىسى ئۆرنەك تور بېكىتىڭىزدىكى بارلىق ئىشلەتكۈچىنىڭ ئومۇمىي كۆرۈنۈشى ۋە تەسىراتىنى ئۆزگەرتىدۇ."
-            themes_intro: "باشلاش ئۈچۈن يېڭى ئۆرنەك ئورنىتىڭ ياكى بۇ مەنبەلەرنى ئىشلىتىپ باشتىن باشلاپ ئۆزىڭىز قۇرۇڭ."
-            new_theme: "يېڭى ئۆرنەك"
             back: "ئۆرنەككە قايت"
             install: "ئورنات"
           components:
             title: "بۆلەك"
             description: "مۇنبەر لايىھەسىنىڭ كۆرۈنۈش ئېلېمېنتىنى ئۆزگەرتىش ياكى قوشۇمچە ئالدى ئۇچ ئىقتىدارى قوشۇشنى خاسلاشتۇرىدۇ"
-            components_intro: "باشلاش ئۈچۈن يېڭى بۆلەك ئورنىتىڭ ياكى بۇ مەنبەلەرنى ئىشلىتىپ باشتىن باشلاپ ئۆزىڭىز قۇرۇڭ."
-            new_component: "يېڭى بۆلەك"
             back: "بۆلەككە قايت"
             install: "ئورنات"
             name: "ئىسمى"
@@ -6946,7 +6915,6 @@ ug:
         install: "ئورنات"
         delete: "ئۆچۈر"
         delete_confirm: '«%{theme_name}» نى راستتىنلا ئۆچۈرەمسىز؟'
-        bulk_delete: "راستىنلا شۇنداق قىلامسىز؟"
         color: "رەڭ"
         opacity: "سۈزۈكلۈكى"
         copy: "كۆپەيت"
@@ -6988,9 +6956,6 @@ ug:
           themes_intro_new: "باشلاش ئۈچۈن يېڭى ئۆرنەك ئورنىتىڭ ياكى بۇ مەنبەلەرنى ئىشلىتىپ باشتىن باشلاپ ئۆزىڭىز قۇرۇڭ."
           components_intro_new: "باشلاش ئۈچۈن يېڭى بۆلەك ئورنىتىڭ ياكى بۇ مەنبەلەرنى ئىشلىتىپ باشتىن باشلاپ ئۆزىڭىز قۇرۇڭ."
           themes_intro_img_alt: "يېڭى ئۆرنەك ئورۇن بەلگىسى"
-          beginners_guide_title: "يېڭىياچىلارنىڭ Discourse ئۆرنەك ئىشلىتىش يېتەكچىسى"
-          developers_guide_title: "ئىجادكارلارنىڭ Discourse ئۆرنەك ئىشلىتىش يېتەكچىسى"
-          browse_themes: "جامائەت ئۆرنەككە كۆز يۈگۈرت"
           customize_desc: "ئىختىيارى:"
           title: "ئۆرنەك"
           description: "ئۆرنەك كېڭەيتىلگەن خاسلاشتۇرۇش بولۇپ، مۇنبەر لايىھەيىڭىزدىكى كۆپلىگەن ئېلېمېنتلارنى ئۆزگەرتەلەيسىز، ئادەتتە قوشۇمچە ئالدى ئۇچ ئىقتىدارلىرىنى ئۆز ئىچىگە ئالىدۇ."
@@ -7052,16 +7017,9 @@ ug:
             one: "%{count} تاللاندى"
             other: "%{count} تاللاندى"
           cancel: "ۋاز كەچ"
-          broken_theme_tooltip: "بۇ ئۆرنەكنىڭ CSS، HTML ياكى YAML دا خاتالىق بار"
           broken_theme: "بۇزۇلغان ئۆرنەكنى چەكلە"
-          disabled_component_tooltip: "بۇ بۆلەك چەكلەنگەن"
-          default_theme_tooltip: "بۇ ئۆرنەك تور بېكەتنىڭ كۆڭۈلدىكى ئۆرنىكى"
           updates_available_tooltip: "بۇ ئۆرنەكنىڭ يېڭىلانمىسى بار"
           update_available: "يېڭىلاشقا موھتاج"
-          and_x_more:
-            one: "ۋە باشقا %{count}."
-            other: "ۋە باشقا %{count}."
-          collapse: يىغ
           uploads: "يۈكلەنمە"
           no_uploads: "ئۆرنىكىڭىزگە مۇناسىۋەتلىك خەت نۇسخا ۋە سۈرەتكە ئوخشاش مەنبە ھۆججەتنى يۈكلىيەلەيسىز"
           add_upload: "يۈكلەش قوش"
@@ -7883,7 +7841,6 @@ ug:
         admin: "باشقۇرغۇچى"
         suspended: "توختىتىلغانمۇ؟"
         staged: "ۋاقىتلىق ساقلاندى؟"
-        show_admin_profile: "باشقۇرغۇچى"
         manage_user: "ئىشلەتكۈچى باشقۇرۇش"
         show_public_profile: "ئاممىۋى تەرجىمىھالنى كۆرسەت"
         action_logs: "مەشغۇلات خاتىرىسى"
@@ -8030,10 +7987,7 @@ ug:
         confirm_cancel_penalty: "بۇ جازانى راستتىنلا تاشلىۋېتەمسىز؟"
         trust_level_2_users: "ئىشەنچ دەرىجىسى 2 بولغان ئىشلەتكۈچى"
         trust_level_3_requirements: "ئىشەنچ دەرىجىسى 3 بولۇشى زۆرۈر"
-        trust_level_locked_tip: "ئىشەنچ دەرىجىسى قۇلۇپلانغان، سىستېما ئىشلەتكۈچىنىڭ دەرىجىسىنى ئۆستۈرمەيدۇ ياكى تۆۋەنلىمەيدۇ"
-        trust_level_unlocked_tip: "ئىشەنچ دەرىجىسىنىڭ قۇلۇپى ئېچىلدى، سىستېما ئىشلەتكۈچىنىڭ دەرىجىسىنى ئۆستۈرۈشى ياكى تۆۋەنلىتىشى مۇمكىن"
-        lock_trust_level: "ئىشەنچ دەرىجىسىنى قۇلۇپلا"
-        unlock_trust_level: "ئىشەنچ دەرىجىسىنىڭ قۇلۇپىنى ئاچ"
+        trust_level_automatic: "ئۆزلۈكىدىن"
         silenced_count: "ئۈنسىزلەندى"
         suspended_count: "توختىتىلغان"
         last_six_months: "ئۆتكەن 6 ئاي"
@@ -8197,6 +8151,36 @@ ug:
             label: "چىراي ئىپادە قوش"
         nav_title: "تەڭشەكلەر"
         no_results: "ھېچقانداق نەتىجە تېپىلمىدى."
+        sections:
+          ungrouped: "باشقا"
+        units:
+          days:
+            one: "كۈن"
+            other: "كۈن"
+          hours:
+            one: "سائەت"
+            other: "سائەت"
+          minutes:
+            one: "مىنۇت"
+            other: "مىنۇت"
+          months:
+            one: "ئاي"
+            other: "ئاي"
+          percent:
+            one: "پىرسەنت"
+            other: "پىرسەنت"
+          posts:
+            one: "يازما"
+            other: "يازما"
+          tags:
+            one: "بەلگە"
+            other: "بەلگە"
+          topics:
+            one: "تېما"
+            other: "تېما"
+          users:
+            one: "ئىشلەتكۈچى"
+            other: "ئىشلەتكۈچى"
         more_site_setting_results:
           one: "%{count} دىن كۆپ نەتىجە بار. ئىزدەشنى ياخشىلاڭ ياكى بىر سەھىپە تاللاڭ."
           other: "%{count} دىن كۆپ نەتىجە بار. ئىزدەشنى ياخشىلاڭ ياكى بىر سەھىپە تاللاڭ."

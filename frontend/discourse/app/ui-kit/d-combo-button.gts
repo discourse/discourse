@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
-import { cached } from "@glimmer/tracking";
+import type { TOC } from "@ember/component/template-only";
 import { hash } from "@ember/helper";
-import { getOwner } from "@ember/owner";
 import type { WithBoundArgs } from "@glint/template";
 import curryComponent from "ember-curry-component";
 import DMenu, {
@@ -14,9 +13,23 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 /** Arguments the group supplies to a half, which must not reach `DButton`/`DMenu`. */
 const GROUP_ARGS = ["hasMenu", "btnTypeClass"];
 
+/**
+ * Forwards the arguments through getters, so a half curries them once and still
+ * tracks each value. Copying the values would re-curry on every change, which
+ * rebuilds the element and closes an open menu.
+ */
 function forwardedArgs(args: object): Record<string, unknown> {
-  const forwarded: Record<string, unknown> = { ...args };
-  GROUP_ARGS.forEach((name) => delete forwarded[name]);
+  const forwarded: Record<string, unknown> = {};
+
+  Object.keys(args)
+    .filter((name) => !GROUP_ARGS.includes(name))
+    .forEach((name) =>
+      Object.defineProperty(forwarded, name, {
+        enumerable: true,
+        get: () => (args as Record<string, unknown>)[name],
+      })
+    );
+
   return forwarded;
 }
 
@@ -43,9 +56,7 @@ interface MenuSignature {
 }
 
 class Button extends Component<ButtonSignature> {
-  get buttonArgs() {
-    return forwardedArgs(this.args);
-  }
+  buttonArgs = forwardedArgs(this.args);
 
   <template>
     {{#let (curryComponent DButton this.buttonArgs) as |CurriedComponent|}}
@@ -63,9 +74,7 @@ class Button extends Component<ButtonSignature> {
 }
 
 class Menu extends Component<MenuSignature> {
-  get menuArgs() {
-    return forwardedArgs(this.args);
-  }
+  menuArgs = forwardedArgs(this.args);
 
   <template>
     {{#if @hasMenu}}
@@ -130,32 +139,21 @@ interface DComboButtonSignature {
  * </DComboButton>
  * ```
  */
-export default class DComboButton extends Component<DComboButtonSignature> {
-  /**
-   * The yielded halves, each bound to the arguments the group supplies. Cached so
-   * a rerender hands the block the same component classes rather than freshly
-   * curried ones, which would tear the control down and rebuild it.
-   */
-  @cached
-  get parts(): DComboButtonParts {
-    const owner = getOwner(this)!;
-    const { hasMenu, btnTypeClass } = this.args;
+const DComboButton: TOC<DComboButtonSignature> = <template>
+  {{! Themes select this modifier class, so it stays published even where core
+      stops depending on it. }}
+  <div
+    class={{dConcatClass "d-combo-button" (if @hasMenu "--has-menu")}}
+    role="group"
+    ...attributes
+  >
+    {{yield
+      (hash
+        Button=(component Button btnTypeClass=@btnTypeClass)
+        Menu=(component Menu hasMenu=@hasMenu btnTypeClass=@btnTypeClass)
+      )
+    }}
+  </div>
+</template>;
 
-    return {
-      Button: curryComponent(Button, { btnTypeClass }, owner),
-      Menu: curryComponent(Menu, { hasMenu, btnTypeClass }, owner),
-    };
-  }
-
-  <template>
-    {{! Themes select this modifier class, so it stays published even where core
-        stops depending on it. }}
-    <div
-      class={{dConcatClass "d-combo-button" (if @hasMenu "--has-menu")}}
-      role="group"
-      ...attributes
-    >
-      {{yield (hash Button=this.parts.Button Menu=this.parts.Menu)}}
-    </div>
-  </template>
-}
+export default DComboButton;

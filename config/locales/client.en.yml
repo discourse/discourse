@@ -453,6 +453,8 @@ en:
       announcement: "Moved %{label} to position %{position} of %{total}"
       announcement_cross_list: "Moved %{label} to %{list}, position %{position} of %{total}"
       handle: "Reorder %{label}"
+      actions: "Actions for %{label}"
+      actions_description: "Use the arrow keys to move between rows. Press Enter for actions."
       handle_description: "Use the arrow keys to move between rows. Press Enter for move options."
       handle_description_drag_only: "Drag to move this row."
       remove: "Remove %{label}"
@@ -461,6 +463,7 @@ en:
       move_down: "Move down"
       move_to_top: "Move to top"
       move_to_bottom: "Move to bottom"
+      move_to: "Move to"
       move_to_list: "Move to %{list}"
       position: "%{position} of %{total}"
       at_start: "%{label} is already first"
@@ -646,6 +649,20 @@ en:
       expand: "Expand setup steps"
       collapse: "Collapse setup steps"
       dismiss: "Dismiss setup"
+      tabs_label: "Ways to set up your community"
+      step_by_step: "Step by step"
+      agent:
+        tab: "With an AI agent"
+        intro: "Paste this prompt into your AI agent. It connects to this site, asks what you'd like, and shows you a plan before changing anything."
+        restart_note: "Some agents only pick up a new connection after a restart. If yours can't find this site's tools after you sign in, restart it or start a new chat and paste the prompt again."
+        # %{site_url}, %{mcp_url} and %{instructions_url} are addresses on this site. Keep discourse_get_setup_guide as it is: it's the name of a tool the agent calls.
+        prompt: "Help me set up my Discourse site at %{site_url}. Connect to its MCP server at %{mcp_url} (instructions: %{instructions_url}), then call discourse_get_setup_guide and show me a plan before changing anything."
+        copy_prompt: "Copy prompt"
+        prompt_copied: "Prompt copied"
+        safety_note: "Never paste a password or token into the chat. You can disconnect agents at any time under MCP Apps in <a href='%{preferences_url}'>your security preferences</a>."
+        connected: "Your AI agent is connected. Carry on in its chat."
+        show_prompt: "Show prompt"
+        hide_prompt: "Hide prompt"
       select_theme:
         title: "Customize your site"
         description: "Make your site your own with logo, colors, and layout."
@@ -1040,26 +1057,6 @@ en:
         enable_plugins: "Enable plugins"
         delete_confirm: "Are you sure you want to delete all review queue items created by disabled plugins?"
         ignore_success: "All review queue items created by disabled plugins have been deleted."
-      explain:
-        why: "explain why this item ended up in the queue"
-        title: "Review Queue Item Scoring"
-        formula: "Formula"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Minimum Score for Visibility"
-        score_to_hide: "Score to Hide Post"
-        take_action_bonus:
-          name: "took action"
-          title: "When a staff member chooses to take action the flag is given a bonus."
-        user_accuracy_bonus:
-          name: "user accuracy"
-          title: "Users whose flags have been historically agreed with are given a bonus."
-        trust_level_bonus:
-          name: "trust level"
-          title: "Flags created by higher trust level users have a higher score."
-        type_bonus:
-          name: "type bonus"
-          title: "Certain flag types can be assigned a bonus by staff to make them a higher priority."
       revise_and_reject_post:
         title: "Revise"
         reason: "Reason"
@@ -1104,6 +1101,8 @@ en:
       deleted_user: "(user deleted)"
       user:
         avatar: "Avatar when flagged"
+        profile_header: "Profile header when flagged"
+        card_background: "User card background when flagged"
         bio: "Bio"
         website: "Website"
         username: "Username"
@@ -1129,19 +1128,6 @@ en:
           confirm_button: "Confirm removal"
           cancel_button: "Cancel"
 
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (of last flag)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (of last %{count} flags)"
-        agreed:
-          one: "%{count}% agree"
-          other: "%{count}% agree"
-        disagreed:
-          one: "%{count}% disagree"
-          other: "%{count}% disagree"
-        ignored:
-          one: "%{count}% ignore"
-          other: "%{count}% ignore"
       topics:
         topic: "Topic"
         reviewable_count: "Count"
@@ -1246,6 +1232,9 @@ en:
         approve_topic: "Approve this topic?"
 
       types:
+        reviewable_flagged_profile:
+          title: "Flagged profile"
+          noun: "profile"
         reviewable_flagged_post:
           title: "Flagged Post"
           flagged_by: "Flagged By"
@@ -1272,6 +1261,8 @@ en:
           title: "Flagged Comment"
           noun: "comment"
       flagged_as: "Flagged as"
+      view_image: "View image"
+      profile_flagged_as: "Profile flagged as"
       post_flagged_as: "Post flagged as"
       chat_flagged_as: "Chat flagged as"
       queued_post_label: "Queued post"
@@ -1411,6 +1402,10 @@ en:
       this_weekend: "This weekend"
       start_of_next_business_week: "Monday"
       start_of_next_business_week_alt: "Next Monday"
+      start_of_next_business_week_saturday: "Saturday"
+      start_of_next_business_week_saturday_alt: "Next Saturday"
+      start_of_next_business_week_sunday: "Sunday"
+      start_of_next_business_week_sunday_alt: "Next Sunday"
       next_week: "Next week"
       two_weeks: "Two weeks"
       next_month: "Next month"
@@ -1835,7 +1830,12 @@ en:
         rate_limit_error: "Account archives can be downloaded once per day, please try again tomorrow."
       new_private_message: "New Message"
       private_message: "Message"
+      private_message_user: "Message %{username}"
       private_messages: "Messages"
+      filter_posts_in_topic:
+        one: "Show %{count} post by %{username} in this topic"
+        other: "Show %{count} posts by %{username} in this topic"
+      delete_user: "Delete %{username}"
       upcoming_changes:
         title: "Upcoming changes"
         for_user:
@@ -1869,6 +1869,7 @@ en:
         mute_option: "Muted"
         mute_option_title: "You will not receive any notifications, personal messages, or chat direct messages from this user."
         normal_option: "Normal"
+        notification_level_for_user: "Notifications from %{username}: %{level}"
         normal_option_title: "You will be notified if this user replies to you, quotes you, or mentions you."
       notification_schedule:
         title: "Notification schedule"
@@ -1925,7 +1926,6 @@ en:
         perm_default: "Turn on notifications"
         perm_denied_btn: "Permission denied"
         perm_denied_expl: "You denied permission for notifications. Allow notifications via your browser settings."
-        disable: "Disable notifications"
         enable: "Enable notifications"
         enable_failed: "Could not enable notifications. Your browser blocked the request or its push service is unavailable."
         each_browser_note: "Note: You have to change this setting on every browser you use. All notifications will be disabled if you pause notifications from user menu, regardless of this setting."
@@ -2323,7 +2323,7 @@ en:
         use: "Use Authenticator app"
         enforced_with_oauth_notice: "You are required to enable two-factor authentication. You will only be prompted to use this when logging in with a password, not with external authentication or social login methods."
         enforced_notice: "You are required to enable two-factor authentication before accessing this site."
-        external_login_required: "To confirm your identity before managing two-factor authentication, please log out and log in again with your external account."
+        external_login_required: "To confirm your identity before managing two-factor authentication, please log out and log in again."
         disable: "Disable"
         disable_confirm: "Are you sure you want to disable two-factor authentication?"
         delete: "Delete"
@@ -2373,8 +2373,8 @@ en:
         never_used: "Never Used"
         not_allowed_error: "The passkey registration process either timed out, was cancelled or is not allowed."
         already_added_error: "You have already registered this passkey. You don’t have to register it again."
-        confirm_button: "or use a passkey"
-        external_login_required: "To confirm your identity before managing passkeys, please log out and log in again with your external account."
+        confirm_button: "Confirm with passkey"
+        external_login_required: "To confirm your identity before managing passkeys, please log out and log in again."
 
       change_about:
         title: "Change About Me"
@@ -2814,12 +2814,25 @@ en:
         title: "Confirm access"
         incorrect_password: "The entered password is incorrect."
         incorrect_passkey: "That passkey is incorrect."
+        incorrect_code: "That code is incorrect or has expired. Request a new code and try again."
         logged_in_as: "You are logged in as: "
         forgot_password: "Forgot your password?"
         password_reset_email_sent: "Password reset email sent."
         cannot_send_password_reset_email: "Could not send password reset email."
         instructions: "Please confirm your identity in order to complete this action."
         fine_print: "We are asking you to confirm your identity because this is a potentially sensitive action. Once authenticated, you will only be asked to re-authenticate again after a few hours of inactivity."
+        use_email_code: "Confirm with email code"
+        send_email_code: "Send verification code"
+        code_instructions: "We sent a 6-digit code to <b>%{email}</b>. Enter it below to confirm your identity."
+        code_instructions_generic: "We sent a 6-digit code to your email. Enter it below to confirm your identity."
+        confirm_code: "Confirm"
+        resend_code: "Resend code"
+        resend_code_countdown: "Resend code (%{count}s)"
+        code_resent: "We sent a new code."
+        use_another_method: "Use another method"
+        confirm_with_provider: "Confirm with %{provider}"
+        cannot_send_email_code: "Could not send verification code."
+        external_login_required: "To confirm your identity, please log out and log in again."
       password:
         title: "Password"
         too_short:
@@ -3235,7 +3248,7 @@ en:
       use_password_instead: "Log in with your password instead"
       email_me_code: "Email me a one-time login code"
       signup_title: "Create your account"
-      signup_instructions: "Enter your email address to join this community. We'll send you a code to confirm it and you'll be on your way!"
+      signup_email_instructions: "Enter your email address to join this community."
       user_fields_title: "Almost done"
       user_fields_instructions: "Just a few more details to finish creating your account."
       signup_details_title: "Choose your username and avatar"
@@ -3404,6 +3417,8 @@ en:
       disabled: "Do not display"
       sidebar_footer: "Display in sidebar footer"
       header: "Display in header"
+    allowed_user_locales:
+      all: "All languages"
     category_scope:
       all: "All public and private categories"
       public: "Public categories"
@@ -4458,8 +4473,6 @@ en:
         convert_to_public_topic: "Make public topics"
         convert_to_private_message: "Make personal messages"
         notification_level: "Update notifications"
-        change_notification_level: "Change Notification Level"
-        choose_new_category: "Choose the new category for the topics:"
         selected_count:
           one: "%{count} selected"
           other: "%{count} selected"
@@ -4674,9 +4687,6 @@ en:
       add_to_reply: "Add to a reply"
       added_to_reply: "Saved. The content will be added the next time you open a reply."
     topic:
-      filter_to:
-        one: "%{count} post in topic"
-        other: "%{count} posts in topic"
       create: "New Topic"
       create_shared_draft: "New Shared Draft"
       create_long: "Create a new topic"
@@ -5893,6 +5903,26 @@ en:
           one: "%{count} remaining"
           other: "%{count} remaining"
 
+    flagging_profile:
+      action: "Flag"
+      flag_user: "Flag %{username}"
+      anonymous_description: 'To report illegal content on this profile, email <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>.'
+      by_you:
+        spam: "You flagged this profile as spam, moderators have been notified."
+        inappropriate: "You flagged this profile as inappropriate, moderators have been notified."
+        illegal: "You flagged this profile as illegal, moderators have been notified."
+        notify_moderators: "You flagged this profile for moderator attention, moderators have been notified."
+        custom: "You flagged this profile as %{custom}, moderators have been notified."
+        generic: "You flagged this profile, moderators have been notified."
+      pending_review:
+        one: "This profile has %{count} pending flag. <a href='%{url}'>Review</a>"
+        other: "This profile has %{count} pending flags. <a href='%{url}'>Review</a>"
+      description:
+        spam: "This profile advertises or links to spam."
+        inappropriate: "This profile contains abusive or inappropriate content."
+        illegal: "I believe this profile contains illegal content."
+        notify_moderators: "Something else on this profile needs moderator attention."
+
     flagging_topic:
       title: "Thanks for keeping our community civil!"
       action: "Flag Topic"
@@ -6800,6 +6830,7 @@ en:
       select_template: "Select form templates"
     form_templates:
       upload_field:
+        type_and_extension_required: "Choose a file matching %{types} with one of these extensions: %{extensions}."
         upload: "Upload"
         uploading: "Uploading"
       errors:
@@ -8436,14 +8467,19 @@ en:
         save: "Save"
         cancel: "Cancel"
         continue: "Continue"
-        copy_key: "Copy"
+        copy_key: "Copy API key"
         key_copied_to_clipboard: "API key copied to clipboard"
+        key_copy_failed: "Could not copy the API key"
         back: "Back to API keys"
         revoke: "Revoke"
         undo_revoke: "Undo revoke"
         revoked: "Revoked"
         delete: Permanently delete
         no_api_keys: "You don't have any API keys yet."
+        filtered_by_username: "Showing API keys for %{username}"
+        show_all: "Show all keys"
+        no_keys_for_user: "No API keys for this account."
+        load_more: "Load more keys"
 
       api:
         generate_master: "Generate Master API Key"
@@ -8461,8 +8497,8 @@ en:
         undo_revoke: "Undo revoke"
         revoke: "Revoke"
         all_users: "All users"
-        active_keys: "Active API Keys"
-        manage_keys: Manage Keys
+        active_keys: "Active API keys"
+        manage_keys: Manage keys
         show_details: Details
         description: Description
         no_description: (no description)
@@ -8474,7 +8510,7 @@ en:
         user_placeholder: Enter username
         description_placeholder: What will this key be used for?
         save: Save
-        new_key: New API Key
+        new_key: New key
         revoked: Revoked
         delete: Permanently delete
         not_shown_again: This key will not be displayed again. Make sure you take a copy before continuing.
@@ -8512,6 +8548,8 @@ en:
               delete: Delete a post.
               recover: Recover a post.
               list: List latest posts and private posts. RSS is also supported.
+            private_messages:
+              list: List personal messages in a user's inbox, sent, new, unread, and archive lists. Keys for all users must be restricted to specific usernames.
             revisions:
               read: "Get the latest or a specific revision."
               modify: "Hide, show, unlist, relist, or revert revisions."
@@ -8851,6 +8889,7 @@ en:
             invalid_applies_to: "Required"
             topic: "topics"
             post: "posts"
+            userprofile: "user profiles"
             chat_message: "chat messages"
             enabled: "Enable this custom flag after saving"
             create_warning: "Once a custom flag has been used, it can only be disabled or edited but not deleted."
@@ -8876,22 +8915,17 @@ en:
             title: "More options"
         themes_and_components:
           breadcrumb_title: "Customize"
-          install: "Install"
           theme_site_settings:
             title: "Theme site settings"
             description: "Settings that allow themes to have greater control over the full site experience by overriding a small subset of core site settings."
           themes:
             title: "Themes"
             description: "Site-wide themes that change the overall look and feel of your site for all users."
-            themes_intro: "Install a new theme to get started, or create your own from scratch using these resources."
-            new_theme: "New theme"
             back: "Back to themes"
             install: "Install"
           components:
             title: "Components"
             description: "Customizations that change surface elements of your forum design, or add extra front-end features"
-            components_intro: "Install a new component to get started, or create your own from scratch using these resources."
-            new_component: "New component"
             back: "Back to components"
             install: "Install"
             name: "Name"
@@ -9103,9 +9137,6 @@ en:
         install: "Install"
         delete: "Delete"
         delete_confirm: 'Are you sure you want to delete "%{theme_name}"?'
-        bulk_delete: "Are you sure?"
-        bulk_themes_delete_confirm: "This will uninstall the following themes, they will no longer be usable by any users on your site:"
-        bulk_components_delete_confirm: "This will uninstall the following components, they will no longer be usable by any users on your site:"
         color: "Color"
         opacity: "Opacity"
         copy: "Duplicate"
@@ -9147,9 +9178,6 @@ en:
           themes_intro_new: "Install a new theme to get started, or create your own from scratch using these resources."
           components_intro_new: "Install a new component to get started, or create your own from scratch using these resources."
           themes_intro_img_alt: "New theme placeholder"
-          beginners_guide_title: "Beginner’s guide to using Discourse Themes"
-          developers_guide_title: "Developer’s guide to Discourse Themes"
-          browse_themes: "Browse community themes"
           install_more_themes: "Install more themes"
           install_more_themes_description: "Browse popular community themes or install one from a file or git repository."
           customize_desc: "Customize:"
@@ -9216,16 +9244,9 @@ en:
             one: "%{count} selected"
             other: "%{count} selected"
           cancel: "Cancel"
-          broken_theme_tooltip: "This theme has errors in its CSS, HTML or YAML"
           broken_theme: "Disable broken theme"
-          disabled_component_tooltip: "This component has been disabled"
-          default_theme_tooltip: "This theme is the site's default theme"
           updates_available_tooltip: "Updates are available for this theme"
           update_available: "Needs update"
-          and_x_more:
-            one: "and %{count} more."
-            other: "and %{count} more."
-          collapse: Collapse
           uploads: "Uploads"
           no_uploads: "You can upload assets associated with your theme such as fonts and images"
           add_upload: "Add Upload"
@@ -10069,7 +10090,7 @@ en:
           help: "Bots are user accounts that can't log in, for integrations and automated posting."
           interactive_bot: "Interactive"
           interactive_column: "Interactive?"
-          interactive_bot_description: "Notify this bot about forum mentions, direct replies, and personal messages addressed to it. When chat is enabled, also show it in the direct message picker."
+          interactive_bot_description: "Notify the bot of mentions, replies, and personal messages. List it in Chat’s DM picker."
           generate_api_key: "Generate API key"
           generate_api_key_description: "Only needed for external services that act as this bot. Discourse plugins don't need one."
           scope_mode_description: "The key only has this bot's permissions."
@@ -10145,6 +10166,7 @@ en:
         post_edits: "Post Edits"
         view_edits: "View Edits"
         penalty_post_actions: "What would you like to do with the associated post?"
+        penalty_remove_profile_content: "Also remove public profile content, including their name, bio, and avatar"
         penalty_post_delete: "Delete the post"
         penalty_post_delete_replies: "Delete the post + any replies"
         penalty_post_delete_all: "Delete all topics by user + any replies"
@@ -10195,7 +10217,7 @@ en:
         admin: "Admin?"
         suspended: "Suspended?"
         staged: "Staged?"
-        show_admin_profile: "Admin"
+        show_admin_profile_for_user: "Admin page for %{username}"
         manage_user: "Manage user"
         show_public_profile: "Show Public Profile"
         action_logs: "Action Logs"
@@ -10363,10 +10385,12 @@ en:
         confirm_cancel_penalty: "Are you sure you want to discard the penalty?"
         trust_level_2_users: "Trust Level 2 Users"
         trust_level_3_requirements: "Trust Level 3 Requirements"
-        trust_level_locked_tip: "trust level is locked, system will not promote or demote user"
-        trust_level_unlocked_tip: "trust level is unlocked, system may promote or demote user"
-        lock_trust_level: "Lock Trust Level"
-        unlock_trust_level: "Unlock Trust Level"
+        trust_level_locked: "Locked"
+        trust_level_automatic: "Automatic"
+        trust_level_locked_tip: "Automatic promotion and demotion are disabled."
+        trust_level_unlocked_tip: "Discourse can promote or demote this user automatically."
+        lock_trust_level: "Lock level"
+        unlock_trust_level: "Unlock level"
         silenced_count: "Silenced"
         suspended_count: "Suspended"
         last_six_months: "Last 6 months"
@@ -10573,6 +10597,51 @@ en:
             label: "Add Emoji"
         nav_title: "Settings"
         no_results: "No results found."
+        sections:
+          ungrouped: "Other"
+        units:
+          characters:
+            one: "character"
+            other: "characters"
+          days:
+            one: "day"
+            other: "days"
+          hours:
+            one: "hour"
+            other: "hours"
+          megapixels:
+            one: "megapixel"
+            other: "megapixels"
+          mentions:
+            one: "mention"
+            other: "mentions"
+          milliseconds:
+            one: "millisecond"
+            other: "milliseconds"
+          minutes:
+            one: "minute"
+            other: "minutes"
+          months:
+            one: "month"
+            other: "months"
+          percent:
+            one: "percent"
+            other: "percent"
+          posts:
+            one: "post"
+            other: "posts"
+          seconds:
+            one: "second"
+            other: "seconds"
+          tags:
+            one: "tag"
+            other: "tags"
+          topics:
+            one: "topic"
+            other: "topics"
+          users:
+            one: "user"
+            other: "users"
         more_site_setting_results:
           one: "There is more than %{count} result. Please refine your search or select a category."
           other: "There are more than %{count} results. Please refine your search or select a category."
@@ -10654,6 +10723,9 @@ en:
           default:
             prompt: "Changing this setting may have far-reaching or unintended consequences for your site. Are you sure you want to proceed?"
             confirm: "Yes, I'm sure"
+          allowed_user_locales:
+            prompt: "Users whose saved language is removed will use the site default. Their saved choices will be kept and used again if those languages are allowed later. Do you want to continue?"
+            confirm: "Yes, update interface languages"
           min_password_length:
             prompt: "You're about to change your password policy. This will affect all users changing their passwords from now on. Are you sure you want to proceed?"
             confirm: "Yes, update password policy"

@@ -461,19 +461,128 @@ RSpec.describe DiscourseAi::Completions::ContextPreparation do
       end
     end
 
-    it "fails rather than dropping current-turn evidence that cannot fit without history" do
+    it "truncates rather than drops current-turn evidence that cannot fit without history" do
       prompt = history_prompt(repetitions: 10)
-      prompt.push(type: :tool_call, id: "large", name: "read", content: '{"arguments":{}}')
+      call = { type: :tool_call, id: "large", name: "read", content: '{"arguments":{}}' }
+      prompt.push(**call)
       prompt.push(type: :tool, id: "large", name: "read", content: "large result " * 20_000)
-      original = prompt.messages.deep_dup
       DiscourseAi::Completions::Llm.with_prepared_responses([""]) do
         llm = DiscourseAi::Completions::Llm.proxy(model)
 
-        expect { described_class.new(llm).prepare!(prompt) }.to raise_error(
-          described_class::Error,
-          /empty_summary/,
+        expect(described_class.new(llm).prepare!(prompt)).to eq(:compressed)
+        expect(prompt.messages.map { |message| message[:type] }).to eq(
+          %i[system user model user tool_call tool],
         )
-        expect(prompt.messages).to eq(original)
+        expect(prompt.messages[-3..-2]).to eq([{ type: :user, content: "What codeword?" }, call])
+        expect(prompt.messages.last[:content]).to start_with("large result large result").and(
+          end_with(described_class::TRUNCATED_CONTENT_NOTICE),
+        )
+        size, capacity = llm.prompt_capacity(prompt)
+        expect(size).to be <= capacity
+      end
+    end
+
+    context "when the current turn fits alone but not beside a drop notice" do
+      fab!(:small_window_model) do
+        Fabricate(
+          :vllm_model,
+          max_prompt_tokens: 100_000,
+          max_output_tokens: 32_768,
+          tokenizer: "DiscourseAi::Tokenizer::QwenTokenizer",
+        )
+      end
+
+      let(:options) { { max_tokens: 32_768 } }
+      let(:request) { { type: :user, content: "Audit the topic list and report anomalies" } }
+      let(:tool_call) do
+        { type: :tool_call, id: "call_1", name: "search", content: '{"arguments":{}}' }
+      end
+      let(:tool_result) do
+        { type: :tool, id: "call_1", name: "search", content: "Row checked: no anomaly. " * 11_160 }
+      end
+      let(:current_turn) { [request, tool_call, tool_result] }
+
+      def checkpoint(summary)
+        builder = DiscourseAi::Completions::PromptMessagesBuilder
+        [
+          {
+            type: :user,
+            content:
+              "#{builder::COMPRESSED_CONTEXT_PREFIX}#{summary}#{builder::COMPRESSED_CONTEXT_SUFFIX}",
+          },
+          { type: :model, content: builder::COMPRESSED_CONTEXT_ACK },
+        ]
+      end
+
+      def build_prompt(messages)
+        DiscourseAi::Completions::Prompt.new("You are a helpful assistant", messages: messages)
+      end
+
+      def measure(llm, messages)
+        llm.prompt_capacity(build_prompt(messages), **options)
+      end
+
+      it "summarizes the completed tool exchange with the old checkpoint" do
+        prompt = build_prompt([*checkpoint("Earlier summary detail. " * 150), *current_turn])
+        llm = small_window_model.to_llm
+        size, capacity = llm.prompt_capacity(prompt, **options)
+        expect(capacity).to eq(67_104)
+        expect(size).to be > capacity
+        expect(measure(llm, current_turn).first).to be <= capacity
+        expect(
+          measure(llm, [*checkpoint(described_class::HISTORY_DROPPED_NOTICE), *current_turn]).first,
+        ).to be > capacity
+
+        summary = "Every row was checked; no anomalies."
+        DiscourseAi::Completions::Llm.with_prepared_responses(
+          Array.new(4, summary),
+        ) do |_, _, prompts|
+          preparation = described_class.new(small_window_model.to_llm, threshold: 75)
+
+          expect(preparation.prepare!(prompt, **options)).to eq(:compressed)
+          expect(summary_evidence(prompts).last(2)).to eq(
+            JSON.parse([tool_call, tool_result].to_json),
+          )
+        end
+        expect(prompt.messages.pluck(:content)).to eq(
+          [
+            "You are a helpful assistant",
+            "<compressed_context>#{summary}</compressed_context>",
+            DiscourseAi::Completions::PromptMessagesBuilder::COMPRESSED_CONTEXT_ACK,
+            request[:content],
+          ],
+        )
+        size, capacity = llm.prompt_capacity(prompt, **options)
+        expect(size).to be <= capacity
+      end
+
+      it "truncates the completed tool result when summarizing fails" do
+        prompt = build_prompt([*checkpoint("Earlier summary detail. " * 150), *current_turn])
+        preparation = nil
+        logger =
+          track_log_messages do
+            DiscourseAi::Completions::Llm.with_prepared_responses([""]) do
+              preparation = described_class.new(small_window_model.to_llm, threshold: 75)
+              expect(preparation.prepare!(prompt, **options)).to eq(:compressed)
+            end
+          end
+
+        expect(logger.warnings).to include(
+          a_string_including("reason=history_dropped original_reason=empty_summary").and(
+            including("truncated_turn_messages=1"),
+          ),
+        )
+        expect(prompt.messages[1][:content]).to eq(
+          "<compressed_context>#{described_class::HISTORY_DROPPED_NOTICE}</compressed_context>",
+        )
+        expect(prompt.messages.last(3).first(2)).to eq([request, tool_call])
+        truncated = prompt.messages.last
+        expect(truncated.except(:content)).to eq(tool_result.except(:content))
+        expect(truncated[:content]).to end_with(described_class::TRUNCATED_CONTENT_NOTICE)
+        expect(truncated[:content].length).to be > tool_result[:content].length * 0.9
+        expect(preparation.protected_user_index).to eq(3)
+        size, capacity = small_window_model.to_llm.prompt_capacity(prompt, **options)
+        expect(size).to be <= capacity
       end
     end
 
@@ -650,21 +759,107 @@ RSpec.describe DiscourseAi::Completions::ContextPreparation do
       end
     end
 
-    it "rejects an oversized latest request rather than truncating it" do
-      prompt =
-        DiscourseAi::Completions::Prompt.new(
-          "Instructions",
-          messages: [{ type: :user, content: "request " * 20_000 }],
-        )
-      original = prompt.messages.deep_dup
+    it "truncates an oversized latest request without blanking its tool results" do
+      prompt = history_prompt(repetitions: 10, latest: "request " * 20_000)
+      batch = [
+        { type: :tool_call, id: "now", name: "read", content: '{"arguments":{}}' },
+        { type: :tool, id: "now", name: "read", content: "result " * 1000 },
+      ]
+      prompt.messages.concat(batch.deep_dup)
       DiscourseAi::Completions::Llm.with_prepared_responses(["unused"]) do |canned|
         llm = DiscourseAi::Completions::Llm.proxy(model)
-        expect { described_class.new(llm).prepare!(prompt) }.to raise_error(
-          described_class::Error,
-          /hard_overflow/,
-        )
+        preparation = described_class.new(llm)
+
+        expect(preparation.prepare!(prompt)).to eq(:compressed)
         expect(canned.completions).to eq(0)
-        expect(prompt.messages).to eq(original)
+        expect(prompt.messages.pluck(:type)).to eq(%i[system user model user tool_call tool])
+        expect(prompt.messages[1][:content]).to include(described_class::HISTORY_DROPPED_NOTICE)
+        expect(prompt.messages[3][:content]).to start_with("request request").and(
+          end_with(described_class::TRUNCATED_CONTENT_NOTICE),
+        )
+        expect(prompt.messages.last(2)).to eq(batch)
+        expect(preparation.protected_user_index).to eq(3)
+        size, capacity = llm.prompt_capacity(prompt)
+        expect(size).to be <= capacity
+      end
+    end
+
+    it "omits oversized arguments of a completed call while keeping it paired with its result" do
+      prompt = history_prompt(repetitions: 10)
+      result = { type: :tool, id: "write", name: "write", content: "Written" }
+      prompt.messages.concat(
+        [
+          {
+            type: :tool_call,
+            id: "write",
+            name: "write",
+            content: { name: "write", arguments: { body: "file line " * 20_000 } }.to_json,
+          },
+          result,
+        ],
+      )
+      DiscourseAi::Completions::Llm.with_prepared_responses([""]) do
+        llm = DiscourseAi::Completions::Llm.proxy(model)
+
+        expect(described_class.new(llm).prepare!(prompt)).to eq(:compressed)
+        expect(prompt.messages.last(2).pluck(:type, :id)).to eq(
+          [[:tool_call, "write"], [:tool, "write"]],
+        )
+        expect(JSON.parse(prompt.messages[-2][:content])).to eq(
+          "name" => "write",
+          "arguments" => {
+            "omitted" => described_class::TRUNCATED_CONTENT_NOTICE.strip,
+          },
+        )
+        expect(prompt.messages.last).to eq(result)
+        size, capacity = llm.prompt_capacity(prompt)
+        expect(size).to be <= capacity
+      end
+    end
+
+    it "drops unsigned reasoning from completed calls before truncating their results" do
+      reasoning_model =
+        Fabricate(
+          :vllm_model,
+          max_prompt_tokens: 6000,
+          max_output_tokens: 500,
+          tokenizer: "DiscourseAi::Tokenizer::QwenTokenizer",
+        )
+      signed = { anthropic: { signature: "signature" } }
+      prompt = history_prompt(repetitions: 10)
+      prompt.messages.concat(
+        [
+          {
+            type: :tool_call,
+            id: "first",
+            name: "read",
+            content: '{"arguments":{}}',
+            thinking: "Unsigned reasoning " * 6000,
+          },
+          { type: :tool, id: "first", name: "read", content: "first result" },
+          {
+            type: :tool_call,
+            id: "second",
+            name: "read",
+            content: '{"arguments":{}}',
+            thinking: "Signed reasoning",
+            thinking_provider_info: signed,
+          },
+          { type: :tool, id: "second", name: "read", content: "second result" },
+        ],
+      )
+      DiscourseAi::Completions::Llm.with_prepared_responses([""]) do
+        llm = DiscourseAi::Completions::Llm.proxy(reasoning_model)
+
+        expect(described_class.new(llm).prepare!(prompt)).to eq(:compressed)
+        calls = prompt.messages.select { |message| message[:type] == :tool_call }
+        expect(calls.first).not_to have_key(:thinking)
+        expect(calls.last).to include(thinking: "Signed reasoning", thinking_provider_info: signed)
+        expect(prompt.messages.select { |message| message[:type] == :tool }.pluck(:content)).to eq(
+          ["first result", "second result"],
+        )
+        size, capacity = llm.prompt_capacity(prompt)
+        expect(size).to be <= capacity
       end
     end
 
@@ -878,22 +1073,21 @@ RSpec.describe DiscourseAi::Completions::ContextPreparation do
       end
     end
 
-    it "keeps unresolved nil-ID calls instead of considering them completed" do
+    it "keeps unresolved nil-ID calls paired instead of summarizing them" do
       prompt = history_prompt(repetitions: 10)
+      call = { type: :tool_call, name: "read", content: "{}" }
       prompt.messages.concat(
-        [
-          { type: :tool_call, name: "read", content: "{}" },
-          { type: :tool, name: "read", content: "Huge pending result " * 10_000 },
-        ],
+        [call, { type: :tool, name: "read", content: "Huge pending result " * 10_000 }],
       )
-      original = prompt.messages.deep_dup
       DiscourseAi::Completions::Llm.with_prepared_responses(["unused"]) do |canned|
         llm = DiscourseAi::Completions::Llm.proxy(model)
-        expect { described_class.new(llm).prepare!(prompt) }.to raise_error(
-          described_class::Error,
-          /hard_overflow/,
+        expect(described_class.new(llm).prepare!(prompt)).to eq(:compressed)
+        expect(prompt.messages.pluck(:type)).to eq(%i[system user model user tool_call tool])
+        expect(prompt.messages[-2]).to eq(call)
+        expect(prompt.messages.last).to include(
+          name: "read",
+          content: a_string_ending_with(described_class::TRUNCATED_CONTENT_NOTICE),
         )
-        expect(prompt.messages).to eq(original)
         expect(canned.completions).to eq(0)
       end
     end
@@ -979,6 +1173,35 @@ RSpec.describe DiscourseAi::Completions::ContextPreparation do
         expect(prompts.map(&:messages).to_s).not_to include(attachment[:encoded_upload][:base64])
         size, capacity = llm.prompt_capacity(prompt)
         expect(size).to be < capacity
+      end
+    end
+
+    it "truncates oversized assistant text in the current turn" do
+      prompt = history_prompt(repetitions: 10)
+      prompt.push(type: :model, content: "Draft explanation " * 8000)
+      call = { type: :tool_call, id: "call_1", name: "read", content: '{"arguments":{}}' }
+      prompt.push(**call)
+      prompt.push(type: :tool, id: "call_1", name: "read", content: "short result")
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([""]) do
+        llm = DiscourseAi::Completions::Llm.proxy(model)
+        expect(described_class.new(llm).prepare!(prompt)).to eq(:compressed)
+        expect(prompt.messages.last(4)).to match(
+          [
+            { type: :user, content: "What codeword?" },
+            {
+              type: :model,
+              content:
+                a_string_starting_with("Draft explanation").and(
+                  ending_with(described_class::TRUNCATED_CONTENT_NOTICE),
+                ),
+            },
+            call,
+            { type: :tool, id: "call_1", name: "read", content: "short result" },
+          ],
+        )
+        size, capacity = llm.prompt_capacity(prompt)
+        expect(size).to be <= capacity
       end
     end
   end

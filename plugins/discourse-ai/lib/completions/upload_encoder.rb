@@ -6,7 +6,7 @@ module DiscourseAi
       extend UploadEncoding
 
       JPEG_EXTENSIONS = %w[jpg jpeg].freeze
-      SUPPORTED_IMAGE_EXTENSIONS = (JPEG_EXTENSIONS + %w[png gif webp avif]).freeze
+      SUPPORTED_IMAGE_EXTENSIONS = (JPEG_EXTENSIONS + %w[png gif webp]).freeze
       SUPPORTED_IMAGE_FORMATS = SUPPORTED_IMAGE_EXTENSIONS.join(", ")
 
       # Accepts the forms workflow expressions produce: arrays, "1,2" or "[1,2]".

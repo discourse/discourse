@@ -146,7 +146,9 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
         sign_in(active_user)
         visit("/u/#{user.username}/summary")
         expect(page).to have_content(user.name)
-        expect(page).to have_content("Message")
+        expect(page).to have_css(
+          ".compose-pm[aria-label='#{I18n.t("js.user.private_message_user", username: user.username)}']",
+        )
 
         user_menu.open.click_profile_tab.click_summary
         expect(page).to have_current_path("/u/#{active_user.username}/summary")

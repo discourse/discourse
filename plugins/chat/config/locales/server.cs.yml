@@ -7,8 +7,6 @@
 cs:
   site_settings:
     chat_separate_sidebar_mode: "Zobrazit samostatné režimy postranního panelu pro fórum a chat."
-    chat_enabled: "Povolit chat."
-    enable_public_channels: "Povolit veřejné kanály založené na kategoriích."
     chat_dm_retention_days: "Zprávy chatu v soukromých kanálech budou uchovávány po tento počet dní. Pokud nastavíte hodnotu '0', budou zprávy uchovávány navždy."
     chat_auto_silence_duration: "Počet minut, po které budou uživatelé ztišeni, pokud překročí limit rychlosti vytváření zpráv chatu. Nastavením na hodnotu \"0\" automatické ztišování vypnete."
     chat_allowed_messages_for_trust_level_0: "Počet zpráv, které mohou uživatelé úrovně důvěry 0 odeslat za 30 sekund. Nastavením na „0“ limit deaktivujete."
@@ -16,8 +14,6 @@ cs:
     chat_silence_user_sensitivity: "Pravděpodobnost, že uživatel nahlášený v chatu bude automaticky ztišen."
     chat_auto_silence_from_flags_duration: "Počet minut, po které budou uživatelé ztišeni, když jsou automaticky ztišeni kvůli nahlášeným zprávám chatu."
     chat_duplicate_message_sensitivity: "Pravděpodobnost, že duplicitní zpráva od stejného odesílatele bude v krátké době zablokována. Desetinné číslo mezi 0 a 1,0, přičemž 1,0 je nejvyšší nastavení (blokuje zprávy častěji v kratším čase). Chcete-li povolit duplicitní zprávy, nastavte na `0`."
-    chat_minimum_message_length: "Minimální počet znaků pro zprávu chatu."
-    chat_allow_uploads: "Povolit nahrávání ve veřejných chatovacích kanálech a kanálech pro přímé zprávy."
     chat_archive_destination_topic_status: "Stav, ve kterém se má nacházet cílové téma po dokončení archivace kanálu. To platí pouze v případě, že cílové téma je nové, nikoliv existující."
     direct_message_enabled_groups: "Povolit uživatelům v těchto skupinách vytvářet soukromé chaty mezi uživateli. Poznámka: Redaktoři mohou vždy vytvářet soukromé chaty a uživatelé budou moci odpovídat na soukromé chaty iniciované uživateli, kteří mají oprávnění je vytvářet."
     chat_message_flag_allowed_groups: "Uživatelé v těchto skupinách mohou zprávy chatu nahlásit. Upozorňujeme, že správci a moderátoři mohou zprávy chatu nahásit vždy."
@@ -28,7 +24,6 @@ cs:
     chat_editing_grace_period_max_diff_low_trust: "Maximální počet povolených změn znaků v době odkladu úpravy chatu, pokud se změní více, zobrazí se značka (upraveno) u zprávy chatu (úroveň důvěry 0 a 1)."
     chat_editing_grace_period_max_diff_high_trust: "Maximální počet povolených změn znaků v době odkladu úpravy chatu, pokud se změní více, zobrazí se značka (upraveno) u zprávy chatu (úroveň důvěry 2 a vyšší)."
     chat_preferred_index: "Preferovaný panel při načítání /chat"
-    chat_search_enabled: "Povolením tohoto nastavení umožníte uživatelům prohledávat zprávy chatu."
     errors:
       chat_default_channel: "Výchozí kanál chatu musí být veřejný kanál."
       direct_message_enabled_groups_invalid: "Pro toto nastavení musíte zadat alespoň jednu skupinu. Pokud nechcete, aby nikdo kromě redakce posílal přímé zprávy, vyberte skupinu redakce."

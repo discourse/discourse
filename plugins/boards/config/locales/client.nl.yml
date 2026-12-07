@@ -43,6 +43,7 @@ nl:
           other: "Eigenaren"
       manage:
         name: "Naam"
+        board_description: "Beschrijving"
         slug: "Slug"
         constraint_categories: "Categorieën"
         constraint_tags: "Tags"

@@ -5,6 +5,21 @@
 # https://translate.discourse.org/
 
 ro:
+  admin_js:
+    admin:
+      site_settings:
+        sections:
+          chat_general: "General"
+        units:
+          messages:
+            one: "mesaj"
+            few: "mesaje"
+            other: "mesaje"
+        chat_preferred_index:
+          my_threads: "Firele mele"
+        chat_archive_destination_topic_status:
+          open: "Deschide"
+          closed: "Închis"
   js:
     admin:
       site_settings:

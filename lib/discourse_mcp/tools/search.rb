@@ -4,8 +4,17 @@ module DiscourseMcp
   module Tools
     class Search
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[query],
+          query: SchemaDefinition.string(min_length: 1, max_length: 500),
+          max_results: SchemaDefinition.integer(minimum: 1, maximum: 50, default: 10),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(results: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          results: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
         query = arguments.fetch("query").to_s
@@ -32,8 +41,20 @@ module DiscourseMcp
     class FilterTopics
       TOP_PERIODS = %w[daily weekly monthly quarterly yearly all].freeze
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: [],
+          filter: SchemaDefinition.string(max_length: 1_000),
+          view: SchemaDefinition.string(enum: %w[filtered top hot], default: "filtered"),
+          top_period: SchemaDefinition.string(enum: TOP_PERIODS),
+          page: SchemaDefinition.integer(minimum: 0, default: 0),
+          per_page: SchemaDefinition.integer(minimum: 1, maximum: 50, default: 20),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(results: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          results: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
         view = arguments.fetch("view", "filtered")
@@ -56,7 +77,13 @@ module DiscourseMcp
           )
 
         visible_tag_ids = ToolHelpers.visible_tag_ids(topics, request_context.guardian)
-        results = topics.map { |topic| ToolHelpers.discovery_topic_json(topic, visible_tag_ids) }
+        plugin_data = ToolHelpers.topic_plugin_data(topics, request_context)
+        results =
+          topics.map do |topic|
+            result = ToolHelpers.discovery_topic_json(topic, visible_tag_ids)
+            result[:plugin_data] = plugin_data[topic.id] if plugin_data[topic.id].present?
+            result
+          end
         ToolHelpers.text_and_structured(
           results:,
           meta: {
@@ -100,15 +127,21 @@ module DiscourseMcp
 
     class SearchPosts
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[query],
+          query: SchemaDefinition.string(min_length: 1, max_length: 500),
+          page: SchemaDefinition.integer(minimum: 1, maximum: 10, default: 1),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          posts: OutputSchema::OBJECT_ARRAY,
-          topics: OutputSchema::OBJECT_ARRAY,
-          users: OutputSchema::OBJECT_ARRAY,
-          categories: OutputSchema::OBJECT_ARRAY,
-          groups: OutputSchema::ARRAY,
-          tags: OutputSchema::STRING_ARRAY,
-          meta: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          posts: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          topics: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          users: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          categories: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          groups: SchemaDefinition::ARRAY,
+          tags: SchemaDefinition.array(items: SchemaDefinition.string),
+          meta: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
