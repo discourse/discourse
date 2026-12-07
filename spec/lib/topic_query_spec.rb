@@ -127,6 +127,15 @@ RSpec.describe TopicQuery do
 
       expect(TopicQuery.new(user).list_latest.topics.count).to eq(2)
     end
+
+    it "excludes topics whose category was deleted" do
+      category = Fabricate(:private_category, group: Fabricate(:group))
+      Fabricate(:topic, category: category)
+      category.destroy!
+
+      expect(TopicQuery.new(nil).list_latest.topics).to be_empty
+      expect(TopicQuery.new(user).list_latest.topics).to be_empty
+    end
   end
 
   describe "custom filters" do

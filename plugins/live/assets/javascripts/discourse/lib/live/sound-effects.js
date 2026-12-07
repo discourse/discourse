@@ -1,15 +1,31 @@
 import { RING_SECONDS } from "./call-constants.js";
 
 let sharedCtx = null;
+let contextEpoch = 0;
+let idleSuspendTimer = null;
+let lastCueEndAt = 0;
+
+function cancelIdleSuspend() {
+  if (idleSuspendTimer) {
+    clearTimeout(idleSuspendTimer);
+    idleSuspendTimer = null;
+  }
+}
 
 async function getAudioContext() {
+  cancelIdleSuspend();
+  const epoch = contextEpoch;
   if (!sharedCtx || sharedCtx.state === "closed") {
     sharedCtx = new AudioContext();
   }
-  if (sharedCtx.state === "suspended") {
-    await sharedCtx.resume();
+  const ctx = sharedCtx;
+  if (ctx.state !== "running") {
+    await ctx.resume();
   }
-  return sharedCtx;
+  if (epoch !== contextEpoch || ctx !== sharedCtx) {
+    return null;
+  }
+  return ctx;
 }
 
 const CUE_PATTERNS = {
@@ -68,9 +84,14 @@ const CUE_PATTERNS = {
 
 async function playCue(cueName, soundName) {
   try {
-    const ctx = await getAudioContext();
+    const ctx = await runningAudioContext();
+    if (!ctx) {
+      return;
+    }
     const theme = SOUND_THEMES[normalizeSoundName(soundName)];
     theme.cue(ctx, ctx.destination, CUE_PATTERNS[cueName], ctx.currentTime);
+    lastCueEndAt = Math.max(lastCueEndAt, Date.now() + 1000);
+    scheduleIdleSuspend(Math.max(1000, lastCueEndAt - Date.now()));
   } catch {
     // audio not available
   }
@@ -138,6 +159,14 @@ function playCallOscillator(
   }
   gain.gain.exponentialRampToValueAtTime(MIN_GAIN, startTime + duration);
 
+  oscillator.onended = () => {
+    try {
+      oscillator.disconnect?.();
+      gain.disconnect?.();
+    } catch {
+      // already disconnected
+    }
+  };
   oscillator.connect(gain).connect(output);
   oscillator.start(startTime);
   oscillator.stop(startTime + duration + 0.02);
@@ -160,6 +189,14 @@ function playCallSweep(
   gain.gain.setValueAtTime(maxGain, startTime);
   gain.gain.exponentialRampToValueAtTime(MIN_GAIN, startTime + duration);
 
+  oscillator.onended = () => {
+    try {
+      oscillator.disconnect?.();
+      gain.disconnect?.();
+    } catch {
+      // already disconnected
+    }
+  };
   oscillator.connect(gain).connect(output);
   oscillator.start(startTime);
   oscillator.stop(startTime + duration + 0.02);
@@ -421,28 +458,60 @@ let callSoundGeneration = 0;
 // scheduler already queued, not just cancel the next cycle.
 let callLoopGain = null;
 
+function scheduleIdleSuspend(delayMs) {
+  cancelIdleSuspend();
+  if (ringtoneTimer || waitingTimer) {
+    return;
+  }
+  idleSuspendTimer = setTimeout(() => {
+    idleSuspendTimer = null;
+    if (!ringtoneTimer && !waitingTimer && sharedCtx?.state === "running") {
+      sharedCtx.suspend?.()?.catch?.(() => {});
+    }
+  }, delayMs);
+}
+
 // Ringing is triggered by a MessageBus event, not a user gesture. Without a
 // prior gesture the context may not only refuse to resume — resume() can sit
 // pending until the next gesture, so awaiting it outright would start the
 // sound at whatever the user does next. Race it against a short timeout and
 // report the state we actually reached.
 async function runningAudioContext() {
+  cancelIdleSuspend();
+  const epoch = contextEpoch;
   if (!sharedCtx || sharedCtx.state === "closed") {
     sharedCtx = new AudioContext();
   }
-  if (sharedCtx.state === "suspended") {
-    await Promise.race([
-      sharedCtx.resume().catch(() => {}),
-      new Promise((resolve) => setTimeout(resolve, 300)),
-    ]);
+  const ctx = sharedCtx;
+  if (ctx.state !== "running") {
+    let resumeTimer;
+    try {
+      await Promise.race([
+        ctx.resume().catch(() => {}),
+        new Promise((resolve) => {
+          resumeTimer = setTimeout(resolve, 300);
+        }),
+      ]);
+    } finally {
+      clearTimeout(resumeTimer);
+    }
   }
-  return sharedCtx.state === "running" ? sharedCtx : null;
+  if (epoch !== contextEpoch || ctx !== sharedCtx) {
+    return null;
+  }
+  return ctx.state === "running" ? ctx : null;
 }
 
 // Warms up the shared AudioContext inside a user gesture so sounds scheduled
 // after later awaits (e.g. once a call request round-trips) still play.
 export function unlockAudio() {
-  getAudioContext().catch(() => {});
+  getAudioContext()
+    .then((ctx) => {
+      if (ctx && !ringtoneTimer && !waitingTimer) {
+        scheduleIdleSuspend(Math.max(1500, lastCueEndAt - Date.now()));
+      }
+    })
+    .catch(() => {});
 }
 
 /**
@@ -453,6 +522,7 @@ export function unlockAudio() {
  */
 export async function startRingtone(soundName) {
   stopCallSounds();
+  cancelIdleSuspend();
   const generation = ++callSoundGeneration;
   try {
     const ctx = await runningAudioContext();
@@ -507,6 +577,7 @@ export async function startWaitingSound(
   soundName
 ) {
   stopCallSounds();
+  cancelIdleSuspend();
   const generation = ++callSoundGeneration;
   const capMs = Math.min(maxDurationMs, MAX_CALL_LOOP_MS);
   if (capMs <= 0) {
@@ -560,6 +631,8 @@ export function stopCallSounds() {
   // blocked on a missing user gesture can't begin playing after the fact.
   callSoundGeneration++;
 
+  const wasPlaying = !!(ringtoneTimer || waitingTimer || callLoopGain);
+
   if (ringtoneTimer) {
     clearTimeout(ringtoneTimer);
     ringtoneTimer = null;
@@ -579,10 +652,18 @@ export function stopCallSounds() {
     }
     callLoopGain = null;
   }
+
+  if (wasPlaying && sharedCtx?.state === "running") {
+    scheduleIdleSuspend(100);
+  }
 }
 
 export function resetSoundEffectsForTesting() {
+  contextEpoch++;
+  cancelIdleSuspend();
+  lastCueEndAt = 0;
   stopCallSounds();
+  cancelIdleSuspend();
   try {
     sharedCtx?.close?.();
   } catch {

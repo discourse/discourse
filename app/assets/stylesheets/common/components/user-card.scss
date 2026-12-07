@@ -111,7 +111,8 @@
 
     .names {
       padding-left: 1.25em;
-      flex: 1 1 auto;
+      flex: 0 1 auto;
+      min-width: 0;
 
       @include viewport.until(sm) {
         box-sizing: border-box;
@@ -146,21 +147,53 @@
       }
     }
 
+    .names__post-names {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
     .usercard-controls {
-      list-style-type: none;
-      margin: 0;
+      --usercard-button-width: calc(2.3em + 2px);
+
+      @include unstyled-list;
+      display: flex;
+      flex: 1 1 0;
+      gap: var(--space-2);
+      align-content: flex-start;
+
+      @include viewport.from(sm) {
+        justify-content: flex-end;
+      }
+
+      &:has(> li:nth-child(4)) {
+        flex-wrap: wrap;
+
+        @include viewport.from(sm) {
+          min-width: calc(
+            3 * var(--usercard-button-width) + 2 * var(--space-2)
+          );
+        }
+      }
+
+      .btn.--active {
+        background-color: var(--d-button-default-bg-color--hover);
+        color: var(--d-button-default-text-color--hover);
+        border: var(--d-button-default-border--hover);
+
+        .d-icon {
+          color: var(--d-button-default-icon-color--hover);
+        }
+      }
 
       @include viewport.until(sm) {
-        width: 100%; // always wraps to next line
-        display: flex;
+        flex-basis: 100%; // always wraps to next line
         flex-wrap: wrap;
-        margin-top: 1em;
-        gap: 0.5em;
+        margin-block: var(--space-4) var(--space-2);
+        gap: var(--space-2);
 
         li {
-          flex: 1 0 45%;
-          min-width: 8em;
-
           &:empty {
             display: none;
           }
@@ -174,23 +207,7 @@
           }
         }
       }
-
-      @include viewport.from(sm) {
-        max-width: 225px;
-      }
-
-      button {
-        width: 100%;
-
-        @include viewport.from(sm) {
-          min-width: 150px;
-        }
-      }
     }
-  }
-
-  .btn {
-    margin-bottom: 5px;
   }
 
   .names__primary {

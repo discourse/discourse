@@ -12,7 +12,7 @@ import UserAutocompleteResults from "discourse/components/user-autocomplete-resu
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
-import { INPUT_DELAY, isRailsTesting } from "discourse/lib/environment";
+import { INPUT_DELAY } from "discourse/lib/environment";
 import KeyValueStore from "discourse/lib/key-value-store";
 import { TextareaAutocompleteHandler } from "discourse/lib/textarea-text-manipulation";
 import DiscourseURL from "discourse/lib/url";
@@ -571,14 +571,14 @@ export default class AiLogs extends Component {
       this,
       this.performLiveSearch,
       ++this._searchSequence,
-      isRailsTesting() ? 25 : INPUT_DELAY
+      INPUT_DELAY
     );
   }
 
   async performLiveSearch(sequence) {
-    // Cancelling can miss a debounce that is already due, so a stale search
-    // checks for itself whether a newer search or a reset has replaced it.
-    if (sequence !== this._searchSequence || this.isDestroying) {
+    const isCurrentSearch = () =>
+      sequence === this._searchSequence && !this.isDestroying;
+    if (!isCurrentSearch()) {
       return;
     }
 
@@ -594,7 +594,10 @@ export default class AiLogs extends Component {
     }
     // URLSearchParams encodes spaces as "+"; emit %20 to match router URLs
     url.search = url.search.replace(/\+/g, "%20");
-    DiscourseURL.replaceState(`${url.pathname}${url.search}${url.hash}`);
+    // Reset can run after the debounce but before the queued URL write.
+    DiscourseURL.replaceState(`${url.pathname}${url.search}${url.hash}`, {
+      shouldReplace: isCurrentSearch,
+    });
     await this.refresh({ quiet: true, skipUrl: true });
   }
 

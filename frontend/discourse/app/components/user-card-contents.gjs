@@ -232,9 +232,24 @@ export default class UserCardContents extends CardContentsBase {
     return this.username ? `user-card-${this.username}` : "";
   }
 
-  @computed("topicPostCount")
+  @computed("topicPostCount", "user.username")
   get filterPostsLabel() {
-    return i18n("topic.filter_to", { count: this.topicPostCount });
+    return i18n("user.filter_posts_in_topic", {
+      count: this.topicPostCount,
+      username: this.user?.username,
+    });
+  }
+
+  @computed("user.username")
+  get messageUserLabel() {
+    return i18n("user.private_message_user", {
+      username: this.user?.username,
+    });
+  }
+
+  @computed("user.username")
+  get deleteUserLabel() {
+    return i18n("user.delete_user", { username: this.user?.username });
   }
 
   @computed("user.user_fields.@each.value")
@@ -623,7 +638,7 @@ export default class UserCardContents extends CardContentsBase {
                       "user.staged"
                     }}</div>
                 {{/if}}
-                <div>
+                <div class="names__post-names">
                   <PluginOutlet
                     @connectorTagName="div"
                     @name="user-card-post-names"
@@ -636,10 +651,11 @@ export default class UserCardContents extends CardContentsBase {
               {{#if this.user.can_send_private_message_to_user}}
                 <li class="compose-pm">
                   <DButton
-                    class="btn-primary"
+                    class="btn-default"
                     @action={{fn this.composePM this.user this.post}}
                     @icon="envelope"
-                    @label="user.private_message"
+                    @translatedAriaLabel={{this.messageUserLabel}}
+                    @translatedTitle={{this.messageUserLabel}}
                   />
                 </li>
               {{/if}}
@@ -654,16 +670,19 @@ export default class UserCardContents extends CardContentsBase {
                     class="btn-default"
                     @action={{fn this.handleFilterPosts this.user}}
                     @icon="filter"
-                    @translatedLabel={{this.filterPostsLabel}}
+                    @translatedAriaLabel={{this.filterPostsLabel}}
+                    @translatedTitle={{this.filterPostsLabel}}
                   />
                 </li>
               {{/if}}
               {{#if this.hasUserFilters}}
                 <li>
                   <DButton
+                    class="btn-default --active"
                     @action={{this.cancelFilter}}
-                    @icon="xmark"
-                    @label="topic.filters.cancel"
+                    @ariaLabel="topic.filters.cancel"
+                    @icon="filter-circle-xmark"
+                    @title="topic.filters.cancel"
                   />
                 </li>
               {{/if}}
@@ -673,7 +692,8 @@ export default class UserCardContents extends CardContentsBase {
                     class="btn-danger"
                     @action={{fn this.deleteUser this.user}}
                     @icon="triangle-exclamation"
-                    @label="admin.user.delete"
+                    @translatedAriaLabel={{this.deleteUserLabel}}
+                    @translatedTitle={{this.deleteUserLabel}}
                   />
                 </li>
               {{/if}}

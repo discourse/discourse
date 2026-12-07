@@ -85,31 +85,22 @@ module I18n
 
         if overrides
           if options[:count]
-            if !existing_translations
-              I18n.fallbacks[locale]
-                .drop(1)
-                .each do |fallback|
-                  existing_translations = super(fallback, key, scope, options)
-                  break if existing_translations.present?
-                end
+            prefix = "#{key}."
+            plural_overrides = {}
+            overrides.each do |k, v|
+              plural_overrides[k.split(".").last.to_sym] = v if k.start_with?(prefix)
             end
 
             if existing_translations
-              remapped_translations =
+              result =
                 if existing_translations.is_a?(Hash)
-                  Hash[existing_translations.map { |k, v| ["#{key}.#{k}", v] }]
-                elsif existing_translations.is_a?(String)
-                  Hash[[[key, existing_translations]]]
+                  existing_translations.merge(plural_overrides)
+                else
+                  plural_overrides
                 end
-
-              result = {}
-
-              remapped_translations
-                .merge(overrides)
-                .each do |k, v|
-                  result[k.split(".").last.to_sym] = v if k != key && k.start_with?(key)
-                end
-              return result if result.size > 0
+              return result if result.any?
+            elsif plural_form?(locale, plural_overrides, options[:count])
+              return plural_overrides
             end
           end
 
@@ -117,6 +108,11 @@ module I18n
         end
 
         existing_translations
+      end
+
+      # Forms missing from overrides come from the fallback locale, not from `other`
+      def plural_form?(locale, entry, count)
+        (count == 0 && entry.key?(:zero)) || entry.key?(pluralizer(locale).call(count))
       end
     end
   end

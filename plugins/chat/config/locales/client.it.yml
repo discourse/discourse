@@ -10,6 +10,19 @@ it:
       site_settings:
         categories:
           chat: Chat
+        sections:
+          chat_general: "Generale"
+        units:
+          messages:
+            one: "messaggio"
+            other: "messaggi"
+        chat_preferred_index:
+          channels: "Canali"
+          my_threads: "I miei thread"
+        chat_archive_destination_topic_status:
+          archived: "Archiviato"
+          open: "Aperta"
+          closed: "Chiuso"
   js:
     admin:
       site_settings:
@@ -287,6 +300,7 @@ it:
         none: "Nessuno"
       title: "chat"
       title_capitalized: "Chat"
+      chat_with_user: "Chatta con %{username}"
       upload: "Allega un file"
       upload_to_channel: "Carica su %{title}"
       upload_to_thread: "Carica nel thread"

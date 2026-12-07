@@ -21,8 +21,8 @@ id:
       draft_too_long: "Draf terlalu panjang"
       topic_not_found: "Tidak ada topik"
     oauth:
-      deny: "Menolak"
       approve: "Izinkan"
+      cancel: "Batal"
   llms_txt:
     sections:
       optional: "Opsional"
@@ -744,6 +744,7 @@ id:
       title: "Konfirmasi Akun Admin"
       description: "Anda yakin ingin <b>%{target_username} (%{target_email})</b> menjadi administrator?"
       grant: "Berikan Akses Admin"
+      cancel: "Batal"
       complete: "<b>%{target_username}</b> sekarang menjadi administrator."
       back_to: "Kembali ke %{title}"
   reviewable_score_types:
@@ -891,7 +892,6 @@ id:
     otp_confirmation:
       confirm_title: Lanjut ke %{site_name}
       logging_in_as: Masuk sebagai %{username}
-      confirm_button: Selesai Login
     no_trust_level: "Maaf, Anda tidak memiliki trust level yang diperlukan untuk mengakses API pengguna"
     generic_error: "Maaf, kami tidak dapat mengeluarkan kunci API pengguna, fitur ini mungkin dinonaktifkan oleh admin situs"
     scopes:
@@ -1269,7 +1269,6 @@ id:
       maxmind_db_configuration: 'Server telah dikonfigurasi untuk menggunakan database MaxMind untuk pencarian IP terbalik tetapi ID akun MaxMind yang valid belum dikonfigurasi yang dapat mengakibatkan database MaxMind gagal diunduh di masa mendatang. <a href="https://meta.discourse.org/t/configure-maxmind-for-reverse-ip-lookups/173941" target="_blank">Lihat panduan ini untuk mempelajari lebih lanjut</a>.'
   site_settings:
     disabled: "dinonaktifkan"
-    allow_user_locale: "Perbolehkan pengguna untuk memilih bahasa sendiri"
     min_post_length: "Panjang post minimum yang diperbolehkan dalam karakter (tidak termasuk pesan pribadi)"
     min_first_post_length: "Panjang post pertama (isi topik) minimum yang diperbolehkan (tidak termasuk pesan pribadi)"
     min_personal_message_post_length: "Panjang post minimum yang diperbolehkan dalam karakter untuk pesan (postingan pertama dan balasan)"
@@ -1394,8 +1393,6 @@ id:
       title: "Atur Kata Sandi"
     post_approved:
       title: "Tulisan Anda telah disetujui"
-  page_forbidden:
-    page_title: "Akses ditolak"
   page_not_found:
     page_title: "Halaman Tidak Ditemukan"
     see_more: "Selengkapnya"

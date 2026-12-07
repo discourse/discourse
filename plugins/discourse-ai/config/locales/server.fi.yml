@@ -196,8 +196,6 @@ fi:
         replace_dates: "Älykkäät päivämäärät"
     share_ai:
       read_more: "Lue koko transkriptio"
-      onebox_title: "Tekoälykeskustelu LLM:n %{llm_name} kanssa"
-      formatted_excerpt: "Tekoälykeskustelu LLM:n %{llm_name} kanssa:\n %{excerpt}"
       title: "%{title} – Tekoälykeskustelu – %{site_name}"
       errors:
         not_allowed: "Sinulla ei ole oikeutta jakaa tätä ketjua"
@@ -259,8 +257,6 @@ fi:
           text_color: "tekstin väri"
         approve_label: "Kyllä"
         reject_label: "Ei"
-        category_access_levels:
-          readonly: "Katselu"
       agents:
         cannot_have_duplicate_tools: "Ei voi sisältää päällekkäisiä työkaluja"
         github_helper:

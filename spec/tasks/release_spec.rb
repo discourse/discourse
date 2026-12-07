@@ -1,10 +1,52 @@
 # frozen_string_literal: true
 
 RSpec.describe "tasks/release" do
+  fab!(:origin_template) do
+    directory = Dir.mktmpdir("release-origin-", concurrency_safe_tmp_dir)
+    Dir.chdir(directory) do
+      FileUtils.mkdir_p "lib"
+      FileUtils.mkdir_p "tmp"
+
+      File.write(".gitignore", "tmp\n")
+      File.write("lib/version.rb", fake_version_rb("2025.12.0-latest"))
+      versions =
+        (1..12).each_with_object({}) do |month, hash|
+          hash["2025.#{month}"] = { "released" => month <= 6, "esr" => [1, 7].include?(month) }
+        end
+      File.write("versions.json", JSON.pretty_generate(versions))
+
+      git "init"
+      git "config", "commit.gpgsign", "false"
+      git "checkout", "-b", "main"
+      git "add", "."
+      git "commit", "-m", "Initial commit"
+
+      git "checkout", "-b", "stable"
+      File.write("lib/version.rb", fake_version_rb("3.1.2"))
+      git "add", "."
+      git "commit", "-m", "Previous stable version bump"
+
+      git "checkout", "main"
+      git "config", "receive.denyCurrentBranch", "ignore"
+    end
+    directory
+  end
+
   let(:tmpdir) { Dir.mktmpdir }
   let(:origin_path) { "#{tmpdir}/origin-repo" }
   let(:local_path) { "#{tmpdir}/local-repo" }
   let(:git_tags) { git("tag").lines.map(&:strip) }
+
+  before do
+    ENV["RUNNING_RELEASE_IN_RSPEC_TESTS"] = "1"
+    FileUtils.cp_r(origin_template, origin_path)
+    git "clone", "-b", "main", origin_path, local_path
+  end
+
+  after do
+    FileUtils.remove_entry(tmpdir)
+    ENV.delete("RUNNING_RELEASE_IN_RSPEC_TESTS")
+  end
 
   def git(*args)
     out, err, status = Open3.capture3("git", *args)
@@ -36,47 +78,6 @@ RSpec.describe "tasks/release" do
     end
   end
 
-  before do
-    ENV["RUNNING_RELEASE_IN_RSPEC_TESTS"] = "1"
-
-    Rake::Task.tasks.each { |t| t.reenable }
-    FileUtils.mkdir_p origin_path
-
-    Dir.chdir(origin_path) do
-      FileUtils.mkdir_p "lib"
-      FileUtils.mkdir_p "tmp"
-
-      File.write(".gitignore", "tmp\n")
-      File.write("lib/version.rb", fake_version_rb("2025.12.0-latest"))
-      versions =
-        (1..12).each_with_object({}) do |month, hash|
-          hash["2025.#{month}"] = { "released" => month <= 6, "esr" => [1, 7].include?(month) }
-        end
-      File.write("versions.json", JSON.pretty_generate(versions))
-
-      git "init"
-      git "config", "commit.gpgsign", "false"
-      git "checkout", "-b", "main"
-      git "add", "."
-      git "commit", "-m", "Initial commit"
-
-      git "checkout", "-b", "stable"
-      File.write("#{origin_path}/lib/version.rb", fake_version_rb("3.1.2"))
-      git "add", "."
-      git "commit", "-m", "Previous stable version bump"
-
-      git "checkout", "main"
-      git "config", "receive.denyCurrentBranch", "ignore"
-    end
-
-    git "clone", "-b", "main", origin_path, local_path
-  end
-
-  after do
-    FileUtils.remove_entry(tmpdir)
-    ENV.delete("RUNNING_RELEASE_IN_RSPEC_TESTS")
-  end
-
   describe "release:maybe_tag_release" do
     subject(:run_task) do
       capture_stdout { invoke_rake_task("release:maybe_tag_release", commit_hash) }
@@ -91,7 +92,7 @@ RSpec.describe "tasks/release" do
         Dir.chdir(local_path) do
           git "switch", "-c", "some-other-branch"
 
-          expect { run_task }.not_to change { git_tags }
+          expect { run_task }.not_to change { git("tag") }
         end
       end
     end
@@ -141,7 +142,7 @@ RSpec.describe "tasks/release" do
           git "branch", "release/2025.5"
           git "tag", "-a", "v2025.5.0", "-m", "version 2025.5.0"
 
-          expect { run_task }.not_to change { git_tags }
+          expect { run_task }.not_to change { git("tag") }
         end
       end
     end

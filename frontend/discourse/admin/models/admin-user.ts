@@ -79,6 +79,7 @@ export interface AdminUserFields extends UserFields {
   api_key_count?: number;
   /** Sent only to admins listing bots, for bots whose creator was recorded. */
   bot_creator?: { username: string; avatar_template: string; url: string };
+  sources?: { label: string; url?: string; note?: string }[];
   external_ids?: Record<string, string>;
   similar_users_count?: number;
   /** Captures contain only null; accept wrapped, unwrapped and empty export serialization conservatively. */
@@ -652,8 +653,8 @@ export default class AdminUser extends User {
     });
   }
 
-  async loadDetails(): Promise<AdminUser> {
-    if (this.loadedDetails) {
+  async loadDetails({ force = false } = {}): Promise<AdminUser> {
+    if (this.loadedDetails && !force) {
       return this;
     }
 

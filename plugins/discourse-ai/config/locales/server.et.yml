@@ -48,8 +48,6 @@ et:
           color: "värv"
         approve_label: "Jah"
         reject_label: "Ei"
-        category_access_levels:
-          readonly: "Vaata"
       tool_summary:
         search: "Otsi"
         time: "Aeg"

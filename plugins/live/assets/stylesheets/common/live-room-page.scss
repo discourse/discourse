@@ -295,12 +295,28 @@ html.discourse-touch .live-call-widget {
     margin-block-end: var(--space-4);
   }
 
+  // Size-contained stage wrapper so the inner layout can query its own
+  // width, height, and aspect ratio rather than the viewport's — sidebar,
+  // chat panel, Stage audience shelf, and theme max-width all reshape the
+  // presentation area independently of window width.
   &__presentation {
     flex: 1;
     min-height: 0;
+    container-type: size;
+    container-name: live-presentation;
+  }
+
+  &__presentation-layout {
+    width: 100%;
+    height: 100%;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(9rem, 13rem);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: var(--space-2);
+
+    &.--has-rail {
+      grid-template-columns: minmax(0, 1fr) clamp(9rem, 20cqi, 13rem);
+    }
   }
 
   &__presentation-main {
@@ -324,6 +340,12 @@ html.discourse-touch .live-call-widget {
     .live-video-tile.--avatar .live-video-tile__video {
       object-fit: contain;
     }
+
+    // Cropping would cut a portrait camera down to a face-height strip.
+    .live-video-tile.--portrait .live-video-tile__video {
+      object-fit: contain;
+      background: var(--primary-very-high);
+    }
   }
 
   &__presentation-rail {
@@ -339,6 +361,83 @@ html.discourse-touch .live-call-widget {
     .live-video-tile {
       width: 100%;
       height: 100%;
+    }
+
+    .live-video-tile.--portrait .live-video-tile__video {
+      object-fit: contain;
+      background: var(--primary-very-high);
+    }
+  }
+
+  // Below 16:10 the presentation area is width-constrained for a 16:9 screen
+  // share: moving the rail into the unused vertical space beneath the
+  // spotlight gives the shared screen substantially more room than keeping a
+  // column beside it.
+  @container live-presentation (aspect-ratio < 16 / 10) {
+    &__presentation-layout.--has-rail {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+
+    &__presentation-rail {
+      // Derive column width from row height capped at 16:9 so landscape
+      // cameras never stretch wider than 16:9 and crop heads.
+      --live-rail-tile-height: clamp(5.5rem, 13cqh, 7.5rem);
+      grid-auto-flow: column;
+      grid-auto-columns: min(
+        calc(var(--live-rail-tile-height) * 16 / 9),
+        clamp(8rem, 22cqi, 12.5rem)
+      );
+      grid-auto-rows: var(--live-rail-tile-height);
+      justify-content: safe center;
+      align-content: center;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-inline-end: 0;
+      padding-block-end: 1px;
+    }
+  }
+
+  // On tall portrait stages (below 0.85, where a 16:9 spotlight plus two rows
+  // of half-width 16:9 tiles fit without cramping), letting the spotlight hug
+  // its feed's aspect ratio eliminates large dark letterbox voids and turns
+  // the bottom rail into a centered 2-column wrapping grid so four rail
+  // participants stay visible without horizontal scrolling even on phones.
+  @container live-presentation (aspect-ratio < 17 / 20) {
+    &__presentation-layout.--has-rail {
+      grid-template-rows: fit-content(62cqh) minmax(0, 1fr);
+
+      .live-room-page__presentation-main {
+        max-height: 62cqh;
+        align-self: start;
+
+        .live-video-tile:not(:fullscreen) {
+          width: 100%;
+          height: auto;
+          max-height: calc(62cqh - 2px);
+        }
+      }
+
+      .live-room-page__presentation-rail {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-content: flex-start;
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding-inline-end: 1px;
+        padding-block-end: 0;
+
+        // 1px guard prevents fractional widths from wrapping a pair onto
+        // separate lines; explicit 16:9 height overrides each tile's inline
+        // aspect-ratio so rows stay uniform even with portrait cameras.
+        .live-video-tile:not(:fullscreen) {
+          flex: 0 0 calc((100% - var(--space-2) - 1px) / 2);
+          width: calc((100% - var(--space-2) - 1px) / 2);
+          height: calc((100cqi - var(--space-2) - 1px) * 9 / 32);
+          max-height: none;
+        }
+      }
     }
   }
 
@@ -922,20 +1021,6 @@ body.has-sidebar-page #main-outlet-wrapper:has(.live-room-header) {
 // the page (above the docked call widget). Keep in sync with the close-button
 // breakpoint in live-chat.scss.
 @media (width <= 1000px) {
-  .live-room-page__presentation {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-
-  .live-room-page__presentation-rail {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(8rem, 11rem);
-    grid-auto-rows: 6rem;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding-block-end: 1px;
-  }
-
   .live-room-page .chat-side-panel {
     position: fixed;
     inset-block: var(--main-outlet-offset, 4em) 0;

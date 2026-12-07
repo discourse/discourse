@@ -25,9 +25,13 @@ nl:
       topic_not_found: "Topic niet gevonden"
       user_not_found: "Gebruiker niet gevonden"
     oauth:
+      authorize_title_html: '''%{client_name}'' autoriseren'
+      logged_in_as: "Aanmelden als"
+      permissions_header_html: 'Dit staat ''%{client_name}'' toe om:'
       resource: "MCP-server"
-      deny: "Weigeren"
+      scope_ids: "Scopes"
       approve: "Autoriseren"
+      cancel: "Annuleren"
   llms_txt:
     sections:
       optional: "Optioneel"
@@ -1044,6 +1048,7 @@ nl:
       title: "Beheerdersaccount bevestigen"
       description: "Weet je zeker dat je <b>%{target_username} (%{target_email})</b> een beheerder wilt laten worden?"
       grant: "Beheerderstoegang verlenen"
+      cancel: "Annuleren"
       complete: "<b>%{target_username}</b> is nu een beheerder."
       back_to: "Terug naar %{title}"
   reviewable_score_types:
@@ -1216,7 +1221,6 @@ nl:
     otp_confirmation:
       confirm_title: Doorgaan naar %{site_name}
       logging_in_as: Aanmelden als %{username}
-      confirm_button: Aanmelding voltooien
     no_trust_level: "Sorry, je hebt niet het vereiste vertrouwensniveau voor toegang tot de gebruikers-API."
     generic_error: "Sorry, we kunnen geen API-sleutels voor gebruikers uitgeven; deze functie is mogelijk uitgeschakeld door de websitebeheerder."
     scopes:
@@ -1733,7 +1737,6 @@ nl:
     censored_words: "Woorden die automatisch door &#9632;&#9632;&#9632;&#9632; zullen worden vervangen"
     delete_old_hidden_posts: "Verborgen berichten die meer dan 30 dagen verborgen blijven automatisch verwijderen"
     default_locale: "De standaardtaal van deze Discourse-instantie. Je kunt de tekst van door het systeem gegenereerde categorieën en topics vervangen onder <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Aanpassen / Tekst</a>."
-    allow_user_locale: "Gebruikers mogen een eigen voorkeur voor de interfacetaal kiezen"
     set_locale_from_accept_language_header: "Interfacetaal voor anonieme gebruikers instellen vanuit de taalheaders van hun browser"
     set_locale_from_cookie: "Maakt het mogelijk om de taalinstelling van een anonieme gebruiker in te stellen via de browsercookie 'locale'"
     set_locale_from_param: "Maakt het mogelijk om de taal van een anonieme gebruiker in te stellen via de URL-parameter 'tl', bijvoorbeeld ?tl=nl"
@@ -2462,7 +2465,6 @@ nl:
     allow_changing_staged_user_tracking: "Sta toe dat de meldingsvoorkeuren voor categorieën en tags van een gefaseerde gebruiker worden gewijzigd door een beheerder."
     use_email_for_username_and_name_suggestions: "Gebruik het eerste deel van e-mailadressen als suggestie voor namen en gebruikersnamen. Waarschuwing: dit kan het makkelijker maken voor kwaadwillenden om het e-mailadres van je leden te achterhalen (omdat veel mensen gebruik maken van veelgebruikte aanbieders als 'gmail.com')."
     use_name_for_username_suggestions: "Gebruik de volledige naam van een gebruiker bij het voorstellen van gebruikersnamen tijdens SSO- en OAuth-registratieflows."
-    suggest_weekends_in_date_pickers: "Neem weekenden (zaterdag en zondag) op in suggesties voor datumkiezers (schakel dit uit als je Discourse alleen op weekdagen gebruikt, maandag t/m vrijdag)."
     show_bottom_topic_map: "Geeft de topickaart onderaan het topic weer wanneer er 10 of meer antwoorden zijn."
     show_topic_map_in_topics_without_replies: "Geeft de onderwerpkaart weer, ook als er geen antwoorden op het topic zijn."
     enable_site_owner_onboarding: "Toont een paneel op de startpagina voor nieuwe beheerders om ze op weg te helpen. Schakel deze instelling opnieuw in om de onboardingstappen weer te zien."
@@ -2537,7 +2539,6 @@ nl:
       pop3_polling_authentication_failed: "POP3-verificatie mislukt. Verifieer je POP3-referenties."
       reply_by_email_address_is_empty: "Je moet een 'reply by email address' instellen voordat je antwoorden via e-mail inschakelt."
       email_polling_disabled: "Je moet handmatige polling, POP3-polling of een aangepaste e-mailpoller inschakelen voordat je antwoorden via e-mail inschakelt."
-      user_locale_not_enabled: "Je moet 'allow user locale' inschakelen voordat je deze instelling inschakelt."
       at_least_one_group_required: "Je moet minimaal één groep opgeven voor deze instelling."
       invalid_regex: "Regex is ongeldig of niet toegestaan."
       invalid_regex_with_message: "De reguliere expressie '%{regex}' bevat een fout: %{message}"
@@ -4322,7 +4323,6 @@ nl:
 
         Dit is een automatisch bericht van %{site_name} om je te laten weten dat [je bericht](%{base_url}%{post_url}) is goedgekeurd.
   page_forbidden:
-    page_title: "Toegang geweigerd"
     title: "Oeps! Die pagina is privé."
   site_setting_missing: "Website-instelling '%{name}' moet worden ingesteld."
   page_not_found:
@@ -4794,7 +4794,6 @@ nl:
     acknowledgement: "Als er een beheerdersaccount met het e-mailadres %{email} bestaat, ontvang je een e-mail met een link om je aan te melden."
     email_input: "E-mailadres van beheerder"
     submit_button: "E-mail versturen"
-    safe_mode: "Veilige modus: schakel alle thema's/plug-ins uit bij het aanmelden"
   performance_report:
     initial_post_raw: Dit topic bevat dagelijkse prestatierapporten voor je website.
     initial_topic_title: Performancerapportages van de website

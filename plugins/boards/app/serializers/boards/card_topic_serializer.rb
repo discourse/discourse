@@ -9,6 +9,7 @@ module Boards
                :category_id,
                :tags,
                :bumped_at,
+               :last_posted_at,
                :closed,
                :image_url,
                :posts_count,

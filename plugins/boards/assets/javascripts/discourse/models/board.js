@@ -40,6 +40,9 @@ export default class Board {
   @tracked card_style;
   @tracked category_ids;
   @tracked columns;
+  @tracked description_cooked;
+  @tracked description_excerpt;
+  @tracked description_raw;
   @tracked id;
   @tracked name;
   @tracked old_slug_used;

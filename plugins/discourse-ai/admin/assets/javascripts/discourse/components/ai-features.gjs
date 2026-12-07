@@ -227,6 +227,7 @@ export default class AiFeatures extends Component {
           @expandAll={{this.isSearching}}
           @modules={{this.filteredFeatures}}
           @onChange={{this.refreshFeatures}}
+          @targetModule={{@targetModule}}
         />
       {{else}}
         <div class="ai-features__no-results">

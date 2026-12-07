@@ -7,7 +7,6 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { LinkTo } from "@ember/routing";
 import { later } from "@ember/runloop";
 import { service } from "@ember/service";
-import { trustHTML } from "@ember/template";
 import AdminUser from "discourse/admin/models/admin-user";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
@@ -22,11 +21,9 @@ import Group from "discourse/models/group";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-template";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 import { i18n } from "discourse-i18n";
 import AiAgentCollapsableExample from "discourse/plugins/discourse-ai/discourse/components/ai-agent-example";
-import AiAgentToolOptions from "discourse/plugins/discourse-ai/discourse/components/ai-agent-tool-options";
 import AiLlmSelector from "discourse/plugins/discourse-ai/discourse/components/ai-llm-selector";
 import AiToolSelector from "discourse/plugins/discourse-ai/discourse/components/ai-tool-selector";
 import AiAgentMcpToolSelectorModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-agent-mcp-tool-selector-modal";
@@ -34,14 +31,11 @@ import AiAgentResponseFormatEditor from "discourse/plugins/discourse-ai/discours
 import RagDocumentSources from "discourse/plugins/discourse-ai/discourse/components/rag-document-sources";
 import RagOptionsFk from "discourse/plugins/discourse-ai/discourse/components/rag-options-fk";
 import RagUploader from "discourse/plugins/discourse-ai/discourse/components/rag-uploader";
-
-const TOOL_TOKEN_LOW_THRESHOLD = 2000;
-const TOOL_TOKEN_HIGH_THRESHOLD = 4000;
-const TOOL_TOKEN_BAR_MAX = 6000;
-const TOOL_COUNT_WARNING_THRESHOLD = 5;
-const TOOL_COUNT_BAR_MAX = 7;
-
+import AiAgentForcedTools from "./ai-agent-forced-tools.gjs";
+import AiAgentToolCost from "./ai-agent-tool-cost.gjs";
+import AiAgentToolSummary from "./ai-agent-tool-summary.gjs";
 import AiAutomaticImageTools from "./ai-automatic-image-tools.gjs";
+import AiAgentToolsModal from "./modal/ai-agent-tools-modal.gjs";
 
 export default class AgentEditor extends Component {
   @service router;
@@ -161,6 +155,12 @@ export default class AgentEditor extends Component {
       map[llm.id] = llm;
     }
     return map;
+  }
+
+  @action
+  forcedToolStrategyName(count) {
+    return this.forcedToolStrategies.find(({ id }) => id === Number(count))
+      ?.name;
   }
 
   formDataFor(model) {
@@ -344,7 +344,7 @@ export default class AgentEditor extends Component {
   }
 
   @action
-  availableForcedTools(tools) {
+  availableForcedTools(tools = []) {
     return this.allTools.filter((tool) => tools.includes(tool.id));
   }
 
@@ -432,8 +432,60 @@ export default class AgentEditor extends Component {
       return {
         id: toolId,
         name: tool?.name || toolId,
+        native: tool?.native,
         tokenCount: tool?.token_count || 0,
       };
+    });
+  }
+
+  @action
+  openTools(form, data) {
+    const selection = data.tools || [];
+    const available = this.availableTools(data);
+    const availableIds = new Set(available.map((tool) => tool.id));
+    const tools = [
+      ...available,
+      ...this.selectedToolsWithTokens(
+        selection.filter((id) => !availableIds.has(id))
+      ),
+    ];
+
+    this.modal.show(AiAgentToolsModal, {
+      model: {
+        tools,
+        selection,
+        selectionDisabled: data.system,
+        llms: this.args.agents.resultSetMeta.llms,
+        forceableTools: this.allTools,
+        forcedToolStrategies: this.forcedToolStrategies,
+        data: {
+          forcedTools: data.forcedTools,
+          forced_tool_count: data.forced_tool_count,
+          tools: selection,
+          toolOptions: this.mapToolOptions(
+            data.toolOptions,
+            tools.map((tool) => tool.id)
+          ),
+          require_approval: data.require_approval,
+        },
+        onApply: (selectedIds, draft) => {
+          const toolOptions = { ...data.toolOptions };
+          selectedIds.forEach((id) => {
+            if (draft.toolOptions[id]) {
+              toolOptions[id] = draft.toolOptions[id];
+            }
+          });
+
+          this.updateToolNames(form, { ...data, toolOptions }, selectedIds);
+          form.setProperties({
+            forcedTools: (draft.forcedTools || []).filter((id) =>
+              selectedIds.includes(id)
+            ),
+            forced_tool_count: draft.forced_tool_count,
+            require_approval: draft.require_approval,
+          });
+        },
+      },
     });
   }
 
@@ -465,100 +517,8 @@ export default class AgentEditor extends Component {
   }
 
   @action
-  totalToolTokens(selectedTools = []) {
-    return selectedTools.reduce((sum, tool) => {
-      return sum + (tool?.tokenCount || 0);
-    }, 0);
-  }
-
-  @action
-  totalMcpToolTokens(selectedMcpServers = []) {
-    return selectedMcpServers.reduce(
-      (sum, server) => sum + server.selectedTokenCount,
-      0
-    );
-  }
-
-  @action
-  totalSelectedToolTokens(
-    selectedTools = [],
-    selectedMcpServers = [],
-    subagentTool = null
-  ) {
-    return (
-      this.totalToolTokens(selectedTools) +
-      this.totalMcpToolTokens(selectedMcpServers) +
-      (subagentTool?.tokenCount || 0)
-    );
-  }
-
-  @action
-  totalSelectedToolCount(
-    selectedTools = [],
-    selectedMcpServers = [],
-    subagentTool = null
-  ) {
-    const mcpToolCount = selectedMcpServers.reduce(
-      (sum, server) => sum + server.selectedToolCount,
-      0
-    );
-
-    return selectedTools.length + mcpToolCount + (subagentTool ? 1 : 0);
-  }
-
-  @action
-  toolTokenIndicatorStyle(total) {
-    const percent = Math.min(100, (total / TOOL_TOKEN_BAR_MAX) * 100);
-    return trustHTML(`left: ${percent}%`);
-  }
-
-  @action
-  toolCountIndicatorStyle(count) {
-    const percent = Math.min(100, (count / TOOL_COUNT_BAR_MAX) * 100);
-    return trustHTML(`left: ${percent}%`);
-  }
-
-  @action
-  toolTokenSeverity(total, count) {
-    if (
-      total >= TOOL_TOKEN_HIGH_THRESHOLD ||
-      count >= TOOL_COUNT_WARNING_THRESHOLD
-    ) {
-      return "high";
-    } else if (total >= TOOL_TOKEN_LOW_THRESHOLD) {
-      return "medium";
-    }
-    return "low";
-  }
-
-  @action
-  toolTokenOnlySeverity(total) {
-    if (total >= TOOL_TOKEN_HIGH_THRESHOLD) {
-      return "high";
-    } else if (total >= TOOL_TOKEN_LOW_THRESHOLD) {
-      return "medium";
-    }
-    return "low";
-  }
-
-  @action
-  toolCountOnlySeverity(count) {
-    return count >= TOOL_COUNT_WARNING_THRESHOLD ? "high" : "low";
-  }
-
-  @action
   showExamples(data) {
     return data.examples?.length > 0 || !data.system;
-  }
-
-  @action
-  tooManyTools(count) {
-    return count >= TOOL_COUNT_WARNING_THRESHOLD;
-  }
-
-  @action
-  highTokenUsage(total) {
-    return total >= TOOL_TOKEN_HIGH_THRESHOLD;
   }
 
   @action
@@ -896,6 +856,41 @@ export default class AgentEditor extends Component {
           </field.Control>
         </form.Field>
 
+        <form.Field
+          @format="large"
+          @name="max_turn_tokens"
+          @title={{i18n "discourse_ai.ai_agent.max_turn_tokens"}}
+          @tooltip={{i18n "discourse_ai.ai_agent.max_turn_tokens_help"}}
+          @type="input-number"
+          as |field|
+        >
+          <field.Control lang="en" @min={{1}} />
+        </form.Field>
+
+        <form.Field
+          @format="large"
+          @name="compression_threshold"
+          @showOptional={{false}}
+          @title={{i18n "discourse_ai.ai_agent.compression_threshold"}}
+          @tooltip={{i18n "discourse_ai.ai_agent.compression_threshold_help"}}
+          @type="input-number"
+          as |field|
+        >
+          <field.Control lang="en" @max={{99}} @min={{20}} />
+        </form.Field>
+
+        <form.Field
+          @format="large"
+          @name="show_thinking"
+          @showTitle={{false}}
+          @title={{i18n "discourse_ai.ai_agent.show_thinking"}}
+          @tooltip={{i18n "discourse_ai.ai_agent.show_thinking_help"}}
+          @type="checkbox"
+          as |field|
+        >
+          <field.Control />
+        </form.Field>
+
         {{#if (this.showExamples data)}}
           <form.Section
             @subtitle={{i18n "discourse_ai.ai_agent.examples.examples_help"}}
@@ -927,87 +922,85 @@ export default class AgentEditor extends Component {
           </form.Section>
         {{/if}}
 
-        <form.Section @title={{i18n "discourse_ai.ai_agent.ai_tools"}}>
-          {{#if this.hasAutomaticImageTools}}
-            <AiAutomaticImageTools @tools={{@model.automatic_image_tools}} />
-          {{else}}
-            <form.Field
-              @format="large"
-              @name="tools"
-              @title={{i18n "discourse_ai.ai_agent.tools"}}
-              @tooltip={{i18n "discourse_ai.ai_agent.native_tools_help"}}
-              @type="custom"
-              as |field|
-            >
-              <field.Control>
-                <AiToolSelector
-                  @content={{this.availableTools data}}
-                  @disabled={{data.system}}
-                  @onChange={{fn this.updateToolNames form data}}
-                  @value={{field.value}}
-                />
-              </field.Control>
-            </form.Field>
-          {{/if}}
-
-          <form.Field
-            @format="large"
-            @name="subagent_ids"
-            @title={{i18n "discourse_ai.ai_agent.subagents"}}
-            @tooltip={{i18n "discourse_ai.ai_agent.subagents_help"}}
-            @type="custom"
-            as |field|
-          >
-            <field.Control>
-              <AiToolSelector
-                @content={{this.subagentCandidates field.value}}
-                @disabled={{data.system}}
-                @onChange={{field.set}}
-                @value={{field.value}}
+        {{#let
+          (this.selectedMcpServers
+            data.mcp_server_ids data.mcp_server_tool_names
+          )
+          (this.selectedToolsWithTokens data.tools)
+          (this.subagentTool data.subagent_ids)
+          as |selectedMcpServers selectedTools subagentTool|
+        }}
+          <form.Section @title={{i18n "discourse_ai.ai_agent.ai_tools"}}>
+            {{#if this.hasAutomaticImageTools}}
+              <AiAutomaticImageTools @tools={{@model.automatic_image_tools}} />
+              <AiAgentToolCost
+                @mcpServers={{selectedMcpServers}}
+                @subagentTool={{subagentTool}}
+                @tools={{selectedTools}}
               />
-            </field.Control>
-          </form.Field>
+              <AiAgentForcedTools
+                @availableTools={{this.availableForcedTools data.tools}}
+                @disabled={{data.system}}
+                @forcedTools={{data.forcedTools}}
+                @form={{form}}
+                @strategies={{this.forcedToolStrategies}}
+              />
+            {{else}}
+              <form.Field
+                @format="full"
+                @name="tools"
+                @showTitle={{false}}
+                @title={{i18n "discourse_ai.ai_agent.tools"}}
+                @type="custom"
+                as |field|
+              >
+                <field.Control>
+                  <AiAgentToolSummary
+                    @forcedStrategy={{this.forcedToolStrategyName
+                      data.forced_tool_count
+                    }}
+                    @forcedTools={{this.selectedToolsWithTokens
+                      data.forcedTools
+                    }}
+                    @onManage={{fn this.openTools form data}}
+                    @requiresApproval={{data.require_approval}}
+                    @tools={{selectedTools}}
+                  >
+                    <:contextCost>
+                      <AiAgentToolCost
+                        @mcpServers={{selectedMcpServers}}
+                        @subagentTool={{subagentTool}}
+                        @tools={{selectedTools}}
+                      />
+                    </:contextCost>
+                  </AiAgentToolSummary>
+                </field.Control>
+              </form.Field>
+            {{/if}}
 
-          {{#if data.subagent_ids.length}}
-            <p class="ai-agent-editor__subagent-summary">
-              {{i18n
-                "discourse_ai.ai_agent.subagents_summary"
-                count=data.subagent_ids.length
-              }}
-            </p>
-          {{/if}}
+            {{#if this.allMcpServers.length}}
+              <form.Field
+                @format="large"
+                @name="mcp_server_ids"
+                @title={{i18n "discourse_ai.ai_agent.mcp_servers"}}
+                @type="custom"
+                as |field|
+              >
+                <field.Control>
+                  <AiToolSelector
+                    @content={{this.allMcpServers}}
+                    @disabled={{data.system}}
+                    @onChange={{fn this.updateMcpServerIds form data}}
+                    @value={{field.value}}
+                  />
+                </field.Control>
+              </form.Field>
 
-          {{#if this.allMcpServers.length}}
-            <form.Field
-              @format="large"
-              @name="mcp_server_ids"
-              @title={{i18n "discourse_ai.ai_agent.mcp_servers"}}
-              @type="custom"
-              as |field|
-            >
-              <field.Control>
-                <AiToolSelector
-                  @content={{this.allMcpServers}}
-                  @disabled={{data.system}}
-                  @onChange={{fn this.updateMcpServerIds form data}}
-                  @value={{field.value}}
-                />
-              </field.Control>
-            </form.Field>
+              <p class="ai-agent-editor__mcp-server-help">
+                {{i18n "discourse_ai.ai_agent.mcp_server_tools_help"}}
+              </p>
+            {{/if}}
 
-            <p class="ai-agent-editor__mcp-server-help">
-              {{i18n "discourse_ai.ai_agent.mcp_server_tools_help"}}
-            </p>
-          {{/if}}
-
-          {{#let
-            (this.selectedMcpServers
-              data.mcp_server_ids data.mcp_server_tool_names
-            )
-            (this.selectedToolsWithTokens data.tools)
-            (this.subagentTool data.subagent_ids)
-            as |selectedMcpServers selectedTools subagentTool|
-          }}
             {{#if data.mcp_server_ids.length}}
               <div class="ai-agent-editor__mcp-server-summary">
                 {{#each selectedMcpServers as |server|}}
@@ -1067,245 +1060,48 @@ export default class AgentEditor extends Component {
               </div>
             {{/if}}
 
-            {{#let
-              (this.totalSelectedToolTokens
-                selectedTools selectedMcpServers subagentTool
-              )
-              (this.totalSelectedToolCount
-                selectedTools selectedMcpServers subagentTool
-              )
-              as |totalSelectedToolTokens totalSelectedToolCount|
-            }}
-              {{#let
-                (this.toolTokenSeverity
-                  totalSelectedToolTokens totalSelectedToolCount
-                )
-                (this.toolTokenOnlySeverity totalSelectedToolTokens)
-                (this.toolCountOnlySeverity totalSelectedToolCount)
-                (this.tooManyTools totalSelectedToolCount)
-                as |toolTokenSeverity toolTokenOnlySeverity toolCountOnlySeverity tooManyTools|
+            {{#if this.hasAutomaticImageTools}}
+              <form.Field
+                @format="large"
+                @name="require_approval"
+                @title={{i18n "discourse_ai.ai_agent.require_approval"}}
+                @tooltip={{i18n "discourse_ai.ai_agent.require_approval_help"}}
+                @type="checkbox"
+                as |field|
+              >
+                <field.Control />
+              </form.Field>
+            {{/if}}
+          </form.Section>
+        {{/let}}
+
+        <form.Section @title={{i18n "discourse_ai.ai_agent.subagents"}}>
+          <form.Field
+            @format="large"
+            @name="subagent_ids"
+            @title={{i18n "discourse_ai.ai_agent.subagent_selection"}}
+            @tooltip={{i18n "discourse_ai.ai_agent.subagents_help"}}
+            @type="custom"
+            as |field|
+          >
+            <field.Control>
+              <AiToolSelector
+                @content={{this.subagentCandidates field.value}}
+                @disabled={{data.system}}
+                @onChange={{field.set}}
+                @value={{field.value}}
+              />
+            </field.Control>
+          </form.Field>
+
+          {{#if data.subagent_ids.length}}
+            <p class="ai-agent-editor__subagent-summary">
+              {{i18n
+                "discourse_ai.ai_agent.subagents_summary"
+                count=data.subagent_ids.length
               }}
-                {{#if (gt totalSelectedToolCount 0)}}
-                  <div
-                    class="ai-agent-editor__tool-context-cost
-                      {{if
-                        (eq toolTokenSeverity 'high')
-                        '--high'
-                        (if (eq toolTokenSeverity 'medium') '--medium' '--low')
-                      }}"
-                  >
-                    <ul class="ai-agent-editor__tool-token-list">
-                      {{#each selectedTools as |tool|}}
-                        <li class="ai-agent-editor__tool-token-item">
-                          <span>{{tool.name}}</span>
-                          <span class="ai-agent-editor__tool-token-count">
-                            {{tool.tokenCount}}
-                            {{i18n "discourse_ai.ai_agent.tokens"}}
-                          </span>
-                        </li>
-                      {{/each}}
-                      {{#if subagentTool}}
-                        <li class="ai-agent-editor__tool-token-item">
-                          <span>{{subagentTool.name}}</span>
-                          <span class="ai-agent-editor__tool-token-count">
-                            {{subagentTool.tokenCount}}
-                            {{i18n "discourse_ai.ai_agent.tokens"}}
-                          </span>
-                        </li>
-                      {{/if}}
-                      {{#each selectedMcpServers as |server|}}
-                        <li class="ai-agent-editor__tool-token-item">
-                          <span>
-                            {{i18n
-                              "discourse_ai.ai_agent.mcp_server_cost_name"
-                              name=server.name
-                            }}
-                          </span>
-                          <span class="ai-agent-editor__tool-token-count">
-                            {{i18n
-                              "discourse_ai.ai_agent.mcp_server_cost_value"
-                              tokens=server.selectedTokenCount
-                              count=server.selectedToolCount
-                            }}
-                          </span>
-                        </li>
-                      {{/each}}
-                    </ul>
-                    <div class="ai-agent-editor__tool-context-cost-header">
-                      <span class="ai-agent-editor__tool-context-cost-label">
-                        {{i18n "discourse_ai.ai_agent.context_cost"}}
-                      </span>
-                    </div>
-                    <div class="ai-agent-editor__tool-context-cost-bar">
-                      <span
-                        class="ai-agent-editor__tool-context-cost-bar-indicator --token"
-                        style={{this.toolTokenIndicatorStyle
-                          totalSelectedToolTokens
-                        }}
-                      >
-                        {{dIcon "caret-down"}}
-                      </span>
-                      <span
-                        class="ai-agent-editor__tool-context-cost-bar-indicator --count"
-                        style={{this.toolCountIndicatorStyle
-                          totalSelectedToolCount
-                        }}
-                      >
-                        {{dIcon "caret-up"}}
-                      </span>
-                    </div>
-                    <span class="ai-agent-editor__tool-context-cost-legend">
-                      <span
-                        class="ai-agent-editor__tool-context-cost-legend-item --token"
-                      >
-                        {{dIcon "caret-down"}}
-                        {{i18n "discourse_ai.ai_agent.token_usage"}}:
-                        <span
-                          class="ai-agent-editor__tool-context-cost-value
-                            {{toolTokenOnlySeverity}}"
-                        >
-                          {{i18n
-                            "discourse_ai.ai_agent.tool_tokens_total"
-                            tokens=totalSelectedToolTokens
-                          }}
-                        </span>
-                      </span>
-                      <span
-                        class="ai-agent-editor__tool-context-cost-legend-item --count"
-                      >
-                        {{dIcon "caret-up"}}
-                        {{i18n "discourse_ai.ai_agent.tool_count"}}:
-                        <span
-                          class="ai-agent-editor__tool-context-cost-value
-                            {{toolCountOnlySeverity}}"
-                        >
-                          {{i18n
-                            "discourse_ai.ai_agent.tool_count_value"
-                            count=totalSelectedToolCount
-                          }}
-                        </span>
-                      </span>
-                    </span>
-                    {{#if (eq toolTokenSeverity "medium")}}
-                      <div class="ai-agent-editor__tool-context-cost-warning">
-                        <span>
-                          {{i18n "discourse_ai.ai_agent.tool_severity_medium"}}:
-                        </span>
-                        {{i18n "discourse_ai.ai_agent.tool_tokens_warning"}}
-                      </div>
-                    {{/if}}
-                    {{#if (eq toolTokenSeverity "high")}}
-                      <div class="ai-agent-editor__tool-context-cost-warning">
-                        {{#if tooManyTools}}
-                          <span>
-                            {{i18n
-                              "discourse_ai.ai_agent.tool_severity_too_many"
-                            }}:
-                          </span>
-                          {{i18n "discourse_ai.ai_agent.tool_count_warning"}}
-                        {{else}}
-                          <span>
-                            {{i18n "discourse_ai.ai_agent.tool_severity_high"}}:
-                          </span>
-                          {{i18n "discourse_ai.ai_agent.tool_tokens_warning"}}
-                        {{/if}}
-                      </div>
-                    {{/if}}
-                  </div>
-                {{/if}}
-              {{/let}}
-            {{/let}}
-          {{/let}}
-
-          {{#if (gt data.tools.length 0)}}
-            <form.Field
-              @format="large"
-              @name="forcedTools"
-              @title={{i18n "discourse_ai.ai_agent.forced_tools"}}
-              @type="custom"
-              as |field|
-            >
-              <field.Control>
-                <AiToolSelector
-                  @content={{this.availableForcedTools data.tools}}
-                  @disabled={{data.system}}
-                  @onChange={{field.set}}
-                  @value={{field.value}}
-                />
-              </field.Control>
-            </form.Field>
+            </p>
           {{/if}}
-
-          {{#if (gt data.forcedTools.length 0)}}
-            <form.Field
-              @format="large"
-              @name="forced_tool_count"
-              @title={{i18n "discourse_ai.ai_agent.forced_tool_strategy"}}
-              @type="select"
-              as |field|
-            >
-              <field.Control @includeNone={{false}} as |select|>
-                {{#each this.forcedToolStrategies as |fts|}}
-                  <select.Option @value={{fts.id}}>{{fts.name}}</select.Option>
-                {{/each}}
-              </field.Control>
-            </form.Field>
-          {{/if}}
-
-          <form.Field
-            @format="large"
-            @name="max_turn_tokens"
-            @title={{i18n "discourse_ai.ai_agent.max_turn_tokens"}}
-            @tooltip={{i18n "discourse_ai.ai_agent.max_turn_tokens_help"}}
-            @type="input-number"
-            as |field|
-          >
-            <field.Control lang="en" @min={{1}} />
-          </form.Field>
-
-          <form.Field
-            @format="large"
-            @name="compression_threshold"
-            @showOptional={{false}}
-            @title={{i18n "discourse_ai.ai_agent.compression_threshold"}}
-            @tooltip={{i18n "discourse_ai.ai_agent.compression_threshold_help"}}
-            @type="input-number"
-            as |field|
-          >
-            <field.Control lang="en" @max={{99}} @min={{20}} />
-          </form.Field>
-
-          {{#if (gt data.tools.length 0)}}
-            <AiAgentToolOptions
-              @allTools={{@agents.resultSetMeta.tools}}
-              @data={{data}}
-              @form={{form}}
-              @llms={{@agents.resultSetMeta.llms}}
-            />
-          {{/if}}
-
-          <form.Field
-            @format="large"
-            @name="show_thinking"
-            @showTitle={{false}}
-            @title={{i18n "discourse_ai.ai_agent.show_thinking"}}
-            @tooltip={{i18n "discourse_ai.ai_agent.show_thinking_help"}}
-            @type="checkbox"
-            as |field|
-          >
-            <field.Control />
-          </form.Field>
-
-          <form.Field
-            @format="large"
-            @name="require_approval"
-            @title={{i18n "discourse_ai.ai_agent.require_approval"}}
-            @tooltip={{i18n "discourse_ai.ai_agent.require_approval_help"}}
-            @type="checkbox"
-            as |field|
-          >
-            <field.Control />
-          </form.Field>
         </form.Section>
 
         {{#if this.siteSettings.ai_embeddings_enabled}}

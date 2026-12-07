@@ -133,7 +133,7 @@ module DiscourseChatIntegration
 
         I18n.t(
           "chat_integration.provider.telegram.message",
-          user: display_name,
+          user: CGI.escapeHTML(display_name),
           post_url: post.full_url,
           title: CGI.escapeHTML(topic.title),
           post_excerpt:

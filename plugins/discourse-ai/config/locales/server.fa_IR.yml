@@ -20,8 +20,6 @@ fa_IR:
         image_generation_flux2:
           name: "FLUX 2 Pro"
     share_ai:
-      onebox_title: "گفتگوی هوش‌مصنوعی با %{llm_name}"
-      formatted_excerpt: "گفتگوی هوش‌مصنوعی با %{llm_name}:\n %{excerpt}"
       title: "%{title} - گفتگوی هوش‌مصنوعی - %{site_name}"
     ai_bot:
       sources:
@@ -64,8 +62,6 @@ fa_IR:
           color: "رنگ"
         approve_label: "بله"
         reject_label: "خیر"
-        category_access_levels:
-          readonly: "دیدن"
       agents:
         dall_e3:
           name: "DALL-E 3"
