@@ -18,6 +18,14 @@ module Categories
       end
 
       validates :category_id, presence: true
+      validate :one_level_per_grantee
+
+      private
+
+      def one_level_per_grantee
+        grantees = acl_entries.map { |entry| [entry.type, entry.id] }
+        errors.add(:acl_entries, :invalid) if grantees.uniq.size != grantees.size
+      end
     end
 
     model :category

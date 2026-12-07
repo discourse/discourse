@@ -715,9 +715,20 @@ class Guardian
   # Categories the user moderates through either the legacy moderation groups
   # or a `moderate` (or higher) category ACL grant.
   def category_group_moderator_scope
+    acl_ids = category_acl_moderation_ids
+    return legacy_category_group_moderator_scope if acl_ids.empty?
+
     Category.where(id: legacy_category_group_moderator_scope.select(:id)).or(
-      Category.where(id: category_acl_moderation_ids),
+      Category.where(id: acl_ids),
     )
+  end
+
+  # Only the ACL-granted part, honoring the feature setting and anonymity; the
+  # legacy moderation-group scope is deliberately left as it was.
+  def category_acl_moderation_ids
+    return [] if !category_group_moderation_allowed?
+
+    target_ids_with_any_acl_permissions(Category, category_acl_moderation_permissions)
   end
 
   def legacy_category_group_moderator_scope
@@ -732,10 +743,6 @@ class Guardian
 
   def category_group_moderator_ids
     legacy_category_group_moderator_scope.pluck(:id).to_set.merge(category_acl_moderation_ids)
-  end
-
-  def category_acl_moderation_ids
-    target_ids_with_any_acl_permissions(Category, category_acl_moderation_permissions)
   end
 
   def is_my_own?(obj)

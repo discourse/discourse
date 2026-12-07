@@ -112,6 +112,24 @@ RSpec.describe Guardian do
       expect(moderating?(user, category)).to eq(false)
     end
 
+    it "adds no ACL ids for anonymous users" do
+      grant(category, "moderate", user:)
+
+      guardian = Guardian.new
+      expect(guardian.category_acl_moderation_ids).to eq([])
+    end
+
+    it "keeps the scope limited to legacy groups when the feature is disabled" do
+      grant(other_category, "moderate", user:)
+      Fabricate(:category_moderation_group, category:, group:)
+      group.add(user)
+      SiteSetting.enable_category_group_moderation = false
+
+      guardian = guardian_for(user)
+      expect(guardian.category_acl_moderation_ids).to eq([])
+      expect(guardian.category_group_moderator_scope.pluck(:id)).to eq([category.id])
+    end
+
     it "does not change ordinary category access" do
       grant(private_category, "manage_private_spaces", user:)
 

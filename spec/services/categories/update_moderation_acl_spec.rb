@@ -76,6 +76,54 @@ RSpec.describe Categories::UpdateModerationAcl do
       end
     end
 
+    context "when one grantee appears with two levels" do
+      let(:acl_entries) do
+        [
+          { type: :user, id: grantee.id, permission: "moderate" },
+          { type: :user, id: grantee.id, permission: "manage_private_spaces" },
+        ]
+      end
+
+      it { is_expected.to fail_a_contract }
+    end
+
+    context "when a user and a group share an id" do
+      let(:acl_entries) do
+        [
+          { type: :user, id: grantee.id, permission: "moderate" },
+          { type: :group, id: grantee.id, permission: "manage_private_spaces" },
+        ]
+      end
+
+      it "is not treated as a duplicate" do
+        expect(result).not_to fail_a_contract
+      end
+    end
+
+    context "when a replacement is invalid" do
+      it "leaves the previous assignment unchanged" do
+        described_class.call(params:, guardian: admin.guardian)
+        before_state =
+          AccessControlList
+            .where(target: category)
+            .order(:id)
+            .pluck(:permission, :allowed_user_ids, :allowed_group_ids)
+
+        bad = [
+          { type: :user, id: grantee.id, permission: "moderate" },
+          { type: :user, id: grantee.id, permission: "manage_private_spaces" },
+        ]
+        described_class.call(params: params.merge(acl_entries: bad), guardian: admin.guardian)
+
+        expect(
+          AccessControlList
+            .where(target: category)
+            .order(:id)
+            .pluck(:permission, :allowed_user_ids, :allowed_group_ids),
+        ).to eq(before_state)
+      end
+    end
+
     context "when entries try to grant ownership" do
       let(:acl_entries) { [{ type: :user, id: grantee.id, permission: "owner" }] }
 
