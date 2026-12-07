@@ -20,7 +20,8 @@ export function buildInputRules(extensions, params, includeDefault = true) {
       orderedListRule(schema.nodes.ordered_list),
       bulletListRule(schema.nodes.bullet_list),
       blockRule(/```/, setBlock(schema.nodes.code_block)),
-      blockRule(/ {4}/, setBlock(schema.nodes.code_block)),
+      // indented text continues the paragraph after a line break
+      blockRule(/ {4}/, setBlock(schema.nodes.code_block), false),
       ...(schema.nodes.heading ? [headingRule(schema.nodes.heading, 6)] : []),
       markInputRule(/\*\*([^*]+)\*\*$/, schema.marks.strong),
       markInputRule(/(^|\s)__([^_]+)__$/, schema.marks.strong, getAttrs),
@@ -145,9 +146,9 @@ function headingRule(nodeType, maxLevel) {
 // Block markup, matched at the start of a paragraph or right after a line
 // break, where it starts a new block too: the break goes, the paragraph
 // splits there.
-function blockRule(markup, apply) {
+function blockRule(markup, apply, afterBreaks = true) {
   return new InputRule(
-    new RegExp(`(?:^|\ufffc)${markup.source}$`),
+    new RegExp(`(?:^${afterBreaks ? "|\ufffc" : ""})${markup.source}$`),
     (state, match, start, end) => {
       // the placeholder stands for any leaf node, like a mention
       const afterBreak = match[0].startsWith("\ufffc");
