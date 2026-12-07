@@ -22,8 +22,10 @@ RSpec.describe DiscourseWorkflows::Nodes::Modal::V1 do
 
   let(:execution_configuration) { config }
   let(:context_user) { user }
+  let(:runtime_state) { DiscourseWorkflows::Executor::NodeExecutionContext::RuntimeState.new }
   let(:execution_context) do
     DiscourseWorkflows::Executor::NodeExecutionContext.new(
+      runtime_state:,
       input_items: [{ "json" => {} }],
       parameters: execution_configuration,
       property_schema: described_class.property_schema,
@@ -38,15 +40,13 @@ RSpec.describe DiscourseWorkflows::Nodes::Modal::V1 do
 
   describe "#execute" do
     it "publishes the modal to the triggering user and pauses the execution" do
-      allow(execution_context).to receive(:put_execution_to_wait).and_call_original
-
       messages =
         MessageBus.track_publish(described_class.user_channel(user.id)) do
           result = described_class.new(parameters: config).execute(execution_context)
           expect(result).to eq([execution_context.input_items])
         end
 
-      expect(execution_context).to have_received(:put_execution_to_wait).with(nil)
+      expect(runtime_state.wait_request).to have_attributes(waiting_until: nil, timeout_action: nil)
       expect(messages.size).to eq(1)
       message = messages.first
       expect(message.user_ids).to eq([user.id])
@@ -151,8 +151,6 @@ RSpec.describe DiscourseWorkflows::Nodes::Modal::V1 do
       let(:execution_configuration) { config.merge("buttons" => { "values" => [] }) }
 
       it "shows an informational modal without waiting" do
-        allow(execution_context).to receive(:put_execution_to_wait)
-
         messages =
           MessageBus.track_publish(described_class.user_channel(user.id)) do
             result =
@@ -160,7 +158,7 @@ RSpec.describe DiscourseWorkflows::Nodes::Modal::V1 do
             expect(result).to eq([execution_context.input_items])
           end
 
-        expect(execution_context).not_to have_received(:put_execution_to_wait)
+        expect(runtime_state.wait_request).to be_nil
         expect(messages.size).to eq(1)
         expect(messages.first.data[:buttons]).to eq([])
       end

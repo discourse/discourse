@@ -196,6 +196,20 @@ module DiscourseWorkflows
     end
     private_class_method :step_field
 
+    def expire_wait!
+      return if waiting_until.nil? || waiting_until > Time.current
+      return fail_with_timeout! if timeout_action == "fail"
+
+      return if self.class.claim_for_resume(self).nil?
+
+      if unanswered_prompt?
+        reason = I18n.t("discourse_workflows.errors.prompt_unanswered")
+        Executor.resume_unanswered(self, reason:)
+      else
+        Executor.resume(self, waiting_step_input_items)
+      end
+    end
+
     def fail_with_timeout!
       message = I18n.t("discourse_workflows.errors.approval_timed_out")
       node_id = waiting_node_id
@@ -234,11 +248,6 @@ module DiscourseWorkflows
     end
 
     def waiting_step_input_items
-      return [{ "json" => {} }] unless execution_data
-
-      entries = execution_data.entries || {}
-      steps = entries[waiting_node_id.to_s] || []
-      waiting_step = steps.find { |s| s["status"] == "waiting" }
       waiting_step&.dig("input") || [{ "json" => {} }]
     end
 
@@ -272,6 +281,25 @@ module DiscourseWorkflows
     end
 
     private
+
+    def waiting_step
+      steps = execution_data&.entries&.dig(waiting_node_id.to_s)
+      steps&.find { |step| step["status"] == Executor::Step::WAITING }
+    end
+
+    def unanswered_prompt?
+      return false if timeout_action.present?
+
+      started_at = waiting_step&.dig("started_at")
+      return false if started_at.blank? || !waiting_node_type&.produces_data?
+
+      waiting_until - Time.zone.parse(started_at) >= Executor::MAX_WAIT_DURATION_SECONDS
+    end
+
+    def waiting_node_type
+      node = find_waiting_node
+      NodeData.node_type(node) if node.present?
+    end
 
     def workflow_data
       execution_data&.workflow_data

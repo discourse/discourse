@@ -37,7 +37,6 @@ if defined?(DiscourseWorkflows)
           arguments_by_item =
             inputs.each_index.map do |index|
               arguments = exec_ctx.get_node_parameter("arguments", index, default: {})
-              exec_ctx.ensure_no_expression_errors!
               validate_arguments!(schemer, arguments, index)
               arguments
             end

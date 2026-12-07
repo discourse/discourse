@@ -306,6 +306,23 @@ RSpec.describe DiscourseWorkflows::Nodes::SendChatMessage::V1 do
       expect(channel.chat_messages.sole.message).to eq("First")
     end
 
+    it "skips a broken message expression and still sends the next item when continuing" do
+      output =
+        execute_node_output(
+          configuration: {
+            "channel_id" => channel.id,
+            "message" => "=Message: {{ $json.text.trim() }}",
+          },
+          input_items: [{ "json" => {} }, { "json" => { "text" => "Second" } }],
+          node_settings: {
+            "onError" => "continueErrorOutput",
+          },
+        )
+
+      expect(channel.chat_messages.sole.message).to eq("Message: Second")
+      expect(output.first.first.dig("error", "message")).to include("$json.text.trim()")
+    end
+
     it "reports the failure on its own item when continuing on error" do
       output =
         execute_node_output(

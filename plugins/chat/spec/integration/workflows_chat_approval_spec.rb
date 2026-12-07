@@ -191,6 +191,44 @@ RSpec.describe "Chat approval workflows end-to-end" do
     )
   end
 
+  def leave_approval_unanswered(version:)
+    workflow =
+      create_approval_workflow(
+        version: version,
+        configuration: {
+          "message" => "Please review",
+          "channel_id" => channel.id.to_s,
+        },
+      )
+
+    freeze_time
+    execution = DiscourseWorkflows::Executor.new(workflow, "trigger-1", { "request_id" => 42 }).run
+    expect(execution).to be_waiting
+
+    freeze_time(execution.waiting_until + 1.second)
+    DiscourseWorkflows::Execution::ExpireWaiting.call
+    execution.reload
+  end
+
+  it "ends an unanswered V2 approval at the wait ceiling without running the next step" do
+    execution = leave_approval_unanswered(version: "2.0")
+
+    expect(execution).to have_attributes(status: "success", error: nil)
+    data = execution.execution_data
+    expect(data.find_step(node_id: "wait-1")).to include(
+      "status" => "skipped",
+      "error" => I18n.t("discourse_workflows.errors.prompt_unanswered"),
+    )
+    expect(data.find_step(node_id: "final-1")).to be_nil
+  end
+
+  it "does not forward the input of an unanswered V1 approval at the wait ceiling" do
+    execution = leave_approval_unanswered(version: "1.0")
+
+    expect(execution).to have_attributes(status: "success", error: nil)
+    expect(execution.execution_data.find_step(node_id: "final-1")).to be_nil
+  end
+
   it "keeps explicit V1 workflows on the legacy output contract" do
     workflow =
       create_approval_workflow(

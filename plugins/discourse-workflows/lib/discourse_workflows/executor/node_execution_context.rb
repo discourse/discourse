@@ -259,12 +259,11 @@ module DiscourseWorkflows
       # Fails only this item when the node continues on error, so items already handled
       # aren't reported as failed too.
       def guard_item(item, item_index)
-        expression_error_count = expression_errors.size
         yield
       rescue DiscourseWorkflows::NodeError => e
         raise if !continue_on_fail
 
-        demote_expression_errors(from: expression_error_count, item_index:)
+        log.warn("#{e.message} [item #{item_index}]") if ExpressionError.caused?(e)
         @runtime_state.add_item_error(item_index, e)
         Item.with_error(item, e, paired_item: item_index).merge(Item::FAILED_KEY => true)
       end
@@ -295,13 +294,14 @@ module DiscourseWorkflows
 
       def get_node_parameter(path, item_index = 0, default: nil, options: {})
         parameter_resolver.resolve(path, item_index, default:, options:)
+      rescue ExpressionError => e
+        raise NodeError, e.message
       end
 
       def ensure_no_expression_errors!
-        error = expression_errors.first
-        return unless error
-
-        raise NodeError, format_expression_error(error)
+        Discourse.deprecate(
+          "`ensure_no_expression_errors!` has no effect, a failed expression raises when a node reads it",
+        )
       end
 
       def helpers
@@ -479,6 +479,8 @@ module DiscourseWorkflows
 
       def evaluate_expression(expression, item_index = 0)
         with_item_index(item_index) { @resolver.resolve(expression) }
+      rescue ExpressionError => e
+        raise NodeError, e.message
       end
 
       def log
@@ -530,22 +532,6 @@ module DiscourseWorkflows
       end
 
       private
-
-      def expression_errors
-        @resolver&.expression_errors || []
-      end
-
-      # Any expression error fails the whole step, so a failed item's own ones become warnings.
-      # Those of an item that succeeds still fail the step.
-      def demote_expression_errors(from:, item_index:)
-        @resolver
-          &.discard_expression_errors(from:)
-          &.each { |error| log.warn("#{format_expression_error(error)} [item #{item_index}]") }
-      end
-
-      def format_expression_error(error)
-        "#{error[:expression]}: #{error[:error]}"
-      end
 
       def ensure_actor_allowed!(actor, item_index:)
         return if actor.is_a?(DiscourseWorkflows::AnonymousActor)
@@ -599,7 +585,21 @@ module DiscourseWorkflows
           raise Discourse::InvalidAccess
         end
 
-        with_item_index(item_index) { @resolver.resolve_hash(credential.data || {}) }
+        with_item_index(item_index) { resolve_credential_data(credential) }
+      end
+
+      def resolve_credential_data(credential)
+        (credential.data || {}).each_with_object({}) do |(field, value), data|
+          data.merge!(@resolver.resolve_hash(field => value))
+        rescue ExpressionError
+          message =
+            I18n.t(
+              "discourse_workflows.errors.credential.expression_failed",
+              field:,
+              credential: credential.name,
+            )
+          raise NodeError.new(message), cause: nil
+        end
       end
 
       def current_snapshot_node

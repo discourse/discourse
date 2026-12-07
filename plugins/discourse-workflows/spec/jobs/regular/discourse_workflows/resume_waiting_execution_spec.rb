@@ -50,4 +50,43 @@ RSpec.describe Jobs::DiscourseWorkflows::ResumeWaitingExecution do
       )
     end
   end
+
+  context "when nobody clicks a modal button" do
+    let(:execution) do
+      graph =
+        build_workflow_graph do |builder|
+          builder.node "start", "trigger:manual"
+          builder.node "prompt",
+                       "action:modal",
+                       configuration: {
+                         "target_user" => workflow.created_by.username,
+                         "title" => "Approve?",
+                         "buttons" => {
+                           "values" => [{ "label" => "Approve", "value" => "approve" }],
+                         },
+                       }
+          builder.node "after", "action:log"
+          builder.chain "start", "prompt", "after"
+        end
+      modal_workflow = Fabricate(:discourse_workflows_workflow, published: true, **graph)
+      DiscourseWorkflows::Executor.new(modal_workflow, "start", {}).run
+    end
+
+    it "ends at the wait ceiling without an error and without running the next step" do
+      freeze_time
+      expect(execution).to be_waiting
+      freeze_time(execution.waiting_until + 1.second)
+
+      execute_job
+
+      expect(execution.reload).to have_attributes(status: "success", error: nil)
+      data = execution.execution_data
+      expect(data.find_step(node_id: "prompt")).to include(
+        "status" => "skipped",
+        "error" => I18n.t("discourse_workflows.errors.prompt_unanswered"),
+        "output" => [],
+      )
+      expect(data.find_step(node_id: "after")).to be_nil
+    end
+  end
 end
