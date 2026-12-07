@@ -272,8 +272,25 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       assert.strictEqual(controlled().engine.value, null);
     });
 
-    test("deselect/clear emit null", function (assert) {
+    test("deselect of the held value and clear emit null; any other deselect nothing", function (assert) {
       const { engine, changes } = controlled({ value: 5 });
+      engine.deselect({ id: 6 });
+      assert.strictEqual(changes.length, 0, "a value not held is no change");
+
+      const multi = controlled({ multiple: true, value: [5] });
+      multi.engine.deselect({ id: 6 });
+      assert.strictEqual(
+        multi.changes.length,
+        0,
+        "nor is it in a multi-select"
+      );
+
+      engine.deselect({ id: 5 });
+      assert.deepEqual(
+        changes.at(-1),
+        [null, null],
+        "deselecting the held value emits a null value"
+      );
       engine.clear();
       assert.deepEqual(
         changes.at(-1),

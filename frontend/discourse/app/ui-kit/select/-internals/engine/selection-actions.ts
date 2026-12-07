@@ -494,17 +494,21 @@ export default class SelectionActions {
       return;
     }
     if (!this.#args.multiple) {
-      if (origin && !this.isSelected(entry)) {
-        return;
+      // Removing a value that isn't held is no change.
+      if (this.isSelected(entry)) {
+        this.#emitChange(null, origin);
       }
-      this.#emitChange(null, origin);
       return;
     }
     const value = this.#args.recordValue(entryRecord(entry));
-    if (this.isLockedValue(value)) {
+    const key = this.#args.valueKey(value);
+    // Compared by key rather than through `isSelected`, so a held null entry can be removed.
+    if (
+      this.isLockedValue(value) ||
+      !this._valueArray.some((held) => this.#args.valueKey(held) === key)
+    ) {
       return;
     }
-    const key = this.#args.valueKey(value);
     this.#emitChange(
       this._valueArray.filter((v) => this.#args.valueKey(v) !== key),
       origin
