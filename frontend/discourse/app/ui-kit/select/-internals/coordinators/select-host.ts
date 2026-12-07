@@ -298,7 +298,7 @@ export default class SelectHost {
   handleChange(
     nextValue: SelectValue,
     payload: SelectRecordModel | SelectRecordModel[] | null,
-    change: Parameters<NonNullable<SelectEngineInit["onChange"]>>[2]
+    change: Parameters<NonNullable<SelectEngineHooks["onChange"]>>[2]
   ): void {
     // This must be read before forwarding because the parent applies nextValue synchronously.
     const oldValues = this.#init.args.value;

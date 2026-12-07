@@ -19,13 +19,15 @@ are, and each becomes an option. To give one settings, wrap it:
 See the arg reference in `d-select.gts` (`Args` block) and the engine's inputs in
 `select-engine.ts` (`SelectEngineInit`).
 
-Direct `SelectEngine` consumers must have `getValue` read tracked state when the value can
-change, or return a fixed value. Replacing an array must update tracked state; editing it in
-place requires a tracked collection such as `trackedArray`. Untracked changes are unsupported.
-The engine memoizes the normalized held value across reads and list rebuilds, and Glimmer
-invalidates it when its tracked inputs change. `SelectHost` wires `getValue` to the component's
-tracked `@value` argument. The public `value` remains an id or `null` in single mode and a
-frozen, de-duplicated array in multi mode.
+`new SelectEngine(args, hooks)` takes the call site's arguments and the host's callbacks
+(`SelectEngineHooks`). The engine reads `args` on every access, except the keys it reads once at
+construction, so a direct consumer passes an object whose changing keys read tracked state, such
+as a getter `get value() { return state.value; }`, or fixed values. Replacing an array must
+update tracked state; editing it in place requires a tracked collection such as `trackedArray`.
+Untracked changes are unsupported. The engine memoizes the normalized held value across reads
+and list rebuilds, and Glimmer invalidates it when its tracked inputs change. `SelectHost`
+passes the component's own `args`. The public `value` remains an id or `null` in single mode and
+a frozen, de-duplicated array in multi mode.
 
 ### Test and styling hooks
 
@@ -511,15 +513,15 @@ entirely on `d-select.gts` and `select-engine.ts`.
 
 - `-internals/engine/`: the headless layer behind `SelectEngine`, which stays the single
   stable identity (the legacy bridge and plugin hooks key on the engine instance):
-  `select-sources.ts` (reactive state, and the paged source with one `PagedQuery` per query), `select-args.ts` (live
-  readers of the call-site args, with cross-argument defaults), `list-composer.ts` (the
+  `select-sources.ts` (reactive state, and the paged source with one `PagedQuery` per query), `select-args.ts` (the
+  call-site args read live, the keys read once, and cross-argument defaults), `list-composer.ts` (the
   ordered `buildRows` compiler and row stamping), `select-option.ts` (`selectOption` and the
   option class), `selection-updates.ts` (update authority for `control.update`),
   `value-resolver.ts` (value→record resolution and its caches), `types.ts` (the engine's public
   types) and `engine-control.ts` (the control a recipe or customization receives). The selection
   operations, limits and change-emission ordering live on `SelectEngine` itself.
 - `-internals/coordinators/`: non-rendering component-side classes, constructed once and
-  configured with thunks (never holding a component reference):
+  configured with the component's `args` and thunks (never holding a component reference):
   `select-host.ts` (engine construction, selection, source context and helper ownership),
   `select-presenter-base.ts` (shared presentation and the options presenter contract),
   `variant-presenter.ts` (variant/ARIA policy), `select-announcer.ts` (screen-reader

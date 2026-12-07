@@ -2,11 +2,7 @@ import type Owner from "@ember/owner";
 import type { SelectConfig, SelectPresentationArgs } from "./customizations.ts";
 import type { SelectResolvedOption } from "./resolved-option.ts";
 import type { SelectOption, SelectOptionLike } from "./select-option.ts";
-import type {
-  SelectKindTexts,
-  SelectTexts,
-  SelectTextWrapper,
-} from "./select-texts.ts";
+import type { SelectKindTexts, SelectTextWrapper } from "./select-texts.ts";
 import type { SelectionOrigin } from "./selection-updates.ts";
 
 /**
@@ -336,49 +332,8 @@ export interface SelectEngineInit extends SelectPresentationArgs {
   /** Omits held options when composing the list. Defaults to false. */
   hideSelected?: boolean;
 
-  /** Live reader for {@link hideSelected}. */
-  getHideSelected?: () => boolean | undefined;
-
-  /**
-   * `() => value` — reads the controlled value live (single: an id or `null`; multi: an
-   * id array). Must read tracked state for changing values; a fixed value is also supported.
-   * In-place array edits require a tracked collection. Untracked changes are unsupported.
-   * Defaults to always-`null`.
-   */
-  getValue?: () => SelectValue;
-
-  /** Live reader for whether scope writes are locked. Defaults to false. */
-  getLocked?: () => boolean;
-
-  /** Live reader for {@link multiple}. */
-  getMultiple?: () => boolean | undefined;
-
-  /** Live reader for {@link minChars}. */
-  getMinChars?: () => number | undefined;
-
-  /** Live reader for {@link maxLoaded}. */
-  getMaxLoaded?: () => number | undefined;
-
-  /** Live reader for {@link maximum}. */
-  getMaximum?: () => number | false | undefined;
-
-  /** Live reader for {@link minimum}. */
-  getMinimum?: () => number | undefined;
-
-  /** Live reader for {@link lockedValues}. */
-  getLockedValues?: () => readonly SelectId[] | undefined;
-
-  /** Live raw presentation args, read before any records, resolved selection, or lock state. */
-  getArgs?: () => Readonly<SelectPresentationArgs>;
-
   /** Recipe config keys and base values; keys are fixed at construction. Requires `kind`. */
   kindConfig?: Record<string, unknown>;
-
-  /** Live base values for {@link kindConfig}; the initial keys declare the schema. */
-  getKindConfig?: () => Record<string, unknown> | undefined;
-
-  /** Live reader for the call site's texts, the layer above the recipe's. */
-  getTexts?: () => SelectTexts | undefined;
 
   /**
    * The recipe's texts: defaults for engine texts and the texts it declares. A recipe built on
@@ -388,46 +343,17 @@ export interface SelectEngineInit extends SelectPresentationArgs {
    */
   kindTexts?: SelectKindTexts;
 
-  /** Live values for {@link kindTexts}; the initial keys declare the recipe's texts. */
-  getKindTexts?: () => SelectKindTexts | undefined;
-
   /**
    * The recipe's final say over a text, applied once to the result of every layer. Keys are fixed
    * at construction; required texts can't be wrapped. Requires `kind`.
    */
   kindTextWrappers?: Readonly<Record<string, SelectTextWrapper | undefined>>;
 
-  /** Live values for {@link kindTextWrappers}. */
-  getKindTextWrappers?: () =>
-    | Readonly<Record<string, SelectTextWrapper | undefined>>
-    | undefined;
-
-  /** Live reader for {@link valueRecords}. */
-  getValueRecords?: () => SelectEngineInit["valueRecords"];
-
-  /** Live reader for {@link allowCreate}. */
-  getAllowCreate?: () => SelectEngineInit["allowCreate"];
-
   /** The recipe or family name, fixed at construction. */
   kind?: string;
 
-  /** Temporary names for the deprecated modifySelectKit bridge and legacy CSS only. */
-  legacyKinds?: string[];
-
   /** The call-site name, fixed at construction. */
   identifier?: string;
-
-  /**
-   * Live reader for the recipe's data, passed to customizations as `context.kindContext`.
-   * This carries what the recipe knows, such as its scope.
-   */
-  getKindContext?: () => object | undefined;
-
-  /**
-   * Live reader for the call site's data, passed to customizations as `context.instanceContext`, such
-   * as the topic being edited.
-   */
-  getInstanceContext?: () => object | undefined;
 
   /**
    * A static array (or `(config) => array`) of records and options — the client-only source.
@@ -460,12 +386,6 @@ export interface SelectEngineInit extends SelectPresentationArgs {
    * entry compares by its elements, one level deep; every other entry compares by identity.
    */
   loadContext?: Readonly<Record<string, unknown>>;
-
-  /** Live reader for {@link loadContext}. */
-  getLoadContext?: () => SelectEngineInit["loadContext"];
-
-  /** Called when a list reload invalidates result announcements. */
-  onReloadList?: () => void;
 
   /**
    * Client-filter field name or `(record, term, config) => boolean`. Defaults to a substring
@@ -659,19 +579,6 @@ export interface SelectEngineInit extends SelectPresentationArgs {
   groupFooter?: SelectGroupBoundaryBuilder;
 
   /**
-   * Called when the value changes, with the whole next value. The parent applies `nextValue` to
-   * `@value`. The engine also passes the change's `origin`, which the component keeps to itself.
-   */
-  onChange?: (
-    nextValue: SelectValue,
-    records: SelectRecord | SelectRecord[] | null,
-    change: SelectChange & {
-      /** The programmatic intent behind this change, absent for hand picks. */
-      origin?: SelectionOrigin;
-    }
-  ) => void;
-
-  /**
    * Called for the values picked, including a held value picked again, once the pick commits
    * and after `onChange`. A re-pick changes nothing, so it is reported at once.
    */
@@ -679,28 +586,6 @@ export interface SelectEngineInit extends SelectPresentationArgs {
 
   /** Called for the values that left the selection, after `onChange` and before `onSelect`. */
   onDeselect?: SelectChangeHandler;
-
-  /** Called when a programmatic pick confirms an already held record. */
-  onReconfirm?: (record: SelectRecord, origin: SelectionOrigin) => void;
-
-  /** Called when a batch adds nothing because every eligible record was held or over the limit. */
-  onBulkUnchanged?: (skipped: { held: number; limit: number }) => void;
-
-  /** Called when asynchronous work becomes pending; the reader checks its authority. */
-  onUpdateStart?: (isCurrent: () => boolean) => void;
-
-  /**
-   * Called by the engine to ask the overlay to close (wired by the component to the menu
-   * instance).
-   */
-  requestClose?: () => void;
-
-  /**
-   * Handles for the `modifySelectKit` compat bridge, supplied by the component:
-   * `{ owner, getElement, isDestroyed }`. Only needed when the select carries
-   * a kind that legacy extensions may target.
-   */
-  legacy?: SelectLegacyContext | null;
 }
 
 /** What the host gives its engine besides the call site's arguments. */

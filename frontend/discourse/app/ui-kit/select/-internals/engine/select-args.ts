@@ -42,12 +42,6 @@ const FIXED_KEYS = [
   "groupFooter",
 ] as const;
 
-/** The call site's arguments without the host's callbacks, which the engine reads from `hooks`. */
-export type SelectLiveArgs = Omit<
-  SelectEngineInit,
-  Exclude<keyof SelectEngineHooks, "multiple">
->;
-
 /** The read-once arguments, with their defaults applied. */
 export type SelectFixedArgs = Pick<
   SelectEngineInit,
@@ -76,7 +70,7 @@ export type SelectFixedArgs = Pick<
  * `dedupeValues`) so every collaborator applies `valueField`/`labelField` identically.
  */
 export default class SelectArgsView {
-  readonly live: Readonly<SelectLiveArgs>;
+  readonly live: Readonly<SelectEngineInit>;
   readonly hooks: SelectEngineHooks;
   readonly fixed: Readonly<SelectFixedArgs>;
   #hasWarnedMaximum = false;
@@ -120,12 +114,8 @@ export default class SelectArgsView {
    * @param live - The call site's arguments, read live.
    * @param hooks - The host's callbacks.
    */
-  constructor(live: SelectEngineInit = {}, hooks?: SelectEngineHooks) {
-    // BRIDGE(5.1): the old single-argument form, until the tests pass hooks.
-    if (!hooks) {
-      [live, hooks] = isLegacyInit(live) ? bridgeLegacyInit(live) : [live, {}];
-    }
-    this.live = live as SelectLiveArgs;
+  constructor(live: SelectEngineInit = {}, hooks: SelectEngineHooks = {}) {
+    this.live = live;
     this.hooks = hooks;
     const fixed: Record<string, unknown> = {};
     for (const key of FIXED_KEYS) {
@@ -581,107 +571,6 @@ export function lookUpByKey<T>(
     return hit;
   }
   return items.find((item) => item != null && keyOf(item) === key);
-}
-
-/** BRIDGE(5.1): the presentation arguments the old form passed through `getArgs`. */
-const LEGACY_PRESENTATION_KEYS = new Set([
-  "caretIcon",
-  "iconOnly",
-  "searchIcon",
-  "icon",
-  "showCaret",
-  "clearMode",
-  "ariaRequired",
-  "loadingStatus",
-  "disabled",
-  "ariaLabelledBy",
-  "selectedIcon",
-]);
-
-/** BRIDGE(5.1): the old keys whose thunk, when given, replaces the key outright. */
-const LEGACY_REPLACING_READERS = new Set([
-  "kindConfig",
-  "kindTexts",
-  "kindTextWrappers",
-  "loadContext",
-]);
-
-/** BRIDGE(5.1): whether an argument object uses the old form, with thunks or host callbacks. */
-function isLegacyInit(init: SelectEngineInit): boolean {
-  return Object.keys(init).some(
-    (key) =>
-      /^get[A-Z]/.test(key) ||
-      key === "legacyKinds" ||
-      [
-        "onChange",
-        "onReloadList",
-        "onReconfirm",
-        "onBulkUnchanged",
-        "onUpdateStart",
-        "requestClose",
-        "legacy",
-      ].includes(key)
-  );
-}
-
-/**
- * BRIDGE(5.1): reads the old single-argument form, whose live inputs were `get*` thunks and
- * whose host callbacks sat beside them, as live arguments and hooks.
- */
-function bridgeLegacyInit(
-  init: SelectEngineInit
-): [SelectEngineInit, SelectEngineHooks] {
-  const old = init as Record<string, unknown>;
-  const reader = (key: string) =>
-    old[`get${key[0].toUpperCase()}${key.slice(1)}`] as
-      | (() => unknown)
-      | undefined;
-  const presentation = () =>
-    (old.getArgs as (() => Record<string, unknown>) | undefined)?.();
-  const live = new Proxy(old, {
-    get(target, key) {
-      if (typeof key !== "string") {
-        return Reflect.get(target, key);
-      }
-      if (LEGACY_PRESENTATION_KEYS.has(key)) {
-        return presentation()?.[key];
-      }
-      if (LEGACY_REPLACING_READERS.has(key)) {
-        const read = reader(key);
-        return read ? read() : target[key];
-      }
-      switch (key) {
-        case "value":
-          return reader("value")?.() ?? null;
-        case "noneOption":
-          return presentation()?.noneOption ?? target.noneOption;
-        case "texts":
-          return reader("texts")?.();
-        case "legacyKind":
-          return target.legacyKinds;
-      }
-      return reader(key)?.() ?? target[key];
-    },
-    has(target, key) {
-      if (key === "valueRecords") {
-        return target.getValueRecords != null || target.valueRecords != null;
-      }
-      return Reflect.has(target, key);
-    },
-  }) as SelectEngineInit;
-  const hooks: SelectEngineHooks = {
-    multiple: old.getMultiple as SelectEngineHooks["multiple"],
-    locked: old.getLocked as SelectEngineHooks["locked"],
-    onChange: old.onChange as SelectEngineHooks["onChange"],
-    onReloadList: old.onReloadList as SelectEngineHooks["onReloadList"],
-    onReconfirm: old.onReconfirm as SelectEngineHooks["onReconfirm"],
-    onBulkUnchanged:
-      old.onBulkUnchanged as SelectEngineHooks["onBulkUnchanged"],
-    onUpdateStart: old.onUpdateStart as SelectEngineHooks["onUpdateStart"],
-    requestClose: old.requestClose as SelectEngineHooks["requestClose"],
-    legacy: old.legacy as SelectEngineHooks["legacy"],
-  };
-  return [live, hooks];
 }
 
 /** Legacy select-kit takes a settings hash as `@options`; here it is the list. */

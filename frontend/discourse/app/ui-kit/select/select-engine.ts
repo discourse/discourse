@@ -173,8 +173,8 @@ const NO_LOCKED_KEYS: LockedKeys = Object.freeze({
 
 /**
  * Headless, DOM-free controller for the ui-kit select family. It is **controlled**:
- * the parent owns the value (`@value`), which the engine reads live via a `getValue`
- * thunk and never stores. The engine owns only internal UI state — the filter, a
+ * the parent owns the value (`@value`), which the engine reads live from its arguments
+ * and never stores. The engine owns only internal UI state — the filter, a
  * reload nonce, and a resolved-item cache — plus the selection *logic*: it derives
  * `isSelected`/display from the value, builds the rendered record list (content
  * customizations + create-on-the-fly + special records), resolves a value id to its

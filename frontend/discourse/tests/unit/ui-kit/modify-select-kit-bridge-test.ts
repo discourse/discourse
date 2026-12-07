@@ -9,6 +9,7 @@ import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupLegacyBridgeCallbacks } from "discourse/tests/helpers/legacy-bridge-helpers";
 import type { SelectCustomizationRegistry } from "discourse/ui-kit/select/-internals/engine/customizations";
 import SelectEngine, {
+  type SelectEngineHooks,
   type SelectEngineInit,
   selectOption,
   type SelectRow,
@@ -76,7 +77,10 @@ module("Unit | ui-kit | modify-select-kit bridge", function (hooks) {
   });
 
   // Builds an engine wired for the bridge with a resolvable owner and a live element.
-  function engineFor(owner: Owner | undefined, opts: SelectEngineInit = {}) {
+  function engineFor(
+    owner: Owner | undefined,
+    opts: SelectEngineInit & Pick<SelectEngineHooks, "onChange"> = {}
+  ) {
     const element = document.createElement("div");
     return new SelectEngine(
       {
