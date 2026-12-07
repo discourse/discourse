@@ -48,9 +48,9 @@ interface PlacedRow {
   option: SelectOption;
   stamp?: GroupStamp;
   boundary?: Boundary;
-  /** The group a splitter leads. */
+  /** The group whose rule this first member draws before it, the group having no header. */
   splitter?: GroupRun;
-  /** A rule an option asked for: its key follows the owner, and it pins with sticky options. */
+  /** A rule: its key follows the row it belongs to, and it pins with sticky options. */
   divider?: { key: string; sticky: boolean };
   /** Where the row sat before rules were drawn, so a rule coming or going never rekeys it. */
   at?: number;
@@ -464,7 +464,7 @@ export default class ListComposer {
   }
 
   /**
-   * Draws the rules options asked for, at most one per gap: a group's splitter wins, then the
+   * Draws the rules the list asks for, at most one per gap: a group's splitter wins, then the
    * next option's "before", then the previous option's "after". A rule needs an option on both
    * sides, so none sits at either edge; none sits at the sticky seam, which the last sticky
    * option draws itself, or before a text group header, which draws its own. A rule between two
@@ -472,55 +472,57 @@ export default class ListComposer {
    */
   #placeDividers(rows: PlacedRow[], stickyCount: number): PlacedRow[] {
     const out: PlacedRow[] = [];
+    let splitters = 0;
     rows.forEach((row, index) => {
+      // A splitter once took a row of its own; counting it keeps a value-less row's key.
+      const placed = {
+        ...row,
+        at: index + (row.splitter ? ++splitters : splitters),
+      };
       const previous = out.at(-1);
-      if (
-        previous &&
-        !previous.splitter &&
-        !previous.divider &&
-        !row.splitter &&
-        !this.#seamBetween(index - 1, index, stickyCount) &&
-        !(row.boundary?.side === "header" && !row.boundary.action)
-      ) {
-        const owner = this.#dividerOwner(previous, row, index);
-        if (owner) {
-          const ownerKey = this.#rowKey(
-            owner.row,
-            this.#args.recordValue(owner.row.option.record),
-            owner.index
-          );
-          out.push({
-            option: engineOption("divider", Object.freeze({})),
-            divider: {
-              key: engineKey(`${owner.tag}:${ownerKey}`),
-              sticky: index < stickyCount,
-            },
-          });
-        }
+      const key = previous && this.#dividerKey(previous, placed, stickyCount);
+      if (key) {
+        out.push({
+          option: engineOption("divider", Object.freeze({})),
+          divider: { key, sticky: index < stickyCount },
+        });
       }
-      out.push({ ...row, at: index });
+      out.push(placed);
     });
     return out;
   }
 
-  /** The option a rule between `previous` and `next` belongs to, and where it sits. */
-  #dividerOwner(
+  /** The key of the rule between two placed rows, which follows the row it belongs to. */
+  #dividerKey(
     previous: PlacedRow,
     next: PlacedRow,
-    index: number
-  ): { row: PlacedRow; index: number; tag: "db" | "da" } | null {
+    stickyCount: number
+  ): string | null {
+    const group = next.splitter;
+    if (group) {
+      // The run count sits in the tag, before the separator, so no group key can mimic it.
+      return engineKey(
+        `d${group.occurrence || ""}:${groupIdentity(group.key)}`
+      );
+    }
+    if (
+      next.at === stickyCount ||
+      (next.boundary?.side === "header" && !next.boundary.action)
+    ) {
+      return null;
+    }
     if (next.option.divider === "before") {
-      return { row: next, index, tag: "db" };
+      return this.#ownedDividerKey("db", next);
     }
     if (previous.option.divider === "after") {
-      return { row: previous, index: index - 1, tag: "da" };
+      return this.#ownedDividerKey("da", previous);
     }
     return null;
   }
 
-  /** Whether the gap before `index` is where the sticky options end. */
-  #seamBetween(previous: number, index: number, stickyCount: number): boolean {
-    return previous < stickyCount && index >= stickyCount;
+  #ownedDividerKey(tag: "db" | "da", owner: PlacedRow): string {
+    const value = this.#args.recordValue(owner.option.record);
+    return engineKey(`${tag}:${this.#rowKey(owner, value, owner.at!)}`);
   }
 
   /** The value key an option is listed under, or `null` for a value-less option. */
@@ -953,13 +955,9 @@ export default class ListComposer {
     if (placed.divider) {
       return placed.divider.key;
     }
-    const group = placed.boundary?.group ?? placed.splitter;
+    const group = placed.boundary?.group;
     if (group) {
-      const tag = placed.splitter
-        ? "d"
-        : placed.boundary!.side === "header"
-          ? "h"
-          : "f";
+      const tag = placed.boundary!.side === "header" ? "h" : "f";
       // The run count sits in the tag, before the separator, so no group key can mimic it.
       return engineKey(
         `${tag}${group.occurrence || ""}:${groupIdentity(group.key)}`
@@ -1120,8 +1118,14 @@ export default class ListComposer {
       footer: footer === undefined ? previous?.footer : kindOf(footer),
     };
     if (extending && previous) {
-      this.#warnIfChanged("header", previous.header, next.header);
-      this.#warnIfChanged("footer", previous.footer, next.footer);
+      for (const side of ["header", "footer"] as const) {
+        const [before, after] = [previous[side], next[side]];
+        warn(
+          `DSelect: the ${side} of a group changed from ${before} to ${after} as more rows loaded. A group's header and footer must keep their kind (none, text or action) across pages; only their content may change.`,
+          before === undefined || after === undefined || before === after,
+          { id: "discourse.d-select.group-boundary-changed" }
+        );
+      }
     }
     this.#boundaryKinds.set(id, next);
   }
@@ -1207,15 +1211,15 @@ export default class ListComposer {
           footer: !!footer && !footer.boundary!.action,
         },
       };
-      if (!header && out.length > 0 && this.#args.fixed.groupDividers) {
-        out.push({
-          option: engineOption("divider", Object.freeze({})),
-          splitter: group,
-        });
-      }
+      // A headerless group after the first is split from the one before by a rule.
+      const splits =
+        !header && out.length > 0 && this.#args.fixed.groupDividers;
       const placed: PlacedRow[] = [
         ...(header ? [header] : []),
-        ...members.map((option) => ({ option })),
+        ...members.map((option, index) => ({
+          option,
+          splitter: splits && index === 0 ? group : undefined,
+        })),
         ...(footer ? [footer] : []),
       ];
       for (const row of placed) {
@@ -1224,18 +1228,6 @@ export default class ListComposer {
       actions += [header, footer].filter((row) => row?.boundary?.action).length;
     }
     return { rows: out, actions };
-  }
-
-  #warnIfChanged(
-    kind: "header" | "footer",
-    before: BoundaryKind | undefined,
-    after: BoundaryKind | undefined
-  ): void {
-    warn(
-      `DSelect: the ${kind} of a group changed from ${before} to ${after} as more rows loaded. A group's header and footer must keep their kind (none, text or action) across pages; only their content may change.`,
-      before === undefined || after === undefined || before === after,
-      { id: "discourse.d-select.group-boundary-changed" }
-    );
   }
 
   #snapshot(): SelectSnapshot {
