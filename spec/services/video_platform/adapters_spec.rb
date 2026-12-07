@@ -1214,10 +1214,26 @@ RSpec.describe VideoPlatform::Adapters do
       ).to match(
         %r{\Ahttps://vz-abc\.b-cdn\.net/bcdn_token=HS256-[\w-]+&expires=\d+&token_path=%2Fbunny-guid-1%2F/bunny-guid-1/playlist\.m3u8\z},
       )
+      expect(provider.adapter_instance.sync_security(asset, secure: true)).to eq(true)
     end
 
     context "without a token key" do
       before { provider.update!(credentials: { api_key: "bunny_api" }) }
+
+      it "reports a video that became secure as still open" do
+        upload = Fabricate(:video_upload, user:, skip_video_conversion: true, url: "")
+        asset =
+          VideoAsset.create!(
+            upload:,
+            video_provider: provider,
+            state: :ready,
+            external_asset_id: "bunny-guid-1",
+          )
+        adapter = provider.adapter_instance
+
+        expect(adapter.sync_security(asset, secure: true)).to eq(false)
+        expect(adapter.sync_security(asset, secure: false)).to eq(true)
+      end
 
       it "plays from plain URLs and cannot restrict playback" do
         upload = Fabricate(:video_upload, user:, skip_video_conversion: true, url: "")

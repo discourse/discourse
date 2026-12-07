@@ -221,6 +221,12 @@ module VideoPlatform
         signs_all_playback?
       end
 
+      # Playback is restricted for a whole library or for none of it, so without the key
+      # a video stays open to anyone who has its address.
+      def sync_security(asset, secure:)
+        !secure || protects_playback?
+      end
+
       def public_manifest_url(asset)
         guid = asset.external_playback_id || asset.external_asset_id
         return nil if guid.blank? || cdn_hostname.blank?
