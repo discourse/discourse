@@ -530,11 +530,9 @@ entirely on `d-select.gts` and `select-engine.ts`.
   pointer session), `load-feedback.ts` (loading timers and skeleton sizing).
 - `-internals/parts/`: the rendering subcomponents: trigger pieces (`trigger-frame`,
   `combobox-query-input`, `multi-chips`, `single-trigger-display`, `selection-label`),
-  the list (`select-list-body`, `windowed-option-list`, `select-option-row`, `select-option-content`),
-  the shared panel body (`select-panel`), and the selection strip kept by the static and
-  capped variants (`selection-strip`). The list body owns the async shell
-  and yields composed rows, their resolved content and configured per-list modifiers to its
-  body. The windowed body and shared row part keep their elements and modifier order.
+  the panel both hosts share (`select-panel`: its search field slot, limit hint, strip, async
+  list shell, windowed listbox and rows), the option element (`select-option-content`), and the
+  selection strip kept by the static and capped variants (`selection-strip`).
   Parts receive the stable helper objects (`@engine`, `@presenter`, …) plus per-slot inputs;
   they add no wrapper DOM.
 - `-internals/modifiers/`: element-attached behavior (`keep-above-keyboard.ts`, the iOS

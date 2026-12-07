@@ -14,7 +14,7 @@ import type {
 } from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
 import WindowedListCoordinator from "discourse/ui-kit/select/-internals/coordinators/windowed-list-coordinator";
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/customizations";
-import type { SelectListContent } from "discourse/ui-kit/select/-internals/parts/select-list-body";
+import type { SelectListContent } from "discourse/ui-kit/select/-internals/parts/select-panel";
 import SelectEngine, {
   type SelectChangeHandler,
   type SelectEngineHooks,
