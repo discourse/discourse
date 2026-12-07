@@ -3,9 +3,18 @@
 # Captures browser console messages and page errors during system specs
 # and dumps them into the failure output.
 class SystemBrowserLogger
-  def initialize(page)
+  def self.for_example(page)
+    return new(page) unless page.respond_to?(:system_spec_landing_url) && page.system_spec_landing_url
+
+    logger = page.system_spec_logger ||= new(page, reusable: true)
+    logger.logs.clear
+    logger
+  end
+
+  def initialize(page, reusable: false)
     @page = page
     @logs = []
+    listener_options = reusable ? { system_spec_internal: true } : {}
 
     page.on(
       "console",
@@ -17,6 +26,7 @@ class SystemBrowserLogger
           source: "console-api",
         }
       end,
+      **listener_options,
     )
 
     page.on(
@@ -30,6 +40,7 @@ class SystemBrowserLogger
           source: "pageerror-api",
         }
       end,
+      **listener_options,
     )
   end
 
