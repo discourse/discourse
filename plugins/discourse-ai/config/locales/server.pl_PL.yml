@@ -10,6 +10,13 @@ pl_PL:
       llm_model:
         name: "Identyfikator modelu"
         max_prompt_tokens: "Okno kontekstowe"
+    errors:
+      models:
+        ai_agent:
+          attributes:
+            tools:
+              duplicate_tool: "uwzględnij %{tool} więcej niż raz. Wybierz tylko raz."
+              conflicting_tool_names: "uwzględnij %{builtin_tool} i %{custom_tool}. Oba używają nazwy narzędzia %{tool_name}. Wybierz jedno."
   dashboard:
     problem:
       ai_spam_scan_errors: "Funkcja wykrywania spamu AI nie mogła przeskanować postów, ponieważ jej model AI nie odpowiedział. Sprawdź konfigurację modelu, dostępność dostawcy lub problemy z kredytem. <a href='%{base_path}/admin/plugins/discourse-ai/ai-spam'>Sprawdź ustawienia wykrywania spamu</a>."
@@ -691,6 +698,9 @@ pl_PL:
           existing_palettes: "Zapisuje wybór palet, które witryna już ma, bez konieczności wprowadzania zmian w witrynie, dzięki czemu można je najpierw podejrzeć."
           theme: "Zapisuje nowy motyw bazujący na Foundation, domyślnym projekcie Core, nie czyniąc go jednak motywem domyślnym, dzięki czemu można go najpierw wyświetlić w podglądzie."
           component: "Zapisuje te style jako komponent bieżącego motywu, wyłączone, dzięki czemu można je najpierw wyświetlić. Witryna zachowuje swój motyw i układ."
+        earlier_preview_label: "Wcześniejszy podgląd"
+        earlier_preview_removed: "Usunięto po zapisaniu"
+        save_appearance_replaces_draft: "Zastępuje on wcześniejszy podgląd %{name}, który nie został jeszcze opublikowany."
         save_appearance_question: "Czy chcesz to zapisać?"
         activate_appearance_title: "Opublikuj na żywo: %{name}"
         activate_appearance_details: "Wszyscy zobaczą to od razu po zatwierdzeniu. [Najpierw wyświetl podgląd](%{preview_url}). Możesz później wrócić do poprzedniego widoku."
@@ -792,7 +802,6 @@ pl_PL:
         bot_user_unsupported: "Ten agent jest używany wewnętrznie przez funkcję i nie może mieć użytkownika bota"
         cannot_delete_system_agent: "Nie można usunąć agentów systemowych, zamiast tego należy je wyłączyć"
         cannot_edit_system_agent: "Można zmienić tylko nazwy agentów systemowych, nie można edytować narzędzi ani komunikatów systemowych, zamiast tego należy je wyłączyć i utworzyć kopię"
-        cannot_have_duplicate_tools: "Nie można mieć duplikatów narzędzi"
         native_tool_requires_forced_llm: "Narzędzia natywne dostawcy wymagają domyślnego LLM z włączoną opcją „Wymuś domyślny LLM”"
         native_tool_unsupported_by_llm: "Wybrany domyślny program LLM nie obsługuje żadnego z włączonych narzędzi natywnych dostawcy"
         invalid_subagent_ids: "Identyfikatory podagentów muszą być listą liczb całkowitych"
@@ -1584,6 +1593,8 @@ pl_PL:
       already_default: "%{name} jest już domyślnym motywem."
       theme_already_default: "Ten motyw jest już motywem domyślnym."
       theme_repo_not_allowed: "Ta witryna nie może zainstalować tego motywu."
+      not_revisable: "Tego podglądu nie da się zmienić: nie należy on do administratora, jest aktywny lub czeka na zatwierdzenie, ktoś go zmienił ręcznie, jest przeznaczony dla motywu, którego strona obecnie nie używa, lub wybiera tylko palety kolorów, które strona już ma. Wprowadź osobną zmianę."
+      revision_styles_invalid: "Style z %{name} nie przechodzą kontroli z tymi kolorami, więc nie mogą zostać przeniesione. Opisz style ponownie, aby je zachować."
       saved: "Zapisano bez zmiany strony. Udostępnij link do podglądu, a następnie zapytaj, czy chcesz go udostępnić. Czcionki zmieniają się po udostępnieniu."
       live: "%{name} jest aktywny. Poproś administratora o odświeżenie strony, aby go zobaczyć, ponieważ strony już otwarte zachowują stary wygląd, dopóki się nie załadują."
       switched_back: "Powrócono do %{name}. Poproś administratora o odświeżenie strony, aby ją zobaczyć, ponieważ strony już otwarte zachowują stary wygląd, dopóki nie zostaną ponownie załadowane."

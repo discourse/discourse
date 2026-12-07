@@ -2101,7 +2101,6 @@ ar:
       ram: "يعمل الخادم بإجمالي ذاكرة أقل من 1 غ.ب. يوصى بتوفُّر 1 غ.ب من الذاكرة على الأقل."
       github_onebox_backoff: "GitHub يقيِّد معدَّل الطلبات إلى الخادم، لذا قد لا تتمكن من معاينة روابط GitHub قبل إعادة تعيين الحد. يمكنك زيادة الحد بشكلٍ كبير من خلال تكوين {{setting:github_onebox_access_tokens}}."
       s3_cdn: 'تم إعداد الخادم لتحميل الملفات إلى S3، ولكن لم يتم إعداد شبكة توصيل المحتوى على S3. يمكن أن يؤدي ذلك إلى تكاليف باهظة لخدمة S3 وأداء أبطأ للموقع. <a href="https://meta.discourse.org/t/-/148916" target="_blank">راجع "استخدام مساحة تخزين الكائنات للتحميلات" لمعرفة المزيد</a>.'
-      image_magick: 'تم إعداد الخادم لإنشاء صور مصغرة للصور الكبيرة، ولكن لم يتم تثبيت ImageMagick. قم بتثبيت ImageMagick باستخدام مدير الحزم المفضل لديك أو <a href="https://www.imagemagick.org/script/download.php" target="_blank">قم بتنزيل أحدث إصدار</a>.'
       failing_emails: 'هناك %{num_failed_jobs} مهمة بريد إلكتروني فشلت. تحقق من ملف app.yml الخاص بك وتأكَّد من صحة إعدادات خادم البريد. <a href="%{base_path}/sidekiq/retries" target="_blank">راجع المهام الفاشلة في Sidekiq</a>.'
       subfolder_ends_in_slash: "إعداد المجلد الفرعي غير صحيح، تنتهي قيمة DISCOURSE_RELATIVE_URL_ROOT بشرطة مائلة."
       translation_overrides: "بعض عمليات استبدال الترجمة لديك قديمة. يُرجى التحقق من <a href='%{base_path}/admin/customize/site_texts?outdated=true'>تخصيصاتك النصية</a>."
@@ -5069,7 +5068,6 @@ ar:
     file_missing: "عذرًا، يجب عليك تقديم ملف للتحميل."
     empty: "عذرًا، لكن الملف الذي قدَّمته فارغ."
     failed: "عذرًا، لقد فشل التحميل. يُرجى إعادة المحاولة."
-    png_to_jpg_conversion_failure_message: "حدث خطأ عند التحويل من PNG إلى JPG."
     optimize_failure_message: "حدث خطأ في أثناء تحسين الصورة التي تم تحميلها."
     download_failure: "فشل تنزيل الملف من الموفِّر الخارجي."
     size_mismatch_failure: "لم يتطابق حجم الملف الذي تم تحميله على S3 مع الحجم المخصَّص للتحميل الخارجي. %{additional_detail}"

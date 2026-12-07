@@ -365,7 +365,6 @@ nl:
       agents:
         cannot_delete_system_agent: "Systeemagenten kunnen niet worden verwijderd. Schakel deze in plaats daarvan uit."
         cannot_edit_system_agent: "Systeemagenten kunnen alleen worden hernoemd. Je kunt tools of systeemprompts niet bewerken. Je kunt ze wel uitschakelen en een kopie maken."
-        cannot_have_duplicate_tools: "Mag geen dubbele tools hebben"
         github_helper:
           name: "GitHub-helper"
           description: "AI-bot gespecialiseerd in het assisteren bij GitHub-gerelateerde taken en vragen"

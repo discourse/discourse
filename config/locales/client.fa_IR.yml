@@ -274,6 +274,7 @@ fa_IR:
     reorder:
       move_up: "انتقال به بالا"
       move_down: "انتقال به پایین"
+      move_to: "انتقال به"
       position: "%{position} از %{total}"
     emails_are_disabled: "تمام ایمیل‌های خروجی به صورت کلی توسط مدیر قطع شده است. هیچگونه ایمیل اگاه سازی ارسال نخواهد شد."
     emails_are_disabled_non_staff: "ایمیل خروجی برای کاربران غیرهمکار غیرفعال شده است."

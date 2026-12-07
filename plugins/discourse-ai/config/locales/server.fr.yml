@@ -415,7 +415,6 @@ fr:
       agents:
         cannot_delete_system_agent: "Les agents système ne peuvent pas être supprimés. Désactivez-les à la place."
         cannot_edit_system_agent: "Les agents système peuvent uniquement être renommés. Vous ne pouvez pas modifier leurs outils ni leur instruction système. Désactivez-les et créez-en une copie à la place."
-        cannot_have_duplicate_tools: "Impossible d'avoir des outils en double"
         native_tool_requires_forced_llm: "Les outils natifs du fournisseur nécessitent un LLM par défaut avec l'option « Forcer le LLM par défaut » activée."
         native_tool_unsupported_by_llm: "Le LLM par défaut sélectionné ne prend pas en charge l'un des outils natifs du fournisseur activés."
         admin_dashboard_highlights:

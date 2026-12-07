@@ -179,6 +179,12 @@ sw:
           list_status:
             disabled: "Imezuiwa"
             active: "Amilifu"
+        tool_groups:
+          users: "Watumiaji"
+        tools_modal:
+          group: "Kikundi"
+          selected: "(%{count}) imechaguliwa"
+          all_groups: "Vikundi vyote"
         name: "Jina"
         edit: "Hariri"
         export: "Hamisha"

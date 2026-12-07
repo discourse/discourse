@@ -199,6 +199,7 @@ bs_BA:
     topic_admin_menu: "akcije u vezi teme"
     reorder:
       removed: "Ukloljen %{label}"
+      move_to: "idi kod"
       position: "%{position} od %{total}"
     emails_are_disabled: "Sve odlazeće email poruke su globalno onemogućene od strane administratora. Ni jedna notifikacija bilo koje vrste neće biti poslana."
     software_update_prompt:
