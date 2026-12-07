@@ -42,6 +42,7 @@ import {
 } from "discourse/ui-kit/-internals/windowing/virtualizer";
 import SelectOptionContent from "discourse/ui-kit/select/-internals/parts/select-option-content";
 import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectList from "discourse/ui-kit/select/d-select-list";
 import SelectEngine, {
   renderSelectText,
   selectOption,
@@ -1733,6 +1734,86 @@ module(
         .dom("[role='option']")
         .exists({ count: ITEMS.length }, "and the whole list is back");
     });
+  }
+);
+
+module(
+  "Integration | ui-kit | select | DSelect id references",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    /** Every id an ARIA reference or label names that no element in the test root has. */
+    function danglingReferences() {
+      const root = document.querySelector("#ember-testing");
+      const attributes = [
+        "aria-activedescendant",
+        "aria-controls",
+        "aria-describedby",
+        "aria-labelledby",
+        "aria-owns",
+        "for",
+      ];
+      const dangling = [];
+      for (const attribute of attributes) {
+        for (const element of root.querySelectorAll(`[${attribute}]`)) {
+          for (const id of element.getAttribute(attribute).split(/\s+/)) {
+            if (id && !document.getElementById(id)) {
+              dangling.push(`${attribute}="${id}"`);
+            }
+          }
+        }
+      }
+      return dangling;
+    }
+
+    const HOSTS = [
+      { name: "typeahead", variant: "typeahead", multiple: false },
+      { name: "multi typeahead", variant: "typeahead", multiple: true },
+      { name: "button", variant: "button", multiple: false },
+      { name: "multi button", variant: "button", multiple: true },
+      { name: "static", variant: "static", multiple: false },
+    ];
+
+    for (const { name, variant, multiple } of HOSTS) {
+      for (const options of [[], [{ id: 1, name: "Apple" }]]) {
+        test(`every id reference resolves (${name}, ${options.length ? "with options" : "no options"})`, async function (assert) {
+          await render(
+            <template>
+              <DSelect
+                @multiple={{multiple}}
+                @options={{options}}
+                @texts={{hash ariaLabel="Fruit"}}
+                @variant={{variant}}
+              />
+            </template>
+          );
+          assert.deepEqual(danglingReferences(), [], "closed");
+
+          await dSelect().open();
+          assert.deepEqual(danglingReferences(), [], "open");
+        });
+      }
+    }
+
+    for (const multiple of [false, true]) {
+      for (const options of [[], [{ id: 1, name: "Apple" }]]) {
+        test(`every id reference resolves (DSelectList, multiple: ${multiple}, ${options.length ? "with options" : "no options"})`, async function (assert) {
+          await render(
+            <template>
+              <DSelectList
+                @multiple={{multiple}}
+                @options={{options}}
+                @texts={{hash ariaLabel="Fruit"}}
+              />
+            </template>
+          );
+          assert.deepEqual(danglingReferences(), [], "at rest");
+
+          await focus(".d-select__filter");
+          assert.deepEqual(danglingReferences(), [], "focused");
+        });
+      }
+    }
   }
 );
 

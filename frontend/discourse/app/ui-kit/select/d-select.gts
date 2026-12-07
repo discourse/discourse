@@ -683,20 +683,16 @@ export default class DSelect extends Component<DSelectSignature> {
 
   /**
    * The listbox id to advertise on the combobox controls (`aria-controls`/`aria-owns`), or
-   * `undefined` when no listbox is rendered — below `@minChars` the list is replaced by the
-   * keep-typing hint, so pointing a combobox at a non-existent listbox would be a dangling
-   * reference. The listbox element itself always uses {@link listboxId}.
+   * `undefined` while no listbox is rendered (below `@minChars`, or with no options), so no
+   * control points at an element that isn't there. The listbox element itself always uses
+   * {@link listboxId}.
    */
   get activeListboxId(): string | undefined {
-    return this.engine.belowMinChars ? undefined : this.listboxId;
+    return this.interaction.listboxElement ? this.listboxId : undefined;
   }
 
   get panelInputId(): string {
     return `${this.listboxId}-input`;
-  }
-
-  get panelListboxId(): string | undefined {
-    return this.interaction.listboxElement ? this.listboxId : undefined;
   }
 
   /**
@@ -1080,7 +1076,7 @@ export default class DSelect extends Component<DSelectSignature> {
                     @invalid={{@invalid}}
                     @label={{this.presenter.ariaLabelText}}
                     @labelledBy={{this.presenter.ariaLabelledBy}}
-                    @listboxId={{this.panelListboxId}}
+                    @listboxId={{this.activeListboxId}}
                     @onChipFocus={{this.listbox.clearCursor}}
                     @onEscape={{this.interaction.escapePanel}}
                     @onInputKeydown={{this.interaction.handleInputKeydown}}
@@ -1128,7 +1124,7 @@ export default class DSelect extends Component<DSelectSignature> {
                       @expanded={{true}}
                       @label={{this.presenter.ariaLabelText}}
                       @labelledBy={{this.presenter.ariaLabelledBy}}
-                      @listboxId={{this.panelListboxId}}
+                      @listboxId={{this.activeListboxId}}
                       @onRequestClose={{menuArgs.close}}
                       @placeholder={{this.presenter.searchPlaceholderText}}
                       @queryDisplay="always"
