@@ -56,7 +56,7 @@ class UploadSerializer < ApplicationSerializer
   end
 
   def audio_waveform
-    object.audio_waveform_values
+    object.audio_waveform.bytes
   end
 
   def include_audio_duration_ms?

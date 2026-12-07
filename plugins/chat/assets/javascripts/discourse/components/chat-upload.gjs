@@ -121,7 +121,6 @@ export default class ChatUpload extends Component {
         @shortPath={{@upload.short_path}}
         @src={{this.audioSourceUrl}}
         @waveform={{@upload.audio_waveform}}
-        @waveformVersion={{@upload.audio_waveform_version}}
       />
     {{else}}
       <a

@@ -984,9 +984,7 @@ RSpec.describe UploadCreator do
             audio_duration_ms: 2_000,
           ).create_for(user.id)
         expect(upload.reload.audio_duration_ms).to eq(2_000)
-        serialized = UploadSerializer.new(upload, root: false).as_json
-        expect(serialized[:audio_duration_ms]).to eq(2_000)
-        expect(serialized).not_to have_key(:audio_waveform)
+        expect(upload.audio_waveform).to be_nil
       end
 
       it "stores the waveform on a supported audio upload" do
@@ -1002,7 +1000,7 @@ RSpec.describe UploadCreator do
 
         expect(upload).to be_persisted
         expect(upload.audio_duration_ms).to eq(2_000)
-        expect(upload.audio_waveform_values).to eq(waveform)
+        expect(upload.audio_waveform.bytes).to eq(waveform)
         expect(upload.audio_waveform_version).to eq(Upload::AUDIO_WAVEFORM_VERSION)
       end
 
@@ -1027,7 +1025,7 @@ RSpec.describe UploadCreator do
         expect(reused.reload.audio_waveform).to eq(nil)
       end
 
-      it "rejects oversized encoded waveform metadata before storing it" do
+      it "rejects a waveform of the wrong size" do
         upload =
           described_class.new(
             file_from_contents("oversized metadata", "voice-message.weba"),
@@ -1041,7 +1039,7 @@ RSpec.describe UploadCreator do
         expect(upload.errors[:audio_waveform]).to be_present
       end
 
-      it "rejects oversized duration metadata before parsing it" do
+      it "rejects an out-of-range duration" do
         waveform = Array.new(Upload::AUDIO_WAVEFORM_SAMPLES, 255)
         upload =
           described_class.new(
@@ -1053,7 +1051,7 @@ RSpec.describe UploadCreator do
           ).create_for(user.id)
 
         expect(upload).not_to be_persisted
-        expect(upload.errors[:audio_waveform]).to be_present
+        expect(upload.errors[:audio_duration_ms]).to be_present
       end
     end
 

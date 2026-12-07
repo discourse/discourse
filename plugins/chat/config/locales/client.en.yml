@@ -591,6 +591,7 @@ en:
         pause: "Pause audio"
         play: "Play audio"
         playback_rate: "Playback speed: %{rate}×"
+        playback_rate_short: "%{rate}×"
         seek: "%{current} of %{duration}"
         seek_label: "Seek through audio"
 

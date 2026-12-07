@@ -171,36 +171,10 @@
       background: var(--tertiary);
     }
 
-    &.--height-1 {
-      block-size: 16%;
-    }
-
-    &.--height-2 {
-      block-size: 28%;
-    }
-
-    &.--height-3 {
-      block-size: 40%;
-    }
-
-    &.--height-4 {
-      block-size: 52%;
-    }
-
-    &.--height-5 {
-      block-size: 64%;
-    }
-
-    &.--height-6 {
-      block-size: 76%;
-    }
-
-    &.--height-7 {
-      block-size: 88%;
-    }
-
-    &.--height-8 {
-      block-size: 100%;
+    @for $level from 1 through 8 {
+      &.--height-#{$level} {
+        block-size: 16% + ($level - 1) * 12%;
+      }
     }
   }
 

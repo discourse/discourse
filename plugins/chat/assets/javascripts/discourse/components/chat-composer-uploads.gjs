@@ -169,10 +169,7 @@ export default class ChatComposerUploads extends Component {
     super.didInsertElement(...arguments);
 
     this.composerInputEl?.addEventListener("paste", this._pasteEventListener);
-    this.onRegisterApi?.({
-      addFiles: this.uppyUpload.addFiles,
-      addRecording: this.addRecording,
-    });
+    this.onRegisterApi?.({ addRecording: this.addRecording });
   }
 
   willDestroyElement() {
@@ -201,24 +198,19 @@ export default class ChatComposerUploads extends Component {
     const draft = this.draft;
     this.#recordingsByFile.set(recording.data, recording);
     recording.uploading = true;
-    try {
-      const ids = await this.uppyUpload.addFiles([recording.data], {
-        meta: recording.meta,
-      });
-      if (!ids.length) {
-        recording.uploading = false;
-        return false;
-      }
-      if (this.draft !== draft || !draft.localRecordings.includes(recording)) {
-        this.uppyUpload.cancelSingleUpload({ fileId: ids[0] });
-        return false;
-      }
-      recording.fileId = ids[0];
-      return true;
-    } catch {
-      recording.uploading = false;
+    const [fileId] = await this.uppyUpload
+      .addFiles([recording.data], { meta: recording.meta })
+      .catch(() => []);
+    if (
+      fileId &&
+      (this.draft !== draft || !draft.localRecordings.includes(recording))
+    ) {
+      this.uppyUpload.cancelSingleUpload({ fileId });
       return false;
     }
+    recording.uploading = !!fileId;
+    recording.fileId = fileId;
+    return recording.uploading;
   }
 
   @action

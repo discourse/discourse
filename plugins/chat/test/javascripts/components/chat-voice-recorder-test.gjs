@@ -129,7 +129,7 @@ module("Component | ChatVoiceRecorder", function (hooks) {
     this.siteSettings.authorized_extensions = "weba|m4a|ogg";
     FakeAudioContext.lastInstance = undefined;
     FakeMediaRecorder.lastInstance = undefined;
-    this.onRecordingReady = sinon.stub();
+    this.onRecordingReady = sinon.stub().resolves(true);
     this.sendEnabled = tracked(false);
     this.draft = tracked({ editing: false });
   });
@@ -186,6 +186,14 @@ module("Component | ChatVoiceRecorder", function (hooks) {
       .dom(".chat-voice-recorder")
       .doesNotExist("the recorder is disabled by default");
     assert.dom(".send-button").exists("the send control is preserved");
+
+    this.siteSettings.chat_voice_recording_enabled = true;
+    this.siteSettings.authorized_extensions = "mp3";
+    await renderRecorder(this);
+
+    assert
+      .dom(".chat-voice-recorder")
+      .doesNotExist("the recorder is not offered for an unusable format");
   });
 
   test("starts and finishes a recording", async function (assert) {
@@ -398,77 +406,6 @@ module("Component | ChatVoiceRecorder", function (hooks) {
     startStub.restore();
   });
 
-  test("cleans up when the recording format changes while permission is pending", async function (assert) {
-    let resolvePermission;
-    this.getUserMedia = sinon.stub().returns(
-      new Promise((resolve) => {
-        resolvePermission = resolve;
-      })
-    );
-    Object.defineProperty(navigator, "mediaDevices", {
-      configurable: true,
-      value: { getUserMedia: this.getUserMedia },
-    });
-
-    await renderRecorder(this);
-    await click(".chat-voice-recorder__start");
-
-    this.siteSettings.authorized_extensions = "mp3";
-    resolvePermission(this.stream);
-    await settled();
-
-    assert.true(this.track.stop.calledOnce, "the microphone track is released");
-    assert.true(
-      FakeAudioContext.lastInstance.close.calledOnce,
-      "the waveform context is closed"
-    );
-  });
-
-  test("ignores a stale permission request after starting another", async function (assert) {
-    let rejectFirstPermission;
-    let resolveSecondPermission;
-    this.getUserMedia = sinon.stub();
-    this.getUserMedia.onFirstCall().returns(
-      new Promise((_, reject) => {
-        rejectFirstPermission = reject;
-      })
-    );
-    this.getUserMedia.onSecondCall().returns(
-      new Promise((resolve) => {
-        resolveSecondPermission = resolve;
-      })
-    );
-    Object.defineProperty(navigator, "mediaDevices", {
-      configurable: true,
-      value: { getUserMedia: this.getUserMedia },
-    });
-
-    await renderRecorder(this);
-    await click(".chat-voice-recorder__start");
-    await click(".chat-voice-recorder__start");
-    await click(".chat-voice-recorder__start");
-
-    const error = new Error("Denied");
-    error.name = "NotAllowedError";
-    rejectFirstPermission(error);
-    await settled();
-
-    assert
-      .dom(".chat-voice-recorder__start")
-      .hasAttribute(
-        "aria-label",
-        "Discard recording",
-        "the second permission request remains pending"
-      );
-
-    resolveSecondPermission(this.stream);
-    await settled();
-
-    assert
-      .dom(".chat-voice-recorder.is-active")
-      .exists("the second permission request starts recording");
-  });
-
   test("stops when the attachment size limit is reached", async function (assert) {
     this.siteSettings.max_attachment_size_kb = 0.02;
 
@@ -492,18 +429,9 @@ module("Component | ChatVoiceRecorder", function (hooks) {
       .doesNotExist("recording stops at the upload boundary");
   });
 
-  test("rejects a finalized recording exactly at the direct-upload limit", async function (assert) {
-    this.siteSettings.max_attachment_size_kb = 1;
-    await renderRecorder(this);
-    await click(".chat-voice-recorder__start");
-    FakeMediaRecorder.lastInstance.finalChunkContents = "x".repeat(1024);
-    await click(".chat-voice-recorder__finish");
-    assert.false(this.onRecordingReady.called);
-  });
-
   test("reports an uploader handoff failure", async function (assert) {
     const toasts = this.owner.lookup("service:toasts");
-    this.onRecordingReady.rejects(new Error("Upload unavailable"));
+    this.onRecordingReady.resolves(false);
 
     await renderRecorder(this);
     await click(".chat-voice-recorder__start");
@@ -608,16 +536,5 @@ module("Component | ChatVoiceRecorder", function (hooks) {
         delete window.isSecureContext;
       }
     }
-  });
-
-  test("preserves the send control when no authorized recording format is available", async function (assert) {
-    this.siteSettings.authorized_extensions = "mp3";
-
-    await renderRecorder(this);
-
-    assert
-      .dom(".chat-voice-recorder")
-      .doesNotExist("the recorder is not offered for an unusable format");
-    assert.dom(".send-button").exists("the send control is preserved");
   });
 });

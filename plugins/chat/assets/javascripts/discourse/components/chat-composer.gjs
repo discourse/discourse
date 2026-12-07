@@ -290,14 +290,8 @@ export default class ChatComposer extends Component {
   }
 
   @action
-  async uploadRecording(file, metadata) {
-    if (!this.#uploadsApi) {
-      throw new Error("Chat uploads are not ready");
-    }
-
-    if (!(await this.#uploadsApi.addRecording(file, metadata))) {
-      throw new Error("The voice recording could not be added");
-    }
+  uploadRecording(file, metadata) {
+    return this.#uploadsApi?.addRecording(file, metadata) ?? false;
   }
 
   @action

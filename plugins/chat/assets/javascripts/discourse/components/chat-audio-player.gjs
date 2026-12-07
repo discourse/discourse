@@ -10,8 +10,11 @@ import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import { i18n } from "discourse-i18n";
-import { isSupportedAudioWaveform } from "discourse/plugins/chat/discourse/lib/audio-waveform";
+import I18n, { i18n } from "discourse-i18n";
+import { formatAudioTime } from "discourse/plugins/chat/discourse/lib/audio-waveform";
+
+const SEEK_STEP_SECONDS = 5;
+const WAVEFORM_BAR_LEVELS = 8;
 
 const FALLBACK_WAVEFORM = [
   2, 2, 3, 2, 4, 3, 5, 4, 7, 8, 6, 4, 3, 2, 3, 4, 3, 2, 2, 3, 2, 2, 3, 4, 5, 4,
@@ -87,7 +90,7 @@ export default class ChatAudioPlayer extends Component {
   }
 
   get currentTimeLabel() {
-    return this.#formatTime(this.currentTime);
+    return formatAudioTime(this.currentTime);
   }
 
   get downloadUrl() {
@@ -97,7 +100,7 @@ export default class ChatAudioPlayer extends Component {
   }
 
   get durationLabel() {
-    return this.#formatTime(this.effectiveDuration);
+    return formatAudioTime(this.effectiveDuration);
   }
 
   get effectiveDuration() {
@@ -119,12 +122,14 @@ export default class ChatAudioPlayer extends Component {
 
   get playbackRateLabel() {
     return i18n("chat.audio_player.playback_rate", {
-      rate: this.chatPlaybackPreferences.rate,
+      rate: this.#formattedRate,
     });
   }
 
   get playbackRateText() {
-    return `${this.chatPlaybackPreferences.rate}×`;
+    return i18n("chat.audio_player.playback_rate_short", {
+      rate: this.#formattedRate,
+    });
   }
 
   get preload() {
@@ -147,10 +152,7 @@ export default class ChatAudioPlayer extends Component {
   }
 
   get hasStoredWaveform() {
-    return isSupportedAudioWaveform(
-      this.args.waveform,
-      this.args.waveformVersion
-    );
+    return this.args.waveform?.length > 0;
   }
 
   get waveformBars() {
@@ -159,19 +161,21 @@ export default class ChatAudioPlayer extends Component {
     }
 
     return this.args.waveform.map((value) =>
-      Math.max(1, Math.ceil((value / 255) * 8))
+      Math.max(1, Math.ceil((value / 255) * WAVEFORM_BAR_LEVELS))
     );
+  }
+
+  get #formattedRate() {
+    return I18n.toNumber(this.chatPlaybackPreferences.rate, {
+      precision: 1,
+      strip_insignificant_zeros: true,
+    });
   }
 
   @action
   onDurationChange(event) {
     const duration = event.currentTarget.duration;
     this.duration = Number.isFinite(duration) ? duration : 0;
-  }
-
-  @action
-  onLoadedMetadata(event) {
-    this.onDurationChange(event);
   }
 
   @action
@@ -240,7 +244,10 @@ export default class ChatAudioPlayer extends Component {
       event.preventDefault();
       const position = Math.min(
         this.effectiveDuration,
-        Math.max(0, this.#audioElement.currentTime + direction * 5)
+        Math.max(
+          0,
+          this.#audioElement.currentTime + direction * SEEK_STEP_SECONDS
+        )
       );
       event.currentTarget.value = position;
       this.onSeek(event);
@@ -296,23 +303,12 @@ export default class ChatAudioPlayer extends Component {
     }
 
     if (this.#audioElement.paused) {
-      const playPromise = this.#audioElement.play();
-      playPromise?.catch(() => {
+      this.#audioElement.play().catch(() => {
         this.isPlaying = false;
       });
     } else {
       this.#audioElement.pause();
     }
-  }
-
-  #formatTime(seconds) {
-    if (!Number.isFinite(seconds) || seconds < 0) {
-      return "0:00";
-    }
-
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = Math.floor(seconds % 60);
-    return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
   }
 
   <template>
@@ -333,7 +329,6 @@ export default class ChatAudioPlayer extends Component {
         {{on "durationchange" this.onDurationChange}}
         {{on "ended" this.onEnded}}
         {{on "error" this.onError}}
-        {{on "loadedmetadata" this.onLoadedMetadata}}
         {{on "pause" this.onPause}}
         {{on "play" this.onPlay}}
         {{on "timeupdate" this.onTimeUpdate}}
@@ -414,8 +409,6 @@ export default class ChatAudioPlayer extends Component {
               {{on "focus" this.onSeekFocus}}
               {{on "input" this.onSeek}}
               {{on "keydown" this.onSeekKeyDown}}
-              {{on "mousedown" this.onSeekPointerDown}}
-              {{on "mouseup" this.onSeekPointerEnd}}
               {{on "pointercancel" this.onSeekPointerEnd}}
               {{on "pointerdown" this.onSeekPointerDown}}
               {{on "pointerup" this.onSeekPointerEnd}}

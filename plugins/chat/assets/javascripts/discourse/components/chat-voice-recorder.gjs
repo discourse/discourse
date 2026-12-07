@@ -15,6 +15,7 @@ import Button from "discourse/plugins/chat/discourse/components/chat/composer/bu
 import {
   AUDIO_WAVEFORM_VERSION,
   encodeAudioWaveform,
+  formatAudioTime,
 } from "discourse/plugins/chat/discourse/lib/audio-waveform";
 
 const MAX_RECORDING_DURATION_MS = 10 * 60 * 1000;
@@ -22,6 +23,9 @@ const MEDIA_RECORDER_TIMESLICE_MS = 1000;
 const TIMER_INTERVAL_MS = 250;
 const WAVEFORM_SAMPLE_INTERVAL_MS = 50;
 const LIVE_WAVEFORM_BARS = 96;
+const LIVE_WAVEFORM_HEIGHT = 22;
+const LIVE_WAVEFORM_VIEWBOX = `0 0 ${LIVE_WAVEFORM_BARS} ${LIVE_WAVEFORM_HEIGHT}`;
+const TOAST_DURATION_MS = 8000;
 const RECORDING_FORMATS = [
   { extension: "weba", mimeType: "audio/webm;codecs=opus" },
   { extension: "m4a", mimeType: "audio/mp4" },
@@ -62,8 +66,7 @@ export default class ChatVoiceRecorder extends Component {
   willDestroy() {
     super.willDestroy(...arguments);
     this.#destroyed = true;
-    this.#discardRecording = true;
-    this.#destroyCapture();
+    this.#cleanupCapture();
   }
 
   get canOfferRecording() {
@@ -80,10 +83,7 @@ export default class ChatVoiceRecorder extends Component {
   }
 
   get durationLabel() {
-    const totalSeconds = Math.floor(this.duration / 1000);
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-    return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+    return formatAudioTime(this.duration / 1000);
   }
 
   get isActive() {
@@ -302,19 +302,16 @@ export default class ChatVoiceRecorder extends Component {
       { lastModified: Date.now(), type: blob.type }
     );
 
-    try {
-      if (stoppedForSize) {
-        this.toasts.default({
-          duration: 8000,
-          data: {
-            message: i18n("chat.voice_recorder.maximum_size_reached"),
-          },
-        });
-      }
+    if (stoppedForSize) {
+      this.toasts.default({
+        duration: TOAST_DURATION_MS,
+        data: { message: i18n("chat.voice_recorder.maximum_size_reached") },
+      });
+    }
 
-      await this.args.onRecordingReady(file, metadata);
+    if (await this.args.onRecordingReady(file, metadata)) {
       this.a11y.announce(i18n("chat.voice_recorder.uploading"), "polite");
-    } catch {
+    } else {
       this.#showError("chat.voice_recorder.upload_failed");
     }
   }
@@ -344,30 +341,6 @@ export default class ChatVoiceRecorder extends Component {
     this.duration = 0;
   }
 
-  #destroyCapture() {
-    window.clearInterval(this.#timer);
-
-    if (this.#mediaRecorder) {
-      this.#mediaRecorder.ondataavailable = null;
-      this.#mediaRecorder.onerror = null;
-      this.#mediaRecorder.onstop = null;
-
-      if (this.#mediaRecorder.state !== "inactive") {
-        this.#mediaRecorder.stop();
-      }
-    }
-
-    this.#stream?.getTracks().forEach((track) => track.stop());
-    this.#timer = undefined;
-    this.#stream = undefined;
-    this.#mediaRecorder = undefined;
-    this.#chunks = [];
-    this.#recordedBytes = 0;
-    this.#recordingTooLarge = false;
-    this.#stoppedForSize = false;
-    this.#cleanupWaveform();
-  }
-
   #showCaptureError(error) {
     const permissionErrors = [
       "NotAllowedError",
@@ -387,22 +360,13 @@ export default class ChatVoiceRecorder extends Component {
 
   #showError(key) {
     this.toasts.error({
-      duration: 8000,
+      duration: TOAST_DURATION_MS,
       data: { message: i18n(key) },
     });
   }
 
   #startCapture(stream, draft) {
     const format = this.recordingFormat;
-
-    if (!format) {
-      stream.getTracks().forEach((track) => track.stop());
-      this.#cleanupWaveform();
-      this.state = "idle";
-      this.#showCaptureError();
-      return;
-    }
-
     this.#stream = stream;
 
     try {
@@ -497,7 +461,7 @@ export default class ChatVoiceRecorder extends Component {
 
     if (this.duration >= MAX_RECORDING_DURATION_MS) {
       this.toasts.default({
-        duration: 8000,
+        duration: TOAST_DURATION_MS,
         data: {
           message: i18n("chat.voice_recorder.maximum_reached", {
             minutes: MAX_RECORDING_DURATION_MS / 60_000,
@@ -525,8 +489,7 @@ export default class ChatVoiceRecorder extends Component {
     window.clearInterval(this.#waveformTimer);
     this.#waveformSource?.disconnect();
 
-    const closePromise = this.#audioContext?.close?.();
-    closePromise?.catch?.(() => {});
+    this.#audioContext?.close().catch(() => {});
 
     this.#audioContext = undefined;
     this.#waveformAnalyser = undefined;
@@ -548,20 +511,19 @@ export default class ChatVoiceRecorder extends Component {
       .map((level, index) => {
         const x = LIVE_WAVEFORM_BARS - recent.length + index + 0.5;
         const height = Math.max(0.5, Math.sqrt(rmsToPercent(level)));
-        return `M${x} ${11 - height}v${height * 2}`;
+        return `M${x} ${LIVE_WAVEFORM_HEIGHT / 2 - height}v${height * 2}`;
       })
       .join(" ");
   }
 
   #prepareWaveformContext() {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) {
+    if (!window.AudioContext) {
       return;
     }
 
     try {
-      this.#audioContext ||= new AudioContext();
-      this.#audioContext.resume?.().catch?.(() => {});
+      this.#audioContext ||= new window.AudioContext();
+      this.#audioContext.resume().catch(() => {});
     } catch {
       this.#cleanupWaveform();
     }
@@ -628,7 +590,7 @@ export default class ChatVoiceRecorder extends Component {
                   aria-hidden="true"
                   class="chat-voice-recorder__waveform"
                   preserveAspectRatio="none"
-                  viewBox="0 0 96 22"
+                  viewBox={{LIVE_WAVEFORM_VIEWBOX}}
                 >
                   <path d={{this.liveWaveform}} />
                 </svg>

@@ -8,31 +8,17 @@ export function getVoiceMessageUpload(uploads) {
     return;
   }
 
-  const upload = uploads[0];
-  if (
-    isAudio(upload.original_filename) &&
-    (isSupportedAudioWaveform(
-      upload.audio_waveform,
-      upload.audio_waveform_version
-    ) ||
-      (upload.audio_waveform == null &&
-        upload.audio_waveform_version == null &&
-        Number.isInteger(upload.audio_duration_ms) &&
-        upload.audio_duration_ms > 0))
-  ) {
+  const [upload] = uploads;
+  if (isAudio(upload.original_filename) && upload.audio_duration_ms > 0) {
     return upload;
   }
 }
 
-export function isSupportedAudioWaveform(waveform, version) {
-  return (
-    version === AUDIO_WAVEFORM_VERSION &&
-    Array.isArray(waveform) &&
-    waveform.length === AUDIO_WAVEFORM_BAR_COUNT &&
-    waveform.every(
-      (value) => Number.isInteger(value) && value >= 0 && value <= 255
-    )
-  );
+export function formatAudioTime(seconds) {
+  const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  const minutes = Math.floor(total / 60);
+  const remainder = (total % 60).toString().padStart(2, "0");
+  return `${minutes}:${remainder}`;
 }
 
 export function normalizeAudioPeaks(

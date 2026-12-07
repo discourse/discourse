@@ -90,6 +90,12 @@ function validateConfig(config) {
   }
 }
 
+const AUDIO_META_FIELDS = [
+  "audio_duration_ms",
+  "audio_waveform",
+  "audio_waveform_version",
+];
+
 export default class UppyUpload {
   @service dialog;
   @service messageBus;
@@ -618,11 +624,11 @@ export default class UppyUpload {
       data: deepMerge(
         { unique_identifier: file.meta.uniqueUploadIdentifier },
         this.#resolvedAdditionalParams,
-        {
-          audio_duration_ms: file.meta.audio_duration_ms,
-          audio_waveform: file.meta.audio_waveform,
-          audio_waveform_version: file.meta.audio_waveform_version,
-        }
+        Object.fromEntries(
+          AUDIO_META_FIELDS.filter((key) => file.meta[key] != null).map(
+            (key) => [key, file.meta[key]]
+          )
+        )
       ),
     });
   }

@@ -10,7 +10,6 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import ChatAudioPlayer from "discourse/plugins/chat/discourse/components/chat-audio-player";
-import { isSupportedAudioWaveform } from "discourse/plugins/chat/discourse/lib/audio-waveform";
 
 export default class ChatComposerUpload extends Component {
   @service capabilities;
@@ -26,7 +25,6 @@ export default class ChatComposerUpload extends Component {
   #localPreviewUrl = null;
   #localDurationMs;
   #localWaveform;
-  #localWaveformVersion;
   @tracked _previewFailed = false;
 
   constructor() {
@@ -41,7 +39,6 @@ export default class ChatComposerUpload extends Component {
       this.#localPreviewUrl = URL.createObjectURL(data);
       this.#localDurationMs = this.args.meta?.audio_duration_ms;
       if (this.args.meta?.audio_waveform) {
-        this.#localWaveformVersion = this.args.meta.audio_waveform_version;
         this.#localWaveform = Array.from(
           atob(this.args.meta.audio_waveform),
           (char) => char.charCodeAt(0)
@@ -82,18 +79,9 @@ export default class ChatComposerUpload extends Component {
     return this.args.upload.audio_waveform ?? this.#localWaveform;
   }
 
-  get waveformVersion() {
-    return (
-      this.args.upload.audio_waveform_version ?? this.#localWaveformVersion
-    );
-  }
-
   get isRecordedAudio() {
     return (
-      this.hasAudioPreview &&
-      (this.args.isRecording ||
-        this.durationMs > 0 ||
-        isSupportedAudioWaveform(this.waveform, this.waveformVersion))
+      this.hasAudioPreview && (this.args.isRecording || this.durationMs > 0)
     );
   }
 
@@ -200,7 +188,6 @@ export default class ChatComposerUpload extends Component {
                   @shortPath={{@upload.short_path}}
                   @src={{this.previewSrc}}
                   @waveform={{this.waveform}}
-                  @waveformVersion={{this.waveformVersion}}
                 />
               {{else}}
                 {{dIcon "file-audio"}}

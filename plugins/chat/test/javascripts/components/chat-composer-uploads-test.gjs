@@ -1,3 +1,4 @@
+import { trackedArray } from "@ember/reactive/collections";
 import {
   click,
   find,
@@ -183,40 +184,6 @@ module("Component | ChatComposerUploads", function (hooks) {
     assert.dom(".chat-composer-upload").exists({ count: 1 });
   });
 
-  test("registers an API for adding files", async function (assert) {
-    silenceConsoleErrorsMatching("[Uppy]");
-    setupUploadPretender();
-    this.siteSettings.authorized_extensions += "|weba";
-    this.registerApi = (api) => (this.uploadApi = api);
-
-    await render(
-      <template>
-        <ChatComposerUploads
-          @fileUploadElementId="chat-widget-uploader"
-          @onRegisterApi={{this.registerApi}}
-        />
-      </template>
-    );
-
-    assert.strictEqual(
-      typeof this.uploadApi.addFiles,
-      "function",
-      "the parent can hand recorded files to the uploader"
-    );
-    const addedFileIds = await this.uploadApi.addFiles([
-      new File(["voice"], "voice.weba"),
-    ]);
-    assert.strictEqual(
-      addedFileIds.length,
-      1,
-      "the API reports the file Uppy accepted"
-    );
-    assert.strictEqual(typeof addedFileIds[0], "string");
-
-    await waitFor(".chat-composer-upload");
-    await click(".chat-composer-upload__remove-btn");
-  });
-
   test("keeps the playable local file and its position when the upload completes", async function (assert) {
     const filename = "voice.wav";
     const { promise, resolve } = Promise.withResolvers();
@@ -239,9 +206,11 @@ module("Component | ChatComposerUploads", function (hooks) {
     this.siteSettings.authorized_extensions += "|wav";
     let api;
     const register = (value) => (api = value);
+    const draft = { localRecordings: trackedArray() };
     await render(
       <template>
         <ChatComposerUploads
+          @draft={{draft}}
           @fileUploadElementId="chat-widget-uploader"
           @onRegisterApi={{register}}
         />
@@ -255,12 +224,10 @@ module("Component | ChatComposerUploads", function (hooks) {
     const file = new File([header, new Uint8Array(16000).fill(128)], filename, {
       type: "audio/wav",
     });
-    await api.addFiles([file], {
-      meta: {
-        audio_duration_ms: 2000,
-        audio_waveform: btoa("x".repeat(40)),
-        audio_waveform_version: 1,
-      },
+    await api.addRecording(file, {
+      audio_duration_ms: 2000,
+      audio_waveform: btoa("x".repeat(40)),
+      audio_waveform_version: 1,
     });
     const request = await promise;
     try {

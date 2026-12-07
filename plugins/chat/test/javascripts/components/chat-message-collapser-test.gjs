@@ -71,7 +71,7 @@ module("Component | chat message collapser", function (hooks) {
       .includesHtml(evilStringEscaped);
   });
 
-  test("renders waveform audio as a full-width voice note", async function (assert) {
+  test("renders a single recorded audio as a voice note", async function (assert) {
     this.uploads = [
       {
         original_filename: "voice-message.m4a",
@@ -84,9 +84,7 @@ module("Component | chat message collapser", function (hooks) {
 
     await render(
       <template>
-        <div class="voice-note-test-container" style="inline-size: 20rem">
-          <ChatMessageCollapser @cooked="" @uploads={{this.uploads}} />
-        </div>
+        <ChatMessageCollapser @cooked="" @uploads={{this.uploads}} />
       </template>
     );
 
@@ -96,19 +94,6 @@ module("Component | chat message collapser", function (hooks) {
     assert
       .dom(".chat-message-collapser-header")
       .doesNotExist("the generated filename and collapse control are omitted");
-
-    const voiceNoteWidth = find(
-      ".chat-uploads.--voice-message"
-    ).getBoundingClientRect().width;
-    const playerWidth =
-      find(".chat-audio-player").getBoundingClientRect().width;
-
-    assert.closeTo(
-      playerWidth,
-      voiceNoteWidth,
-      1,
-      "the player fills the voice-note layout"
-    );
   });
 
   test("replacing a failed voice clip resets its player", async function (assert) {

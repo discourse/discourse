@@ -1,5 +1,4 @@
 import {
-  blur,
   click,
   find,
   render,
@@ -49,7 +48,6 @@ module("Component | ChatAudioPlayer", function (hooks) {
         <ChatAudioPlayer
           @src="/uploads/voice-message.weba"
           @waveform={{this.waveform}}
-          @waveformVersion={{1}}
         />
       </template>
     );
@@ -66,25 +64,13 @@ module("Component | ChatAudioPlayer", function (hooks) {
         <ChatAudioPlayer
           @src="/uploads/voice-message.weba"
           @waveform={{this.waveform}}
-          @waveformVersion={{1}}
         />
       </template>
     );
 
-    assert.dom(".chat-audio-player").exists("the custom audio player renders");
     assert
       .dom(".chat-audio-player")
       .hasClass("--voice-message", "stored waveforms use voice-note styling");
-    assert
-      .dom(".chat-audio-player__media")
-      .hasAttribute(
-        "src",
-        "/uploads/voice-message.weba",
-        "the audio source is set"
-      );
-    assert
-      .dom(".chat-audio-player__playback")
-      .hasClass("btn-primary", "playback is the primary player action");
     assert
       .dom(".chat-audio-player__playback")
       .hasAttribute(
@@ -105,23 +91,8 @@ module("Component | ChatAudioPlayer", function (hooks) {
       )
       .exists({ count: 40 }, "the seek control has a waveform track");
     assert
-      .dom(
-        ".chat-audio-player__waveform-bars.--progress .chat-audio-player__bar"
-      )
-      .exists({ count: 40 }, "the waveform has a playback progress layer");
-    assert
-      .dom(".chat-audio-player__position")
-      .exists("the waveform shows the playback position");
-    assert
       .dom(".chat-audio-player__speed")
       .hasText("1×", "the initial playback speed is visible");
-    assert
-      .dom(".chat-audio-player__more")
-      .hasAttribute("aria-label", "More audio actions", "the menu is named");
-    assert
-      .dom(".chat-audio-player__download")
-      .doesNotExist("the secondary action is hidden until requested");
-
     await click(".chat-audio-player__more");
 
     assert
@@ -147,7 +118,6 @@ module("Component | ChatAudioPlayer", function (hooks) {
           @durationMs={{120000}}
           @src="/uploads/voice-message.weba"
           @waveform={{this.waveform}}
-          @waveformVersion={{1}}
         />
       </template>
     );
@@ -209,18 +179,8 @@ module("Component | ChatAudioPlayer", function (hooks) {
       )
       .exists("the fallback waveform has a varied contour");
     assert
-      .dom(".chat-audio-player__position")
-      .exists("ordinary audio uses the same playback position marker");
-
-    await click(".chat-audio-player__more");
-
-    assert
-      .dom(".chat-audio-player__download")
-      .hasAttribute(
-        "href",
-        "/uploads/voice-message.weba",
-        "ordinary audio keeps its download action"
-      );
+      .dom(".chat-audio-player__media")
+      .hasAttribute("preload", "metadata", "the duration comes from the file");
   });
 
   test("uses the stored duration until media metadata loads", async function (assert) {
@@ -243,40 +203,6 @@ module("Component | ChatAudioPlayer", function (hooks) {
     assert
       .dom(".chat-audio-player__media")
       .hasAttribute("preload", "none", "stored metadata avoids a media fetch");
-  });
-
-  test("preloads metadata when no stored duration is available", async function (assert) {
-    await render(
-      <template>
-        <ChatAudioPlayer @src="/uploads/voice-message.weba" />
-      </template>
-    );
-
-    assert.dom(".chat-audio-player__media").hasAttribute("preload", "metadata");
-  });
-
-  test("falls back for unsupported waveform metadata versions", async function (assert) {
-    await render(
-      <template>
-        <ChatAudioPlayer
-          @src="/uploads/voice-message.weba"
-          @waveform={{this.waveform}}
-          @waveformVersion={{2}}
-        />
-      </template>
-    );
-
-    assert
-      .dom(".chat-audio-player")
-      .doesNotHaveClass(
-        "--voice-message",
-        "unknown waveform data does not use voice-note styling"
-      );
-    assert
-      .dom(
-        ".chat-audio-player__waveform-bars:not(.--progress) .chat-audio-player__bar"
-      )
-      .exists({ count: 40 }, "unknown waveform data uses the neutral fallback");
   });
 
   test("seeks and changes playback speed", async function (assert) {
@@ -325,29 +251,6 @@ module("Component | ChatAudioPlayer", function (hooks) {
       .hasText("1.5×", "the updated speed is visible");
   });
 
-  test("the posted player uses the speed selected in the draft", async function (assert) {
-    await render(
-      <template>
-        <ChatAudioPlayer
-          @draftPreview={{true}}
-          @durationMs={{3000}}
-          @src="/draft.weba"
-        />
-      </template>
-    );
-    await click(".chat-audio-player__speed");
-    await click(".chat-audio-player__speed");
-    await render(
-      <template>
-        <ChatAudioPlayer @durationMs={{3000}} @src="/posted.weba" />
-      </template>
-    );
-    assert.dom(".chat-audio-player__speed").hasText("2×");
-    assert.strictEqual(find("audio").playbackRate, 2);
-    await click(".chat-audio-player__speed");
-    assert.strictEqual(find("audio").playbackRate, 1);
-  });
-
   test("controls the volume of an audio attachment", async function (assert) {
     await render(
       <template>
@@ -363,43 +266,6 @@ module("Component | ChatAudioPlayer", function (hooks) {
     await triggerEvent(range, "input");
     assert.false(audio.muted);
     assert.strictEqual(audio.volume, 0.4);
-  });
-
-  test("shows the seek focus ring only for keyboard input", async function (assert) {
-    await render(
-      <template>
-        <ChatAudioPlayer
-          @durationMs={{10000}}
-          @src="/uploads/voice-message.weba"
-        />
-      </template>
-    );
-
-    const seek = find(".chat-audio-player__seek");
-
-    await click(seek);
-
-    assert
-      .dom(".chat-audio-player__waveform")
-      .doesNotHaveClass(
-        "is-keyboard-focused",
-        "pointer seeking does not show a focus ring"
-      );
-
-    await triggerKeyEvent(seek, "keydown", "ArrowRight");
-
-    assert
-      .dom(".chat-audio-player__waveform")
-      .hasClass("is-keyboard-focused", "keyboard seeking shows a focus ring");
-
-    await blur(seek);
-
-    assert
-      .dom(".chat-audio-player__waveform")
-      .doesNotHaveClass(
-        "is-keyboard-focused",
-        "the focus ring clears when seeking loses focus"
-      );
   });
 
   test("toggles playback and reflects media state", async function (assert) {

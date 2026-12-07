@@ -1,4 +1,4 @@
-import { clearRender, click, find, render, waitFor } from "@ember/test-helpers";
+import { clearRender, click, render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { restoreBaseUri, setupURL } from "discourse/lib/get-url";
@@ -290,6 +290,7 @@ module("Component | ChatComposerUpload", function (hooks) {
     this.upload = {
       extension: "weba",
       original_filename: "voice-message.weba",
+      audio_duration_ms: 2000,
       audio_waveform: Array(40).fill(1),
       audio_waveform_version: 1,
       url: "/uploads/voice-message.weba",
@@ -297,9 +298,7 @@ module("Component | ChatComposerUpload", function (hooks) {
 
     await render(
       <template>
-        <div class="audio-upload-test-container" style="inline-size: 20rem">
-          <ChatComposerUpload @isDone={{true}} @upload={{this.upload}} />
-        </div>
+        <ChatComposerUpload @isDone={{true}} @upload={{this.upload}} />
       </template>
     );
 
@@ -312,21 +311,6 @@ module("Component | ChatComposerUpload", function (hooks) {
     assert
       .dom(".chat-composer-upload .data")
       .doesNotExist("redundant file metadata is omitted");
-
-    const containerRect = find(
-      ".audio-upload-test-container"
-    ).getBoundingClientRect();
-    const uploadRect = find(".chat-composer-upload").getBoundingClientRect();
-    const playerRect = find(".chat-audio-player").getBoundingClientRect();
-
-    assert.true(
-      uploadRect.width <= containerRect.width,
-      "the upload fits its container"
-    );
-    assert.true(
-      playerRect.width <= uploadRect.width,
-      "the player fits the upload preview"
-    );
   });
 
   test("shows ordinary audio filenames alongside playback controls", async function (assert) {

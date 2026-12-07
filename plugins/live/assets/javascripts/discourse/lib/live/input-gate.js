@@ -5,6 +5,7 @@ const RELEASE_HOLD_MS = 400;
 // Pre-rename key, kept so saved preferences survive.
 const THRESHOLD_STORAGE_KEY = "voice_gate_threshold";
 
+// Shares the meter's full scale so a slider value of N lines up with N% of the meter.
 export function sliderToRms(value) {
   return (Math.max(0, Math.min(100, value)) / 100) * METER_MAX_RMS;
 }
