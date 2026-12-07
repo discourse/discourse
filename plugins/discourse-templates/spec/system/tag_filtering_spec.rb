@@ -59,7 +59,7 @@ RSpec.describe "Filtering templates by tags" do
   context "with the new select controls" do
     with_select_controls(true)
 
-    it "filters by tag with the new select controls" do
+    it "filters by tag, by no tags, and removes the filter with the new select controls" do
       topic_page.visit_topic(topic)
       topic_page.click_reply_button
 
@@ -79,13 +79,7 @@ RSpec.describe "Filtering templates by tags" do
 
       templates_panel.filter_by_tag_value("no-tags")
       expect(templates_panel).to have_templates(template_no_tags)
-    end
 
-    it "removes the tag filter with the new select controls" do
-      topic_page.visit_topic(topic)
-      topic_page.click_reply_button
-
-      templates_panel.open
       templates_panel.filter_by_tag_name(tag_1.name)
       expect(templates_panel).to have_templates(template_with_tag_1, template_both_tags)
 
