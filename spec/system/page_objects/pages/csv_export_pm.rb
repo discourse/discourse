@@ -36,7 +36,6 @@ module PageObjects
       private
 
       def unzip(file)
-        FileUtils.mkdir_p(Downloads::FOLDER)
         paths = []
         Zip::File.open(file) do |zip_file|
           zip_file.each do |f|

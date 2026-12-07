@@ -88,9 +88,7 @@ describe "Request tracking" do
     end
 
     it "tracks a crawler visit correctly" do
-      visit "/robots.txt"
-      user_agent = page.evaluate_script("navigator.userAgent")
-      SiteSetting.crawler_user_agents += "|#{user_agent}"
+      SiteSetting.crawler_user_agents += "|chrome"
 
       events =
         track_pageview_events do

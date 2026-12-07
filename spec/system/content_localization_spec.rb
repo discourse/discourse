@@ -204,10 +204,10 @@ describe "Content Localization" do
       modal = topic_page.open_content_language_preferences
       expect(modal).to have_removable_understood_language("en")
       modal.remove_understood_language("en")
-      page.execute_script("document.documentElement.dataset.languagePreferencesBeforeReload = ''")
       modal.save
 
-      expect(page).to have_no_css("html[data-language-preferences-before-reload]", visible: :all)
+      expect(modal).to be_closed
+      topic_page.visit_topic(topic)
       modal = topic_page.open_content_language_preferences
       expect(modal).to have_understood_language_option("en")
     end

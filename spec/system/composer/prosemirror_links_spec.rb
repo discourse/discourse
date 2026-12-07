@@ -150,14 +150,10 @@ describe "Composer - ProseMirror - Links" do
   it "closes toolbar when cursor moves outside link" do
     open_composer
     composer.type_content("Text before [Example](https://example.com),")
-    link = rich.find("a[href='https://example.com']", text: "Example")
-    page.execute_script(<<~JS, link)
-      const text = arguments[0].firstChild;
-      window.getSelection().setPosition(text, text.length - 1);
-    JS
+    composer.send_keys(:left)
     expect(page).to have_css("[data-identifier='composer-link-toolbar']")
     expect(page).to have_css("a.composer-link-toolbar__visit", text: "example.com")
-    composer.send_keys(:right, :right)
+    composer.send_keys(:right)
     expect(page).to have_no_css("[data-identifier='composer-link-toolbar']")
   end
 

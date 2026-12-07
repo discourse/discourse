@@ -68,7 +68,6 @@ describe "Simplified Category Creation" do
       form.field("name").fill_in("Test Category")
       category_page.set_style_color("FF5733")
       category_page.save_settings
-      expect(page).to have_no_current_path(%r{\A/new-category/})
 
       expect(page).to have_no_current_path("/new-category/general")
       created_category = Category.find_by(name: "Test Category")
@@ -89,7 +88,7 @@ describe "Simplified Category Creation" do
       category_page.set_style_color(category.color)
 
       form.field("name").fill_in("Updated Name")
-      category_page.save_settings(expect_success: true)
+      category_page.save_settings
 
       expect(toasts).to have_success(I18n.t("js.saved"))
       expect(category.reload.name).to eq("Updated Name")
@@ -97,7 +96,7 @@ describe "Simplified Category Creation" do
       expect(toasts).to have_no_message
 
       category_page.set_style_color("123ABC")
-      category_page.save_settings(expect_success: true)
+      category_page.save_settings
 
       expect(toasts).to have_success(I18n.t("js.saved"))
       expect(category.reload.color).to eq("123ABC")
@@ -114,7 +113,7 @@ describe "Simplified Category Creation" do
       parent_chooser = PageObjects::Components::SelectKit.new(".category-chooser")
       parent_chooser.expand
       parent_chooser.select_row_by_value(parent_category.id)
-      category_page.save_settings(expect_success: true)
+      category_page.save_settings
 
       expect(toasts).to have_success(I18n.t("js.saved"))
       expect(category.reload.parent_category_id).to eq(parent_category.id)

@@ -10,19 +10,7 @@ describe "Uploading files in the composer" do
 
   before { sign_in(current_user) }
 
-  it "uploads multiple files at once" do
-    visit "/new-topic"
-    expect(composer).to be_opened
-
-    file_path_1 = file_from_fixtures("logo.png", "images").path
-    file_path_2 = file_from_fixtures("logo.jpg", "images").path
-    attach_file("file-uploader", [file_path_1, file_path_2], make_visible: true)
-
-    expect(composer).to have_no_in_progress_uploads
-    expect(composer.preview).to have_css(".image-wrapper", count: 2)
-  end
-
-  it "allows uploading again after cancelling an upload" do
+  it "can cancel an upload and then upload multiple files at once" do
     visit "/new-topic"
     expect(composer).to be_opened
 
@@ -36,10 +24,12 @@ describe "Uploading files in the composer" do
       expect(composer.preview).to have_no_css(".image-wrapper")
     end
 
-    attach_file("file-uploader", file_from_fixtures("logo.png", "images").path, make_visible: true)
+    file_path_1 = file_from_fixtures("logo.png", "images").path
+    file_path_2 = file_from_fixtures("logo.jpg", "images").path
+    attach_file("file-uploader", [file_path_1, file_path_2], make_visible: true)
 
     expect(composer).to have_no_in_progress_uploads
-    expect(composer.preview).to have_css(".image-wrapper", count: 1)
+    expect(composer.preview).to have_css(".image-wrapper", count: 2)
   end
 
   context "when video thumbnails are enabled" do

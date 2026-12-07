@@ -12,17 +12,24 @@ const {
 require("./patch-testem-output")();
 require("./patch-testem-browser-watchdog")();
 
+const browser = process.env.TESTEM_DEFAULT_BROWSER || "Chrome";
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 
 function chromiumPath() {
   if (process.env.CHROMIUM_PATH) {
     return path.resolve(process.env.CHROMIUM_PATH);
   }
-  return execFileSync(path.join(REPO_ROOT, "script/test-chromium"), {
-    cwd: REPO_ROOT,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "inherit"],
-  }).trim();
+  try {
+    return execFileSync(path.join(REPO_ROOT, "script/test-chromium"), {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+    }).trim();
+  } catch (error) {
+    throw new Error(
+      "Chromium is unavailable. Run `script/test-chromium --install` and try again.",
+      { cause: error }
+    );
+  }
 }
 
 /**
@@ -273,8 +280,7 @@ class Reporter extends TapReporter {
 module.exports = {
   test_page: "tests?hidepassed",
   disable_watching: true,
-  launch_in_ci: ["Chrome"],
-  browser_paths: { Chrome: chromiumPath() },
+  launch_in_ci: [browser],
   tap_failed_tests_only: false,
   parallel: parseInt(process.env.QUNIT_PARALLEL || 1, 10),
   socket_server_options: {
@@ -305,9 +311,19 @@ module.exports = {
       // storage encryption key.
       "--use-mock-keychain",
     ].filter(Boolean),
+    Firefox: ["-headless", "--width=1440", "--height=900"],
   },
   reporter: Reporter,
 };
+
+if (browser === "Chrome") {
+  module.exports.browser_paths = { Chrome: chromiumPath() };
+}
+
+if (process.env.TESTEM_FIREFOX_PATH) {
+  module.exports.browser_paths ||= {};
+  module.exports.browser_paths.Firefox = process.env.TESTEM_FIREFOX_PATH;
+}
 
 const target = `http://127.0.0.1:${process.env.UNICORN_PORT || "3000"}`;
 

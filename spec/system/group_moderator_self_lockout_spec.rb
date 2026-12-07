@@ -77,7 +77,6 @@ describe "Group moderator self-lockout warning" do
 
       expect(group_page).to have_saved
       expect(dialog).to be_closed
-      expect(group_page).to have_saved
       expect(group.reload.visibility_level).to eq(Group.visibility_levels[:staff])
     end
   end
@@ -96,7 +95,6 @@ describe "Group moderator self-lockout warning" do
 
       expect(group_page).to have_saved
       expect(dialog).to be_closed
-      expect(group_page).to have_saved
       expect(group.reload.visibility_level).to eq(Group.visibility_levels[:owners])
     end
   end

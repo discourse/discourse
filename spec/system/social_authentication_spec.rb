@@ -320,11 +320,7 @@ shared_examples "social authentication scenarios" do
           SiteSetting.auth_immediately = true
           mock_google_auth
 
-          if is_mobile?
-            visit("/login")
-          else
-            visit "/login"
-          end
+          visit "/login"
           expect(page).to have_css(".header-dropdown-toggle.current-user")
         end
       end

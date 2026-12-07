@@ -52,6 +52,8 @@ module PageObjects
           (() => {
             const area = document.querySelector("#{SCROLLAREA_SELECTOR}");
             const box = area.getBoundingClientRect();
+            // Just inside the track, so the press lands on the scrollarea rather
+            // than whatever sits immediately below it.
             return box.bottom - 4;
           })()
         JS

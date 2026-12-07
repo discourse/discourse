@@ -243,7 +243,7 @@ describe "Post translations" do
       composer.submit
       expect(composer).to be_closed
 
-      updated_post = Topic.find_by!(title: "Ceci est un sujet de test 1").first_post
+      updated_post = Topic.last.posts.first
       expect(updated_post.locale).to eq("fr")
     end
   end

@@ -51,23 +51,30 @@ RSpec.describe "Stage a private theme" do
   end
 
   it "keeps installation unavailable when deploy key generation fails" do
-    key_generation_path = "#{Discourse.base_path}/admin/themes/generate_key_pair"
     error_message = "Could not generate a deploy key"
-    Capybara.app.intercept do |env, app|
-      if env["REQUEST_METHOD"] == "POST" && env["PATH_INFO"] == key_generation_path
-        [422, { "Content-Type" => "application/json" }, [{ errors: [error_message] }.to_json]]
-      else
-        app.call(env)
-      end
+    pattern = %r{/admin/themes/generate_key_pair\z}
+    page.driver.with_browser_page do |browser_page|
+      browser_page.route(
+        pattern,
+        ->(route, _request) do
+          route.fulfill(
+            status: 422,
+            contentType: "application/json",
+            body: { errors: [error_message] }.to_json,
+          )
+        end,
+      )
+
+      themes_page.visit
+      install_modal = themes_page.click_install_button
+      install_modal.choose_remote_repository(repository_url)
+
+      expect(dialog).to have_content(error_message)
+      dialog.click_ok
+      expect(install_modal).to have_private_theme_actions_disabled
+    ensure
+      browser_page.unroute(pattern)
     end
-
-    themes_page.visit
-    install_modal = themes_page.click_install_button
-    install_modal.choose_remote_repository(repository_url)
-
-    expect(dialog).to have_content(error_message)
-    dialog.click_ok
-    expect(install_modal).to have_private_theme_actions_disabled
   end
 
   it "shows a categorized error when finishing the installation fails" do

@@ -526,8 +526,9 @@ describe "Custom sidebar sections" do
 
     expect(page).to have_css("[data-section-name='split-out']")
     expect(sidebar.primary_section_links("split-out")).to eq(["Sidebar Tags"])
-    expect(page).to have_css("#{rows} [data-link-name='Sidebar Categories']")
-    expect(page).to have_css(rows, count: 1)
+    try_until_success do
+      expect(sidebar.primary_section_links("my-section")).to eq(["Sidebar Categories"])
+    end
   end
 
   it "does not make sidebar links draggable on mobile", mobile: true do

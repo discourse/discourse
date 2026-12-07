@@ -215,16 +215,6 @@ describe "Composer - ProseMirror - Pasting content" do
   context "when unauthorized to upload" do
     before { SiteSetting.authorized_extensions = "" }
 
-    it "avoids triggering upload for paste" do
-      open_composer
-      cdp.allow_clipboard
-      cdp.copy_test_image
-      cdp.paste
-      expect(rich).to have_no_css("img")
-      composer.toggle_rich_editor
-      expect(composer).to have_value("")
-    end
-
     it "lets the user paste independent documents without upload permission",
        aggregate_failures: true do
       open_composer
@@ -235,6 +225,17 @@ describe "Composer - ProseMirror - Pasting content" do
         expect(rich).to have_css("p", text: "Just some text")
         composer.toggle_rich_editor
         expect(composer).to have_value("Just some text")
+      end
+
+      reset_composer
+
+      aggregate_failures("avoids triggering upload for paste") do
+        cdp.allow_clipboard
+        cdp.copy_test_image
+        cdp.paste
+        expect(rich).to have_no_css("img")
+        composer.toggle_rich_editor
+        expect(composer).to have_value("")
       end
 
       reset_composer
