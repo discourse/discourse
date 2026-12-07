@@ -1915,7 +1915,15 @@ module("Integration | ui-kit | select | field ownership", function (hooks) {
         />
       </template>
     );
-    await dSelect(".d-select").removeSelectedRow(1);
+    const select = dSelect(".d-select");
+    await assert.rejects(
+      select.removeSelectedRow(2),
+      /selected row for 2 was not found/,
+      "an unheld row is not a removal target"
+    );
+    assert.false(onChange.called, "the unheld row was not selected");
+
+    await select.removeSelectedRow(1);
     assert.true(onChange.calledOnceWith([]), "the held row is deselected");
   });
 
