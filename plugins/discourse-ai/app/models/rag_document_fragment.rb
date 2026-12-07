@@ -43,8 +43,6 @@ class RagDocumentFragment < ActiveRecord::Base
       else
         link_target_and_uploads(target, upload_ids)
       end
-
-      digest_unfragmented_uploads(target, pending_upload_ids)
     end
 
     def indexing_status(agent, uploads)
@@ -161,21 +159,6 @@ class RagDocumentFragment < ActiveRecord::Base
     end
 
     private
-
-    def digest_unfragmented_uploads(target, upload_ids)
-      return if upload_ids.empty?
-
-      fragmented_ids = where(target:, upload_id: upload_ids).distinct.pluck(:upload_id)
-
-      (upload_ids - fragmented_ids).each do |upload_id|
-        Jobs.enqueue(
-          :digest_rag_upload,
-          target_id: target.id,
-          target_type: target.class.to_s,
-          upload_id: upload_id,
-        )
-      end
-    end
 
     def ranked_fragment_ids(
       query_vector,

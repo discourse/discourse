@@ -936,6 +936,46 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(response.parsed_body.dig("ai_agent", "rag_uploads")).to eq([])
     end
 
+    it "serializes an upload list save and source promotion on the same agent" do
+      agent_id = DiscourseAi::Agents::Agent.system_agents.fetch(DiscourseAi::Agents::General)
+      upload = Fabricate(:upload)
+      source =
+        RagDocumentSource.create!(
+          target: AiAgent.find(agent_id),
+          url: "https://example.com/kb",
+          pending_upload: upload,
+        )
+      fragment = Fabricate(:rag_document_fragment, target: source.target, upload:)
+      save_uploads = -> do
+        put "/admin/plugins/discourse-ai/ai-agents/#{agent_id}.json",
+            params: {
+              ai_agent: {
+                rag_uploads: [],
+              },
+            },
+            as: :json
+      end
+
+      PG.connect(AiAgent.connection.raw_connection.conninfo_hash.compact_blank) do |observer|
+        probe = "SELECT id FROM ai_agents WHERE id = $1 FOR UPDATE NOWAIT"
+        [save_uploads, -> { source.promote_pending_upload!(upload) }].each do |operation|
+          expect(observer.exec_params(probe, [agent_id]).ntuples).to eq(1)
+          AiAgent.transaction(requires_new: true) do
+            operation.call
+            expect { observer.exec_params(probe, [agent_id]) }.to raise_error(PG::LockNotAvailable)
+            raise ActiveRecord::Rollback
+          end
+        end
+      end
+
+      source.promote_pending_upload!(upload)
+      save_uploads.call
+
+      expect(response).to have_http_status(:ok)
+      expect(source.target.uploads).to include(upload)
+      expect(RagDocumentFragment.exists?(fragment.id)).to eq(true)
+    end
+
     context "with a URL source next to a manual upload" do
       fab!(:manual_upload) { Fabricate(:upload, extension: "txt") }
 
@@ -1013,6 +1053,20 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
           manual_upload.id,
           source_upload.id,
         )
+      end
+
+      it "keeps a single pending digest when the agent is saved before indexing starts" do
+        DiscourseAi::Rag::DocumentSourceRefresher.refresh(source)
+        pending_upload_id = source.reload.pending_upload_id
+
+        put agent_url, params: { ai_agent: { rag_uploads: [{ id: manual_upload.id }] } }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        pending_jobs =
+          Jobs::DigestRagUpload.jobs.select do |job|
+            job["args"].first["upload_id"] == pending_upload_id
+          end
+        expect(pending_jobs.size).to eq(1)
       end
 
       it "finishes indexing the source when the agent is saved during a refresh" do

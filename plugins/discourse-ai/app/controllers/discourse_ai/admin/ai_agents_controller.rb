@@ -130,7 +130,9 @@ module DiscourseAi
           if mcp_server_ids
             sync_mcp_server_assignments(ai_agent, mcp_server_ids, mcp_server_tool_names)
           end
-          RagDocumentFragment.link_target_and_uploads(ai_agent, attached_upload_ids(ai_agent))
+          ai_agent.with_lock do
+            RagDocumentFragment.link_target_and_uploads(ai_agent, attached_upload_ids(ai_agent))
+          end
           log_ai_agent_creation(ai_agent)
 
           render_ai_agent_resource(ai_agent, status: :created)
@@ -164,7 +166,9 @@ module DiscourseAi
           end
           if params.key?(:rag_uploads) || params.key?(:rag_chunk_tokens) ||
                params.key?(:rag_chunk_overlap_tokens)
-            RagDocumentFragment.update_target_uploads(@ai_agent, attached_upload_ids(@ai_agent))
+            @ai_agent.with_lock do
+              RagDocumentFragment.update_target_uploads(@ai_agent, attached_upload_ids(@ai_agent))
+            end
           end
           log_ai_agent_update(@ai_agent, initial_attributes)
           log_ai_spam_model_update(initial_spam_settings)

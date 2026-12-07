@@ -49,7 +49,8 @@ class RagDocumentSource < ActiveRecord::Base
   end
 
   def promote_pending_upload!(upload)
-    with_lock do
+    target.with_lock do
+      lock!
       return if pending_upload_id != upload.id
 
       old_upload_id = upload_id

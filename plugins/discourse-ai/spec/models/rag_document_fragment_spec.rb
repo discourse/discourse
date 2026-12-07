@@ -100,19 +100,6 @@ RSpec.describe RagDocumentFragment do
           expect(UploadReference.exists?(target: agent, upload_id: pending_upload.id)).to eq(false)
         end
       end
-
-      it "digests the pending upload again when its fragments were removed" do
-        expect_enqueued_with(
-          job: :digest_rag_upload,
-          args: {
-            target_id: agent.id,
-            target_type: "AiAgent",
-            upload_id: pending_upload.id,
-          },
-        ) { described_class.update_target_uploads(agent, [upload_1.id]) }
-
-        expect(UploadReference.exists?(target: agent, upload_id: pending_upload.id)).to eq(false)
-      end
     end
   end
 

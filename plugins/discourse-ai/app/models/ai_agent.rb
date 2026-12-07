@@ -88,7 +88,7 @@ class AiAgent < ActiveRecord::Base
   before_validation :normalize_subagent_ids
   before_validation :normalize_external_bot, if: :external_bot?
 
-  before_update :regenerate_rag_fragments
+  after_update :regenerate_rag_fragments
   after_update :sync_spam_detection_model, if: :saved_change_to_default_llm_id?
   before_destroy :ensure_not_system
   after_destroy :remove_destroyed_agent_from_subagents
@@ -545,8 +545,24 @@ class AiAgent < ActiveRecord::Base
   end
 
   def regenerate_rag_fragments
-    if rag_chunk_tokens_changed? || rag_chunk_overlap_tokens_changed?
-      RagDocumentFragment.where(target: self).delete_all
+    return unless saved_change_to_rag_chunk_tokens? || saved_change_to_rag_chunk_overlap_tokens?
+
+    pending_upload_ids = DB.query_single(<<~SQL, agent_id: id)
+      WITH removed AS (
+        DELETE FROM rag_document_fragments
+        WHERE target_type = 'AiAgent' AND target_id = :agent_id
+        RETURNING upload_id
+      )
+      SELECT DISTINCT pending_upload_id
+      FROM rag_document_sources
+      WHERE target_type = 'AiAgent' AND target_id = :agent_id
+        AND pending_upload_id IN (SELECT upload_id FROM removed)
+    SQL
+
+    return if pending_upload_ids.empty? || !DiscourseAi::Embeddings.enabled?
+
+    pending_upload_ids.each do |upload_id|
+      Jobs.enqueue(:digest_rag_upload, target_id: id, target_type: "AiAgent", upload_id:)
     end
   end
 
