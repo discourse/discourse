@@ -71,8 +71,8 @@ body.has-ai-bot-docked-composer {
 
   &.docked-composer--keyboard-open {
     position: fixed;
-    left: 0;
-    right: 0;
+    align-items: center;
+    margin-inline: 0;
     box-sizing: border-box;
     max-height: clamp(
       min(
@@ -91,6 +91,11 @@ body.has-ai-bot-docked-composer {
       // Keep two lines readable even when the keyboard leaves very little height.
       --ai-composer-typing-space: 4em;
       padding-top: 0;
+      padding-inline: max(
+        0.5em,
+        env(safe-area-inset-left),
+        env(safe-area-inset-right)
+      );
 
       &:not(.docked-composer--toolbar-hidden) {
         --ai-composer-typing-space: 7em;

@@ -125,19 +125,36 @@ export default class AiBotDockedComposer extends Component {
       return;
     }
 
+    let visibleHeight = viewport.height;
+    if (
+      visibleHeight < 0 &&
+      screen.height > screen.width &&
+      window.matchMedia(
+        "(display-mode: standalone) and (orientation: landscape)"
+      ).matches
+    ) {
+      // When launched in landscape, iOS can subtract the portrait-to-landscape
+      // screen height difference a second time, in visual viewport coordinates.
+      visibleHeight += (screen.height - screen.width) / viewport.scale;
+    }
+
     const keyboardOffset =
-      document.documentElement.clientHeight - viewport.height;
-    this.keyboardOpen = keyboardOffset > 100;
+      document.documentElement.clientHeight - visibleHeight;
+    this.keyboardOpen = visibleHeight > 0 && keyboardOffset > 100;
     if (this.keyboardOpen) {
       // Resolve the inset against the fixed containing block. On iOS the
       // keyboard can resize window.innerHeight while that block stays taller.
-      composerEl.style.bottom = `calc(100% - ${viewport.offsetTop + viewport.height}px)`;
+      composerEl.style.left = `${viewport.offsetLeft}px`;
+      composerEl.style.width = `${viewport.width}px`;
+      composerEl.style.bottom = `calc(100% - ${viewport.offsetTop + visibleHeight}px)`;
       composerEl.style.setProperty(
         "--ai-composer-viewport-height",
-        `${viewport.height}px`
+        `${visibleHeight}px`
       );
     } else {
       composerEl.style.removeProperty("bottom");
+      composerEl.style.removeProperty("left");
+      composerEl.style.removeProperty("width");
       composerEl.style.removeProperty("--ai-composer-viewport-height");
     }
   };

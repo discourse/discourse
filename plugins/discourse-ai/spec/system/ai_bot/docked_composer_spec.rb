@@ -195,9 +195,13 @@ RSpec.describe "AI Bot docked composer" do
     input = editor.find("textarea.d-editor-input")
     input.set("A long landscape draft " * 100)
 
-    # Visible height measured in the installed iPhone PWA with the iOS keyboard open.
+    # Panned and zoomed viewport measured in the installed iPhone PWA with the iOS keyboard open.
     page.execute_script(<<~JS)
-      Object.defineProperty(visualViewport, "height", { configurable: true, value: 113 });
+      Object.defineProperties(visualViewport, {
+        height: { configurable: true, value: 113 },
+        width: { configurable: true, value: 741 },
+        offsetLeft: { configurable: true, value: 111 }
+      });
       visualViewport.dispatchEvent(new Event("resize"));
     JS
     try_until_success do
@@ -209,6 +213,14 @@ RSpec.describe "AI Bot docked composer" do
         })()
       JS
       expect(lines).to be >= 2
+      border = editor.find(".d-editor-textarea-wrapper")
+      left, right =
+        border.evaluate_script(
+          "Array.of(this.getBoundingClientRect().left, this.getBoundingClientRect().right)",
+        )
+      expect(left).to be >= 111
+      expect(right).to be <= 852
+      expect(left - 111).to be_within(1).of(852 - right)
       expect(editor.evaluate_script("this.getBoundingClientRect().top")).to be >= 0
       send_button = editor.find(".docked-composer__submit-btn")
       expect(send_button.evaluate_script("this.getBoundingClientRect().bottom")).to be <= 113
