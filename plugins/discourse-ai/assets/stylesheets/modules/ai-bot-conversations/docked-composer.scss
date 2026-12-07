@@ -59,10 +59,6 @@ body.has-ai-bot-docked-composer {
   @include viewport.until(sm) {
     --docked-composer-content-offset: 0px;
     --docked-composer-max-width: 100%;
-
-    @media (orientation: portrait) {
-      --ai-composer-height-divisor: 2;
-    }
   }
 
   @include viewport.from(sm) {
@@ -74,32 +70,25 @@ body.has-ai-bot-docked-composer {
     align-items: center;
     margin-inline: 0;
     box-sizing: border-box;
-    max-height: clamp(
-      min(
-        var(--ai-composer-typing-space, 0px),
-        var(--ai-composer-viewport-height)
-      ),
-      (var(--ai-composer-viewport-height) - var(--header-offset, 0px)) /
-        var(--ai-composer-height-divisor, 3),
-      var(--ai-composer-viewport-height)
+
+    // Only the part of the header still in the visual viewport can cover the editor.
+    max-height: calc(
+      var(--ai-composer-viewport-height) - max(
+          0px,
+          var(--header-offset, 0px) - var(--ai-composer-viewport-top)
+        )
     );
     padding-bottom: 0;
     margin-top: 0;
     transition: none;
 
     @media (orientation: landscape) {
-      // Keep two lines readable even when the keyboard leaves very little height.
-      --ai-composer-typing-space: 4em;
       padding-top: 0;
       padding-inline: max(
         0.5em,
         env(safe-area-inset-left),
         env(safe-area-inset-right)
       );
-
-      &:not(.docked-composer--toolbar-hidden) {
-        --ai-composer-typing-space: 7em;
-      }
     }
 
     // Let the input shrink after the toolbar, header and uploads take their space.

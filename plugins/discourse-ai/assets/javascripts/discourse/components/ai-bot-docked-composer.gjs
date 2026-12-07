@@ -140,13 +140,20 @@ export default class AiBotDockedComposer extends Component {
 
     const keyboardOffset =
       document.documentElement.clientHeight - visibleHeight;
-    this.keyboardOpen = visibleHeight > 0 && keyboardOffset > 100;
+    const keyboardOpen = visibleHeight > 0 && keyboardOffset > 100;
+    if (this.keyboardOpen !== keyboardOpen) {
+      this.keyboardOpen = keyboardOpen;
+    }
     if (this.keyboardOpen) {
       // Resolve the inset against the fixed containing block. On iOS the
       // keyboard can resize window.innerHeight while that block stays taller.
       composerEl.style.left = `${viewport.offsetLeft}px`;
       composerEl.style.width = `${viewport.width}px`;
       composerEl.style.bottom = `calc(100% - ${viewport.offsetTop + visibleHeight}px)`;
+      composerEl.style.setProperty(
+        "--ai-composer-viewport-top",
+        `${viewport.offsetTop}px`
+      );
       composerEl.style.setProperty(
         "--ai-composer-viewport-height",
         `${visibleHeight}px`
@@ -155,6 +162,7 @@ export default class AiBotDockedComposer extends Component {
       composerEl.style.removeProperty("bottom");
       composerEl.style.removeProperty("left");
       composerEl.style.removeProperty("width");
+      composerEl.style.removeProperty("--ai-composer-viewport-top");
       composerEl.style.removeProperty("--ai-composer-viewport-height");
     }
   };
@@ -389,7 +397,7 @@ export default class AiBotDockedComposer extends Component {
     this.#resizeObserver.observe(document.body);
     this.#resizeObserver.observe(element);
     this.#checkScroll();
-    this.#onViewportChange();
+    schedule("afterRender", this, this.#onViewportChange);
     window.visualViewport?.addEventListener("resize", this.#onViewportChange);
     window.visualViewport?.addEventListener("scroll", this.#onViewportChange);
     window.addEventListener("resize", this.#onViewportChange);

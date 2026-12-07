@@ -110,7 +110,7 @@ RSpec.describe "AI Bot docked composer" do
     end
   end
 
-  shared_examples "a keyboard-anchored draft" do |mode, width, height, divisor|
+  shared_examples "a keyboard-anchored draft" do |mode, width, height|
     it "keeps a growing and shrinking #{mode} draft above the mobile keyboard", mobile: true do
       page.current_window.resize_to(width, height)
       user.user_option.update!(composition_mode: UserOption.composition_mode_types[mode])
@@ -147,13 +147,7 @@ RSpec.describe "AI Bot docked composer" do
       editor.find(".ai-bot-docked-composer__toolbar-toggle").click
 
       try_until_success do
-        header =
-          page.evaluate_script(
-            'parseFloat(document.documentElement.style.getPropertyValue("--header-offset"))',
-          )
-        expect(editor.evaluate_script("this.offsetHeight")).to be_within(1).of(
-          (400 - header) / divisor,
-        )
+        expect(editor.evaluate_script("this.getBoundingClientRect().top")).to be >= 20
         expect(editor.evaluate_script("this.getBoundingClientRect().bottom")).to be_within(1).of(
           420,
         )
@@ -183,10 +177,11 @@ RSpec.describe "AI Bot docked composer" do
     end
   end
 
-  include_examples "a keyboard-anchored draft", :markdown, 620, 540, 3
-  include_examples "a keyboard-anchored draft", :rich, 390, 844, 2
+  include_examples "a keyboard-anchored draft", :markdown, 620, 540
+  include_examples "a keyboard-anchored draft", :rich, 390, 844
 
-  it "leaves two lines for typing in landscape with the keyboard and toolbar open", mobile: true do
+  it "keeps the editor and Send inside the panned landscape viewport with the keyboard open",
+     mobile: true do
     page.current_window.resize_to(852, 393)
     user.user_option.update!(composition_mode: UserOption.composition_mode_types[:markdown])
     topic_page.visit_topic(pm)
@@ -199,20 +194,13 @@ RSpec.describe "AI Bot docked composer" do
     page.execute_script(<<~JS)
       Object.defineProperties(visualViewport, {
         height: { configurable: true, value: 113 },
+        offsetTop: { configurable: true, value: 104 },
         width: { configurable: true, value: 741 },
         offsetLeft: { configurable: true, value: 111 }
       });
       visualViewport.dispatchEvent(new Event("resize"));
     JS
     try_until_success do
-      lines = input.evaluate_script(<<~JS)
-        (() => {
-          const style = getComputedStyle(this);
-          return (this.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom))
-            / parseFloat(style.lineHeight);
-        })()
-      JS
-      expect(lines).to be >= 2
       border = editor.find(".d-editor-textarea-wrapper")
       left, right =
         border.evaluate_script(
@@ -221,9 +209,9 @@ RSpec.describe "AI Bot docked composer" do
       expect(left).to be >= 111
       expect(right).to be <= 852
       expect(left - 111).to be_within(1).of(852 - right)
-      expect(editor.evaluate_script("this.getBoundingClientRect().top")).to be >= 0
+      expect(editor.evaluate_script("this.getBoundingClientRect().top")).to be >= 104
       send_button = editor.find(".docked-composer__submit-btn")
-      expect(send_button.evaluate_script("this.getBoundingClientRect().bottom")).to be <= 113
+      expect(send_button.evaluate_script("this.getBoundingClientRect().bottom")).to be <= 217
     end
   end
 
