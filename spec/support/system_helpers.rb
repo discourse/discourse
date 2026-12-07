@@ -74,8 +74,11 @@ module SystemHelpers
             "/session/#{user.encoded_username}/become.json?redirect=false",
           )
 
-    status, body = page.evaluate_script(<<~JS)
-      [performance.getEntriesByType("navigation")[0]?.responseStatus, document.body.innerText]
+    status, body = JSON.parse(page.evaluate_script(<<~JS))
+      JSON.stringify([
+        performance.getEntriesByType("navigation")[0]?.responseStatus,
+        document.body.innerText,
+      ])
     JS
 
     expect(body).to eq("Signed in to #{user.username} successfully")
