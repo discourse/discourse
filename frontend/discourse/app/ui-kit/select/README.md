@@ -514,8 +514,10 @@ entirely on `d-select.gts` and `select-engine.ts`.
   `select-sources.ts` (reactive state, and the paged source with one `PagedQuery` per query), `select-args.ts` (live
   readers of the call-site args, with cross-argument defaults), `list-composer.ts` (the
   ordered `buildRows` compiler and row stamping), `select-option.ts` (`selectOption` and the
-  option class), `selection-actions.ts` (selection operations, limits, and change-emission
-  ordering), `value-resolver.ts` (value→record resolution and its caches).
+  option class), `selection-updates.ts` (update authority for `control.update`),
+  `value-resolver.ts` (value→record resolution and its caches), `types.ts` (the engine's public
+  types) and `engine-control.ts` (the control a recipe or customization receives). The selection
+  operations, limits and change-emission ordering live on `SelectEngine` itself.
 - `-internals/coordinators/`: non-rendering component-side classes, constructed once and
   configured with thunks (never holding a component reference):
   `select-host.ts` (engine construction, selection, source context and helper ownership),

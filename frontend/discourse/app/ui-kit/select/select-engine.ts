@@ -8,6 +8,7 @@ import { bind } from "discourse/lib/decorators";
 import { makeArray } from "discourse/lib/helpers";
 import SelectCustomizations, {
   SELECT_CLEAR_MODES,
+  type SelectChangeContext,
   type SelectClearMode,
   type SelectConfig,
   type SelectOptionAttributes,
@@ -16,6 +17,9 @@ import SelectCustomizations, {
 import ListComposer from "discourse/ui-kit/select/-internals/engine/list-composer";
 import SelectArgsView from "discourse/ui-kit/select/-internals/engine/select-args";
 import {
+  entryRecord,
+  isSelectOption,
+  optionKind,
   recordOf,
   type SelectOption,
   selectOption,
@@ -28,8 +32,9 @@ import {
   SelectState,
 } from "discourse/ui-kit/select/-internals/engine/select-sources";
 import { renderSelectText } from "discourse/ui-kit/select/-internals/engine/select-texts";
-import SelectionActions from "discourse/ui-kit/select/-internals/engine/selection-actions";
-import ValueResolver from "discourse/ui-kit/select/-internals/engine/value-resolver";
+import ValueResolver, {
+  type StagedPick,
+} from "discourse/ui-kit/select/-internals/engine/value-resolver";
 import {
   applyLegacySelectKitContent,
   applyLegacySelectKitOnChange,
@@ -45,6 +50,8 @@ import SelectionUpdates, {
   type SelectionOrigin,
 } from "./-internals/engine/selection-updates.ts";
 import type {
+  SelectChange,
+  SelectChangeHandler,
   SelectControl,
   SelectEngineInit,
   SelectHeldRow,
@@ -130,6 +137,38 @@ export function selectRecordLabel(
   return String(record?.[labelField] ?? "");
 }
 
+/** The option an entry was passed as, if it was one. A bare record has no settings. */
+function optionOf(entry: SelectOptionLike): SelectOption | undefined {
+  return isSelectOption(entry) ? (entry as SelectOption) : undefined;
+}
+
+/**
+ * Whether an option is a kind that can become a value: not an action, not a drawn line. Whether
+ * it is disabled is judged on the key's merged resolved option instead.
+ */
+function isPickable(option: SelectOption | undefined): boolean {
+  if (!option) {
+    return true;
+  }
+  const kind = optionKind(option);
+  return (
+    !option.action &&
+    kind !== "text-header" &&
+    kind !== "text-footer" &&
+    kind !== "divider"
+  );
+}
+
+/** The held locked keys, and why the input breaks the contract when it does. */
+type LockedKeys = {
+  keys: ReadonlySet<string | null>;
+  problem?: string;
+};
+
+const NO_LOCKED_KEYS: LockedKeys = Object.freeze({
+  keys: Object.freeze(new Set<string | null>()),
+});
+
 /**
  * Headless, DOM-free controller for the ui-kit select family. It is **controlled**:
  * the parent owns the value (`@value`), which the engine reads live via a `getValue`
@@ -171,8 +210,34 @@ export default class SelectEngine {
 
   /** The extras at rest, built for an empty query and rebuilt when what they read changes. */
   #extrasAtRest = createCache(() => this.#listComposer.extraOptionsAtRest());
-  #selectionActions: SelectionActions;
   #selectionUpdates: SelectionUpdates;
+
+  /** The held ids, deduped and frozen, read once per change of `@value`. */
+  #valueArray = createCache(() =>
+    Object.freeze(
+      this.#args.dedupeValues(makeArray(this.#args.value) as SelectId[])
+    )
+  );
+
+  /** A single select's held id, normalized once per change of `@value`. */
+  #singleValue = createCache(() => this.#args.singleValue(this.#args.value));
+
+  /** The keys of the held ids. */
+  #selectedKeys = createCache(
+    () =>
+      new Set(
+        this.#heldValues.map((value) => this.#args.valueKey(value))
+      ) as ReadonlySet<string | null>
+  );
+
+  /**
+   * The held ids no change may drop. Only held ids count, so a contract breach reported in
+   * development behaves in production as if the unheld ids were never given.
+   */
+  #lockedKeyCheck = createCache(() => this.#checkLockedKeys());
+
+  /** The newest proposed change, so a deferred one can tell that it was outranked. */
+  #newestChange: { record?: object } | null = null;
   #listComposer: ListComposer;
 
   /** The server source, when the select has a loader; a client source needs none. */
@@ -215,7 +280,7 @@ export default class SelectEngine {
           : this.#args.findOption(this.#localOptions(), key)?.record,
       extraRecord: (key) =>
         this.#args.findOption(getValue(this.#extrasAtRest) ?? [], key)?.record,
-      heldKeys: () => this.#selectionActions._selectedKeys,
+      heldKeys: () => this.#heldKeys,
     });
     this.#resolved = new ResolvedOptions({
       fields: () => ({
@@ -241,32 +306,10 @@ export default class SelectEngine {
               value: String(record[this.#args.valueField] ?? ""),
             }),
     });
-    this.#selectionActions = new SelectionActions({
-      args: this.#args,
-      runChange: (defaultStep, context) =>
-        this.#customizations.runChange(defaultStep, context),
-      onIntent: (origin) => this.#selectionUpdates.handleIntent(origin),
-      beforeEmit: (origin, value) =>
-        this.#selectionUpdates.prepareEmit(origin, value),
-      runAction: (option) =>
-        option.settings.onSelect!(this.#control, option.record),
-      getExtensionContext: () => ({
-        ...this.#extensionContext(),
-        control: this.#control,
-      }),
-      stagePicks: (picks) => this.#valueResolver.stage(picks),
-      authorityRecord: (key) => this.#valueResolver.authorityRecord(key),
-      pickInput: (entry) => this.#listComposer.pickInput(entry),
-      resolveOneSync: (value) => this.#valueResolver.resolveOneSync(value),
-      isDisabledPick: (entry) => this.#isDisabledPick(entry),
-      applyLegacyOnChange: (value, payload) =>
-        applyLegacySelectKitOnChange(this, value, payload, this.#args),
-    });
     this.#selectionUpdates = new SelectionUpdates({
       engine: this,
       args: this.#args,
       state: this.#state,
-      actions: this.#selectionActions,
     });
     registerDestructor(this, () => {
       this.#selectionUpdates.supersede();
@@ -300,7 +343,7 @@ export default class SelectEngine {
       keepOptions: (keys) => {
         const shown = new Set(keys);
         const kept = new Set(keys);
-        for (const key of this.#selectionActions._selectedKeys) {
+        for (const key of this.#heldKeys) {
           if (key != null) {
             kept.add(key);
           }
@@ -383,7 +426,7 @@ export default class SelectEngine {
    * @returns A frozen id array (multiple) or a single id / `null`.
    */
   get value(): SelectValue {
-    return this.#selectionActions.value;
+    return this.#args.multiple ? this.#heldValues : getValue(this.#singleValue);
   }
 
   /** One reactive options pass shared by the engine, presenter, and every rendered row. */
@@ -437,7 +480,9 @@ export default class SelectEngine {
 
   /** Whether anything is selected. */
   get hasValue(): boolean {
-    return this.#selectionActions.hasValue;
+    return this.#args.multiple
+      ? this.#heldValues.length > 0
+      : this.value != null;
   }
 
   /**
@@ -517,12 +562,12 @@ export default class SelectEngine {
 
   /** The multi-select selection cap, or `null` when uncapped (always `null` for single). */
   get maximum(): number | null {
-    return this.#selectionActions.maximum;
+    return this.#args.maximum;
   }
 
   /** The advisory multi-select minimum (`0` = none, and always `0` for single). */
   get minimum(): number {
-    return this.#selectionActions.minimum;
+    return this.#args.minimum;
   }
 
   /**
@@ -530,27 +575,43 @@ export default class SelectEngine {
    * added, every unselected ordinary option reports itself disabled, and no create row is offered.
    */
   get atMaximum(): boolean {
-    return this.#selectionActions.atMaximum;
+    const maximum = this.#args.maximum;
+    return maximum != null && this.selectedCount >= maximum;
   }
 
   /** Whether the selection is still short of the advisory {@link minimum}. */
   get belowMinimum(): boolean {
-    return this.#selectionActions.belowMinimum;
+    const minimum = this.#args.minimum;
+    return minimum > 0 && this.selectedCount < minimum;
   }
 
-  /** The held count the limits are measured against: every held id, deduped. */
+  /**
+   * The held count the limits are measured against: every held id, deduped. A nullish entry
+   * counts like any other — it still resolves to a displayed, removable chip, so excluding it
+   * would let the visible selection exceed the cap, and the user can always reclaim its slot by
+   * removing that chip.
+   */
   get selectedCount(): number {
-    return this.#selectionActions.selectedCount;
+    return this.#heldValues.length;
   }
 
   /** How many more records may still be added, or `undefined` when uncapped. */
   get remaining(): number | undefined {
-    return this.#selectionActions.remaining;
+    const maximum = this.#args.maximum;
+    return maximum == null
+      ? undefined
+      : Math.max(0, maximum - this.selectedCount);
   }
 
   /** Whether a held value can be removed: one that isn't locked, in a select that may be emptied. */
   get hasRemovableValue(): boolean {
-    return !this.keepsValue && this.#selectionActions.hasRemovableValue;
+    if (this.keepsValue) {
+      return false;
+    }
+    if (!this.#args.multiple) {
+      return this.hasValue;
+    }
+    return this.#heldValues.some((value) => !this.isLockedValue(value));
   }
 
   /** Whether the field must always hold its single value (`"never"`); never true for multi-select. */
@@ -732,9 +793,25 @@ export default class SelectEngine {
     return !!this.#args.allowCreate && !!this.#args.createOption;
   }
 
+  /** The held ids, deduped and frozen. */
+  get #heldValues(): readonly SelectId[] {
+    return getValue(this.#valueArray)!;
+  }
+
+  /** The keys of the held ids. */
+  get #heldKeys(): ReadonlySet<string | null> {
+    return getValue(this.#selectedKeys)!;
+  }
+
+  get #lockedKeys(): ReadonlySet<string | null> {
+    const { keys, problem } = getValue(this.#lockedKeyCheck)!;
+    assert(problem ?? "", !problem);
+    return keys;
+  }
+
   /** Whether a held id is locked, matching by key; an unheld id never is. */
   isLockedValue(value: SelectId): boolean {
-    return this.#selectionActions.isLockedValue(value);
+    return this.#lockedKeys.has(this.#args.valueKey(value));
   }
 
   /** Every id in `previous` that `next` no longer holds, matching by key, in held order. */
@@ -742,12 +819,15 @@ export default class SelectEngine {
     previous: readonly SelectId[],
     next: readonly SelectId[]
   ): SelectId[] {
-    return this.#selectionActions.removedValues(previous, next);
+    const nextKeys = new Set(next.map((value) => this.#args.valueKey(value)));
+    return previous.filter(
+      (value) => !nextKeys.has(this.#args.valueKey(value))
+    );
   }
 
   /**
-   * Finds the first value added and removed between two selections, comparing ids by
-   * `String(value)`.
+   * Finds the first value added and removed between two selections. Comparison deliberately
+   * uses `String(value)`, including for nullish values, rather than the option identity key.
    */
   diffValues(
     previous: SelectId[],
@@ -756,7 +836,12 @@ export default class SelectEngine {
     added: SelectId | undefined;
     removed: SelectId | undefined;
   } {
-    return this.#selectionActions.diffValues(previous, next);
+    const previousKeys = new Set(previous.map(String));
+    const nextKeys = new Set(next.map(String));
+    return Object.freeze({
+      added: next.find((value) => !previousKeys.has(String(value))),
+      removed: previous.find((value) => !nextKeys.has(String(value))),
+    });
   }
 
   /**
@@ -778,7 +863,19 @@ export default class SelectEngine {
    */
   @bind
   isSelected(entry: SelectOptionLike): boolean {
-    return this.#selectionActions.isSelected(entry);
+    // The none option stands in for the empty selection, so it reads as selected exactly when
+    // nothing else is. Single-select only, and resolved before the key lookup — its value is
+    // `null`, which the comparison below would otherwise reject as unselectable.
+    if (optionOf(entry)?.none && !this.#args.multiple) {
+      return !this.hasValue;
+    }
+    const key = this.#args.valueKey(this.#args.recordValue(entryRecord(entry)));
+    if (key == null) {
+      return false;
+    }
+    return this.#args.multiple
+      ? this.#heldKeys.has(key)
+      : this.#args.valueKey(this.value) === key;
   }
 
   /**
@@ -1061,7 +1158,12 @@ export default class SelectEngine {
    */
   @bind
   activate(entry: SelectOptionLike): void {
-    this.#selectionActions.activate(entry);
+    const option = optionOf(entry);
+    if (option?.action) {
+      option.settings.onSelect!(this.#control, option.record);
+      return;
+    }
+    this.toggle(entry);
   }
 
   /**
@@ -1069,7 +1171,14 @@ export default class SelectEngine {
    */
   @bind
   toggle(entry: SelectOptionLike): void {
-    this.#selectionActions.toggle(entry);
+    if (this.#args.locked) {
+      return;
+    }
+    if (this.#args.multiple && this.isSelected(entry)) {
+      this.deselect(entry);
+    } else {
+      this.select(entry);
+    }
   }
 
   /**
@@ -1080,7 +1189,61 @@ export default class SelectEngine {
    */
   @bind
   select(entry: SelectOptionLike, origin?: SelectionOrigin): void {
-    this.#selectionActions.select(entry, origin);
+    const option = optionOf(entry);
+    assert(
+      "DSelect: an action option runs its `onSelect` when picked; it can't be selected as a value.",
+      !option?.action
+    );
+    this.#selectionUpdates.handleIntent(origin);
+    if (this.#args.locked) {
+      return;
+    }
+    const record = entryRecord(entry);
+    if (this.isSelected(entry)) {
+      const held =
+        this.#valueResolver.resolveOneSync(this.#args.recordValue(record)) ??
+        record;
+      if (origin) {
+        this.#args.onReconfirm?.(held, origin);
+      }
+      this.#report(
+        this.#args.onSelect,
+        [this.#args.recordValue(record)],
+        () => held
+      );
+      // Re-picking the current value is a confirmation, not a change: emit nothing, but still
+      // close. Since the list restores the cursor to the selected option, this is the first
+      // keystroke after opening, and leaving it inert would read as a broken control.
+      if (!this.#args.multiple) {
+        this.#args.requestClose?.();
+      }
+      return;
+    }
+    // A held value can still be re-confirmed and deselected; only adding it is refused.
+    if (this.#isDisabledPick(entry)) {
+      return;
+    }
+    // The record is known to be unselected here, so this rejects genuine additions only. It is
+    // the single chokepoint every add reaches — pointer, keyboard, create-on-the-fly, and the
+    // compat bridge — so the cap cannot be walked around, and rejecting before the resolve
+    // cache leaves no trace of a selection that never happened.
+    if (this.atMaximum) {
+      return;
+    }
+    const pick = this.#pickOf(entry);
+    if (this.#args.multiple) {
+      this.#emitChange(
+        [...this.#heldValues, this.#args.recordValue(pick.record)],
+        origin,
+        undefined,
+        [pick]
+      );
+    } else {
+      this.#emitChange(this.#args.recordValue(pick.record), origin, undefined, [
+        pick,
+      ]);
+      this.#args.requestClose?.();
+    }
   }
 
   /**
@@ -1093,7 +1256,74 @@ export default class SelectEngine {
     entries: readonly SelectOptionLike[],
     origin?: SelectionOrigin
   ): void {
-    this.#selectionActions.selectMany(entries, origin);
+    this.#selectionUpdates.handleIntent(origin);
+    if (this.#args.locked) {
+      return;
+    }
+
+    const seen = new Set<string>();
+    const additions: StagedPick[] = [];
+    // Every distinct key picked, held ones included, in the order given.
+    const picked: SelectId[] = [];
+    let held = 0;
+    let limit = 0;
+    const remaining = this.remaining;
+    for (const entry of entries) {
+      if (!isPickable(optionOf(entry))) {
+        continue;
+      }
+      const record = entryRecord(entry);
+      const key = this.#args.valueKey(this.#args.recordValue(record));
+      if (key == null) {
+        continue;
+      }
+      if (this.isSelected(record) || seen.has(key)) {
+        held++;
+        if (!seen.has(key)) {
+          seen.add(key);
+          picked.push(this.#args.recordValue(record));
+        }
+        continue;
+      }
+      // Refused before its key is claimed, so a later eligible input for the key still counts.
+      if (this.#isDisabledPick(entry)) {
+        continue;
+      }
+      seen.add(key);
+      if (!this.#args.multiple) {
+        this.select(entry, origin);
+        return;
+      }
+      if (remaining !== undefined && additions.length >= remaining) {
+        limit++;
+        continue;
+      }
+      const pick = this.#pickOf(entry);
+      additions.push(pick);
+      picked.push(this.#args.recordValue(pick.record));
+    }
+    if (additions.length === 0) {
+      this.#report(this.#args.onSelect, picked, (value) =>
+        this.#valueResolver.resolveOneSync(value)
+      );
+      if (held + limit > 0) {
+        this.#args.onBulkUnchanged?.({ held, limit });
+      }
+      return;
+    }
+    this.#emitChange(
+      [
+        ...this.#heldValues,
+        ...additions.map((pick) => this.#args.recordValue(pick.record)),
+      ],
+      {
+        ...(origin ?? { programmatic: true }),
+        bulk: { added: additions.length, held, limit },
+      },
+      undefined,
+      additions,
+      picked
+    );
   }
 
   /**
@@ -1101,19 +1331,66 @@ export default class SelectEngine {
    */
   @bind
   deselect(entry: SelectOptionLike, origin?: SelectionOrigin): void {
-    this.#selectionActions.deselect(entry, origin);
+    this.#selectionUpdates.handleIntent(origin);
+    if (this.#args.locked) {
+      return;
+    }
+    if (!this.#args.multiple) {
+      // Removing a value that isn't held is no change.
+      if (this.isSelected(entry)) {
+        this.#emitChange(null, origin);
+      }
+      return;
+    }
+    const value = this.#args.recordValue(entryRecord(entry));
+    const key = this.#args.valueKey(value);
+    // Compared by key rather than through `isSelected`, so a held null entry can be removed.
+    if (
+      this.isLockedValue(value) ||
+      !this.#heldValues.some((held) => this.#args.valueKey(held) === key)
+    ) {
+      return;
+    }
+    this.#emitChange(
+      this.#heldValues.filter((v) => this.#args.valueKey(v) !== key),
+      origin
+    );
   }
 
   /** Removes the last held value from a multi-select selection. */
   @bind
   deselectLast(origin?: SelectionOrigin): void {
-    this.#selectionActions.deselectLast(origin);
+    this.#selectionUpdates.handleIntent(origin);
+    if (this.#args.locked || !this.#args.multiple) {
+      return;
+    }
+    const values = this.#heldValues;
+    if (values.length === 0 || this.isLockedValue(values.at(-1))) {
+      return;
+    }
+    this.#emitChange(values.slice(0, -1), origin);
   }
 
   /** Clears the selection down to its locked values; does nothing when only those are held. */
   @bind
   clear(origin?: SelectionOrigin): void {
-    this.#selectionActions.clear(origin);
+    this.#selectionUpdates.handleIntent(origin);
+    if (this.#args.locked) {
+      return;
+    }
+    if (origin && !this.hasValue) {
+      return;
+    }
+    if (!this.#args.multiple) {
+      this.#emitChange(null, origin, "clear");
+      return;
+    }
+    const values = this.#heldValues;
+    const kept = values.filter((value) => this.isLockedValue(value));
+    if (values.length > 0 && kept.length === values.length) {
+      return;
+    }
+    this.#emitChange(kept, origin, "clear");
   }
 
   /** Revokes update authority when newer interaction intent takes over. */
@@ -1223,7 +1500,7 @@ export default class SelectEngine {
   /** One input per held key, over the key's record, through native content and the extras at rest. */
   #composeHeldView(): Map<string, SelectOption> {
     const inputs: SelectOption[] = [];
-    for (const value of this.#selectionActions._valueArray) {
+    for (const value of this.#heldValues) {
       const input = this.#heldInput(value);
       if (input) {
         inputs.push(input);
@@ -1275,6 +1552,216 @@ export default class SelectEngine {
       pick: entry,
       answer: this.#valueResolver.answerFor(key, ledger),
     }).disabled;
+  }
+
+  #checkLockedKeys(): LockedKeys {
+    const locked = this.#args.lockedValues;
+    if (locked == null) {
+      return NO_LOCKED_KEYS;
+    }
+    if (!Array.isArray(locked)) {
+      return {
+        ...NO_LOCKED_KEYS,
+        problem: "DSelect: `@lockedValues` must be an array of held ids.",
+      };
+    }
+    if (locked.length === 0) {
+      return NO_LOCKED_KEYS;
+    }
+    if (!this.#args.multiple) {
+      return {
+        ...NO_LOCKED_KEYS,
+        problem: "DSelect: `@lockedValues` needs `@multiple`.",
+      };
+    }
+    const held = this.#heldKeys;
+    const keys = new Set<string | null>();
+    const unheld: SelectId[] = [];
+    for (const value of locked as SelectId[]) {
+      const key = this.#args.valueKey(value);
+      if (held.has(key)) {
+        keys.add(key);
+      } else {
+        unheld.push(value);
+      }
+    }
+    return {
+      keys,
+      problem:
+        unheld.length === 0
+          ? undefined
+          : `DSelect: the locked value "${String(unheld[0])}" is not in \`@value\`. ` +
+            "`@lockedValues` must be a subset of `@value`.",
+    };
+  }
+
+  /**
+   * Emits the next value plus the best-effort resolved record(s) for it. Controlled: the engine
+   * never stores the value; the parent applies `nextValue` to `@value`.
+   */
+  #emitChange(
+    rawNextValue: SelectValue,
+    origin?: SelectionOrigin,
+    reason?: "clear",
+    picks: readonly StagedPick[] = [],
+    picked: readonly SelectId[] = picks.map((pick) =>
+      this.#args.recordValue(pick.record)
+    )
+  ): void {
+    const staged = new Map(picks.map((pick) => [pick.key, pick.record]));
+    const lookUp = (value: SelectId) =>
+      staged.get(this.#args.valueKey(value) ?? "") ??
+      this.#valueResolver.resolveOneSync(value);
+    // Coerce ids to their source record's native type up front, so the payload, the
+    // change customization context, and the legacy bridge all emit one consistent,
+    // single-typed value rather than a parent/URL-typed held id mixed with a freshly-picked
+    // native one.
+    const nextValue = this.#coerceValue(rawNextValue, lookUp);
+    const records = this.#recordsFor(nextValue, lookUp);
+    const payload = this.#args.multiple ? records : (records[0] ?? null);
+    const context = {
+      value: nextValue,
+      records: payload,
+      ...this.#changeContext(),
+    };
+
+    // The selection-side-effect extension point: the default behavior emits the
+    // controlled `onChange`; registered change middleware wraps it (and
+    // may run `next()` to proceed or skip it).
+    const proposal = (this.#newestChange = { record: origin?.record });
+    this.#customizations.runChange(() => {
+      // Checked here as well as by each action, against the live value and locks: middleware
+      // may run this step later, and programmatic writes reach it without a removal action.
+      // A later run also yields to any change proposed since, which it would otherwise undo,
+      // unless both are writes of one update, which commit in the order the update made them.
+      const newest = this.#newestChange;
+      if (
+        (newest === proposal ||
+          (proposal.record != null && proposal.record === newest?.record)) &&
+        !this.#dropsLockedValue(nextValue) &&
+        this.#selectionUpdates.prepareEmit(origin, nextValue) &&
+        !this.#args.locked
+      ) {
+        const removed = this.removedValues(
+          makeArray(this.value) as SelectId[],
+          makeArray(nextValue) as SelectId[]
+        );
+        // Looked up before the parent applies the change, which forgets what left.
+        const departing = new Map(
+          removed.map((value) => [this.#args.valueKey(value), lookUp(value)])
+        );
+        this.#valueResolver.stage(picks);
+        this.#args.onChange?.(nextValue, payload, {
+          origin,
+          reason,
+          config: context.config,
+        });
+        const change = { reason, config: context.config };
+        this.#report(
+          this.#args.onDeselect,
+          removed,
+          (value) => departing.get(this.#args.valueKey(value)) ?? lookUp(value),
+          change
+        );
+        this.#report(this.#args.onSelect, picked, lookUp, change);
+
+        // Legacy extensions run only after the controlled change commits.
+        applyLegacySelectKitOnChange(this, nextValue, payload, this.#args);
+      }
+    }, context);
+  }
+
+  /** What change middleware and selection callbacks receive besides the value and records. */
+  #changeContext(): Omit<SelectChangeContext, "value" | "records"> {
+    return { ...this.#extensionContext(), control: this.#control };
+  }
+
+  /** A pick of an entry: the authoritative record for its key when one exists, else its own. */
+  #pickOf(entry: SelectOptionLike): StagedPick {
+    const record = entryRecord(entry);
+    const key = this.#args.valueKey(this.#args.recordValue(record))!;
+    return {
+      key,
+      record: this.#valueResolver.authorityRecord(key) ?? record,
+      input: this.#listComposer.pickInput(entry),
+    };
+  }
+
+  #dropsLockedValue(nextValue: SelectValue): boolean {
+    const locked = this.#lockedKeys;
+    if (locked.size === 0) {
+      return false;
+    }
+    const nextKeys = new Set(
+      (makeArray(nextValue) as SelectId[]).map((value) =>
+        this.#args.valueKey(value)
+      )
+    );
+    return [...locked].some((key) => !nextKeys.has(key));
+  }
+
+  /**
+   * Hands a selection callback its values and their records in the select's arity. A single
+   * select reports nothing for `null`, which is no value. A re-pick has no `change`, so it
+   * reads the live config.
+   */
+  #report(
+    callback: SelectChangeHandler | undefined,
+    values: readonly SelectId[],
+    lookUp: (value: SelectId) => SelectRecord | undefined,
+    change?: SelectChange
+  ): void {
+    if (!callback) {
+      return;
+    }
+    change ??= { config: this.config };
+    if (this.#args.multiple) {
+      if (values.length > 0) {
+        const next = this.#coerceValue(values, lookUp) as SelectId[];
+        callback(next, this.#recordsFor(next, lookUp), change);
+      }
+    } else if (values[0] != null) {
+      const record = lookUp(values[0]);
+      // Typed like the record's value, as a multi-select's values are.
+      const value = record ? this.#args.recordValue(record) : values[0];
+      callback(value ?? values[0], record ?? null, change);
+    }
+  }
+
+  // Best-effort synchronous resolution of a value to its record(s), from the escape
+  // hatch / cache / client list — never async (this feeds the `onChange` payload).
+  #recordsFor(
+    value: SelectValue,
+    lookUp: (value: SelectId) => SelectRecord | undefined
+  ): SelectRecord[] {
+    const values: SelectId[] =
+      value == null
+        ? []
+        : this.#args.multiple
+          ? (makeArray(value) as SelectId[])
+          : [value];
+    return values
+      .map((v) => lookUp(v))
+      .filter((record): record is SelectRecord => record != null);
+  }
+
+  // Multi-select only: re-emit each id in its resolved source record's native type, so a held
+  // parent/URL-typed id (a string `"5"`) and a freshly-picked native id (`3`) never leave as a
+  // mixed-type array. An id that resolves to no known record passes through unchanged — its type is
+  // unknowable — and order is preserved. Single-select already emits the native id, so its value
+  // is returned untouched. Matching is by string form, so coercion never changes which option is
+  // selected, only the emitted type.
+  #coerceValue(
+    value: SelectValue,
+    lookUp: (value: SelectId) => SelectRecord | undefined
+  ): SelectValue {
+    if (!this.#args.multiple || value == null) {
+      return value;
+    }
+    return (makeArray(value) as SelectId[]).map((id) => {
+      const record = lookUp(id);
+      return record ? this.#args.recordValue(record) : id;
+    });
   }
 
   /** The inputs as they stand at rest, by key. */

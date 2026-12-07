@@ -48,7 +48,7 @@ one concept, on purpose.
 
 ## Where it lives
 
-`selection-actions.ts#select()` is the single chokepoint — pointer, keyboard,
+`SelectEngine#select()` is the single chokepoint — pointer, keyboard,
 create-on-the-fly, and the compat bridge all funnel through it, which is the same argument
 that placed `maximum` there. Two collaborators move to make that possible:
 
@@ -60,7 +60,7 @@ that placed `maximum` there. Two collaborators move to make that possible:
 
 In `select()`, the multi branch becomes: resolve each held value to its record, drop the ones
 sharing the new record's group key, append, emit. Value→record resolution needs no new plumbing:
-`SelectionActions` already receives a `resolveOneSync` callback (the value resolver's cache +
+the engine already reads `resolveOneSync` from its value resolver (the resolver's cache +
 client corpus; the engine exposes the same seam to the announcer as `resolveSingleSync`).
 **An unresolvable held value is never evicted** — its group is unknowable, and silently
 dropping data on a cache miss is worse than a temporarily over-full group; the rule is

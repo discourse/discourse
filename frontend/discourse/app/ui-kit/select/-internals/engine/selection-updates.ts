@@ -2,12 +2,12 @@ import { isDestroying } from "@ember/destroyable";
 import { waitForPromise } from "@ember/test-waiters";
 import { makeArray } from "discourse/lib/helpers";
 import type {
+  default as SelectEngine,
   SelectUpdateScope,
   SelectValue,
 } from "discourse/ui-kit/select/select-engine";
 import type SelectArgsView from "./select-args.ts";
 import type { SelectState } from "./select-sources.ts";
-import type SelectionActions from "./selection-actions.ts";
 
 /** Distinguishes one update's writes from external selection intent. */
 export type SelectionOrigin = (
@@ -69,19 +69,16 @@ export class UpdateRecord {
 
 /** Owns update authority separately from its asynchronous, tracked display state. */
 export default class SelectionUpdates {
-  #actions: SelectionActions;
-  #engine: object;
+  #engine: SelectEngine;
   #args: SelectArgsView;
   #state: SelectState;
   #current: UpdateRecord | null = null;
 
   constructor(opts: {
-    engine: object;
+    engine: SelectEngine;
     args: SelectArgsView;
     state: SelectState;
-    actions: SelectionActions;
   }) {
-    this.#actions = opts.actions;
     this.#engine = opts.engine;
     this.#args = opts.args;
     this.#state = opts.state;
@@ -123,7 +120,7 @@ export default class SelectionUpdates {
       return false;
     }
     record.keys = new Set([
-      this.#valueKey(this.#actions.value),
+      this.#valueKey(this.#engine.value),
       this.#valueKey(value),
     ]);
     return true;
@@ -147,7 +144,7 @@ export default class SelectionUpdates {
     }
     this.supersede();
     const record = new UpdateRecord(
-      this.#valueKey(this.#actions.value),
+      this.#valueKey(this.#engine.value),
       (r) => this.#scope(r),
       paste
     );
@@ -196,7 +193,7 @@ export default class SelectionUpdates {
       !record.ended &&
       !record.revoked &&
       !isDestroying(this.#engine) &&
-      record.keys.has(this.#valueKey(this.#actions.value))
+      record.keys.has(this.#valueKey(this.#engine.value))
     );
   }
 
@@ -208,14 +205,12 @@ export default class SelectionUpdates {
         return current();
       },
       select: (entry) =>
-        this.#write(record, () => this.#actions.select(entry, { record })),
+        this.#write(record, () => this.#engine.select(entry, { record })),
       selectMany: (entries) =>
-        this.#write(record, () =>
-          this.#actions.selectMany(entries, { record })
-        ),
+        this.#write(record, () => this.#engine.selectMany(entries, { record })),
       deselect: (entry) =>
-        this.#write(record, () => this.#actions.deselect(entry, { record })),
-      clear: () => this.#write(record, () => this.#actions.clear({ record })),
+        this.#write(record, () => this.#engine.deselect(entry, { record })),
+      clear: () => this.#write(record, () => this.#engine.clear({ record })),
     });
   }
 
