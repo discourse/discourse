@@ -2014,8 +2014,21 @@ RSpec.describe CategoriesController do
       it "does not save the category when the ACL write fails" do
         put_category(acl: [{ type: "user", id: -1, permission: "moderate" }])
 
-        expect(response.status).not_to eq(200)
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq(
+          [I18n.t("categories.moderation_acl.update_failed")],
+        )
         expect(category.reload.name).not_to eq("Renamed")
+      end
+
+      it "returns a generic error when another update step fails" do
+        SiteSetting::Update.stubs(:call).returns(stub(failure?: true))
+
+        put_category(acl:, category_type_site_settings: { "min_trust_to_create_topic" => 1 })
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq([I18n.t("category.errors.update_failed")])
+        expect(AccessControlList.where(target: category)).to be_empty
       end
     end
   end
