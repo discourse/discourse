@@ -456,6 +456,23 @@ RSpec.describe VideoPlatform do
       )
     end
 
+    it "sends a video its provider is already encoding no second time" do
+      SiteSetting.authorized_extensions = "mp4"
+      asset =
+        Fabricate(
+          :video_asset,
+          video_provider: Fabricate(:direct_video_provider),
+          state: :processing,
+          external_asset_id: "mux_asset_1",
+        )
+      create_video = stub_request(:post, "https://api.mux.com/video/v1/assets")
+
+      described_class.new.execute(video_asset_id: asset.id)
+
+      expect(create_video).not_to have_been_requested
+      expect(asset.reload).to be_state_processing
+    end
+
     context "when the provider cannot take the video for now" do
       subject(:execute) { described_class.new.execute(video_asset_id: asset.id, submit_retries:) }
 

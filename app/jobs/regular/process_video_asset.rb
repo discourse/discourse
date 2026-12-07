@@ -12,7 +12,7 @@ module Jobs
     def execute(args)
       asset = VideoAsset.includes(:upload, :video_provider).find_by(id: args[:video_asset_id])
       return if asset.blank? || asset.state_ready? || asset.state_deleted?
-      return if (asset.state_probing? || asset.state_processing?) && asset.external_job_id.present?
+      return if being_encoded?(asset)
 
       upload = asset.upload
       provider = asset.video_provider
@@ -94,6 +94,14 @@ module Jobs
         asset.update!(state: :failed, error_code: "submit_exception", error_message: e.message)
         asset.publish_status_update!
       end
+    end
+
+    private
+
+    # Some providers name what they make of a video as a job, others as a video of theirs.
+    def being_encoded?(asset)
+      (asset.state_probing? || asset.state_processing?) &&
+        (asset.external_job_id.present? || asset.external_asset_id.present?)
     end
   end
 end
