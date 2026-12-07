@@ -1829,6 +1829,18 @@ en:
         rate_limit_error: "Account archives can be downloaded once per day, please try again tomorrow."
       new_private_message: "New Message"
       private_message: "Message"
+      profile_badges:
+        favorite: "Favorite"
+        earned_on: "Earned %{date}"
+        earned_times:
+          one: "Earned %{number} time"
+          other: "Earned %{number} times"
+        last_earned_on: "last on %{date}"
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+        more_badges_label:
+          one: "more badge"
+          other: "more badges"
       profile_sidebar:
         visits: "Visits"
         visits_per_week:
