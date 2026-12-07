@@ -785,7 +785,14 @@ class TopicView
 
   def pending_posts
     @pending_posts ||=
-      ReviewableQueuedPost.pending.where(target_created_by: @user, topic: @topic).order(:created_at)
+      if @user&.admin? && defined?(@queued_posts_count) && @queued_posts_count == 0
+        ReviewableQueuedPost.none
+      else
+        ReviewableQueuedPost
+          .pending
+          .where(target_created_by: @user, topic: @topic)
+          .order(:created_at)
+      end
   end
 
   def post_action_type_view
@@ -949,7 +956,13 @@ class TopicView
   end
 
   def queued_posts_count
-    ReviewableQueuedPost.viewable_by(@user).where(topic_id: @topic.id).pending.count
+    return @queued_posts_count if defined?(@queued_posts_count)
+    @queued_posts_count =
+      ReviewableQueuedPost
+        .viewable_by(@user, preload: false)
+        .where(topic_id: @topic.id)
+        .pending
+        .count
   end
 
   def published_page
