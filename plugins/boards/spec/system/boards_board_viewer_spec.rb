@@ -920,8 +920,17 @@ describe "Boards Board Viewer" do
       result.board
     end
 
-    it "persists tags when creating a floater card with the new select controls" do
-      board = create_floater_board
+    it "persists picked, added and newly created tags on floater cards with the new select controls" do
+      Tag.find_or_create_by!(name: "urgent")
+      SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:logged_in_users]
+      board = create_floater_board(card_title: "Tag me")
+      board.cards.create!(
+        card_type: :floater,
+        title: "Needs new tag",
+        column_id: board.columns.find_by!(title: "To Do").id,
+        position: 1,
+        created_by_id: admin.id,
+      )
 
       sign_in(admin)
       board_viewer.visit_board(board)
@@ -934,14 +943,6 @@ describe "Boards Board Viewer" do
       expect(board_viewer).to have_floater_card_in_column("To Do", "Tagged task")
       expect(board_viewer).to have_card_tag("Tagged task", tag1.name)
       expect(Boards::Card.find_by!(title: "Tagged task").tag_ids).to eq([tag1.id])
-    end
-
-    it "adds tags to a card with the new select controls" do
-      Tag.find_or_create_by!(name: "urgent")
-      board = create_floater_board(card_title: "Tag me")
-
-      sign_in(admin)
-      board_viewer.visit_board(board)
 
       board_viewer.click_floater_card("Tag me")
       expect(board_viewer).to have_card_detail_modal
@@ -951,14 +952,6 @@ describe "Boards Board Viewer" do
 
       board_viewer.save_card_detail
       expect(board_viewer).to have_card_tag("Tag me", "urgent")
-    end
-
-    it "creates a new tag from the card detail modal with the new select controls" do
-      SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:logged_in_users]
-      board = create_floater_board(card_title: "Needs new tag")
-
-      sign_in(admin)
-      board_viewer.visit_board(board)
 
       board_viewer.click_floater_card("Needs new tag")
       expect(board_viewer).to have_card_detail_modal
