@@ -281,11 +281,8 @@ he:
           text_color: "צבע הטקסט"
         approve_label: "כן"
         reject_label: "לא"
-        category_access_levels:
-          readonly: "לראות"
         empty_value: "ריק"
       agents:
-        cannot_have_duplicate_tools: "לא יכולים להיות כלים כפולים"
         github_helper:
           name: "מסייע GitHub"
           description: "בוט בינה מלאכותית שמסייע במשימות ובשאלות שקשורות ב־GitHub"

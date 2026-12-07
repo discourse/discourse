@@ -62,8 +62,6 @@ fa_IR:
           color: "رنگ"
         approve_label: "بله"
         reject_label: "خیر"
-        category_access_levels:
-          readonly: "دیدن"
       agents:
         dall_e3:
           name: "DALL-E 3"

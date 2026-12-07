@@ -14,6 +14,7 @@ import ThemeTranslation from "discourse/admin/components/theme-translation";
 import SiteSetting from "discourse/admin/models/site-setting";
 import ThemeSettings from "discourse/admin/models/theme-settings";
 import ThemeSiteSettings from "discourse/admin/models/theme-site-settings";
+import { withPluginApi } from "discourse/lib/plugin-api";
 import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, {
@@ -247,7 +248,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
     await fillIn(input, "42");
 
     assert.strictEqual(document.querySelector("input[type='number']"), input);
-    assert.dom(".setting-controls__ok").exists();
+    assert.dom(".setting-controls .btn-success").exists();
   });
 
   test("clearing an integer setting does not mark it dirty", async function (assert) {
@@ -259,7 +260,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
     });
     await fillIn("input[type='number']", "");
 
-    assert.dom(".setting-controls__ok").doesNotExist();
+    assert.dom(".setting-controls .btn-success").doesNotExist();
   });
 
   test("cancelling a changed integer setting reverts the input", async function (assert) {
@@ -271,7 +272,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
     });
     await fillIn("input[type='number']", "50");
     assert.dom("input[type='number']").hasValue("50");
-    await click(".setting-controls__cancel");
+    await click(".setting-controls .btn-danger");
     assert.dom("input[type='number']").hasValue("90");
   });
 
@@ -297,7 +298,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
       type: "bool",
     });
     await click("input[type='checkbox']");
-    await click(".setting-controls__ok");
+    await click(".setting-controls .btn-success");
 
     assert.strictEqual(body.test_bool, "true");
   });
@@ -628,6 +629,67 @@ module("Integration | Component | SiteSetting", function (hooks) {
     );
   });
 
+  test("reorders, removes, and restores registered mobile footer tabs", async function (assert) {
+    const settingName = "mobile_footer_navigation_tabs";
+    const body = captureSave(settingName);
+    this.siteSettings.enable_new_reordering_controls = false;
+
+    withPluginApi((api) => {
+      api.registerMobileFooterTab({
+        key: "example",
+        label: "mobile_tab_bar.label",
+      });
+    });
+
+    await renderSetting({
+      setting: settingName,
+      value: "*",
+      default: "*",
+      type: "list",
+      list_type: "mobile_footer_tabs",
+    });
+
+    assert
+      .dom(".simple-list .value:first-child .value-input")
+      .hasText(i18n("mobile_tab_bar.topics"), "starts with the built-in tab");
+    assert
+      .dom(".simple-list .value:nth-child(2) .value-input")
+      .hasText(
+        i18n("mobile_tab_bar.label"),
+        "includes tabs the admin cannot personally access"
+      );
+
+    await click(".simple-list .value:nth-child(2) .shift-up-value-btn");
+    await click(".setting-controls__ok");
+    assert.true(
+      body[settingName].startsWith("example|main"),
+      "saves panel keys in order"
+    );
+
+    await click(".simple-list .value:first-child .remove-value-btn");
+    await click(".setting-controls__ok");
+    assert.false(
+      body[settingName].split("|").includes("example"),
+      "removes the tab from the saved list"
+    );
+
+    const tabs = selectKit(".simple-list .add-value-input");
+    await tabs.expand();
+
+    assert.strictEqual(
+      tabs.rowByValue("example").name(),
+      i18n("mobile_tab_bar.label"),
+      "offers the removed tab by name"
+    );
+    await tabs.selectRowByValue("example");
+    await click(".setting-controls__ok");
+
+    assert.true(
+      body[settingName].endsWith("|example"),
+      "adds the tab back at the end"
+    );
+  });
+
   test("selecting specific interface languages replaces all languages", async function (assert) {
     this.siteSettings.default_locale = "en";
     let body;
@@ -819,6 +881,50 @@ module("Integration | Component | SiteSetting", function (hooks) {
       );
   });
 
+  test("horizontal rows show history after the first successful save and after saving a reset", async function (assert) {
+    const setting = SiteSetting.create({
+      setting: "test_int",
+      value: "5",
+      default: "5",
+      type: "integer",
+      has_history: false,
+    });
+    let rejectSave = true;
+    pretender.put("/admin/site_settings/test_int", () =>
+      rejectSave
+        ? response(422, { errors: ["Invalid value"] })
+        : response(200, {})
+    );
+
+    await render(
+      <template>
+        <SiteSettingComponent @formKitRows={{true}} @setting={{setting}} />
+      </template>
+    );
+
+    const historyLink = ".form-kit__actions .staff-action-log-link";
+    assert.dom(historyLink).doesNotExist("a new setting has no history link");
+
+    await fillIn("input[type='number']", "10");
+    await click(".setting-controls__ok");
+    assert.dom(".validation-error").hasText("Invalid value", "the save failed");
+    await click(".setting-controls__cancel");
+    assert.dom(historyLink).doesNotExist("a failed save adds no history");
+
+    rejectSave = false;
+    await fillIn("input[type='number']", "15");
+    await click(".setting-controls__ok");
+    assert.dom(historyLink).exists("the first successful save reveals history");
+
+    await click(".setting-controls__undo");
+    await click(".setting-controls__ok");
+    assert
+      .dom("input[type='number']")
+      .hasValue("5", "the default was restored");
+    assert.dom(".setting-controls").doesNotExist("the reset has been saved");
+    assert.dom(historyLink).exists("the history link remains at the default");
+  });
+
   test("Shows update status for default_categories_* site settings", async function (assert) {
     await renderSetting({
       setting: "default_categories_test",
@@ -929,7 +1035,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
     await settled();
 
     assert
-      .dom(".setting-controls .ok")
+      .dom(".setting-controls .btn-success")
       .exists("the row itself still shows its save button");
     assert.strictEqual(
       tracker.count,
@@ -975,21 +1081,21 @@ module("Integration | Component | SiteSetting", function (hooks) {
     await fillIn(".form-kit__control-select", "1");
 
     assert
-      .dom(".setting-controls__ok")
+      .dom(".setting-controls .btn-success")
       .exists("the save button is shown after changing the value");
     assert
-      .dom(".setting-controls__cancel")
+      .dom(".setting-controls .btn-danger")
       .exists("the cancel button is shown after changing the value");
 
     await fillIn(".form-kit__control-select", "2");
 
     assert
-      .dom(".setting-controls__ok")
+      .dom(".setting-controls .btn-success")
       .doesNotExist(
         "the save button is not shown after changing the value back to the original"
       );
     assert
-      .dom(".setting-controls__cancel")
+      .dom(".setting-controls .btn-danger")
       .doesNotExist(
         "the cancel button is not shown after changing the value back to the original"
       );
@@ -1016,7 +1122,7 @@ module(
 
       assert.dom(".form-kit__control-input").hasAttribute("disabled", "");
       assert
-        .dom(".setting-controls__ok")
+        .dom(".setting-controls .btn-success")
         .doesNotExist("save button is not shown");
     });
 
@@ -1096,6 +1202,33 @@ module(
         );
     });
 
+    test("links upcoming change dependencies to the Upcoming Changes page", async function (assert) {
+      this.siteSettings.currentUserUpcomingChanges = { upcoming_parent: false };
+
+      await renderSetting({
+        setting: "dependent_setting",
+        value: "1",
+        type: "integer",
+        depends_on: ["upcoming_parent", "ordinary_parent"],
+        depends_on_humanized_names: ["Upcoming parent", "Ordinary parent"],
+      });
+
+      assert
+        .dom(".setting-depends-on-notice__text a:nth-of-type(1)")
+        .hasAttribute(
+          "href",
+          "/admin/config/upcoming-changes?changeNamesFilter=upcoming_parent",
+          "a disabled upcoming change links to its filtered listing"
+        );
+      assert
+        .dom(".setting-depends-on-notice__text a:nth-of-type(2)")
+        .hasAttribute(
+          "href",
+          "/admin/site_settings/category/all_results?filter=ordinary_parent",
+          "an ordinary dependency links to site settings"
+        );
+    });
+
     test("does not show the depends_on notice when setting has no dependencies", async function (assert) {
       await renderSetting({
         setting: "plain_setting",
@@ -1147,7 +1280,9 @@ module(
         }),
         "validation error message is shown"
       );
-      assert.dom(".setting-controls__cancel").doesNotHaveAttribute("disabled");
+      assert
+        .dom(".setting-controls .btn-danger")
+        .doesNotHaveAttribute("disabled");
     });
 
     test("shows validation error when the value is below the min limit", async function (assert) {
@@ -1161,7 +1296,9 @@ module(
         }),
         "validation error message is shown"
       );
-      assert.dom(".setting-controls__cancel").doesNotHaveAttribute("disabled");
+      assert
+        .dom(".setting-controls .btn-danger")
+        .doesNotHaveAttribute("disabled");
     });
 
     test("cancelling pending changes resets the value and removes validation error", async function (assert) {
@@ -1170,7 +1307,7 @@ module(
       await fillIn(".file-size-input", "100");
       assert.dom(".form-kit__errors").exists();
 
-      await click(".setting-controls__cancel");
+      await click(".setting-controls .btn-danger");
       assert
         .dom(".file-size-input")
         .hasValue("1000", "the value resets to the saved value");
@@ -1196,9 +1333,11 @@ module(
       assert
         .dom(".setting-controls__undo")
         .doesNotExist("the reset button is not shown");
-      assert.dom(".setting-controls__ok").exists("the save button is shown");
       assert
-        .dom(".setting-controls__cancel")
+        .dom(".setting-controls .btn-success")
+        .exists("the save button is shown");
+      assert
+        .dom(".setting-controls .btn-danger")
         .exists("the cancel button is shown");
     });
 
@@ -1221,9 +1360,11 @@ module(
       assert
         .dom(".setting-controls__undo")
         .doesNotExist("the reset button is not shown");
-      assert.dom(".setting-controls__ok").exists("the save button is shown");
       assert
-        .dom(".setting-controls__cancel")
+        .dom(".setting-controls .btn-success")
+        .exists("the save button is shown");
+      assert
+        .dom(".setting-controls .btn-danger")
         .exists("the cancel button is shown");
     });
 
@@ -1235,20 +1376,24 @@ module(
 
       await fillIn(".file-size-input", "");
       assert.dom(".form-kit__errors").doesNotExist();
-      assert.dom(".setting-controls__ok").exists("the save button is shown");
       assert
-        .dom(".setting-controls__cancel")
+        .dom(".setting-controls .btn-success")
+        .exists("the save button is shown");
+      assert
+        .dom(".setting-controls .btn-danger")
         .exists("the cancel button is shown");
-      assert.dom(".setting-controls__cancel").doesNotHaveAttribute("disabled");
+      assert
+        .dom(".setting-controls .btn-danger")
+        .doesNotHaveAttribute("disabled");
 
-      await click(".setting-controls__cancel");
+      await click(".setting-controls .btn-danger");
       assert.dom(".file-size-input").hasValue("1000");
       assert.dom(".form-kit__errors").doesNotExist();
       assert
-        .dom(".setting-controls__ok")
+        .dom(".setting-controls .btn-success")
         .doesNotExist("the save button is not shown");
       assert
-        .dom(".setting-controls__cancel")
+        .dom(".setting-controls .btn-danger")
         .doesNotExist("the cancel button is shown");
     });
   }

@@ -814,6 +814,7 @@ module("Integration | Component | AiTranslations", function (hooks) {
       .doesNotExist("the switcher is no longer offered");
 
     await form().submit();
+    await click(".dialog-footer .btn-primary");
     assert.dom(".dialog-body").doesNotExist();
 
     assert.deepEqual(
@@ -824,6 +825,51 @@ module("Integration | Component | AiTranslations", function (hooks) {
     assert
       .dom(".form-kit__errors-summary")
       .doesNotExist("the server rejects no hidden field");
+  });
+
+  test("confirms language removals before saving any translation settings", async function (assert) {
+    const updates = [];
+    this.model.formData.allowed_user_locales = "en|fr";
+    this.model.settings.find(
+      (setting) => setting.setting === "allowed_user_locales"
+    ).value = "en|fr";
+    pretender.put("/admin/site_settings/:name", (request) => {
+      updates.push(request.params.name);
+      return response({});
+    });
+    await render(
+      <template>
+        <DialogHolder /><AiTranslations @model={{this.model}} />
+      </template>
+    );
+    for (const selector of [
+      "[data-name='allowed_user_locales'] .multi-select",
+      ".ai-translations__locales .multi-select",
+    ]) {
+      const picker = selectKit(selector);
+      await picker.expand();
+      await picker.deselectItemByValue("fr");
+      await picker.collapse();
+    }
+
+    await form().submit();
+    assert
+      .dom(".dialog-body")
+      .hasText(
+        i18n(
+          "admin.site_settings.requires_confirmation_messages.allowed_user_locales.prompt"
+        )
+      );
+    assert.deepEqual(updates, [], "nothing saves before confirmation");
+    await click(".dialog-footer .btn-default");
+    assert.deepEqual(updates, [], "cancelling keeps all settings unchanged");
+
+    await form().submit();
+    await click(".dialog-footer .btn-primary");
+    assert.deepEqual(updates.sort(), [
+      "allowed_user_locales",
+      "content_localization_supported_locales",
+    ]);
   });
 
   test("uses the server's readiness after saving settings", async function (assert) {

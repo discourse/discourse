@@ -66,9 +66,6 @@ es:
         save: "Guardar canal"
         cancel: "Cancelar"
         provider: "Proveedor"
-        channel_validation:
-          ok: "Válido"
-          fail: "Formato no válido"
       edit_rule_modal:
         edit_title: Editar regla
         create_title: Crear regla

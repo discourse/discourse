@@ -1,6 +1,4 @@
 import { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
 import GoogleSearch from "discourse/components/google-search";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -217,11 +215,15 @@ export default <template>
             </div>
           </div>
         {{/if}}
-
-        <h2 aria-live="polite" class="result-count" id="search-result-count">
-          {{trustHTML @controller.resultCountLabel}}
-        </h2>
       {{/if}}
+
+      <div aria-live="polite">
+        {{#if (and @controller.hasResults (not @controller.searching))}}
+          <h2 class="result-count" id="search-result-count">
+            {{trustHTML @controller.resultCountLabel}}
+          </h2>
+        {{/if}}
+      </div>
 
       <PluginOutlet
         @connectorTagName="div"

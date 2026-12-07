@@ -1,5 +1,5 @@
 import { Input } from "@ember/component";
-import { array, concat, fn } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import AccessNotice from "discourse/components/access-notice";

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { allowOnlyNumericInput } from "discourse/lib/utilities";
 import ComboBox from "discourse/select-kit/components/combo-box";

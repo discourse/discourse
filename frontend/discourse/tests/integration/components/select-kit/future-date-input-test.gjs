@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
 import { fillIn, findAll, render, rerender } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { timeShortcuts } from "discourse/lib/time-shortcut";

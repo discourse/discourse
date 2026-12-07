@@ -48,6 +48,7 @@ class UserProfile < ActiveRecord::Base
       bio_raw: nil,
       bio_cooked: nil,
       website: nil,
+      location: nil,
       profile_background_upload_id: nil,
       card_background_upload_id: nil,
     )

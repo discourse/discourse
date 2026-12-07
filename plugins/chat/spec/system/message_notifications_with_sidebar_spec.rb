@@ -260,6 +260,8 @@ RSpec.describe "Message notifications - with sidebar" do
             end
 
             it "reorders channels" do
+              # Two empty DMs sort by title. Give the first DM read history to establish its position.
+              create_message(channel: dm_channel_1, creator: current_user)
               visit("/chat")
 
               expect(page).to have_css(

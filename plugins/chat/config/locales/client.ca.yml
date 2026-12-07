@@ -5,6 +5,18 @@
 # https://translate.discourse.org/
 
 ca:
+  admin_js:
+    admin:
+      site_settings:
+        sections:
+          chat_general: "General"
+        units:
+          messages:
+            one: "missatge"
+            other: "missatges"
+        chat_archive_destination_topic_status:
+          open: "Obre"
+          closed: "Tancat"
   js:
     admin:
       site_settings:

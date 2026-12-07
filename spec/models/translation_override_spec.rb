@@ -204,10 +204,9 @@ RSpec.describe TranslationOverride do
   end
 
   it "upserts values" do
-    I18n.backend.store_translations(:en, { some: { key: "initial value" } })
-    TranslationOverride.upsert!("en", "some.key", "some value")
+    TranslationOverride.upsert!("en", "topics", "some value")
 
-    ovr = TranslationOverride.where(locale: "en", translation_key: "some.key").first
+    ovr = TranslationOverride.where(locale: "en", translation_key: "topics").first
     expect(ovr).to be_present
     expect(ovr.value).to eq("some value")
   end

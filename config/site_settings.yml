@@ -67,6 +67,10 @@
 #                         If left blank, no special behavior is applied and the setting is shown as normal.
 # dependent_setting_display - Optional display mode for hidden dependent settings. "inline" renders the setting
 #                         under its parent instead of as a separate row.
+# section               - Optional group key for a plugin's own settings page. Settings are grouped by section in
+#                         file order, titled by admin.site_settings.sections.<key>. Prefix plugin keys with the plugin name.
+# unit                  - Optional unit shown after number inputs, translated by admin.site_settings.units.<unit>.
+# field_format          - Optional FormKit size for the setting's field: small, medium, large, max or full.
 #
 #
 #
@@ -622,6 +626,10 @@ basic:
     default: false
     hidden: true
     client: true
+  browser_pageview_retention_months:
+    default: 3
+    min: 1
+    hidden: true
   clean_up_browser_pageview_events:
     default: true
     hidden: true
@@ -1978,6 +1986,8 @@ content_localization:
     list_type: locale
     allow_any: false
     enum: "AllowedUserLocaleSiteSetting"
+    requires_confirmation: "simple"
+    validator: "AllowedUserLocalesValidator"
     area: "localization"
   content_localization_enabled:
     client: true
@@ -2856,15 +2866,9 @@ files:
     client: true
     hidden: true
   composer_media_optimization_image_convert_enabled:
-    default: false
+    default: true
     hidden: true
     client: true
-    upcoming_change:
-      status: "alpha"
-      impact: "feature,all_members"
-      learn_more_url: "https://meta.discourse.org/t/-/402705"
-      allow_enabled_for:
-        - everyone
   composer_media_optimization_gif_conversion_threshold:
     default: 512000
     hidden: true
@@ -3472,6 +3476,11 @@ rate_limits:
   rate_limit_create_topic: 15
   rate_limit_create_post: 5
   rate_limit_new_user_create_post: 30
+  max_interactive_bot_posts_per_day:
+    default: 1000
+    min: 1
+    max: 10000
+    hidden: true
   rate_limit_search_anon_global_per_minute:
     hidden: true
     default: 150
@@ -3701,6 +3710,19 @@ navigation:
       - "top"
       - "bottom"
     area: "navigation"
+  mobile_footer_navigation_tabs:
+    default: "*"
+    type: list
+    list_type: mobile_footer_tabs
+    client: true
+    area: "navigation"
+    depends_on:
+      - mobile_footer_navigation
+    # Recheck visibility on every toggle, including when the experiment is turned off.
+    depends_on_values:
+      mobile_footer_navigation:
+        - true
+    depends_behavior: "hidden"
   sidebar_seeded:
     default: false
     hidden: true
@@ -4847,7 +4869,7 @@ experimental:
     hidden: true
     area: "experimental"
     upcoming_change:
-      status: "beta"
+      status: "stable"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/414613"
   enable_composer_redesign:

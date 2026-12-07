@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DMenu from "discourse/float-kit/components/d-menu";
@@ -9,6 +7,7 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
+import DShortcut from "discourse/ui-kit/d-shortcut";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -55,6 +54,27 @@ export default class LiveCallControls extends Component {
   @tracked videoInputDevices = [];
   @tracked recordingPending = false;
 
+  #onDeviceChange = () => {
+    this.#listAudioDevices();
+    this.loadVideoDevices();
+  };
+
+  constructor() {
+    super(...arguments);
+    navigator.mediaDevices?.addEventListener?.(
+      "devicechange",
+      this.#onDeviceChange
+    );
+  }
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    navigator.mediaDevices?.removeEventListener?.(
+      "devicechange",
+      this.#onDeviceChange
+    );
+  }
+
   get room() {
     return this.args.room;
   }
@@ -78,6 +98,13 @@ export default class LiveCallControls extends Component {
   get cameraDisabled() {
     return (
       !this.cameraActive && !this.liveWebrtc.canPublishCamera(this.room?.id)
+    );
+  }
+
+  get cameraShortcutEnabled() {
+    return (
+      this.liveWebrtc.canToggleCamera &&
+      Number(this.liveWebrtc.activeRoomId) === Number(this.room?.id)
     );
   }
 
@@ -170,19 +197,6 @@ export default class LiveCallControls extends Component {
     return noiseSuppressionModeLabel(this.liveWebrtc.noiseSuppressionMode);
   }
 
-  get micTitle() {
-    if (this.liveWebrtc.pttEnabled) {
-      return i18n("live.ptt.controlled_by_ptt");
-    }
-    const title = this.liveWebrtc.audioEnabled
-      ? i18n("live.room.mic_on")
-      : i18n("live.room.mic_off");
-    if (this.showNoiseSuppressionBadge && this.noiseSuppressionOn) {
-      return `${title} — ${i18n("live.room.noise_suppression_active")}`;
-    }
-    return title;
-  }
-
   get cameraTitle() {
     return this.cameraActive
       ? i18n("live.video.camera_off")
@@ -242,6 +256,21 @@ export default class LiveCallControls extends Component {
   }
 
   @action
+  micTitleFor(shortcutLabel) {
+    if (this.liveWebrtc.pttEnabled) {
+      return i18n("live.ptt.controlled_by_ptt");
+    }
+    const base = this.liveWebrtc.audioEnabled
+      ? i18n("live.room.mic_on")
+      : i18n("live.room.mic_off");
+    const title = shortcutLabel ? `${base} (${shortcutLabel})` : base;
+    if (this.showNoiseSuppressionBadge && this.noiseSuppressionOn) {
+      return `${title} — ${i18n("live.room.noise_suppression_active")}`;
+    }
+    return title;
+  }
+
+  @action
   toggleMute() {
     this.liveWebrtc.toggleMute();
   }
@@ -249,6 +278,13 @@ export default class LiveCallControls extends Component {
   @action
   toggleDeafen() {
     this.liveWebrtc.toggleDeafen();
+  }
+
+  @action
+  cameraTitleFor(shortcutLabel) {
+    return shortcutLabel
+      ? `${this.cameraTitle} (${shortcutLabel})`
+      : this.cameraTitle;
   }
 
   @action
@@ -308,14 +344,14 @@ export default class LiveCallControls extends Component {
   }
 
   @action
-  openVoiceSettings(closeMenu) {
-    closeMenu?.();
+  async openVoiceSettings(closeMenu) {
+    await closeMenu?.();
     this.modal.show(LiveVoiceSettingsModal);
   }
 
   @action
-  openVideoSettings(closeMenu) {
-    closeMenu?.();
+  async openVideoSettings(closeMenu) {
+    await closeMenu?.();
     this.modal.show(LiveVideoSettingsModal);
   }
 
@@ -324,11 +360,12 @@ export default class LiveCallControls extends Component {
     this.#openSubmenu(
       event,
       AUDIO_MENU,
-      NOISE_SUPPRESSION_MODES.map((mode) => ({
-        id: mode,
-        label: noiseSuppressionModeLabel(mode),
-        selected: mode === this.liveWebrtc.noiseSuppressionMode,
-      })),
+      () =>
+        NOISE_SUPPRESSION_MODES.map((mode) => ({
+          id: mode,
+          label: noiseSuppressionModeLabel(mode),
+          selected: mode === this.liveWebrtc.noiseSuppressionMode,
+        })),
       (mode) => this.liveWebrtc.setNoiseSuppressionMode(mode)
     );
   }
@@ -341,13 +378,7 @@ export default class LiveCallControls extends Component {
     if (engine) {
       prefetchEngineAssets(engine).catch(() => {});
     }
-    const { inputs, outputs } = await enumerateAudioDevices();
-    if (this.isDestroying) {
-      return;
-    }
-    const defaultDevice = this.#systemDefaultDevice();
-    this.audioInputDevices = [defaultDevice, ...inputs];
-    this.audioOutputDevices = [defaultDevice, ...outputs];
+    await this.#listAudioDevices();
   }
 
   @action
@@ -364,7 +395,11 @@ export default class LiveCallControls extends Component {
     this.#openSubmenu(
       event,
       AUDIO_MENU,
-      this.#deviceItems(this.audioInputDevices, this.liveWebrtc.inputDeviceId),
+      () =>
+        this.#deviceItems(
+          this.audioInputDevices,
+          this.liveWebrtc.inputDeviceId
+        ),
       (id) => this.liveWebrtc.setInputDevice(id)
     );
   }
@@ -374,10 +409,11 @@ export default class LiveCallControls extends Component {
     this.#openSubmenu(
       event,
       AUDIO_MENU,
-      this.#deviceItems(
-        this.audioOutputDevices,
-        this.liveWebrtc.outputDeviceId
-      ),
+      () =>
+        this.#deviceItems(
+          this.audioOutputDevices,
+          this.liveWebrtc.outputDeviceId
+        ),
       (id) => this.liveWebrtc.setOutputDevice(id)
     );
   }
@@ -387,12 +423,23 @@ export default class LiveCallControls extends Component {
     this.#openSubmenu(
       event,
       VIDEO_MENU,
-      this.#deviceItems(
-        this.videoInputDevices,
-        this.liveWebrtc.videoInputDeviceId
-      ),
+      () =>
+        this.#deviceItems(
+          this.videoInputDevices,
+          this.liveWebrtc.videoInputDeviceId
+        ),
       (id) => this.liveWebrtc.setVideoInputDevice(id)
     );
+  }
+
+  async #listAudioDevices() {
+    const { inputs, outputs } = await enumerateAudioDevices();
+    if (this.isDestroying) {
+      return;
+    }
+    const defaultDevice = this.#systemDefaultDevice();
+    this.audioInputDevices = [defaultDevice, ...inputs];
+    this.audioOutputDevices = [defaultDevice, ...outputs];
   }
 
   #systemDefaultDevice() {
@@ -404,7 +451,7 @@ export default class LiveCallControls extends Component {
 
   // Opened programmatically (not a nested <DMenu>) so the trigger stays a
   // normal full-width menu item, matching core's channel context menu.
-  #openSubmenu(event, parentMenu, items, onSelect) {
+  #openSubmenu(event, parentMenu, itemsFor, onSelect) {
     // Anchor to the row button, not the clicked icon/label, so the submenu
     // opens flush to the row's right edge.
     const anchor = event.target.closest(".btn") ?? event.target;
@@ -416,7 +463,10 @@ export default class LiveCallControls extends Component {
       offset: { mainAxis: 8, crossAxis: -5 },
       modalForMobile: true,
       data: {
-        items,
+        // Read on each render, so an open submenu follows device changes.
+        get items() {
+          return itemsFor();
+        },
         onSelect: (id) => {
           onSelect(id);
           this.menu.close(parentMenu);
@@ -436,32 +486,38 @@ export default class LiveCallControls extends Component {
   <template>
     {{#unless this.isStageListener}}
       <div class="live-call-controls__combo live-call-controls__mic-combo">
-        <DButton
-          class={{dConcatClass
-            "btn-default live-call-controls__combo-main"
-            (if this.liveWebrtc.audioEnabled "" "--off")
-          }}
-          @action={{this.toggleMute}}
-          @disabled={{this.liveWebrtc.pttEnabled}}
-          @icon={{if
-            this.liveWebrtc.audioEnabled
-            "microphone"
-            "microphone-slash"
-          }}
-          @translatedTitle={{this.micTitle}}
+        <DShortcut
+          @keys={{unless this.liveWebrtc.pttEnabled "mod+d"}}
+          as |shortcut|
         >
-          {{#if this.showNoiseSuppressionBadge}}
-            <span
-              aria-hidden="true"
-              class={{dConcatClass
-                "live-call-controls__ns-badge"
-                (if this.noiseSuppressionStarting "--starting")
-              }}
-            >
-              {{dIcon "discourse-sparkles"}}
-            </span>
-          {{/if}}
-        </DButton>
+          <DButton
+            aria-keyshortcuts={{shortcut.aria}}
+            class={{dConcatClass
+              "btn-default live-call-controls__combo-main"
+              (if this.liveWebrtc.audioEnabled "" "--off")
+            }}
+            @action={{this.toggleMute}}
+            @disabled={{this.liveWebrtc.pttEnabled}}
+            @icon={{if
+              this.liveWebrtc.audioEnabled
+              "microphone"
+              "microphone-slash"
+            }}
+            @translatedTitle={{this.micTitleFor shortcut.label}}
+          >
+            {{#if this.showNoiseSuppressionBadge}}
+              <span
+                aria-hidden="true"
+                class={{dConcatClass
+                  "live-call-controls__ns-badge"
+                  (if this.noiseSuppressionStarting "--starting")
+                }}
+              >
+                {{dIcon "discourse-sparkles"}}
+              </span>
+            {{/if}}
+          </DButton>
+        </DShortcut>
         <DMenu
           @ariaLabel={{i18n "live.room.audio_options"}}
           @icon="angle-down"
@@ -609,22 +665,28 @@ export default class LiveCallControls extends Component {
     throws NotAllowedError. }}
     {{#if this.videoAllowed}}
       <div class="live-call-controls__combo">
-        <button
-          aria-label={{this.cameraTitle}}
-          class={{dConcatClass
-            "btn btn-icon no-text btn-default live-call-controls__combo-main"
-            (if this.cameraActive "--active")
-          }}
-          disabled={{this.cameraDisabled}}
-          title={{this.cameraTitle}}
-          type="button"
-          {{on "click" this.toggleCamera}}
+        <DShortcut
+          @keys={{if this.cameraShortcutEnabled "mod+e"}}
+          as |shortcut|
         >
-          {{dIcon (if this.cameraActive "video" "video-slash")}}
-          {{! Zero-width space: matches DButton so an icon-only button keeps
-          full button height and aligns with its DButton siblings. }}
-          <span aria-hidden="true">&#8203;</span>
-        </button>
+          <button
+            aria-keyshortcuts={{shortcut.aria}}
+            aria-label={{this.cameraTitle}}
+            class={{dConcatClass
+              "btn btn-icon no-text btn-default live-call-controls__combo-main"
+              (if this.cameraActive "--active")
+            }}
+            disabled={{this.cameraDisabled}}
+            title={{this.cameraTitleFor shortcut.label}}
+            type="button"
+            {{on "click" this.toggleCamera}}
+          >
+            {{dIcon (if this.cameraActive "video" "video-slash")}}
+            {{! Zero-width space: matches DButton so an icon-only button keeps
+            full button height and aligns with its DButton siblings. }}
+            <span aria-hidden="true">&#8203;</span>
+          </button>
+        </DShortcut>
         <DMenu
           @ariaLabel={{i18n "live.room.video_options"}}
           @icon="angle-down"

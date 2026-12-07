@@ -1,6 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { array, fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
@@ -604,6 +602,36 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await triggerKeyEvent(document.activeElement, "keydown", "Escape");
 
     assert.dom(".fk-d-menu").exists();
+  });
+
+  test("Escape closes only the newest of nested menus", async function (assert) {
+    await render(
+      <template>
+        <DMenu
+          @contentClass="outer-content"
+          @inline={{true}}
+          @label="outer"
+          @triggerClass="outer-trigger"
+        >
+          <DMenu
+            @contentClass="inner-content"
+            @inline={{true}}
+            @label="inner"
+            @triggerClass="inner-trigger"
+          />
+        </DMenu>
+      </template>
+    );
+    await click(".outer-trigger");
+    await click(".inner-trigger");
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.dom(".inner-content").doesNotExist("the inner menu closes");
+    assert.dom(".outer-content").exists("the outer menu stays open");
+
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.dom(".outer-content").doesNotExist("the next Escape closes it");
   });
 
   test("@closeOnClickOutside", async function (assert) {

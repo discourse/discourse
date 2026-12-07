@@ -42,12 +42,36 @@ RSpec.describe DiscourseDataExplorer::UpdateQuery do
       it { is_expected.to be_valid }
       it { is_expected.not_to allow_value(nil).for(:tags).with_message(:invalid) }
 
-      it "restores the stored definition" do
-        expect { contract.valid? }.to change { contract.query_attributes }.to(
+      it "restores the stored definition for validation" do
+        expect { contract.valid? }.to change { contract.slice(:name, :description, :sql) }.to(
           name: "Stored report",
           description: "Stored description",
           sql: "SELECT 17",
         )
+      end
+
+      it "returns no query attributes to write" do
+        expect(contract.query_attributes).to be_empty
+      end
+    end
+
+    describe "#query_attributes" do
+      subject(:query_attributes) { contract.query_attributes }
+
+      let(:model) do
+        Fabricate.build(
+          :query,
+          id: 1,
+          name: "Stored report",
+          description: "Stored description",
+          sql: "SELECT 17",
+        )
+      end
+
+      context "when only a name is supplied" do
+        let(:params) { { name: "Renamed report" } }
+
+        it { is_expected.to eq(name: "Renamed report") }
       end
     end
 
@@ -132,6 +156,30 @@ RSpec.describe DiscourseDataExplorer::UpdateQuery do
       end
     end
 
+    context "when restore_hidden is enabled and a visible query is hidden before locking" do
+      let(:options) { { restore_hidden: true } }
+
+      before do
+        allow(described_class::Contract).to receive(
+          :new,
+        ).and_wrap_original do |original, *args, **kwargs|
+          DiscourseDataExplorer::Query.where(id: query.id).update_all(hidden: true)
+          original.call(*args, **kwargs)
+        end
+      end
+
+      it { is_expected.to fail_to_find_a_model(:query) }
+
+      it "does not restore the query" do
+        result
+        expect(query.reload).to be_hidden
+      end
+
+      it "keeps the query name" do
+        expect { result }.not_to change { query.reload.name }
+      end
+    end
+
     context "when a tag is reserved" do
       let(:params) { super().merge(tags: ["default"]) }
 
@@ -200,6 +248,16 @@ RSpec.describe DiscourseDataExplorer::UpdateQuery do
 
         it "preserves cached results" do
           expect { result }.not_to change { cache.read(query.id, actor, {}) }
+        end
+      end
+
+      context "when only group IDs are supplied" do
+        let(:params) { { id:, group_ids: [group.id.to_s] } }
+
+        it { is_expected.to run_successfully }
+
+        it "replaces the group access" do
+          expect { result }.to change { query.reload.groups.to_a }.to([group])
         end
       end
 

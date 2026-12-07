@@ -19,7 +19,8 @@
 
   .penalty-duration-controls,
   .penalty-reason-visibility,
-  .penalty-post-controls {
+  .penalty-post-controls,
+  .penalty-remove-profile-content {
     margin-bottom: 1em;
   }
 
@@ -82,9 +83,6 @@
   }
 
   .penalty-similar-users {
-    background-color: var(--primary-very-low);
-    padding: 0.5em;
-
     .alert {
       margin: 0 0 0.5em 0;
     }

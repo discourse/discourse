@@ -217,6 +217,7 @@ hy:
     skip_user_nav: "Անցնել պրոֆիլի բովանդակությանը"
     reorder:
       removed: "Հեռացրել է %{label}-ին"
+      move_to: "տեղափոխել դեպի"
       position: "%{position} %{total}-ից"
     emails_are_disabled: "Բոլոր ելքային էլ. նամակները անջատվել են ադմինիստրատորի կողմից: Էլ. փոստով ոչ մի տեսակի ծանուցում չի ուղարկվի:"
     emails_are_disabled_non_staff: "Ելքային էլփոստն անջատվել է ոչ անձնակազմի օգտատերերի համար:"
@@ -558,23 +559,6 @@ hy:
       order_by: "Դասավորել ըստ"
       date_filter: "Տեղադրվել է միջև"
       in_reply_to: "ի պատասխան"
-      explain:
-        why: "Բացատրել, թե ինչու՞ է այդ էլեմենտը հայտնվել հերթի մեջ: "
-        formula: "Բանաձև"
-        subtotal: "Միջանկյալ հանրագումար "
-        total: "Ամբողջը"
-        min_score_visibility: "Տեսանելիության համար մինիմալ գնահատական "
-        score_to_hide: "Գնահատում, որպեսզի Թաքցնել Հաղորդագրությունը"
-        take_action_bonus:
-          name: "Գործողություն է ձեռնարկվել"
-          title: "Երբ աշխատակիցը գործողություն է ձեռնարկում, գրավոր բողոքին բոնուս է տրվում:"
-        user_accuracy_bonus:
-          name: "օգտատիրոջ ճշգրտությունը"
-          title: "Օգտատերերը, ում գրավոր բողոքները համաձայնեցված են՝ կստանան բոնուս: "
-        trust_level_bonus:
-          name: "վստահության մակարդակ"
-        type_bonus:
-          name: "բոնուսի տեսակը"
       revise_and_reject_post:
         title: "Վերանայել"
         reason: "Պատճառ"
@@ -620,19 +604,6 @@ hy:
         scrubbed_reason: "Պատճառ"
         scrub_record:
           cancel_button: "Չեղարկել"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (վերջին բողոքի)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (վերջին %{count} բողոքի)"
-        agreed:
-          one: "%{count}% հոգի համաձայն է"
-          other: "%{count}% հոգի համաձայն են"
-        disagreed:
-          one: "%{count}% հոգի համաձայն չէ"
-          other: "%{count}% հոգի համաձայն չեն"
-        ignored:
-          one: "%{count}% հոգի անտեսել է"
-          other: "%{count}% հոգի անտեսել են"
       topics:
         topic: "Թեմա"
         reviewable_count: "Քանակ"
@@ -714,6 +685,8 @@ hy:
         delimiter: "կամ"
         something_else_wrong: "Ինչ-որ բան այն չէ՞ այս %{reviewable_type}-ում:"
       types:
+        reviewable_flagged_profile:
+          noun: "պրոֆիլ"
         reviewable_flagged_post:
           title: "Բողոքված Գրառում"
           flagged_by: "Ով է բողոքել"
@@ -791,6 +764,8 @@ hy:
       this_weekend: "Այս շաբաթ-կիրակի"
       start_of_next_business_week: "Երկուշաբթի"
       start_of_next_business_week_alt: "Հաջորդ Երկուշաբթի: "
+      start_of_next_business_week_saturday: "Շաբաթ"
+      start_of_next_business_week_sunday: "Կիրակի"
       next_week: "Հաջորդ շաբաթ"
       two_weeks: "Երկու շաբաթից"
       next_month: "Հաջորդ ամիս"
@@ -1580,7 +1555,6 @@ hy:
         never_used: "Երբեք Չի Օգտագործվել"
         not_allowed_error: "Մուտքի բանալու գրանցման գործընթացը կամ ավարտվել է ժամանակի սահմանափակման պատճառով, կամ չեղարկվել է, կամ թույլատրելի չէ։"
         already_added_error: "Դուք արդեն գրանցել եք այս մուտքի բանալին։ Այն կրկին գրանցելու կարիք չկա։"
-        confirm_button: "կամ օգտագործեք մուտքի բանալի"
       change_about:
         title: "Փոփոխել Իմ Մասին բաժինը"
         error: "Այս արժեքը փոփոխելիս տեղի է ունեցել սխալ:"
@@ -1899,6 +1873,7 @@ hy:
         forgot_password: "Մոռացե՞լ եք գաղտնաբառը"
         password_reset_email_sent: "Գաղտնաբառի վերակայման նամակն ուղարկվել է:"
         instructions: "Խնդրում ենք հաստատել ձեր ինքնությունը՝ այս գործողությունն ավարտելու համար:"
+        confirm_code: "Հաստատել"
       password:
         title: "Գաղտնաբառ"
         too_short:
@@ -2634,7 +2609,6 @@ hy:
         toggle: "փոխանջատել թեմաների զանգվածային ընտրությունը"
         actions: "Զանգվածային Գործողությունները"
         move_messages_to_inbox: "Տեղափոխել Մուտքային"
-        choose_new_category: "Ընտրել նոր կատեգորիա թեմաների համար՝"
         selected_count:
           one: "%{count} ընտրված"
           other: "%{count} ընտրված"
@@ -2689,9 +2663,6 @@ hy:
     share_target:
       new_message: "Նոր հաղորդագրություն"
     topic:
-      filter_to:
-        one: "%{count} հրապարակում թեմայում"
-        other: "%{count} գրառում թեմայում"
       create: "Նոր Թեմա"
       open_draft: "Բացել Սևագիրը"
       private_message: "Սկսել հաղորդագրություն"
@@ -3358,6 +3329,8 @@ hy:
         left:
           one: "%{count}-ը մնում է"
           other: "%{count} հատ է մնացել"
+    flagging_profile:
+      action: "Բողոքել"
     flagging_topic:
       title: "Շնորհակալություն մեր համայնքում կարգուկանոն պահպանելու համար։"
       action: "Բողոքել Թեման"
@@ -4256,7 +4229,6 @@ hy:
         save: "Պահպանել"
         cancel: "Չեղարկել"
         continue: "Շարունակել"
-        copy_key: "Կրկնօրինակել"
         revoke: "Հետ կանչել"
         revoked: "Հետկանչված"
       api:
@@ -4279,7 +4251,6 @@ hy:
         user_placeholder: Մուտքագրեք օգտանունը
         description_placeholder: 'Ինչի՞ համար է օգտագործվելու այս բանալին:'
         save: Պահպանել
-        new_key: Նոր API Key
         revoked: Հետկանչված
         not_shown_again: 'Այս բանալին՝ էլ երբեք չի ցուցադրվի: Համոզվեք, որ պատճենահանել եք՝ նախքան շարունակելը:'
         continue: Շարունակել
@@ -4425,7 +4396,6 @@ hy:
             title: "Ավելի շատ տարբերակներ"
         themes_and_components:
           breadcrumb_title: "Անհատականացնել"
-          install: "Տեղադրել"
           themes:
             title: "Թեմաներ"
             install: "Տեղադրել"
@@ -4569,9 +4539,6 @@ hy:
           theme_name: "Թեմայի անվանում"
           component_name: "Բաղադրիչի անուն"
           themes_intro: "Ընտրել գոյություն ունեցող թեմա կամ տեղադրել նորը՝ մեկնարկի համար"
-          beginners_guide_title: "Discourse Թեմաների օգտագործման Սկսնակի ուղեցույց"
-          developers_guide_title: " Discourse Թեմաների՝ Ծրագրավորողի ուղեցույց"
-          browse_themes: "Դիտել համայնքի թեմաները"
           customize_desc: "Անհատականացնել՝ "
           title: "Թեմաներ"
           create: "Ստեղծել"
@@ -4608,14 +4575,7 @@ hy:
             one: "%{count} ընտրված"
             other: "%{count} ընտրված"
           cancel: "Չեղարկել"
-          broken_theme_tooltip: "Այս թեման սխալներ ունի իր CSS-ում, HTML-ում կամ YAML-ում:"
-          disabled_component_tooltip: "Այս բաղադրիչը անջատված է"
-          default_theme_tooltip: "Այս թեման կայքի լռելյայն թեման է"
           updates_available_tooltip: "Այս թեմայի համար հասանելի են թարմացումներ"
-          and_x_more:
-            one: "և ևս %{count} հատ:"
-            other: "և ևս %{count} հատ:"
-          collapse: Կրճատել
           uploads: "Վերբեռնումներ"
           no_uploads: "Դուք կարող եք վերբեռնել Ձեր թեմայի հետ կապված ակտիվներ, օրինակ՝ տառատեսակներ կամ նկարներ:"
           add_upload: "Ավելացնել Վերբեռնում"
@@ -5086,7 +5046,6 @@ hy:
         admin: "Ադմի՞ն"
         suspended: "Սառեցվա՞ծ"
         staged: "Աստիճանավորվա՞ծ"
-        show_admin_profile: "Ադմին"
         show_public_profile: "Ցուցադրել Հանրային Պրոֆիլը"
         action_logs: "Գործողությունների Գրառումները"
         ip_lookup: "IP-ի Որոնում"
@@ -5195,9 +5154,7 @@ hy:
         confirm_cancel_penalty: "Դուք համոզվա՞ծ եք, որ ցանկանում եք հրաժարվել Ձեր մուտքագրած ինֆորմացիայից՝ առանց այն պահելու:"
         trust_level_2_users: "Վստահության 2-րդ Մակարդակի Օգտատերեր"
         trust_level_3_requirements: "Վստահության 3 Մակարդակի Պահանջներ"
-        trust_level_locked_tip: "վստահության մակարդակը արգելափակված է, համակարգը չի խթանի կամ խանգարի օգտատիրոջը"
-        lock_trust_level: "Արգելափակել Վստահության Մակարդակը"
-        unlock_trust_level: "Արգելաբացել Վստահության Մակարդակը"
+        trust_level_automatic: "Ավտոմատ"
         silenced_count: "Լռեցված"
         suspended_count: "Սառեցված"
         other_matches_list:
@@ -5283,6 +5240,33 @@ hy:
       site_settings:
         nav_title: "Կարգավորումներ"
         no_results: "Արդյունքներ չեն գտնվել:"
+        sections:
+          ungrouped: "Այլ"
+        units:
+          days:
+            one: "օր"
+            other: "օր"
+          hours:
+            one: "ժամ"
+            other: "ժամ"
+          minutes:
+            one: "րոպե"
+            other: "րոպե"
+          months:
+            one: "ամիս"
+            other: "ամիս"
+          percent:
+            one: "տոկոս"
+            other: "տոկոս"
+          posts:
+            one: "գրառում"
+            other: "գրառումներ"
+          topics:
+            one: "թեմա"
+            other: "թեմաներ"
+          users:
+            one: "օգտատեր"
+            other: "օգտատերեր"
         clear_filter: "Ջնջել"
         add_url: "ավելացնել URL"
         add_host: "ավելացնել հոսթ"

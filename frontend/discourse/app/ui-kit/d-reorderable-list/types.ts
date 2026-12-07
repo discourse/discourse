@@ -65,9 +65,8 @@ export interface ReorderableRowApi {
   /**
    * The pre-wired handle for this row. Yielded only under `@controls="manual"`
    * on a movable row that renders a handle: one with a reachable destination,
-   * or any grouped row, whose handle stays the cross-list drag source. It is
-   * the drag source and the move menu's trigger at once, so a row yielded one
-   * must place it; a development assertion fires when one does not.
+   * or a grouped row that can be dragged. It opens the move menu and also
+   * starts a drag unless the row is menu-only. A row yielded one must place it.
    */
   handle?: ComponentLike<{ Element: HTMLElement }>;
 
@@ -81,6 +80,12 @@ export interface ReorderableRowApi {
     Args: { buttonClass?: string };
     Element: HTMLElement;
   }>;
+
+  /**
+   * Runs the same removal from a custom menu. Mark its trigger with
+   * `data-reorderable-menu-remove` to keep focus on the next row after removal.
+   */
+  removeItem?: () => Promise<void>;
 }
 
 /** The context handed to a `@rowClass` function. */
@@ -147,6 +152,16 @@ export interface ReorderableGroupMember {
   ) => ReorderableMove | null;
 }
 
+/** A named branch in a group's move menu. Only branches with a list ID are actionable. */
+export interface ReorderableDestination {
+  /** The translated text shown for this entry. */
+  label: string;
+  /** The group member a row moves to when chosen; omit for a heading that only groups `children`. */
+  listId?: string;
+  /** Entries nested under this one. */
+  children?: readonly ReorderableDestination[];
+}
+
 /**
  * The API a `DReorderableListGroup` yields to its block. Member lists receive
  * it as `@group`; everything on it is wiring between the group and its
@@ -154,6 +169,14 @@ export interface ReorderableGroupMember {
  * `@onMove` takes, which every member list's items must match.
  */
 export interface ReorderableGroupApi<T = unknown> {
+  /** Organizes the offered list IDs for an open move menu. */
+  destinationTree?: (
+    listIds: readonly string[]
+  ) => readonly ReorderableDestination[] | undefined;
+
+  /** Whether another list can receive this item. Omit to allow all destinations. */
+  canMoveTo?: (item: T, listId: string) => boolean;
+
   /**
    * The shared drag discriminator. Members adopt it in place of their own, so
    * drags travel freely inside the group and nowhere else.
@@ -211,17 +234,23 @@ export interface Row<T> {
   key: string;
   index: number;
   movable: boolean;
+  menuOnly: boolean;
+  menuActions: readonly ReorderableMenuAction[];
+  removeInMenu: boolean;
   isFirst: boolean;
   isLast: boolean;
   /** Whether stepping in this direction lands anywhere the row is not already. */
   canMoveUp: boolean;
   canMoveDown: boolean;
+  /** An end gets its own menu entry when reaching it takes more than one step. */
+  showMoveToTop: boolean;
+  showMoveToBottom: boolean;
 
   /**
-   * Whether the move menu has a reachable destination. A grouped row may still
+   * Whether the menu has a destination or another action. A grouped row may still
    * render a handle as its cross-list drag source when this is false.
    */
-  hasDestinations: boolean;
+  hasMenu: boolean;
 
   /**
    * Whether the row renders a handle. What the arrow cursor lands on: the
@@ -242,6 +271,18 @@ export interface Row<T> {
   /** The remove control's accessible name. */
   removeLabel: string;
   yieldControls: boolean;
+}
+
+/** An additional command shown after the row's move destinations. */
+export interface ReorderableMenuAction {
+  /** The translated text shown on the menu item. */
+  label: string;
+  /** The icon name shown beside the label. */
+  icon: string;
+  /** Runs when the item is chosen. */
+  action: () => void;
+  /** Styles the item as dangerous and separates it from the items before it. */
+  destructive?: boolean;
 }
 
 export interface DReorderableListSignature<T> {
@@ -337,6 +378,18 @@ export interface DReorderableListSignature<T> {
      * being movable.
      */
     movable?: (item: T) => boolean;
+
+    /** Use a move-menu button for these rows. They still receive drops and keyboard moves. */
+    menuOnly?: (item: T) => boolean;
+
+    /**
+     * Return an array to combine move destinations, these commands and the
+     * row's remove action in one menu. Return undefined for ordinary rows.
+     * Only movable rows have a menu, so this is not called for unmovable rows
+     * or while the list is disabled. A callback must read any state beyond its
+     * item when it runs: an unchanged row keeps the callbacks it was given.
+     */
+    menuActions?: (item: T) => readonly ReorderableMenuAction[] | undefined;
 
     /** Tag name for the list element. Defaults to `"ul"`. */
     tag?: string;

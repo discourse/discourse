@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class AiToolSerializer < ApplicationSerializer
-  attributes :options, :id, :name, :help, :token_count
+  attributes :options, :id, :name, :help, :token_count, :deferable
 
   def include_options?
     object.accepted_options.present?
@@ -21,6 +21,10 @@ class AiToolSerializer < ApplicationSerializer
 
   def token_count
     DiscourseAi::Tokenizer::OpenAiCl100kTokenizer.size(object.signature.to_json)
+  end
+
+  def deferable
+    DiscourseAi::Agents::ToolDiscovery.deferable?(object)
   end
 
   def options

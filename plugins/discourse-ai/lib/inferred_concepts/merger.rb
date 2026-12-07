@@ -68,10 +68,16 @@ module DiscourseAi
         canonical
       end
 
-      def reparent!(concept:, parent:)
+      def reparent!(concept:, parent:, max_depth: nil)
         return false if concept.nil? || parent.nil? || concept.retired? || parent.retired?
         return false if concept.id == parent.id
         return false if ancestor_ids_of(parent).include?(concept.id)
+
+        if max_depth.present?
+          parent_depth = Hierarchy.depth_of(parent.id)
+          concept_height = Hierarchy.subtree_height(concept.id)
+          return false if parent_depth + 1 + concept_height > max_depth
+        end
 
         concept.update!(parent_id: parent.id)
         true

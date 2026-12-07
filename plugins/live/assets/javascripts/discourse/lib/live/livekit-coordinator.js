@@ -259,8 +259,8 @@ export default class LivekitCoordinator {
       getLocalScreenAudioTrack: this.#getLocalScreenAudioTrack,
       getLocalVideoKind: this.#getLocalVideoKind,
       getVideoPublisherCount: () => this.#getVideoPublisherCount(roomId),
-      onTrack: (id, userId, track, streams) =>
-        this.#onTrack(id, userId, track, streams),
+      onTrack: (id, userId, track, streams, receiver) =>
+        this.#onTrack(id, userId, track, streams, receiver),
       onParticipantGone: (id, userId) => this.#removeRemoteStream(id, userId),
       onDisconnected: (kind, reason) =>
         this.#handleDisconnected(roomId, kind, reason),
