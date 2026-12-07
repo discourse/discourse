@@ -651,6 +651,55 @@ module("Integration | ui-kit | select | DSelect (async)", function (hooks) {
 });
 
 module(
+  "Integration | ui-kit | select | DSelect held-value requests",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    for (const multiple of [false, true]) {
+      test(`removing the select aborts its held value's request (multiple: ${multiple})`, async function (assert) {
+        const shown = tracked(true);
+        const signals = [];
+        const pending = [];
+        const resolveValue = (id, { signal }) => {
+          signals.push(signal);
+          return new Promise((resolve) => {
+            pending.push(resolve);
+            signal.addEventListener("abort", () => resolve(null));
+          });
+        };
+        const value = multiple ? [7] : 7;
+        const options = [];
+
+        const rendered = render(
+          <template>
+            {{#if shown.value}}
+              <DSelect
+                @multiple={{multiple}}
+                @options={{options}}
+                @resolveValue={{resolveValue}}
+                @value={{value}}
+              />
+            {{/if}}
+          </template>
+        );
+        await waitUntil(() => signals.length > 0);
+        shown.value = false;
+
+        await waitUntil(() => signals.every((signal) => signal.aborted), {
+          timeout: 1000,
+        }).catch(() => {});
+        assert.true(
+          signals.every((signal) => signal.aborted),
+          "no request outlives the select"
+        );
+        pending.forEach((resolve) => resolve(null));
+        await rendered;
+      });
+    }
+  }
+);
+
+module(
   "Integration | ui-kit | select | DSelect (error state)",
   function (hooks) {
     setupRenderingTest(hooks);

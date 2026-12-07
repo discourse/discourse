@@ -194,6 +194,14 @@ export default class ValueResolver {
     }
   }
 
+  /** Aborts every request still in flight, for a select that is going away. */
+  abortPending(): void {
+    for (const request of this.#pending.values()) {
+      request.controller.abort();
+    }
+    this.#pending.clear();
+  }
+
   /**
    * Forgets what was seen for keys the value does not hold, when the list starts over. A held
    * key keeps its record, so the trigger and chips never blank while a new query loads. Staged

@@ -983,7 +983,10 @@ export default class SelectEngine {
       state: this.#state,
       actions: this.#selectionActions,
     });
-    registerDestructor(this, () => this.#selectionUpdates.supersede());
+    registerDestructor(this, () => {
+      this.#selectionUpdates.supersede();
+      this.#valueResolver.abortPending();
+    });
     this.#listComposer = new ListComposer({
       args: this.#args,
       applyContent: (options, context) =>
