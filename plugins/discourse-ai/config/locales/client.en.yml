@@ -1286,6 +1286,9 @@ en:
           uncategorized: "Other tools"
         tool_summary:
           context_estimate: "Context cost · ~%{tokens} tokens"
+          on_demand_estimate: "On-demand tools · ~%{tokens} tokens at the start of a reply"
+          discovery_tool: "Tool discovery"
+          on_demand_cost_explanation: "All selected tools would cost ~%{tokens} tokens if loaded upfront. Tool discovery is enabled, and reduces the starting cost. Forced tools still load upfront."
           forced: "Forced tools: %{names}"
           empty: "No tools selected"
           count:
@@ -1430,9 +1433,6 @@ en:
             one: "%{count} of %{total} tool selected"
             other: "%{count} of %{total} tools selected"
           empty: "No tools match this filter."
-        tool_severity_medium: "Moderate capacity"
-        tool_severity_high: "High capacity"
-        tool_severity_too_many: "Too many tools"
         tool_tokens_warning: "Excess tools degrade AI performance by taking up valuable conversation memory. Consider removing non-essential tools."
         tool_count_warning: "Each tool's definition is sent to the model on every request. Having many tools increases token usage and can confuse the model, leading to worse tool selection. Only keep tools this agent actually needs."
         forced_tools: "Forced tools"

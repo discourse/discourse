@@ -230,6 +230,7 @@ sl:
     topic_admin_menu: "dejanja teme"
     reorder:
       removed: "Je odstranil %{label}"
+      move_to: "prestavi v"
       position: "%{position} od %{total}"
     emails_are_disabled: "Vsa odhodna e-pošta je bila globalno onemogočena iz strani administratorja. E-poštna obvestila ne bodo poslana."
     software_update_prompt:

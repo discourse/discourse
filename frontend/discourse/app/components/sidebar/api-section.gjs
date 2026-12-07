@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import curryComponent from "ember-curry-component";
 import MoreSectionLink from "./more-section-link.gjs";
 import MoreSectionLinks from "./more-section-links.gjs";

@@ -2,7 +2,6 @@ import Component from "@glimmer/component";
 import { DEBUG } from "@glimmer/env";
 import { assert } from "@ember/debug";
 import { registerDestructor } from "@ember/destroyable";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import type Owner from "@ember/owner";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";

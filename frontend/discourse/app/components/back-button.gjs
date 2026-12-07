@@ -1,4 +1,3 @@
-import { array, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";

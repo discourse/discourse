@@ -93,6 +93,7 @@ module DiscourseWorkflows
       set_from_option
       resets
       signature_parameters
+      tags
       value_property
     ].freeze
 
@@ -119,6 +120,7 @@ module DiscourseWorkflows
       form_fields
       group_select
       icon
+      liquid
       multi_combo_box
       multi_input
       notice

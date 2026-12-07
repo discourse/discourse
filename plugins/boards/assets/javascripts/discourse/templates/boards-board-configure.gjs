@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import bodyClass from "discourse/helpers/body-class";
 import BoardsBoardViewer from "../components/boards-board-viewer.gjs";
 

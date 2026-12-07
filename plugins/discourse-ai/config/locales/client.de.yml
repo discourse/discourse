@@ -745,6 +745,25 @@ de:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "Tools"
+        tool_groups:
+          content: "Inhalt"
+          categories_tags: "Kategorien & Schlagwörter"
+          moderation: "Moderation"
+          site_settings: "Website-Einstellungen"
+          appearance: "Erscheinungsbild"
+          users: "Benutzer"
+        tool_summary:
+          more: "+%{count} weitere"
+          fewer: "Weniger anzeigen"
+        tools_modal:
+          configured_status: "Konfiguriert"
+          group: "Gruppe"
+          tool: "Tool"
+          selected: "ausgewählt (%{count})"
+          all_groups: "Alle Gruppen"
+          group_count: "%{name} (%{count})"
+          configure: "Konfigurieren"
+          back: "Zurück zu Tools"
         native_tools_help: "Anbietereigene Tools wie die Websuche oder das Abrufen von Seiten werden angezeigt, wenn „Immer das Standard-Sprachmodell verwenden“ aktiviert ist und das ausgewählte Standard-Sprachmodell diese unterstützt."
         mcp_servers: "MCP-Server"
         mcp_server_tools_help: "Ausgewählte MCP-Server stellen standardmäßig alle ihre Tools bereit. Um den Tokenverbrauch zu reduzieren und die Toolauswahl übersichtlicher zu gestalten, kann die Auswahl pro Agent eingeschränkt werden."
@@ -775,8 +794,6 @@ de:
         description: "Beschreibung"
         no_llm_selected: "Kein Sprachmodell ausgewählt"
         use_parent_llm: "Sprachmodell des Agenten verwenden"
-        compression_threshold: "Kompressionsschwelle"
-        compression_threshold_help: "Prozentualer Anteil der Kontextnutzung (20–99), bei dem die automatische Komprimierung einsetzt. Niedrigere Werte lösen die Komprimierung früher aus, sodass mehr Spielraum erhalten bleibt."
         vision_enabled: Bild-Uploads einbeziehen
         vision_max_pixels: Maximale Bildgröße
         vision_max_pixel_sizes:
@@ -808,14 +825,9 @@ de:
         saved: "Agent gespeichert"
         enabled: "Aktiviert?"
         tools: "Aktivierte Tools"
-        tokens: "Token"
-        context_cost: "Kontextkosten"
-        token_usage: "Token-Nutzung"
-        tool_count: "Anzahl der Tools"
         tool_count_value:
           one: "%{count} Tool"
           other: "%{count} Tools"
-        tool_tokens_total: "~%{tokens} Token"
         mcp_server_cost_name: "%{name} (MCP-Server)"
         mcp_server_cost_value:
           one: "~%{tokens} Token, %{count} Tool"

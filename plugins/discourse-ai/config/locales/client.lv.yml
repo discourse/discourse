@@ -192,6 +192,15 @@ lv:
           list_status:
             disabled: "Atslēgt"
             active: "Aktīvs"
+        tool_groups:
+          users: "Lietotāji"
+        tool_summary:
+          more: "+vēl %{count}"
+        tools_modal:
+          group: "Grupa"
+          selected: "izvēlēti (%{count})"
+          all_groups: "Visas grupas"
+          group_count: "%{name} (%{count})"
         name: "Vārds"
         edit: "Labot"
         export: "Eksportēt"

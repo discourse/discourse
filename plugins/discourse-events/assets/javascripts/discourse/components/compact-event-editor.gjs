@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { next } from "@ember/runloop";
@@ -406,9 +404,19 @@ export default class CompactEventEditor extends Component {
       this.formattedEndDate,
       event.target.value || "00:00"
     );
-    this.#clampEndAfterStart();
+    // change can fire after the first hour digit, so clamp on blur instead
     this.#reconcileReminders(oldConfig);
     this.#emitChange();
+  }
+
+  @action
+  onEndTimeBlur() {
+    const oldConfig = this.#configSnapshot();
+    this.#clampEndAfterStart();
+    if (this.endsAt !== oldConfig.endsAt) {
+      this.#reconcileReminders(oldConfig);
+      this.#emitChange();
+    }
   }
 
   @action
@@ -830,6 +838,7 @@ export default class CompactEventEditor extends Component {
               type="time"
               value={{this.formattedEndTime}}
               {{on "change" this.onEndTimeChange}}
+              {{on "blur" this.onEndTimeBlur}}
             />
           {{/if}}
         </div>
@@ -868,6 +877,7 @@ export default class CompactEventEditor extends Component {
                 type="time"
                 value={{this.formattedEndTime}}
                 {{on "change" this.onEndTimeChange}}
+                {{on "blur" this.onEndTimeBlur}}
               />
             {{/unless}}
           </div>

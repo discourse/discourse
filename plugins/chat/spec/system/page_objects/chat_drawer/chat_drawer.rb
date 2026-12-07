@@ -75,7 +75,13 @@ module PageObjects
       end
 
       def visit_direct_messages
-        visit_index
+        # The header is usable before window.load, which also waits for unused
+        # resources such as the mobile stylesheet on desktop.
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.goto("#{page.server_url}/", waitUntil: "domcontentloaded")
+        end
+        page.assert_selector("#main.ember-application", visible: :all)
+        PageObjects::Pages::Chat.new.open_from_header
         click_direct_messages
       end
 

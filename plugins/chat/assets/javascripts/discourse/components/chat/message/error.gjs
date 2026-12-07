@@ -1,4 +1,4 @@
-import { fn, get } from "@ember/helper";
+import { get } from "@ember/helper";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 import {

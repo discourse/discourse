@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import AttributesMenu from "discourse/components/form-definition-editor/attributes-menu";
 import DButton from "discourse/ui-kit/d-button";

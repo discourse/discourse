@@ -21,7 +21,7 @@ module Chat
         joins(:users)
           .where(group: group)
           .group("direct_message_channels.id")
-          .having("ARRAY[?] = ARRAY_AGG(users.id ORDER BY users.id)", user_ids.sort)
+          .having("ARRAY[?]::integer[] = ARRAY_AGG(users.id ORDER BY users.id)", user_ids.sort)
           .first
       end
     end

@@ -92,6 +92,7 @@ nl:
   redirect_warning: "We konden niet verifiëren of de link die je hebt geselecteerd echt op het forum is geplaatst. Als je toch wilt doorgaan, selecteer dan de onderstaande link."
   on_another_topic: "In een ander topic"
   topic_category_changed: "Van %{from} tot %{to}"
+  topic_category_changed_from: "Van %{from}"
   topic_tag_changed:
     added_and_removed: "%{added} toegevoegd en %{removed} verwijderd"
     added: "%{added} toegevoegd"
@@ -1708,7 +1709,6 @@ nl:
       queue_size: "Het aantal taken in de wachtrij is %{queue_size}, wat hoog is. Dit kan op een probleem met de Sidekiq-processen duiden, of mogelijk moet je meer Sidekiq-werkers toevoegen."
       ram: "Je server werkt met minder dan 1 GB aan geheugen in totaal. Minimaal 1 GB geheugen wordt aanbevolen."
       s3_cdn: 'De server is geconfigureerd om bestanden te uploaden naar S3, maar er is geen S3-CDN geconfigureerd. Dit kan leiden tot hoge S3-kosten en tragere websiteprestaties. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Zie "Objectenopslag gebruiken voor uploads" voor meer informatie</a>.'
-      image_magick: 'De server is geconfigureerd om miniaturen van grote afbeeldingen te maken, maar ImageMagick is niet geïnstalleerd. Installeer ImageMagick met je favoriete pakketbeheerder, of <a href="https://www.imagemagick.org/script/download.php" target="_blank">download de nieuwste versie</a>.'
       failing_emails: 'Er zijn %{num_failed_jobs} mislukte e-mailtaken. Controleer je bestand app.yml en zorg dat de mailserverinstellingen juist zijn. <a href="%{base_path}/sidekiq/retries" target="_blank">Bekijk de mislukte taken in Sidekiq</a>.'
       subfolder_ends_in_slash: "Je submapconfiguratie is onjuist; de DISCOURSE_RELATIVE_URL_ROOT eindigt met een schuine streep."
       translation_overrides: "Sommige van je óverschreven vertalingen zijn verouderd. Controleer je <a href='%{base_path}/admin/customize/site_texts?outdated=true'>tekstaanpassingen</a>."
@@ -4350,7 +4350,6 @@ nl:
     file_missing: "Sorry, je moet een bestand opgeven om te uploaden."
     empty: "Sorry, het verstrekte bestand is leeg."
     failed: "Sorry, het uploaden is mislukt. Probeer het opnieuw."
-    png_to_jpg_conversion_failure_message: "Er is een fout opgetreden bij het converteren van PNG naar JPG."
     optimize_failure_message: "Er is een fout opgetreden bij het optimaliseren van de geüploade afbeelding."
     download_failure: "Het downloaden van het bestand van de externe provider is mislukt."
     size_mismatch_failure: "De grootte van het naar S3 geüploade bestand kwam niet overeen met de beoogde grootte van de externe upload. %{additional_detail}"

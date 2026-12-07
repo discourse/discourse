@@ -238,6 +238,10 @@ id:
           list_status:
             disabled: "Dinonaktifkan"
             active: "Aktif"
+        tool_groups:
+          users: "Pengguna"
+        tool_summary:
+          more: "+%{count} lainnya"
         name: "Nama"
         edit: "Ubah"
         export: "Ekspor"

@@ -167,6 +167,19 @@
     }
   }
 
+  // Doubled class: the base theme styles headings with the same selector.
+  .cm-tooltip.cm-tooltip-autocomplete > ul > completion-section {
+    padding: 0.1em 0.4em;
+    opacity: 1;
+    font-family: var(--font-family);
+    font-size: var(--font-down-3);
+    font-weight: 700;
+    color: var(--primary-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--primary-low);
+  }
+
   .cm-completionDetail {
     color: var(--primary-medium);
     font-style: normal;
