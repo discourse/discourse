@@ -208,6 +208,7 @@ module DiscourseAi
 
         final_answer_requested = false
         tool_invocation_budget_exhausted = false
+        retried_tool_discovery = false
 
         while ongoing_chain
           if final_answer_requested
@@ -332,6 +333,7 @@ module DiscourseAi
             )
           break if !reservation
           tool_batch_count = 0
+          unloaded_tool_requested = false
           batch_start = prompt.messages.length
           raw_batch_start = raw_context.length
           batch_evidence = []
@@ -409,6 +411,8 @@ module DiscourseAi
                   next if tool_halted
                   needs_newlines = true
                   if partial.is_a?(DiscourseAi::Completions::ToolCall)
+                    unloaded_tool_requested ||=
+                      !partial.partial? && context.tool_discovery&.unloaded_tool?(partial.name)
                     Rails.logger.warn("DiscourseAi: Tool not found: #{partial.name}")
                   else
                     if partial.is_a?(DiscourseAi::Completions::Thinking)
@@ -448,6 +452,18 @@ module DiscourseAi
               batch_evidence,
               context.execution_context.work_budget,
             )
+            if tool_batch_count > 1 && current_llm.llm_model.provider == "gemini_interactions"
+              # Gemini reads a result as the end of the signed model step.
+              prompt.messages[batch_start..] = prompt
+                .messages
+                .drop(batch_start)
+                .partition { |message| message[:type] == :tool_call }
+                .flatten(1)
+              raw_context[raw_batch_start..] = raw_context
+                .drop(raw_batch_start)
+                .partition { |entry| !entry.is_a?(Array) || entry[2] != "tool" }
+                .flatten(1)
+            end
           end
 
           if !tool_found
@@ -455,6 +471,11 @@ module DiscourseAi
               fallback_force_required = true
               prompt.tool_choice = nil
               ongoing_chain = true
+            elsif unloaded_tool_requested && !retried_tool_discovery && !final_answer_requested &&
+                  prompt.tool_choice.nil?
+              retried_tool_discovery = true
+              raw_context.slice!(raw_batch_start..)
+              prompt.push(type: :user, content: TOOL_DISCOVERY_RETRY_HINT)
             else
               ongoing_chain = false
               # we must strip out thinking and other types of blocks
