@@ -5,8 +5,7 @@ require "tmpdir"
 require_relative "../support/live_fake_media"
 
 # Uses two independent Chromium sessions and native RTCPeerConnection/DataChannel.
-# Only microphone/camera acquisition is faked. CI=1 avoids core's fixed local
-# remote-debugging-port, which otherwise prevents launching the second browser.
+# Only microphone/camera acquisition is faked.
 # Core blocks DNS by default; allow only local mDNS ICE host candidates so the
 # two browser processes can connect without relying on external STUN/TURN.
 describe "Live mesh file transfers", allow_network: ["*.local"] do
