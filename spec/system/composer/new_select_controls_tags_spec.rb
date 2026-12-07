@@ -82,17 +82,43 @@ describe "Composer tags with the new select controls" do
     expect(composer).to be_opened
   end
 
-  it "attaches an existing tag picked in the new tag chooser to the created topic" do
+  it "requires a tag, then creates a topic with picked, typed and pasted tags" do
+    category.update!(minimum_required_tags: 1)
+    SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+
     open_new_topic(as: user)
+    composer.create
+
+    expect(page).to have_css(
+      "#reply-control .tags-input .popup-tip.bad",
+      text: I18n.t("js.composer.error.tags_missing", count: 1),
+    )
+    expect(composer).to be_opened
 
     tag_chooser.select_name(tag.name)
     expect(page).to have_chip(tag.name)
     tag_chooser.close
 
+    type_new_tag("brand-new-tag")
+    tag_chooser.close
+
+    paste_into_tag_input("alpha|beta|gamma")
+    expect(page).to have_chip("alpha")
+    expect(page).to have_chip("beta")
+    expect(page).to have_chip("gamma")
+    tag_chooser.close
+
     composer.create
 
     expect(topic_page).to have_topic_title("Topic created with the new tag chooser")
-    expect(topic_page.topic_tags).to eq([tag.name])
+    expect(topic_page.topic_tags).to contain_exactly(
+      tag.name,
+      "brand-new-tag",
+      "alpha",
+      "beta",
+      "gamma",
+    )
+    expect(Tag.exists?(name: "brand-new-tag")).to eq(true)
   end
 
   it "attaches a numeric-name tag by name in the new tag chooser when its name matches another tag's id" do
@@ -111,31 +137,6 @@ describe "Composer tags with the new select controls" do
     expect(topic_page).to have_topic_title("Topic created with the new tag chooser")
     expect(topic_page.topic_tags).to eq([numeric_tag.name])
     expect(Topic.last.tags).to contain_exactly(numeric_tag)
-  end
-
-  it "creates a tag typed into the new tag chooser and confirmed with Enter" do
-    SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
-
-    open_new_topic(as: user)
-
-    type_new_tag("brand-new-tag")
-    tag_chooser.close
-
-    composer.create
-
-    expect(topic_page).to have_topic_title("Topic created with the new tag chooser")
-    expect(topic_page.topic_tags).to eq(["brand-new-tag"])
-    expect(Tag.exists?(name: "brand-new-tag")).to eq(true)
-  end
-
-  it "adds every pipe-separated name pasted into the new tag chooser" do
-    open_new_topic(as: admin)
-
-    paste_into_tag_input("alpha|beta|gamma")
-
-    expect(page).to have_chip("alpha")
-    expect(page).to have_chip("beta")
-    expect(page).to have_chip("gamma")
   end
 
   it "resumes a draft saved from the new tag chooser in the legacy chooser with all its tags" do
@@ -209,26 +210,6 @@ describe "Composer tags with the new select controls" do
     )
   end
 
-  it "blocks a topic without tags in a category requiring one until a tag is added in the new tag chooser" do
-    category.update!(minimum_required_tags: 1)
-
-    open_new_topic(as: user)
-    composer.create
-
-    expect(page).to have_css(
-      "#reply-control .tags-input .popup-tip.bad",
-      text: I18n.t("js.composer.error.tags_missing", count: 1),
-    )
-    expect(composer).to be_opened
-
-    tag_chooser.select_name(tag.name)
-    tag_chooser.close
-    composer.create
-
-    expect(topic_page).to have_topic_title("Topic created with the new tag chooser")
-    expect(topic_page.topic_tags).to eq([tag.name])
-  end
-
   it "refetches the new tag chooser's options when the category changes while it is closed" do
     tag_a = Fabricate(:tag, name: "only-in-a")
     tag_b = Fabricate(:tag, name: "only-in-b")
@@ -253,27 +234,13 @@ describe "Composer tags with the new select controls" do
     expect(tag_chooser).to have_no_option_name(tag_a.name)
   end
 
-  it "disables a one-per-topic sibling in the new tag chooser when editing a topic" do
+  it "adds a tag from the title editor, and disables a one-per-topic sibling when editing" do
+    other_tag = Fabricate(:tag, name: "other-tag")
     todo_tag = Fabricate(:tag, name: "todo")
     ready_tag = Fabricate(:tag, name: "ready-to-deploy")
     Fabricate(:tag_group, name: "Workflow", tags: [todo_tag, ready_tag], one_per_topic: true)
     topic = Fabricate(:topic, user: admin, tags: [todo_tag])
     post = Fabricate(:post, topic:, user: admin)
-
-    sign_in(admin)
-    visit topic.url
-    topic_page.click_post_action_button(post, :edit)
-    expect(composer).to be_opened
-
-    tag_chooser.search(ready_tag.name)
-
-    expect(tag_chooser).to have_disabled_option(ready_tag.id)
-  end
-
-  it "adds a tag to an existing topic from the new tag chooser in the title editor" do
-    other_tag = Fabricate(:tag, name: "other-tag")
-    topic = Fabricate(:topic, user: admin, tags: [tag])
-    Fabricate(:post, topic:, user: admin)
     edit_tag_chooser =
       PageObjects::Components::UiKit::DSelect.at("#topic-title .mini-tag-chooser.d-select")
 
@@ -287,7 +254,14 @@ describe "Composer tags with the new select controls" do
     topic_page.click_topic_title_submit_edit
 
     expect(page).to have_no_css("#topic-title .submit-edit")
-    expect(topic_page.topic_tags).to contain_exactly(tag.name, other_tag.name)
-    expect(topic.reload.tags).to contain_exactly(tag, other_tag)
+    expect(topic_page.topic_tags).to contain_exactly(todo_tag.name, other_tag.name)
+    expect(topic.reload.tags).to contain_exactly(todo_tag, other_tag)
+
+    topic_page.click_post_action_button(post, :edit)
+    expect(composer).to be_opened
+
+    tag_chooser.search(ready_tag.name)
+
+    expect(tag_chooser).to have_disabled_option(ready_tag.id)
   end
 end
