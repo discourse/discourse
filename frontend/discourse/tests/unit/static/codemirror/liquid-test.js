@@ -592,6 +592,24 @@ module("Unit | Static | CodeMirror | liquid", function () {
     }
   });
 
+  test("reads a long line with whitespace control in linear time", function (assert) {
+    const { parser } = liquidLanguage({}).language;
+    const doc = "<td>{{- item.name -}}</td>".repeat(400);
+    let read = 0;
+    const input = {
+      length: doc.length,
+      lineChunks: true,
+      chunk: (from) => doc.slice(from),
+      read(from, to) {
+        read += to - from;
+        return doc.slice(from, to);
+      },
+    };
+
+    assert.strictEqual(treeErrors(parser.parse(input)), 0);
+    assert.true(read < doc.length * 200, `read ${read} characters`);
+  });
+
   test("completes inside tags with whitespace control", function (assert) {
     assert.deepEqual(labels(complete("{{- site.")), ["title"]);
     assert.deepEqual(

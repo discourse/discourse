@@ -75,7 +75,7 @@ class TrimInput {
   constructor(input) {
     this.#input = input;
     this.length = input.length;
-    this.lineChunks = input.lineChunks;
+    this.lineChunks = false;
   }
 
   read(from, to) {
@@ -88,8 +88,10 @@ class TrimInput {
       .slice(from - start, to - start);
   }
 
+  // A chunk can be a whole line. Capping it keeps the cost of rereading one
+  // for its dashes independent of the line's length.
   chunk(from) {
-    const text = this.#input.chunk(from);
+    const text = this.#input.chunk(from).slice(0, 256);
     return text.includes("-") ? this.read(from, from + text.length) : text;
   }
 }
