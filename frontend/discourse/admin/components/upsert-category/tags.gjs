@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { array, fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import TagGroupChooser from "discourse/select-kit/components/tag-group-chooser";

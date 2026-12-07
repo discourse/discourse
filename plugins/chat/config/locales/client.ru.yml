@@ -356,6 +356,7 @@ ru:
         none: "Нет"
       title: "чат"
       title_capitalized: "Чат"
+      chat_with_user: "Чат с %{username}"
       upload: "Прикрепить файл"
       upload_to_channel: "Загрузить в канал «%{title}»"
       upload_to_thread: "Загрузить в цепочку сообщений"

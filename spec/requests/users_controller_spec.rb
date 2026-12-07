@@ -7538,7 +7538,8 @@ RSpec.describe UsersController do
         get "/u/#{user1.username}.json"
 
         expect(response.status).to eq(200)
-        serialized_token = response.parsed_body.dig("user", "user_auth_tokens", 0)
+        auth_tokens = response.parsed_body.dig("user", "user_auth_tokens")
+        serialized_token = auth_tokens.find { |auth_token| auth_token["id"] == token.id }
         expect(serialized_token["client_ip"]).to eq(token.client_ip.to_s)
       end
     end
@@ -11513,7 +11514,7 @@ RSpec.describe UsersController do
         expect(response.status).to eq(200)
 
         notifications = response.parsed_body["notifications"]
-        expect(notifications.size).to eq(0)
+        expect(notifications.size).to eq(1)
 
         bookmarks = response.parsed_body["bookmarks"]
         expect(bookmarks.map { |bookmark| bookmark["id"] }).to contain_exactly(
@@ -11683,6 +11684,7 @@ RSpec.describe UsersController do
         read: false,
         user: user,
         notification_type: Notification.types[:group_message_summary],
+        data: { group_id: group1.id }.to_json,
         created_at: 2.minutes.ago,
       )
     end
@@ -11693,6 +11695,7 @@ RSpec.describe UsersController do
         read: true,
         user: user,
         notification_type: Notification.types[:group_message_summary],
+        data: { group_id: group1.id }.to_json,
         created_at: 1.minute.ago,
       )
     end
@@ -11826,6 +11829,7 @@ RSpec.describe UsersController do
             read: true,
             user: user,
             notification_type: Notification.types[:group_message_summary],
+            data: { group_id: group1.id }.to_json,
             created_at: 5.minutes.ago,
           )
         get "/u/#{user.username}/user-menu-private-messages"
@@ -11868,7 +11872,7 @@ RSpec.describe UsersController do
       it "includes the last poster of each message without loading posts" do
         queries = track_sql_queries { get "/u/#{user.username}/user-menu-private-messages" }
         expect(response.status).to eq(200)
-        expect(queries.grep(/FROM "posts"/)).to be_empty
+        expect(queries.grep(/SELECT "posts"\./)).to be_empty
 
         topic =
           response.parsed_body["topics"].find { |t| t["id"] == message_without_notification.id }

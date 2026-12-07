@@ -57,6 +57,10 @@ en:
         folded_lines: "Folded lines"
         unfolded_lines: "Unfolded lines"
         to: "to"
+      liquid:
+        sections:
+          tags: "Tags"
+          filters: "Filters"
     user_api_key:
       title: 'Authorize "%{application_name}"'
       authorize: "Authorize"
@@ -455,6 +459,8 @@ en:
       announcement: "Moved %{label} to position %{position} of %{total}"
       announcement_cross_list: "Moved %{label} to %{list}, position %{position} of %{total}"
       handle: "Reorder %{label}"
+      actions: "Actions for %{label}"
+      actions_description: "Use the arrow keys to move between rows. Press Enter for actions."
       handle_description: "Use the arrow keys to move between rows. Press Enter for move options."
       handle_description_drag_only: "Drag to move this row."
       remove: "Remove %{label}"
@@ -463,6 +469,7 @@ en:
       move_down: "Move down"
       move_to_top: "Move to top"
       move_to_bottom: "Move to bottom"
+      move_to: "Move to"
       move_to_list: "Move to %{list}"
       position: "%{position} of %{total}"
       at_start: "%{label} is already first"
@@ -6847,6 +6854,7 @@ en:
       select_template: "Select form templates"
     form_templates:
       upload_field:
+        type_and_extension_required: "Choose a file matching %{types} with one of these extensions: %{extensions}."
         upload: "Upload"
         uploading: "Uploading"
       errors:
@@ -8638,14 +8646,19 @@ en:
         save: "Save"
         cancel: "Cancel"
         continue: "Continue"
-        copy_key: "Copy"
+        copy_key: "Copy API key"
         key_copied_to_clipboard: "API key copied to clipboard"
+        key_copy_failed: "Could not copy the API key"
         back: "Back to API keys"
         revoke: "Revoke"
         undo_revoke: "Undo revoke"
         revoked: "Revoked"
         delete: Permanently delete
         no_api_keys: "You don't have any API keys yet."
+        filtered_by_username: "Showing API keys for %{username}"
+        show_all: "Show all keys"
+        no_keys_for_user: "No API keys for this account."
+        load_more: "Load more keys"
 
       api:
         generate_master: "Generate Master API Key"
@@ -8663,8 +8676,8 @@ en:
         undo_revoke: "Undo revoke"
         revoke: "Revoke"
         all_users: "All users"
-        active_keys: "Active API Keys"
-        manage_keys: Manage Keys
+        active_keys: "Active API keys"
+        manage_keys: Manage keys
         show_details: Details
         description: Description
         no_description: (no description)
@@ -8676,7 +8689,7 @@ en:
         user_placeholder: Enter username
         description_placeholder: What will this key be used for?
         save: Save
-        new_key: New API Key
+        new_key: New key
         revoked: Revoked
         delete: Permanently delete
         not_shown_again: This key will not be displayed again. Make sure you take a copy before continuing.
@@ -8714,6 +8727,8 @@ en:
               delete: Delete a post.
               recover: Recover a post.
               list: List latest posts and private posts. RSS is also supported.
+            private_messages:
+              list: List personal messages in a user's inbox, sent, new, unread, and archive lists. Keys for all users must be restricted to specific usernames.
             revisions:
               read: "Get the latest or a specific revision."
               modify: "Hide, show, unlist, relist, or revert revisions."
@@ -10254,7 +10269,7 @@ en:
           help: "Bots are user accounts that can't log in, for integrations and automated posting."
           interactive_bot: "Interactive"
           interactive_column: "Interactive?"
-          interactive_bot_description: "Notify this bot about forum mentions, direct replies, and personal messages addressed to it. When chat is enabled, also show it in the direct message picker."
+          interactive_bot_description: "Notify the bot of mentions, replies, and personal messages. List it in Chat’s DM picker."
           generate_api_key: "Generate API key"
           generate_api_key_description: "Only needed for external services that act as this bot. Discourse plugins don't need one."
           scope_mode_description: "The key only has this bot's permissions."
@@ -10549,10 +10564,12 @@ en:
         confirm_cancel_penalty: "Are you sure you want to discard the penalty?"
         trust_level_2_users: "Trust Level 2 Users"
         trust_level_3_requirements: "Trust Level 3 Requirements"
-        trust_level_locked_tip: "trust level is locked, system will not promote or demote user"
-        trust_level_unlocked_tip: "trust level is unlocked, system may promote or demote user"
-        lock_trust_level: "Lock Trust Level"
-        unlock_trust_level: "Unlock Trust Level"
+        trust_level_locked: "Locked"
+        trust_level_automatic: "Automatic"
+        trust_level_locked_tip: "Automatic promotion and demotion are disabled."
+        trust_level_unlocked_tip: "Discourse can promote or demote this user automatically."
+        lock_trust_level: "Lock level"
+        unlock_trust_level: "Unlock level"
         silenced_count: "Silenced"
         suspended_count: "Suspended"
         last_six_months: "Last 6 months"

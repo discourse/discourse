@@ -187,10 +187,21 @@ bg:
       ai_agent:
         external:
           replies: "Отговори:"
-          read: "Прочети:"
-          reply: "Отговорете:"
           access: "Достъп"
           status: "Статус"
+          no_groups: "Без"
+          list_status:
+            disabled: "Деактивирани"
+            active: "Активни"
+        tool_groups:
+          users: "Потребители"
+        tool_summary:
+          fewer: "Покажете по-малко"
+        tools_modal:
+          group: "Група"
+          selected: "избрани (%{count})"
+          all_groups: "Всички групи"
+          group_count: "%{name} (%{count})"
         name: "Име"
         edit: "Редактирай"
         export: "Експорт "
@@ -378,4 +389,5 @@ bg:
           tooltip:
             actions:
               disable: "Деактивиране"
+        search_placeholder: "Търсете или попитайте AI"
         search_messages: "Съобщения"

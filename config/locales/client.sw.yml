@@ -1610,9 +1610,6 @@ sw:
     share_target:
       new_message: "Ujumbe mpya"
     topic:
-      filter_to:
-        one: "%{count} chapisho kwenye mada"
-        other: "%{count} machapisho kwenye mada"
       create: "Mada Mpya"
       open_draft: "Fungua Mswadajaribio"
       private_message: "Anzisha ujumbe"
@@ -2811,7 +2808,6 @@ sw:
         save: "Hifadhi"
         cancel: "Ghairi"
         continue: "Endelea"
-        copy_key: "Nakili"
         revoke: "Futa"
       api:
         none: "Hakuna funguo za API zilizo amilifu kwa sasa."
@@ -3418,7 +3414,6 @@ sw:
         admin: "Kiongozi?"
         suspended: "Imesitishwa?"
         staged: "Sehemu ya kujaribu?"
-        show_admin_profile: "Msimamizi"
         show_public_profile: "Onyesha Taarifa za Umma"
         action_logs: "Taarifa za Shughuli Tofauti"
         ip_lookup: "Uangalizi wa anwani ya mtandao"
@@ -3500,9 +3495,7 @@ sw:
         suspend_modal_title: "Simamisha Mtumiaji"
         trust_level_2_users: "Watumiaji wenye Kiwango cha 2 cha Uaminifu"
         trust_level_3_requirements: "Mahitaji ya Kiwango cha 3 cha uaminifu"
-        trust_level_locked_tip: "kiwango cha uaminifu kimefungwa, mfumo hauta mvusha au kumshusha mtu daraja"
-        lock_trust_level: "Funga Kiwango cha Uaminifu"
-        unlock_trust_level: "Fungua Kiwango cha Uaminifu"
+        trust_level_automatic: "otomatiki"
         silenced_count: "Amenyamazishwa"
         suspended_count: "Alisitishwa"
         other_matches_list:

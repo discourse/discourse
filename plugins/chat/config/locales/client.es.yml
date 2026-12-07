@@ -328,6 +328,7 @@ es:
         none: "Ninguno"
       title: "chat"
       title_capitalized: "Chat"
+      chat_with_user: "Chatear con %{username}"
       upload: "Adjuntar un archivo"
       upload_to_channel: "Subir a %{title}"
       upload_to_thread: "Subir al hilo"

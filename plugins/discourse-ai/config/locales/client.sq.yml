@@ -184,10 +184,22 @@ sq:
       ai_agent:
         external:
           replies: "Përgjigjet:"
-          read: "Lexo:"
-          reply: "Përgjigju:"
           access: "Lejimi"
           status: "Status"
+          no_groups: "Asnjë"
+          list_status:
+            disabled: "E çaktivizuar"
+            active: "Aktiv"
+        tool_groups:
+          users: "Users"
+        tool_summary:
+          more: "+%{count} tjetër"
+          fewer: "Trego më pak"
+        tools_modal:
+          group: "Grupi"
+          selected: "të zgjedhura (%{count})"
+          all_groups: "Të gjitha grupet"
+          group_count: "%{name} (%{count})"
         name: "Emri"
         edit: "Redaktoni"
         export: "Eksporto"

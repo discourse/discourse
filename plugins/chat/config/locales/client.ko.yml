@@ -148,6 +148,7 @@ ko:
         none: "없음"
       title: "채팅"
       title_capitalized: "채팅"
+      chat_with_user: "%{username}과 채팅"
       upload: "파일 첨부"
       upload_to_channel: "%{title}에 업로드"
       upload_to_thread: "스레드에 업로드"

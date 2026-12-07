@@ -2,6 +2,8 @@ import { withPluginApi } from "discourse/lib/plugin-api";
 import PreloadStore from "discourse/lib/preload-store";
 import { i18n } from "discourse-i18n";
 
+const BOARDS_PANEL = "boards";
+
 export default {
   name: "add-boards-to-community-section",
 
@@ -14,6 +16,11 @@ export default {
     const currentUser = container.lookup("service:current-user");
 
     withPluginApi((api) => {
+      api.registerMobileFooterTab({
+        key: BOARDS_PANEL,
+        label: "boards.manage.title",
+      });
+
       if (currentUser) {
         if (!currentUser.can_manage_boards && !currentUser.can_see_any_boards) {
           return;
@@ -35,7 +42,7 @@ export default {
         (BaseCustomSidebarPanel) =>
           class BoardsSidebarPanel extends BaseCustomSidebarPanel {
             hidden = true;
-            key = "boards";
+            key = BOARDS_PANEL;
 
             get mobileTab() {
               return {

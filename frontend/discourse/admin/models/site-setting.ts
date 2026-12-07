@@ -77,6 +77,7 @@ export interface SiteSettingWireRecord extends SettingTypeMetadata {
   themeable?: boolean | null;
   depends_on?: string[];
   depends_on_humanized_names?: string[];
+  depends_on_upcoming_change_values?: Record<string, boolean>;
   depends_behavior?: string | null;
   depends_on_values?: Record<string, SettingValue[]>;
   dependent_setting_display?: string;

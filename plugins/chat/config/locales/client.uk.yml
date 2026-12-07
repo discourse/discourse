@@ -428,6 +428,7 @@ uk:
         ethereal: "Ефірне скло"
       title: "чат"
       title_capitalized: "Чат"
+      chat_with_user: "Чат з %{username}"
       disabled:
         title: "Ви вимкнули чат"
         body: "Увімкніть його знову, щоб переглянути канали та повідомлення."

@@ -165,10 +165,22 @@ th:
       ai_agent:
         external:
           replies: "ตอบ:"
-          read: "อ่าน:"
-          reply: "ตอบ:"
           access: "การเข้าถึง"
           status: "สถานะ"
+          no_groups: "ไม่มี"
+          list_status:
+            disabled: "ปิดใช้งานแล้ว"
+            active: "ใช้งานอยู่"
+        tool_groups:
+          users: "ผู้ใช้"
+        tool_summary:
+          more: "+อีก %{count}"
+          fewer: "แสดงน้อยลง"
+        tools_modal:
+          group: "กลุ่ม"
+          selected: "เลือกแล้ว (%{count})"
+          all_groups: "กลุ่มทั้งหมด"
+          group_count: "%{name} (%{count})"
         name: "ชื่อ"
         edit: "แก้ไข"
         export: "ส่งออก"

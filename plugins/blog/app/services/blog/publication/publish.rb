@@ -43,6 +43,8 @@ class Blog::Publication::Publish
     step :log_publication
   end
 
+  only_if(:discussion_awaits_embedding) { step :sync_discussion_embedding }
+
   private
 
   def fetch_topic(params:)
@@ -175,5 +177,14 @@ class Blog::Publication::Publish
       topic_id: publication.discussion_topic_id,
       revision_id: revision.id,
     )
+  end
+
+  def discussion_awaits_embedding(publication:)
+    blog = publication.blog
+    blog.show_discussion && !Blog::DiscussionEmbedding.embeddable?(blog)
+  end
+
+  def sync_discussion_embedding
+    Blog::DiscussionEmbedding.sync
   end
 end

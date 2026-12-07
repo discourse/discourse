@@ -107,13 +107,12 @@ module DiscourseAi
           AiAgent.all_agents.filter do |agent|
             next false if !user.in_any_groups?(agent.allowed_group_ids)
 
-            if agent.system
-              instance = agent.new
-              instance.required_tools == [] || (instance.required_tools - available_tools).empty?
-            else
-              true
-            end
+            !agent.system || agent.required_tools_available?(available_tools)
           end
+        end
+
+        def required_tools_available?(available_tools)
+          (new.required_tools - available_tools).empty?
         end
 
         def find_by(id: nil, name: nil, user:)
@@ -164,6 +163,7 @@ module DiscourseAi
             Tools::SettingContext,
             Tools::ReadSiteSetting,
             Tools::ListUpcomingChanges,
+            Tools::ListMcpActivity,
             Tools::LoadAdminTools,
             Tools::ChangeSiteSetting,
             Tools::GenerateAppearanceChange,
@@ -465,10 +465,29 @@ module DiscourseAi
       end
 
       def prepare_next_completion(prompt:, context:, llm:)
+        return if !context.tool_discovery
+
+        tools = context.tool_discovery.active_tools
+        return if tools == context.runtime_tools
+
+        context.runtime_tools = tools
+        context.runtime_tools_llm_model_id = llm&.llm_model&.id
+        prompt.tools = tools.map(&:signature)
+      end
+
+      # Explanations for features this agent can't offer in the context.
+      def unavailable_feature_messages(_context)
+        []
       end
 
       def craft_prompt(context, llm: nil)
         available_tools = runtime_tools(llm: llm, context: context)
+        context.tool_discovery =
+          if context.allow_tool_discovery && context.server_owned_tools &&
+               @ai_agent&.tools.to_a.size >= ToolDiscovery::MINIMUM_SELECTED_TOOLS
+            ToolDiscovery.for(available_tools, forced_tools: force_tool_use)
+          end
+        available_tools = context.tool_discovery.active_tools if context.tool_discovery
         context.runtime_tools = available_tools
         context.runtime_tools_llm_model_id = llm&.llm_model&.id
         messages = delegated_vision_messages(context, llm)
@@ -477,6 +496,7 @@ module DiscourseAi
         prompt_insts = <<~TEXT.strip
           #{system_insts}
           #{available_tools.map(&:custom_system_message).compact_blank.join("\n")}
+          #{unavailable_feature_messages(context).join("\n")}
           TEXT
 
         if context.custom_instructions.present?

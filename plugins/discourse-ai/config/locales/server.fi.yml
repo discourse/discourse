@@ -258,7 +258,6 @@ fi:
         approve_label: "Kyllä"
         reject_label: "Ei"
       agents:
-        cannot_have_duplicate_tools: "Ei voi sisältää päällekkäisiä työkaluja"
         github_helper:
           name: "GitHub-apulainen"
           description: "Tekoälybotti, joka on erikoistunut avustamaan GitHubiin liittyvissä tehtävissä ja kysymyksissä"
