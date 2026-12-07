@@ -1,3 +1,5 @@
+import { isCodeEditorHtml } from "discourse/lib/code-editor-clipboard";
+
 /** @type {RichEditorExtension} */
 const extension = {
   plugins({
@@ -45,25 +47,46 @@ const extension = {
       return null;
     }
 
+    function sliceFromText(view, text) {
+      const listContext = view && getEmptyListPasteContext(view);
+
+      if (listContext) {
+        const lines = splitNonEmptyLines(text);
+
+        if (lines.length > 1) {
+          return buildListSlice(view.state.schema, listContext.listType, lines);
+        }
+      }
+
+      const doc = convertFromMarkdown(text);
+      return Slice.maxOpen(Fragment.from(doc.content));
+    }
+
     return new Plugin({
       props: {
         clipboardTextParser(text, $context, plain, view) {
-          const listContext = view && getEmptyListPasteContext(view);
-
-          if (listContext) {
-            const lines = splitNonEmptyLines(text);
-
-            if (lines.length > 1) {
-              return buildListSlice(
-                view.state.schema,
-                listContext.listType,
-                lines
-              );
+          return sliceFromText(view, text);
+        },
+        handleDOMEvents: {
+          // Editor clipboard HTML is only a highlighted rendering of the
+          // source text; parse the source as Markdown instead of the HTML.
+          paste(view, event) {
+            const html = event.clipboardData?.getData("text/html");
+            if (!html || !isCodeEditorHtml(html)) {
+              return false;
             }
-          }
-
-          const doc = convertFromMarkdown(text);
-          return Slice.maxOpen(Fragment.from(doc.content));
+            const text = event.clipboardData.getData("text/plain");
+            if (!text) {
+              return false;
+            }
+            event.preventDefault();
+            view.dispatch(
+              view.state.tr
+                .replaceSelection(sliceFromText(view, text))
+                .scrollIntoView()
+            );
+            return true;
+          },
         },
       },
     });

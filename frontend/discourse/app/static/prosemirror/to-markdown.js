@@ -1,6 +1,7 @@
 // Registers the default extensions as a side effect.
 import "./extensions/register-default.ts";
 import { DOMParser as ProseMirrorDOMParser } from "prosemirror-model";
+import { codeEditorSource } from "discourse/lib/code-editor-clipboard";
 import { getExtensions } from "discourse/lib/composer/rich-editor-extensions";
 import { createSchema } from "./core/schema.js";
 import Serializer from "./core/serializer.js";
@@ -22,6 +23,11 @@ function restoreReplacedSpaces(root) {
 }
 
 export default function toMarkdown(html) {
+  const editorSource = codeEditorSource(html);
+  if (editorSource !== null) {
+    return editorSource.trim();
+  }
+
   const extensions = getExtensions();
   const schema = createSchema(extensions);
   const domParser = ProseMirrorDOMParser.fromSchema(schema);
