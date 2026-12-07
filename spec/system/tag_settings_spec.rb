@@ -182,7 +182,7 @@ describe "Tag Settings" do
 
     let(:topic_list) { PageObjects::Components::TopicList.new }
 
-    it "switches to another tag's settings from the new select controls tag dropdown" do
+    it "switches tags, and removes and adds synonyms, with the new select controls" do
       sign_in(admin)
       tag_settings_page.visit(tag_1)
 
@@ -193,14 +193,21 @@ describe "Tag Settings" do
       expect(page).to have_current_path("/tag/#{tag_2.slug_for_url}/#{tag_2.id}/edit/general")
       expect(tag_settings_page).to have_name_value(tag_2.name)
       expect(tag_settings_page.tag_dropdown).to have_selected_name(tag_2.name)
-    end
 
-    it "adds an existing tag as a synonym with the new select controls" do
-      sign_in(admin)
       tag_settings_page.visit(tag_1)
+      expect(tag_settings_page).to have_synonym(synonym.name)
+      tag_settings_page.remove_synonym(synonym.name)
+      expect(tag_settings_page).to have_no_synonyms
+      tag_settings_page.click_save
+      expect(toasts).to have_success(I18n.t("js.tagging.settings.saved"))
+
+      page.refresh
+      expect(tag_settings_page).to have_tag_settings_page
+      expect(tag_settings_page).to have_no_synonyms
+      expect(synonym.reload.target_tag_id).to be_nil
+
       tag_settings_page.add_synonym(tag_2.name)
       tag_settings_page.click_save
-
       dialog.click_yes
 
       expect(toasts).to have_success(I18n.t("js.tagging.settings.saved"))
@@ -208,30 +215,12 @@ describe "Tag Settings" do
       expect(tag_2.reload.target_tag_id).to eq(tag_1.id)
     end
 
-    it "removes a synonym with the new select controls" do
-      sign_in(admin)
-      tag_settings_page.visit(tag_1)
-
-      expect(tag_settings_page).to have_synonym(synonym.name)
-      tag_settings_page.remove_synonym(synonym.name)
-      expect(tag_settings_page).to have_no_synonyms
-      tag_settings_page.click_save
-
-      expect(toasts).to have_success(I18n.t("js.tagging.settings.saved"))
-
-      page.refresh
-
-      expect(tag_settings_page).to have_tag_settings_page
-      expect(tag_settings_page).to have_no_synonyms
-      expect(synonym.reload.target_tag_id).to be_nil
-    end
-
     context "when navigating to a synonym tag" do
       fab!(:target_tag) { Fabricate(:tag, name: "broccoli") }
       fab!(:synonym_tag) { Fabricate(:tag, name: "cauliflower", target_tag:) }
       fab!(:target_tagged_topic) { Fabricate(:topic, tags: [target_tag]) }
 
-      it "redirects to the target tag from the new select controls tag drop" do
+      it "redirects to the target tag, within a category too, from the new select controls tag drop" do
         tags_page.visit_tag(tag_2)
 
         tags_page.tags_dropdown.search(synonym_tag.name)
@@ -240,9 +229,7 @@ describe "Tag Settings" do
         expect(topic_list).to have_topic(target_tagged_topic)
         expect(page).to have_current_path("/tag/#{target_tag.name}/#{target_tag.id}")
         expect(tags_page.tags_dropdown).to have_selected_name(target_tag.name)
-      end
 
-      it "redirects to the target tag within a category from the new select controls tag drop" do
         category = Fabricate(:category)
         target_tagged_topic.update!(category: category)
 
