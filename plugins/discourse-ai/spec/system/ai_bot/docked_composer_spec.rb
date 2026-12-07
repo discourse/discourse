@@ -215,6 +215,23 @@ RSpec.describe "AI Bot docked composer" do
     end
   end
 
+  it "scrolls the formatting toolbar and sends a reply on a narrow screen", mobile: true do
+    page.current_window.resize_to(390, 844)
+    topic_page.visit_topic(pm)
+    editor = find(".ai-bot-docked-composer")
+    editor.find(".ai-bot-docked-composer__toolbar-toggle").click
+    editor.find("textarea.d-editor-input").fill_in(with: "Reply with the toolbar open")
+
+    editor.find(".d-overflow-controls__btn.--right").click
+    editor.find(".d-overflow-controls__btn.--left").click
+    expect(editor).to have_no_css(".d-overflow-controls__btn.--left")
+
+    DiscourseAi::Completions::Llm.with_prepared_responses(["Bot reply"]) do
+      editor.find(".docked-composer__submit-btn").click
+      expect(page).to have_css(".cooked", text: "Reply with the toolbar open")
+    end
+  end
+
   it "inserts a newline on mobile and sends the draft with the send button", mobile: true do
     topic_page.visit_topic(pm)
     editor = find(".ai-bot-docked-composer")
