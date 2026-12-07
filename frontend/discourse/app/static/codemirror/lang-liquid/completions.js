@@ -271,8 +271,7 @@ function withLoops(state, names, node) {
     return names;
   }
 
-  // Loop bindings shadow a null-prototype scope without copying every prior
-  // assignment each time an assign inside the loop is resolved.
+  // Inherited rather than copied, as this runs for every assign in a loop.
   const result = {
     scope: Object.create(names.scope),
     aliases: Object.create(names.aliases),

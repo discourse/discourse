@@ -57,10 +57,7 @@ function buildTemplateItem(json) {
   return { ...json, item: { json }, item_index: 1 };
 }
 
-/**
- * An exemplar of the render context, with placeholder values of the right
- * shape, for resolving completions.
- */
+/** A sample of the render context: placeholder values of the right shape. */
 export function buildLiquidScope({
   branchFields = [],
   siteSettings,

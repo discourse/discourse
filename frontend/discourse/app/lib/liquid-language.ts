@@ -1,37 +1,37 @@
 import type { CompletionSection } from "@codemirror/autocomplete";
 
-/** Presentation metadata for a Liquid variable or property completion. */
+/** How a Liquid variable or property completion is shown. */
 export interface LiquidCompletionMetadata {
-  /** Short description displayed beside the name. */
+  /** Shown beside the name. */
   detail?: string;
-  /** Plain-text explanation or sample shown when selected. */
+  /** Plain text shown while the completion is selected. */
   info?: string;
-  /** Adjustment to the completion's ranking. */
+  /** Raises or lowers the completion's ranking. */
   boost?: number;
-  /** Group heading and ordering, using the editor's section descriptor. */
+  /** Heading the completion is listed under. */
   section?: CompletionSection;
 }
 
-/** Renderer-specific configuration for the built-in Liquid language. */
+/** What the built-in Liquid language knows about the renderer. */
 export interface LiquidOptions {
-  /** Content surrounding Liquid tags; defaults to HTML. */
+  /** Language of the content around the tags. Defaults to HTML. */
   base?: "html" | "text";
   /**
-   * Representative render values, or a provider read when completion is computed.
-   * Array elements supply their shape; an empty array has no known properties.
+   * Sample of the values a template renders with, or a function returning one,
+   * called on each completion. An array's elements give the shape of its items.
    */
   scope?: object | (() => object);
   /**
-   * Accepted opening tags; omitted uses standard Liquid, an empty list offers none.
-   * Statements in `{% liquid %}` are commented with `#` only when omitted or listed.
+   * Opening tags the renderer accepts. Defaults to standard Liquid. Include `#`
+   * when it accepts inline comments.
    */
   tags?: readonly string[];
-  /** Accepted filters; omitted uses standard Liquid, an empty list offers none. */
+  /** Filters the renderer accepts. Defaults to standard Liquid. */
   filters?: readonly string[];
   /**
-   * Annotates a completion, hides it with null, or leaves defaults with undefined.
-   * Paths refer to the source scope through aliases, with [] for array elements.
-   * Values are examples, not evaluated results; unknown values are undefined.
+   * Annotates a completion; null hides it. `path` is where the name lives in
+   * `scope`, with a loop variable read as its collection and `[]` for an array
+   * element. `value` is the sample found there, if any.
    */
   describe?: (
     path: readonly string[],
