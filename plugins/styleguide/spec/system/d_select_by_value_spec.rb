@@ -19,6 +19,20 @@ describe "UiKit | DSelect page object by value" do
     default_select = select_at("sg-default")
     multi = select_at("sg-multi")
 
+    # A page object built by identifier reads only its own overlay. Other specs open one select
+    # at a time, so a document-global selector and a scoped one would both pass there.
+    opened = PageObjects::Components::UiKit::DSelect.by_identifier("sg-multi")
+    other = PageObjects::Components::UiKit::DSelect.by_identifier("sg-default")
+    opened.open
+    expect(opened.options.size).to be > 0
+    expect(opened.listbox).to be_present
+    expect(other.options.size).to eq(0)
+    expect(other.narrow_hint?).to eq(false)
+    expect(opened.input_focused?).to eq(true)
+    # Through the absence matcher, so it settles at once instead of waiting out a timeout.
+    expect(other.input_blurred?).to eq(true)
+    opened.close
+
     default_select.select_value("published")
     expect(default_select).to have_selected_value("published")
     expect(default_select).to have_selected_name("Published")
@@ -61,6 +75,12 @@ describe "UiKit | DSelect page object by value" do
     static.close
     static.select_value("mentions")
     expect(static).to have_selected_value("mentions")
+  end
+
+  it "rejects an identifier that could break out of a selector" do
+    expect {
+      PageObjects::Components::UiKit::DSelect.by_identifier("sg-x'] , [data-content")
+    }.to raise_error(ArgumentError, /unsafe DSelect identifier/)
   end
 
   it "works when built before the page renders, including on an inner input" do
