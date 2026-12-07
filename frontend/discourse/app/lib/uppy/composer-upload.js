@@ -316,6 +316,11 @@ export default class UppyComposerUpload {
 
     this.uppyWrapper.uppyInstance.on("upload", (uploadId, files) => {
       run(() => {
+        // Nothing is left to process when every file is a video sent to its provider.
+        if (files.length === 0 && this.#directVideoUploads.size > 0) {
+          return;
+        }
+
         this.composer.setProperties({
           isProcessingUpload: true,
           isCancellable: true,
@@ -571,7 +576,7 @@ export default class UppyComposerUpload {
     }
 
     this.composer.setProperties({
-      isProcessingUpload: true,
+      isUploading: true,
       isCancellable: true,
     });
 

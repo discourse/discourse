@@ -282,6 +282,59 @@ module("Unit | Lib | uppy/composer-upload", function (hooks) {
     );
   });
 
+  test("a video sent straight to its provider shows how much of it was sent", async function (assert) {
+    const owner = getOwner(this);
+    owner.lookup("service:site").video_platform = {
+      direct_upload_enabled: true,
+    };
+    owner.lookup("service:site-settings").authorized_extensions = "mp4";
+
+    let sending = false;
+    let discarded = false;
+    pretender.post("/videos/direct-uploads", () =>
+      response({
+        video_token: "tok_direct",
+        upload_strategy: "put",
+        upload_url: "/fake-video-provider/upload",
+        headers: {},
+      })
+    );
+    pretender.put(
+      "/fake-video-provider/upload",
+      () => {
+        sending = true;
+        return [200, {}, ""];
+      },
+      true
+    );
+    pretender.delete("/videos/direct-uploads/tok_direct", () => {
+      discarded = true;
+      return [204, {}, ""];
+    });
+
+    const uploader = buildUploader(this.parent);
+    const textManipulation = fakeTextManipulation();
+    let placeholderFile;
+    textManipulation.placeholder.insert = (file) => (placeholderFile = file);
+    uploader.textManipulation = textManipulation;
+
+    uploader.setup(this.formEl);
+    await uploader._addFiles([createFile("clip.mp4", "video/mp4")]);
+    await waitUntil(() => sending, { timeout: 5000 });
+
+    const composer = owner.lookup("service:composer");
+    assert.true(composer.isUploading, "the composer says a file is uploading");
+    assert.false(
+      composer.isProcessingUpload,
+      "and not that it is being processed, which hides the percentage"
+    );
+
+    owner.lookup("service:app-events").trigger("composer:cancel-upload", {
+      fileId: placeholderFile.id,
+    });
+    await waitUntil(() => discarded, { timeout: 5000 });
+  });
+
   test("destroying the parent tears down", function (assert) {
     const uploader = buildUploader(this.parent);
     uploader.setup(this.formEl);
