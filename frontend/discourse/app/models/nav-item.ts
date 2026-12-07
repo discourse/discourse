@@ -274,11 +274,17 @@ export default class NavItem extends EmberObject {
 
     // TODO(typescript-pending): remove the descriptor assertion when deepMerge preserves its input shapes.
     const extraItems = NavItem.extraNavItemDescriptors
-      .map((descriptor) =>
-        ExtraNavItem.create(
-          deepMerge({}, context, descriptor) as NavItemDescriptor
-        )
-      )
+      .map((descriptor) => {
+        const properties = deepMerge(
+          {},
+          context,
+          descriptor
+        ) as NavItemDescriptor;
+        if (!properties.customHref && properties.href) {
+          properties.href = getURL(properties.href);
+        }
+        return ExtraNavItem.create(properties);
+      })
       .filter((item) => {
         if (!item.customFilter) {
           return true;
@@ -309,8 +315,6 @@ export default class NavItem extends EmberObject {
       if (item.customHref) {
         // The public href contract is string; an untyped extension can still return undefined.
         item.href = item.customHref(category, args) as string;
-      } else if (item.href) {
-        item.href = getURL(item.href);
       }
 
       if (item.forceActive && item.forceActive(category, args)) {

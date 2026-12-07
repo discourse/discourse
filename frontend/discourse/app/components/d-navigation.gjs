@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { untrack } from "@glimmer/validator";
 import { hash } from "@ember/helper";
 import { action, get } from "@ember/object";
 import { service } from "@ember/service";
@@ -188,26 +187,19 @@ export default class DNavigation extends Component {
 
   @cached
   get navItems() {
-    const { category, noSubcategories, skipCategoriesNavItem, tag } = this.args;
-    const { filterType } = this;
-    const currentRouteQueryParams = this.router.currentRoute?.queryParams;
+    const items = NavItem.buildList(this.args.category, {
+      filterType: this.filterType,
+      noSubcategories: this.args.noSubcategories,
+      currentRouteQueryParams: this.router.currentRoute?.queryParams,
+      tag: this.args.tag,
+      siteSettings: this.siteSettings,
+      skipCategoriesNavItem: this.args.skipCategoriesNavItem,
+    });
 
-    // The items update their own tracked state while they're built
-    return untrack(() => {
-      const items = NavItem.buildList(category, {
-        filterType,
-        noSubcategories,
-        currentRouteQueryParams,
-        tag,
-        siteSettings: this.siteSettings,
-        skipCategoriesNavItem,
-      });
-
-      return applyValueTransformer("navigation-items", items, {
-        category,
-        tag,
-        filterType,
-      });
+    return applyValueTransformer("navigation-items", items, {
+      category: this.args.category,
+      tag: this.args.tag,
+      filterType: this.filterType,
     });
   }
 
