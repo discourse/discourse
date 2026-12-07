@@ -1014,29 +1014,6 @@ module(
       assert.dom("[role='combobox']").hasValue("", "the query is cleared");
     });
 
-    test("a paste the parser declines is left alone", async function (assert) {
-      const onChange = sinon.spy();
-      const parsePaste = () => null;
-
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @parsePaste={{parsePaste}}
-            @value={{(array)}}
-          />
-        </template>
-      );
-      await click("[role='combobox']");
-      const event = paste("[role='combobox']", "Apple");
-      await settled();
-
-      assert.false(event.defaultPrevented, "default paste proceeds");
-      assert.true(onChange.notCalled);
-    });
-
     test("the open list shows as loading while a paste resolves, so no row can be picked", async function (assert) {
       const parsed = deferred();
       const onChange = sinon.spy();
@@ -1220,6 +1197,58 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
+    for (const { name, multiple, parsePaste, text, declined } of [
+      {
+        name: "a paste the parser declines is left alone",
+        multiple: true,
+        parsePaste: () => null,
+        text: "Apple",
+        declined: "default paste proceeds",
+      },
+      {
+        name: "a single name is pasted as text",
+        multiple: true,
+        text: "Apple",
+        declined: "default paste proceeds",
+      },
+      {
+        name: "a single-select leaves pastes alone",
+        multiple: false,
+        text: "Apple|Cherry",
+        declined: "default paste proceeds",
+      },
+      {
+        name: "a call site's parser replaces the default",
+        multiple: true,
+        parsePaste: () => null,
+        text: "Apple|Cherry",
+        declined: "the parser declined it",
+      },
+    ]) {
+      test(name, async function (assert) {
+        const onChange = sinon.spy();
+
+        await render(
+          <template>
+            <DSelect
+              @multiple={{multiple}}
+              @onChange={{onChange}}
+              @options={{FRUIT}}
+              @parsePaste={{parsePaste}}
+              @value={{if multiple (array)}}
+              @variant="typeahead"
+            />
+          </template>
+        );
+        await click("[role='combobox']");
+        const event = paste("[role='combobox']", text);
+        await settled();
+
+        assert.false(event.defaultPrevented, declined);
+        assert.true(onChange.notCalled);
+      });
+    }
+
     test("a multi-select adds the pipe-separated names it lists", async function (assert) {
       const onChange = sinon.spy();
 
@@ -1261,27 +1290,6 @@ module(
       await settled();
 
       assert.deepEqual(onChange.lastCall.args[0], [1, 3]);
-    });
-
-    test("a single name is pasted as text", async function (assert) {
-      const onChange = sinon.spy();
-
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @value={{(array)}}
-          />
-        </template>
-      );
-      await click("[role='combobox']");
-      const event = paste("[role='combobox']", "Apple");
-      await settled();
-
-      assert.false(event.defaultPrevented, "default paste proceeds");
-      assert.true(onChange.notCalled);
     });
 
     test("a name the select doesn't list is skipped unless creation is allowed", async function (assert) {
@@ -1336,49 +1344,6 @@ module(
       await settled();
 
       assert.deepEqual(onChange.lastCall.args[0], [2, 3]);
-    });
-
-    test("a single-select leaves pastes alone", async function (assert) {
-      const onChange = sinon.spy();
-
-      await render(
-        <template>
-          <DSelect
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @variant="typeahead"
-          />
-        </template>
-      );
-      await click("[role='combobox']");
-      const event = paste("[role='combobox']", "Apple|Cherry");
-      await settled();
-
-      assert.false(event.defaultPrevented, "default paste proceeds");
-      assert.true(onChange.notCalled);
-    });
-
-    test("a call site's parser replaces the default", async function (assert) {
-      const onChange = sinon.spy();
-      const parsePaste = () => null;
-
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @parsePaste={{parsePaste}}
-            @value={{(array)}}
-          />
-        </template>
-      );
-      await click("[role='combobox']");
-      const event = paste("[role='combobox']", "Apple|Cherry");
-      await settled();
-
-      assert.false(event.defaultPrevented, "the parser declined it");
-      assert.true(onChange.notCalled);
     });
   }
 );
