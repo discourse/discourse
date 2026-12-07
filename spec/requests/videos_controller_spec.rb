@@ -289,6 +289,18 @@ RSpec.describe VideosController do
       expect(response.parsed_body.dig("video_asset", "state")).to eq("queued")
     end
 
+    it "lets only the user who sent a video say it was sent" do
+      upload = Fabricate(:video_upload, user: user, url: "", skip_video_conversion: true)
+      asset =
+        VideoAsset.create!(upload: upload, video_provider: mux_provider, state: :pending_upload)
+      sign_in(Fabricate(:moderator))
+
+      post "/videos/direct-uploads/#{asset.token}/complete.json"
+
+      expect(response.status).to eq(403)
+      expect(asset.reload).to be_state_pending_upload
+    end
+
     it "refuses an upload said to have no size" do
       sign_in(user)
 
@@ -738,6 +750,49 @@ RSpec.describe VideosController do
         I18n.t("upload.attachments.too_large_humanized", max_size: "1 KB"),
       )
       expect(asset.video_tracks.count).to eq(0)
+    end
+
+    context "when a moderator captions the video of another user" do
+      fab!(:moderator)
+
+      let(:track_params) do
+        {
+          language: "en",
+          label: "English",
+          content: "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHi\n",
+        }
+      end
+
+      before { sign_in(moderator) }
+
+      it "takes the track for a video the moderator may watch" do
+        upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+        asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :ready)
+
+        post "/videos/#{asset.token}/tracks.json", params: track_params
+
+        expect(response.status).to eq(200)
+        expect(asset.video_tracks.count).to eq(1)
+      end
+
+      it "refuses the track for a video in a personal message the moderator is not part of" do
+        enable_secure_uploads
+        pm_post = Fabricate(:post, topic: Fabricate(:private_message_topic, user: user), user: user)
+        upload =
+          Fabricate(
+            :video_upload,
+            user: user,
+            secure: true,
+            access_control_post_id: pm_post.id,
+            skip_video_conversion: true,
+          )
+        asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :ready)
+
+        post "/videos/#{asset.token}/tracks.json", params: track_params
+
+        expect(response.status).to eq(403)
+        expect(asset.video_tracks.count).to eq(0)
+      end
     end
 
     it "rejects an unknown track kind or a malformed language tag" do

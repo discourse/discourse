@@ -152,7 +152,7 @@ class VideosController < ApplicationController
 
   def complete_direct_upload
     asset = VideoAsset.includes(:upload, :video_provider).find_by!(token: params[:token])
-    raise Discourse::InvalidAccess if asset.upload.user_id != current_user.id && !guardian.is_staff?
+    raise Discourse::InvalidAccess if asset.upload.user_id != current_user.id
 
     if asset.state_pending_upload?
       asset.update!(state: :queued)
@@ -321,7 +321,7 @@ class VideosController < ApplicationController
 
   def create_track
     asset = VideoAsset.includes(:upload, :video_provider).find_by!(token: params[:token])
-    raise Discourse::InvalidAccess if asset.upload.user_id != current_user.id && !guardian.is_staff?
+    ensure_can_caption_video!(asset)
 
     language = params.require(:language).to_s.strip
     label = params.require(:label).to_s.strip
@@ -398,6 +398,14 @@ class VideosController < ApplicationController
     end
 
     check_secure_upload_permission(upload) if asset.secure?
+  end
+
+  # Staff may caption a video of another user, but only one they may watch.
+  def ensure_can_caption_video!(asset)
+    return if asset.upload.user_id == current_user.id
+    raise Discourse::InvalidAccess if !guardian.is_staff?
+
+    check_video_access!(asset)
   end
 
   def authorize_media_request!(asset)
