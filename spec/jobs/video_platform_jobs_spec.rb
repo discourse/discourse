@@ -164,6 +164,27 @@ RSpec.describe VideoPlatform do
         expect(asset.reload.source_backed_up_at).to be_present
         expect(asset.upload.reload).to have_attributes(filesize: 20, url: be_present)
       end
+
+      it "stores it as a secure file when the upload became secure while it was fetched" do
+        setup_s3
+        stub_s3_store
+        stub_request(:get, "https://master.mux.com/mux_asset_1/master.mp4").to_return do
+          asset.upload.update_columns(secure: true)
+          { status: 200, body: "original video bytes" }
+        end
+
+        execute
+
+        access_given =
+          Discourse
+            .store
+            .s3_helper
+            .s3_client
+            .api_requests
+            .select { |request| %i[put_object put_object_acl].include?(request[:operation_name]) }
+            .map { |request| request[:params][:acl] }
+        expect(access_given).to be_present.and all(eq("private"))
+      end
     end
 
     context "when the download fails" do

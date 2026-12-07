@@ -30,13 +30,15 @@ module Jobs
       return if bytes_written <= 0
 
       tempfile.rewind
-      url = Discourse.store.store_upload(tempfile, upload, "video/mp4")
+      url = Discourse.store.store_upload(tempfile, upload.reload, "video/mp4")
 
       upload.update!(
         url: url,
         filesize: bytes_written,
         extension: upload.extension.presence || "mp4",
       )
+      # A change of the upload's security passes over an upload that has no file yet.
+      Discourse.store.update_upload_access_control(upload.reload) if Discourse.store.external?
       asset.update!(source_backed_up_at: Time.zone.now)
 
       VideoUsageEvent.create!(
