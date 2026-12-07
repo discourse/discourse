@@ -572,6 +572,22 @@ RSpec.describe TagsController do
       expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
     end
 
+    it "preserves the site-wide nofollow directive on non-canonical tag URLs" do
+      SiteSetting.allow_index_in_robots_txt = false
+      SiteSetting.allow_indexing_non_canonical_urls = false
+
+      get "/tag/#{tag.slug_for_url}/#{tag.id}",
+          params: {
+            utm_source: "newsletter",
+          },
+          headers: {
+            "HTTP_USER_AGENT" => "Googlebot",
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
+    end
+
     it "shows tags with periods by canonical id URL and encoded legacy URL" do
       node = Fabricate(:tag, name: "node.js")
       node_topic = Fabricate(:topic, tags: [node])

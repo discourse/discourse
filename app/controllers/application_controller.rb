@@ -1094,7 +1094,7 @@ class ApplicationController < ActionController::Base
     canonical = @canonical_url || @default_canonical
     if canonical.present? && canonical != request.url &&
          !SiteSetting.allow_indexing_non_canonical_urls
-      response.headers["X-Robots-Tag"] ||= "noindex"
+      response.headers["X-Robots-Tag"] ||= noindex_header_value
     end
   end
 
