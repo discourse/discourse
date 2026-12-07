@@ -1714,7 +1714,9 @@ export default class SelectEngine {
     if (this.#args.multiple) {
       if (values.length > 0) {
         const next = this.#coerceValue(values, lookUp) as SelectId[];
-        callback?.(next, this.#recordsFor(next, lookUp), change);
+        // Looked up even with no callback, as when the host always passed one.
+        const records = this.#recordsFor(next, lookUp);
+        callback?.(next, records, change);
       }
     } else if (values[0] != null) {
       const record = lookUp(values[0]);
