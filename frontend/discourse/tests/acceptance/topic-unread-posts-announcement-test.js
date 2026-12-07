@@ -29,7 +29,7 @@ acceptance("Topic - unread posts announcement", function (needs) {
     await visit("/t/internationalization-localization/280");
 
     assert
-      .dom("#a11y-announcements-polite")
+      .dom("#a11y-announcements")
       .hasText(
         i18n("topic.unread_posts", { count: 5 }),
         "politely announces highest_post_number - last_read_post_number"
@@ -42,7 +42,7 @@ acceptance("Topic - unread posts announcement", function (needs) {
     await visit("/t/internationalization-localization/280");
 
     assert
-      .dom("#a11y-announcements-polite")
+      .dom("#a11y-announcements")
       .hasNoText("no announcement without a last read post number");
   });
 
@@ -52,7 +52,7 @@ acceptance("Topic - unread posts announcement", function (needs) {
     await visit("/t/internationalization-localization/280");
 
     assert
-      .dom("#a11y-announcements-polite")
+      .dom("#a11y-announcements")
       .hasNoText("no announcement when there are no unread posts");
   });
 

@@ -94,21 +94,24 @@ import { service } from "@ember/service";
 @service a11y;
 // …
 this.a11y.announce(i18n("search.results_count", { count }), "polite");
-this.a11y.announce(i18n("errors.something_failed"), "assertive", 3000);
+this.a11y.announce(i18n("errors.something_failed"), "assertive");
 ```
 
 `announce(message, type = "polite", clearDelay = 2000)`:
 
-- `type` — `"polite"` waits for the screen reader to finish what it's saying (use for most
-  updates); `"assertive"` interrupts (reserve for errors / urgent state).
-- `message` must be a string; the region auto-clears after `clearDelay` ms.
+- `type` — `"polite"` waits its turn behind other speech (use for most updates);
+  `"assertive"` is read before polite messages still waiting (reserve for errors / urgent
+  state). Screen readers do not reliably cut off current speech for it.
+- `message` must be a string. The same message announced again is read again.
+- `clearDelay` is accepted for existing callers; the region clears itself once the message
+  has been sent.
 
 **Why it must go through the service:** a live region only announces changes to a region the
-screen reader was already observing. The regions are mounted app-wide and stay in the DOM — see
+screen reader was already observing. The region is mounted app-wide and stays in the DOM — see
 [`components/a11y/live-regions.gjs`](../../../frontend/discourse/app/components/a11y/live-regions.gjs),
-which renders persistent `#a11y-announcements-polite` (`role="status"`) and
-`#a11y-announcements-assertive` (`role="alert"`) containers, and the service just updates their
-text. If you instead add an `aria-live` element to the DOM at the same moment you fill it with
+which renders one persistent `#a11y-announcements` container whose `aria-live` is set by each
+message, and the service updates its text, spacing the changes so each one reaches the screen
+reader. If you instead add an `aria-live` element to the DOM at the same moment you fill it with
 content, it typically **won't** announce — the region has to exist *before* the change and
 persist. So never create per-message live regions; route everything through the service.
 

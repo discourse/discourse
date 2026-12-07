@@ -73,9 +73,7 @@ module(
 
       await publishSentMessage();
 
-      assert
-        .dom("#a11y-announcements-polite")
-        .hasText("otheruser: Hello there");
+      assert.dom("#a11y-announcements").hasText("otheruser: Hello there");
     });
 
     test("does not announce the current user's own messages", async function (assert) {
@@ -91,7 +89,7 @@ module(
       });
 
       assert
-        .dom("#a11y-announcements-polite")
+        .dom("#a11y-announcements")
         .hasNoText("your own message is not announced to you");
     });
 
@@ -108,7 +106,7 @@ module(
       await publishSentMessage();
 
       assert
-        .dom("#a11y-announcements-polite")
+        .dom("#a11y-announcements")
         .hasNoText("a message from an ignored user is not announced");
     });
 
@@ -123,7 +121,7 @@ module(
       await publishSentMessage({ hidden: true });
 
       assert
-        .dom("#a11y-announcements-polite")
+        .dom("#a11y-announcements")
         .hasNoText("a hidden message is not announced");
     });
 
@@ -141,9 +139,7 @@ module(
         uploads: [{ id: 1, original_filename: "photo.png" }],
       });
 
-      assert
-        .dom("#a11y-announcements-polite")
-        .hasText("otheruser sent an image");
+      assert.dom("#a11y-announcements").hasText("otheruser sent an image");
     });
 
     test("announces a non-image upload as an attachment", async function (assert) {
@@ -160,9 +156,7 @@ module(
         uploads: [{ id: 1, original_filename: "report.pdf" }],
       });
 
-      assert
-        .dom("#a11y-announcements-polite")
-        .hasText("otheruser sent an attachment");
+      assert.dom("#a11y-announcements").hasText("otheruser sent an attachment");
     });
 
     test("announces a caption together with its image", async function (assert) {
@@ -180,7 +174,7 @@ module(
       });
 
       assert
-        .dom("#a11y-announcements-polite")
+        .dom("#a11y-announcements")
         .hasText("otheruser: Look at this (with an image)");
     });
 
@@ -199,7 +193,7 @@ module(
       await publishSentMessage();
 
       assert
-        .dom("#a11y-announcements-polite")
+        .dom("#a11y-announcements")
         .hasNoText("nothing is announced once the user has opted out");
     });
 
@@ -215,7 +209,7 @@ module(
       const second = publishSentMessage({ id: 11, message: "Second" });
       await Promise.all([first, second]);
 
-      assert.dom("#a11y-announcements-polite").hasText("2 new messages");
+      assert.dom("#a11y-announcements").hasText("2 new messages");
     });
   }
 );
