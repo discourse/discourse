@@ -107,6 +107,8 @@ module VideoPlatform
         )
         asset.publish_status_update!
         true
+      rescue TemporaryFailure
+        raise
       rescue => e
         asset.update!(state: :failed, error_code: "mux_error", error_message: e.message)
         asset.publish_status_update!
@@ -378,6 +380,8 @@ module VideoPlatform
       end
 
       def parse_mux_response!(resp)
+        raise_if_busy!(resp)
+
         parsed = JSON.parse(resp.body)
         unless resp.is_a?(Net::HTTPSuccess)
           err = Array(parsed.dig("error", "messages")).join(", ").presence || "HTTP #{resp.code}"

@@ -12,6 +12,17 @@ module VideoPlatform
       DEFAULT_PLAYBACK_TTL = 1.hour.to_i
       DEFAULT_HTTP_TIMEOUT = 30
 
+      # A provider that was not reached, or that says it is busy. Nothing came of the
+      # request, so it is worth another try.
+      TemporaryFailure = Class.new(StandardError)
+      UNREACHABLE_ERRORS = [
+        Net::OpenTimeout,
+        SocketError,
+        Errno::ECONNREFUSED,
+        Errno::EHOSTUNREACH,
+        Errno::ENETUNREACH,
+      ].freeze
+
       attr_reader :provider
 
       def initialize(provider)
@@ -594,6 +605,13 @@ module VideoPlatform
         headers.each { |k, v| req[k] = v }
         req.body = body if body
         http.request(req)
+      rescue *UNREACHABLE_ERRORS => e
+        raise TemporaryFailure, "Video provider not reached: #{e.class}"
+      end
+
+      def raise_if_busy!(resp)
+        code = resp.code.to_i
+        raise TemporaryFailure, "Video provider answered HTTP #{code}" if code == 429 || code >= 500
       end
 
       def configured_ladder_heights

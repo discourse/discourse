@@ -75,6 +75,7 @@ module VideoPlatform
         body = payload.to_json
 
         resp = signed_worker_request(method: :post, path: "/v1/jobs", body: body)
+        raise_if_busy!(resp)
 
         unless resp.is_a?(Net::HTTPSuccess)
           error_msg =

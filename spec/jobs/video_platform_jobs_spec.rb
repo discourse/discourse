@@ -455,6 +455,82 @@ RSpec.describe VideoPlatform do
         external_asset_id: nil,
       )
     end
+
+    context "when the provider cannot take the video for now" do
+      subject(:execute) { described_class.new.execute(video_asset_id: asset.id, submit_retries:) }
+
+      fab!(:asset) do
+        SiteSetting.authorized_extensions = "mp4"
+        Fabricate(:video_asset, video_provider: Fabricate(:direct_video_provider))
+      end
+
+      let(:submit_retries) { nil }
+
+      before { freeze_time }
+
+      it "tries again later when the provider says it is busy" do
+        stub_request(:post, "https://api.mux.com/video/v1/assets").to_return(
+          status: 503,
+          body: "<html>Service unavailable</html>",
+        )
+
+        execute
+
+        expect(asset.reload).to be_state_queued
+        expect_job_enqueued(
+          job: :process_video_asset,
+          args: {
+            video_asset_id: asset.id,
+            submit_retries: 1,
+          },
+          at: 1.minute.from_now,
+        )
+      end
+
+      it "tries again later when the provider is not reached" do
+        stub_request(:post, "https://api.mux.com/video/v1/assets").to_raise(Errno::ECONNREFUSED)
+
+        execute
+
+        expect(asset.reload).to be_state_queued
+        expect_job_enqueued(
+          job: :process_video_asset,
+          args: {
+            video_asset_id: asset.id,
+            submit_retries: 1,
+          },
+          at: 1.minute.from_now,
+        )
+      end
+
+      it "fails the video when the provider refuses it" do
+        stub_request(:post, "https://api.mux.com/video/v1/assets").to_return(
+          status: 400,
+          body: { error: { messages: ["Invalid input"] } }.to_json,
+        )
+
+        execute
+
+        expect(asset.reload).to have_attributes(state: "failed", error_code: "mux_error")
+        expect_not_enqueued_with(job: :process_video_asset)
+      end
+
+      context "when it was tried as often as it may be" do
+        let(:submit_retries) { described_class::MAX_SUBMIT_RETRIES }
+
+        it "fails the video" do
+          stub_request(:post, "https://api.mux.com/video/v1/assets").to_return(status: 503)
+
+          execute
+
+          expect(asset.reload).to have_attributes(
+            state: "failed",
+            error_code: "provider_unavailable",
+          )
+          expect_not_enqueued_with(job: :process_video_asset)
+        end
+      end
+    end
   end
 
   describe Jobs::MigrateVideoProvider do

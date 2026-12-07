@@ -121,6 +121,8 @@ module VideoPlatform
         )
         asset.publish_status_update!
         true
+      rescue TemporaryFailure
+        raise
       rescue => e
         asset.update!(state: :failed, error_code: "cf_stream_error", error_message: e.message)
         asset.publish_status_update!
@@ -328,6 +330,8 @@ module VideoPlatform
       end
 
       def parse_cf_response!(resp)
+        raise_if_busy!(resp)
+
         parsed = JSON.parse(resp.body)
         if !resp.is_a?(Net::HTTPSuccess) || parsed["success"] == false
           err_msg =

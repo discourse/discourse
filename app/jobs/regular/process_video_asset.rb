@@ -7,6 +7,7 @@ module Jobs
     MAX_URL_WAIT_RETRIES = 5
     URL_WAIT_DELAY = 15.seconds
     INITIAL_POLL_DELAY = 30.seconds
+    MAX_SUBMIT_RETRIES = 3
 
     def execute(args)
       asset = VideoAsset.includes(:upload, :video_provider).find_by(id: args[:video_asset_id])
@@ -67,6 +68,19 @@ module Jobs
           video_asset_id: asset.id,
           attempt: 1,
         )
+      end
+    rescue VideoPlatform::Adapters::BaseAdapter::TemporaryFailure => e
+      submit_retries = args[:submit_retries].to_i
+      if submit_retries < MAX_SUBMIT_RETRIES
+        Jobs.enqueue_in(
+          (2**submit_retries).minutes,
+          :process_video_asset,
+          video_asset_id: asset.id,
+          submit_retries: submit_retries + 1,
+        )
+      else
+        asset.update!(state: :failed, error_code: "provider_unavailable", error_message: e.message)
+        asset.publish_status_update!
       end
     rescue => e
       Discourse.warn_exception(
