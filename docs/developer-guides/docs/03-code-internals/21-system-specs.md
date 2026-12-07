@@ -6,7 +6,7 @@ id: system-specs
 
 ## Background
 
-Rails system specs use RSpec and Discourse's Capybara driver. It talks to Chromium and Microsoft Edge over the Chrome DevTools Protocol, to Firefox over WebDriver BiDi, and to Safari and WebKitGTK over WebDriver.
+Rails system specs use RSpec and [Discourse's Capybara driver](https://github.com/discourse/mini_capybara_driver). It talks to Chromium and Microsoft Edge over the Chrome DevTools Protocol, to Firefox over WebDriver BiDi, and to Safari and WebKitGTK over WebDriver.
 
 Run `bundle install`, `pnpm i`, and `bundle exec mini_capybara_driver install --with-deps chromium` to get the Chromium build pinned by the driver gem. Set `CHROMIUM_PATH` to use a different executable.
 
