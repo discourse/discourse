@@ -596,12 +596,24 @@ class UploadCreator
   end
 
   def convert_animated_emoji!
-    # WebP already within the emoji size cap: a re-encode would only lose quality
-    return if @image_info.type == :webp && @image_dimensions.max <= ANIMATED_EMOJI_MAX_DIMENSION
+    # Stay in the source format when webp is unauthorized, or the validator
+    # would reject the converted upload; emoji uploaders are staff, so the
+    # staff list counts.
+    webp =
+      [
+        SiteSetting.authorized_extensions,
+        SiteSetting.authorized_extensions_for_staff,
+      ].any? { |list| list.include?("*") || list.downcase.split(/[|\s]+/).include?("webp") }
+    output_format = webp ? "webp" : @image_info.type.to_s
 
-    webp_tempfile = Tempfile.new(%w[image .webp])
+    if output_format == @image_info.type.to_s &&
+         @image_dimensions.max <= ANIMATED_EMOJI_MAX_DIMENSION
+      return
+    end
+
+    converted = Tempfile.new(%W[image .#{output_format}])
     from = @file.path
-    to = webp_tempfile.path
+    to = converted.path
 
     OptimizedImage.ensure_safe_paths!(from, to)
 
@@ -610,28 +622,28 @@ class UploadCreator
       input_path: from,
       output_path: to,
       input_format: @image_info.type.to_s,
-      output_format: "webp",
       width: ANIMATED_EMOJI_MAX_DIMENSION,
       height: ANIMATED_EMOJI_MAX_DIMENSION,
       size: :down,
-      quality: ANIMATED_EMOJI_WEBP_QUALITY,
+      quality: (ANIMATED_EMOJI_WEBP_QUALITY if webp),
       strip_metadata: SiteSetting.strip_image_metadata,
       animated: true,
       operation: :upload_animated_emoji_conversion,
       timeout: MAX_CONVERT_FORMAT_SECONDS,
     )
 
-    if File.size(to) <= File.size(from) * 0.9
+    # A codec swap must clearly win; a same-format resize must not regress
+    if File.size(to) <= File.size(from) * (webp ? 0.9 : 1)
       @file.respond_to?(:close!) ? @file.close! : @file.close
-      @file = webp_tempfile
+      @file = converted
       extract_image_info!
     end
   rescue DiscourseVips::Error => error
     Rails.logger.warn(
-      "Animated custom emoji WebP conversion failed, keeping original: #{error.message}",
+      "Animated custom emoji optimization failed, keeping original: #{error.message}",
     )
   ensure
-    webp_tempfile&.close! unless @file.equal?(webp_tempfile)
+    converted&.close! unless @file.equal?(converted)
   end
 
   def animated?

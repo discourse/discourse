@@ -949,8 +949,6 @@ RSpec.describe UploadCreator do
         ).create_for(user.id)
       end
 
-      before { global_setting :enable_vips_image_processing, true }
-
       it "converts animated GIFs to a resized animated WebP when meaningfully smaller" do
         upload = create_emoji_upload(animated_filename)
 
@@ -1037,6 +1035,34 @@ RSpec.describe UploadCreator do
         expect(upload.extension).to eq("webp")
         expect(upload).to have_attributes(width: 100, height: 40)
         expect(File.binread(Discourse.store.path_for(upload))).to eq(File.binread(within_cap.path))
+      end
+
+      it "resizes within GIF when the site does not authorize webp" do
+        SiteSetting.authorized_extensions = "jpg|png|gif"
+
+        upload = create_emoji_upload(animated_filename)
+
+        expect(upload.errors.full_messages).to be_empty
+        expect(upload.extension).to eq("gif")
+        expect(upload.animated).to eq(true)
+        # 320x320 source still gets the 128x128 cap, just without the codec switch
+        expect(upload).to have_attributes(width: 128, height: 128)
+      end
+
+      it "adopts webp when authorized_extensions_for_staff adds it for the uploader" do
+        SiteSetting.authorized_extensions = "jpg|png|gif"
+        SiteSetting.authorized_extensions_for_staff = "webp"
+
+        upload =
+          UploadCreator.new(
+            file_from_fixtures(animated_filename),
+            animated_filename,
+            force_optimize: true,
+            type: "custom_emoji",
+          ).create_for(Fabricate(:admin).id)
+
+        expect(upload.errors.full_messages).to be_empty
+        expect(upload.extension).to eq("webp")
       end
 
       it "leaves animated images alone for other upload types" do
