@@ -463,8 +463,7 @@ class QunitRunner
   end
 
   def ensure_chromium!
-    path =
-      IO.popen(%w[bundle exec mini_capybara_driver path chromium], chdir: rails_root, &:read).strip
+    path = IO.popen(["script/test-chromium"], chdir: rails_root, &:read).strip
     exit 1 unless $?.success?
 
     unless system(path, "--version", out: File::NULL, err: File::NULL)

@@ -7,4 +7,5 @@ ENV["MINI_CAPYBARA_BROWSER_IMAGE_CACHE"] ||= ENV["DISCOURSE_TEST_BROWSER_IMAGE_C
 
 command = ARGV.delete("--install") ? "install" : "path"
 ARGV.unshift(command, "chromium")
+ARGV << "--headless-shell" if ENV["GITHUB_ACTIONS"] == "true" && ENV["CHROMIUM_PATH"].to_s.empty?
 load Gem.bin_path("mini_capybara_driver", "mini_capybara_driver")

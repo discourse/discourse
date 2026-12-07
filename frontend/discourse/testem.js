@@ -21,14 +21,10 @@ function chromiumPath() {
   if (process.env.CHROMIUM_PATH) {
     return path.resolve(process.env.CHROMIUM_PATH);
   }
-  return execFileSync(
-    "bundle",
-    ["exec", "mini_capybara_driver", "path", "chromium"],
-    {
-      cwd: REPO_ROOT,
-      encoding: "utf8",
-    }
-  ).trim();
+  return execFileSync(path.join(REPO_ROOT, "script/test-chromium"), {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+  }).trim();
 }
 
 /**

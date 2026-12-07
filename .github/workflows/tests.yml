@@ -76,6 +76,7 @@ jobs:
       DBUS_SESSION_BUS_ADDRESS: "unix:path=/dev/null"
       EMBER_ENV: development
       DISCOURSE_CI_MINIFY: ${{ matrix.build_type == 'system' && '1' || '' }}
+      MINI_CAPYBARA_BROWSER_IMAGE_CACHE: /home/discourse/.cache
       DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES: ${{ matrix.build_type == 'system' && '1' || '' }}
       DISCOURSE_TEST_TELEMETRY: ${{ matrix.build_type == 'system' && '1' || '' }}
       LOAD_PLUGINS: ${{ (matrix.target == 'core-plugins' || matrix.target == 'official-plugins' || matrix.target == 'plugins' || matrix.target == 'chat' || (matrix.target == 'themes' && matrix.build_type == 'system')) && '1' || '0' }}
@@ -308,11 +309,7 @@ jobs:
 
       - name: Prepare Chromium
         if: matrix.build_type == 'system' || matrix.build_type == 'frontend'
-        run: |
-          bundle exec mini_capybara_driver install chromium
-          if [[ "${{ matrix.build_type }}" == system ]]; then
-            bundle exec mini_capybara_driver install chromium --headless-shell
-          fi
+        run: bundle exec mini_capybara_driver install chromium --headless-shell
 
       - name: Precompile the JS bundles
         if: matrix.build_type == 'backend' || matrix.build_type == 'system'

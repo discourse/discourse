@@ -317,6 +317,7 @@ describe "bin/qunit" do
             "MINI_CAPYBARA_BROWSER_CACHE" => nil,
             "MINI_CAPYBARA_BROWSER_IMAGE_CACHE" => nil,
             "CHROMIUM_PATH" => nil,
+            "GITHUB_ACTIONS" => nil,
             "TESTEM_DEFAULT_BROWSER" => "Chromium",
           },
           "bin/qunit",
