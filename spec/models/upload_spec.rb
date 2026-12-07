@@ -263,53 +263,39 @@ RSpec.describe Upload do
   end
 
   describe "#fix_dimensions!" do
-    shared_examples "SVG dimension repair" do |expected_zero_dimensions|
-      it "persists SVG dimensions and thumbnail dimensions" do
-        upload = Fabricate(:upload, extension: "svg", width: nil, height: nil)
-        file = file_from_fixtures("tiny.svg")
-        upload.update!(url: Discourse.store.store_upload(file, upload))
+    it "persists SVG dimensions and thumbnail dimensions" do
+      upload = Fabricate(:upload, extension: "svg", width: nil, height: nil)
+      file = file_from_fixtures("tiny.svg")
+      upload.update!(url: Discourse.store.store_upload(file, upload))
 
-        upload.fix_dimensions!
+      upload.fix_dimensions!
 
-        expect(
-          upload.reload.attributes.slice("width", "height", "thumbnail_width", "thumbnail_height"),
-        ).to eq("width" => 115, "height" => 86, "thumbnail_width" => 115, "thumbnail_height" => 86)
-      end
-
-      it "stores the detected dimensions for a zero-sized SVG" do
-        upload = Fabricate(:upload, extension: "svg", width: nil, height: nil)
-        file = file_from_fixtures("zero_sized.svg")
-        upload.update!(url: Discourse.store.store_upload(file, upload))
-
-        upload.fix_dimensions!
-
-        expect([upload.reload.width, upload.height]).to eq(expected_zero_dimensions)
-        expect([upload.thumbnail_width, upload.thumbnail_height]).to eq(expected_zero_dimensions)
-      end
-
-      it "stores zero dimensions when SVG dimension detection fails" do
-        upload = Fabricate(:upload, extension: "svg", width: nil, height: nil)
-        file = file_from_contents("invalid SVG", "invalid.svg")
-        upload.update!(url: Discourse.store.store_upload(file, upload))
-
-        upload.fix_dimensions!
-
-        expect(
-          upload.reload.attributes.slice("width", "height", "thumbnail_width", "thumbnail_height"),
-        ).to eq("width" => 0, "height" => 0, "thumbnail_width" => 0, "thumbnail_height" => 0)
-      end
+      expect(
+        upload.reload.attributes.slice("width", "height", "thumbnail_width", "thumbnail_height"),
+      ).to eq("width" => 115, "height" => 86, "thumbnail_width" => 115, "thumbnail_height" => 86)
     end
 
-    context "with libvips disabled" do
-      before { global_setting :enable_vips_image_processing, false }
+    it "stores the detected dimensions for a zero-sized SVG" do
+      upload = Fabricate(:upload, extension: "svg", width: nil, height: nil)
+      file = file_from_fixtures("zero_sized.svg")
+      upload.update!(url: Discourse.store.store_upload(file, upload))
 
-      include_examples "SVG dimension repair", [120, 90]
+      upload.fix_dimensions!
+
+      expect([upload.reload.width, upload.height]).to eq([0, 0])
+      expect([upload.thumbnail_width, upload.thumbnail_height]).to eq([0, 0])
     end
 
-    context "with libvips enabled" do
-      before { global_setting :enable_vips_image_processing, true }
+    it "stores zero dimensions when SVG dimension detection fails" do
+      upload = Fabricate(:upload, extension: "svg", width: nil, height: nil)
+      file = file_from_contents("invalid SVG", "invalid.svg")
+      upload.update!(url: Discourse.store.store_upload(file, upload))
 
-      include_examples "SVG dimension repair", [0, 0]
+      upload.fix_dimensions!
+
+      expect(
+        upload.reload.attributes.slice("width", "height", "thumbnail_width", "thumbnail_height"),
+      ).to eq("width" => 0, "height" => 0, "thumbnail_width" => 0, "thumbnail_height" => 0)
     end
   end
 
@@ -329,7 +315,7 @@ RSpec.describe Upload do
     expect(created_upload.extension).to eq("png")
   end
 
-  it "should create an invalid upload when the filename is blank" do
+  it "creates an invalid upload when the filename is blank" do
     SiteSetting.authorized_extensions = "*"
     created_upload = UploadCreator.new(attachment, nil).create_for(user_id)
     expect(created_upload.valid?).to eq(false)
@@ -338,7 +324,7 @@ RSpec.describe Upload do
   describe ".extract_url" do
     let(:url) { "https://example.com/uploads/default/original/1X/d1c2d40ab994e8410c.png" }
 
-    it "should return the right part of url" do
+    it "returns the right part of url" do
       expect(Upload.extract_url(url).to_s).to eq("/original/1X/d1c2d40ab994e8410c.png")
     end
   end
@@ -357,12 +343,12 @@ RSpec.describe Upload do
         upload.reload
       end
 
-      it "should return the right upload" do
+      it "returns the right upload" do
         expect(Upload.get_from_url(upload.url)).to eq(upload)
       end
     end
 
-    it "should return the right upload as long as the upload's URL matches" do
+    it "returns the right upload as long as the upload's URL matches" do
       upload.update!(url: "/uploads/default/12345/971308e535305c51.png")
 
       expect(Upload.get_from_url(upload.url)).to eq(upload)
@@ -378,7 +364,7 @@ RSpec.describe Upload do
         )
       end
 
-      it "should return the right upload" do
+      it "returns the right upload" do
         expect(Upload.get_from_url(upload.url)).to eq(upload)
       end
     end
@@ -392,7 +378,7 @@ RSpec.describe Upload do
       Rails.configuration.action_controller.asset_host = original_asset_host
     end
 
-    it "should return the right upload when using the full URL" do
+    it "returns the right upload when using the full URL" do
       expect(
         Upload.get_from_url(URI.join("http://discourse.some.com:3000/", upload.url).to_s),
       ).to eq(upload)
@@ -416,7 +402,7 @@ RSpec.describe Upload do
         expect(upload.content).to eq("hello")
       end
 
-      it "should return the right upload when using base url (not CDN) for s3" do
+      it "returns the right upload when using base url (not CDN) for s3" do
         upload
         expect(Upload.get_from_url(upload.url)).to eq(upload)
       end
@@ -426,7 +412,7 @@ RSpec.describe Upload do
 
         before { SiteSetting.s3_cdn_url = s3_cdn_url }
 
-        it "should return the right upload" do
+        it "returns the right upload" do
           upload
           expect(Upload.get_from_url(URI.join(s3_cdn_url, path).to_s)).to eq(upload)
         end
@@ -434,14 +420,14 @@ RSpec.describe Upload do
         describe "when upload bucket contains subfolder" do
           before { SiteSetting.s3_upload_bucket = "s3-upload-bucket/path/path2" }
 
-          it "should return the right upload" do
+          it "returns the right upload" do
             upload
             expect(Upload.get_from_url(URI.join(s3_cdn_url, path).to_s)).to eq(upload)
           end
         end
       end
 
-      it "should return the right upload when using one CDN for both s3 and assets" do
+      it "returns the right upload when using one CDN for both s3 and assets" do
         original_asset_host = Rails.configuration.action_controller.asset_host
         cdn_url = "http://my.cdn.com"
         Rails.configuration.action_controller.asset_host = cdn_url
@@ -506,13 +492,13 @@ RSpec.describe Upload do
   end
 
   describe ".generate_digest" do
-    it "should return the right digest" do
+    it "returns the right digest" do
       expect(Upload.generate_digest(image.path)).to eq("bc975735dfc6409c1c2aa5ebf2239949bcbdbd65")
     end
   end
 
   describe ".short_url" do
-    it "should generate a correct short url" do
+    it "generates a correct short url" do
       upload = Upload.new(sha1: "bda2c513e1da04f7b4e99230851ea2aafeb8cc4e", extension: "png")
       expect(upload.short_url).to eq("upload://r3AYqESanERjladb4vBB7VsMBm6.png")
 
@@ -522,7 +508,7 @@ RSpec.describe Upload do
   end
 
   describe ".sha1_from_short_url" do
-    it "should be able to look up sha1" do
+    it "is able to look up sha1" do
       sha1 = "bda2c513e1da04f7b4e99230851ea2aafeb8cc4e"
 
       expect(Upload.sha1_from_short_url("upload://r3AYqESanERjladb4vBB7VsMBm6.png")).to eq(sha1)
@@ -530,14 +516,14 @@ RSpec.describe Upload do
       expect(Upload.sha1_from_short_url("r3AYqESanERjladb4vBB7VsMBm6")).to eq(sha1)
     end
 
-    it "should be able to look up sha1 even with leading zeros" do
+    it "is able to look up sha1 even with leading zeros" do
       sha1 = "0000c513e1da04f7b4e99230851ea2aafeb8cc4e"
       expect(Upload.sha1_from_short_url("upload://1Eg9p8rrCURq4T3a6iJUk0ri6.png")).to eq(sha1)
     end
   end
 
   describe ".sha1_from_long_url" do
-    it "should be able to get the sha1 from a regular upload URL" do
+    it "is able to get the sha1 from a regular upload URL" do
       expect(
         Upload.sha1_from_long_url(
           "https://cdn.test.com/test/original/4X/7/6/5/1b6453892473a467d07372d45eb05abc2031647a.png",
@@ -545,7 +531,7 @@ RSpec.describe Upload do
       ).to eq("1b6453892473a467d07372d45eb05abc2031647a")
     end
 
-    it "should be able to get the sha1 from a secure upload URL" do
+    it "is able to get the sha1 from a secure upload URL" do
       expect(
         Upload.sha1_from_long_url(
           "#{Discourse.base_url}\/secure-uploads/original/1X/1b6453892473a467d07372d45eb05abc2031647a.png",
@@ -563,14 +549,14 @@ RSpec.describe Upload do
   end
 
   describe "#base62_sha1" do
-    it "should return the right value" do
+    it "returns the right value" do
       upload.update!(sha1: "0000c513e1da04f7b4e99230851ea2aafeb8cc4e")
       expect(upload.base62_sha1).to eq("1Eg9p8rrCURq4T3a6iJUk0ri6")
     end
   end
 
   describe ".sha1_from_short_path" do
-    it "should be able to lookup sha1" do
+    it "is able to lookup sha1" do
       path = "/uploads/short-url/3UjQ4jHoyeoQndk5y3qHzm3QVTQ.png"
       sha1 = "1b6453892473a467d07372d45eb05abc2031647a"
 
@@ -580,13 +566,13 @@ RSpec.describe Upload do
   end
 
   describe "#to_s" do
-    it "should return the right value" do
+    it "returns the right value" do
       expect(upload.to_s).to eq(upload.url)
     end
   end
 
   describe ".migrate_to_new_scheme" do
-    it "should not migrate system uploads" do
+    it "does not migrate system uploads" do
       SiteSetting.migrate_to_new_scheme = true
 
       expect { Upload.migrate_to_new_scheme }.to_not change { Upload.pluck(:url) }
@@ -1081,7 +1067,12 @@ RSpec.describe Upload do
   describe "#dominant_color" do
     let(:white_image) { Fabricate(:image_upload, color: "white") }
     let(:red_image) { Fabricate(:image_upload, color: "red") }
-    let(:high_color_image) { Fabricate(:image_upload, color: "#000A00F00", color_depth: 16) }
+    let(:high_color_image) do
+      upload = Fabricate(:upload)
+      file = file_from_fixtures("dominant-color-low-alpha-16bit.png")
+      upload.update!(url: Discourse.store.store_upload(file, upload))
+      upload
+    end
     let(:tiny_image) do
       upload = Fabricate(:upload, extension: "png")
       file = file_from_fixtures("cropped.png")
@@ -1115,50 +1106,14 @@ RSpec.describe Upload do
       upload
     end
 
-    it "correctly identifies and stores an image's dominant color with ImageMagick" do
-      global_setting :enable_vips_image_processing, false
-
-      expect(white_image.dominant_color).to eq(nil)
-      expect(white_image.dominant_color(calculate_if_missing: true)).to eq("FFFFFF")
-      expect(white_image.dominant_color).to eq("FFFFFF")
-
-      expect(red_image.dominant_color).to eq(nil)
-      expect(red_image.dominant_color(calculate_if_missing: true)).to eq("FF0000")
-      expect(red_image.dominant_color).to eq("FF0000")
-
-      expect(high_color_image.dominant_color).to eq(nil)
-      # original is: #000A00F00
-      # downsamples to: #009FEF
-      # A00 is closer to 9F than A0
-      # EF is closer to F00 than F0
-      expect(high_color_image.dominant_color(calculate_if_missing: true)).to eq("009FEF")
-      expect(high_color_image.dominant_color).to eq("009FEF")
-
-      uncached_tiny_color = tiny_image.dominant_color
-
-      expect(uncached_tiny_color).to eq(nil)
-
-      calculated_tiny_color = tiny_image.dominant_color(calculate_if_missing: true)
-
-      expect(calculated_tiny_color).to eq("524F40")
-
-      cached_tiny_color = tiny_image.dominant_color
-
-      expect(cached_tiny_color).to eq(calculated_tiny_color)
-    end
-
-    it "uses libvips to calculate the dominant color when enabled" do
-      global_setting :enable_vips_image_processing, true
-
+    it "calculates the dominant color" do
       expect(tiny_image.dominant_color(calculate_if_missing: true)).to eq("565342")
     end
 
-    it "normalizes a 16-bit dominant color when libvips is enabled" do
-      global_setting :enable_vips_image_processing, true
-
+    it "normalizes a 16-bit dominant color" do
       color = high_color_image.dominant_color(calculate_if_missing: true)
 
-      expect(color).to eq("00A0F0")
+      expect(color).to eq("FF0000")
       expect(high_color_image.dominant_color).to eq(color)
     end
 
@@ -1168,7 +1123,6 @@ RSpec.describe Upload do
     end
 
     it "stores an empty dominant color after image processing fails" do
-      global_setting :enable_vips_image_processing, true
       DiscourseVips.stubs(:dominant_color).raises(DiscourseVips::Error).then.returns("FFFFFF")
 
       expect(white_image.dominant_color(calculate_if_missing: true)).to eq("")
@@ -1221,19 +1175,7 @@ RSpec.describe Upload do
       expect(invalid_image.dominant_color).to eq("")
     end
 
-    it "raises when ImageMagick returns an invalid dominant color" do
-      global_setting :enable_vips_image_processing, false
-      ImageMagick.stubs(:magick).returns("someinvalidoutput")
-
-      expect(invalid_image.dominant_color).to eq(nil)
-      expect { invalid_image.dominant_color(calculate_if_missing: true) }.to raise_error(
-        /Calculated dominant color but unable to parse output/,
-      )
-      expect(invalid_image.dominant_color).to eq(nil)
-    end
-
     it "stores an empty string for an invalid dominant color response" do
-      global_setting :enable_vips_image_processing, true
       DiscourseVips.stubs(:dominant_color).returns("invalid")
 
       expect(white_image.dominant_color(calculate_if_missing: true)).to eq("")
@@ -1274,24 +1216,8 @@ RSpec.describe Upload do
     end
   end
 
-  describe "#target_jpeg_image_quality" do
-    let(:local_path) { Rails.root.join("spec/fixtures/images/logo.jpg").to_s }
-
-    it "returns nil when the target quality is higher than the source quality" do
-      target_quality = upload.target_jpeg_image_quality(local_path, 100)
-
-      expect(target_quality).to eq(nil)
-    end
-
-    it "returns the target quality when it is lower than the source quality" do
-      target_quality = upload.target_jpeg_image_quality(local_path, 10)
-
-      expect(target_quality).to eq(10)
-    end
-  end
-
   describe ".mark_invalid_s3_uploads_as_missing" do
-    it "should update all upload records with a `verification_status` of `invalid_etag` to `s3_file_missing`" do
+    it "updates all upload records with a `verification_status` of `invalid_etag` to `s3_file_missing`" do
       upload_1 =
         Fabricate(:upload_s3, verification_status: Upload.verification_statuses[:invalid_etag])
 

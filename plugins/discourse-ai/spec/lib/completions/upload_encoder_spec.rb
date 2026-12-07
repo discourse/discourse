@@ -135,6 +135,15 @@ RSpec.describe DiscourseAi::Completions::UploadEncoder do
     end
   end
 
+  it "only claims formats the image processor can decode" do
+    extensions =
+      FileHelper.supported_images.select do |extension|
+        described_class.send(:image_extension?, extension)
+      end
+
+    expect(extensions).to all(match(OptimizedImage::SUPPORTED_EXTENSIONS))
+  end
+
   describe ".doc, .docx, .xls, and .xlsx uploads" do
     before { SiteSetting.authorized_extensions = "*" }
 
