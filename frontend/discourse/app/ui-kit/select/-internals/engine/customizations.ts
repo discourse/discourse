@@ -325,7 +325,6 @@ class Declarations {
   change: Change[] = [];
 }
 
-/** Collects sealed, per-select declarations and isolates each runtime invocation. */
 /** The text layers of one config resolution, lowest first, and every set entry merged. */
 class SelectTextLayers {
   readonly layers: SelectTexts[] = [];
@@ -343,6 +342,7 @@ class SelectTextLayers {
   }
 }
 
+/** Collects sealed, per-select declarations and isolates each runtime invocation. */
 export default class SelectCustomizations {
   /** Only declarations from successful setups reach the runtime points. */
   #steps = new Declarations();
