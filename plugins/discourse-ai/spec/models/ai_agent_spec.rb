@@ -590,9 +590,9 @@ RSpec.describe AiAgent do
     expect(DiscourseAi::AiHelper::Assistant.prompt_cache[:value]).to eq("cached prompts")
   end
 
-  it "validates tools" do
-    Fabricate(:ai_tool, id: 1)
-    Fabricate(:ai_tool, id: 2, name: "Archie search", tool_name: "search")
+  it "identifies conflicting tools" do
+    custom_tool = Fabricate(:ai_tool, name: "Example")
+    custom_read = Fabricate(:ai_tool, name: "read", tool_name: "read")
 
     expect(basic_agent.valid?).to eq(true)
 
@@ -601,37 +601,43 @@ RSpec.describe AiAgent do
 
     basic_agent.tools = %w[search image_generation search]
     expect(basic_agent.valid?).to eq(false)
-    expect(basic_agent.errors[:tools]).to eq(["Can not have duplicate tools"])
+    expect(basic_agent.errors.full_messages_for(:tools)).to eq(
+      ["Tools include search more than once. Select it only once."],
+    )
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-2", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_read.id}", { test: "test" }, false],
     ]
     expect(basic_agent.valid?).to eq(true)
     expect(basic_agent.errors[:tools]).to eq([])
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-1", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
     ]
     expect(basic_agent.valid?).to eq(false)
-    expect(basic_agent.errors[:tools]).to eq(["Can not have duplicate tools"])
+    expect(basic_agent.errors.full_messages_for(:tools)).to eq(
+      ["Tools include Example (custom) more than once. Select it only once."],
+    )
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-2", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_read.id}", { test: "test" }, false],
       "image_generation",
     ]
     expect(basic_agent.valid?).to eq(true)
     expect(basic_agent.errors[:tools]).to eq([])
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-2", { test: "test" }, false],
-      "Search",
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_read.id}", { test: "test" }, false],
+      "Read",
     ]
     expect(basic_agent.valid?).to eq(false)
-    expect(basic_agent.errors[:tools]).to eq(["Can not have duplicate tools"])
+    expect(basic_agent.errors.full_messages_for(:tools)).to eq(
+      ["Tools include Read and Read (custom). Both use the tool name read. Select one."],
+    )
   end
 
   describe "provider-native tools" do

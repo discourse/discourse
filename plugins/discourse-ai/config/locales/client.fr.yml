@@ -743,6 +743,25 @@ fr:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "Outils"
+        tool_groups:
+          content: "Contenu"
+          categories_tags: "Catégories et étiquettes"
+          moderation: "Modération"
+          site_settings: "Paramètres du site"
+          appearance: "Apparence"
+          users: "Utilisateurs"
+        tool_summary:
+          more: "+%{count} autres"
+          fewer: "Afficher moins"
+        tools_modal:
+          configured_status: "Configuré"
+          group: "Groupe"
+          tool: "Outil"
+          selected: "sélectionnés (%{count})"
+          all_groups: "Tous les groupes"
+          group_count: "%{name} (%{count})"
+          configure: "Configurer"
+          back: "Retour aux outils"
         native_tools_help: "Les outils natifs du fournisseur, tels que la recherche Web ou la récupération de pages, apparaissent lorsque l'option « Toujours utiliser le modèle de langage par défaut » est activée et que le modèle de langage par défaut sélectionné les prend en charge."
         mcp_servers: "Serveurs MCP"
         mcp_server_tools_help: "Par défaut, les serveurs MCP sélectionnés donnent accès à tous leurs outils. Limitez-les pour chaque agent afin de réduire l'utilisation de jetons et de mieux cibler le choix des outils."
@@ -773,8 +792,6 @@ fr:
         description: "Description"
         no_llm_selected: "Aucun modèle linguistique sélectionné"
         use_parent_llm: "Utiliser le modèle de langage de l'agent"
-        compression_threshold: "Seuil de compression"
-        compression_threshold_help: "Pourcentage d'utilisation du contexte (20 à 99) à partir duquel la compression automatique se déclenche. Une valeur plus faible déclenche la compression plus tôt et conserve davantage de marge disponible."
         vision_enabled: Inclure les images téléversées
         vision_max_pixels: Taille maximale des images
         vision_max_pixel_sizes:
@@ -806,14 +823,9 @@ fr:
         saved: "Agent enregistré"
         enabled: "Activé ?"
         tools: "Outils activés"
-        tokens: "jetons"
-        context_cost: "Coût du contexte"
-        token_usage: "Utilisation des jetons"
-        tool_count: "Nombre d'outils"
         tool_count_value:
           one: "%{count} outil"
           other: "%{count} outils"
-        tool_tokens_total: "~%{tokens} jetons"
         mcp_server_cost_name: "%{name} (Serveur MCP)"
         mcp_server_cost_value:
           one: "~%{tokens} jetons, %{count} outil"

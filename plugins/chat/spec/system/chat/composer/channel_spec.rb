@@ -66,7 +66,14 @@ RSpec.describe "Chat | composer | channel" do
     fab!(:message_1) { Fabricate(:chat_message, chat_channel: channel_1, user: current_user) }
 
     it "cancels edits with Escape or close and applies submitted edits offline" do
-      chat_page.visit_channel(channel_1)
+      # The composer can be ready before the browser finishes loading web fonts.
+      page.driver.with_playwright_page do |browser_page|
+        browser_page.goto(channel_1.url, waitUntil: "commit")
+      end
+      expect(page).to have_css(
+        ".chat-channel.--loaded[data-id='#{channel_1.id}'] .chat-composer.is-enabled",
+      )
+
       channel_page.edit_message(message_1)
 
       expect(channel_page.composer).to be_editing_message(message_1)

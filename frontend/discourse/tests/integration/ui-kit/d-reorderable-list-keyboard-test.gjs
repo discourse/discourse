@@ -284,7 +284,7 @@ module(
       await openMoveMenu("bravo");
 
       assert
-        .dom(moveItemSelector("top"))
+        .dom(moveItemSelector("up"))
         .isFocused(
           "focus moves into the menu rather than staying on the trigger it was opened from"
         );
@@ -486,13 +486,13 @@ module(
     });
 
     test("arrows move between destinations, wrapping and skipping the refused", async function (assert) {
-      const items = objectItems();
+      const items = [...mixedItems(), { id: "echo", name: "Echo" }];
 
       await render(
         <template><List @items={{items}} @onMove={{noop}} /></template>
       );
 
-      await openMoveMenu("bravo");
+      await openMoveMenu("charlie");
       assert
         .dom(moveItemSelector("top"))
         .isFocused("opening lands on the first");
@@ -544,10 +544,10 @@ module(
       );
 
       await openMoveMenu("bravo");
-      await triggerKeyEvent(moveItemSelector("top"), "keydown", "ArrowDown");
+      await triggerKeyEvent(moveItemSelector("up"), "keydown", "ArrowDown");
 
       assert
-        .dom(moveItemSelector("up"))
+        .dom(moveItemSelector("down"))
         .isFocused("the arrow belongs to the menu it was pressed in");
       assert
         .dom(handleSelector("charlie"))
@@ -562,9 +562,9 @@ module(
       );
 
       await openMoveMenu("bravo");
-      assert.dom(moveItemSelector("top")).isFocused();
+      assert.dom(moveItemSelector("up")).isFocused();
 
-      await triggerKeyEvent(moveItemSelector("top"), "keydown", "Tab");
+      await triggerKeyEvent(moveItemSelector("up"), "keydown", "Tab");
 
       // A non-modal float shows nothing to say that Tab has stopped meaning
       // "move on", so it dismisses and hands the sequence back where the reader
@@ -578,7 +578,7 @@ module(
         .isFocused("and continues from the stop after the handle it opened at");
 
       await openMoveMenu("bravo");
-      await triggerKeyEvent(moveItemSelector("top"), "keydown", "Tab", {
+      await triggerKeyEvent(moveItemSelector("up"), "keydown", "Tab", {
         shiftKey: true,
       });
 
@@ -617,7 +617,7 @@ module(
     });
 
     test("each destination shows and announces the accelerator it answers to", async function (assert) {
-      const items = objectItems();
+      const items = [...mixedItems(), { id: "echo", name: "Echo" }];
       const emptyItems = [];
 
       await render(
@@ -654,7 +654,7 @@ module(
         </template>
       );
 
-      await openMoveMenu("bravo", "#hint-primary");
+      await openMoveMenu("charlie", "#hint-primary");
 
       // Two forms, deliberately different. The drawn half carries the glyph
       // an arrow key shows on every platform, beside a spoken name for the
@@ -731,7 +731,7 @@ module(
 
       assert
         .dom(".d-reorderable-list__move-item")
-        .exists({ count: 4 }, "a row with room on both sides offers all four");
+        .exists({ count: 2 }, "the middle row reaches either end in one step");
 
       await openMoveMenu("bravo");
       await openMoveMenu("charlie");

@@ -12,6 +12,10 @@ sv:
       attach_note_description: "lägg till en anteckning om den här användaren som bara personalen kan se"
       remove: "Ta bort användaranteckning"
       show: "Användaranteckningar (%{count})"
+      title_for_user: "Anteckningar om %{username}"
+      show_for_user:
+        one: "%{count} anteckning om %{username}"
+        other: "%{count} anteckningar om %{username}"
       delete_confirm: "Är du säker på att du vill radera den användaranteckningen?"
       show_post: "Visa inlägg"
       show_flag: "Visa flaggan"

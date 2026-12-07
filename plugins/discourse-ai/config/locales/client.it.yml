@@ -491,6 +491,24 @@ it:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "Strumenti"
+        tool_groups:
+          content: "Contenuto"
+          categories_tags: "Categorie ed etichette"
+          moderation: "Moderazione"
+          site_settings: "Impostazioni del sito"
+          appearance: "Aspetto"
+          users: "Utenti"
+        tool_summary:
+          more: "+%{count} altri"
+          fewer: "Mostrane di meno"
+        tools_modal:
+          configured_status: "Configurate"
+          group: "Gruppo"
+          tool: "Strumento"
+          selected: "selezionati (%{count})"
+          all_groups: "Tutti i gruppi"
+          group_count: "%{name} (%{count})"
+          configure: "Configura"
         tool_strategies:
           all: "Applica a tutte le risposte"
           replies:

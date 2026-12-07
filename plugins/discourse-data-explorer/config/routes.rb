@@ -24,6 +24,7 @@ Discourse::Application.routes.draw do
   post "/api/data-explorer/queries" => "discourse_data_explorer/queries#create"
   patch "/api/data-explorer/queries/:id" => "discourse_data_explorer/queries#update"
   delete "/api/data-explorer/queries/:id" => "discourse_data_explorer/queries#destroy"
+  post "/api/data-explorer/queries/:id/restore" => "discourse_data_explorer/queries#restore"
   get "/api/data-explorer/queries/:id" => "discourse_data_explorer/queries#show"
   get "/api/data-explorer/cached_results/:id" => "discourse_data_explorer/cached_results#show"
   get "/api/data-explorer/queries/:id/cached-result" =>

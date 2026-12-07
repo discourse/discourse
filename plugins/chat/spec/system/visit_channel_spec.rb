@@ -21,7 +21,13 @@ RSpec.describe "Visit channel" do
     end
 
     it "shows a not found page" do
-      visit("/chat/c/-/#{category_channel_1.id}")
+      # Let the assertion wait for the page content without waiting for fonts to load.
+      page.driver.with_playwright_page do |playwright_page|
+        playwright_page.goto(
+          "#{page.server.base_url}/chat/c/-/#{category_channel_1.id}",
+          waitUntil: "domcontentloaded",
+        )
+      end
 
       expect(page).to have_content(I18n.t("page_not_found.title"))
     end

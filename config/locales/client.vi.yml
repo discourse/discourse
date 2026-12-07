@@ -315,6 +315,7 @@ vi:
       removed: "Đã xóa %{label}"
       move_up: "Chuyển lên"
       move_down: "Chuyển xuống"
+      move_to: "chuyển tới"
       position: "%{position} trên %{total}"
     emails_are_disabled: "Ban quản trị đã tắt mọi thư gửi đi. Sẽ không có bất kỳ thư thông báo nào được gửi."
     emails_are_disabled_non_staff: "Email gửi đi đã bị vô hiệu hóa đối với người dùng không phải là nhân viên."

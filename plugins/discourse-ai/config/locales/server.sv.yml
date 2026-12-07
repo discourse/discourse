@@ -163,6 +163,7 @@ sv:
     ai_bot_show_model_name: "Visa modellnamnet på AI-botens inlägg och chattsvar."
     ai_bot_enabled_llms: "LLM:er som kan väljas för AI-botkonversationer"
     ai_bot_enable_chat_warning: "Visa en varning när en chatt via privatmeddelande startas. Kan åsidosättas genom att redigera översättningssträngen: discourse_ai.ai_bot.pm_warning"
+    ai_bot_allowed_groups: "Medlemmar i de här grupperna kan starta konversationer på AI-konversationssidan om de också tillhör någon av agentens tillåtna grupper. Den här inställningen styr inte omnämnanden, personliga meddelanden eller chatt utanför den sidan. Anonyma användare kan inte använda boten. Om gruppen läggs till här kan de bara förhandsgranska AI-konversationssidan och uppmanas att logga in för att ställa en fråga."
     ai_bot_debugging_allowed_groups: "Grupper som får se en felsökningsknapp på inlägg för att visa AI-begäran och svaret i råformat"
     ai_bot_public_sharing_allowed_groups: "Tillåt användare i dessa grupper att dela AI-botens personliga meddelanden offentligt via en unik länk. Obs: Om webbplatsen kräver inloggning krävs inloggning även för delade länkar."
     ai_bot_add_to_header: "Visa en knapp i sidhuvudet för att starta ett privatmeddelande med AI-boten"
@@ -567,6 +568,9 @@ sv:
       decision_reason: "Beslutsmodellen bedömde sannolikheten för att det här inlägget är skräppost till %{probability}%."
       decision_refused: "Beslutsmodellen svarade inte, så inlägget markerades inte."
     ai_bot:
+      admin_assistant_access:
+        settings_off: "De här webbplatsinställningarna är inaktiverade: %{settings}."
+        upcoming_changes_off: "De här kommande ändringarna är inaktiverade: %{settings}. Aktivera dem på sidan Kommande ändringar, inte bland webbplatsinställningarna."
       sources:
         historical: "Discourse AI"
         spam_detection: "Skräppostidentifiering"
@@ -679,6 +683,9 @@ sv:
           existing_palettes: "Sparar valet av de här befintliga färgpaletterna utan att ändra webbplatsen, så att du kan förhandsgranska dem först."
           theme: "Sparar ett nytt tema baserat på Foundation, Discourse-kärnans standardutformning, utan att göra det till standardtema, så att du kan förhandsgranska det först."
           component: "Sparar det här utseendet som en komponent i det aktuella temat, inaktiverad så att du kan förhandsgranska den först. Temat och dess layout behålls."
+        earlier_preview_label: "Tidigare förhandsvisning"
+        earlier_preview_removed: "Tas bort när detta sparas"
+        save_appearance_replaces_draft: "Den ersätter den tidigare förhandsvisningen %{name}, som inte har publicerats."
         save_appearance_question: "Vill du spara det här?"
         activate_appearance_title: "Aktivera för alla: %{name}"
         activate_appearance_details: "Alla ser ändringen så snart du godkänner den. [Förhandsgranska den först](%{preview_url}). Du kan återställa ändringen senare."
@@ -772,11 +779,12 @@ sv:
         details_shortened: "Detaljerna har kortats ned så att de får plats i chatten."
       agents:
         forced_default_llm_required: "Välj en standardmodell för AI innan du kräver att agenten alltid använder den."
+        interactive_bot_required: "Välj en aktiv interaktiv bot utan personalbehörighet"
         bot_already_connected: "Den här boten är redan kopplad till en AI-agent"
+        api_key_description: "Extern AI-agent: %{name}"
         bot_user_unsupported: "Den här agenten används internt av en funktion och kan inte ha ett botkonto"
         cannot_delete_system_agent: "Systemagenter kan inte tas bort; inaktivera dem i stället"
         cannot_edit_system_agent: "Systemagenter kan bara döpas om; verktyg och systeminstruktion får inte ändras. Inaktivera agenten och skapa en kopia i stället"
-        cannot_have_duplicate_tools: "Samma verktyg kan inte läggas till flera gånger"
         native_tool_requires_forced_llm: "Leverantörens inbyggda verktyg kräver att ”Använd alltid standardmodellen” är aktiverat för en standard-LLM"
         native_tool_unsupported_by_llm: "Den valda standard-LLM-modellen stöder inte ett av de aktiverade verktygen som är inbyggda i leverantören"
         invalid_subagent_ids: "Underagenternas ID:n måste anges i en lista med heltal"
@@ -1059,6 +1067,7 @@ sv:
         search_discourse_navigation: "Söker i webbplatsens navigation"
         read_site_setting: "Läs webbplatsinställning"
         list_upcoming_changes: "Visa kommande ändringar"
+        list_mcp_activity: "Lista AI-agenternas aktivitet"
         change_site_setting: "Ändra webbplatsinställning"
         generate_appearance_change: "Skapar färgpaletter"
         save_appearance_change: "Spara ändring av utseendet"
@@ -1134,6 +1143,7 @@ sv:
         search_discourse_navigation: "Hitta kontrollerade länkar till tillgängliga sidor på webbplatsen"
         read_site_setting: "Läs det aktuella värdet för en webbplatsinställning"
         list_upcoming_changes: "Lista tillgängliga kommande ändringar och deras införandestatus"
+        list_mcp_activity: "Lista AI-agenterna som du har anslutit via MCP och vad de nyligen har gjort"
         change_site_setting: "Ändra värdet för en webbplatsinställning"
         generate_appearance_change: "Skapa tydliga färgpaletter och välj teckensnitt utifrån varumärkesfärger eller en webbplats"
         save_appearance_change: "Spara färgpaletter eller ett nytt tema utan att publicera dem"
@@ -1231,6 +1241,9 @@ sv:
           other: "Hittade %{count} sidor"
         read_site_setting: "Läser webbplatsinställningen %{setting_name}"
         list_upcoming_changes: "Listar kommande ändringar"
+        list_mcp_activity:
+          one: "Listar dina AI-agenters aktivitet från det senaste dygnet"
+          other: "Listar dina AI-agenters aktivitet från de senaste %{count} dygnen"
         change_site_setting: "Ändrar webbplatsinställningen %{setting_name} till '%{value}'"
         generate_appearance_change: "Skapade färgpaletter"
         list_appearance_changes: "Listade utseendeändringar"
@@ -1471,6 +1484,9 @@ sv:
           invalid_value: "Ogiltigt värde: %{error}"
           failed: "Det gick inte att ändra webbplatsinställningen."
         success: "Webbplatsinställningen %{setting_name} har ändrats till '%{value}'."
+      list_mcp_activity:
+        errors:
+          not_allowed: "Endast administratörer får visa AI-agenternas aktivitet."
       list_upcoming_changes:
         errors:
           not_allowed: "Endast administratörer kan visa kommande ändringar."
@@ -1530,6 +1546,8 @@ sv:
       already_default: "%{name} är redan standardtema."
       theme_already_default: "Temat är redan standardtema."
       theme_repo_not_allowed: "Den här webbplatsen kan inte installera temat."
+      not_revisable: "Förhandsvisningen kan inte justeras: den tillhör inte den här administratören, är publicerad eller väntar på godkännande för publicering, har ändrats manuellt, gäller ett tema som webbplatsen inte längre använder eller väljer bara färgpaletter som webbplatsen redan har. Gör en separat ändring i stället."
+      revision_styles_invalid: "Stilarna från %{name} klarar inte kontrollerna med de här färgerna och kan därför inte återanvändas. Beskriv stilarna igen för att behålla dem."
       saved: "Sparat utan att webbplatsen ändras. Dela förhandsgranskningslänken och fråga sedan om ändringen ska publiceras. Teckensnitten ändras när den publiceras."
       live: "Utseendeändringen %{name} har publicerats. Be administratören att uppdatera sidan för att se ändringen. Sidor som redan är öppna visar det gamla utseendet tills de läses in igen."
       switched_back: "Återställde ändringen %{name}. Be administratören att uppdatera sidan för att se det återställda utseendet. Sidor som redan är öppna visar ändringens utseende tills de läses in igen."

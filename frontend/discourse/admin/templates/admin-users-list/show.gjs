@@ -1,5 +1,4 @@
-import { concat, fn, get } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat, get } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import AdminNewBotButton from "discourse/admin/components/admin-new-bot-button";

@@ -598,6 +598,24 @@ ja:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "ツール"
+        tool_groups:
+          content: "コンテンツ"
+          categories_tags: "カテゴリとタグ"
+          moderation: "モデレーション"
+          site_settings: "サイトの設定"
+          appearance: "外観"
+          users: "ユーザー"
+        tool_summary:
+          more: "他 %{count}"
+          fewer: "表示を減らす"
+        tools_modal:
+          configured_status: "構成済み"
+          group: "グループ"
+          tool: "ツール"
+          selected: "選択済み (%{count})"
+          all_groups: "すべてのグループ"
+          group_count: "%{name} (%{count})"
+          configure: "構成"
         tool_strategies:
           all: "すべての返信に適用"
           replies:

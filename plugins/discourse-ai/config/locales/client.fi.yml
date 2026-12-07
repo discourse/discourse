@@ -491,6 +491,24 @@ fi:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "Työkalut"
+        tool_groups:
+          content: "Sisältö"
+          categories_tags: "Kategoriat ja tunnisteet"
+          moderation: "Valvonta"
+          site_settings: "Sivustoasetukset"
+          appearance: "Ulkoasu"
+          users: "Käyttäjiä"
+        tool_summary:
+          more: "+%{count} muuta"
+          fewer: "Näytä vähemmän"
+        tools_modal:
+          configured_status: "Määritetty"
+          group: "Ryhmä"
+          tool: "Työkalu"
+          selected: "valittuna (%{count})"
+          all_groups: "Kaikki ryhmät"
+          group_count: "%{name} (%{count})"
+          configure: "Määritä"
         tool_strategies:
           all: "Käytä kaikkiin vastauksiin"
           replies:
