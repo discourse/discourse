@@ -8,7 +8,6 @@ import DTooltip from "discourse/float-kit/components/d-tooltip";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { NotificationLevels } from "discourse/lib/notification-levels";
 import ComboBox from "discourse/select-kit/components/combo-box";
-import NotificationsButton from "discourse/select-kit/components/notifications-button";
 import DTextField from "discourse/ui-kit/d-text-field";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
@@ -177,23 +176,13 @@ export default class GroupsFormInteractionFields extends Component {
           {{~i18n "groups.notification_level"~}}
         </label>
 
-        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
-        {{#if this.siteSettings.enable_new_select_controls}}
-          <NotificationsTracking
-            class="groups-form-default-notification-level"
-            @ariaLabelledBy="groups-form-notification-level-label"
-            @levelId={{this.defaultNotificationLevel}}
-            @onChange={{fn (mut @model.default_notification_level)}}
-            @prefix="groups.notifications"
-          />
-        {{else}}
-          <NotificationsButton
-            class="groups-form-default-notification-level"
-            @onChange={{fn (mut @model.default_notification_level)}}
-            @options={{hash i18nPrefix="groups.notifications"}}
-            @value={{this.defaultNotificationLevel}}
-          />
-        {{/if}}
+        <NotificationsTracking
+          class="groups-form-default-notification-level"
+          @ariaLabelledBy="groups-form-notification-level-label"
+          @levelId={{this.defaultNotificationLevel}}
+          @onChange={{fn (mut @model.default_notification_level)}}
+          @prefix="groups.notifications"
+        />
       </div>
 
       <span>

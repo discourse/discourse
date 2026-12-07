@@ -235,9 +235,12 @@ Applied to the ambiguous consumers:
     trigger's label and icon in the DOM; one imports the component directly. With
     `@identifier="notifications-tracking"` the `-trigger` and `-content` classes keep matching;
     the row classes don't, and need a migration-guide entry.
-  - Group settings no longer render select-kit's `NotificationsButton`: #47107 moves them to
-    `NotificationsTracking` unconditionally and deprecates the select-kit family with the rollout
-    ids.
+  - Group settings no longer render select-kit's `NotificationsButton`: #47107 (merged
+    2026-12-07) moved them to `NotificationsTracking` unconditionally and deprecated the select-kit
+    family through `lib/select-kit-retired-families.ts`. It shipped that family's notices as
+    `discourse.select-kit-rollout.*`. The merge of `main` into this branch renames them to
+    `discourse.legacy-select.modify-class` and `discourse.legacy-select.select-kit-render`, with
+    no aliases (decided 2026-12-07).
   - The recipe drops the `notifications-tracking-icons` outlet (decided 2026-11-30). No connector
     exists in core, its plugins or the outside repositories (`rg -uu`, checked 2026-11-30). A
     content step's `icon` setting, or `api.replaceIcon` on the `d-watching` family, covers what it

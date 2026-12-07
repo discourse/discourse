@@ -114,6 +114,7 @@ import {
   addSearchResultsCallback,
 } from "discourse/lib/search";
 import { deprecateSelectKitModifyClass } from "discourse/lib/select-kit-modify-class-deprecation";
+import { deprecateRetiredSelectKitModifyClass } from "discourse/lib/select-kit-retired-families";
 import Sharing from "discourse/lib/sharing";
 import { addAdminSidebarSectionLink } from "discourse/lib/sidebar/admin-sidebar";
 import { addSectionLink as addCustomCommunitySectionLink } from "discourse/lib/sidebar/custom-community-section-links";
@@ -374,6 +375,8 @@ class _PluginApi {
       this.#deprecateSelectKitModifyClass(klass, resolverName, "modifyClass");
     }
 
+    deprecateRetiredSelectKitModifyClass(klass, resolverName, "modifyClass");
+
     return klass;
   }
 
@@ -413,6 +416,12 @@ class _PluginApi {
         "modifyClassStatic"
       );
     }
+
+    deprecateRetiredSelectKitModifyClass(
+      klass,
+      resolverName,
+      "modifyClassStatic"
+    );
 
     return klass;
   }

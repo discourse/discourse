@@ -63,7 +63,14 @@ module PageObjects
       end
 
       def select_default_notification_level(level)
-        select_level(".groups-form-default-notification-level", level)
+        selector = ".groups-form-default-notification-level"
+        select = level_select(selector)
+        if select.is_a?(PageObjects::Components::UiKit::DSelect)
+          select.select_value(level)
+        else
+          find(selector).click
+          page.find(".notifications-tracking-btn[data-level-id='#{level}']").click
+        end
       end
 
       def select_visibility_level(level)
