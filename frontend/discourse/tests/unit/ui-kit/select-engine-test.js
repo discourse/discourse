@@ -2174,6 +2174,22 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
     );
     multiGate.resolve();
     await multiDone;
+
+    const reordered = controlled({
+      options: [A, B],
+      multiple: true,
+      value: [1, 2],
+    });
+    const reorderGate = deferred();
+    let reorderScope;
+    const reorderDone = reordered.engine.control.update(async (scope) => {
+      reorderScope = scope;
+      await reorderGate.promise;
+    });
+    reordered.setValue([2, 1]);
+    assert.false(reorderScope.current, "a reordered value is a parent change");
+    reorderGate.resolve();
+    await reorderDone;
   });
 
   test("an update's own deferred change neither supersedes it nor survives a later supersession", async function (assert) {
