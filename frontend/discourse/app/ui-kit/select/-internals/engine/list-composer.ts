@@ -216,7 +216,7 @@ export default class ListComposer {
 
     // Runs are found before held options are hidden, so what is selected never renumbers them.
     const runs =
-      this.#shouldGroup() && this.#args.isAsync
+      this.#shouldGroup() && this.#args.fixed.isAsync
         ? this.#assignRuns(options)
         : undefined;
     // The next page may continue the last run, so its footer waits rather than move later.
@@ -557,7 +557,7 @@ export default class ListComposer {
 
   #wrapExtras(snapshot: SelectSnapshot): SelectOption[] {
     const entries = makeArray(
-      this.#args.extraOptions?.(snapshot, this.#args.config) ?? []
+      this.#args.fixed.extraOptions?.(snapshot, this.#args.config) ?? []
     ) as SelectOptionLike[];
     const keys = new Set<string>();
     return entries
@@ -607,7 +607,7 @@ export default class ListComposer {
     // A client source is always sized by the rows shown: under a debounce its total already
     // counts the next filter while the previous rows are still on screen.
     const sourceTotal =
-      !this.#args.isAsync || total == null
+      !this.#args.fixed.isAsync || total == null
         ? sourceCount
         : Math.max(total + sourceCount - inputCount, sourceCount);
     const setSize =
@@ -830,7 +830,9 @@ export default class ListComposer {
     extras: readonly SelectOption[],
     filter: string
   ): SelectOption[] {
-    const { allowCreate, createOption, isAsync, multiple, config } = this.#args;
+    const { multiple, config } = this.#args;
+    const { allowCreate } = this.#args.live;
+    const { createOption, isAsync } = this.#args.fixed;
     const value = this.#getValue() as SelectId;
     const key = multiple ? null : this.#args.valueKey(value);
     const leads = isAsync && key === this.#heldFirstKey;
@@ -859,14 +861,14 @@ export default class ListComposer {
 
   #createOption(options: SelectOption[], filter: string): SelectOption | null {
     // At the cap nothing can be added, so a create row would only be a disabled suggestion.
-    if (!filter || !this.#args.createOption || this.#getAtMaximum()) {
+    if (!filter || !this.#args.fixed.createOption || this.#getAtMaximum()) {
       return null;
     }
     const records = options.map((option) => option.record);
     const allowed =
-      typeof this.#args.allowCreate === "function"
-        ? this.#args.allowCreate(filter, records, this.#args.config)
-        : !!this.#args.allowCreate;
+      typeof this.#args.live.allowCreate === "function"
+        ? this.#args.live.allowCreate(filter, records, this.#args.config)
+        : !!this.#args.live.allowCreate;
     if (!allowed) {
       return null;
     }
@@ -882,7 +884,7 @@ export default class ListComposer {
       return null;
     }
     const built = this.#args.wrapEntry(
-      this.#args.createOption(filter, this.#args.config)
+      this.#args.fixed.createOption(filter, this.#args.config)
     );
     const key = this.#args.valueKey(this.#args.recordValue(built.record));
     if (
@@ -1004,8 +1006,8 @@ export default class ListComposer {
           // The value comes last and the label is also a setting, because a select that holds
           // labels reads both from one field.
           Object.freeze({
-            [this.#args.labelField]: label,
-            [this.#args.valueField]: null,
+            [this.#args.fixed.labelField]: label,
+            [this.#args.fixed.valueField]: null,
           }),
           { label }
         ),
@@ -1015,13 +1017,13 @@ export default class ListComposer {
   }
 
   #shouldGroup(): boolean {
-    return this.#args.groupBy != null;
+    return this.#args.fixed.groupBy != null;
   }
 
   #groupKey(option: SelectOption): SelectId {
-    return typeof this.#args.groupBy === "function"
-      ? this.#args.groupBy(option.record, this.#args.config)
-      : option.record[this.#args.groupBy as string];
+    return typeof this.#args.fixed.groupBy === "function"
+      ? this.#args.fixed.groupBy(option.record, this.#args.config)
+      : option.record[this.#args.fixed.groupBy as string];
   }
 
   /**
@@ -1034,7 +1036,9 @@ export default class ListComposer {
     options: readonly SelectOption[]
   ): PlacedRow | null {
     const build =
-      side === "header" ? this.#args.groupHeader : this.#args.groupFooter;
+      side === "header"
+        ? this.#args.fixed.groupHeader
+        : this.#args.fixed.groupFooter;
     const result = build?.(group.key, options, this.#args.config);
     if (result == null) {
       return null;
@@ -1203,7 +1207,7 @@ export default class ListComposer {
           footer: !!footer && !footer.boundary!.action,
         },
       };
-      if (!header && out.length > 0 && this.#args.groupDividers) {
+      if (!header && out.length > 0 && this.#args.fixed.groupDividers) {
         out.push({
           option: engineOption("divider", Object.freeze({})),
           splitter: group,

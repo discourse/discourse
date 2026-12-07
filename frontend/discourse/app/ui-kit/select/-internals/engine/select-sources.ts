@@ -24,13 +24,13 @@ interface SelectLoadedPage {
  * filtering and to resolve a value's record without a fetch.
  */
 export function localOptions(args: SelectArgsView): readonly SelectOption[] {
-  if (args.isAsync) {
+  if (args.fixed.isAsync) {
     return [];
   }
   const resolved =
-    typeof args.options === "function"
-      ? args.options(args.config)
-      : args.options;
+    typeof args.live.options === "function"
+      ? args.live.options(args.config)
+      : args.live.options;
   assertOptionsList(resolved);
   return args.wrapEntries(resolved);
 }
@@ -65,13 +65,13 @@ function matchesFilter(
   record: SelectRecord,
   term: string
 ): boolean {
-  if (typeof args.filterBy === "function") {
-    return args.filterBy(record, term, args.config);
+  if (typeof args.fixed.filterBy === "function") {
+    return args.fixed.filterBy(record, term, args.config);
   }
   const text =
-    args.filterBy == null
-      ? (option.settings.label ?? record?.[args.labelField])
-      : record?.[args.filterBy];
+    args.fixed.filterBy == null
+      ? (option.settings.label ?? record?.[args.fixed.labelField])
+      : record?.[args.fixed.filterBy];
   return String(text ?? "")
     .toLowerCase()
     .includes(term);

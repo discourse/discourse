@@ -305,9 +305,33 @@ export type SelectChangeHandler = (
   change: SelectChange
 ) => void;
 
-export interface SelectEngineInit {
+/**
+ * The call site's arguments, as a select passes them to its engine: the component's own
+ * argument object, read on every access, so a changed `@arg` reaches every reader. The keys the
+ * engine reads once, at construction, say so. The presentation arguments are read from the same
+ * object.
+ */
+export interface SelectEngineInit extends SelectPresentationArgs {
   /** Multi-select when true (drives value shape, chips, and close-on-select). */
   multiple?: boolean;
+
+  /**
+   * The controlled value: a single select's id or `null`, a multi-select's id array. Read on
+   * every access; an array edited in place must be a tracked collection.
+   */
+  value?: SelectValue;
+
+  /** The recipe's data, passed to customizations as `context.kindContext`, such as its scope. */
+  kindContext?: object;
+
+  /**
+   * The call site's data, passed to customizations as `context.instanceContext`, such as the
+   * topic being edited.
+   */
+  instanceContext?: object;
+
+  /** Temporary select-kit names for the deprecated modifySelectKit bridge and legacy CSS only. */
+  legacyKind?: string | readonly string[];
 
   /** Omits held options when composing the list. Defaults to false. */
   hideSelected?: boolean;
@@ -675,6 +699,49 @@ export interface SelectEngineInit {
    * Handles for the `modifySelectKit` compat bridge, supplied by the component:
    * `{ owner, getElement, isDestroyed }`. Only needed when the select carries
    * a kind that legacy extensions may target.
+   */
+  legacy?: SelectLegacyContext | null;
+}
+
+/** What the host gives its engine besides the call site's arguments. */
+export interface SelectEngineHooks {
+  /** Whether the select holds several values, when the host decides it. Defaults to `multiple`. */
+  multiple?: () => boolean | undefined;
+
+  /** Whether selection writes are locked. Defaults to false. */
+  locked?: () => boolean;
+
+  /**
+   * Called when the value changes, with the whole next value. The parent applies `nextValue` to
+   * `@value`. The engine also passes the change's `origin`, which the component keeps to itself.
+   */
+  onChange?: (
+    nextValue: SelectValue,
+    records: SelectRecord | SelectRecord[] | null,
+    change: SelectChange & {
+      /** The programmatic intent behind this change, absent for hand picks. */
+      origin?: SelectionOrigin;
+    }
+  ) => void;
+
+  /** Called when a list reload invalidates result announcements. */
+  onReloadList?: () => void;
+
+  /** Called when a programmatic pick confirms an already held record. */
+  onReconfirm?: (record: SelectRecord, origin: SelectionOrigin) => void;
+
+  /** Called when a batch adds nothing because every eligible record was held or over the limit. */
+  onBulkUnchanged?: (skipped: { held: number; limit: number }) => void;
+
+  /** Called when asynchronous work becomes pending; the reader checks its authority. */
+  onUpdateStart?: (isCurrent: () => boolean) => void;
+
+  /** Asks the overlay to close. */
+  requestClose?: () => void;
+
+  /**
+   * Handles for the `modifySelectKit` compat bridge: `{ owner, getElement, isDestroyed }`. Only
+   * needed when the select carries a kind that legacy extensions may target.
    */
   legacy?: SelectLegacyContext | null;
 }

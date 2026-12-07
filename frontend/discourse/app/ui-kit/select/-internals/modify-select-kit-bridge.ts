@@ -252,7 +252,7 @@ function facadeFor(
     // meanwhile wins and the late write is dropped.
     select(value, record) {
       const target = record ??
-        engine.resolveSingleSync(value) ?? { [args.valueField]: value };
+        engine.resolveSingleSync(value) ?? { [args.fixed.valueField]: value };
       if (loading) {
         loading.scope.select(target);
       } else {

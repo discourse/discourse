@@ -53,6 +53,7 @@ import type {
   SelectChange,
   SelectChangeHandler,
   SelectControl,
+  SelectEngineHooks,
   SelectEngineInit,
   SelectHeldRow,
   SelectId,
@@ -99,6 +100,7 @@ export type {
   SelectValueRecordsBuilder,
   SelectChange,
   SelectChangeHandler,
+  SelectEngineHooks,
   SelectEngineInit,
 } from "./-internals/engine/types.ts";
 
@@ -190,7 +192,6 @@ export default class SelectEngine {
   #dualSourceWarned = false;
 
   #args: SelectArgsView;
-  #legacyKinds: readonly string[];
   #valueResolver: ValueResolver;
 
   /** The resolved options every surface shows, one per value key, built over the record ledger. */
@@ -215,12 +216,14 @@ export default class SelectEngine {
   /** The held ids, deduped and frozen, read once per change of `@value`. */
   #valueArray = createCache(() =>
     Object.freeze(
-      this.#args.dedupeValues(makeArray(this.#args.value) as SelectId[])
+      this.#args.dedupeValues(makeArray(this.#args.live.value) as SelectId[])
     )
   );
 
   /** A single select's held id, normalized once per change of `@value`. */
-  #singleValue = createCache(() => this.#args.singleValue(this.#args.value));
+  #singleValue = createCache(() =>
+    this.#args.singleValue(this.#args.live.value)
+  );
 
   /** The keys of the held ids. */
   #selectedKeys = createCache(
@@ -244,8 +247,6 @@ export default class SelectEngine {
   #paged?: PagedSource;
   #control: SelectControl;
   #atRestControl: SelectControl;
-  #getLoadContext: () => SelectEngineInit["loadContext"];
-  #onReloadList?: () => void;
   #requestContextQuery?: string;
   #requestLoadContext?: Readonly<Record<string, unknown>>;
 
@@ -262,20 +263,18 @@ export default class SelectEngine {
   #customizations: SelectCustomizations;
 
   /**
-   * @param opts - The engine's configuration; every field is documented on
+   * @param args - The call site's arguments, read live; every key is documented on
    *   {@link SelectEngineInit}.
+   * @param hooks - The host's callbacks, documented on {@link SelectEngineHooks}.
    */
-  constructor(opts: SelectEngineInit = {}) {
-    this.#legacyKinds = Object.freeze([...(opts.legacyKinds ?? [])]);
-    this.#getLoadContext = opts.getLoadContext ?? (() => opts.loadContext);
-    this.#onReloadList = opts.onReloadList;
-    this.#args = new SelectArgsView(opts);
+  constructor(args?: SelectEngineInit, hooks?: SelectEngineHooks) {
+    this.#args = new SelectArgsView(args, hooks);
     this.#control = new EngineControl(this);
     this.#atRestControl = new EngineControl(this, true);
     this.#valueResolver = new ValueResolver({
       args: this.#args,
       localRecord: (key) =>
-        this.#args.isAsync
+        this.#args.fixed.isAsync
           ? undefined
           : this.#args.findOption(this.#localOptions(), key)?.record,
       extraRecord: (key) =>
@@ -284,9 +283,9 @@ export default class SelectEngine {
     });
     this.#resolved = new ResolvedOptions({
       fields: () => ({
-        labelField: this.#args.labelField,
-        iconField: this.#args.iconField,
-        descriptionField: this.#args.descriptionField,
+        labelField: this.#args.fixed.labelField,
+        iconField: this.#args.fixed.iconField,
+        descriptionField: this.#args.fixed.descriptionField,
       }),
       valueOf: (record) => this.#args.recordValue(record),
       recordFor: (key, view) => {
@@ -303,7 +302,7 @@ export default class SelectEngine {
         this.isCustomUnresolvedRecord(record)
           ? undefined
           : this.text("unresolvedValue", {
-              value: String(record[this.#args.valueField] ?? ""),
+              value: String(record[this.#args.fixed.valueField] ?? ""),
             }),
     });
     this.#selectionUpdates = new SelectionUpdates({
@@ -359,11 +358,11 @@ export default class SelectEngine {
         control: this.#control,
       }),
     });
-    if (this.#args.load) {
+    if (this.#args.fixed.load) {
       this.#paged = new PagedSource({
         resolveLoad: (filter) => this.#resolveLoad(filter),
         state: this.#state,
-        getMaxLoaded: () => this.#args.maxLoaded,
+        getMaxLoaded: () => this.#args.live.maxLoaded,
         keyOf: (option) =>
           this.#args.valueKey(this.#args.recordValue(option.record)),
         wrap: (entries) => this.#args.wrapPage(entries),
@@ -375,10 +374,10 @@ export default class SelectEngine {
         kind: this.kind,
         identifier: this.identifier,
       },
-      this.#args.kindConfig,
+      this.#args.live.kindConfig,
       {
-        kindTexts: this.#args.kindTexts,
-        kindTextWrappers: this.#args.kindTextWrappers,
+        kindTexts: this.#args.live.kindTexts,
+        kindTextWrappers: this.#args.live.kindTextWrappers,
       }
     );
     this.#args.attachResolvedOptions(() => this.config);
@@ -432,8 +431,8 @@ export default class SelectEngine {
   /** One reactive options pass shared by the engine, presenter, and every rendered row. */
   @cached
   get config(): SelectConfig {
-    const args = this.#args.presentationArgs;
-    const noneOption = args.noneOption ?? this.#args.noneOptionDefault;
+    const args = this.#args.live;
+    const noneOption = args.noneOption ?? this.#args.live.noneOption;
     assert(
       `DSelect: \`@clearMode\` must be ${SELECT_CLEAR_MODES.map(
         (mode) => `"${mode}"`
@@ -459,7 +458,7 @@ export default class SelectEngine {
         loadingStatus: args.loadingStatus,
         disabled: args.disabled,
       },
-      this.#args.kindConfig,
+      this.#args.live.kindConfig,
       {
         kind: this.kind,
         identifier: this.identifier,
@@ -469,9 +468,9 @@ export default class SelectEngine {
         control: this.#control,
       },
       {
-        kindTexts: this.#args.kindTexts,
-        texts: this.#args.texts,
-        wrappers: this.#args.kindTextWrappers,
+        kindTexts: this.#args.live.kindTexts,
+        texts: this.#args.live.texts,
+        wrappers: this.#args.live.kindTextWrappers,
         multiple: this.multiple,
         labelledBy: !!args.ariaLabelledBy,
       }
@@ -502,7 +501,7 @@ export default class SelectEngine {
    * column would only indent the options.
    */
   get showsSelectionMarkers(): boolean {
-    const disabled = this.#args.presentationArgs.selectedIcon === false;
+    const disabled = this.#args.live.selectedIcon === false;
     assert(
       "DSelect: `@selectedIcon={{false}}` is for single selects. A multi-select needs its " +
         "markers to show which options are held.",
@@ -519,7 +518,7 @@ export default class SelectEngine {
 
   /** The icon marking held options. A multi-select without one draws checkboxes instead. */
   get selectedIcon(): string | null {
-    const icon = this.#args.presentationArgs.selectedIcon;
+    const icon = this.#args.live.selectedIcon;
     return icon || (this.multiple ? null : "check");
   }
 
@@ -532,7 +531,7 @@ export default class SelectEngine {
 
   /** Whether the source is server-backed (drives debouncing). */
   get isAsync(): boolean {
-    return this.#args.isAsync;
+    return this.#args.fixed.isAsync;
   }
 
   /** Whether the source's latest answer arrived without a promise. */
@@ -631,17 +630,17 @@ export default class SelectEngine {
 
   /** The recipe or family name captured at construction. */
   get kind(): string | undefined {
-    return this.#args.kind;
+    return this.#args.fixed.kind;
   }
 
   /** Compatibility aliases captured at construction; never customization keys. */
   get legacyKinds(): readonly string[] {
-    return this.#legacyKinds;
+    return this.#args.fixed.legacyKinds;
   }
 
   /** The call-site name captured at construction. */
   get identifier(): string | undefined {
-    return this.#args.identifier;
+    return this.#args.fixed.identifier;
   }
 
   /** The live handle for action rows and content, options, load, and change customizations. */
@@ -668,7 +667,7 @@ export default class SelectEngine {
    * part of the consumer-facing API.
    */
   get legacyContext(): SelectLegacyContext | null {
-    return this.#args.legacy;
+    return this.#args.hooks.legacy ?? null;
   }
 
   /**
@@ -747,7 +746,7 @@ export default class SelectEngine {
    * error), unlike a render-time count of navigable rows.
    */
   get loadedCount(): number {
-    return this.#args.isAsync
+    return this.#args.fixed.isAsync
       ? this.#state.query.loadedCount
       : (this.total ?? 0);
   }
@@ -790,7 +789,7 @@ export default class SelectEngine {
 
   /** Whether the select offers to create what is typed. A dynamic gate may still refuse a query. */
   get creates(): boolean {
-    return !!this.#args.allowCreate && !!this.#args.createOption;
+    return !!this.#args.live.allowCreate && !!this.#args.fixed.createOption;
   }
 
   /** The held ids, deduped and frozen. */
@@ -910,7 +909,7 @@ export default class SelectEngine {
     options: readonly SelectOption[],
     filter: string
   ): readonly SelectOption[] {
-    if (this.#args.isAsync) {
+    if (this.#args.fixed.isAsync) {
       return options;
     }
     if (filter === this.#state.filter && options === this.#localOptions()) {
@@ -1071,7 +1070,7 @@ export default class SelectEngine {
   }
 
   getRecordLabel(record: SelectRecord | null | undefined): string {
-    return selectRecordLabel(record, this.#args.labelField);
+    return selectRecordLabel(record, this.#args.fixed.labelField);
   }
 
   /**
@@ -1204,10 +1203,10 @@ export default class SelectEngine {
         this.#valueResolver.resolveOneSync(this.#args.recordValue(record)) ??
         record;
       if (origin) {
-        this.#args.onReconfirm?.(held, origin);
+        this.#args.hooks.onReconfirm?.(held, origin);
       }
       this.#report(
-        this.#args.onSelect,
+        this.#args.live.onSelect,
         [this.#args.recordValue(record)],
         () => held
       );
@@ -1215,7 +1214,7 @@ export default class SelectEngine {
       // close. Since the list restores the cursor to the selected option, this is the first
       // keystroke after opening, and leaving it inert would read as a broken control.
       if (!this.#args.multiple) {
-        this.#args.requestClose?.();
+        this.#args.hooks.requestClose?.();
       }
       return;
     }
@@ -1242,7 +1241,7 @@ export default class SelectEngine {
       this.#emitChange(this.#args.recordValue(pick.record), origin, undefined, [
         pick,
       ]);
-      this.#args.requestClose?.();
+      this.#args.hooks.requestClose?.();
     }
   }
 
@@ -1303,11 +1302,11 @@ export default class SelectEngine {
       picked.push(this.#args.recordValue(pick.record));
     }
     if (additions.length === 0) {
-      this.#report(this.#args.onSelect, picked, (value) =>
+      this.#report(this.#args.live.onSelect, picked, (value) =>
         this.#valueResolver.resolveOneSync(value)
       );
       if (held + limit > 0) {
-        this.#args.onBulkUnchanged?.({ held, limit });
+        this.#args.hooks.onBulkUnchanged?.({ held, limit });
       }
       return;
     }
@@ -1431,7 +1430,7 @@ export default class SelectEngine {
     const args = this.#args;
     const candidates = this.#pasteCandidates();
     const records = candidates.map(({ record }) => record);
-    const allowCreate = args.allowCreate;
+    const allowCreate = args.live.allowCreate;
     return names
       .map((name) => {
         const term = name.toLowerCase();
@@ -1446,8 +1445,8 @@ export default class SelectEngine {
           typeof allowCreate === "function"
             ? allowCreate(name, records, this.config)
             : !!allowCreate;
-        return creates && args.createOption
-          ? args.wrapEntry(args.createOption(name, this.config))
+        return creates && args.fixed.createOption
+          ? args.wrapEntry(args.fixed.createOption(name, this.config))
           : undefined;
       })
       .filter(
@@ -1473,7 +1472,7 @@ export default class SelectEngine {
     if (isDestroying(this) || this.#requestContextQuery !== this.queryKey) {
       return;
     }
-    const context = this.#getLoadContext() ?? {};
+    const context = this.#args.live.loadContext ?? {};
     const snapshot = this.#requestLoadContext ?? {};
     const keys = Reflect.ownKeys(context);
     if (
@@ -1494,7 +1493,7 @@ export default class SelectEngine {
    */
   @bind
   requestClose(): void {
-    this.#args.requestClose?.();
+    this.#args.hooks.requestClose?.();
   }
 
   /** One input per held key, over the key's record, through native content and the extras at rest. */
@@ -1520,7 +1519,7 @@ export default class SelectEngine {
     if (!record) {
       return undefined;
     }
-    const listed = this.#args.isAsync
+    const listed = this.#args.fixed.isAsync
       ? undefined
       : this.#args.findOption(this.#localOptions(), key!);
     return listed?.record === record
@@ -1555,7 +1554,7 @@ export default class SelectEngine {
   }
 
   #checkLockedKeys(): LockedKeys {
-    const locked = this.#args.lockedValues;
+    const locked = this.#args.live.lockedValues;
     if (locked == null) {
       return NO_LOCKED_KEYS;
     }
@@ -1651,19 +1650,19 @@ export default class SelectEngine {
           removed.map((value) => [this.#args.valueKey(value), lookUp(value)])
         );
         this.#valueResolver.stage(picks);
-        this.#args.onChange?.(nextValue, payload, {
+        this.#args.hooks.onChange?.(nextValue, payload, {
           origin,
           reason,
           config: context.config,
         });
         const change = { reason, config: context.config };
         this.#report(
-          this.#args.onDeselect,
+          this.#args.live.onDeselect,
           removed,
           (value) => departing.get(this.#args.valueKey(value)) ?? lookUp(value),
           change
         );
-        this.#report(this.#args.onSelect, picked, lookUp, change);
+        this.#report(this.#args.live.onSelect, picked, lookUp, change);
 
         // Legacy extensions run only after the controlled change commits.
         applyLegacySelectKitOnChange(this, nextValue, payload, this.#args);
@@ -1711,20 +1710,17 @@ export default class SelectEngine {
     lookUp: (value: SelectId) => SelectRecord | undefined,
     change?: SelectChange
   ): void {
-    if (!callback) {
-      return;
-    }
     change ??= { config: this.config };
     if (this.#args.multiple) {
       if (values.length > 0) {
         const next = this.#coerceValue(values, lookUp) as SelectId[];
-        callback(next, this.#recordsFor(next, lookUp), change);
+        callback?.(next, this.#recordsFor(next, lookUp), change);
       }
     } else if (values[0] != null) {
       const record = lookUp(values[0]);
       // Typed like the record's value, as a multi-select's values are.
       const value = record ? this.#args.recordValue(record) : values[0];
-      callback(value ?? values[0], record ?? null, change);
+      callback?.(value ?? values[0], record ?? null, change);
     }
   }
 
@@ -1849,7 +1845,7 @@ export default class SelectEngine {
 
   /** Reloads only the list, preserving held-value fallbacks and pending update authority. */
   #reloadList(): void {
-    this.#onReloadList?.();
+    this.#args.hooks.onReloadList?.();
     this.#paged?.reset();
     this.#valueResolver.pruneUnheld();
     this.#state.nonce++;
@@ -1862,7 +1858,7 @@ export default class SelectEngine {
 
   /** Resolves the loader outside render when a query's first request starts. */
   #resolveLoad(filter: string): NonNullable<SelectEngineInit["load"]> {
-    const context = this.#getLoadContext() ?? {};
+    const context = this.#args.live.loadContext ?? {};
     const snapshot: Readonly<Record<string, unknown>> = Object.freeze(
       Object.fromEntries(
         Reflect.ownKeys(context).map((key) => [key, Reflect.get(context, key)])
@@ -1877,7 +1873,7 @@ export default class SelectEngine {
     );
     this.#requestContextQuery = this.queryKey;
     const load = this.#customizations.applyLoad(
-      this.#args.load!,
+      this.#args.fixed.load!,
       {
         loadContext: snapshot,
         filter,
@@ -1898,16 +1894,16 @@ export default class SelectEngine {
   // Development builds warn once when both are supplied — checked here rather than only in the constructor
   // because a live `options` source can turn non-empty after construction.
   #assertSingleSource(): void {
-    if (this.#dualSourceWarned || !this.#args.isAsync) {
+    if (this.#dualSourceWarned || !this.#args.fixed.isAsync) {
       return;
     }
     // Runs inside the list's load, so its reads must not become reload inputs: resolving the
     // options reads the recipe's context and presentation arguments, and a change to any of them
     // would cancel the page in flight.
     const local = untrack(() =>
-      typeof this.#args.options === "function"
-        ? this.#args.options(this.config)
-        : this.#args.options
+      typeof this.#args.live.options === "function"
+        ? this.#args.live.options(this.config)
+        : this.#args.live.options
     );
     if (local != null && (makeArray(local) as unknown[]).length > 0) {
       this.#dualSourceWarned = true;

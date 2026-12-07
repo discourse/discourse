@@ -165,7 +165,7 @@ export default class SelectionUpdates {
     if (this.#current === record && !isDestroying(this.#engine)) {
       record.asynchronous = true;
       this.#state.update = record;
-      this.#args.onUpdateStart?.(() => this.#isCurrent(record));
+      this.#args.hooks.onUpdateStart?.(() => this.#isCurrent(record));
     }
     const chain = Promise.resolve(result).then(
       () => this.#end(record),

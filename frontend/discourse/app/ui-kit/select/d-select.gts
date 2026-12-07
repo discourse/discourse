@@ -511,7 +511,7 @@ export default class DSelect extends Component<DSelectSignature> {
   host = new SelectHost({
     owner: getOwner(this),
     getA11y: () => this.a11y,
-    getArgs: () => this.args,
+    args: this.args,
     getPresenter: () => this.presenter,
     getMultiple: () => this.args.multiple,
     isLive: () =>

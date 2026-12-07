@@ -17,6 +17,7 @@ import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/cus
 import type { SelectListContent } from "discourse/ui-kit/select/-internals/parts/select-list-body";
 import SelectEngine, {
   type SelectChangeHandler,
+  type SelectEngineHooks,
   type SelectEngineInit,
   type SelectHeldRow,
   type SelectLoadRequest,
@@ -39,53 +40,9 @@ export interface SelectPasteContext {
 export interface SelectHostArgs
   extends
     SelectPresenterArgs,
-    Pick<
-      SelectEngineInit,
-      | "kind"
-      | "identifier"
-      | "kindConfig"
-      | "kindTexts"
-      | "kindTextWrappers"
-      | "minChars"
-      | "maxLoaded"
-      | "maximum"
-      | "minimum"
-      | "lockedValues"
-      | "options"
-      | "load"
-      | "loadContext"
-      | "filterBy"
-      | "valueField"
-      | "normalizeKey"
-      | "labelField"
-      | "iconField"
-      | "descriptionField"
-      | "valueRecords"
-      | "resolveValue"
-      | "resolveValues"
-      | "allowCreate"
-      | "createOption"
-      | "createUnresolvedRecord"
-      | "extraOptions"
-      | "groupBy"
-      | "groupDividers"
-      | "groupHeader"
-      | "groupFooter"
-      | "onSelect"
-      | "onDeselect"
-    > {
+    Omit<SelectEngineInit, keyof SelectEngineHooks | "multiple"> {
   /** Called when the value changes, with the whole next value. */
   onChange?: SelectChangeHandler;
-  /** Recipe data passed to customizations. */
-  kindContext?: object;
-  /** Temporary aliases for the deprecated modifySelectKit bridge and legacy CSS. */
-  legacyKind?: string | string[];
-  /** Instance data passed to customizations. */
-  instanceContext?: object;
-  /** The current controlled selection. */
-  value?: SelectValue;
-  /** Omits held options from the composed list. */
-  hideSelected?: boolean;
   /** Number of initial loading placeholders. */
   skeletonCount?: number;
   /** Parses pasted text into a selection batch. */
@@ -105,8 +62,8 @@ export interface SelectHostInit {
   owner: Owner | undefined;
   /** Shared screen-reader announcement service. */
   getA11y: () => A11yService;
-  /** Reads current source, value and recipe arguments. */
-  getArgs: () => SelectHostArgs;
+  /** The call site's arguments, read live: the component's own `args`. */
+  args: SelectHostArgs;
   /** Reads presentation after construction of the engine. */
   getPresenter: () => OptionsPresenter;
   /** Whether list-state reports may speak. Defaults to always true. */
@@ -167,7 +124,7 @@ export default class SelectHost {
 
   /** Defers context checks so a reactive argument never writes state during render. */
   watchLoadContext = modifier(() => {
-    const context = this.#init.getArgs().loadContext ?? {};
+    const context = this.#init.args.loadContext ?? {};
     // Reading each entry subscribes the modifier to it, and an array's elements to an array
     // that changes in place.
     for (const key of Reflect.ownKeys(context)) {
@@ -193,74 +150,17 @@ export default class SelectHost {
 
   constructor(init: SelectHostInit) {
     this.#init = init;
-    const legacyKind = init.getArgs().legacyKind;
-    this.engine = new SelectEngine({
-      // Read lazily so the engine reflects the parent's (reactive) @value — controlled.
-      getValue: () => this.#init.getArgs().value,
-      getHideSelected: () => this.#init.getArgs().hideSelected,
-      getLocked: () => this.#init.getPresenter().isLocked,
-      // Live readers for the reactive inputs, so a runtime change to any of these args
-      // propagates into the engine (which reads them on every access). Static-by-contract
-      // args below are passed by value.
-      getMultiple: () => this.#init.getMultiple(),
-      kind: this.#init.getArgs().kind,
-      legacyKinds: makeArray(legacyKind),
-      identifier: this.#init.getArgs().identifier,
-      getKindContext: () => this.#init.getArgs().kindContext,
-      getKindConfig: () => this.#init.getArgs().kindConfig,
-      getTexts: () => this.#init.getArgs().texts,
-      kindTexts: this.#init.getArgs().kindTexts,
-      getKindTexts: () => this.#init.getArgs().kindTexts,
-      kindTextWrappers: this.#init.getArgs().kindTextWrappers,
-      getKindTextWrappers: () => this.#init.getArgs().kindTextWrappers,
-      getInstanceContext: () => this.#init.getArgs().instanceContext,
-      getMinChars: () => this.#init.getArgs().minChars,
-      getMaxLoaded: () => this.#init.getArgs().maxLoaded,
-      getMaximum: () => this.#init.getArgs().maximum,
-      getLockedValues: () => this.#init.getArgs().lockedValues,
-      getMinimum: () => this.#init.getArgs().minimum,
-      getArgs: () => this.#init.getArgs(),
-      options: (config) => {
-        const args = this.#init.getArgs();
-        return typeof args.options === "function"
-          ? args.options(config)
-          : args.options;
-      },
-      load: this.#init.getArgs().load,
-      getLoadContext: () => this.#init.getArgs().loadContext,
-      onReloadList: () => this.announcer.reloadList(),
-      filterBy: this.#init.getArgs().filterBy,
-      valueField: this.#init.getArgs().valueField,
-      normalizeKey: this.#init.getArgs().normalizeKey,
-      labelField: this.#init.getArgs().labelField,
-      iconField: this.#init.getArgs().iconField,
-      descriptionField: this.#init.getArgs().descriptionField,
-      // Passed only when the consumer actually declared the arg. An arg that is present but
-      // still empty is the late-arrival pattern mid-flight; withholding the reader entirely is
-      // what lets the engine tell that apart from "no identity mechanism was ever supplied".
-      getValueRecords:
-        "valueRecords" in this.#init.getArgs()
-          ? () => this.#init.getArgs().valueRecords
-          : undefined,
-      resolveValue: this.#init.getArgs().resolveValue,
-      resolveValues: this.#init.getArgs().resolveValues,
-      getAllowCreate: () => this.#init.getArgs().allowCreate,
-      createOption: this.#init.getArgs().createOption,
-      createUnresolvedRecord: this.#init.getArgs().createUnresolvedRecord,
-      extraOptions: this.#init.getArgs().extraOptions,
-      groupBy: this.#init.getArgs().groupBy,
-      groupDividers: this.#init.getArgs().groupDividers,
-      groupHeader: this.#init.getArgs().groupHeader,
-      groupFooter: this.#init.getArgs().groupFooter,
+    this.engine = new SelectEngine(init.args, {
+      multiple: init.getMultiple,
+      locked: () => this.#init.getPresenter().isLocked,
       onChange: this.handleChange,
-      onSelect: (...change) => this.#init.getArgs().onSelect?.(...change),
-      onDeselect: (...change) => this.#init.getArgs().onDeselect?.(...change),
+      onReloadList: () => this.announcer.reloadList(),
       onReconfirm: (record, origin) => this.announcer.reconfirm(record, origin),
       onBulkUnchanged: (skipped) => this.announcer.bulkUnchanged(skipped),
       onUpdateStart: (isCurrent) => this.announcer.updateStarted(isCurrent),
       requestClose: () => this.#init.requestClose(),
       legacy: {
-        owner: this.#init.owner,
+        owner: init.owner,
         getElement: () => this.#init.getElement(),
         isDestroyed: () => isDestroying(this),
       },
@@ -269,7 +169,7 @@ export default class SelectHost {
       engine: this.engine,
       getFilterDebounceDelay: () =>
         this.#init.getPresenter().filterDebounceDelay,
-      getSkeletonCountArg: () => this.#init.getArgs().skeletonCount,
+      getSkeletonCountArg: () => this.#init.args.skeletonCount,
     });
 
     this.listbox = new WindowedListCoordinator({
@@ -288,7 +188,7 @@ export default class SelectHost {
       reannounceActive: () => this.listbox.reannounceActive(),
       getShouldSuppressEntryCount: () => this.#init.shouldSuppressEntryCount(),
       listsHeldRows: () =>
-        this.engine.multiple && !this.#init.getArgs().hideSelected,
+        this.engine.multiple && !this.#init.args.hideSelected,
       isRevealDue: () => this.feedback.showRevealPlaceholder,
       speaksSinglePick: this.#init.speaksSinglePick,
     });
@@ -401,7 +301,7 @@ export default class SelectHost {
     change: Parameters<NonNullable<SelectEngineInit["onChange"]>>[2]
   ): void {
     // This must be read before forwarding because the parent applies nextValue synchronously.
-    const oldValues = this.#init.getArgs().value;
+    const oldValues = this.#init.args.value;
     this.announcer.valueChanged(oldValues, nextValue, {
       ...change,
       onAddedWithQuery: () => {
@@ -409,13 +309,13 @@ export default class SelectHost {
       },
     });
     const { reason, config } = change;
-    this.#init.getArgs().onChange?.(nextValue, payload, { reason, config });
+    this.#init.args.onChange?.(nextValue, payload, { reason, config });
   }
 
   /** Consumes parsed pastes while keeping selection and query cleanup under one authority. */
   @action
   handlePaste(event: ClipboardEvent): void | Promise<void> {
-    const args = this.#init.getArgs();
+    const args = this.#init.args;
     const parsePaste =
       args.parsePaste ??
       (this.engine.multiple ? this.engine.parsePaste : undefined);

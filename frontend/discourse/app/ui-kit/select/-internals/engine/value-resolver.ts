@@ -284,10 +284,10 @@ export default class ValueResolver {
       `DSelect: no way to resolve the held value \`${String(value)}\`. \`@load\` answers ` +
         `queries and is never asked what a given id is, so a select that can mount holding a ` +
         `value needs \`@resolveValue\`, \`@resolveValues\`, or \`@valueRecords\`.`,
-      !this.#args.load ||
-        !!this.#args.resolveValue ||
-        !!this.#args.resolveValues ||
-        this.#args.valueRecordsDeclared ||
+      !this.#args.fixed.load ||
+        !!this.#args.fixed.resolveValue ||
+        !!this.#args.fixed.resolveValues ||
+        this.#args.fixed.valueRecordsDeclared ||
         (makeArray(value) as SelectId[]).every((held) => {
           const key = this.#args.valueKey(held);
           return key == null || this.#realRecord(key) !== undefined;
@@ -777,9 +777,9 @@ export default class ValueResolver {
     opts: SelectLoadRequest
   ): Map<string, SelectOptionLike> | Promise<Map<string, SelectOptionLike>> {
     const request = { ...opts, config: this.#args.config };
-    if (this.#args.resolveValues) {
+    if (this.#args.fixed.resolveValues) {
       const result = this.#attempt(() =>
-        this.#args.resolveValues!(values, request)
+        this.#args.fixed.resolveValues!(values, request)
       );
       return this.#isPromise(result)
         ? result.then(
@@ -789,7 +789,9 @@ export default class ValueResolver {
         : this.#toResolvedMap(result);
     }
     const per = values.map((v) => {
-      const result = this.#attempt(() => this.#args.resolveValue?.(v, request));
+      const result = this.#attempt(() =>
+        this.#args.fixed.resolveValue?.(v, request)
+      );
       return this.#isPromise(result)
         ? result.then(
             (entry) => [v, entry] as const,
@@ -879,9 +881,9 @@ export default class ValueResolver {
     if (DEBUG) {
       this.assertCanResolve(value);
     }
-    const built = this.#args.createUnresolvedRecord
+    const built = this.#args.fixed.createUnresolvedRecord
       ? this.#attempt(() =>
-          this.#args.createUnresolvedRecord!(value, this.#args.config)
+          this.#args.fixed.createUnresolvedRecord!(value, this.#args.config)
         )
       : undefined;
     if (built) {
@@ -889,20 +891,20 @@ export default class ValueResolver {
       // returning it reads as resolved.
       const record = {
         ...entryRecord(built),
-        [this.#args.valueField]: value,
+        [this.#args.fixed.valueField]: value,
       };
       this.#unresolvedRecords.add(record);
       this.#customUnresolvedRecords.add(record);
       return record;
     }
     const record: SelectRecord = {
-      [this.#args.valueField]: value,
+      [this.#args.fixed.valueField]: value,
     };
     this.#unresolvedRecords.add(record);
     // Show the value as the label so an unresolved row renders the id, not a blank — unless
     // the label field IS the value field, where it is already present (keeping the raw type).
-    if (this.#args.labelField !== this.#args.valueField) {
-      record[this.#args.labelField] = String(value ?? "");
+    if (this.#args.fixed.labelField !== this.#args.fixed.valueField) {
+      record[this.#args.fixed.labelField] = String(value ?? "");
     }
     return record;
   }

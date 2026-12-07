@@ -1,10 +1,8 @@
 import { DEBUG } from "@glimmer/env";
 import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import { assert, warn } from "@ember/debug";
-import type {
-  SelectConfig,
-  SelectPresentationArgs,
-} from "discourse/ui-kit/select/-internals/engine/customizations";
+import { makeArray } from "discourse/lib/helpers";
+import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/customizations";
 import {
   entryRecord,
   isSelectOption,
@@ -12,16 +10,11 @@ import {
   selectOption,
   type SelectOptionLike,
 } from "discourse/ui-kit/select/-internals/engine/select-option";
-import {
-  renderSelectText,
-  type SelectTexts,
-} from "discourse/ui-kit/select/-internals/engine/select-texts";
+import { renderSelectText } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import type {
+  SelectEngineHooks,
   SelectEngineInit,
   SelectId,
-  SelectLegacyContext,
-  SelectLoadRequest,
-  SelectLoadResult,
   SelectRecord,
   SelectValue,
   SelectValueRecordsBuilder,
@@ -30,60 +23,66 @@ import type {
 /** The default `kindContext` and `instanceContext` data when none was provided. */
 const EMPTY_CONTEXT: object = Object.freeze({});
 
+/** The arguments read once, at construction. A later change to one of them has no effect. */
+const FIXED_KEYS = [
+  "kind",
+  "identifier",
+  "load",
+  "normalizeKey",
+  "iconField",
+  "descriptionField",
+  "filterBy",
+  "resolveValue",
+  "resolveValues",
+  "createOption",
+  "createUnresolvedRecord",
+  "extraOptions",
+  "groupBy",
+  "groupHeader",
+  "groupFooter",
+] as const;
+
+/** The call site's arguments without the host's callbacks, which the engine reads from `hooks`. */
+export type SelectLiveArgs = Omit<
+  SelectEngineInit,
+  Exclude<keyof SelectEngineHooks, "multiple">
+>;
+
+/** The read-once arguments, with their defaults applied. */
+export type SelectFixedArgs = Pick<
+  SelectEngineInit,
+  (typeof FIXED_KEYS)[number]
+> & {
+  valueField: string;
+  labelField: string;
+  groupDividers: boolean;
+  /** The select-kit names the select answers to, from `legacyKind`. */
+  legacyKinds: readonly string[];
+  /** Whether the select pages a server source rather than filtering a client list. */
+  isAsync: boolean;
+  /**
+   * Whether the call site declared `valueRecords` at all, as opposed to it merely being empty
+   * right now. An empty but declared argument is the late-arrival pattern mid-flight, and the
+   * misconfiguration assert must not fire on it.
+   */
+  valueRecordsDeclared: boolean;
+};
+
 /**
- * The engine's live view over its constructor options. Each reactive input is exposed as a
- * getter that reads its thunk on every access (so a runtime change to the wired `@arg`
- * propagates) and falls back to the static option, then the default. Also hosts the pure
- * field-driven helpers (`valueKey`, `recordValue`, `recordLabel`, `dedupeValues`) so every
- * collaborator applies `valueField`/`labelField` identically.
+ * The engine's view of its inputs. `live` is the call site's argument object, read on every
+ * access so a changed `@arg` reaches every reader; `fixed` holds what is read once; `hooks` are
+ * the host's own callbacks. Getters remain only where a read defaults, normalizes or asserts.
+ * Also hosts the pure field-driven helpers (`valueKey`, `recordValue`, `recordLabel`,
+ * `dedupeValues`) so every collaborator applies `valueField`/`labelField` identically.
  */
 export default class SelectArgsView {
-  #hideSelected?: boolean;
-  #readHideSelected?: SelectEngineInit["getHideSelected"];
-  #readMultiple?: SelectEngineInit["getMultiple"];
-  #readLocked?: SelectEngineInit["getLocked"];
-  #multiple?: SelectEngineInit["multiple"];
-  #kind?: string;
-  #identifier?: string;
-  #readKindContext?: SelectEngineInit["getKindContext"];
-  #readInstanceContext?: SelectEngineInit["getInstanceContext"];
-  #readMinChars?: SelectEngineInit["getMinChars"];
-  #minChars?: SelectEngineInit["minChars"];
-  #readMaxLoaded?: SelectEngineInit["getMaxLoaded"];
-  #maxLoaded?: SelectEngineInit["maxLoaded"];
-  #readMaximum?: SelectEngineInit["getMaximum"];
-  #maximum?: SelectEngineInit["maximum"];
+  readonly live: Readonly<SelectLiveArgs>;
+  readonly hooks: SelectEngineHooks;
+  readonly fixed: Readonly<SelectFixedArgs>;
   #hasWarnedMaximum = false;
-  #readMinimum?: SelectEngineInit["getMinimum"];
-  #minimum?: SelectEngineInit["minimum"];
-  #readLockedValues?: SelectEngineInit["getLockedValues"];
-  #lockedValues?: SelectEngineInit["lockedValues"];
-
-  /** Raw presentation inputs, kept separate from downstream lock and selection readers. */
-  #readPresentationArgs?: SelectEngineInit["getArgs"];
 
   /** Attached after customization setup and before source validation. */
   #readResolvedOptions?: () => SelectConfig;
-
-  /** Raw recipe values remain upstream of option resolution. */
-  #readKindOptions?: SelectEngineInit["getKindConfig"];
-  #kindOptions?: SelectEngineInit["kindConfig"];
-  #readTexts?: SelectEngineInit["getTexts"];
-  #readKindTexts?: SelectEngineInit["getKindTexts"];
-  #kindTexts?: SelectEngineInit["kindTexts"];
-  #readKindTextWrappers?: SelectEngineInit["getKindTextWrappers"];
-  #kindTextWrappers?: SelectEngineInit["kindTextWrappers"];
-  #valueField: string;
-  #normalizeKey?: SelectEngineInit["normalizeKey"];
-  #labelField: string;
-  #iconField?: string;
-  #descriptionField?: string;
-  // Whether the consumer declared `valueRecords` at all, as opposed to it merely being empty
-  // right now. Those are different: an empty-but-declared arg is the late-arrival pattern
-  // mid-flight, and the misconfiguration assert must not fire on it.
-  #valueRecordsDeclared: boolean;
-  #filterBy?: SelectEngineInit["filterBy"];
-  #options?: SelectEngineInit["options"];
 
   /** Each list the caller passed with the entries it was wrapped from, so it is wrapped again only when they change. */
   #wrapped = new WeakMap<
@@ -93,11 +92,6 @@ export default class SelectArgsView {
 
   /** Records that looked like options which were never wrapped, warned about once per engine. */
   #warnedUnwrapped = false;
-  #load?: (
-    filter: string,
-    opts: SelectLoadRequest
-  ) => SelectLoadResult | Promise<SelectLoadResult>;
-  #readValueRecords?: SelectEngineInit["getValueRecords"];
   #builtValueRecords = new WeakMap<
     SelectValueRecordsBuilder,
     WeakMap<
@@ -121,130 +115,63 @@ export default class SelectArgsView {
     readonly SelectOption[],
     ReadonlyMap<string, SelectOption>
   >();
-  #valueRecords?: SelectEngineInit["valueRecords"];
-  #resolveValue?: SelectEngineInit["resolveValue"];
-  #resolveValues?: SelectEngineInit["resolveValues"];
-  #readAllowCreate?: SelectEngineInit["getAllowCreate"];
-  #allowCreate?: SelectEngineInit["allowCreate"];
-  #createOption?: SelectEngineInit["createOption"];
-  #createUnresolvedRecord?: SelectEngineInit["createUnresolvedRecord"];
-  #extraOptions?: SelectEngineInit["extraOptions"];
-  #noneOption?: boolean;
-  #groupBy?: SelectEngineInit["groupBy"];
-  #groupDividers: boolean;
-  #groupHeader?: SelectEngineInit["groupHeader"];
-  #groupFooter?: SelectEngineInit["groupFooter"];
-  #onChange?: SelectEngineInit["onChange"];
-  #onSelect?: SelectEngineInit["onSelect"];
-  #onDeselect?: SelectEngineInit["onDeselect"];
-  #onReconfirm?: SelectEngineInit["onReconfirm"];
-  #onBulkUnchanged?: SelectEngineInit["onBulkUnchanged"];
-  #onUpdateStart?: SelectEngineInit["onUpdateStart"];
-  #requestClose?: SelectEngineInit["requestClose"];
-  #readValue: () => SelectValue;
-  #isAsync: boolean;
-  #legacy: SelectLegacyContext | null;
 
-  constructor(opts: SelectEngineInit) {
-    this.#readMultiple = opts.getMultiple;
-    this.#hideSelected = opts.hideSelected;
-    this.#readHideSelected = opts.getHideSelected;
-    this.#readLocked = opts.getLocked;
-    this.#multiple = opts.multiple;
-    this.#kind = opts.kind;
-    this.#identifier = opts.identifier;
-    this.#readKindContext = opts.getKindContext;
-    this.#readInstanceContext = opts.getInstanceContext;
-    this.#readMinChars = opts.getMinChars;
-    this.#minChars = opts.minChars;
-    this.#readMaxLoaded = opts.getMaxLoaded;
-    this.#maxLoaded = opts.maxLoaded;
-    this.#readMaximum = opts.getMaximum;
-    this.#maximum = opts.maximum;
-    this.#readMinimum = opts.getMinimum;
-    this.#minimum = opts.minimum;
-    this.#readLockedValues = opts.getLockedValues;
-    this.#lockedValues = opts.lockedValues;
-    this.#readPresentationArgs = opts.getArgs;
-    this.#readKindOptions = opts.getKindConfig;
-    this.#kindOptions = opts.kindConfig;
-    this.#readTexts = opts.getTexts;
-    this.#readKindTexts = opts.getKindTexts;
-    this.#kindTexts = opts.kindTexts;
-    this.#readKindTextWrappers = opts.getKindTextWrappers;
-    this.#kindTextWrappers = opts.kindTextWrappers;
-    this.#valueField = opts.valueField ?? "id";
-    this.#normalizeKey = opts.normalizeKey;
-    this.#labelField = opts.labelField ?? "name";
-    this.#iconField = opts.iconField;
-    this.#descriptionField = opts.descriptionField;
+  /**
+   * @param live - The call site's arguments, read live.
+   * @param hooks - The host's callbacks.
+   */
+  constructor(live: SelectEngineInit = {}, hooks?: SelectEngineHooks) {
+    // BRIDGE(5.1): the old single-argument form, until the tests pass hooks.
+    if (!hooks) {
+      [live, hooks] = bridgeLegacyInit(live);
+    }
+    this.live = live as SelectLiveArgs;
+    this.hooks = hooks;
+    const fixed: Record<string, unknown> = {};
+    for (const key of FIXED_KEYS) {
+      fixed[key] = live[key];
+    }
+    const valueField = live.valueField ?? "id";
     // Values are unique by contract (selection identity, row keys), so grouping by the value
     // field deterministically yields one group per row. This certain misuse fails loudly; a
     // function `groupBy` can express the same mapping, but its outcome has no static tell.
     assert(
-      `DSelect: \`@groupBy\` ("${String(opts.groupBy)}") is the value field, so every row ` +
+      `DSelect: \`@groupBy\` ("${String(live.groupBy)}") is the value field, so every row ` +
         `would become its own group. Group by a coarser key.`,
-      typeof opts.groupBy !== "string" || opts.groupBy !== this.#valueField
+      typeof live.groupBy !== "string" || live.groupBy !== valueField
     );
-    this.#filterBy = opts.filterBy;
-    this.#options = opts.options;
-    assertOptionsList(opts.options);
-    this.#load = opts.load;
-    this.#readValueRecords = opts.getValueRecords;
-    this.#valueRecords = opts.valueRecords;
-    this.#valueRecordsDeclared =
-      opts.getValueRecords != null || opts.valueRecords != null;
-    this.#resolveValue = opts.resolveValue;
-    this.#resolveValues = opts.resolveValues;
-    this.#readAllowCreate = opts.getAllowCreate;
-    this.#allowCreate = opts.allowCreate;
-    this.#createOption = opts.createOption;
-    this.#createUnresolvedRecord = opts.createUnresolvedRecord;
-    this.#extraOptions = opts.extraOptions;
-    this.#noneOption = opts.noneOption;
-    this.#groupBy = opts.groupBy;
-    this.#groupDividers = opts.groupDividers ?? true;
-    this.#groupHeader = opts.groupHeader;
-    this.#groupFooter = opts.groupFooter;
-    this.#onChange = opts.onChange;
-    this.#onSelect = opts.onSelect;
-    this.#onDeselect = opts.onDeselect;
-    this.#onReconfirm = opts.onReconfirm;
-    this.#onBulkUnchanged = opts.onBulkUnchanged;
-    this.#onUpdateStart = opts.onUpdateStart;
-    this.#requestClose = opts.requestClose;
-    this.#legacy = opts.legacy ?? null;
-    // The controlled value is read live via this thunk, so the engine reflects the
-    // parent's `@value` without storing any selection of its own.
-    this.#readValue = opts.getValue ?? (() => null);
-    this.#isAsync = typeof opts.load === "function";
+    this.fixed = Object.freeze({
+      ...(fixed as Pick<SelectEngineInit, (typeof FIXED_KEYS)[number]>),
+      valueField,
+      labelField: live.labelField ?? "name",
+      groupDividers: live.groupDividers ?? true,
+      legacyKinds: Object.freeze(makeArray(live.legacyKind as string[])),
+      isAsync: typeof live.load === "function",
+      valueRecordsDeclared: "valueRecords" in live,
+    });
   }
 
   /** Whether composed options omit the held selection. */
   get hideSelected(): boolean {
-    return this.#readHideSelected?.() ?? this.#hideSelected ?? false;
+    return this.live.hideSelected ?? false;
   }
 
   get multiple(): boolean {
-    return this.#readMultiple?.() ?? this.#multiple ?? false;
+    return this.hooks.multiple?.() ?? this.live.multiple ?? false;
   }
 
   get locked(): boolean {
-    return this.#readLocked?.() ?? false;
+    return this.hooks.locked?.() ?? false;
   }
 
   get minChars(): number {
-    const minChars = this.#readMinChars?.() ?? this.#minChars;
+    const minChars = this.live.minChars;
     assert(
       `DSelect: \`@minChars\` (${minChars}) must be 2 or more. Any query of one character ` +
         `already searches, so leave it out for no minimum.`,
       minChars == null || minChars >= 2
     );
     return minChars ?? 0;
-  }
-
-  get maxLoaded(): number | undefined {
-    return this.#readMaxLoaded?.() ?? this.#maxLoaded;
   }
 
   /** The single-select none option's label, or `null` while it is off or the select is multiple. */
@@ -256,38 +183,6 @@ export default class SelectArgsView {
     return renderSelectText(config, "noneLabel");
   }
 
-  /** Whether the none option is on when the presentation args don't say. */
-  get noneOptionDefault(): boolean | undefined {
-    return this.#noneOption;
-  }
-
-  /** The call site's live presentation args, before customizations. */
-  get presentationArgs(): Readonly<SelectPresentationArgs> {
-    return this.#readPresentationArgs?.() ?? {};
-  }
-
-  /** The call site's live texts. */
-  get texts(): SelectTexts | undefined {
-    return this.#readTexts?.();
-  }
-
-  /** The recipe's live texts; the customization registry captures their initial keys. */
-  get kindTexts(): SelectEngineInit["kindTexts"] {
-    return this.#readKindTexts ? this.#readKindTexts() : this.#kindTexts;
-  }
-
-  /** The recipe's live text wrappers; their initial keys are captured at construction. */
-  get kindTextWrappers(): SelectEngineInit["kindTextWrappers"] {
-    return this.#readKindTextWrappers
-      ? this.#readKindTextWrappers()
-      : this.#kindTextWrappers;
-  }
-
-  /** Live recipe base values; the customization registry captures their initial keys. */
-  get kindConfig(): Record<string, unknown> | undefined {
-    return this.#readKindOptions ? this.#readKindOptions() : this.#kindOptions;
-  }
-
   /** The engine's immutable core and recipe snapshot, for downstream consumers only. */
   get config(): SelectConfig {
     return this.#readResolvedOptions!();
@@ -295,7 +190,7 @@ export default class SelectArgsView {
 
   /** Multi-only; false, numbers below one, and NaN normalize to no cap. */
   get maximum(): number | null {
-    const raw = this.#readMaximum?.() ?? this.#maximum;
+    const raw = this.live.maximum;
     if (
       DEBUG &&
       !this.#hasWarnedMaximum &&
@@ -319,17 +214,12 @@ export default class SelectArgsView {
     if (!this.multiple) {
       return 0;
     }
-    const raw = this.#readMinimum?.() ?? this.#minimum;
+    const raw = this.live.minimum;
     return raw != null && raw >= 1 ? Math.floor(raw) : 0;
   }
 
-  /** The held ids no change may drop, as given; validated where they meet the held value. */
-  get lockedValues(): unknown {
-    return this.#readLockedValues?.() ?? this.#lockedValues;
-  }
-
   get valueRecords(): SelectRecord | SelectRecord[] | undefined {
-    const source = this.#readValueRecords?.() ?? this.#valueRecords;
+    const source = this.live.valueRecords;
     if (typeof source !== "function") {
       return source;
     }
@@ -349,134 +239,12 @@ export default class SelectArgsView {
     return getValue(cache);
   }
 
-  get allowCreate(): SelectEngineInit["allowCreate"] {
-    return this.#readAllowCreate?.() ?? this.#allowCreate;
-  }
-
-  /** The recipe or family name captured at construction. */
-  get kind(): string | undefined {
-    return this.#kind;
-  }
-
-  /** The call-site name captured at construction. */
-  get identifier(): string | undefined {
-    return this.#identifier;
-  }
-
   get kindContext(): object {
-    return this.#readKindContext?.() ?? EMPTY_CONTEXT;
+    return this.live.kindContext ?? EMPTY_CONTEXT;
   }
 
   get instanceContext(): object {
-    return this.#readInstanceContext?.() ?? EMPTY_CONTEXT;
-  }
-
-  get valueField(): string {
-    return this.#valueField;
-  }
-
-  get labelField(): string {
-    return this.#labelField;
-  }
-
-  get iconField(): string | undefined {
-    return this.#iconField;
-  }
-
-  get descriptionField(): string | undefined {
-    return this.#descriptionField;
-  }
-
-  get valueRecordsDeclared(): boolean {
-    return this.#valueRecordsDeclared;
-  }
-
-  get filterBy(): SelectEngineInit["filterBy"] {
-    return this.#filterBy;
-  }
-
-  get options(): SelectEngineInit["options"] {
-    return this.#options;
-  }
-
-  get load(): SelectEngineInit["load"] {
-    return this.#load;
-  }
-
-  get resolveValue(): SelectEngineInit["resolveValue"] {
-    return this.#resolveValue;
-  }
-
-  get resolveValues(): SelectEngineInit["resolveValues"] {
-    return this.#resolveValues;
-  }
-
-  get createOption(): SelectEngineInit["createOption"] {
-    return this.#createOption;
-  }
-
-  get createUnresolvedRecord(): SelectEngineInit["createUnresolvedRecord"] {
-    return this.#createUnresolvedRecord;
-  }
-
-  get extraOptions(): SelectEngineInit["extraOptions"] {
-    return this.#extraOptions;
-  }
-
-  get groupBy(): SelectEngineInit["groupBy"] {
-    return this.#groupBy;
-  }
-
-  get groupDividers(): boolean {
-    return this.#groupDividers;
-  }
-
-  get groupHeader(): SelectEngineInit["groupHeader"] {
-    return this.#groupHeader;
-  }
-
-  get groupFooter(): SelectEngineInit["groupFooter"] {
-    return this.#groupFooter;
-  }
-
-  get onChange(): SelectEngineInit["onChange"] {
-    return this.#onChange;
-  }
-
-  get onSelect(): SelectEngineInit["onSelect"] {
-    return this.#onSelect;
-  }
-
-  get onDeselect(): SelectEngineInit["onDeselect"] {
-    return this.#onDeselect;
-  }
-
-  get onReconfirm(): SelectEngineInit["onReconfirm"] {
-    return this.#onReconfirm;
-  }
-
-  get onBulkUnchanged(): SelectEngineInit["onBulkUnchanged"] {
-    return this.#onBulkUnchanged;
-  }
-
-  get onUpdateStart(): SelectEngineInit["onUpdateStart"] {
-    return this.#onUpdateStart;
-  }
-
-  get requestClose(): SelectEngineInit["requestClose"] {
-    return this.#requestClose;
-  }
-
-  get value(): SelectValue {
-    return this.#readValue();
-  }
-
-  get isAsync(): boolean {
-    return this.#isAsync;
-  }
-
-  get legacy(): SelectLegacyContext | null {
-    return this.#legacy;
+    return this.live.instanceContext ?? EMPTY_CONTEXT;
   }
 
   /**
@@ -493,9 +261,9 @@ export default class SelectArgsView {
   ): { label?: string; description?: string; icon?: string } | undefined {
     const changed: { label?: string; description?: string; icon?: string } = {};
     const fields = [
-      ["label", this.#labelField],
-      ["description", this.#descriptionField],
-      ["icon", this.#iconField],
+      ["label", this.fixed.labelField],
+      ["description", this.fixed.descriptionField],
+      ["icon", this.fixed.iconField],
     ] as const;
     for (const [name, field] of fields) {
       if (!field || copy[field] === original[field]) {
@@ -590,7 +358,8 @@ export default class SelectArgsView {
       return null;
     }
     const key = String(value);
-    return this.#normalizeKey ? this.#normalizeKey(key) : key;
+    const normalize = this.fixed.normalizeKey;
+    return normalize ? normalize(key) : key;
   }
 
   /** Removes duplicate normalized ids while preserving first-occurrence order. */
@@ -627,11 +396,11 @@ export default class SelectArgsView {
   }
 
   recordValue(record: SelectRecord | null | undefined): SelectId {
-    return record?.[this.#valueField];
+    return record?.[this.fixed.valueField];
   }
 
   recordLabel(record: SelectRecord | null | undefined): unknown {
-    return record?.[this.#labelField];
+    return record?.[this.fixed.labelField];
   }
 
   /**
@@ -718,10 +487,10 @@ export default class SelectArgsView {
   #assertEntry(option: SelectOption, records: Set<object>): void {
     const record = option.record;
     assert(
-      `DSelect: an option needs its \`${this.#valueField}\` or \`${this.#labelField}\` field. ` +
+      `DSelect: an option needs its \`${this.fixed.valueField}\` or \`${this.fixed.labelField}\` field. ` +
         "An option spread into an object loses its record; pass the option, or `option.record`.",
-      record[this.#valueField] !== undefined ||
-        record[this.#labelField] !== undefined
+      record[this.fixed.valueField] !== undefined ||
+        record[this.fixed.labelField] !== undefined
     );
     if (records.has(record)) {
       assert(
@@ -812,6 +581,89 @@ export function lookUpByKey<T>(
     return hit;
   }
   return items.find((item) => item != null && keyOf(item) === key);
+}
+
+/** BRIDGE(5.1): the presentation arguments the old form passed through `getArgs`. */
+const LEGACY_PRESENTATION_KEYS = new Set([
+  "caretIcon",
+  "iconOnly",
+  "searchIcon",
+  "icon",
+  "showCaret",
+  "clearMode",
+  "ariaRequired",
+  "loadingStatus",
+  "disabled",
+  "ariaLabelledBy",
+  "selectedIcon",
+]);
+
+/** BRIDGE(5.1): the old keys whose thunk, when given, replaces the key outright. */
+const LEGACY_REPLACING_READERS = new Set([
+  "kindConfig",
+  "kindTexts",
+  "kindTextWrappers",
+  "loadContext",
+]);
+
+/**
+ * BRIDGE(5.1): reads the old single-argument form, whose live inputs were `get*` thunks and
+ * whose host callbacks sat beside them, as live arguments and hooks.
+ */
+function bridgeLegacyInit(
+  init: SelectEngineInit
+): [SelectEngineInit, SelectEngineHooks] {
+  const old = init as Record<string, unknown>;
+  const reader = (key: string) =>
+    old[`get${key[0].toUpperCase()}${key.slice(1)}`] as
+      | (() => unknown)
+      | undefined;
+  const presentation = () =>
+    (old.getArgs as (() => Record<string, unknown>) | undefined)?.();
+  const live = new Proxy(old, {
+    get(target, key) {
+      if (typeof key !== "string") {
+        return Reflect.get(target, key);
+      }
+      if (LEGACY_PRESENTATION_KEYS.has(key)) {
+        return presentation()?.[key];
+      }
+      if (LEGACY_REPLACING_READERS.has(key)) {
+        const read = reader(key);
+        return read ? read() : target[key];
+      }
+      switch (key) {
+        case "value":
+          return reader("value")?.() ?? null;
+        case "noneOption":
+          return presentation()?.noneOption ?? target.noneOption;
+        case "texts":
+          return reader("texts")?.();
+        case "legacyKind":
+          return target.legacyKinds;
+      }
+      return reader(key)?.() ?? target[key];
+    },
+    has(target, key) {
+      if (key === "valueRecords") {
+        return target.getValueRecords != null || target.valueRecords != null;
+      }
+      return Reflect.has(target, key);
+    },
+  }) as SelectEngineInit;
+  const hooks: SelectEngineHooks = {
+    multiple: old.getMultiple as SelectEngineHooks["multiple"],
+    locked: old.getLocked as SelectEngineHooks["locked"],
+    onChange: old.onChange as SelectEngineHooks["onChange"],
+    onReloadList: old.onReloadList as SelectEngineHooks["onReloadList"],
+    onReconfirm: old.onReconfirm as SelectEngineHooks["onReconfirm"],
+    onBulkUnchanged:
+      old.onBulkUnchanged as SelectEngineHooks["onBulkUnchanged"],
+    onUpdateStart: old.onUpdateStart as SelectEngineHooks["onUpdateStart"],
+    requestClose: old.requestClose as SelectEngineHooks["requestClose"],
+    legacy: old.legacy as SelectEngineHooks["legacy"],
+  };
+  return [live, hooks];
 }
 
 /** Legacy select-kit takes a settings hash as `@options`; here it is the list. */
