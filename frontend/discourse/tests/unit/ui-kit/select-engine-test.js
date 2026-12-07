@@ -1394,6 +1394,23 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       );
     });
 
+    test("a pasted value matches its option through the normalized key", function (assert) {
+      const engine = new SelectEngine({
+        multiple: true,
+        normalizeKey: (key) => key.replace(/^#/, "").toLowerCase(),
+        options: [
+          { id: "UI-Kit", name: "Interface" },
+          { id: "core", name: "Core" },
+        ],
+      });
+
+      assert.deepEqual(
+        engine.parsePaste("#UI-KIT | core")?.map((option) => option.record.id),
+        ["UI-Kit", "core"],
+        "a value pasted in another case is the same option"
+      );
+    });
+
     test("ids with the same normalized key are the same option", function (assert) {
       const { engine } = controlled({ value: "sam", normalizeKey: lowercase });
       assert.true(

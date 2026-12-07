@@ -1880,8 +1880,9 @@ export default class SelectEngine {
     return names
       .map((name) => {
         const term = name.toLowerCase();
+        const nameKey = args.valueKey(name);
         const match =
-          candidates.find(({ key }) => key === name) ??
+          candidates.find(({ key }) => key === nameKey) ??
           candidates.find(({ label }) => label.toLowerCase() === term);
         if (match) {
           return match.option;
