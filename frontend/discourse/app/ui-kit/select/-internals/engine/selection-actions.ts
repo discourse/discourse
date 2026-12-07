@@ -591,7 +591,14 @@ export default class SelectionActions {
         this.#beforeEmit(origin, nextValue) &&
         !this.#args.locked
       ) {
-        const previous = makeArray(this.value) as SelectId[];
+        const removed = this.removedValues(
+          makeArray(this.value) as SelectId[],
+          makeArray(nextValue) as SelectId[]
+        );
+        // Looked up before the parent applies the change, which forgets what left.
+        const departing = new Map(
+          removed.map((value) => [this.#args.valueKey(value), lookUp(value)])
+        );
         this.#stagePicks(picks);
         this.#args.onChange?.(nextValue, payload, {
           origin,
@@ -601,8 +608,8 @@ export default class SelectionActions {
         const change = { reason, config: context.config };
         this.#report(
           this.#args.onDeselect,
-          this.removedValues(previous, makeArray(nextValue) as SelectId[]),
-          lookUp,
+          removed,
+          (value) => departing.get(this.#args.valueKey(value)) ?? lookUp(value),
           change
         );
         this.#report(this.#args.onSelect, picked, lookUp, change);

@@ -391,6 +391,38 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       ]);
     });
 
+    for (const multiple of [true, false]) {
+      test(`reports a removed value known only through resolution with its record (multiple: ${multiple})`, async function (assert) {
+        const a = { id: 1, name: "A" };
+        const resolved = { id: 9, name: "Resolved" };
+        const deselected = [];
+        const { engine } = controlled({
+          multiple,
+          value: multiple ? [9] : 9,
+          options: [a],
+          resolveValue: async (id) => (id === resolved.id ? resolved : null),
+          onDeselect: (values, records) => deselected.push([values, records]),
+        });
+        assert.deepEqual(
+          await engine.resolveSelection(engine.value),
+          multiple ? [resolved] : resolved,
+          "the held value resolves"
+        );
+
+        if (multiple) {
+          engine.deselect(resolved);
+        } else {
+          engine.select(a);
+        }
+
+        assert.deepEqual(
+          deselected,
+          [multiple ? [[9], [resolved]] : [9, resolved]],
+          "the departing value keeps the record it resolved to"
+        );
+      });
+    }
+
     test("deselectLast drops the last value; a no-op when empty", function (assert) {
       const { engine, changes } = controlled({
         multiple: true,
