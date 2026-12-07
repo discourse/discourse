@@ -356,7 +356,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(response).to have_http_status(:ok)
       expect(queries.grep(/FROM "api_keys"/i).size).to eq(1)
       expect(queries.grep(/MAX\("posts"\."created_at"\).*FROM "posts"/i).size).to eq(1)
-      expect(queries.grep(/FROM "plugin_store_rows".*external_agent_api_keys/i).size).to eq(1)
+      expect(queries.grep(/FROM "plugin_store_rows"/i).size).to eq(1)
       external_agents = response.parsed_body["ai_agents"].select { |agent| agent["external_bot"] }
       expect(external_agents.map { |agent| agent["id"] }).to match_array(agents.map(&:id))
       expect(external_agents.map { |agent| agent.dig("setup", "api_keys", "global") }).to eq(

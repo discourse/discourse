@@ -653,6 +653,25 @@ nl:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "Tools"
+        tool_groups:
+          content: "Content"
+          categories_tags: "Categorieën en tags"
+          moderation: "Moderatie"
+          site_settings: "Site-instellingen"
+          appearance: "Vormgeving"
+          users: "Gebruikers"
+        tool_summary:
+          more: "+ nog %{count}"
+          fewer: "Minder weergeven"
+        tools_modal:
+          configured_status: "Geconfigureerd"
+          group: "Groep"
+          tool: "Tool"
+          selected: "geselecteerd (%{count})"
+          all_groups: "Alle groepen"
+          group_count: "%{name} (%{count})"
+          configure: "Configureren"
+          back: "Terug naar tools"
         mcp_servers: "MCP-servers"
         mcp_server_tools_help: "Bepaalde MCP-servers geven standaard al hun tools vrij. Beperk ze per agent om het gebruik van tokens te verminderen en de keuze van tools gericht te houden."
         mcp_server_tool_count:
@@ -682,7 +701,6 @@ nl:
         description: "Beschrijving"
         no_llm_selected: "Geen taalmodel geselecteerd"
         use_parent_llm: "Taalmodel van agent gebruiken"
-        compression_threshold_help: "Percentage van contextgebruik (20-99) waarbij automatische compressie begint. Lagere waarden activeren compressie eerder, waardoor meer ruimte behouden blijft."
         vision_max_pixel_sizes:
           low: Lage kwaliteit - goedkoopst (256x256)
           medium: Middelmatige kwaliteit (512x512)
@@ -712,14 +730,9 @@ nl:
         saved: "Agent opgeslagen"
         enabled: "Ingeschakeld?"
         tools: "Ingeschakelde tools"
-        tokens: "tokens"
-        context_cost: "Contextkosten"
-        token_usage: "Tokengebruik"
-        tool_count: "Aantal tools"
         tool_count_value:
           one: "%{count} tool"
           other: "%{count} tools"
-        tool_tokens_total: "~%{tokens} tokens"
         mcp_server_cost_name: "%{name} (MCP-server)"
         mcp_server_cost_value:
           one: "~%{tokens} tokens, %{count} tool"

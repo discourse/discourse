@@ -404,7 +404,7 @@ export default class SearchAdvancedOptions extends Component {
         this.set("searchedTerms.tags", updatedTags);
         this.set("showAllTagsCheckbox", !!(updatedTags.length > 1));
       }
-    } else if (!tags) {
+    } else if (tags) {
       this.set("searchedTerms.tags", null);
     }
   }
@@ -844,6 +844,7 @@ export default class SearchAdvancedOptions extends Component {
               @connectorTagName="div"
               @name="advanced-search-options-above"
               @outletArgs={{lazyHash
+                searchTerm=this.searchTerm
                 searchedTerms=this.searchedTerms
                 onChangeSearchedTermField=this.onChangeSearchedTermField
               }}
@@ -1047,6 +1048,7 @@ export default class SearchAdvancedOptions extends Component {
               @connectorTagName="div"
               @name="advanced-search-options-below"
               @outletArgs={{lazyHash
+                searchTerm=this.searchTerm
                 searchedTerms=this.searchedTerms
                 onChangeSearchedTermField=this.onChangeSearchedTermField
               }}

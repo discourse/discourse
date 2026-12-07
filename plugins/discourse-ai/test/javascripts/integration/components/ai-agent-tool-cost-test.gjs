@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { click, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import AiAgentToolCost from "discourse/plugins/discourse-ai/discourse/components/ai-agent-tool-cost";
@@ -19,5 +19,65 @@ module("Integration | Component | AiAgentToolCost", function (hooks) {
     );
 
     assert.dom(".ai-agent-tool-cost summary").includesText("6 tools");
+  });
+
+  test("puts costs included in the upfront total first and emphasizes only those costs", async function (assert) {
+    const tools = [
+      { id: "Read", name: "Read", tokenCount: 74 },
+      { id: "OtherTool", name: "Other tool", tokenCount: 280 },
+      { id: "ListCategories", name: "Categories", tokenCount: 29 },
+    ];
+    const mcpServers = [
+      { name: "Sample server", selectedToolCount: 5, selectedTokenCount: 750 },
+    ];
+    const toolDiscovery = {
+      upfrontToolIds: ["Read", "ListCategories"],
+      discoveryTokenCount: 120,
+    };
+    const forcedTools = ["ListCategories"];
+
+    await render(
+      <template>
+        <AiAgentToolCost
+          @forcedTools={{forcedTools}}
+          @mcpServers={{mcpServers}}
+          @toolDiscovery={{toolDiscovery}}
+          @tools={{tools}}
+        />
+      </template>
+    );
+
+    assert
+      .dom(".ai-agent-tool-cost summary")
+      .includesText("~973 tokens at the start of a reply");
+    assert.dom(".ai-agent-tool-cost summary").includesText("8 tools");
+    assert
+      .dom(".ai-agent-tool-cost summary")
+      .doesNotIncludeText("Many tools at the start");
+    assert.dom(".ai-agent-tool-cost").doesNotHaveAttribute("open");
+    await click(".ai-agent-tool-cost summary");
+    assert
+      .dom(".ai-agent-tool-cost")
+      .includesText(
+        "All selected tools would cost ~1,133 tokens if loaded upfront. Tool discovery is enabled, and reduces the starting cost. Forced tools still load upfront."
+      );
+    assert.deepEqual(
+      findAll(".ai-agent-tool-cost__entry > :first-child").map((name) =>
+        name.textContent.trim()
+      ),
+      [
+        "Tool discovery",
+        "Categories",
+        "Read",
+        "Sample server (MCP server)",
+        "Other tool",
+      ]
+    );
+    assert.deepEqual(
+      findAll(".ai-agent-tool-cost__tokens.--upfront").map((cost) =>
+        cost.textContent.trim()
+      ),
+      ["~120 tokens", "~29 tokens", "~74 tokens", "~750 tokens, 5 tools"]
+    );
   });
 });

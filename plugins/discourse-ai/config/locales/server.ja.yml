@@ -298,7 +298,6 @@ ja:
         reject_label: "いいえ"
         empty_value: "空"
       agents:
-        cannot_have_duplicate_tools: "重複するツールは使用できません"
         github_helper:
           name: "GitHub ヘルパー"
           description: "GitHub 関連タスクと質問の支援を専門とする AI ボット"

@@ -605,6 +605,18 @@ acceptance("Search - Full Page", function (needs) {
     assert.dom("input.all-tags").isVisible("all tags checkbox is visible");
   });
 
+  test("removing tags from the search term clears the tags filter", async function (assert) {
+    await visit("/search?expanded=true");
+
+    const tagSelector = selectKit("#search-with-tags");
+    await tagSelector.expand();
+    await tagSelector.selectRowByName("monkey");
+    assert.dom(".search-query").hasValue("tags:monkey");
+
+    await fillIn(".search-query", "");
+    assert.strictEqual(tagSelector.header().value(), null);
+  });
+
   test("search for users", async function (assert) {
     await visit("/search");
 

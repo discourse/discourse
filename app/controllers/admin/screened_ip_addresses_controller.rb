@@ -12,7 +12,7 @@ class Admin::ScreenedIpAddressesController < Admin::StaffController
     screened_ip_addresses = ScreenedIpAddress
     screened_ip_addresses =
       screened_ip_addresses.where(
-        "cidr :filter >>= ip_address OR ip_address >>= cidr :filter",
+        ":filter::cidr >>= ip_address OR ip_address >>= :filter::cidr",
         filter: filter,
       ) if filter.present?
     screened_ip_addresses = screened_ip_addresses.limit(200).order("match_count desc")
