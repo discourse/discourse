@@ -1743,6 +1743,39 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       );
     });
 
+    test("a text named like an object's built-in member is an ordinary text", async function (assert) {
+      let texts;
+      customize((selects) =>
+        selects.forAll((spec) =>
+          spec.config((previous) => {
+            texts = previous.texts;
+            return {};
+          })
+        )
+      );
+      await mount({
+        kindTexts: {
+          ["__proto__"]: "Recipe prompt",
+          toString: null,
+          placeholder: (_values, context) =>
+            `${context.text("__proto__")}|${context.text("toString")}`,
+        },
+      });
+
+      assert
+        .dom(".d-select__input")
+        .hasAttribute(
+          "placeholder",
+          "Recipe prompt|",
+          "the recipe's own entry is kept, and an unset one inherits nothing"
+        );
+      assert.strictEqual(
+        Object.getOwnPropertyDescriptor(texts, "__proto__")?.value,
+        "Recipe prompt",
+        "the merged texts a customization reads keep it too"
+      );
+    });
+
     for (const tier of ["forAll", "forKind", "forIdentifier"]) {
       test(`registration order within ${tier} is respected`, async function (assert) {
         customize((selects) => {

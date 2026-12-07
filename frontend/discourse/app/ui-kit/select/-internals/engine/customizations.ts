@@ -329,7 +329,9 @@ class Declarations {
 /** The text layers of one config resolution, lowest first, and every set entry merged. */
 class SelectTextLayers {
   readonly layers: SelectTexts[] = [];
-  readonly merged: Record<string, unknown> = {};
+
+  /** Without a prototype, so a text of any name is an ordinary entry. */
+  readonly merged: Record<string, unknown> = Object.create(null);
 
   push(layer: SelectTexts): void {
     this.layers.push(layer);
@@ -755,7 +757,7 @@ export default class SelectCustomizations {
     source: string | null,
     forAll = false
   ): SelectTexts {
-    const layer: Record<string, unknown> = {};
+    const layer: Record<string, unknown> = Object.create(null);
     if (!texts || typeof texts !== "object" || Array.isArray(texts)) {
       return Object.freeze(layer) as SelectTexts;
     }
