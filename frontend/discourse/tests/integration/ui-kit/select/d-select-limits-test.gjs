@@ -469,53 +469,31 @@ module(
         );
     });
 
-    test("Backspace on a chip remains enabled at @maximum", async function (assert) {
-      const onChange = sinon.spy();
-      await render(
-        <template>
-          <MultiLimitsHost
-            @maximum={{2}}
-            @onChange={{onChange}}
-            @value={{array 1 2}}
-          />
-        </template>
-      );
-      await triggerKeyEvent(
-        ".d-select__chip .d-select__chip-remove",
-        "keydown",
-        "Backspace"
-      );
+    for (const key of ["Backspace", "Delete"]) {
+      test(`${key} on a chip remains enabled at @maximum`, async function (assert) {
+        const onChange = sinon.spy();
+        await render(
+          <template>
+            <MultiLimitsHost
+              @maximum={{2}}
+              @onChange={{onChange}}
+              @value={{array 1 2}}
+            />
+          </template>
+        );
+        await triggerKeyEvent(
+          ".d-select__chip .d-select__chip-remove",
+          "keydown",
+          key
+        );
 
-      assert.deepEqual(
-        onChange.firstCall.args[0],
-        [2],
-        "chip Backspace emits the value without the focused chip"
-      );
-    });
-
-    test("Delete on a chip remains enabled at @maximum", async function (assert) {
-      const onChange = sinon.spy();
-      await render(
-        <template>
-          <MultiLimitsHost
-            @maximum={{2}}
-            @onChange={{onChange}}
-            @value={{array 1 2}}
-          />
-        </template>
-      );
-      await triggerKeyEvent(
-        ".d-select__chip .d-select__chip-remove",
-        "keydown",
-        "Delete"
-      );
-
-      assert.deepEqual(
-        onChange.firstCall.args[0],
-        [2],
-        "chip Delete emits the value without the focused chip"
-      );
-    });
+        assert.deepEqual(
+          onChange.firstCall.args[0],
+          [2],
+          `chip ${key} emits the value without the focused chip`
+        );
+      });
+    }
 
     test("Backspace on an empty query remains enabled at @maximum", async function (assert) {
       const onChange = sinon.spy();
@@ -537,29 +515,43 @@ module(
       );
     });
 
-    test("clear-all remains enabled at @maximum", async function (assert) {
-      const onChange = sinon.spy();
-      await render(
-        <template>
-          <MultiLimitsHost
-            @clearMode="button"
-            @maximum={{2}}
-            @onChange={{onChange}}
-            @value={{array 1 2}}
-          />
-        </template>
-      );
-      await click(".d-select__clear");
+    for (const { name, maximum, minimum, where } of [
+      {
+        name: "clear-all remains enabled at @maximum",
+        maximum: 2,
+        where: "at the cap",
+      },
+      {
+        name: "clear-all can go below @minimum to zero",
+        minimum: 3,
+        where: "below minimum",
+      },
+    ]) {
+      test(name, async function (assert) {
+        const onChange = sinon.spy();
+        await render(
+          <template>
+            <MultiLimitsHost
+              @clearMode="button"
+              @maximum={{maximum}}
+              @minimum={{minimum}}
+              @onChange={{onChange}}
+              @value={{array 1 2}}
+            />
+          </template>
+        );
+        await click(".d-select__clear");
 
-      assert.deepEqual(
-        onChange.firstCall.args[0],
-        [],
-        "clear-all emits an empty multi-select value at the cap"
-      );
-      assert
-        .dom(".d-select__chip")
-        .doesNotExist("clear-all removes every chip at the cap");
-    });
+        assert.deepEqual(
+          onChange.firstCall.args[0],
+          [],
+          `clear-all emits an empty value ${where}`
+        );
+        assert
+          .dom(".d-select__chip")
+          .doesNotExist(`clear-all removes every chip ${where}`);
+      });
+    }
 
     test("a null value entry consumes a @maximum slot that removing its chip reclaims", async function (assert) {
       const onChange = sinon.spy();
@@ -662,30 +654,6 @@ module(
       assert
         .dom(".d-select__chip")
         .doesNotExist("the final chip is removed below minimum");
-    });
-
-    test("clear-all can go below @minimum to zero", async function (assert) {
-      const onChange = sinon.spy();
-      await render(
-        <template>
-          <MultiLimitsHost
-            @clearMode="button"
-            @minimum={{3}}
-            @onChange={{onChange}}
-            @value={{array 1 2}}
-          />
-        </template>
-      );
-      await click(".d-select__clear");
-
-      assert.deepEqual(
-        onChange.firstCall.args[0],
-        [],
-        "clear-all emits zero selections below minimum"
-      );
-      assert
-        .dom(".d-select__chip")
-        .doesNotExist("clear-all removes every chip below minimum");
     });
 
     test("single-select ignores @maximum and @minimum completely", async function (assert) {
@@ -871,120 +839,79 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("typeahead open at @maximum is inert until deliberate navigation", async function (assert) {
-      const onChange = sinon.spy();
-      await render(
-        <template>
-          <MultiLimitsHost
-            @maximum={{2}}
-            @onChange={{onChange}}
-            @value={{array 1 2}}
-          />
-        </template>
-      );
-
-      await click(".d-select__input");
-      const controller = find("[role='combobox']");
-
-      assert
-        .dom("[role='option'].--active")
-        .doesNotExist("opening at the cap does not auto-highlight an option");
-      assert.false(
-        Boolean(controller.getAttribute("aria-activedescendant")),
-        "opening at the cap leaves aria-activedescendant empty"
-      );
-
-      await triggerKeyEvent(controller, "keydown", "Enter");
-
-      assert.strictEqual(
-        onChange.callCount,
-        0,
-        "Enter without deliberate navigation emits no value change"
-      );
-      assert
-        .dom(".d-select__chip")
-        .exists({ count: 2 }, "Enter without a highlight preserves both chips");
-
-      await triggerKeyEvent(controller, "keydown", "ArrowDown");
-      assert
-        .dom("[role='option'].--active")
-        .hasAttribute(
-          "aria-selected",
-          "true",
-          "deliberate navigation highlights a selected option"
+    for (const { name, Host, opener } of [
+      {
+        name: "typeahead open at @maximum is inert until deliberate navigation",
+        Host: MultiLimitsHost,
+        opener: ".d-select__input",
+      },
+      {
+        name: "desktop static open at @maximum is inert until deliberate navigation",
+        Host: MultiLimitsStaticHost,
+        opener: ".d-select__trigger",
+      },
+    ]) {
+      test(name, async function (assert) {
+        const onChange = sinon.spy();
+        await render(
+          <template>
+            <Host
+              @maximum={{2}}
+              @onChange={{onChange}}
+              @options={{ITEMS}}
+              @value={{array 1 2}}
+            />
+          </template>
         );
-      await triggerKeyEvent(controller, "keydown", "Enter");
 
-      assert.strictEqual(
-        onChange.callCount,
-        1,
-        "Enter after deliberate navigation emits one deselection"
-      );
-      assert
-        .dom(".d-select__chip")
-        .exists(
-          { count: 1 },
-          "deliberate navigation followed by Enter removes one chip"
+        await click(opener);
+        const controller = find("[role='combobox']");
+
+        assert
+          .dom("[role='option'].--active")
+          .doesNotExist("opening at the cap does not auto-highlight an option");
+        assert.false(
+          Boolean(controller.getAttribute("aria-activedescendant")),
+          "opening at the cap leaves aria-activedescendant empty"
         );
-    });
 
-    test("desktop static open at @maximum is inert until deliberate navigation", async function (assert) {
-      const onChange = sinon.spy();
-      await render(
-        <template>
-          <MultiLimitsStaticHost
-            @maximum={{2}}
-            @onChange={{onChange}}
-            @options={{ITEMS}}
-            @value={{array 1 2}}
-          />
-        </template>
-      );
+        await triggerKeyEvent(controller, "keydown", "Enter");
 
-      await click(".d-select__trigger");
-      const controller = find("[role='combobox']");
-
-      assert
-        .dom("[role='option'].--active")
-        .doesNotExist("opening static at the cap does not auto-highlight");
-      assert.false(
-        Boolean(controller.getAttribute("aria-activedescendant")),
-        "the static controller has no active descendant on open at the cap"
-      );
-
-      await triggerKeyEvent(controller, "keydown", "Enter");
-
-      assert.strictEqual(
-        onChange.callCount,
-        0,
-        "Enter without deliberate static navigation emits no value change"
-      );
-      assert
-        .dom(".d-select__chip")
-        .exists({ count: 2 }, "the inert Enter preserves both static chips");
-
-      await triggerKeyEvent(controller, "keydown", "ArrowDown");
-      assert
-        .dom("[role='option'].--active")
-        .hasAttribute(
-          "aria-selected",
-          "true",
-          "deliberate static navigation highlights a selected option"
+        assert.strictEqual(
+          onChange.callCount,
+          0,
+          "Enter without deliberate navigation emits no value change"
         );
-      await triggerKeyEvent(controller, "keydown", "Enter");
+        assert
+          .dom(".d-select__chip")
+          .exists(
+            { count: 2 },
+            "Enter without a highlight preserves both chips"
+          );
 
-      assert.strictEqual(
-        onChange.callCount,
-        1,
-        "Enter after deliberate static navigation emits one deselection"
-      );
-      assert
-        .dom(".d-select__chip")
-        .exists(
-          { count: 1 },
-          "deliberate static navigation followed by Enter removes one chip"
+        await triggerKeyEvent(controller, "keydown", "ArrowDown");
+        assert
+          .dom("[role='option'].--active")
+          .hasAttribute(
+            "aria-selected",
+            "true",
+            "deliberate navigation highlights a selected option"
+          );
+        await triggerKeyEvent(controller, "keydown", "Enter");
+
+        assert.strictEqual(
+          onChange.callCount,
+          1,
+          "Enter after deliberate navigation emits one deselection"
         );
-    });
+        assert
+          .dom(".d-select__chip")
+          .exists(
+            { count: 1 },
+            "deliberate navigation followed by Enter removes one chip"
+          );
+      });
+    }
 
     test("arrow navigation reaches every option at @maximum", async function (assert) {
       const items = [
