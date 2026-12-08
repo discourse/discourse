@@ -48,6 +48,7 @@ export default class ChatComposerPicker extends Component {
       <ComposerPicker
         @btnClass="chat-composer-button btn-transparent --emoji"
         @context="chat"
+        @disabled={{this.composer.disabled}}
         @onSelect={{this.onSelect}}
       />
 
