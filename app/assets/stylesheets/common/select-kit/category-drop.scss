@@ -113,16 +113,16 @@
   :is(.d-select__placeholder, .d-select__caret) {
     color: var(--primary-high);
   }
-}
 
-.d-select.category-drop.d-select__trigger {
-  &[aria-expanded="true"],
-  &:focus,
-  &:active {
-    @include default-focus;
-  }
+  &.d-select__trigger {
+    &[aria-expanded="true"],
+    &:focus,
+    &:active {
+      @include default-focus;
+    }
 
-  &.--filtering {
-    border-color: var(--d-nav-border-color--active);
+    &.--filtering {
+      border-color: var(--d-nav-border-color--active);
+    }
   }
 }

@@ -46,20 +46,18 @@
   }
 }
 
-.d-tag-drop__selection,
-.d-select.tag-drop :is(.d-select__placeholder, .d-select__caret) {
-  color: var(--primary-high);
-}
+.d-tag-drop {
+  &__selection {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--primary-high);
+  }
 
-.d-tag-drop__selection {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.d-tag-drop__shortcut {
-  color: var(--tertiary);
-  font-weight: 700;
+  &__shortcut {
+    color: var(--tertiary);
+    font-weight: 700;
+  }
 }
 
 // The tag filter's windowed list cannot size the overlay to the longest tag, so the overlay gets a
@@ -74,15 +72,24 @@
   }
 }
 
-.d-select.tag-drop.d-select__trigger {
-  &[aria-expanded="true"],
-  &:focus,
-  &:active {
-    @include default-focus;
+.d-select.tag-drop {
+  min-width: auto;
+  color: var(--primary-high);
+
+  :is(.d-select__placeholder, .d-select__caret) {
+    color: var(--primary-high);
   }
 
-  &.--filtering {
-    color: var(--d-nav-border-color--active);
-    border-color: var(--d-nav-border-color--active);
+  &.d-select__trigger {
+    &[aria-expanded="true"],
+    &:focus,
+    &:active {
+      @include default-focus;
+    }
+
+    &.--filtering {
+      color: var(--d-nav-border-color--active);
+      border-color: var(--d-nav-border-color--active);
+    }
   }
 }

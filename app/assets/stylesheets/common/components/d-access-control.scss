@@ -79,11 +79,10 @@
 
 .d-select__content.--kind-select-permission {
   --d-select-menu-min-width: 20em;
-}
 
-.d-select__content.--kind-select-permission
   .d-select__option[data-value="remove"]
-  .d-select__option-content
-  > :first-child {
-  color: var(--danger);
+    .d-select__option-content
+    > :first-child {
+    color: var(--danger);
+  }
 }

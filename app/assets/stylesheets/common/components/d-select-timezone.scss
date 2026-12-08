@@ -16,34 +16,36 @@
   }
 }
 
-.d-select-timezone__when,
-.d-select-timezone__offset {
-  color: var(--primary-medium);
-  font-variant-numeric: tabular-nums;
-  justify-self: end;
-  white-space: nowrap;
-}
+.d-select-timezone {
+  &__when,
+  &__offset {
+    color: var(--primary-medium);
+    font-variant-numeric: tabular-nums;
+    justify-self: end;
+    white-space: nowrap;
+  }
 
-.d-select-timezone__offset {
-  font-size: var(--font-down-1);
-  grid-column: 2;
-  grid-row: 2;
-}
+  &__offset {
+    font-size: var(--font-down-1);
+    grid-column: 2;
+    grid-row: 2;
+  }
 
-.d-select-timezone__day {
-  margin-right: var(--space-1);
-}
+  &__day {
+    margin-inline-end: var(--space-1);
+  }
 
-.d-select-timezone__selection {
-  align-items: center;
-  display: flex;
-  gap: var(--space-2);
-  justify-content: space-between;
-  padding-inline-end: var(--space-2);
-  width: 100%;
+  &__selection {
+    align-items: center;
+    display: flex;
+    gap: var(--space-2);
+    justify-content: space-between;
+    padding-inline-end: var(--space-2);
+    width: 100%;
 
-  .d-select-timezone__place {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    .d-select-timezone__place {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   }
 }
