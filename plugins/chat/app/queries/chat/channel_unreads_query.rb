@@ -38,7 +38,7 @@ module Chat
       # OR-bag that forces a sequential scan over every message past
       # last_read_message_id (the previous bottleneck).
       sql = <<~SQL
-        WITH limited_channels AS (
+        WITH limited_channels AS MATERIALIZED (
           SELECT
             memberships.chat_channel_id,
             memberships.last_read_message_id,
@@ -55,6 +55,7 @@ module Chat
             #{::Notification::Feed.data_id("chat_channel_id")} AS chat_channel_id,
             #{::Notification::Feed.data_id("chat_message_id")} AS chat_message_id
           FROM (#{unread_mentions}) notifications
+          WHERE EXISTS (SELECT 1 FROM limited_channels)
         ),
         mention_counts AS (
           SELECT

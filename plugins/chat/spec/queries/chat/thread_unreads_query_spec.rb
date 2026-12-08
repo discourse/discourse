@@ -352,6 +352,20 @@ describe Chat::ThreadUnreadsQuery do
             ],
           )
         end
+
+        it "returns zero mentions when candidate threads are in muted or non-threaded channels" do
+          create_mention(message_2, channel_2, thread_3)
+          channel_1.membership_for(current_user).update!(muted: true)
+          channel_2.update!(threading_enabled: false)
+
+          expect(query.map(&:to_h).map { |row| row[:mention_count] }).to all(eq(0))
+        end
+
+        it "returns empty when user has no thread memberships" do
+          Chat::UserChatThreadMembership.where(user_id: current_user.id).destroy_all
+
+          expect(query).to be_empty
+        end
       end
     end
 

@@ -61,7 +61,7 @@ module Chat
       # and we must not surface unread/mention metadata for a channel the
       # user can no longer access.
       sql = <<~SQL
-        WITH limited_memberships AS (
+        WITH limited_memberships AS MATERIALIZED (
           SELECT
             memberships.thread_id,
             memberships.last_read_message_id,
@@ -86,6 +86,11 @@ module Chat
         unread_mentions AS MATERIALIZED (
           SELECT #{::Notification::Feed.data_id("chat_message_id")} AS chat_message_id
           FROM (#{unread_mentions}) notifications
+          WHERE EXISTS (
+            SELECT 1
+            FROM limited_memberships
+            WHERE threading_enabled AND NOT channel_muted
+          )
         ),
         mention_counts AS (
           SELECT

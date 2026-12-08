@@ -418,6 +418,36 @@ describe Chat::ChannelUnreadsQuery do
           ],
         )
       end
+
+      it "ignores unread mentions in unlisted channels when user has no membership in requested channels" do
+        unlisted_channel = Fabricate(:category_channel)
+        unlisted_channel.add(current_user)
+        unlisted_message = Fabricate(:chat_message, chat_channel: unlisted_channel)
+        create_mention(unlisted_message, unlisted_channel)
+
+        unjoined_channel = Fabricate(:category_channel)
+
+        expect(
+          described_class.call(channel_ids: [unjoined_channel.id], user: current_user),
+        ).to be_empty
+
+        expect(
+          described_class.call(
+            channel_ids: [unjoined_channel.id],
+            user: current_user,
+            include_missing_memberships: true,
+          ).map(&:to_h),
+        ).to eq(
+          [
+            {
+              channel_id: unjoined_channel.id,
+              unread_count: 0,
+              mention_count: 0,
+              watched_threads_unread_count: 0,
+            },
+          ],
+        )
+      end
     end
   end
 
