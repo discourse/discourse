@@ -577,10 +577,10 @@ export function getSyncItems({
 
     const bonus =
       frecencyBonus(item.id, store.counts) +
-      (item.group === "contextual" ? 15 : 0) +
-      (effectiveContext.isAdmin && item.group === "admin" ? 20 : 0) +
+      (item.group === "contextual" ? 20 : 0) +
+      (effectiveContext.isAdmin && item.group === "admin" ? 10 : 0) +
       (item.prioritized ? 20 : 0) +
-      (item.primaryNav ? 10 : 0);
+      (item.primaryNav ? 15 : 0);
 
     scored.push({
       ...item,

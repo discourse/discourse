@@ -1481,29 +1481,68 @@ module("Unit | Service | command-center", function (hooks) {
             group: "navigation",
           },
           {
+            id: "admin:primaryboost",
+            label: "Primaryboost Entry",
+            url: "/admin/primaryboost",
+            group: "admin",
+          },
+          {
             id: "nav:primaryboost-primary",
             label: "Primaryboost Entry",
             url: "/primaryboost-primary",
             group: "navigation",
             primaryNav: true,
           },
+          {
+            id: "ctx:primaryboost",
+            label: "Primaryboost Entry",
+            url: "/primaryboost-contextual",
+            group: "contextual",
+          },
         ];
       },
     });
 
     const context = buildContext(this.owner);
-    const boostResults = getSyncItems({ query: "primaryboost", context });
-    const primaryItem = boostResults.find(
-      (item) => item.id === "nav:primaryboost-primary"
-    );
+    const boostResults = getSyncItems({
+      query: "primaryboost",
+      context: { ...context, isAdmin: true },
+    });
     const secondaryItem = boostResults.find(
       (item) => item.id === "nav:primaryboost-secondary"
     );
+    const adminItem = boostResults.find(
+      (item) => item.id === "admin:primaryboost"
+    );
+    const primaryItem = boostResults.find(
+      (item) => item.id === "nav:primaryboost-primary"
+    );
+    const contextualItem = boostResults.find(
+      (item) => item.id === "ctx:primaryboost"
+    );
 
     assert.strictEqual(
-      primaryItem.score - secondaryItem.score,
+      adminItem.score - secondaryItem.score,
       10,
-      "adds +10 score bonus for primaryNav items"
+      "adds +10 score bonus for admin items on admin routes"
+    );
+    assert.strictEqual(
+      primaryItem.score - secondaryItem.score,
+      15,
+      "adds +15 score bonus for primaryNav items"
+    );
+    assert.strictEqual(
+      contextualItem.score - secondaryItem.score,
+      20,
+      "adds +20 score bonus for contextual items"
+    );
+    assert.true(
+      primaryItem.score > adminItem.score,
+      "ranks primaryNav above admin when searching"
+    );
+    assert.true(
+      primaryItem.score < contextualItem.score,
+      "ranks primaryNav below contextual when searching"
     );
 
     const newResults = getSyncItems({ query: "new", context });
