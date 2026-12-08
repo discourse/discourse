@@ -268,22 +268,25 @@
     }
   }
 
-  &__fields {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--space-1) var(--space-4);
-    margin: 0;
-  }
-
   &__field {
-    display: contents;
+    dl {
+      display: flex;
+      gap: var(--space-2);
+      margin: 0;
+    }
 
     dt {
       font-weight: var(--token-font-weight-bold);
     }
 
     dd {
+      display: flex;
+      flex-wrap: wrap;
       margin: 0;
+
+      > div:not(:last-child)::after {
+        content: ",\00a0";
+      }
     }
   }
 }

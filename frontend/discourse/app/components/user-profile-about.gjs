@@ -36,17 +36,16 @@ export default class UserProfileAbout extends Component {
 
   get showDetails() {
     return (
-      this.user.location || this.user.last_seen_at || this.user.website_name
+      this.user.location ||
+      this.user.created_at ||
+      this.user.last_seen_at ||
+      this.user.website_name ||
+      this.args.publicUserFields?.length
     );
   }
 
   get hasContent() {
-    return (
-      this.showBio ||
-      this.showFeaturedTopic ||
-      this.showDetails ||
-      this.args.publicUserFields?.length
-    );
+    return this.showBio || this.showFeaturedTopic || this.showDetails;
   }
 
   get featuredTopicCategory() {
@@ -103,7 +102,7 @@ export default class UserProfileAbout extends Component {
               class="user-profile-about__featured-topic-icon"
               title={{i18n "user.featured_topic"}}
             >
-              {{dIcon "bookmark" aria-label=(i18n "user.featured_topic")}}
+              {{dIcon "book" aria-label=(i18n "user.featured_topic")}}
             </div>
             <LinkTo
               class="user-profile-about__featured-topic-link"
@@ -143,6 +142,15 @@ export default class UserProfileAbout extends Component {
                 <div>{{this.user.location}}</div>
               </li>
             {{/if}}
+            {{#if this.user.created_at}}
+              <li>
+                {{dIcon "calendar-days"}}
+                <div>
+                  {{i18n "user.created"}}
+                  {{dAgeWithTooltip this.user.created_at format="medium"}}
+                </div>
+              </li>
+            {{/if}}
             {{#if this.user.last_seen_at}}
               <li>
                 {{dIcon "clock"}}
@@ -175,45 +183,50 @@ export default class UserProfileAbout extends Component {
               @name="user-location-and-website"
               @outletArgs={{lazyHash model=this.user}}
             />
-          </ul>
-        {{/if}}
-
-        {{#if @publicUserFields.length}}
-          <dl class="user-profile-about__fields">
             {{#each @publicUserFields as |userField|}}
-              <div
+              <li
                 class="user-profile-about__field
                   {{userField.field.dasherized_name}}"
               >
-                <dt>{{userField.field.name}}</dt>
-                <dd>
-                  {{#each userField.value as |value|}}
-                    <div>
-                      {{#if userField.field.searchable}}
-                        <LinkTo
-                          @query={{hash name=value}}
-                          @route="users"
-                        >{{value}}</LinkTo>
-                      {{else}}
-                        {{value}}
-                      {{/if}}
-                    </div>
-                  {{else}}
-                    <div>{{userField.value}}</div>
-                  {{/each}}
-                </dd>
-              </div>
+                <dl>
+                  <dt>{{userField.field.name}}</dt>
+                  <dd>
+                    {{#each userField.value as |value|}}
+                      <div>
+                        {{#if userField.field.searchable}}
+                          <LinkTo
+                            @query={{hash name=value}}
+                            @route="users"
+                          >{{value}}</LinkTo>
+                        {{else}}
+                          {{value}}
+                        {{/if}}
+                      </div>
+                    {{else}}
+                      <div>{{userField.value}}</div>
+                    {{/each}}
+                  </dd>
+                </dl>
+              </li>
             {{/each}}
-          </dl>
-          <PluginOutlet
-            @connectorTagName="div"
-            @name="user-profile-public-fields"
-            @outletArgs={{lazyHash
-              publicUserFields=@publicUserFields
-              model=this.user
-            }}
-          />
+            {{#if @publicUserFields.length}}
+              <PluginOutlet
+                @connectorTagName="li"
+                @name="user-profile-public-fields"
+                @outletArgs={{lazyHash
+                  publicUserFields=@publicUserFields
+                  model=this.user
+                }}
+              />
+            {{/if}}
+          </ul>
         {{/if}}
+
+        <PluginOutlet
+          @connectorTagName="div"
+          @name="user-profile-secondary"
+          @outletArgs={{lazyHash model=this.user}}
+        />
       </section>
     {{/if}}
   </template>
