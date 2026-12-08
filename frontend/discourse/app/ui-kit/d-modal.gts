@@ -107,8 +107,8 @@ interface DModalSignature {
      */
     dismissable?: boolean;
 
-    /** Whether to focus the first focusable element on open. Defaults to `true`. */
-    autofocus?: boolean;
+    /** Focus the first eligible control (default), the close button, or skip initial focus. */
+    autofocus?: boolean | "close";
 
     /** Whether pressing Enter triggers the footer's primary action. Defaults to `true`. */
     submitOnEnter?: boolean;
@@ -238,7 +238,11 @@ export default class DModal extends Component<DModalSignature> {
   }
 
   get autofocus() {
-    return this.args.autofocus ?? true;
+    return this.args.autofocus !== false;
+  }
+
+  get autofocusClose() {
+    return this.args.autofocus === "close";
   }
 
   get dismissable() {
@@ -663,6 +667,7 @@ export default class DModal extends Component<DModalSignature> {
               }}
                 <div class="d-modal__dismiss-action">
                   <DButton
+                    autofocus={{this.autofocusClose}}
                     class="btn-transparent d-modal__dismiss-action-button"
                     @action={{this.handleCloseButton}}
                     @label="cancel"
@@ -695,6 +700,7 @@ export default class DModal extends Component<DModalSignature> {
                 </div>
               {{else if this.dismissable}}
                 <DButton
+                  autofocus={{this.autofocusClose}}
                   class="btn-transparent modal-close"
                   @action={{this.handleCloseButton}}
                   @icon="xmark"

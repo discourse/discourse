@@ -30,6 +30,9 @@ module("Integration | Component | Modal | RawEmail", function (hooks) {
     pretender.get("/posts/42/raw-email.json", () => response(email));
     await openModal(this.owner, { id: 42 });
 
+    assert
+      .dom(".modal-close")
+      .isFocused("focus stays on Close as the message loads");
     find(toolbar).style.width = "48rem";
     assert
       .dom('[role="tab"][aria-selected="true"]')

@@ -91,6 +91,7 @@ export default class RawEmailComponent extends Component {
   <template>
     <DModal
       class="incoming-email-modal"
+      @autofocus="close"
       @bodyClass="incoming-email-modal__body"
       @closeModal={{@closeModal}}
       @title={{i18n "raw_email.title"}}
