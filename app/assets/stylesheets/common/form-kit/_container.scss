@@ -13,6 +13,8 @@
     }
   }
 
+  // The container can't know what its control renders, so it finds a multi-select's chips
+  // with :has(). Chips need the room.
   &.--full,
   &:has(> .form-kit__container-content .d-select__trigger.--multiple) {
     width: 100%;
@@ -148,7 +150,8 @@
       min-width: var(--form-kit-small-input);
     }
 
-    // Chips need the room, whatever the format. Only a full field is wider.
+    // Chips need the room, whatever the format. Only a full field is wider. As above, :has()
+    // finds them because the container can't know what its control renders.
     .form-kit__container:where(
         :not(.--full):has(
           > .form-kit__container-content .d-select__trigger.--multiple
