@@ -420,8 +420,16 @@ export default class SearchAdvancedOptions extends Component {
         this.set("searchedTerms.tags", updatedTags);
         this.set("showAllTagsCheckbox", !!(updatedTags.length > 1));
       }
-    } else if (tags) {
-      this.set("searchedTerms.tags", null);
+    } else {
+      if (tags !== null) {
+        this.set("searchedTerms.tags", null);
+      }
+      if (containAllTags !== false) {
+        this.set("searchedTerms.special.all_tags", false);
+      }
+      if (this.showAllTagsCheckbox !== false) {
+        this.set("showAllTagsCheckbox", false);
+      }
     }
   }
 
