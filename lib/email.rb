@@ -50,7 +50,7 @@ module Email
       text = mail
     end
 
-    [text&.decoded, html&.decoded]
+    [text&.decoded, Email::InlineImages.resolve(html&.decoded, mail)]
   end
 
   def self.site_title

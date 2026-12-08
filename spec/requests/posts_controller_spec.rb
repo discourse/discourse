@@ -5641,6 +5641,35 @@ RSpec.describe PostsController do
       expect(response).to have_http_status(:not_found)
     end
 
+    it "displays embedded MIME images in both views and preserves the source for download" do
+      image = file_from_fixtures("smallest.png", "images").read
+      mail = Mail.new
+      mail.attachments.inline["map.png"] = {
+        content: image,
+        mime_type: "image/png",
+        content_id: "map@example.test",
+      }
+      mail.html_part =
+        Mail::Part.new(
+          content_type: "text/html",
+          body: '<img src="CID:map%40example.test"><img src="cid:missing">',
+        )
+      post = Fabricate(:post, raw_email: mail.encoded)
+      sign_in(moderator)
+
+      get "/posts/#{post.id}/raw-email.json"
+      expect(response).to have_http_status(:ok)
+      json = response.parsed_body
+      expect(json["raw_email"]).to eq(post.raw_email)
+      expect(Nokogiri::HTML5.parse(json["html_part"]).css("img").pluck("src")).to eq(
+        ["data:image/png;base64,#{Base64.strict_encode64(image)}", "cid:missing"],
+      )
+
+      get "/posts/#{post.id}/raw-email/preview"
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to eq(json["html_part"])
+    end
+
     it "requires permission to view raw email" do
       post = Fabricate(:post, raw_email: raw)
       sign_in(user)
