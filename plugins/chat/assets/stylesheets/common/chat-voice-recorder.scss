@@ -1,11 +1,17 @@
 .chat-voice-recorder {
   display: flex;
   flex: 0 0 auto;
+  align-items: center;
 
-  &.is-active {
+  &.is-active &__start {
+    visibility: hidden;
+  }
+
+  &__panel {
     position: absolute;
     inset-inline: 1rem;
     z-index: z("composer", "content");
+    display: flex;
     align-items: center;
     container-type: inline-size;
     gap: 0.375rem;
@@ -100,7 +106,7 @@
     min-inline-size: 2.75rem;
   }
 
-  &.is-active .chat-composer-button {
+  &.is-active &__panel .chat-composer-button {
     display: flex;
     align-items: center;
     justify-content: center;

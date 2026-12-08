@@ -81,10 +81,12 @@ export default class ChatAudioPlayer extends Component {
 
   get showElapsedTime() {
     return (
-      this.args.draftPreview ||
-      !this.hasStoredWaveform ||
-      this.hasStartedPlayback
+      !this.args.compact && (this.args.draftPreview || !this.hasStoredWaveform)
     );
+  }
+
+  get timeLabel() {
+    return this.hasStartedPlayback ? this.currentTimeLabel : this.durationLabel;
   }
 
   get currentTimeLabel() {
@@ -384,18 +386,12 @@ export default class ChatAudioPlayer extends Component {
             />
           </div>
           <span class="chat-audio-player__time">
-            {{#if @compact}}
-              {{if
-                this.hasStartedPlayback
-                this.currentTimeLabel
-                this.durationLabel
-              }}
-            {{else}}
-              {{#if this.showElapsedTime}}
-                <span>{{this.currentTimeLabel}}</span>
-                <span aria-hidden="true">/</span>
-              {{/if}}
+            {{#if this.showElapsedTime}}
+              <span>{{this.currentTimeLabel}}</span>
+              <span aria-hidden="true">/</span>
               <span>{{this.durationLabel}}</span>
+            {{else}}
+              {{this.timeLabel}}
             {{/if}}
           </span>
         </div>

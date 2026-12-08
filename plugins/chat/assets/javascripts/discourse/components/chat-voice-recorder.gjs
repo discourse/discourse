@@ -610,72 +610,75 @@ export default class ChatVoiceRecorder extends Component {
         {{didUpdate this.discardOnDraftChange @draft}}
       >
         {{#if this.isActive}}
-          <Button
-            aria-label={{i18n "chat.voice_recorder.cancel"}}
-            class="chat-voice-recorder__cancel"
-            disabled={{this.isStopping}}
-            title={{i18n "chat.voice_recorder.cancel"}}
-            @icon="trash-can"
-            {{on "click" this.cancelRecording}}
-          />
+          <div class="chat-voice-recorder__panel">
+            <Button
+              aria-label={{i18n "chat.voice_recorder.cancel"}}
+              class="chat-voice-recorder__cancel"
+              disabled={{this.isStopping}}
+              title={{i18n "chat.voice_recorder.cancel"}}
+              @icon="trash-can"
+              {{on "click" this.cancelRecording}}
+            />
 
-          <span class="chat-voice-recorder__status">
-            {{#if this.pausedPreview}}
-              <ChatAudioPlayer
-                @compact={{true}}
-                @durationMs={{this.duration}}
-                @src={{this.pausedPreview.src}}
-                @waveform={{this.pausedPreview.waveform}}
-              />
-            {{else}}
-              <span
-                aria-hidden="true"
-                class="chat-voice-recorder__indicator"
-              ></span>
-              <time class="chat-voice-recorder__duration">
-                {{this.durationLabel}}
-              </time>
-              <span class="chat-voice-recorder__track">
-                {{#if this.liveWaveform}}
-                  <svg
-                    aria-hidden="true"
-                    class="chat-voice-recorder__waveform"
-                    preserveAspectRatio="none"
-                    viewBox={{LIVE_WAVEFORM_VIEWBOX}}
-                  >
-                    <path d={{this.liveWaveform}} />
-                  </svg>
-                {{/if}}
-              </span>
-            {{/if}}
-          </span>
+            <span class="chat-voice-recorder__status">
+              {{#if this.pausedPreview}}
+                <ChatAudioPlayer
+                  @compact={{true}}
+                  @durationMs={{this.duration}}
+                  @src={{this.pausedPreview.src}}
+                  @waveform={{this.pausedPreview.waveform}}
+                />
+              {{else}}
+                <span
+                  aria-hidden="true"
+                  class="chat-voice-recorder__indicator"
+                ></span>
+                <time class="chat-voice-recorder__duration">
+                  {{this.durationLabel}}
+                </time>
+                <span class="chat-voice-recorder__track">
+                  {{#if this.liveWaveform}}
+                    <svg
+                      aria-hidden="true"
+                      class="chat-voice-recorder__waveform"
+                      preserveAspectRatio="none"
+                      viewBox={{LIVE_WAVEFORM_VIEWBOX}}
+                    >
+                      <path d={{this.liveWaveform}} />
+                    </svg>
+                  {{/if}}
+                </span>
+              {{/if}}
+            </span>
 
-          <Button
-            aria-label={{this.pauseLabel}}
-            class="chat-voice-recorder__pause"
-            disabled={{this.isStopping}}
-            title={{this.pauseLabel}}
-            @icon={{if this.isPaused "microphone" "pause"}}
-            {{on "click" this.togglePause}}
-          />
+            <Button
+              aria-label={{this.pauseLabel}}
+              class="chat-voice-recorder__pause"
+              disabled={{this.isStopping}}
+              title={{this.pauseLabel}}
+              @icon={{if this.isPaused "microphone" "pause"}}
+              {{on "click" this.togglePause}}
+            />
 
-          <Button
-            aria-label={{i18n "chat.voice_recorder.send"}}
-            class="-send chat-voice-recorder__send"
-            disabled={{this.isStopping}}
-            title={{i18n "chat.voice_recorder.send"}}
-            @icon={{if this.isStopping "spinner" "paper-plane"}}
-            {{on "click" this.sendRecording}}
-          />
-        {{else}}
-          <Button
-            aria-label={{this.requestLabel}}
-            class="chat-voice-recorder__start"
-            title={{this.requestLabel}}
-            @icon={{if this.isRequesting "xmark" "microphone"}}
-            {{on "click" this.toggleRecordingRequest}}
-          />
+            <Button
+              aria-label={{i18n "chat.voice_recorder.send"}}
+              class="-send chat-voice-recorder__send"
+              disabled={{this.isStopping}}
+              title={{i18n "chat.voice_recorder.send"}}
+              @icon={{if this.isStopping "spinner" "paper-plane"}}
+              {{on "click" this.sendRecording}}
+            />
+          </div>
         {{/if}}
+
+        {{! Hidden while recording so the composer row keeps its layout under the panel. }}
+        <Button
+          aria-label={{this.requestLabel}}
+          class="chat-voice-recorder__start"
+          title={{this.requestLabel}}
+          @icon={{if this.isRequesting "xmark" "microphone"}}
+          {{on "click" this.toggleRecordingRequest}}
+        />
       </div>
     {{else}}
       {{yield}}

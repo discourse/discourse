@@ -49,6 +49,7 @@ $chat-waveform-bar-pitch: math.div(25rem, 96);
     background: transparent;
 
     .chat-audio-player__timeline {
+      display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: baseline;
       column-gap: 0.5rem;
@@ -99,7 +100,6 @@ $chat-waveform-bar-pitch: math.div(25rem, 96);
 
     .chat-audio-player__waveform {
       --chat-waveform-bar-count: 96;
-      container-type: inline-size;
       flex: 1;
       inline-size: auto;
       block-size: 1.875rem;
@@ -141,13 +141,15 @@ $chat-waveform-bar-pitch: math.div(25rem, 96);
   }
 
   &__timeline {
-    container-type: inline-size;
-    display: grid;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     min-inline-size: 0;
   }
 
   &__waveform {
     --chat-waveform-bar-count: 40;
+    container-type: inline-size;
     inline-size: min(
       100%,
       calc(
@@ -297,8 +299,8 @@ $chat-waveform-bar-pitch: math.div(25rem, 96);
   }
 }
 
-@container (max-width: #{chat-waveform-width(40)}) {
-  .chat-audio-player:not(.--compact) .chat-audio-player__waveform {
+@container (width < #{chat-waveform-width(40)}) {
+  .chat-audio-player:not(.--compact) .chat-audio-player__waveform-bars {
     --chat-waveform-bar-count: 30;
 
     .chat-audio-player__bar:nth-child(4n) {
@@ -307,8 +309,8 @@ $chat-waveform-bar-pitch: math.div(25rem, 96);
   }
 }
 
-@container (max-width: #{chat-waveform-width(30)}) {
-  .chat-audio-player:not(.--compact) .chat-audio-player__waveform {
+@container (width < #{chat-waveform-width(30)}) {
+  .chat-audio-player:not(.--compact) .chat-audio-player__waveform-bars {
     --chat-waveform-bar-count: 20;
 
     .chat-audio-player__bar:nth-child(even) {
@@ -317,8 +319,8 @@ $chat-waveform-bar-pitch: math.div(25rem, 96);
   }
 }
 
-@container (max-width: #{chat-waveform-width(20)}) {
-  .chat-audio-player:not(.--compact) .chat-audio-player__waveform {
+@container (width < #{chat-waveform-width(20)}) {
+  .chat-audio-player:not(.--compact) .chat-audio-player__waveform-bars {
     --chat-waveform-bar-count: 10;
 
     .chat-audio-player__bar:not(:nth-child(4n + 1)) {
@@ -328,7 +330,7 @@ $chat-waveform-bar-pitch: math.div(25rem, 96);
 }
 
 // Compact waveforms fill their row, so thin the bars to keep the live recorder's spacing.
-@container (max-width: #{chat-waveform-width(96)}) {
+@container (width < #{chat-waveform-width(96)}) {
   .chat-audio-player.--compact .chat-audio-player__waveform-bars {
     --chat-waveform-bar-count: 72;
 
@@ -338,7 +340,7 @@ $chat-waveform-bar-pitch: math.div(25rem, 96);
   }
 }
 
-@container (max-width: #{chat-waveform-width(72)}) {
+@container (width < #{chat-waveform-width(72)}) {
   .chat-audio-player.--compact .chat-audio-player__waveform-bars {
     --chat-waveform-bar-count: 48;
 
@@ -348,7 +350,7 @@ $chat-waveform-bar-pitch: math.div(25rem, 96);
   }
 }
 
-@container (max-width: #{chat-waveform-width(48)}) {
+@container (width < #{chat-waveform-width(48)}) {
   .chat-audio-player.--compact .chat-audio-player__waveform-bars {
     --chat-waveform-bar-count: 24;
 
@@ -358,7 +360,7 @@ $chat-waveform-bar-pitch: math.div(25rem, 96);
   }
 }
 
-@container (max-width: #{chat-waveform-width(24)}) {
+@container (width < #{chat-waveform-width(24)}) {
   .chat-audio-player.--compact .chat-audio-player__waveform-bars {
     --chat-waveform-bar-count: 12;
 

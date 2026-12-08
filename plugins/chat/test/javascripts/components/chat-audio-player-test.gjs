@@ -142,13 +142,13 @@ module("Component | ChatAudioPlayer", function (hooks) {
     assert.dom(".chat-audio-player__time").hasText("2:05");
 
     await triggerEvent(audio, "play");
-    assert.dom(".chat-audio-player__time").hasText("0:00 / 2:05");
+    assert.dom(".chat-audio-player__time").hasText("0:00");
     await triggerEvent(audio, "timeupdate");
     await triggerEvent(audio, "pause");
 
     assert
       .dom(".chat-audio-player__time")
-      .hasText("1:05 / 2:05", "the player formats elapsed and total time");
+      .hasText("1:05", "the elapsed time replaces the duration once played");
     assert.strictEqual(
       find(".chat-audio-player__waveform").style.getPropertyValue(
         "--chat-audio-player-progress"
