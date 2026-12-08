@@ -7,10 +7,8 @@ import { i18n } from "discourse-i18n";
 
 export default class AdminRoute extends DiscourseRoute {
   @service adminSidebarStateManager;
-  @service commandCenter;
   @service keyboardShortcuts;
   @service modal;
-  @service siteSettings;
 
   @tracked initialSidebarState;
 
@@ -51,11 +49,6 @@ export default class AdminRoute extends DiscourseRoute {
   showAdminSearchModal(event) {
     event.preventDefault();
     event.stopPropagation();
-
-    if (this.siteSettings.enable_command_center) {
-      this.commandCenter.open({ scope: "admin" });
-    } else {
-      this.modal.show(AdminSearchModal);
-    }
+    this.modal.show(AdminSearchModal);
   }
 }

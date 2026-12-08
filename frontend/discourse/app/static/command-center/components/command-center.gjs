@@ -527,56 +527,60 @@ export default class CommandCenter extends Component {
   <template>
     <div class="command-center" ...attributes>
       <div class="command-center__input-row">
-        {{dIcon "magnifying-glass" class="command-center__input-icon"}}
+        <div class="command-center__input-group">
+          {{dIcon "magnifying-glass" class="command-center__input-icon"}}
 
-        {{#if this.activeSubMenu}}
-          <span class="command-center__scope">
-            <DButton
-              class="btn-transparent command-center__scope-back"
-              @action={{this.popSubMenu}}
-              @icon="chevron-left"
-              @title="command_center.back_to_parent"
-            />
-            <span class="command-center__scope-label">
-              {{this.activeSubMenu.label}}
+          {{#if this.activeSubMenu}}
+            <span class="command-center__scope">
+              <DButton
+                class="btn-transparent command-center__scope-back"
+                @action={{this.popSubMenu}}
+                @icon="chevron-left"
+                @title="command_center.back_to_parent"
+              />
+              <span class="command-center__scope-label">
+                {{this.activeSubMenu.label}}
+              </span>
             </span>
-          </span>
-        {{else if this.scopeLabel}}
-          <span class="command-center__scope">
-            <span class="command-center__scope-label">{{this.scopeLabel}}</span>
-            <DButton
-              class="btn-transparent command-center__scope-clear"
-              @action={{this.clearScope}}
-              @icon="xmark"
-              @title="command_center.clear_scope"
-            />
-          </span>
-        {{/if}}
+          {{else if this.scopeLabel}}
+            <span class="command-center__scope">
+              <span class="command-center__scope-label">
+                {{this.scopeLabel}}
+              </span>
+              <DButton
+                class="btn-transparent command-center__scope-clear"
+                @action={{this.clearScope}}
+                @icon="xmark"
+                @title="command_center.clear_scope"
+              />
+            </span>
+          {{/if}}
 
-        <input
-          aria-activedescendant={{this.activeOptionId}}
-          aria-autocomplete="list"
-          aria-controls="command-center-listbox"
-          aria-expanded="true"
-          aria-label={{this.placeholderText}}
-          class="command-center__input"
-          placeholder={{this.placeholderText}}
-          role="combobox"
-          type="text"
-          value={{this.query}}
-          {{dAutoFocus}}
-          {{on "input" this.onInput}}
-          {{on "keydown" this.onKeyDown}}
-        />
-
-        {{#if this.query}}
-          <DButton
-            class="btn-transparent command-center__clear"
-            @action={{this.clearQuery}}
-            @icon="xmark"
-            @title="command_center.clear_input"
+          <input
+            aria-activedescendant={{this.activeOptionId}}
+            aria-autocomplete="list"
+            aria-controls="command-center-listbox"
+            aria-expanded="true"
+            aria-label={{this.placeholderText}}
+            class="command-center__input"
+            placeholder={{this.placeholderText}}
+            role="combobox"
+            type="text"
+            value={{this.query}}
+            {{dAutoFocus}}
+            {{on "input" this.onInput}}
+            {{on "keydown" this.onKeyDown}}
           />
-        {{/if}}
+
+          {{#if this.query}}
+            <DButton
+              class="btn-transparent command-center__clear"
+              @action={{this.clearQuery}}
+              @icon="xmark"
+              @title="command_center.clear_input"
+            />
+          {{/if}}
+        </div>
       </div>
 
       <div

@@ -352,7 +352,7 @@ acceptance("Command Center - Admin Support", function (needs) {
       );
   });
 
-  test("opens admin-scoped Command Center from sidebar search and Cmd+/ on admin routes", async function (assert) {
+  test("opens admin-scoped Command Center from sidebar search while preserving Cmd+/ admin search on admin routes", async function (assert) {
     await visit("/admin");
     assert
       .dom(".sidebar-search__input")
@@ -362,6 +362,9 @@ acceptance("Command Center - Admin Support", function (needs) {
     assert
       .dom(".command-center-modal")
       .exists("opens Command Center instead of legacy Admin Search modal");
+    assert
+      .dom(".command-center__input-group .command-center__input-icon")
+      .exists("renders search icon inside the input wrapper");
     assert
       .dom(".admin-search-modal")
       .doesNotExist("does not open legacy Admin Search modal");
@@ -382,11 +385,11 @@ acceptance("Command Center - Admin Support", function (needs) {
 
     await triggerKeyEvent(document, "keydown", "/", metaModifier);
     assert
-      .dom(".command-center-modal")
-      .exists("reopens admin-scoped Command Center via mod+/");
+      .dom(".admin-search-modal")
+      .exists("keeps mod+/ opening the existing admin search modal");
     assert
-      .dom(".command-center__scope-label")
-      .hasText("Admin", "opens mod+/ with Admin scope");
+      .dom(".command-center-modal")
+      .doesNotExist("does not open Command Center via mod+/");
   });
 
   test("prioritizes admin results over other groups and avoids cross-word subsequence noise on admin routes", async function (assert) {
