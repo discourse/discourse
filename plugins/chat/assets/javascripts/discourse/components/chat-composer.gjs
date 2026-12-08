@@ -169,6 +169,15 @@ export default class ChatComposer extends Component {
     );
   }
 
+  get hasPendingContent() {
+    return (
+      this.hasContent ||
+      this.draft?.editing ||
+      this.inProgressUploadsCount > 0 ||
+      this.draft?.localRecordings?.length > 0
+    );
+  }
+
   get hasUploads() {
     return this.draft?.uploads?.length > 0;
   }
@@ -952,7 +961,7 @@ export default class ChatComposer extends Component {
                   @canAttachUploads={{this.canAttachUploads}}
                   @disabled={{this.disabled}}
                   @draft={{this.draft}}
-                  @hasContent={{or this.hasContent this.draft.editing}}
+                  @hasContent={{this.hasPendingContent}}
                   @onRecordingReady={{this.uploadRecording}}
                 >
                   <DButton
@@ -976,7 +985,7 @@ export default class ChatComposer extends Component {
               @canAttachUploads={{this.canAttachUploads}}
               @disabled={{this.disabled}}
               @draft={{this.draft}}
-              @hasContent={{or this.hasContent this.draft.editing}}
+              @hasContent={{this.hasPendingContent}}
               @onRecordingReady={{this.uploadRecording}}
             >
               <DButton

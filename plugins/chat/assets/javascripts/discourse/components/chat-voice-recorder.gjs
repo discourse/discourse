@@ -2,7 +2,9 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
+import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
+import { modifier } from "ember-modifier";
 import { rmsToPercent, sampleRms } from "discourse/lib/audio-input-level";
 import {
   authorizedExtensions,
@@ -44,6 +46,22 @@ export default class ChatVoiceRecorder extends Component {
   @tracked duration = 0;
   @tracked pausedPreview;
   @tracked state = "idle";
+
+  // The start button hides under the panel and the panel's buttons disable
+  // while stopping, so focus would otherwise drop to the page.
+  keepFocus = modifier((panel) => {
+    const root = panel.parentElement;
+    panel.querySelector(".chat-voice-recorder__pause")?.focus();
+
+    return () => {
+      const focused = document.activeElement;
+      if (focused === document.body || panel.contains(focused)) {
+        schedule("afterRender", () =>
+          root.querySelector(".chat-voice-recorder__start")?.focus()
+        );
+      }
+    };
+  });
 
   #audioContext;
   #chunks = [];
@@ -610,7 +628,7 @@ export default class ChatVoiceRecorder extends Component {
         {{didUpdate this.discardOnDraftChange @draft}}
       >
         {{#if this.isActive}}
-          <div class="chat-voice-recorder__panel">
+          <div class="chat-voice-recorder__panel" {{this.keepFocus}}>
             <Button
               aria-label={{i18n "chat.voice_recorder.cancel"}}
               class="chat-voice-recorder__cancel"

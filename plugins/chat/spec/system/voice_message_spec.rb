@@ -85,6 +85,25 @@ RSpec.describe "Recording a chat voice message" do
     expect(page).to have_no_css(".chat-composer-upload")
   end
 
+  it "offers no second recording while the first one uploads" do
+    start_recording
+    cdp.with_paused_request(%r{/uploads\.json(?:\?|$)}) do
+      find(".chat-voice-recorder__send").click
+      expect(page).to have_css(".chat-composer-upload--in-progress")
+      expect(page).to have_no_css(".chat-voice-recorder__start")
+    end
+
+    expect(page).to have_css(".chat-message .chat-audio-player")
+  end
+
+  it "keeps focus on the recorder controls" do
+    start_recording
+    expect(page).to have_css(".chat-voice-recorder__pause:focus")
+
+    find(".chat-voice-recorder__cancel").click
+    expect(page).to have_css(".chat-voice-recorder__start:focus")
+  end
+
   it "lets the paused recording be played back before sending it" do
     start_recording
     find(".chat-voice-recorder__pause").click
