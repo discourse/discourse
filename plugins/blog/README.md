@@ -229,9 +229,11 @@ posts. Rebakes reach them within the hour: a scheduled job copies a rebaked disc
 post's HTML, such as a refetched onebox or regenerated thumbnails, into its article and
 recounts its words for the reading time. It only does so while the post's text still
 matches the published revision, so an article never shows text that was not approved.
-`bin/rake blog:refresh_articles` does the same straight away. After rebaking posts in
-bulk, such as after an import, articles settle once Sidekiq has finished
-post-processing them.
+A hostname remap rewrites the post's text but not the revision, so an article whose
+text links to the old hostname stops following rebakes until it is published again.
+`bin/rake blog:refresh_articles` copies every discussion post's current HTML into its
+article whatever its text. Run it after rebaking posts on a new hostname, or to skip
+the wait after rebaking in bulk, once Sidekiq has finished post-processing them.
 Verify canonicals, feeds, sitemap, article images, and embedded discussions before
 reopening traffic.
 

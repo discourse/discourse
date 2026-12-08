@@ -81,17 +81,14 @@ module ::Blog
     scope :articles, -> { where(page: false) }
     scope :pages, -> { where(page: true) }
 
-    # Copies rebaked discussion posts' HTML into their published articles.
+    # Follows rebakes without being asked, so it only copies while the discussion
+    # post still has the approved text. The rake task copies regardless.
     def self.refresh_rebaked!
       refreshed =
         joins(:published_revision, discussion_topic: :first_post)
           .where("blog_revisions.data->>'raw' = posts.raw")
           .where("blog_publications.cooked IS DISTINCT FROM posts.cooked")
-          .preload(
-            :published_revision,
-            :cover_upload,
-            discussion_topic: %i[first_post image_upload],
-          )
+          .preload(:cover_upload, discussion_topic: %i[first_post image_upload])
           .find_each
           .count(&:refresh_article!)
       AnonymousResponses.expire! if refreshed.positive?
@@ -288,17 +285,17 @@ module ::Blog
       )
     end
 
-    # A post whose text no longer matches the published revision was not approved,
-    # so its HTML is not copied.
+    # Copies the discussion post's HTML across after a rebake, unless the article
+    # was published again in the meantime.
     def refresh_article!
       post = discussion_topic&.first_post
       return false if !published_revision_id || post.blank? || post.cooked.blank?
-      return false if post.raw != published_revision.raw
-      update_columns(
+      refreshed = {
         cooked: post.cooked,
         image_url: Revision.image_url_for(cover_upload || discussion_topic.image_upload),
         word_count: Revision.word_count(post.cooked),
-      )
+      }
+      Publication.where(id:, published_revision_id:).update_all(refreshed).positive?
     end
 
     def url
