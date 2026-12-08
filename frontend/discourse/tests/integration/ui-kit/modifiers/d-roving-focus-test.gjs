@@ -3482,6 +3482,35 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
       );
   });
 
+  test('disabledItems="focusable" keeps a tab stop when every item is disabled', async function (assert) {
+    await render(
+      <template>
+        <div
+          role="toolbar"
+          {{dRovingFocus
+            orientation="horizontal"
+            itemSelector=".item"
+            disabledItems="focusable"
+          }}
+        >
+          {{! eslint-disable-next-line ember/template-no-nested-interactive }}
+          <button aria-disabled="true" class="item a">A</button>
+          {{! eslint-disable-next-line ember/template-no-nested-interactive }}
+          <button aria-disabled="true" class="item b">B</button>
+        </div>
+      </template>
+    );
+
+    assert
+      .dom(".a")
+      .hasAttribute(
+        "tabindex",
+        "0",
+        "the first item holds the stop, so Tab can still reach the group"
+      );
+    assert.dom(".b").hasAttribute("tabindex", "-1");
+  });
+
   test('disabledItems="focusable" still refuses to activate the item', async function (assert) {
     const activated = [];
     const onActivate = (item) => activated.push(item.className);
@@ -3983,6 +4012,64 @@ module(
           "adjacent mounted rows still navigate directly"
         );
     });
+    test("a mounted neighbour that is skipped is not treated as a gap", async function (assert) {
+      let api;
+      const register = (value) => (api = value);
+      const jumps = [];
+      const jump = (index, direction) => jumps.push([index, direction]);
+      await render(
+        <template>
+          <input
+            aria-controls="skip-list"
+            aria-expanded="true"
+            aria-label="Choices"
+            class="controller"
+            role="combobox"
+          />
+          <div
+            id="skip-list"
+            role="listbox"
+            {{dRovingFocus
+              focusStrategy="active-descendant"
+              controllerElement=".controller"
+              itemSelector="[role=option]"
+              logicalCount=100
+              activeClass="--active"
+              onRegisterApi=register
+              onJump=jump
+            }}
+          >
+            <div data-logical-index="0" id="row-0" role="option">Zero</div>
+            <div
+              aria-disabled="true"
+              data-logical-index="1"
+              id="row-1"
+              role="option"
+            >One</div>
+            <div data-logical-index="2" id="row-2" role="option">Two</div>
+          </div>
+        </template>
+      );
+      api.focusLogicalIndex(0);
+      await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+      assert.deepEqual(jumps, [], "nothing is requested");
+      assert
+        .dom(".controller")
+        .hasAttribute(
+          "aria-activedescendant",
+          "row-2",
+          "Down steps past the disabled row to the next enabled one"
+        );
+      await triggerKeyEvent(".controller", "keydown", "ArrowUp");
+      assert
+        .dom(".controller")
+        .hasAttribute(
+          "aria-activedescendant",
+          "row-0",
+          "and Up steps back past it"
+        );
+    });
+
     test("an unhandled gap leaves the arrow available to its surrounding scroller", async function (assert) {
       let api;
       const register = (value) => (api = value);

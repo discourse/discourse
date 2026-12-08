@@ -180,10 +180,16 @@ export default class KeyboardRouter {
           nextLogical != null
         ) {
           const neighbour = currentLogical + direction;
+          // A neighbour that is mounted but skipped (a disabled row) is no gap: stepping over it
+          // is the move. Only an unmounted neighbour needs the consumer to bring it in.
+          const neighbourMounted = scope
+            .all()
+            .some((cell) => this.#knownLogicalIndex(cell) === neighbour);
           if (
             neighbour >= 0 &&
             neighbour < config.logicalCount &&
-            nextLogical !== neighbour
+            nextLogical !== neighbour &&
+            !neighbourMounted
           ) {
             this.#jump(
               neighbour,

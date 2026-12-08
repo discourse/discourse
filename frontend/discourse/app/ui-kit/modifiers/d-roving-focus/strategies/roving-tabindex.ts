@@ -102,7 +102,9 @@ export default class RovingTabindexStrategy {
           ? findMarked(all, seedable)
           : undefined) ??
         (fallsBackToFirst(this.#config)
-          ? this.#firstSeed(all, seedable)
+          ? // With every item disabled, a disabled one still holds the stop, or Tab can't
+            // reach the group at all.
+            (this.#firstSeed(all, seedable) ?? this.#firstSeed(all, navigable))
           : undefined);
     }
     for (const item of all) {
