@@ -194,7 +194,21 @@ describe Chat::Api::CurrentUserChannelsController do
 
         it "does not count replies posted after the thread's original message was trashed" do
           trash_original_message
-          reply_in_thread(admin, "reply in a trashed thread")
+          Group.refresh_automatic_groups_for_user!(current_user)
+          events = MessageBus.track_publish { reply_in_thread(admin, "reply in a trashed thread") }
+          watcher =
+            MessageBus::Client.new(
+              client_id: "watcher",
+              user_id: current_user.id,
+              group_ids: Chat.message_bus_group_ids_for(current_user.belonging_to_group_ids),
+              message_bus: MessageBus,
+            )
+          channel_events =
+            events.select do |event|
+              event.channel == "/chat/#{channel.id}" ||
+                event.channel.start_with?("/chat/#{channel.id}/")
+            end
+          expect(channel_events.select { |event| watcher.allowed?(event) }).to be_empty
 
           sign_in(current_user)
           get "/chat/api/channels/#{channel.id}/threads/#{thread.id}/messages"

@@ -249,6 +249,25 @@ describe Chat::Publisher do
     end
   end
 
+  it "withholds reply updates when a forced thread is missing its original message" do
+    channel.update!(threading_enabled: false)
+    thread = Fabricate(:chat_thread, channel: channel, force: true)
+    message_1.update!(thread: thread, broadcasted: true)
+    thread.original_message.delete
+    message_1.reload
+
+    events =
+      MessageBus.track_publish do
+        described_class.publish_new!(channel, message_1, nil)
+        described_class.publish_processed!(message_1)
+        described_class.publish_edit!(channel, message_1)
+        described_class.publish_refresh!(channel, message_1)
+        described_class.publish_restore!(channel, message_1)
+      end
+
+    expect(events).to be_empty
+  end
+
   describe ".publish_new!" do
     let(:staged_id) { 999 }
 

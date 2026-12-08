@@ -35,7 +35,14 @@ module Chat
       channel.threading_enabled || message.thread&.force
     end
 
+    def self.can_publish_message?(message)
+      !message.thread_id ||
+        (message.thread && anonymous_guardian.can_see_chat_thread?(message.thread))
+    end
+
     def self.publish_new!(chat_channel, chat_message, staged_id)
+      return if !can_publish_message?(chat_message)
+
       message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
       publish_to_targets!(
         message_bus_targets,
@@ -103,6 +110,8 @@ module Chat
     end
 
     def self.publish_thread_created!(chat_channel, chat_message, thread_id)
+      return if !can_publish_message?(chat_message)
+
       publish_to_channel!(
         chat_channel,
         serialize_message_with_type(chat_message, :thread_created, { thread_id: thread_id }),
@@ -139,31 +148,27 @@ module Chat
 
     def self.publish_processed!(chat_message)
       chat_channel = chat_message.chat_channel
-      message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
-      publish_to_targets!(
-        message_bus_targets,
-        chat_channel,
-        serialize_message_with_type(chat_message, :processed),
-      )
+      publish_message_update!(chat_channel, chat_message, :processed)
     end
 
     def self.publish_edit!(chat_channel, chat_message)
-      message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
-      publish_to_targets!(
-        message_bus_targets,
-        chat_channel,
-        serialize_message_with_type(chat_message, :edit),
-      )
+      publish_message_update!(chat_channel, chat_message, :edit)
     end
 
     def self.publish_refresh!(chat_channel, chat_message)
-      message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
+      publish_message_update!(chat_channel, chat_message, :refresh)
+    end
+
+    def self.publish_message_update!(channel, message, type)
+      return if !can_publish_message?(message)
+
       publish_to_targets!(
-        message_bus_targets,
-        chat_channel,
-        serialize_message_with_type(chat_message, :refresh),
+        calculate_publish_targets(channel, message),
+        channel,
+        serialize_message_with_type(message, type),
       )
     end
+    private_class_method :publish_message_update!
 
     def self.publish_reaction!(chat_channel, chat_message, action, user, emoji)
       message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
@@ -267,12 +272,7 @@ module Chat
     end
 
     def self.publish_restore!(chat_channel, chat_message)
-      message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
-      publish_to_targets!(
-        message_bus_targets,
-        chat_channel,
-        serialize_message_with_type(chat_message, :restore),
-      )
+      publish_message_update!(chat_channel, chat_message, :restore)
     end
 
     def self.publish_flag!(chat_message, user, reviewable, score)

@@ -67,6 +67,8 @@ module Chat
 
     # The thread copy is refreshed in place so its broadcast state updates live.
     def publish_broadcast_change(message:, params:, channel:)
+      return if !Chat::Publisher.can_publish_message?(message)
+
       if params.broadcast
         Chat::Publisher.publish_to_channel!(
           channel,
