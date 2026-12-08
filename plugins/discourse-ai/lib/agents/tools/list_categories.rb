@@ -28,7 +28,7 @@ module DiscourseAi
             parent_category_id: "parent_category_id",
           }
 
-          rows = Category.where(read_restricted: false).limit(100).pluck(*columns.keys)
+          rows = Category.secured(Guardian.new).limit(100).pluck(*columns.keys)
 
           @last_count = rows.length
 
