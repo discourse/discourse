@@ -783,8 +783,9 @@ describe "Post event" do
       expect(ics_content).to include("FREQ=WEEKLY")
 
       post_event_page.select_occurrence(2)
-      page.driver.with_playwright_page do |pw_page|
-        download = pw_page.expect_download { post_event_page.add_to_calendar(occurrence: true) }
+      page.driver.with_browser_page do |browser_page|
+        download =
+          browser_page.expect_download { post_event_page.add_to_calendar(occurrence: true) }
         ics_content = File.read(download.path)
       end
 
