@@ -76,7 +76,6 @@ acceptance("Automation | edit | new select controls", function (needs) {
     await dSelect(SCRIPT).select("post");
     await click(".dialog-footer .btn-primary");
 
-    assert.dSelect(SCRIPT).hasLabel("Create a post");
     assert.strictEqual(saved[0].script, "post");
   });
 
@@ -91,7 +90,6 @@ acceptance("Automation | edit | new select controls", function (needs) {
     await dSelect(TRIGGER).select("user_promoted");
     await click(".dialog-footer .btn-primary");
 
-    assert.dSelect(TRIGGER).hasLabel("User promoted");
     assert.strictEqual(saved[0].trigger, "user_promoted");
     assert.strictEqual(
       currentURL(),

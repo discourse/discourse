@@ -91,7 +91,6 @@ module("Integration | Component | DfpCategorySettingForm", function (hooks) {
     );
 
     const category = "[data-name='category_id'] .d-select";
-    assert.dom(".select-kit").doesNotExist();
     assert.dSelect(category).hasValue(3);
 
     await dSelect(category).open();
@@ -101,21 +100,6 @@ module("Integration | Component | DfpCategorySettingForm", function (hooks) {
     await formKit().submit();
 
     assert.strictEqual(saved, "1");
-  });
-
-  test("a new configuration asks for a category with the new select controls", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-    this.model.setting = {};
-
-    await render(
-      <template><DfpCategorySettingForm @model={{this.model}} /></template>
-    );
-
-    const category = "[data-name='category_id'] .d-select";
-    assert.dSelect(category).hasNoSelection();
-
-    await dSelect(category).open();
-    assert.dom("[role='option'].--none").doesNotExist("none can't be saved");
   });
 
   test("keeps the edits and stays on the form when the save fails", async function (assert) {

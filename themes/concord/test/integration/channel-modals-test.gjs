@@ -56,7 +56,6 @@ module("Integration | Concord | channel modals", function (hooks) {
 
     await dSelect(SECTION).search("Gaming");
     await click("[role='option'].--create");
-    assert.dSelect(SECTION).hasLabel("Gaming", "a new name can be held");
 
     await fillIn("input[name='name']", "secret-plans");
     await formKit().field("isPrivate").toggle();

@@ -112,7 +112,6 @@ module("Integration | Component | Modal | LiveRoomInfo", function (hooks) {
         "new members are participants by default"
       );
 
-    await dSelect(ROLE_CHOOSER).open();
     await dSelect(ROLE_CHOOSER).select("speaker");
 
     const users = dSelect(".live-room-info-modal__user-chooser");

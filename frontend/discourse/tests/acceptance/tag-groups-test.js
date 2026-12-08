@@ -110,14 +110,6 @@ acceptance("Tag Groups", function (needs) {
       .dom(".parent-tag-section .d-select")
       .hasAttribute("data-name", "dog", "holds one parent tag");
     await parent.close();
-    await parent.open();
-    assert
-      .dom('[role="listbox"]')
-      .doesNotHaveAttribute(
-        "aria-multiselectable",
-        "a second parent tag replaces the first"
-      );
-    await parent.close();
     await click(".tag-group-content .btn.btn-primary");
 
     assert.deepEqual(

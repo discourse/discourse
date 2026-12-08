@@ -93,12 +93,11 @@ export default class ListComposer {
   #keepOptions: (keys: ReadonlySet<string>) => void;
   #getContentContext: () => Omit<SelectContentContext, "filter" | "value">;
 
-  /** Native content steps run before the compatibility bridge. */
+  /** Runs the content steps. */
   #applyContent: (
     options: SelectOption[],
     context: SelectContentContext
   ) => SelectOption[];
-  #applyLegacyContent: (options: SelectOption[]) => SelectOption[];
 
   /** Records transformed option counts without invalidating the current render. */
   #noteVisible: (visible: number, input: number) => void;
@@ -151,8 +150,6 @@ export default class ListComposer {
       options: SelectOption[],
       context: SelectContentContext
     ) => SelectOption[];
-    /** Applies the compatibility bridge's legacy content callbacks. */
-    applyLegacyContent: (options: SelectOption[]) => SelectOption[];
     /** Records the options left after content extensions, with the raw row count they came from. */
     noteVisible: (visible: number, input: number) => void;
     /** Whether the source may still add rows to this query, a page in flight or not. */
@@ -174,7 +171,6 @@ export default class ListComposer {
     this.#keepOptions = opts.keepOptions;
     this.#getContentContext = opts.getContentContext;
     this.#applyContent = opts.applyContent;
-    this.#applyLegacyContent = opts.applyLegacyContent;
     this.#noteVisible = opts.noteVisible;
     this.#canGrow = opts.canGrow;
   }
@@ -310,7 +306,7 @@ export default class ListComposer {
 
   /**
    * The options a paste can match among `inputs`, listed as the list would show them now: after
-   * content steps, the legacy bridge and the extra options, each with its resolved option. Built afresh, so
+   * content steps and the extra options, each with its resolved option. Built afresh, so
    * it never reflects a list built earlier.
    *
    * @param inputs - Options the source holds, as a list would be built from them.
@@ -344,8 +340,7 @@ export default class ListComposer {
    * The held options as they stand at rest, by key: native content steps over the held inputs,
    * then the extras at rest over what content made. Each input already stands for its key's
    * record, which nothing here replaces: what a copy shows differently is kept as presentation,
-   * and an input a step drops is kept as it was, because it is still held. The legacy bridge
-   * never runs here.
+   * and an input a step drops is kept as it was, because it is still held.
    *
    * @param inputs - One option per held key, over the key's record.
    * @param context - The content context at rest: an empty filter and an at-rest control.
@@ -673,19 +668,16 @@ export default class ListComposer {
     return this.#rowOption(placed.option);
   }
 
-  /** Content steps, then the compatibility bridge's legacy content. */
+  /** Runs the content steps over the loaded options, keeping the first listing of each value. */
   #content(loaded: readonly SelectOption[]): SelectOption[] {
     const options = this.#applyContent([...loaded], {
       filter: this.#getFilter(),
       value: this.#getValue(),
       ...this.#getContentContext(),
     });
-    // Legacy `modifySelectKit(id).{prepend,append,replace}Content` extensions run in
-    // their own stage, after native customizations, so ordering is deterministic and
-    // does not depend on global registration order.
     const seen = new Set<string>();
     // A step can list a value the source already has; its first listing is the one shown.
-    return this.#applyLegacyContent(options).filter((option) => {
+    return options.filter((option) => {
       const key = this.#keyOf(option);
       if (key == null) {
         return true;

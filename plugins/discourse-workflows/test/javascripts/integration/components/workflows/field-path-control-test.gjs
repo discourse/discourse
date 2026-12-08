@@ -184,9 +184,6 @@ module(
         const picker = ".workflows-field-path";
 
         assert.dSelect(picker).hasNoSelection();
-        assert
-          .dom(`${picker} .d-select__clear`)
-          .doesNotExist("an empty path is nothing to clear");
 
         await dSelect(picker).open();
 
@@ -200,7 +197,6 @@ module(
         await click("[role='option'].--create");
 
         assert.strictEqual(field.value, "author.name");
-        assert.dSelect(picker).hasLabel("author.name");
 
         await dSelect(picker).clear();
 

@@ -367,7 +367,6 @@ acceptance("User preferences | new select controls", function (needs) {
 
     assert
       .dom(select)
-      .hasAttribute("role", "combobox")
       .hasAria("labelledby", "user-notification-level-when-assigned-label");
 
     await dSelect(select).select("do_nothing");

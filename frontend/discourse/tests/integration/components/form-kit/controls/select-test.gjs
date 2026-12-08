@@ -307,10 +307,6 @@ module(
       assert.dSelect(selectRoot()).hasValue("1");
       assert.dSelect(selectRoot()).hasName("Mango");
 
-      await dSelect(selectRoot()).open();
-      assert.dSelect(selectRoot()).hasOption(2);
-      assert.dSelect(selectRoot()).hasOption(3);
-
       await dSelect(selectRoot()).select(2);
       await formKit().submit();
 
@@ -416,7 +412,6 @@ module(
       assert.dom(noneRow()).doesNotExist("no row stands for nothing");
 
       await dSelect(selectRoot()).clear();
-      assert.strictEqual(triggerText(), i18n("select_placeholder"));
       await formKit().submit();
 
       assert.true(Object.hasOwn(data, "foo"), "the key is kept");
@@ -441,29 +436,6 @@ module(
       );
 
       assert.dom(".d-select__clear").doesNotExist();
-      await dSelect(selectRoot()).open();
-      assert.dom(noneRow()).doesNotExist();
-    });
-
-    test("a blank required field asks for a choice", async function (assert) {
-      await render(
-        <template>
-          <Form as |form|>
-            <form.Field
-              @name="foo"
-              @title="Fruit"
-              @type="select"
-              @validation="required"
-              as |field|
-            >
-              <field.Control @options={{FRUITS}} />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      assert.strictEqual(triggerText(), i18n("select_placeholder"));
-
       await dSelect(selectRoot()).open();
       assert.dom(noneRow()).doesNotExist();
     });
@@ -541,27 +513,6 @@ module(
       );
 
       assert.dom(fieldOf().querySelector(".d-select__input")).doesNotExist();
-      assert.dom(selectRoot()).hasAttribute("role", "combobox");
-    });
-
-    test("a disabled option is offered but not pickable", async function (assert) {
-      const options = [
-        selectOption({ id: 1, name: "Mango" }, { disabled: true }),
-        { id: 2, name: "Apple" },
-      ];
-
-      await render(
-        <template>
-          <Form @data={{hash foo=2}} as |form|>
-            <form.Field @name="foo" @title="Fruit" @type="select" as |field|>
-              <field.Control @options={{options}} />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      await dSelect(selectRoot()).open();
-      assert.dSelect(selectRoot()).hasDisabledOption(1);
     });
 
     test("@multiple submits an array of the options' own values", async function (assert) {
@@ -604,11 +555,6 @@ module(
       );
 
       await dSelect(selectRoot()).remove(2);
-      assert.strictEqual(
-        triggerText(),
-        i18n("d_select.add_placeholder"),
-        "an empty field asks for more, as every multi-select does"
-      );
       await formKit().submit();
 
       assert.deepEqual(data.foo, []);

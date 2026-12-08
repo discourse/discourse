@@ -138,7 +138,6 @@ module("Integration | Component | LiveVoiceSettingsModal", function (hooks) {
       <template><LiveVoiceSettingsModal @inline={{true}} /></template>
     );
 
-    await dSelect(INPUT).open();
     await dSelect(INPUT).select("desk-mic");
 
     assert.deepEqual(
@@ -170,7 +169,6 @@ module("Integration | Component | LiveVoiceSettingsModal", function (hooks) {
       <template><LiveVoiceSettingsModal @inline={{true}} /></template>
     );
 
-    await dSelect(OUTPUT).open();
     await dSelect(OUTPUT).select("speakers");
 
     assert.deepEqual(

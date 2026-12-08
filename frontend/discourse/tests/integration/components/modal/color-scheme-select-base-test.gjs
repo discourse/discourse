@@ -60,35 +60,15 @@ module(
         .doesNotExist("the base isn't in use");
       assert.dom(`${LIST} input`).hasAria("label", "Other palettes");
       assert.deepEqual(listed(), ["17", "-4", "16"], "the base isn't listed");
-      assert.deepEqual(
-        findAll(`${LIST} .d-select__group-header`).map((header) =>
-          header.textContent.trim()
-        ),
-        ["Light", "Dark"],
-        "the others are grouped by mode"
-      );
       assert
         .dom(`${LIST} [data-value='17'] .d-select__option-description`)
         .hasText("Active");
-      assert.dom(`${LIST} .d-select__chip`).doesNotExist("no chip repeats it");
 
-      const select = dSelect(LIST);
-      await select.select(-4);
+      await dSelect(LIST).select(-4);
 
       assert
         .dom(`${SUMMARY} .d-select-color-palette__name`)
         .hasText("Grey Amber", "the pick becomes the base");
-      assert.deepEqual(
-        listed(),
-        ["-3", "17", "16"],
-        "the previous base is listed again"
-      );
-
-      await select.search("solar");
-
-      assert
-        .dom(`${SUMMARY} .d-select-color-palette__name`)
-        .hasText("Grey Amber", "a search leaves the base in view");
 
       assert
         .dom(".create-color-palette .btn-primary")

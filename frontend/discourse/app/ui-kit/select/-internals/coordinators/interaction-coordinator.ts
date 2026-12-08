@@ -92,8 +92,7 @@ export default class InteractionCoordinator {
   /** Set by a close request until the menu reports the close or opens again. */
   #closeRequested = false;
 
-  // The DMenu instance, captured on register so the engine can close the overlay and
-  // the compat bridge can reach the trigger element.
+  // The DMenu instance, captured on register so the engine can close the overlay.
   #menu: DMenuInstance | null = null;
 
   #onClose: () => void;

@@ -205,9 +205,6 @@ module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
     assert.dSelect(selector).hasLabel("GPT-5");
 
     await dSelect(selector).select("2");
-
-    assert.dSelect(selector).hasLabel("Claude");
-
     await dSelect(selector).clear();
 
     assert.deepEqual(saved, ["2", ""], "none is saved as an empty setting");

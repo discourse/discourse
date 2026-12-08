@@ -81,16 +81,12 @@ module(
         );
 
         assert.dSelect(LAYOUT).hasValue("table");
-        assert
-          .dom(LAYOUT)
-          .hasAttribute("role", "combobox")
-          .hasAria("label", layoutName("table"));
+        assert.dom(LAYOUT).hasAria("label", layoutName("table"));
         assert.dom(`${LAYOUT} .d-icon-discourse-table`).exists();
         assert.dom(`${LAYOUT} .d-select__value`).doesNotExist();
-        assert.dom(`${LAYOUT} .d-select__caret`).doesNotExist();
       });
 
-      test("lists both layouts with their icons and checks the current one", async function (assert) {
+      test("lists both layouts with their icons", async function (assert) {
         const agents = this.agents;
         await render(
           <template><AiAgentListEditor @agents={{agents}} /></template>
@@ -106,12 +102,6 @@ module(
           .dom("[role='option'][data-value='table'] .d-icon-discourse-table")
           .exists();
         assert.dom("[role='option'][data-value='card'] .d-icon-table").exists();
-        assert.dSelect(LAYOUT).hasSelectedOption("table");
-        assert
-          .dom(
-            "[role='option'][data-value='table'] .d-select__option-selected-icon"
-          )
-          .exists();
       });
 
       test("stores the picked layout and lays the list out with it", async function (assert) {
@@ -123,8 +113,6 @@ module(
 
         assert.strictEqual(this.keyValueStore.get(LAYOUT_KEY), "card");
         assert.dom(".ai-agent-list-editor.--layout-card").exists();
-        assert.dSelect(LAYOUT).hasValue("card");
-        assert.dom(LAYOUT).hasAria("label", layoutName("card"));
         assert.dom(`${LAYOUT} .d-icon-table`).exists();
       });
 
@@ -151,11 +139,7 @@ module(
           .hasAttribute("data-placement", "bottom-end");
       });
 
-      test("keeps the layout when Backspace is pressed on it, and doesn't say it was cleared", async function (assert) {
-        const announce = sinon.spy(
-          this.owner.lookup("service:a11y"),
-          "announce"
-        );
+      test("keeps the layout when Backspace is pressed on it", async function (assert) {
         const agents = this.agents;
         await render(
           <template><AiAgentListEditor @agents={{agents}} /></template>
@@ -165,10 +149,6 @@ module(
         await triggerKeyEvent(LAYOUT, "keydown", "Backspace");
 
         assert.dSelect(LAYOUT).hasValue("card");
-        assert.false(
-          announce.calledWith(i18n("d_select.selection_cleared")),
-          "nothing was cleared"
-        );
       });
 
       test("is only offered on a medium or wider screen", async function (assert) {

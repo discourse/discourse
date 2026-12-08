@@ -864,12 +864,6 @@ module(
       assert
         .dom(".d-select__chip[data-value='staff']")
         .hasClass("--locked", "the staff chip is locked");
-      assert
-        .dom(remove)
-        .hasAttribute("aria-disabled", "true", "its button is disabled");
-      assert
-        .dom(`${remove} .d-icon-lock`)
-        .exists("it shows a lock instead of the remove icon");
 
       await click(remove);
       await triggerKeyEvent(".d-select__input", "keydown", "Backspace");
@@ -900,7 +894,6 @@ module(
       );
 
       const groups = dSelect(".upcoming-change__group-controls .d-select");
-      await groups.open();
       await groups.select("trust_level_1");
       await groups.close();
       await click(".upcoming-change__save-groups");

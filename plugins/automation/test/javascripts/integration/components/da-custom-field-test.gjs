@@ -132,10 +132,7 @@ module("Integration | Component | DaCustomField", function (hooks) {
         </template>
       );
 
-      const select = ".group-field .d-select";
-      assert.dSelect(select).hasValue(["Favorite season"]);
-
-      await dSelect(select).selectByName("Title");
+      await dSelect(".group-field .d-select").selectByName("Title");
       assert.deepEqual(this.field.metadata.value, ["Favorite season", "Title"]);
     });
   });

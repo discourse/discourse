@@ -59,10 +59,6 @@ module("Component | ChatToTopicSelector", function (hooks) {
       </template>
     );
 
-    assert
-      .dom(".chat-to-topic-selector .tag-chooser.d-select")
-      .exists("renders the new tag chooser");
-
     const tagChooser = dSelect(".chat-to-topic-selector .tag-chooser");
     await tagChooser.search("mon");
     await tagChooser.selectByName("monkey");

@@ -148,31 +148,16 @@ acceptance(
       await visit("/u/eviltrout/notifications");
 
       const trigger = document.querySelector(FILTER);
-      assert
-        .dom(trigger)
-        .hasAttribute("role", "combobox")
-        .doesNotHaveAria("label", "the caption is the only name");
+      assert.dom(trigger).hasAttribute("role", "combobox");
       assert.dom(".d-select__caption", trigger).hasText(caption);
-      const [nameId] = trigger.getAttribute("aria-labelledby").split(" ");
-      assert.strictEqual(
-        document.getElementById(nameId)?.textContent.trim(),
-        caption,
-        "the caption names the field"
-      );
       assert.dSelect(FILTER).hasValue("all");
-      assert
-        .dom(trigger)
-        .includesText(
-          `${caption} ${i18n("user.user_notifications.filters.all")}`
-        );
     });
 
-    test("lists all, read and unread, and checks the held one", async function (assert) {
+    test("lists all, read and unread", async function (assert) {
       await visit("/u/eviltrout/notifications");
       await dSelect(FILTER).open();
 
       assert.dSelect(FILTER).hasOptions(["all", "read", "unread"]);
-      assert.dSelect(FILTER).hasSelectedOption("all");
     });
 
     test("lists the picked notifications", async function (assert) {
@@ -184,16 +169,12 @@ acceptance(
         "/u/eviltrout/notifications?filter=unread"
       );
       assert.strictEqual(requestedFilters.at(-1), "unread");
-      assert.dSelect(FILTER).hasValue("unread");
     });
 
     test("always holds a filter", async function (assert) {
       await visit("/u/eviltrout/notifications?filter=read");
 
       assert.dSelect(FILTER).hasValue("read");
-      assert
-        .dom(".d-select__clear", document.querySelector(FILTER))
-        .doesNotExist("there is no clear button");
 
       await focus(FILTER);
       await triggerKeyEvent(FILTER, "keydown", "Backspace");

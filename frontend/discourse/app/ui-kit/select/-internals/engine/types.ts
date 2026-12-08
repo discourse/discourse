@@ -1,4 +1,3 @@
-import type Owner from "@ember/owner";
 import type { SelectConfig, SelectPresentationArgs } from "./customizations.ts";
 import type { SelectResolvedOption } from "./resolved-option.ts";
 import type { SelectOption, SelectOptionLike } from "./select-option.ts";
@@ -187,16 +186,6 @@ export interface SelectSnapshot {
   hasValue: boolean;
 }
 
-/**
- * Read-only handles the `modifySelectKit` compat bridge needs to build its facade,
- * supplied by the component. Not part of the consumer-facing API.
- */
-export interface SelectLegacyContext {
-  owner?: Owner;
-  getElement?: () => Element | null;
-  isDestroyed?: () => boolean;
-}
-
 /** Options for {@link SelectControl#reload}. */
 export interface SelectReloadRequest {
   /**
@@ -326,7 +315,7 @@ export interface SelectEngineInit extends SelectPresentationArgs {
    */
   instanceContext?: object;
 
-  /** Temporary select-kit names for the deprecated modifySelectKit bridge and legacy CSS only. */
+  /** Temporary select-kit names for the legacy root classes and the modifySelectKit deprecation. */
   legacyKind?: string | readonly string[];
 
   /** Omits held options when composing the list. Defaults to false. */
@@ -409,9 +398,9 @@ export interface SelectEngineInit extends SelectPresentationArgs {
   /**
    * Hard cap on a multi-select's selection count. Ignored when not `multiple`; `false` means
    * no cap. Numbers below `1` and NaN also mean no cap but warn once per engine in development.
-   * At the cap every add is refused — pointer, keyboard, create-on-the-fly and
-   * the compat bridge all reach the same guard — every unselected ordinary option reports
-   * itself disabled, and no create row is offered. See {@link SelectEngine#atMaximum}.
+   * At the cap every add is refused: pointer, keyboard and create-on-the-fly all reach the
+   * same guard. Every unselected ordinary option reports itself disabled, and no create row is
+   * offered. See {@link SelectEngine#atMaximum}.
    *
    * The cap is measured against the value read at activation time, so it holds for a consumer
    * that applies the emitted value synchronously and by replacement (the contract this
@@ -623,10 +612,4 @@ export interface SelectEngineHooks {
 
   /** Asks the overlay to close. */
   requestClose?: () => void;
-
-  /**
-   * Handles for the `modifySelectKit` compat bridge: `{ owner, getElement, isDestroyed }`. Only
-   * needed when the select carries a kind that legacy extensions may target.
-   */
-  legacy?: SelectLegacyContext | null;
 }

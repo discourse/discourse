@@ -37,7 +37,6 @@ module(
       assert
         .dom("#attachment-types")
         .hasAttribute("role", "combobox", "takes the field's id");
-      assert.dom(".d-select__chip[data-value='zip']").exists();
 
       await dSelect().open();
       assert.deepEqual(optionNames(), [

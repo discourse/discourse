@@ -117,12 +117,10 @@ module("Integration | Component | AiAgentToolsModal", function (hooks) {
       assert.dom(rows).exists({ count: 2 });
       assert.dSelect(groups).hasLabel("All groups");
 
-      await group.open();
       await group.selectByName("Custom tools");
       assert.dom(rows).exists({ count: 1 });
       assert.dom(rows).includesText("Moon phase");
 
-      await group.open();
       await group.selectByName("All groups");
       assert.dom(rows).exists({ count: 2 });
     });

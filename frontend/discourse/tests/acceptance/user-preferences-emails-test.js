@@ -73,11 +73,6 @@ acceptance("User Preferences - Emails | new select controls", function (needs) {
     await visit("/u/eviltrout/preferences/emails");
     await dSelect(field("user-email-level")).select(2);
     await dSelect(field("user-email-digests-frequency")).select(1440);
-
-    assert
-      .dom(combobox("user-email-level"))
-      .hasText(i18n("user.email_level.never"));
-
     await click(".save-changes");
 
     assert.strictEqual(putRequestData.email_level, "2");

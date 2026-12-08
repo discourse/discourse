@@ -23,7 +23,6 @@ import {
   MultiLimitsHost,
   optionWithText,
 } from "discourse/tests/helpers/d-select-hosts";
-import { setupLegacyBridgeCallbacks } from "discourse/tests/helpers/legacy-bridge-helpers";
 import DSelect from "discourse/ui-kit/select/d-select";
 import SelectEngine, {
   selectOption,
@@ -764,55 +763,6 @@ module(
         undefined,
         "remaining is undefined without a positive maximum"
       );
-    });
-  }
-);
-
-module(
-  "Integration | ui-kit | select | DSelect (multi limit compat bridge)",
-  function (hooks) {
-    setupRenderingTest(hooks);
-    setupLegacyBridgeCallbacks(hooks);
-
-    test("modifySelectKit select() cannot add a value at @maximum", async function (assert) {
-      let selectKit;
-      const onChange = sinon.spy();
-      withPluginApi((api) => {
-        api.modifySelectKit("test-multi-limits").prependContent(() => ({
-          id: "capture",
-          name: "Capture facade",
-          onSelect: (facade) => (selectKit = facade),
-        }));
-      });
-
-      await render(
-        <template>
-          <MultiLimitsHost
-            @maximum={{2}}
-            @onChange={{onChange}}
-            @value={{array 1 2}}
-          />
-        </template>
-      );
-      await click(".d-select__input");
-      await click(optionWithText("Capture facade"));
-      assert.notStrictEqual(
-        selectKit,
-        undefined,
-        "the enabled action row exposes the compat facade"
-      );
-
-      selectKit.select(3, ITEMS[2]);
-      await settled();
-
-      assert.strictEqual(
-        onChange.callCount,
-        0,
-        "the direct engine.select() bridge call emits no onChange at the cap"
-      );
-      assert
-        .dom(".d-select__chip")
-        .exists({ count: 2 }, "the compat bridge cannot add a chip at the cap");
     });
   }
 );

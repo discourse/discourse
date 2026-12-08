@@ -23,7 +23,6 @@ import { withPluginApi } from "discourse/lib/plugin-api";
 import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/d-select-helper";
-import { setupLegacyBridgeCallbacks } from "discourse/tests/helpers/legacy-bridge-helpers";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 import {
   disableVirtualization,
@@ -2068,9 +2067,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
     });
   });
 
-  module("customizations and bridge", function (nested) {
-    setupLegacyBridgeCallbacks(nested);
-
+  module("customizations", function () {
     test("DSelectList applies a select-customizations spec for its kind", async function (assert) {
       withPluginApi((api) => {
         api.registerValueTransformer(
@@ -2098,48 +2095,19 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       assert.true(rowNames().includes("Extra"), "the customization applied");
     });
 
-    test("DSelectList hands the legacy bridge its root on every call", async function (assert) {
-      const elements = [];
+    test("DSelectList refuses control mutations while locked", async function (assert) {
+      let control;
       withPluginApi((api) => {
-        api.modifySelectKit("test-list").appendContent((selectKit) => {
-          elements.push(selectKit.element);
-        });
-      });
-      const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
-      await render(
-        <template>
-          <section class="test-host">
-            <DSelectList
-              @kind="test-list"
-              @onChange={{setHeld}}
-              @options={{FRUIT}}
-              @texts={{hash ariaLabel="Fruit"}}
-              @value={{held.value}}
-            />
-          </section>
-        </template>
-      );
-      await focus(input());
-      await type("a");
-
-      assert.true(elements.length > 1, "the bridge ran more than once");
-      assert.true(
-        elements.every((element) => element === root()),
-        "every call, the first included, received the root"
-      );
-      assert.true(
-        !!elements[0]?.closest(".test-host"),
-        "closest() from the root reaches an ancestor"
-      );
-    });
-
-    test("DSelectList refuses bridge mutations while locked", async function (assert) {
-      let bridge;
-      withPluginApi((api) => {
-        api.modifySelectKit("test-list").appendContent((selectKit) => {
-          bridge = selectKit;
-        });
+        api.registerValueTransformer(
+          "select-customizations",
+          ({ value: selects }) =>
+            selects.forKind("test-list", (spec) =>
+              spec.content((items, context) => {
+                control = context.control;
+                return items;
+              })
+            )
+        );
       });
       const held = tracked([]);
       const onChange = sinon.spy();
@@ -2156,9 +2124,9 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         </template>
       );
 
-      bridge.selectKit.select(2);
+      control.select(FRUIT[1]);
       await settled();
-      assert.false(onChange.called, "the locked select ignored the bridge");
+      assert.false(onChange.called, "the locked select ignored the control");
     });
   });
 });

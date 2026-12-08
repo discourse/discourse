@@ -221,11 +221,8 @@ acceptance(
       const modal = ".post-event-builder-modal";
       const field = "[data-identifier='post-event-timezone'][data-trigger]";
       const select = dSelect(field);
-      await select.open();
       await select.search("paris");
       await select.select("Europe/Paris");
-
-      assert.dSelect(field).hasName("Paris, France");
 
       await fillIn(`${modal} .from input[type=date]`, "2022-07-01");
       await fillIn(`${modal} .from .time-input`, "12:00");

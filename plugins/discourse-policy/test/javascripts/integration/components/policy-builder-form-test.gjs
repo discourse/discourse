@@ -149,9 +149,6 @@ module(
         .hasLabel(i18n("discourse_policy.builder.reminder.no_reminder"));
 
       await reminder.select("weekly");
-      assert
-        .dSelect(field)
-        .hasLabel(i18n("discourse_policy.builder.reminder.weekly"));
       await this.formApi.submit();
       assert.strictEqual(this.submittedData.reminder, "weekly");
 

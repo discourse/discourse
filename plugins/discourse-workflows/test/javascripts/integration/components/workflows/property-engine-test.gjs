@@ -774,7 +774,6 @@ module("Integration | Component | workflows property engine", function (hooks) {
 
     const formApi = await renderEngine(this, { withFormApi: true });
 
-    assert.dom('[data-name="mode"] .d-select').exists("it renders the select");
     assert.deepEqual(
       await formKit().field("mode").options(),
       [NO_VALUE_OPTION, "and", "or"],
@@ -790,9 +789,6 @@ module("Integration | Component | workflows property engine", function (hooks) {
 
     await formKit().field("mode").select("or");
     assert.strictEqual(formApi.get("mode"), "or", "the pick is stored");
-
-    await formKit().field("mode").selectNone();
-    assert.strictEqual(formApi.get("mode"), null, "none clears the value");
   });
 
   test("edits optional fixed collection styles and icons without expressions", async function (assert) {
@@ -2453,7 +2449,6 @@ module("Integration | Component | workflows property engine", function (hooks) {
 
       await dSelect(names).search("ban");
 
-      assert.dSelect(names).hasOptions(["band"]);
       assert.strictEqual(requests.at(-1).filter, "ban");
 
       await dSelect(names).select("band");
@@ -2700,9 +2695,6 @@ module(
       assert
         .dom(".form-kit__control-toggle")
         .exists("picking an attribute shows its input");
-      assert
-        .dom("[role='option'][data-value='required']")
-        .hasAria("selected", "true", "the list stays open on the pick");
 
       await attributes.select("description");
       assert

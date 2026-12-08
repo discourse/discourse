@@ -3,8 +3,11 @@ import { makeArray } from "discourse/lib/helpers";
 
 let _appendContentCallbacks = {};
 
-/** Callbacks that must run only on legacy select-kit components. */
-let _bridgeOptOutCallbacks = new WeakSet();
+/** The plugin or theme that registered each callback, for attributing its deprecation. */
+let _callbackSources = new WeakMap();
+
+/** Callbacks registered for the legacy select-kit components only, which need no notice. */
+let _legacyOnlyCallbacks = new WeakSet();
 
 function appendContent(pluginApiIdentifiers, contentFunction) {
   if (isNone(_appendContentCallbacks[pluginApiIdentifiers])) {
@@ -41,29 +44,15 @@ function replaceContent(pluginApiIdentifiers, contentFunction) {
   _replaceContentCallbacks[pluginApiIdentifiers].push(contentFunction);
 }
 
-export function applyContentPluginApiCallbacks(
-  content,
-  component,
-  { bridgeOnly = false } = {}
-) {
-  // TODO (select-kit-replacement-cleanup): Aliases can match the same bridge callback.
-  const applied = new Set();
+export function applyContentPluginApiCallbacks(content, component) {
   makeArray(component.pluginApiIdentifiers).forEach((key) => {
     (_prependContentCallbacks[key] || []).forEach((c) => {
-      if (bridgeOnly && (_bridgeOptOutCallbacks.has(c) || applied.has(c))) {
-        return;
-      }
-      applied.add(c);
       const prependedContent = c(component, content);
       if (prependedContent) {
         content = makeArray(prependedContent).concat(content);
       }
     });
     (_appendContentCallbacks[key] || []).forEach((c) => {
-      if (bridgeOnly && (_bridgeOptOutCallbacks.has(c) || applied.has(c))) {
-        return;
-      }
-      applied.add(c);
       const appendedContent = c(component, content);
       if (appendedContent) {
         content = content.concat(makeArray(appendedContent));
@@ -71,10 +60,6 @@ export function applyContentPluginApiCallbacks(
     });
 
     (_replaceContentCallbacks[key] || []).forEach((c) => {
-      if (bridgeOnly && (_bridgeOptOutCallbacks.has(c) || applied.has(c))) {
-        return;
-      }
-      applied.add(c);
       const replacementContent = c(component, content);
       if (replacementContent) {
         content = makeArray(replacementContent);
@@ -85,49 +70,11 @@ export function applyContentPluginApiCallbacks(
   return content;
 }
 
-export function applyOnChangePluginApiCallbacks(
-  value,
-  items,
-  component,
-  { bridgeOnly = false } = {}
-) {
-  // TODO (select-kit-replacement-cleanup): Aliases can match the same bridge callback.
-  const applied = new Set();
+export function applyOnChangePluginApiCallbacks(value, items, component) {
   makeArray(component.pluginApiIdentifiers).forEach((key) => {
-    (_onChangeCallbacks[key] || []).forEach((c) => {
-      if (bridgeOnly && (_bridgeOptOutCallbacks.has(c) || applied.has(c))) {
-        return;
-      }
-      applied.add(c);
-      c(component, value, items);
-    });
+    (_onChangeCallbacks[key] || []).forEach((c) => c(component, value, items));
   });
 }
-
-/** Whether any content callback for these identifiers participates in the bridge. */
-export function hasContentPluginApiCallbacks(identifiers) {
-  return makeArray(identifiers).some((key) =>
-    [
-      _prependContentCallbacks,
-      _appendContentCallbacks,
-      _replaceContentCallbacks,
-    ].some((table) =>
-      table[key]?.some((callback) => !_bridgeOptOutCallbacks.has(callback))
-    )
-  );
-}
-
-/** Whether any onChange callback for these identifiers participates in the bridge. */
-export function hasOnChangePluginApiCallbacks(identifiers) {
-  return makeArray(identifiers).some((key) =>
-    _onChangeCallbacks[key]?.some(
-      (callback) => !_bridgeOptOutCallbacks.has(callback)
-    )
-  );
-}
-
-/** The plugin or theme that registered each callback, for attributing its deprecation. */
-let _callbackSources = new WeakMap();
 
 function sourceKey(source) {
   if (source?.type === "plugin") {
@@ -139,48 +86,39 @@ function sourceKey(source) {
   return "unattributed";
 }
 
-function callbackSources(tables, identifiers) {
-  const sources = new Map();
-  makeArray(identifiers).forEach((key) => {
-    tables.forEach((table) => {
-      (table[key] || []).forEach((callback) => {
-        if (_bridgeOptOutCallbacks.has(callback)) {
-          return;
-        }
-        const source = _callbackSources.get(callback);
-        sources.set(sourceKey(source), source);
-      });
-    });
-  });
-  return sources;
-}
-
 /**
- * The distinct sources of bridge-enabled content callbacks for the given identifiers,
- * keyed by a stable string (`plugin:<name>`, `theme:<id>` or `unattributed`).
+ * The plugins and themes that registered callbacks for any of the given identifiers,
+ * leaving out callbacks marked `legacyOnly`. Keyed by a stable string (`plugin:<name>`,
+ * `theme:<id>` or `unattributed`), for reporting each source once.
  *
  * @param {string|string[]} identifiers
- * @returns {Map<string, {type: string, name?: string, id?: number}|undefined>}
+ * @returns {{ content: Map<string, object|undefined>, onChange: Map<string, object|undefined> }}
  */
-export function contentCallbackSources(identifiers) {
-  return callbackSources(
-    [
+export function pluginApiCallbackSources(identifiers) {
+  const collect = (tables) => {
+    const sources = new Map();
+    makeArray(identifiers).forEach((key) => {
+      tables.forEach((table) => {
+        (table[key] || []).forEach((callback) => {
+          if (_legacyOnlyCallbacks.has(callback)) {
+            return;
+          }
+          const source = _callbackSources.get(callback);
+          sources.set(sourceKey(source), source);
+        });
+      });
+    });
+    return sources;
+  };
+
+  return {
+    content: collect([
       _prependContentCallbacks,
       _appendContentCallbacks,
       _replaceContentCallbacks,
-    ],
-    identifiers
-  );
-}
-
-/**
- * Like {@link contentCallbackSources}, for onChange callbacks.
- *
- * @param {string|string[]} identifiers
- * @returns {Map<string, {type: string, name?: string, id?: number}|undefined>}
- */
-export function onChangeCallbackSources(identifiers) {
-  return callbackSources([_onChangeCallbacks], identifiers);
+    ]),
+    onChange: collect([_onChangeCallbacks]),
+  };
 }
 
 /**
@@ -188,22 +126,24 @@ export function onChangeCallbackSources(identifiers) {
  * @param {object} [source] - The plugin or theme registering the callbacks, in the shape
  *   `deprecated()` takes as `options.source`.
  * @param {object} [options]
- * @param {boolean} [options.bridge=true] - Whether callbacks also run on DSelect.
+ * @param {boolean} [options.legacyOnly=false] - Marks callbacks meant for the legacy
+ *   select-kit components only, so a new select that replaces their target reports no
+ *   deprecation for them.
  */
 export function modifySelectKit(
   targetedIdentifier,
   source,
-  { bridge = true } = {}
+  { legacyOnly = false } = {}
 ) {
   const register = (add) => (callback) => {
     if (source) {
       _callbackSources.set(callback, source);
     }
-    if (!bridge) {
-      _bridgeOptOutCallbacks.add(callback);
+    if (legacyOnly) {
+      _legacyOnlyCallbacks.add(callback);
     }
     add(targetedIdentifier, callback);
-    return modifySelectKit(targetedIdentifier, source, { bridge });
+    return modifySelectKit(targetedIdentifier, source, { legacyOnly });
   };
 
   return {
@@ -220,5 +160,5 @@ export function clearCallbacks() {
   _onChangeCallbacks = {};
   _replaceContentCallbacks = {};
   _callbackSources = new WeakMap();
-  _bridgeOptOutCallbacks = new WeakSet();
+  _legacyOnlyCallbacks = new WeakSet();
 }

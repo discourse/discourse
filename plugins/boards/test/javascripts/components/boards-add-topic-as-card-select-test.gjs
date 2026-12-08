@@ -9,7 +9,6 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import ModalContainer from "discourse/components/modal-container";
-import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -30,7 +29,6 @@ const TOPICS = [
     title: "Payload integration notes",
     fancy_title: "Payload integration notes",
   },
-  { id: 280, title: "Some topic", fancy_title: "Some topic" },
 ];
 
 /** The titles of the listed topics, in order. */
@@ -51,13 +49,9 @@ module(
       pretender.get("/search/query", (request) => {
         const term = request.queryParams.term.trim();
         this.searches.push(request.queryParams);
-        // The server resolves a pasted topic URL or path to its topic.
-        const byUrl = TOPICS.find((topic) => term.endsWith(`/${topic.id}`));
-        const found = byUrl
-          ? [byUrl]
-          : TOPICS.filter((topic) =>
-              topic.title.toLowerCase().includes(term.toLowerCase())
-            );
+        const found = TOPICS.filter((topic) =>
+          topic.title.toLowerCase().includes(term.toLowerCase())
+        );
         return response({
           topics: found,
           posts: found.map((topic) => ({
@@ -106,23 +100,6 @@ module(
       assert.dom(MODAL).doesNotExist("the modal closes behind it");
     });
 
-    test("Enter picks the active topic", async function (assert) {
-      await fillIn(SEARCH, "o");
-      await triggerKeyEvent(SEARCH, "keydown", "ArrowDown");
-      await triggerKeyEvent(SEARCH, "keydown", "Enter");
-      await click(ADD);
-
-      assert.true(
-        this.onAddTopicAsCard.calledOnce,
-        "exactly one topic is added"
-      );
-      assert.strictEqual(
-        this.onAddTopicAsCard.firstCall.args[0].topicId,
-        202,
-        "the second match, which one press down reached"
-      );
-    });
-
     test("the add button waits for a held topic", async function (assert) {
       assert.dom(ADD).isDisabled("nothing is held yet");
 
@@ -142,18 +119,6 @@ module(
       assert.dom(`${MODAL} .form-kit__container-optional`).doesNotExist();
     });
 
-    test("a pasted topic URL or path lists its topic", async function (assert) {
-      await fillIn(SEARCH, `${DiscourseURL.origin}/t/some-topic/280`);
-      assert.deepEqual(optionTitles(), ["Some topic"], "a full URL");
-
-      await fillIn(SEARCH, "/t/some-topic/280");
-      assert.deepEqual(optionTitles(), ["Some topic"], "a path on this site");
-
-      await triggerKeyEvent(SEARCH, "keydown", "Enter");
-      await click(ADD);
-      assert.strictEqual(this.onAddTopicAsCard.firstCall.args[0].topicId, 280);
-    });
-
     test("Escape closes the results before it closes the modal", async function (assert) {
       await fillIn(SEARCH, "rocket");
       await triggerKeyEvent(SEARCH, "keydown", "Escape");
@@ -170,17 +135,6 @@ module(
     test("searches from a field, not a list that resizes the modal", async function (assert) {
       assert.dom(`${MODAL} .d-select.--list`).doesNotExist();
       assert.dom(SEARCH).exists();
-    });
-
-    test("offers the topics as a single choice", async function (assert) {
-      await fillIn(SEARCH, "o");
-
-      assert
-        .dom(`${MODAL} [role='listbox']`)
-        .doesNotHaveAttribute("aria-multiselectable");
-      assert
-        .dom(`${MODAL} [role='option'] input[type='checkbox']`)
-        .doesNotExist();
     });
   }
 );

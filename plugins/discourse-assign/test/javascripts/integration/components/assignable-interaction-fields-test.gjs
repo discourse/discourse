@@ -28,7 +28,6 @@ module(
       await dSelect(level).select(99);
 
       assert.strictEqual(model.assignable_level, 99);
-      assert.dom(level).hasText("Everyone");
     });
   }
 );

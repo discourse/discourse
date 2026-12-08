@@ -132,7 +132,6 @@ acceptance("Admin - Edit category topic template", function (needs) {
     const select = dSelect(
       "[data-identifier='category-form-templates'][data-trigger]"
     );
-    await select.open();
     await select.select(2);
     await select.select(1);
 

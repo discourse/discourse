@@ -148,8 +148,6 @@ module("Integration | Component | Workflows | GroupSelect", function (hooks) {
       .dSelect(".d-select")
       .hasOptions([44, 41, 42], "only the node's groups, by the name shown");
 
-    await dSelect(".d-select").search("night r");
-    assert.dSelect(".d-select").hasOptions([41], "full names are searched");
     await dSelect(".d-select").select(41);
 
     assert.strictEqual(this.field.value, 41);

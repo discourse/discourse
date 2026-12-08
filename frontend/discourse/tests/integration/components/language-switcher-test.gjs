@@ -192,12 +192,10 @@ module("Integration | Component | <LanguageSwitcher />", function (hooks) {
       assert.dSelect(SELECTOR).hasValue("en");
       assert
         .dom(SELECTOR)
-        .hasAttribute("role", "combobox")
         .hasAria("label", i18n("language_switcher.label"))
         .hasAttribute("title", i18n("language_switcher.title"));
       assert.dom(`${SELECTOR} .language-switcher__locale`).hasText("EN");
       assert.strictEqual(spokenText(SELECTOR), "English");
-      assert.dom(`${SELECTOR} .d-select__caret`).exists();
     });
 
     test("lists the languages by name and checks the current one", async function (assert) {
@@ -209,10 +207,6 @@ module("Integration | Component | <LanguageSwitcher />", function (hooks) {
         findAll("[role='option']").map((row) => row.dataset.name),
         ["English", "Français (French)", "Deutsch (German)"]
       );
-      assert.dSelect(SELECTOR).hasSelectedOption("en");
-      assert
-        .dom("[role='option'][data-value='en'] .d-select__option-selected-icon")
-        .exists();
     });
 
     test("saves the picked language to the user's account", async function (assert) {

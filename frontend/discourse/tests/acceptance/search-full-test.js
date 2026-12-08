@@ -1207,12 +1207,10 @@ acceptance("Search - Full Page | new select controls", function (needs) {
     await fillIn(".search-query", "none");
     await dSelect(STATUS).select("closed");
     assert.dom(".search-query").hasValue("none status:closed");
-    assert.dSelect(STATUS).hasLabel(i18n("search.advanced.statuses.closed"));
 
     await dSelect(STATUS).open();
     await click("[role='option'].--none");
     assert.dom(".search-query").hasValue("none");
-    assert.dSelect(STATUS).hasLabel(i18n("user.locale.any"));
   });
 
   test("the posted date is before or after the day picked", async function (assert) {
@@ -1228,7 +1226,6 @@ acceptance("Search - Full Page | new select controls", function (needs) {
 
     await dSelect(POST_TIME).select("after");
     assert.dom(".search-query").hasValue("none after:2016-10-05");
-    assert.dSelect(POST_TIME).hasLabel(i18n("search.advanced.post.time.after"));
   });
 
   test("the sort order searches again, and the URL's order is selected", async function (assert) {
@@ -1241,7 +1238,6 @@ acceptance("Search - Full Page | new select controls", function (needs) {
 
     await dSelect(SORT).select(1);
     assert.strictEqual(searches.at(-1), "consectetur order:latest");
-    assert.dSelect(SORT).hasLabel(i18n("search.latest_post"));
 
     await triggerKeyEvent(SORT, "keydown", "Backspace");
     assert

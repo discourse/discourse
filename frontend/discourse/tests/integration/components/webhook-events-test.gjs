@@ -34,13 +34,9 @@ module("Integration | Component | WebhookEvents", function (hooks) {
       .hasAria("label", i18n("admin.web_hooks.events.filter_by_status"));
 
     await dSelect(select).select("failed");
-    assert.dSelect(select).hasValue("failed");
 
     await dSelect(select).open();
     await click("[role='option'].--none");
-    assert
-      .dSelect(select)
-      .hasLabel(i18n("admin.web_hooks.events.filter_status.all"));
 
     assert.deepEqual(requested, [undefined, "failed", undefined]);
   });

@@ -259,9 +259,7 @@ acceptance("Composer Form Template", function (needs) {
     await visit("/");
     await click("#create-topic");
 
-    const select = dSelect(FORM_TEMPLATE_SELECT);
-    await select.open();
-    await select.select(2);
+    await dSelect(FORM_TEMPLATE_SELECT).select(2);
 
     const input = `${FORM_TEMPLATE_SELECT} [role='combobox']`;
     await focus(input);

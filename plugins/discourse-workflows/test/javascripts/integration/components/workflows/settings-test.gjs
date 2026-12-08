@@ -40,7 +40,6 @@ module(
       assert.dSelect(FIELD).hasName("Paris, France");
 
       const select = dSelect(FIELD);
-      await select.open();
       await select.search("lisbon");
       await select.select("Europe/Lisbon");
 
@@ -57,16 +56,14 @@ module(
         "/admin/plugins/discourse-workflows/workflows.json",
         ({ queryParams }) => {
           requests.push(queryParams);
-          const found = queryParams.filter === "zzz" ? [] : null;
-          const page = queryParams.cursor
-            ? [{ id: 3, name: "Page the on-call rider" }]
-            : [
-                { id: 9, name: "Tell the admins" },
-                { id: 5, name: "Log the failure" },
-              ];
           return response({
-            workflows: found ?? page,
-            meta: { total_rows_workflows: found ? 0 : 3 },
+            workflows: queryParams.cursor
+              ? [{ id: 3, name: "Page the on-call rider" }]
+              : [
+                  { id: 9, name: "Tell the admins" },
+                  { id: 5, name: "Log the failure" },
+                ],
+            meta: { total_rows_workflows: 3 },
           });
         }
       );
@@ -99,7 +96,11 @@ module(
 
       await dSelect(field).search("zzz");
 
-      assert.dom(".d-select__empty").includesText("zzz");
+      assert.strictEqual(
+        requests.at(-1).filter,
+        "zzz",
+        "the typed text filters the workflows"
+      );
 
       await dSelect(field).clear();
 

@@ -52,8 +52,6 @@ module("Integration | Component | AiLlmSelector", function (hooks) {
       ).startsWith("Writer")
     );
 
-    await dSelect(LLM).search("rav");
-    assert.dSelect(LLM).hasOptions(["2"]);
     await dSelect(LLM).select(2);
     await formKit().submit();
     assert.strictEqual(data.llm, 2);

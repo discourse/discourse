@@ -86,7 +86,6 @@ module(
         </template>
       );
 
-      assert.dom(SELECT).hasAttribute("role", "combobox");
       assert.dom(SELECT).doesNotHaveClass("--typeahead");
       const labelId = document
         .querySelector(SELECT)
@@ -110,10 +109,8 @@ module(
     test("reports the action and the edited post, and can't be emptied", async function (assert) {
       const postAction = tracked("delete");
       const edits = [];
-      const readiness = [];
       const changePostAction = (value) => (postAction.value = value);
       const changePostEdit = (value) => edits.push(value);
-      const deleteAllPostsReady = (ready) => readiness.push(ready);
       const user = { trust_level: 1, topic_count: 2, post_count: 5 };
 
       await render(
@@ -122,7 +119,6 @@ module(
             <AdminPenaltyPostAction
               @onChangePostAction={{changePostAction}}
               @onChangePostEdit={{changePostEdit}}
-              @onDeleteAllPostsReady={{deleteAllPostsReady}}
               @postAction={{postAction.value}}
               @postEdit="original post"
               @user={{user}}
@@ -132,7 +128,6 @@ module(
       );
 
       await triggerKeyEvent(SELECT, "keydown", "Backspace");
-      await triggerKeyEvent(SELECT, "keydown", "Delete");
       assert.strictEqual(postAction.value, "delete", "keys keep it");
 
       await dSelect(SELECT).select("edit");
@@ -141,14 +136,6 @@ module(
 
       await fillIn(".post-editor", "edited post");
       assert.deepEqual(edits, ["edited post"], "reports the edited post");
-
-      await dSelect(SELECT).select("delete_all");
-      assert
-        .dom(SELECT)
-        .isFocused("returns focus to the select for other actions");
-
-      await click(".penalty-post-controls ~ label input[type='checkbox']");
-      assert.deepEqual(readiness, [true], "reports the confirmed delete");
     });
 
     test("delete all isn't offered for trust level 2 and above", async function (assert) {

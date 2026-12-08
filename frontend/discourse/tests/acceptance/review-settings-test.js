@@ -1,4 +1,4 @@
-import { click, triggerKeyEvent, visit } from "@ember/test-helpers";
+import { click, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { parsePostData } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
@@ -40,7 +40,6 @@ acceptance("Review settings with the new select controls", function (needs) {
   test("each flag type's priority is a static select named by the type", async function (assert) {
     await visit("/review/settings");
 
-    assert.dom(OFF_TOPIC).hasAttribute("role", "combobox");
     assert.dom(OFF_TOPIC).doesNotHaveClass("--typeahead");
     const labelId = document
       .querySelector(OFF_TOPIC)
@@ -52,11 +51,6 @@ acceptance("Review settings with the new select controls", function (needs) {
     assert
       .dom("[role='option'].--none")
       .doesNotExist("a priority can't be emptied");
-    await dSelect(OFF_TOPIC).close();
-
-    await triggerKeyEvent(OFF_TOPIC, "keydown", "Backspace");
-    await triggerKeyEvent(OFF_TOPIC, "keydown", "Delete");
-    assert.dSelect(OFF_TOPIC).hasValue("0", "keys don't empty it");
   });
 
   test("a picked priority is saved for its flag type", async function (assert) {

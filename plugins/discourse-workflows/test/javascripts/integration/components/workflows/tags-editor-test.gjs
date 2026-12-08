@@ -175,7 +175,6 @@ module(
           i18n("discourse_workflows.tags.placeholder")
         );
 
-      await tags.open();
       await tags.select("ops");
       await tags.search("urgent");
       await tags.select("urgent");

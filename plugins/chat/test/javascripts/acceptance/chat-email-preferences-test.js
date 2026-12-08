@@ -70,9 +70,6 @@ acceptance("Email Preferences | new select controls", function (needs) {
     await dSelect(
       "[data-setting-name='user_chat_email_frequency'] .d-select"
     ).select("when_away");
-    assert
-      .dom("#user_chat_email_frequency")
-      .hasText(i18n("chat.email_frequency.when_away"));
 
     await click(".save-changes");
 

@@ -20,7 +20,6 @@ import {
   optionWithText,
   probedEngine,
 } from "discourse/tests/helpers/d-select-hosts";
-import { setupLegacyBridgeCallbacks } from "discourse/tests/helpers/legacy-bridge-helpers";
 import { isSelectOption } from "discourse/ui-kit/select/-internals/engine/select-option";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
@@ -39,7 +38,6 @@ module(
   "Integration | ui-kit | select | DSelect select-customizations",
   function (hooks) {
     setupRenderingTest(hooks);
-    setupLegacyBridgeCallbacks(hooks);
 
     test("a load customization that wraps the source keeps the paging cursor", async function (assert) {
       customize((selects) =>
@@ -198,46 +196,6 @@ module(
         .dom(optionWithText("Apple"))
         .hasClass("x-first", "the first kind's customizations still apply")
         .doesNotHaveClass("x-second");
-    });
-
-    test("the legacy bridge matches @kind and ignores @identifier", async function (assert) {
-      withPluginApi((api) => {
-        for (const name of ["bridge-kind", "bridge-identifier"]) {
-          api
-            .modifySelectKit(name)
-            .prependContent(() => ({ id: "legacy", name: "Legacy row" }));
-        }
-      });
-
-      for (const { name, kind, identifier, reaches } of [
-        {
-          name: "a kind without an identifier reaches the bridge",
-          kind: "bridge-kind",
-          reaches: true,
-        },
-        {
-          name: "an identifier alone does not reach the bridge",
-          identifier: "bridge-identifier",
-          reaches: false,
-        },
-      ]) {
-        await render(
-          <template>
-            <DSelect
-              @identifier={{identifier}}
-              @kind={{kind}}
-              @options={{ITEMS}}
-            />
-          </template>
-        );
-        await click("[role='combobox']");
-
-        assert.strictEqual(
-          optionWithText("Legacy row") !== undefined,
-          reaches,
-          name
-        );
-      }
     });
 
     test("@identifier still names the menu", async function (assert) {
@@ -1564,7 +1522,6 @@ module(
   "Integration | ui-kit | select | DSelect select-customizations load context",
   function (hooks) {
     setupRenderingTest(hooks);
-    setupLegacyBridgeCallbacks(hooks);
 
     test("spec.load sees the load context", async function (assert) {
       const seen = [];
@@ -1603,7 +1560,6 @@ module(
   "Integration | ui-kit | select | DSelect (legacy kind)",
   function (hooks) {
     setupRenderingTest(hooks);
-    setupLegacyBridgeCallbacks(hooks);
 
     const MINI_AND_INTERSECTION = [
       "tags-intersection-chooser",
@@ -1673,31 +1629,7 @@ module(
       assert.true(optionWithText("Apple").classList.contains("x-new-kind"));
       assert.false(
         optionWithText("Apple").classList.contains("x-legacy-kind"),
-        "a legacy name is for the deprecated bridge only"
-      );
-    });
-
-    test("DSelectList applies content callbacks on its legacy name", async function (assert) {
-      withPluginApi((api) =>
-        api
-          .modifySelectKit("mini-tag-chooser")
-          .appendContent(() => ({ id: "legacy-row", name: "Legacy row" }))
-      );
-
-      await render(
-        <template>
-          <DSelectList
-            @kind="select-tag"
-            @legacyKind="mini-tag-chooser"
-            @onChange={{noop}}
-            @options={{ITEMS}}
-          />
-        </template>
-      );
-
-      assert.true(
-        Boolean(optionWithText("Legacy row")),
-        "the legacy callback's row is listed"
+        "a legacy name never matches forKind"
       );
     });
   }
@@ -1707,7 +1639,6 @@ module(
   "Integration | ui-kit | select | DSelect select-customizations | options and records",
   function (hooks) {
     setupRenderingTest(hooks);
-    setupLegacyBridgeCallbacks(hooks);
 
     test("option attributes get the option and its record", async function (assert) {
       const selected = { id: 1, name: "Selected" };
@@ -2025,95 +1956,6 @@ module(
         calls,
         [actionRecord, [1, bare]],
         "the bare result selects a value instead of running its method"
-      );
-    });
-
-    test("legacy copies keep native settings and injected actions retain their receiver", async function (assert) {
-      const native = Object.freeze({ id: 1, name: "Native" });
-      const options = [
-        selectOption(native, { description: "Native setting", disabled: true }),
-      ];
-      const calls = [];
-      const errors = [];
-      setupOnerror((error) => errors.push(error.message));
-      const action = Object.freeze({
-        id: 2,
-        name: "Legacy action",
-        sticky: true,
-        description: "Legacy setting",
-        onSelect(selectKit, record) {
-          calls.push({ receiver: this, record, setter: selectKit.set });
-        },
-      });
-      withPluginApi((api) =>
-        api.modifySelectKit("opt-bridge").replaceContent((facade, content) => {
-          assert.strictEqual(
-            content[0],
-            native,
-            "legacy callbacks receive records"
-          );
-          assert.strictEqual(
-            facade.content[0],
-            native,
-            "the facade holds records too"
-          );
-          return [{ ...content[0] }, action];
-        })
-      );
-      const changes = [];
-      const onChange = (...args) => changes.push(args);
-
-      await render(
-        <template>
-          <DSelect
-            @kind="opt-bridge"
-            @onChange={{onChange}}
-            @options={{options}}
-          />
-        </template>
-      );
-      await click("[role='combobox']");
-      assert
-        .dom("[data-value='1'] .d-select__option-description")
-        .hasText(
-          "Native setting",
-          "a unique-key copy keeps the native description"
-        );
-      assert
-        .dom("[data-value='1']")
-        .hasAttribute(
-          "aria-disabled",
-          "true",
-          "a unique-key copy keeps native disabled"
-        );
-      assert
-        .dom("[data-value='2']")
-        .hasClass("--sticky", "legacy sticky is translated");
-      assert
-        .dom("[data-value='2'] .d-select__option-description")
-        .hasText("Legacy setting", "legacy description is translated");
-      await click("[data-value='2']");
-      assert.strictEqual(calls.length, 1, "the legacy action ran once");
-      assert.strictEqual(
-        calls[0]?.receiver,
-        action,
-        "the row is the legacy action receiver"
-      );
-      assert.strictEqual(
-        calls[0]?.record,
-        action,
-        "the action argument is the original row"
-      );
-      assert.strictEqual(
-        typeof calls[0]?.setter,
-        "function",
-        "the first action argument is the legacy facade"
-      );
-      assert.deepEqual(changes, [], "the action does not emit a selection");
-      assert.deepEqual(
-        errors,
-        [],
-        "legacy callbacks and actions do not raise render errors"
       );
     });
   }

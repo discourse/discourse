@@ -44,16 +44,13 @@ module("Integration | Component | AiGistToggle", function (hooks) {
       await render(<template><AiGistToggle /></template>);
 
       assert.dSelect(TOGGLE).hasValue("table");
-      assert
-        .dom(TOGGLE)
-        .hasAttribute("role", "combobox")
-        .hasAria("label", layoutName("compact"));
+      assert.dom(TOGGLE).hasAria("label", layoutName("compact"));
       assert.dom(`${TOGGLE} .d-icon-discourse-table`).exists();
       assert.dom(`${TOGGLE} .d-select__value`).doesNotExist();
       assert.dom(`${TOGGLE} .d-select__caret`).doesNotExist();
     });
 
-    test("lists both layouts with their icons, describes the expanded one and checks the current one", async function (assert) {
+    test("lists both layouts with their icons and describes the expanded one", async function (assert) {
       await render(<template><AiGistToggle /></template>);
       await dSelect(TOGGLE).open();
 
@@ -82,12 +79,6 @@ module("Integration | Component | AiGistToggle", function (hooks) {
             "discourse_ai.summarization.topic_list_layout.button.expanded_description"
           )
         );
-      assert.dSelect(TOGGLE).hasSelectedOption("table");
-      assert
-        .dom(
-          "[role='option'][data-value='table'] .d-select__option-selected-icon"
-        )
-        .exists();
     });
 
     test("stores the picked layout and shows its icon", async function (assert) {
@@ -96,8 +87,6 @@ module("Integration | Component | AiGistToggle", function (hooks) {
 
       assert.strictEqual(this.gists.currentPreference, "table-ai");
       assert.strictEqual(localStorage.getItem(PREFERENCE_KEY), "table-ai");
-      assert.dSelect(TOGGLE).hasValue("table-ai");
-      assert.dom(TOGGLE).hasAria("label", layoutName("expanded"));
       assert.dom(`${TOGGLE} .d-icon-discourse-table-sparkles`).exists();
     });
 

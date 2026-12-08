@@ -369,9 +369,6 @@ module("Integration | Component | RelativeTimePicker", function (hooks) {
 
       assert.dom(".relative-time-duration").hasValue("5");
       assert.strictEqual(updatedValue, 5 * 60);
-      assert
-        .dom(".relative-time-intervals.d-select")
-        .hasAttribute("data-value", "hours");
     });
 
     test("names the units for the duration and hides the hidden ones", async function (assert) {

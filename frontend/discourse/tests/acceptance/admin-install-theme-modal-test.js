@@ -209,7 +209,6 @@ acceptance("Admin - Themes - Install modal", function (needs) {
 
     await dSelect(select).select("components");
 
-    assert.dSelect(select).hasLabel(i18n("admin.customize.theme.component"));
     assert
       .dom(name)
       .hasAttribute(

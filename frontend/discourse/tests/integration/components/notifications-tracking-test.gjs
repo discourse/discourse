@@ -121,7 +121,6 @@ module(
         <template><TopicNotificationsTracking @levelId={{2}} /></template>
       );
 
-      assert.dom(PICKER).exists({ count: 1 });
       assert.dom(".topic-notifications-tracking").exists();
       assert
         .dSelect(PICKER)
@@ -145,9 +144,6 @@ module(
         .includesText(i18n("topic.notifications.watching.title"))
         .includesText(i18n("topic.notifications.watching.description"));
       assert.dom("[role='option'][data-value='3'] .d-icon-d-watching").exists();
-      assert
-        .dom("[role='option'][data-value='2']")
-        .hasAttribute("aria-selected", "true");
     });
 
     test("describes a personal message's levels", async function (assert) {
@@ -283,7 +279,6 @@ module(
         <template><TopicNotificationsTracking @levelId={{1}} /></template>
       );
 
-      assert.dom(PICKER).exists();
       assert.dom(`${PICKER} .d-select__caret`).doesNotExist();
     });
   }

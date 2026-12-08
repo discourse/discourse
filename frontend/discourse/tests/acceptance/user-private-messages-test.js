@@ -753,10 +753,7 @@ acceptance(
     test("names the picker and shows the current inbox", async function (assert) {
       await visit("/u/charlie/messages");
 
-      assert
-        .dom(PICKER)
-        .hasAttribute("role", "combobox")
-        .hasAria("label", i18n("user.messages.inboxes"));
+      assert.dom(PICKER).hasAria("label", i18n("user.messages.inboxes"));
       assert.dSelect(PICKER).hasValue(INBOX);
       assert.strictEqual(
         spokenText(document.querySelector(PICKER)),
@@ -769,7 +766,6 @@ acceptance(
       await dSelect(PICKER).open();
 
       assert.dSelect(PICKER).hasOptions([INBOX, GROUP_INBOX, TAGS]);
-      assert.dSelect(PICKER).hasSelectedOption(GROUP_INBOX);
     });
 
     test("opens the picked inbox", async function (assert) {

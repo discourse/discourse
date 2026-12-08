@@ -298,7 +298,7 @@ module(
       assert.strictEqual(data.foo[0].name, "monkey");
     });
 
-    test("the field's title names the control", async function (assert) {
+    test("a shown title and description name and describe the control", async function (assert) {
       await render(
         <template>
           <Form as |form|>
@@ -315,39 +315,6 @@ module(
         </template>
       );
 
-      const input = document.querySelector(
-        ".form-kit__control-tag-chooser [role='combobox']"
-      );
-      const labelledBy = input.getAttribute("aria-labelledby");
-      const name = labelledBy
-        ? labelledBy
-            .split(/\s+/)
-            .map((id) => document.getElementById(id)?.textContent.trim())
-            .join(" ")
-        : (input.getAttribute("aria-label") ??
-          document
-            .querySelector(`label[for='${input.id}']`)
-            ?.textContent.trim());
-      assert.true(/Foo/.test(name ?? ""), `named by the field title: ${name}`);
-
-      const described = (input.getAttribute("aria-describedby") ?? "")
-        .split(/\s+/)
-        .map((id) => document.getElementById(id)?.textContent.trim() ?? "")
-        .join(" ");
-      assert.true(described.includes("Pick some"), `described: ${described}`);
-    });
-
-    test("a shown title names the control by its label element", async function (assert) {
-      await render(
-        <template>
-          <Form as |form|>
-            <form.Field @name="foo" @title="Foo" @type="tag-chooser" as |field|>
-              <field.Control />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
       const titleId = document.querySelector(
         ".form-kit__field[data-name='foo'] .form-kit__container-title"
       ).id;
@@ -355,6 +322,15 @@ module(
       assert
         .dom(".form-kit__control-tag-chooser [role='combobox']")
         .hasAttribute("aria-labelledby", new RegExp(`\\b${titleId}\\b`));
+
+      const input = document.querySelector(
+        ".form-kit__control-tag-chooser [role='combobox']"
+      );
+      const described = (input.getAttribute("aria-describedby") ?? "")
+        .split(/\s+/)
+        .map((id) => document.getElementById(id)?.textContent.trim() ?? "")
+        .join(" ");
+      assert.true(described.includes("Pick some"), `described: ${described}`);
     });
 
     test("a hidden title still names the control", async function (assert) {

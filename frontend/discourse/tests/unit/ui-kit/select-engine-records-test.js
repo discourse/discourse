@@ -3,7 +3,6 @@ import { trackedArray, trackedObject } from "@ember/reactive/collections";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import { setupLegacyBridgeCallbacks } from "discourse/tests/helpers/legacy-bridge-helpers";
 import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
 import SelectEngine, {
   selectOption,
@@ -324,9 +323,9 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
     });
   }
 
-  test("uses a view's input only as the floor and a legacy copy never replaces a known record", function (assert) {
+  test("uses a view's input only as the floor and a view copy never replaces a known record", function (assert) {
     const record = { id: "known", name: "Original", detail: "Full" };
-    const copy = { ...record, name: "Legacy copy" };
+    const copy = { ...record, name: "View copy" };
     const onlyInView = { id: "view-only", name: "Content-step record" };
     const engine = new SelectEngine({ options: [record] });
 
@@ -1703,67 +1702,6 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
     });
   }
 
-  test("legacy select(value) emits the ledger record instead of an id stub", async function (assert) {
-    const { run } = await import("@ember/runloop");
-    const { clearCallbacks } =
-      await import("discourse/select-kit/lib/plugin-api");
-    const { default: DeprecationCounter } =
-      await import("discourse/tests/helpers/deprecation-counter");
-    const { disableRaiseOnDeprecation, enableRaiseOnDeprecation } =
-      await import("discourse/tests/helpers/raise-on-deprecation");
-    const record = {
-      id: "known",
-      name: "Rich ledger record",
-      detail: "Retained",
-    };
-    const state = trackedObject({ value: null });
-    const changes = [];
-    let selectKit;
-    disableRaiseOnDeprecation();
-    const warn = sinon.stub(console, "warn");
-    const counter = sinon.stub(DeprecationCounter.prototype, "incrementCount");
-    try {
-      withPluginApi((api) => {
-        api.modifySelectKit("staged-pick-bridge").appendContent((component) => {
-          selectKit = component.selectKit;
-          return [];
-        });
-      });
-      const engine = new SelectEngine(
-        {
-          kind: "staged-pick-bridge",
-          options: [],
-          get value() {
-            return state.value;
-          },
-          resolveValue: () => record,
-        },
-        {
-          onChange: (value, payload) => {
-            changes.push(payload);
-            state.value = value;
-          },
-        }
-      );
-      await engine.resolveSelection(record.id);
-      run(() => engine.buildRows([]));
-      selectKit.select(record.id);
-
-      assert.strictEqual(changes.length, 1, "the legacy call emits once");
-      assert.strictEqual(
-        changes[0],
-        record,
-        "the legacy payload is the ledger's rich record"
-      );
-      assertHeldPick(assert, engine, record, undefined);
-    } finally {
-      clearCallbacks();
-      counter.restore();
-      warn.restore();
-      enableRaiseOnDeprecation();
-    }
-  });
-
   test("re-confirm receives the key-scope record instead of the passed copy", function (assert) {
     const record = { id: "held", name: "Authoritative" };
     const copy = { id: record.id, name: "Passed copy" };
@@ -2239,79 +2177,6 @@ module("Unit | ui-kit | SelectEngine | list view", function (hooks) {
     );
   });
 
-  test("legacy copies contribute empty presentation without replacing the record", async function (assert) {
-    const { getOwner } = await import("@ember/owner");
-    const { clearCallbacks } =
-      await import("discourse/select-kit/lib/plugin-api");
-    const { default: DeprecationCounter } =
-      await import("discourse/tests/helpers/deprecation-counter");
-    const { disableRaiseOnDeprecation, enableRaiseOnDeprecation } =
-      await import("discourse/tests/helpers/raise-on-deprecation");
-    const record = Object.freeze({
-      id: "a",
-      title: "Original",
-      detail: "Original detail",
-    });
-    disableRaiseOnDeprecation();
-    const warning = sinon.stub(console, "warn");
-    const counter = sinon.stub(DeprecationCounter.prototype, "incrementCount");
-    try {
-      withPluginApi((api) =>
-        api.modifySelectKit("list-view").replaceContent((_facade, records) =>
-          records.map((entry) => ({
-            ...entry,
-            title: "",
-            detail: "",
-            description: "",
-          }))
-        )
-      );
-      const engine = new SelectEngine(
-        {
-          kind: "list-view",
-          options: [record],
-          labelField: "title",
-          descriptionField: "detail",
-        },
-        {
-          legacy: {
-            owner: getOwner(this),
-            getElement: () => document.createElement("div"),
-            isDestroyed: () => false,
-          },
-        }
-      );
-      const [row] = engine.buildRows([
-        selectOption(record, { description: "Earlier explicit detail" }),
-      ]);
-      assert.strictEqual(
-        row.record,
-        record,
-        "a legacy copy never becomes the record"
-      );
-      assert.strictEqual(
-        row.resolved?.label,
-        "",
-        "the copy can suppress the label"
-      );
-      assert.strictEqual(
-        row.resolved?.description,
-        undefined,
-        "the copy can suppress an earlier explicit description"
-      );
-      assert.strictEqual(
-        row.resolved?.properties.description,
-        "",
-        "the empty override is retained explicitly"
-      );
-    } finally {
-      clearCallbacks();
-      enableRaiseOnDeprecation();
-      warning.restore();
-      counter.restore();
-    }
-  });
-
   test("extras override content and source presentation without claiming the local record", function (assert) {
     const record = { id: "a", name: "Local", detail: "Local detail" };
     customize((spec) =>
@@ -2715,91 +2580,6 @@ module("Unit | ui-kit | SelectEngine | list view", function (hooks) {
         refusal === "vetoed" ? 0 : refusal === "superseded" ? 2 : 1,
         "the intended refusal path was exercised"
       );
-    });
-  }
-
-  for (const property of ["label", "description", "icon"]) {
-    test(`legacy copies override inherited source ${property}`, async function (assert) {
-      const { getOwner } = await import("@ember/owner");
-      const { withPluginApi: legacyPluginApi } =
-        await import("discourse/lib/plugin-api");
-      const { clearCallbacks } =
-        await import("discourse/select-kit/lib/plugin-api");
-      const { default: DeprecationCounter } =
-        await import("discourse/tests/helpers/deprecation-counter");
-      const { disableRaiseOnDeprecation, enableRaiseOnDeprecation } =
-        await import("discourse/tests/helpers/raise-on-deprecation");
-      const record = Object.freeze({
-        id: "a",
-        name: "Apple",
-        detail: "Original detail",
-        glyph: "apple-whole",
-      });
-      const source = selectOption(record, {
-        disabled: true,
-        label: "Source alias",
-        description: "Source detail",
-        icon: "star",
-      });
-      const expected = {
-        label: "Legacy alias",
-        description: "Legacy detail",
-        icon: "heart",
-      };
-      disableRaiseOnDeprecation();
-      const warning = sinon.stub(console, "warn");
-      const counter = sinon.stub(
-        DeprecationCounter.prototype,
-        "incrementCount"
-      );
-      try {
-        legacyPluginApi((api) =>
-          api.modifySelectKit("list-view").replaceContent((_facade, records) =>
-            records.map((entry) => ({
-              ...entry,
-              name: expected.label,
-              detail: expected.description,
-              glyph: expected.icon,
-            }))
-          )
-        );
-        const engine = new SelectEngine(
-          {
-            kind: "list-view",
-            options: [source],
-            descriptionField: "detail",
-            iconField: "glyph",
-          },
-          {
-            legacy: {
-              owner: getOwner(this),
-              getElement: () => document.createElement("div"),
-              isDestroyed: () => false,
-            },
-          }
-        );
-        const [row] = engine.buildRows([source]);
-
-        assert.strictEqual(
-          row.resolved?.[property],
-          expected[property],
-          `the legacy copy's ${property} overrides the inherited source setting`
-        );
-        assert.strictEqual(
-          row.record,
-          record,
-          "the legacy presentation keeps the canonical record"
-        );
-        assert.true(
-          row.resolved?.disabled,
-          "the legacy copy retains unrelated source behavior"
-        );
-      } finally {
-        clearCallbacks();
-        enableRaiseOnDeprecation();
-        warning.restore();
-        counter.restore();
-      }
     });
   }
 
@@ -3548,7 +3328,6 @@ module("Unit | ui-kit | SelectEngine | local inputs", function (hooks) {
 
 module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
   setupTest(hooks);
-  setupLegacyBridgeCallbacks(hooks);
 
   let withPluginApi;
   hooks.before(async function () {
@@ -4343,74 +4122,6 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
     );
   });
 
-  test("excludes legacy content while the list still applies it", async function (assert) {
-    const { getOwner } = await import("@ember/owner");
-    const record = { id: "a", name: "Record" };
-    const legacy = sinon.spy((_facade, records) =>
-      records.map((entry) => ({ ...entry, name: "Legacy list" }))
-    );
-    withPluginApi((api) =>
-      api.modifySelectKit("held-view").replaceContent(legacy)
-    );
-    customize((spec) =>
-      spec.content((options) =>
-        options.map((option) => option.with({ icon: "star" }))
-      )
-    );
-    const engine = new SelectEngine(
-      {
-        kind: "held-view",
-        options: [record],
-        get value() {
-          return record.id;
-        },
-      },
-      {
-        legacy: {
-          owner: getOwner(this),
-          getElement: () => document.createElement("div"),
-          isDestroyed: () => false,
-        },
-      }
-    );
-    const held = engine.heldOption?.(record);
-    assert.strictEqual(
-      held?.icon,
-      "star",
-      "native content runs on the held view"
-    );
-    assert.strictEqual(
-      held?.label,
-      "Record",
-      "legacy presentation never enters the held view"
-    );
-    assert.true(
-      legacy.notCalled,
-      "reading held content never invokes the legacy bridge"
-    );
-    const [row] = engine.buildRows([record]);
-    assert.strictEqual(
-      row.resolved.label,
-      "Legacy list",
-      "the bridge is still active in the list"
-    );
-    assert.strictEqual(
-      row.record,
-      held?.record,
-      "the legacy copy never replaces the shared record"
-    );
-    assert.strictEqual(
-      engine.heldOption?.(record)?.label,
-      "Record",
-      "a list build cannot contaminate held presentation"
-    );
-    assert.strictEqual(
-      legacy.callCount,
-      1,
-      "only the list invokes legacy content"
-    );
-  });
-
   ["resolveSingleSync", "resolvedOptionFor"].forEach((surface) => {
     test(`isolation still lets ${surface} track page sightings for an unheld key`, async function (assert) {
       const held = { id: "held", name: "Held" };
@@ -4468,18 +4179,11 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
 
 module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
   setupTest(hooks);
-  setupLegacyBridgeCallbacks(hooks);
 
   let withPluginApi;
   hooks.before(async function () {
     ({ withPluginApi } = await import("discourse/lib/plugin-api"));
   });
-
-  function appendLegacyContent(callback) {
-    withPluginApi((api) =>
-      api.modifySelectKit("disabled-picks-bridge").appendContent(callback)
-    );
-  }
 
   const paths = {
     "engine.select": (engine, input) => engine.select(input),
@@ -4626,67 +4330,7 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
         "the enabled batch emits records only"
       );
     });
-
-    test(`legacy selectKit.select respects ${source} for both value-only and supplied-record calls`, function (assert) {
-      const record = { id: "blocked", name: "Blocked" };
-      const disabled = selectOption(record, { disabled: true });
-      let selectKit;
-      appendLegacyContent((component) => {
-        selectKit = component.selectKit;
-        return [];
-      });
-      const onChange = sinon.spy();
-      const engine = new SelectEngine(
-        {
-          kind: "disabled-picks-bridge",
-          options: source === "list" ? [disabled] : [],
-          valueRecords: source === "valueRecords" ? [disabled] : [],
-        },
-        { onChange }
-      );
-      engine.buildRows(engine.loadOptions());
-
-      selectKit.select(record.id);
-      assert.strictEqual(
-        onChange.callCount,
-        0,
-        "a value-only legacy pick cannot bypass disabled"
-      );
-      selectKit.select(record.id, { ...record, name: "Legacy copy" });
-      assert.strictEqual(
-        onChange.callCount,
-        0,
-        "a supplied legacy record cannot bypass disabled"
-      );
-      assert.strictEqual(
-        engine.value,
-        null,
-        "the legacy pick leaves the value unchanged"
-      );
-    });
   }
-
-  test("legacy selectKit.select of an unknown value emits that value under any valueField", function (assert) {
-    let selectKit;
-    appendLegacyContent((component) => {
-      selectKit = component.selectKit;
-      return [];
-    });
-    const onChange = sinon.spy();
-    const engine = new SelectEngine(
-      { kind: "disabled-picks-bridge", options: [], valueField: "slug" },
-      { onChange }
-    );
-    engine.buildRows(engine.loadOptions());
-
-    selectKit.select("fresh");
-
-    assert.strictEqual(
-      onChange.firstCall?.args[0],
-      "fresh",
-      "the value the legacy code asked for"
-    );
-  });
 
   test("own pick settings refuse an otherwise unknown key without leaving properties or a staged record", function (assert) {
     const record = { id: "blocked", name: "Blocked" };
@@ -5039,80 +4683,65 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
     );
   });
 
-  function registerLegacyContent(content, callback) {
+  function customizeContent(step) {
     withPluginApi((api) =>
-      api.modifySelectKit("disabled-picks-bridge")[content](callback)
+      api.registerValueTransformer("select-customizations", ({ value }) =>
+        value.forAll((spec) => spec.content(step))
+      )
     );
   }
 
-  for (const content of ["replaceContent", "appendContent"]) {
-    test(`selectKit.select and control.select refuse a row shown disabled by legacy ${content}`, function (assert) {
+  for (const mode of ["disables a listed row", "adds a disabled row"]) {
+    test(`control.select refuses a row a content step ${mode}`, function (assert) {
       const blocked = { id: "blocked", name: "Blocked" };
       const enabled = { id: "enabled", name: "Enabled" };
-      let selectKit;
-      // Registered once: each path's engine re-points selectKit when it builds its rows.
-      registerLegacyContent(content, (component, records) => {
-        selectKit = component.selectKit;
-        return content === "replaceContent"
-          ? records.map((record) =>
-              record.id === blocked.id ? { ...record, disabled: true } : record
+      const disables = mode === "disables a listed row";
+      customizeContent((options) =>
+        disables
+          ? options.map((option) =>
+              option.record.id === blocked.id
+                ? option.with({ disabled: true })
+                : option
             )
-          : [{ ...blocked, disabled: true }];
-      });
+          : [...options, selectOption(blocked, { disabled: true })]
+      );
 
-      for (const path of ["selectKit.select", "control.select"]) {
-        const state = trackedObject({ value: null });
-        const onChange = sinon.spy((value) => (state.value = value));
-        const engine = new SelectEngine(
-          {
-            kind: "disabled-picks-bridge",
-            options:
-              content === "replaceContent" ? [blocked, enabled] : [enabled],
-            get value() {
-              return state.value;
-            },
+      const state = trackedObject({ value: null });
+      const onChange = sinon.spy((value) => (state.value = value));
+      const engine = new SelectEngine(
+        {
+          options: disables ? [blocked, enabled] : [enabled],
+          get value() {
+            return state.value;
           },
-          { onChange }
-        );
-        const rows = engine.buildRows(engine.loadOptions());
-        assert.true(
-          rows.find((row) => row.value === blocked.id)?.flags.disabled,
-          `${path}: the built list shows the legacy row disabled`
-        );
+        },
+        { onChange }
+      );
+      const rows = engine.buildRows(engine.loadOptions());
+      assert.true(
+        rows.find((row) => row.value === blocked.id)?.flags.disabled,
+        "the built list shows the content step's row disabled"
+      );
 
-        if (path === "selectKit.select") {
-          selectKit.select(blocked.id);
-        } else {
-          engine.control.select(blocked);
-        }
+      engine.control.select(blocked);
+      assert.strictEqual(
+        onChange.callCount,
+        0,
+        "a pick of the displayed disabled key emits nothing"
+      );
+      assert.strictEqual(state.value, null, "the caller's value stays empty");
 
-        assert.strictEqual(
-          onChange.callCount,
-          0,
-          `${path}: a pick of the displayed legacy disabled key emits nothing`
-        );
-        assert.strictEqual(
-          state.value,
-          null,
-          `${path}: the caller's value stays empty`
-        );
-
-        if (path === "selectKit.select") {
-          selectKit.select(enabled.id);
-        } else {
-          engine.control.select(enabled);
-        }
-        assert.strictEqual(
-          onChange.callCount,
-          1,
-          `${path}: the same API still permits the enabled row`
-        );
-        assert.strictEqual(
-          state.value,
-          enabled.id,
-          `${path}: the caller accepts only the enabled key`
-        );
-      }
+      engine.control.select(enabled);
+      assert.strictEqual(
+        onChange.callCount,
+        1,
+        "the same API still permits the enabled row"
+      );
+      assert.strictEqual(
+        state.value,
+        enabled.id,
+        "the caller accepts only the enabled key"
+      );
     });
   }
 

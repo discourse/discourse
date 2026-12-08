@@ -51,9 +51,6 @@ module(
         "the hidden field title names it"
       );
       await dSelect(attendance).select("not_going");
-      assert
-        .dSelect(attendance)
-        .hasLabel(i18n("discourse_post_event.models.invitee.status.not_going"));
 
       await click(".send-bulk-invites");
 

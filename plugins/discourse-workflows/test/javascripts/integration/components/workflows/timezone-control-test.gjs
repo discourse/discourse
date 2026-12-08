@@ -41,7 +41,6 @@ module(
 
       assert.strictEqual(this.field.value, "Europe/Lisbon");
 
-      await select.open();
       await select.selectByName("Workflow default");
 
       assert.strictEqual(this.field.value, null, "back to the default");

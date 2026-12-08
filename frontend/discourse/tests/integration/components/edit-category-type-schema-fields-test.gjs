@@ -59,18 +59,9 @@ module(
         </template>
       );
 
-      const select = dSelect(".schema-site-text__locale");
-
       assert.dSelect(".schema-site-text__locale").hasValue("en");
 
-      await select.open();
-
-      assert
-        .dom("[role='option'][data-value='fr'] .d-select-locale__native")
-        .hasText("Français")
-        .hasAttribute("lang", "fr");
-
-      await select.select("fr");
+      await dSelect(".schema-site-text__locale").select("fr");
 
       assert.deepEqual(switched, ["fr"]);
     });

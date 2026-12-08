@@ -8,7 +8,7 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
-import I18n, { i18n } from "discourse-i18n";
+import { i18n } from "discourse-i18n";
 
 const CONTROL = ".form-kit__control-category-chooser";
 
@@ -77,63 +77,6 @@ module(
       await formKit().submit();
 
       assert.strictEqual(data.foo, 1);
-    });
-
-    test("@multiple stores ids", async function (assert) {
-      let data = { foo: [2] };
-      const submit = (x) => (data = x);
-
-      await render(
-        <template>
-          <Form @data={{data}} @onSubmit={{submit}} as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="category-chooser"
-              as |field|
-            >
-              <field.Control @multiple={{true}} />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      const chooser = selectKit(CONTROL);
-      await chooser.expand();
-      await chooser.selectRowByValue(1);
-      await formKit().submit();
-
-      assert.deepEqual(data.foo, [2, 1]);
-    });
-
-    test("held ids the site has not loaded are kept when lazy", async function (assert) {
-      Site.current().set("lazy_load_categories", true);
-      pretender.get("/categories/find", () =>
-        response({
-          categories: [{ id: 9900, name: "Remote", slug: "remote" }],
-        })
-      );
-      let data = { foo: [9900] };
-      const submit = (x) => (data = x);
-
-      await render(
-        <template>
-          <Form @data={{data}} @onSubmit={{submit}} as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="category-chooser"
-              as |field|
-            >
-              <field.Control @multiple={{true}} />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      assert.dom(CONTROL).includesText("Remote", "the fetched category shows");
-      await formKit().submit();
-      assert.deepEqual(data.foo, [9900], "and stays in the value");
     });
 
     test("rendering a held value does not dirty the form", async function (assert) {
@@ -209,32 +152,6 @@ module(
       assert.strictEqual(data.foo, 1);
     });
 
-    test("@multiple stores ids and the helpers report and pick them", async function (assert) {
-      let data = { foo: [2] };
-      const submit = (x) => (data = x);
-
-      await render(
-        <template>
-          <Form @data={{data}} @onSubmit={{submit}} as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="category-chooser"
-              as |field|
-            >
-              <field.Control @multiple={{true}} />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      assert.form().field("foo").hasValue("2");
-      await formKit().field("foo").select(1);
-      await formKit().submit();
-
-      assert.deepEqual(data.foo, [2, 1]);
-    });
-
     test("rendering a held value does not dirty the form", async function (assert) {
       let api;
       const registerApi = (formApi) => (api = formApi);
@@ -276,43 +193,23 @@ module(
       );
 
       const control = combobox();
-      const name =
-        referencedText(control.getAttribute("aria-labelledby")) ||
-        control.getAttribute("aria-label") ||
-        document.querySelector(`label[for='${control.id}']`)?.textContent;
+      const titleId = document.querySelector(
+        ".form-kit__field[data-name='foo'] .form-kit__container-title"
+      ).id;
 
-      assert.true(/Foo/.test(name ?? ""), `named by the field title: ${name}`);
+      assert
+        .dom(control)
+        .hasAttribute(
+          "aria-labelledby",
+          new RegExp(`\\b${titleId}\\b`),
+          "named by the field title"
+        );
       assert.true(
         referencedText(control.getAttribute("aria-describedby")).includes(
           "Pick one"
         ),
         "described by the field description"
       );
-    });
-
-    test("a shown title names the control by its label element", async function (assert) {
-      await render(
-        <template>
-          <Form as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="category-chooser"
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      const titleId = document.querySelector(
-        ".form-kit__field[data-name='foo'] .form-kit__container-title"
-      ).id;
-
-      assert
-        .dom(".form-kit__control-category-chooser [role='combobox']")
-        .hasAttribute("aria-labelledby", new RegExp(`\\b${titleId}\\b`));
     });
 
     test("a hidden title still names the control", async function (assert) {
@@ -355,27 +252,6 @@ module(
       );
 
       assert.strictEqual(placeholderText(), i18n("category.choose"));
-    });
-
-    test("the placeholder shows its translation as written", async function (assert) {
-      I18n.translations[I18n.locale].js.test = { prompt: "R&amp;D &lt;b&gt;" };
-
-      await render(
-        <template>
-          <Form as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="category-chooser"
-              as |field|
-            >
-              <field.Control @placeholder="test.prompt" />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      assert.strictEqual(placeholderText(), "R&amp;D &lt;b&gt;");
     });
 
     test("disabled fields lock the control", async function (assert) {

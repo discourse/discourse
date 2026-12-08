@@ -85,9 +85,6 @@ module("Integration | Component | EditCategoryLocalizations", function (hooks) {
     const language = dSelect(".form-kit__field[data-name='locale'] .d-select");
     await language.open();
     assert
-      .dom("[role='option'][data-value='fr'] [lang='fr']")
-      .hasText("Français");
-    assert
       .dSelect(".form-kit__field[data-name='locale'] .d-select")
       .hasOptions(
         ["fr", "ja", "tlh"],

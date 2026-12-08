@@ -98,9 +98,6 @@ acceptance("Topic - Set Slow Mode - new select controls", function (needs) {
       .dom(".slow-mode-type [role='combobox']")
       .hasAria("labelledby", "slow-mode-type-label");
     await dSelect(".slow-mode-type").select("600");
-    assert
-      .dSelect(".slow-mode-type")
-      .hasLabel(i18n("topic.slow_mode_update.durations.10_minutes"));
     await dSelect(".enabled-until .d-select").select("tomorrow");
     await click(".d-modal__footer .btn-primary");
 

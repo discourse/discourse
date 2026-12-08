@@ -139,7 +139,6 @@ acceptance(
         .doesNotExist("no modal to open");
 
       const select = dSelect(FIELD);
-      await select.open();
       await select.search("some");
       await select.selectByName("Some topic");
 
@@ -273,10 +272,6 @@ acceptance(
       assert
         .dom(".pref-timezone .btn")
         .doesNotExist("no button repeats what the list offers");
-
-      await select.select("Europe/Lisbon");
-
-      assert.dSelect(TIMEZONE_FIELD).hasName("Lisbon, Portugal");
     });
 
     test("doesn't suggest the viewer's zone on another user's profile", async function (assert) {
@@ -333,7 +328,6 @@ acceptance(
 
       assert
         .dom("#user-default-calendar")
-        .hasAttribute("role", "combobox")
         .hasAria("labelledby", "user-default-calendar-label");
       assert
         .dom("#user-default-calendar-label")

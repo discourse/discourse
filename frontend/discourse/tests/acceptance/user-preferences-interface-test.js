@@ -549,10 +549,8 @@ acceptance(
         .hasName("Theme default", "so does the site's default dark palette");
 
       const light = dSelect(LIGHT);
-      await light.open();
       await light.select(2);
 
-      assert.dSelect(LIGHT).hasName("Cool Breeze");
       await light.open();
       assert
         .dom("[role='option'][data-value='-1'] .d-select__option-description")
@@ -607,10 +605,7 @@ acceptance(
         "user-send-shortcut",
         "bookmark-after-notification-mode",
       ]) {
-        assert
-          .dom(`#${id}`)
-          .hasAttribute("role", "combobox")
-          .hasAria("labelledby", `${id}-label`);
+        assert.dom(`#${id}`).hasAria("labelledby", `${id}-label`);
       }
       assert
         .dom("#text-size-selector-label")
@@ -623,7 +618,6 @@ acceptance(
       await dSelect(".text-size .d-select").select("larger");
 
       assert.dom(document.documentElement).hasClass("text-size-larger");
-      assert.dom("#text-size-selector").hasText(i18n("user.text_size.larger"));
     });
 
     test("saves the picked choices", async function (assert) {

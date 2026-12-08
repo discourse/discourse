@@ -5,7 +5,7 @@ import { assert, warn } from "@ember/debug";
 import { associateDestroyableChild } from "@ember/destroyable";
 import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
-import Owner, { getOwner } from "@ember/owner";
+import Owner from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
@@ -76,7 +76,7 @@ export interface DSelectSignature {
     /** The select's recipe or family, fixed at construction. */
     kind?: string;
     /**
-     * Temporary compatibility alias for the deprecated modifySelectKit bridge and legacy CSS;
+     * Temporary select-kit names for the legacy root classes and the modifySelectKit deprecation;
      * not a customization key.
      */
     legacyKind?: string | string[];
@@ -506,7 +506,6 @@ export default class DSelect extends Component<DSelectSignature> {
   interaction: InteractionCoordinator;
 
   host = new SelectHost({
-    owner: getOwner(this),
     getA11y: () => this.a11y,
     args: this.args,
     getPresenter: () => this.presenter,
@@ -526,8 +525,6 @@ export default class DSelect extends Component<DSelectSignature> {
         this.interaction.closeMenu();
       }
     },
-    // The bridge needs a host-DOM anchor rather than the portaled panel.
-    getElement: () => this.interaction.triggerElement,
     getListboxId: () => this.listboxId,
     isStaticModal: () =>
       this.presenter.isStatic && this.presenter.overlayIsModal,
@@ -1016,7 +1013,6 @@ export default class DSelect extends Component<DSelectSignature> {
             @onOptionMousedown={{this.interaction.preventPointerBlur}}
             @onRegisterListbox={{this.interaction.registerListbox}}
             @presenter={{this.presenter}}
-            @renderOptions={{true}}
             @resolveSelection={{this.host.resolveMulti}}
             @returnToInput={{if
               this.presenter.isDesktopTypeahead

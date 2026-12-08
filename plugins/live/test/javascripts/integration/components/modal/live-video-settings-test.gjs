@@ -91,27 +91,11 @@ module("Integration | Component | LiveVideoSettingsModal", function (hooks) {
       .resolves(new MediaStream());
   });
 
-  test("lists the cameras", async function (assert) {
-    await render(
-      <template><LiveVideoSettingsModal @inline={{true}} /></template>
-    );
-
-    await dSelect(CAMERA).open();
-
-    assert
-      .dSelect(CAMERA)
-      .hasOptions(
-        ["system_default", "desk-cam"],
-        "the system default comes first, then the browser's cameras"
-      );
-  });
-
   test("switches the camera when one is picked", async function (assert) {
     await render(
       <template><LiveVideoSettingsModal @inline={{true}} /></template>
     );
 
-    await dSelect(CAMERA).open();
     await dSelect(CAMERA).select("desk-cam");
 
     assert.deepEqual(

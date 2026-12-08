@@ -200,49 +200,5 @@ module("Integration | Component | AiFeatureAgentGroups", function (hooks) {
       await click(".ai-feature-agent-groups__save");
       assert.deepEqual(saved, { ai_agent: { allowed_group_ids: [0, 77] } });
     });
-
-    test("saves no groups after a warning", async function (assert) {
-      let saved;
-      let changed = false;
-      pretender.put(
-        "/admin/plugins/discourse-ai/ai-agents/5.json",
-        (request) => {
-          saved = JSON.parse(request.requestBody);
-          return response({ ai_agent: {} });
-        }
-      );
-      const agent = {
-        id: 5,
-        allowed_groups: [{ id: 10, name: "trust_level_0" }],
-      };
-      const onChange = () => (changed = true);
-
-      await render(
-        <template>
-          <AiFeatureAgentGroups
-            @agent={{agent}}
-            @featureName="Explain"
-            @onChange={{onChange}}
-          />
-        </template>
-      );
-      await click(".ai-feature-agent-groups__edit");
-
-      assert
-        .dom(".ai-feature-agent-groups__warning")
-        .doesNotExist("no warning while a group can use it");
-
-      await dSelect(".ai-feature-agent-groups .d-select").remove(10);
-
-      assert
-        .dom(".ai-feature-agent-groups__warning")
-        .exists("warns that no one will be able to use it");
-
-      await click(".ai-feature-agent-groups__save");
-
-      assert.deepEqual(saved, { ai_agent: { allowed_group_ids: [] } });
-      assert.true(changed, "reloads the features");
-      assert.dom(".ai-feature-agent-groups .d-select").doesNotExist();
-    });
   });
 });

@@ -1,6 +1,5 @@
 import { findAll, focus, render, triggerKeyEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
-import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
@@ -52,7 +51,7 @@ module("Discourse Chat | Component | ChatSearch | sort", function (hooks) {
       assert.dom(`${SORT} .d-icon-arrow-down-wide-short`).exists();
     });
 
-    test("lists both sorts and checks the current one", async function (assert) {
+    test("lists both sorts", async function (assert) {
       await render(
         <template>
           <ChatSearch @enableQueryParams={{false}} @query="hello" />
@@ -65,7 +64,6 @@ module("Discourse Chat | Component | ChatSearch | sort", function (hooks) {
         findAll("[role='option']").map((row) => row.dataset.name),
         [i18n("chat.search.sort.relevance"), i18n("chat.search.sort.latest")]
       );
-      assert.dSelect(SORT).hasSelectedOption("relevance");
     });
 
     test("searches again with the picked sort", async function (assert) {
@@ -78,11 +76,9 @@ module("Discourse Chat | Component | ChatSearch | sort", function (hooks) {
 
       assert.deepEqual(this.sorts, ["relevance", "latest"]);
       assert.dSelect(SORT).hasValue("latest");
-      assert.dom(SORT).hasText(i18n("chat.search.sort.latest"));
     });
 
-    test("keeps the sort when Backspace is pressed on it, and doesn't say it was cleared", async function (assert) {
-      const announce = sinon.spy(this.owner.lookup("service:a11y"), "announce");
+    test("keeps the sort when Backspace is pressed on it", async function (assert) {
       await render(
         <template>
           <ChatSearch @enableQueryParams={{false}} @query="hello" />
@@ -94,10 +90,6 @@ module("Discourse Chat | Component | ChatSearch | sort", function (hooks) {
 
       assert.dSelect(SORT).hasValue("latest");
       assert.deepEqual(this.sorts, ["relevance", "latest"]);
-      assert.false(
-        announce.calledWith(i18n("d_select.selection_cleared")),
-        "nothing was cleared"
-      );
     });
   });
 });

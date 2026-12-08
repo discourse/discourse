@@ -218,8 +218,8 @@ description, and its label follows the select's fallback naming.
 
 `disabled` and `onSelect` are behaviour of the value, merged the same way. `position` and
 `divider` place a row, so they come from that row's own option. A disabled value can't be picked
-from anywhere: a click, Enter, a paste, `control.select` or `control.selectMany`, and the
-compatibility bridge's `select`. A held disabled value can still be re-confirmed and removed.
+from anywhere: a click, Enter, a paste, `control.select` or `control.selectMany`. A held
+disabled value can still be re-confirmed and removed.
 
 ### The list and the held values
 
@@ -512,7 +512,7 @@ kind. Consumers and tests never import from `-internals/`; the public API surfac
 entirely on `d-select.gts` and `select-engine.ts`.
 
 - `-internals/engine/`: the headless layer behind `SelectEngine`, which stays the single
-  stable identity (the legacy bridge and plugin hooks key on the engine instance):
+  stable identity (plugin hooks key on the engine instance):
   `select-sources.ts` (reactive state, and the paged source with one `PagedQuery` per query), `select-args.ts` (the
   call-site args read live, the keys read once, and cross-argument defaults), `list-composer.ts` (the
   ordered `buildRows` compiler and row stamping), `select-option.ts` (`selectOption` and the
@@ -537,8 +537,8 @@ entirely on `d-select.gts` and `select-engine.ts`.
   they add no wrapper DOM.
 - `-internals/modifiers/`: element-attached behavior (`keep-above-keyboard.ts`, the iOS
   keyboard-occlusion correction).
-- `-internals/modify-select-kit-bridge.ts`: the deprecated legacy compatibility bridge,
-  slated for removal.
+- `-internals/legacy-select-kit-notice.ts`: reports `api.modifySelectKit` callbacks that
+  targeted a replaced select-kit component, which no longer run. Removed at cleanup.
 
 ### Why the panel is portaled
 
@@ -903,7 +903,7 @@ one identifier, both fixed when it is created. `@identifier` is also the menu's 
 selects that share one cannot be open together, and an identifier equal to another menu's closes
 that menu when the select opens. Name kinds after the component and identifiers as
 `<surface>-<role>`. Until cleanup, `@legacyKind` carries the replaced select-kit name(s) for the
-deprecated `modifySelectKit` bridge and legacy root classes; it does not match `forKind`.
+legacy root classes and the `modifySelectKit` deprecation; it does not match `forKind`.
 
 ```js
 import { trackedObject } from "@ember/reactive/collections";
@@ -990,8 +990,7 @@ query. The set is then sized by the options shown, and the footer's `total` beco
 Otherwise, footer `total` and `loadedCount` remain source counts. A group's action header or
 footer is an option too, so `aria-setsize` counts every one shown: with a declared total it grows
 as pages add groups (40 + 2, then 40 + 5), and a reveal that only adds a footer announces one more
-result. Paging never counts them. Legacy `modifySelectKit` content runs after every `content`
-callback.
+result. Paging never counts them.
 
 **`optionAttributes`** gets a fresh `{ classes: [], title: undefined }` for each option and adds
 them to the option's element; it cannot change what the option is or does. Classes are added
@@ -1031,8 +1030,6 @@ entry or `control.reload()`; otherwise it applies at the next query.
 it later defers it. A deferred `next()` still checks whether the change was superseded, and a
 second call does nothing. A middleware may be async, for example to `await next()` and then
 `control.reload()`. The context adds `value` and `records`, the change being made, and `control`.
-Legacy `modifySelectKit` `onChange` callbacks run as soon as the middleware chain returns, so a
-deferred `next()` emits after them.
 
 ### Contexts
 
@@ -1786,8 +1783,7 @@ by mechanism.
   as chips; a local static list shows its strip of held records instead. `@panelChips` lists held
   records in the panel even where the options already show them (see "The panel field").
 - Selection limits (`@maximum` / `@minimum`, multi-select). `@maximum` is a hard cap enforced at the
-  engine's single `select()` chokepoint (so pointer, keyboard, create-on-the-fly, and the compat
-  bridge are all covered) and reinforced by disabling every unselected option at the cap. Action
+  engine's single `select()` chokepoint (so pointer, keyboard and create-on-the-fly are all covered) and reinforced by disabling every unselected option at the cap. Action
   options stay open at the cap because they never become a value, except a group's action header
   or footer, which acts by adding options and so closes like any other; a value
   seeded over the cap is displayed and removable, never trimmed. Pass `@maximum={{false}}` for no
@@ -1896,8 +1892,9 @@ by mechanism.
 - **Full component overrides**: swapping the trigger, filter, or per-option component wholesale
   is intentionally not offered; customization is the headless engine plus the `:option` /
   `:selection` blocks.
-- **Legacy compatibility bridge**: `-internals/modify-select-kit-bridge.ts` is a migration aid,
-  deprecated, and slated for removal, not a kept API.
+- **`api.modifySelectKit`**: its callbacks never run on these selects. A select that replaces
+  a targeted select-kit component reports a deprecation naming the `select-customizations`
+  transformer instead.
 
 ## DSelectList
 

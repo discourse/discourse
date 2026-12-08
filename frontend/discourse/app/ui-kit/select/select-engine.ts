@@ -35,10 +35,7 @@ import { renderSelectText } from "discourse/ui-kit/select/-internals/engine/sele
 import ValueResolver, {
   type StagedPick,
 } from "discourse/ui-kit/select/-internals/engine/value-resolver";
-import {
-  applyLegacySelectKitContent,
-  applyLegacySelectKitOnChange,
-} from "discourse/ui-kit/select/-internals/modify-select-kit-bridge";
+import { reportLegacySelectKitCallbacks } from "discourse/ui-kit/select/-internals/legacy-select-kit-notice";
 import EngineControl from "./-internals/engine/engine-control.ts";
 import {
   mergeContributions,
@@ -57,7 +54,6 @@ import type {
   SelectEngineInit,
   SelectHeldRow,
   SelectId,
-  SelectLegacyContext,
   SelectLoadRequest,
   SelectRecord,
   SelectReloadRequest,
@@ -92,7 +88,6 @@ export type {
   SelectLoadResponse,
   SelectLoadResult,
   SelectSnapshot,
-  SelectLegacyContext,
   SelectReloadRequest,
   SelectControl,
   SelectUpdateScope,
@@ -354,8 +349,6 @@ export default class SelectEngine {
       },
       noteVisible: (visible, input) => this.#paged?.noteVisible(visible, input),
       canGrow: () => this.#paged?.mayGrow() ?? false,
-      applyLegacyContent: (options) =>
-        applyLegacySelectKitContent(this, options, this.#args),
       getContentContext: () => ({
         ...this.#extensionContext(),
         control: this.#control,
@@ -394,6 +387,7 @@ export default class SelectEngine {
     if (DEBUG && this.hasValue) {
       this.#valueResolver.assertCanResolve(this.value);
     }
+    reportLegacySelectKitCallbacks(this);
   }
 
   /** The current filter term. */
@@ -662,15 +656,6 @@ export default class SelectEngine {
    */
   get pastePending(): boolean {
     return this.#selectionUpdates.pastePending;
-  }
-
-  /**
-   * Read-only handles the `modifySelectKit` compat bridge needs to build its facade
-   * (owner, a live element accessor, a teardown check). Supplied by the component; not
-   * part of the consumer-facing API.
-   */
-  get legacyContext(): SelectLegacyContext | null {
-    return this.#args.hooks.legacy ?? null;
   }
 
   /**
@@ -1244,9 +1229,9 @@ export default class SelectEngine {
       return;
     }
     // The record is known to be unselected here, so this rejects genuine additions only. It is
-    // the single chokepoint every add reaches — pointer, keyboard, create-on-the-fly, and the
-    // compat bridge — so the cap cannot be walked around, and rejecting before the resolve
-    // cache leaves no trace of a selection that never happened.
+    // the single chokepoint every add reaches (pointer, keyboard and create-on-the-fly), so the
+    // cap cannot be walked around. Rejecting before the resolve cache leaves no trace of a
+    // selection that never happened.
     if (this.atMaximum) {
       return;
     }
@@ -1509,8 +1494,7 @@ export default class SelectEngine {
   }
 
   /**
-   * Asks the overlay to close (wired by the component). Used by action records and the
-   * compat bridge's `selectKit.close()`.
+   * Asks the overlay to close (wired by the component). Used by action records.
    */
   @bind
   requestClose(): void {
@@ -1632,10 +1616,9 @@ export default class SelectEngine {
     const lookUp = (value: SelectId) =>
       staged.get(this.#args.valueKey(value) ?? "") ??
       this.#valueResolver.resolveOneSync(value);
-    // Coerce ids to their source record's native type up front, so the payload, the
-    // change customization context, and the legacy bridge all emit one consistent,
-    // single-typed value rather than a parent/URL-typed held id mixed with a freshly-picked
-    // native one.
+    // Coerce ids to their source record's native type up front, so the payload and the change
+    // customization context emit one consistent, single-typed value rather than a
+    // parent/URL-typed held id mixed with a freshly-picked native one.
     const nextValue = this.#coerceValue(rawNextValue, lookUp);
     const records = this.#recordsFor(nextValue, lookUp);
     const payload = this.#args.multiple ? records : (records[0] ?? null);
@@ -1684,9 +1667,6 @@ export default class SelectEngine {
           change
         );
         this.#report(this.#args.live.onSelect, picked, lookUp, change);
-
-        // Legacy extensions run only after the controlled change commits.
-        applyLegacySelectKitOnChange(this, nextValue, payload, this.#args);
       }
     }, context);
   }

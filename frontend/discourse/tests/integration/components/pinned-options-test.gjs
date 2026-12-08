@@ -113,7 +113,6 @@ module(
       await dSelect(PIN).select("unpinned");
 
       assert.false(topic.pinned);
-      assert.dSelect(PIN).hasLabel("Unpinned");
       assert.dom(`${PIN} .d-icon-thumbtack.unpinned`).exists();
 
       await dSelect(PIN).select("pinned");

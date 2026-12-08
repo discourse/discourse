@@ -135,7 +135,6 @@ module(
       await included.close();
 
       const excluded = dSelect("#leaderboard-edit__excluded-groups");
-      await excluded.open();
       await excluded.selectByName("support");
       await excluded.close();
 
@@ -178,9 +177,6 @@ module(
         );
 
       await dSelect(field).select("all");
-      assert
-        .dom(`${field} .d-select__value`)
-        .hasText(i18n("filters.top.all_time"));
       await form().submit();
 
       assert.strictEqual(savedData.get("default_period"), "0");

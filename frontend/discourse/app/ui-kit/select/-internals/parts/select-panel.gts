@@ -202,8 +202,6 @@ interface SelectPanelSignature<State> {
     locked: boolean;
     /** Controlled held values in selection order. */
     value?: SelectValue;
-    /** Whether the host is ready to render the option source. */
-    renderOptions?: boolean;
     /** The host input controlling active-descendant focus. */
     filterInput: HTMLElement | null;
     /** Suppresses an empty result state for an empty query. */
@@ -366,372 +364,367 @@ export default class SelectPanel<State> extends Component<
           </div>
         {{/if}}
       {{/let}}
-    {{else if @renderOptions}}
-      {{#if @host.engine.pastePending}}
-        <LoadingList
-          @engine={{@host.engine}}
-          @feedback={{@host.feedback}}
-          @hasSkeletonBlock={{@blocks.skeleton}}
-        >
-          <:skeleton>
-            {{yield to="skeleton"}}
-          </:skeleton>
-        </LoadingList>
-      {{else}}
-        <DAsyncContent
-          @asyncData={{@host.loadListContent}}
-          @context={{@host.engine.loadContext}}
-          @debounce={{@presenter.debounceFor}}
-          @retainWhileReloading={{@host.feedback.retainRowsWhileReloading}}
-        >
-          <:loading>
-            <LoadingList
-              @engine={{@host.engine}}
-              @feedback={{@host.feedback}}
-              @hasSkeletonBlock={{@blocks.skeleton}}
-            >
-              <:skeleton>
-                {{yield to="skeleton"}}
-              </:skeleton>
-            </LoadingList>
-          </:loading>
+    {{else if @host.engine.pastePending}}
+      <LoadingList
+        @engine={{@host.engine}}
+        @feedback={{@host.feedback}}
+        @hasSkeletonBlock={{@blocks.skeleton}}
+      >
+        <:skeleton>
+          {{yield to="skeleton"}}
+        </:skeleton>
+      </LoadingList>
+    {{else}}
+      <DAsyncContent
+        @asyncData={{@host.loadListContent}}
+        @context={{@host.engine.loadContext}}
+        @debounce={{@presenter.debounceFor}}
+        @retainWhileReloading={{@host.feedback.retainRowsWhileReloading}}
+      >
+        <:loading>
+          <LoadingList
+            @engine={{@host.engine}}
+            @feedback={{@host.feedback}}
+            @hasSkeletonBlock={{@blocks.skeleton}}
+          >
+            <:skeleton>
+              {{yield to="skeleton"}}
+            </:skeleton>
+          </LoadingList>
+        </:loading>
 
-          <:content as |content|>
-            {{#let
-              (@host.listbox.buildListRows content.options content.filter)
-              as |list|
-            }}
-              {{#if list.rows.length}}
-                {{#unless @host.engine.atCapWithMore}}
-                  {{#let (@presenter.typeHint content.filter true) as |hint|}}
-                    {{#if hint}}
-                      {{! Ahead of the listbox, which admits only options. Focus is already on the
+        <:content as |content|>
+          {{#let
+            (@host.listbox.buildListRows content.options content.filter)
+            as |list|
+          }}
+            {{#if list.rows.length}}
+              {{#unless @host.engine.atCapWithMore}}
+                {{#let (@presenter.typeHint content.filter true) as |hint|}}
+                  {{#if hint}}
+                    {{! Ahead of the listbox, which admits only options. Focus is already on the
               field or an option when it appears, so the a11y service speaks it. }}
-                      <div
-                        class="d-select__type-hint"
-                        {{didInsert @host.announcer.announceTypeHint}}
-                      >
-                        {{hint}}
-                      </div>
-                    {{/if}}
-                  {{/let}}
-                {{/unless}}
+                    <div
+                      class="d-select__type-hint"
+                      {{didInsert @host.announcer.announceTypeHint}}
+                    >
+                      {{hint}}
+                    </div>
+                  {{/if}}
+                {{/let}}
+              {{/unless}}
 
-                {{! The resolved query is a key as much as an argument: a query that lands
+              {{! The resolved query is a key as much as an argument: a query that lands
           on the rows it already had changes neither count, so without it this never
           re-runs and a reader typing on hears nothing at all. }}
-                {{! The controller (query input, or the desktop-static trigger div) keeps
+              {{! The controller (query input, or the desktop-static trigger div) keeps
           focus and drives the highlight via aria-activedescendant. Static in the
           mobile modal roves the tabindex through the options instead, since its
           out-of-modal trigger cannot be the controller. Where the cursor lands on
           open is the presenter's entry convention; re-seed when async lands. }}
-                <DVirtualList
-                  {{! A reveal or re-query keeps its rows mounted, so aria-busy reports the
+              <DVirtualList
+                {{! A reveal or re-query keeps its rows mounted, so aria-busy reports the
           fetch itself; the frontier skeleton is the sighted counterpart. }}
-                  aria-busy={{if @host.engine.serverPending "true" "false"}}
-                  aria-label={{unless @labelledBy @label}}
-                  aria-labelledby={{@labelledBy}}
-                  aria-multiselectable={{if @multiple "true"}}
-                  class="d-select__listbox"
-                  id={{@listboxId}}
-                  tabindex={{@tabIndex}}
-                  @as="ul"
-                  @estimateSize={{@host.listbox.estimateRowSize}}
-                  @initialAlign="center"
-                  {{! First render only, so it reveals the held value on open and never
+                aria-busy={{if @host.engine.serverPending "true" "false"}}
+                aria-label={{unless @labelledBy @label}}
+                aria-labelledby={{@labelledBy}}
+                aria-multiselectable={{if @multiple "true"}}
+                class="d-select__listbox"
+                id={{@listboxId}}
+                tabindex={{@tabIndex}}
+                @as="ul"
+                @estimateSize={{@host.listbox.estimateRowSize}}
+                @initialAlign="center"
+                {{! First render only, so it reveals the held value on open and never
             fights a reader who has scrolled. Centred rather than aligned to the top:
             a selection pinned to the first row hides the options around it, which are
             the reason the list was opened. }}
-                  @initialIndex={{@host.listbox.revealRowIndex list.rows}}
-                  @items={{list.rows}}
-                  @keepMounted={{@host.listbox.mountedRows list.rows}}
-                  @key="key"
-                  @onReachEnd={{@host.engine.revealMore}}
-                  @onRegisterApi={{@host.listbox.registerListboxApi}}
-                  @ownedRow={{true}}
-                  @role="listbox"
-                  @stickyCount={{list.stickyCount}}
-                  {{! The options are reached with the arrow keys from the combobox controller, so the
+                @initialIndex={{@host.listbox.revealRowIndex list.rows}}
+                @items={{list.rows}}
+                @keepMounted={{@host.listbox.mountedRows list.rows}}
+                @key="key"
+                @onReachEnd={{@host.engine.revealMore}}
+                @onRegisterApi={{@host.listbox.registerListboxApi}}
+                @ownedRow={{true}}
+                @role="listbox"
+                @stickyCount={{list.stickyCount}}
+                {{! The options are reached with the arrow keys from the combobox controller, so the
             scroll viewport must not also be a tab stop: in active roving mode the rows carry no
             tabindex, which is exactly the shape a browser adopts the scroller for, and it would
             land the reader on a wrapper with nothing to do. This is also what lets the panel's
             own Tab handling enumerate its tab stops truthfully — an adopted scroller reports
             a tabIndex of -1 and matches no focusable selector, so it is invisible to any such
             enumeration while still consuming a Tab press. }}
-                  @viewportTabbable={{false}}
-                  {{! Keyed on the engine's query, not the resolved payload's. This
+                @viewportTabbable={{false}}
+                {{! Keyed on the engine's query, not the resolved payload's. This
           modifier does no value comparison; it re-runs whenever a tag it consumed
           is dirtied, and reading the payload entangles the async resolution itself,
           which dirties on every load. Keyed that way a reveal counts as a change and
           throws the reader back to row one at the moment they scrolled for more. The
           filter and reload nonce dirty only on a real query change. }}
-                  {{didUpdate
-                    @host.listbox.resetListScroll
-                    @host.engine.queryKey
-                  }}
-                  {{registerListbox
-                    @onRegisterListbox
-                    (if @presenter.usesActiveRoving @filterInput)
-                  }}
-                  {{willDestroy @host.listbox.releaseListbox}}
-                  {{didInsert @host.feedback.recordRowCount list.rows.length}}
-                  {{didUpdate @host.feedback.recordRowCount list.rows.length}}
-                  {{didInsert
-                    @host.announcer.announceCountOnEntry
-                    list.setSize
-                    @host.engine.total
-                    content.query
-                    list.selectedCount
-                    content.filter
-                  }}
-                  {{didUpdate
-                    @host.announcer.announceCount
-                    list.setSize
-                    @host.engine.total
-                    content.query
-                    list.selectedCount
-                    content.filter
-                  }}
-                  {{didUpdate
-                    @host.announcer.announceReveal
-                    @host.engine.serverPending
-                    @host.announcer.revealDue
-                  }}
-                  {{didUpdate
-                    @host.listbox.rearmEndAfterPage
-                    @host.engine.serverPending
-                  }}
-                  {{dRovingFocus
-                    focusStrategy=(if
-                      @presenter.usesActiveRoving
-                      "active-descendant"
-                      "roving-tabindex"
-                    )
-                    controllerElement=(if
-                      @presenter.usesActiveRoving @filterInput
-                    )
-                    disabledItems="focusable"
-                    itemSelector="[role=option]"
-                    itemsKey=(@presenter.rovingItemsKey list.rows)
-                    resetKey=content.query
-                    logicalCount=list.navigableCount
-                    onActivate=@host.listbox.activateElement
-                    onActiveChange=@host.listbox.trackActiveOption
-                    onJump=@host.listbox.handleJump
-                    onRegisterApi=(or
-                      @onRegisterRoving @host.listbox.registerListboxRoving
-                    )
-                    entryFocus=@presenter.entryFocus
-                    typeAhead=@presenter.isStatic
-                    wrap=@presenter.wrapsNavigation
-                    fallbackSkipsMarked=@multiple
-                  }}
-                  as |descriptor row|
-                >
-                  {{#let (modifier row.place row.start row.index) as |place|}}
-                    {{! A windowed list can yield a row whose backing item briefly does not
+                {{didUpdate
+                  @host.listbox.resetListScroll
+                  @host.engine.queryKey
+                }}
+                {{registerListbox
+                  @onRegisterListbox
+                  (if @presenter.usesActiveRoving @filterInput)
+                }}
+                {{willDestroy @host.listbox.releaseListbox}}
+                {{didInsert @host.feedback.recordRowCount list.rows.length}}
+                {{didUpdate @host.feedback.recordRowCount list.rows.length}}
+                {{didInsert
+                  @host.announcer.announceCountOnEntry
+                  list.setSize
+                  @host.engine.total
+                  content.query
+                  list.selectedCount
+                  content.filter
+                }}
+                {{didUpdate
+                  @host.announcer.announceCount
+                  list.setSize
+                  @host.engine.total
+                  content.query
+                  list.selectedCount
+                  content.filter
+                }}
+                {{didUpdate
+                  @host.announcer.announceReveal
+                  @host.engine.serverPending
+                  @host.announcer.revealDue
+                }}
+                {{didUpdate
+                  @host.listbox.rearmEndAfterPage
+                  @host.engine.serverPending
+                }}
+                {{dRovingFocus
+                  focusStrategy=(if
+                    @presenter.usesActiveRoving
+                    "active-descendant"
+                    "roving-tabindex"
+                  )
+                  controllerElement=(if
+                    @presenter.usesActiveRoving @filterInput
+                  )
+                  disabledItems="focusable"
+                  itemSelector="[role=option]"
+                  itemsKey=(@presenter.rovingItemsKey list.rows)
+                  resetKey=content.query
+                  logicalCount=list.navigableCount
+                  onActivate=@host.listbox.activateElement
+                  onActiveChange=@host.listbox.trackActiveOption
+                  onJump=@host.listbox.handleJump
+                  onRegisterApi=(or
+                    @onRegisterRoving @host.listbox.registerListboxRoving
+                  )
+                  entryFocus=@presenter.entryFocus
+                  typeAhead=@presenter.isStatic
+                  wrap=@presenter.wrapsNavigation
+                  fallbackSkipsMarked=@multiple
+                }}
+                as |descriptor row|
+              >
+                {{#let (modifier row.place row.start row.index) as |place|}}
+                  {{! A windowed list can yield a row whose backing item briefly does not
             exist: when the items array shrinks, the virtualizer's last published
             window still references the old indices until it re-flushes. Render
             nothing for that transient slot rather than dereferencing an absent
             descriptor. }}
-                    {{#if descriptor}}
-                      {{#let (@host.listbox.optionRow descriptor) as |option|}}
-                        {{#if option.flags.textBoundary}}
-                          {{! A text header or footer: presentational, so it is skipped by roving
+                  {{#if descriptor}}
+                    {{#let (@host.listbox.optionRow descriptor) as |option|}}
+                      {{#if option.flags.textBoundary}}
+                        {{! A text header or footer: presentational, so it is skipped by roving
                   navigation and carries no option position. The hidden label
                   stays the description its group's options point at. }}
-                          {{#let
-                            (if
-                              option.flags.groupFooter
-                              @blocks.groupFooter
-                              @blocks.groupHeader
-                            )
-                            as |hasBlock|
-                          }}
-                            <li
-                              class={{if
-                                option.flags.groupFooter
-                                "d-select__group-footer"
-                                "d-select__group-header"
-                              }}
-                              data-option-key={{option.key}}
-                              role="presentation"
-                              {{place}}
-                              {{row.measure}}
-                            >
-                              {{#if hasBlock}}
-                                {{#if option.flags.groupFooter}}
-                                  {{yield
-                                    option.resolved
-                                    this.config
-                                    (groupOf option)
-                                    to="groupFooter"
-                                  }}
-                                {{else}}
-                                  {{yield
-                                    option.resolved
-                                    this.config
-                                    (groupOf option)
-                                    to="groupHeader"
-                                  }}
-                                {{/if}}
-                              {{/if}}
-                              <span
-                                hidden={{hasBlock}}
-                                id={{option.boundaryId}}
-                              >
-                                {{option.resolved.label}}
-                              </span>
-                            </li>
-                          {{/let}}
-                        {{else if option.flags.divider}}
+                        {{#let
+                          (if
+                            option.flags.groupFooter
+                            @blocks.groupFooter
+                            @blocks.groupHeader
+                          )
+                          as |hasBlock|
+                        }}
                           <li
-                            aria-hidden="true"
-                            class="d-select__divider"
+                            class={{if
+                              option.flags.groupFooter
+                              "d-select__group-footer"
+                              "d-select__group-header"
+                            }}
+                            data-option-key={{option.key}}
                             role="presentation"
                             {{place}}
                             {{row.measure}}
-                          ></li>
-                        {{else if option}}
-                          <SelectOptionContent
-                            aria-disabled={{if
-                              (or @presenter.isLocked option.flags.disabled)
-                              "true"
-                            }}
-                            aria-posinset={{option.posInSet}}
-                            aria-setsize={{option.setSize}}
-                            data-index={{row.index}}
-                            data-logical-index={{option.logicalIndex}}
-                            data-option-key={{option.key}}
-                            @active={{eq
-                              option.key
-                              @host.listbox.activeOptionKey
-                            }}
-                            @describedBy={{option.groupDescribedBy}}
-                            @descriptor={{option}}
-                            @engine={{@host.engine}}
-                            @icon={{if
-                              (not
-                                (or
-                                  (and
-                                    option.flags.groupHeader @blocks.groupHeader
-                                  )
-                                  (and
-                                    option.flags.groupFooter @blocks.groupFooter
-                                  )
-                                )
-                              )
-                              (or
-                                option.resolved.icon
-                                (if option.flags.create "plus")
-                              )
-                            }}
-                            @limitId={{if @limitMessage @limitId}}
-                            @locked={{@presenter.isLocked}}
-                            @stickyLast={{eq row.index list.lastStickyIndex}}
-                            {{place}}
-                            {{row.measure}}
-                            {{! Static in the mobile modal moves DOM focus into the list once its rows mount. }}
-                            {{didInsert @host.listbox.focusModalEntry}}
-                            {{! Keep focus in the trigger input on pointer-select so the input
-                does not blur-close the menu before the click resolves (needed for
-                action rows, which keep the menu open). mousedown is required:
-                blur fires before click; the handler no-ops for non-typeahead. }}
-                            {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding }}
-                            {{on "mousedown" @onOptionMousedown}}
                           >
-                            {{! A group's action row is drawn by its group block, never the option
-                block. The drawing is hidden and the builder's label is the
-                name, so the name never depends on what the block draws. }}
-                            {{#if
-                              (and option.flags.groupHeader @blocks.groupHeader)
-                            }}
-                              <span class="sr-only">
-                                {{~option.resolved.label~}}
-                              </span>
-                              <span aria-hidden="true">
-                                {{~yield
-                                  option.resolved
-                                  this.config
-                                  (groupOf option)
-                                  to="groupHeader"
-                                ~}}
-                              </span>
-                            {{else if
-                              (and option.flags.groupFooter @blocks.groupFooter)
-                            }}
-                              <span class="sr-only">
-                                {{~option.resolved.label~}}
-                              </span>
-                              <span aria-hidden="true">
-                                {{~yield
+                            {{#if hasBlock}}
+                              {{#if option.flags.groupFooter}}
+                                {{yield
                                   option.resolved
                                   this.config
                                   (groupOf option)
                                   to="groupFooter"
-                                ~}}
-                              </span>
-                            {{else if
-                              (or
-                                option.flags.groupHeader
-                                option.flags.groupFooter
-                              )
-                            }}
-                              {{option.resolved.label}}
-                            {{else if @blocks.option}}
-                              {{yield option.resolved this.config to="option"}}
-                            {{else if option.flags.create}}
-                              {{@host.engine.text
-                                "createOption"
-                                (hash label=option.resolved.label)
-                              }}
-                            {{else}}
-                              {{option.resolved.label}}
+                                }}
+                              {{else}}
+                                {{yield
+                                  option.resolved
+                                  this.config
+                                  (groupOf option)
+                                  to="groupHeader"
+                                }}
+                              {{/if}}
                             {{/if}}
-                          </SelectOptionContent>
-                        {{else}}
-                          {{! Frontier placeholder for an in-flight reveal: presentation, no
-              posinset, so pending rows never enter the option set. }}
-                          <li
-                            aria-hidden="true"
-                            class="d-select__skeleton"
-                            role="presentation"
-                            {{place}}
-                            {{row.measure}}
-                          >
-                            {{#if @blocks.skeleton}}
-                              {{yield to="skeleton"}}
-                            {{else}}
-                              <DSkeleton @variant="text" />
-                            {{/if}}
+                            <span hidden={{hasBlock}} id={{option.boundaryId}}>
+                              {{option.resolved.label}}
+                            </span>
                           </li>
-                        {{/if}}
-                      {{/let}}
-                    {{/if}}
-                  {{/let}}
-                </DVirtualList>
+                        {{/let}}
+                      {{else if option.flags.divider}}
+                        <li
+                          aria-hidden="true"
+                          class="d-select__divider"
+                          role="presentation"
+                          {{place}}
+                          {{row.measure}}
+                        ></li>
+                      {{else if option}}
+                        <SelectOptionContent
+                          aria-disabled={{if
+                            (or @presenter.isLocked option.flags.disabled)
+                            "true"
+                          }}
+                          aria-posinset={{option.posInSet}}
+                          aria-setsize={{option.setSize}}
+                          data-index={{row.index}}
+                          data-logical-index={{option.logicalIndex}}
+                          data-option-key={{option.key}}
+                          @active={{eq
+                            option.key
+                            @host.listbox.activeOptionKey
+                          }}
+                          @describedBy={{option.groupDescribedBy}}
+                          @descriptor={{option}}
+                          @engine={{@host.engine}}
+                          @icon={{if
+                            (not
+                              (or
+                                (and
+                                  option.flags.groupHeader @blocks.groupHeader
+                                )
+                                (and
+                                  option.flags.groupFooter @blocks.groupFooter
+                                )
+                              )
+                            )
+                            (or
+                              option.resolved.icon
+                              (if option.flags.create "plus")
+                            )
+                          }}
+                          @limitId={{if @limitMessage @limitId}}
+                          @locked={{@presenter.isLocked}}
+                          @stickyLast={{eq row.index list.lastStickyIndex}}
+                          {{place}}
+                          {{row.measure}}
+                          {{! Static in the mobile modal moves DOM focus into the list once its rows mount. }}
+                          {{didInsert @host.listbox.focusModalEntry}}
+                          {{! Keep focus in the trigger input on pointer-select so the input
+                does not blur-close the menu before the click resolves (needed for
+                action rows, which keep the menu open). mousedown is required:
+                blur fires before click; the handler no-ops for non-typeahead. }}
+                          {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding }}
+                          {{on "mousedown" @onOptionMousedown}}
+                        >
+                          {{! A group's action row is drawn by its group block, never the option
+                block. The drawing is hidden and the builder's label is the
+                name, so the name never depends on what the block draws. }}
+                          {{#if
+                            (and option.flags.groupHeader @blocks.groupHeader)
+                          }}
+                            <span class="sr-only">
+                              {{~option.resolved.label~}}
+                            </span>
+                            <span aria-hidden="true">
+                              {{~yield
+                                option.resolved
+                                this.config
+                                (groupOf option)
+                                to="groupHeader"
+                              ~}}
+                            </span>
+                          {{else if
+                            (and option.flags.groupFooter @blocks.groupFooter)
+                          }}
+                            <span class="sr-only">
+                              {{~option.resolved.label~}}
+                            </span>
+                            <span aria-hidden="true">
+                              {{~yield
+                                option.resolved
+                                this.config
+                                (groupOf option)
+                                to="groupFooter"
+                              ~}}
+                            </span>
+                          {{else if
+                            (or
+                              option.flags.groupHeader option.flags.groupFooter
+                            )
+                          }}
+                            {{option.resolved.label}}
+                          {{else if @blocks.option}}
+                            {{yield option.resolved this.config to="option"}}
+                          {{else if option.flags.create}}
+                            {{@host.engine.text
+                              "createOption"
+                              (hash label=option.resolved.label)
+                            }}
+                          {{else}}
+                            {{option.resolved.label}}
+                          {{/if}}
+                        </SelectOptionContent>
+                      {{else}}
+                        {{! Frontier placeholder for an in-flight reveal: presentation, no
+              posinset, so pending rows never enter the option set. }}
+                        <li
+                          aria-hidden="true"
+                          class="d-select__skeleton"
+                          role="presentation"
+                          {{place}}
+                          {{row.measure}}
+                        >
+                          {{#if @blocks.skeleton}}
+                            {{yield to="skeleton"}}
+                          {{else}}
+                            <DSkeleton @variant="text" />
+                          {{/if}}
+                        </li>
+                      {{/if}}
+                    {{/let}}
+                  {{/if}}
+                {{/let}}
+              </DVirtualList>
 
-                {{#if @host.engine.atCapWithMore}}
-                  {{#let (@host.engine.text "maxLoaded") as |narrow|}}
-                    {{#if narrow}}
-                      {{! Sits outside the listbox, which admits only list items. The text also
+              {{#if @host.engine.atCapWithMore}}
+                {{#let (@host.engine.text "maxLoaded") as |narrow|}}
+                  {{#if narrow}}
+                    {{! Sits outside the listbox, which admits only list items. The text also
               goes through the a11y service because a live region announces unreliably on
               the render that mounts it. }}
-                      <div
-                        class="d-select__narrow"
-                        role={{unless (eq @reportsActive false) "status"}}
-                        {{didInsert @host.announcer.announceNarrow}}
-                      >
-                        {{narrow}}
-                      </div>
-                    {{/if}}
-                  {{/let}}
-                {{/if}}
-              {{else if (or content.filter (not @hideEmptyQuery))}}
-                {{! Recorded here too, not only on the list: a query that found nothing is a
+                    <div
+                      class="d-select__narrow"
+                      role={{unless (eq @reportsActive false) "status"}}
+                      {{didInsert @host.announcer.announceNarrow}}
+                    >
+                      {{narrow}}
+                    </div>
+                  {{/if}}
+                {{/let}}
+              {{/if}}
+            {{else if (or content.filter (not @hideEmptyQuery))}}
+              {{! Recorded here too, not only on the list: a query that found nothing is a
             rendered state with a row count of zero, and leaving the previous count
             standing would size the next reload's skeleton to a list that is gone. }}
-                {{! The update hook is load-bearing, not belt-and-braces. The async content
+              {{! The update hook is load-bearing, not belt-and-braces. The async content
             wrapper reports the same render mode for both the resolved and the
             retained-pending phase, so Glimmer keeps this node mounted across two
             successive empty queries — an insert-only announcement would report the
@@ -740,43 +733,37 @@ export default class SelectPanel<State> extends Component<
             Keyed on the resolved query, never the engine query, which advances on
             a keystroke or reload. That would report an empty result for a query still in
             flight, over rows that still belong to the previous one. }}
-                {{! Not a live region: the text names the query, so a live role would speak
+              {{! Not a live region: the text names the query, so a live role would speak
             every keystroke's change ahead of the announcement, which reports the settled
             query. An empty text keeps the element, because it still records the row count
             and replaces a held result count. Before anything is typed, what typing is
             for says more than that nothing was found. }}
-                {{#let
-                  (or
-                    (@presenter.typeHint content.filter)
-                    (@host.engine.text "noResults" (hash query=content.filter))
-                  )
-                  as |noResults|
-                }}
-                  <div
-                    class="d-select__empty"
-                    {{didInsert @host.feedback.recordRowCount 0}}
-                    {{didInsert
-                      @host.announcer.announceNoResults
-                      content.query
-                    }}
-                    {{didUpdate
-                      @host.announcer.announceNoResults
-                      content.query
-                    }}
-                  >
-                    {{#if @blocks.empty}}
-                      {{yield @state this.config to="empty"}}
-                    {{else}}
-                      {{noResults}}
-                    {{/if}}
-                  </div>
-                {{/let}}
-              {{/if}}
-            {{/let}}
-          </:content>
+              {{#let
+                (or
+                  (@presenter.typeHint content.filter)
+                  (@host.engine.text "noResults" (hash query=content.filter))
+                )
+                as |noResults|
+              }}
+                <div
+                  class="d-select__empty"
+                  {{didInsert @host.feedback.recordRowCount 0}}
+                  {{didInsert @host.announcer.announceNoResults content.query}}
+                  {{didUpdate @host.announcer.announceNoResults content.query}}
+                >
+                  {{#if @blocks.empty}}
+                    {{yield @state this.config to="empty"}}
+                  {{else}}
+                    {{noResults}}
+                  {{/if}}
+                </div>
+              {{/let}}
+            {{/if}}
+          {{/let}}
+        </:content>
 
-          <:error as |error|>
-            {{! A muted, recoverable state matching the empty/min-chars language — not a
+        <:error as |error|>
+          {{! A muted, recoverable state matching the empty/min-chars language — not a
         heavy alert box, but still role=alert so the failure is announced (an inserted
         role=status is not reliably spoken).
 
@@ -785,29 +772,28 @@ export default class SelectPanel<State> extends Component<
         would silently drop the alert role and the retry control, leaving the failure
         unannounced and unrecoverable. The reload action is still yielded, so a block
         that wants its own retry control can have one. }}
-            <div
-              class="d-select__error"
-              role={{unless (eq @reportsActive false) "alert"}}
-            >
-              {{#if @blocks.error}}
-                {{yield error @host.engine.reload to="error"}}
-              {{else}}
-                <span class="d-select__error-message">
-                  {{dIcon "triangle-exclamation"}}
-                  {{@host.engine.text "loadError"}}
-                </span>
-                {{#if @presenter.retryable}}
-                  <DButton
-                    class="d-select__retry btn-flat"
-                    @action={{@host.engine.reload}}
-                    @translatedLabel={{@host.engine.text "retry"}}
-                  />
-                {{/if}}
+          <div
+            class="d-select__error"
+            role={{unless (eq @reportsActive false) "alert"}}
+          >
+            {{#if @blocks.error}}
+              {{yield error @host.engine.reload to="error"}}
+            {{else}}
+              <span class="d-select__error-message">
+                {{dIcon "triangle-exclamation"}}
+                {{@host.engine.text "loadError"}}
+              </span>
+              {{#if @presenter.retryable}}
+                <DButton
+                  class="d-select__retry btn-flat"
+                  @action={{@host.engine.reload}}
+                  @translatedLabel={{@host.engine.text "retry"}}
+                />
               {{/if}}
-            </div>
-          </:error>
-        </DAsyncContent>
-      {{/if}}
+            {{/if}}
+          </div>
+        </:error>
+      </DAsyncContent>
     {{/if}}
     {{#if @blocks.footer}}
       {{! A labeled region pinned below the list (a sibling of the listbox, never inside it). }}

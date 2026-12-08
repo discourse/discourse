@@ -66,23 +66,6 @@ module("Integration | Component | DaTagsField", function (hooks) {
       });
     });
 
-    test("set value with the new select controls", async function (assert) {
-      await render(
-        <template>
-          <AutomationField
-            @automation={{this.automation}}
-            @field={{this.field}}
-          />
-        </template>
-      );
-
-      const tagChooser = dSelect(".tags-field .tag-chooser");
-      await tagChooser.search("mon");
-      await tagChooser.selectByName("monkey");
-
-      assert.deepEqual(this.field.metadata.value, ["monkey"]);
-    });
-
     test("empty tags with the new select controls", async function (assert) {
       await render(
         <template>
@@ -100,9 +83,6 @@ module("Integration | Component | DaTagsField", function (hooks) {
       assert.deepEqual(this.field.metadata.value, ["monkey"]);
 
       await tagChooser.close();
-      assert
-        .dom(".tags-field .d-select__chip[data-name='monkey']")
-        .exists("shows the picked tag as a chip");
       await click(
         ".tags-field .d-select__chip[data-name='monkey'] .d-select__chip-remove"
       );

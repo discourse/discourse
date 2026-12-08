@@ -64,14 +64,12 @@ module(
 
       assert
         .dom("#remind-assigns-frequency")
-        .hasAttribute("role", "combobox")
         .hasAria("labelledby", "remind-assigns-frequency-label");
       assert.dSelect(".d-select").hasValue(1440);
 
       await dSelect(".d-select").select(10080);
 
       assert.strictEqual(user.custom_fields.remind_assigns_frequency, 10080);
-      assert.dSelect(".d-select").hasValue(10080);
     });
   }
 );

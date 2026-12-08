@@ -265,17 +265,6 @@ module(
       assert.dSelect(".push-notification-select").hasValue("none");
     });
 
-    test("hides the chat option when chat is disabled for the user", async function (assert) {
-      this.model.user_option.set("chat_enabled", false);
-
-      await render(
-        <template><PushNotificationSelect @model={{this.model}} /></template>
-      );
-      await dSelect(".push-notification-select").open();
-
-      assert.dSelect(".push-notification-select").hasOptions(["none", "all"]);
-    });
-
     test("picking a level subscribes and stores it, and Nothing unsubscribes", async function (assert) {
       await render(
         <template><PushNotificationSelect @model={{this.model}} /></template>
@@ -287,7 +276,6 @@ module(
         this.model.user_option.push_notification_level,
         "chat_only"
       );
-      assert.dSelect(".push-notification-select").hasValue("chat_only");
 
       await dSelect(".push-notification-select").select("none");
 

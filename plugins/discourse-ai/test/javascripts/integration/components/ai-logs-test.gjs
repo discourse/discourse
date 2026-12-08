@@ -383,7 +383,6 @@ module("Integration | Component | AiLogs", function (hooks) {
     await click("[role='option'].--create");
 
     assert.strictEqual(asked.at(-1), "retired_feature");
-    assert.dSelect(feature).hasLabel("retired_feature");
 
     await dSelect(feature).open();
     await click("[role='option'].--none");

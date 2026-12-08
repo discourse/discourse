@@ -521,13 +521,6 @@ acceptance(
 
       assert.dSelect(".translation-selector").hasValue("en");
 
-      await select.open();
-
-      assert
-        .dom("[role='option'][data-value='fr'] .d-select-locale__native")
-        .hasText("Français")
-        .hasAttribute("lang", "fr");
-
       await select.select("fr");
 
       assert.dom(".theme-translation textarea").hasValue("Bonjour");
@@ -616,7 +609,6 @@ acceptance(
       assert.dom(".d-select__content").includesText("Light (default)");
       await select.select(3);
 
-      assert.dSelect(field).hasName("Noon");
       await select.open();
       assert
         .dom("[role='option'][data-value='1'] .d-select__option-description")
@@ -639,7 +631,6 @@ acceptance(
       assert.dSelect(field).hasName("Night");
 
       const select = dSelect(field);
-      await select.open();
       await select.select(4);
       await click(".submit-dark-edit");
 

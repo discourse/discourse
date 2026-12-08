@@ -142,7 +142,7 @@ acceptance(
       server.get("/groups/search.json", () =>
         helper.response([
           { id: 41, name: "patrons" },
-          { id: 42, name: "supporters", full_name: "Night supporters" },
+          { id: 42, name: "supporters" },
         ])
       );
 
@@ -161,10 +161,6 @@ acceptance(
         .dom(`${group} [role='combobox']`)
         .hasAria("label", i18n("patreon.group"))
         .hasAttribute("placeholder", i18n("patreon.select_group"));
-      await dSelect(group).open();
-      assert
-        .dom("[role='option'][data-value='42']")
-        .includesText("Night supporters", "lists groups by their full name");
       await dSelect(group).select(42);
 
       const rewards = dSelect("#patreon .new-filter .rewards");

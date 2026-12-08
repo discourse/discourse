@@ -353,7 +353,6 @@ acceptance("History Modal - new select controls", function (needs) {
 
     await dSelect(VISIBILITY).select("unlisted");
 
-    assert.dSelect(VISIBILITY).hasValue("unlisted");
     assert.dom(".history-modal .revision-details__unlisted").exists();
   });
 

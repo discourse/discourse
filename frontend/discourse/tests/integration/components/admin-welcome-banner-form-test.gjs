@@ -4,7 +4,6 @@ import AdminWelcomeBannerForm from "discourse/admin/components/admin-welcome-ban
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
-import formKit from "discourse/tests/helpers/form-kit-helper";
 
 module(
   "Integration | Component | AdminWelcomeBannerForm | new select controls",
@@ -50,15 +49,9 @@ module(
 
       assert.dSelect("[data-name='localeSelector'] .d-select").hasValue("en");
 
-      await select.open();
-
-      assert
-        .dom("[role='option'][data-value='fr'] .d-select-locale__native")
-        .hasText("Français")
-        .hasAttribute("lang", "fr");
-
       await select.select("fr");
 
+      assert.form().field("localeSelector").hasValue("fr");
       assert
         .form()
         .field("headerNewMembers")
@@ -75,18 +68,6 @@ module(
       assert
         .dom("[data-name='localeSelector'] [role='combobox']")
         .hasAttribute("aria-labelledby", new RegExp(`\\b${labelId}\\b`));
-    });
-
-    test("picks a locale through its form field", async function (assert) {
-      await render(<template><AdminWelcomeBannerForm /></template>);
-
-      await formKit().field("localeSelector").select("fr");
-
-      assert.form().field("localeSelector").hasValue("fr");
-      assert
-        .form()
-        .field("headerNewMembers")
-        .hasValue("fr: js.welcome_banner.header.new_members");
     });
   }
 );

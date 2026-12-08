@@ -13,7 +13,7 @@ Paths are relative to the repository root.
 1. **One upcoming-change flag; picker families join it as they reach parity.** The flag is
    `enable_new_select_controls`. A family joins when its converted call sites merge; there is no
    runtime list of families. `body_class: true` comes when the first family needs CSS scoped to it.
-2. **The new components honour `api.modifySelectKit`.**
+2. **The new components ignore `api.modifySelectKit`** (decided 2026-12-08, the compatibility bridge was removed). A select that replaces a targeted select-kit component reports a deprecation naming the `select-customizations` transformer. The known callers (discourse-ai, two customer plugins, one third-party theme) migrate or stay on the legacy path.
 3. **`api.modifyClass` on select-kit gets no fallback.** Known repos are ported. A deprecation
    throws in development and notifies admins in production, for families that have joined.
 4. **FormKit's `select` and `tag-chooser` controls and `DNativeSelect` are in scope.**
@@ -31,11 +31,11 @@ Paths are relative to the repository root.
     does with the pick. Recipes that differ only by configuration are one recipe. Arguments,
     terminology and component names are chosen for the new API rather than copied, and behaviour
     lives at the layer that owns it (navigation belongs to the call site, not to a picker).
-    Compatibility with third-party customizations (bridge kinds, legacy root classes) is kept by
+    Compatibility with third-party customizations (legacy root classes) is kept by
     mapping, never by mirroring select-kit's component structure. Decided 2026-10-21. For tags
     this produced `DSelectTag`, `DSelectTagFilter` and `DSelectTagGroup` (kinds named after the
-    components); each instance keeps its select-kit name(s) through `@legacyKind` for the bridge
-    and legacy CSS. That match is per instance, so it is narrower than select-kit's class chain:
+    components); each instance keeps its select-kit name(s) through `@legacyKind` for the
+    `modifySelectKit` deprecation and legacy CSS. That match is per instance, so it is narrower than select-kit's class chain:
     only the intersection filter also answers to `mini-tag-chooser`.
 
 ## Blast radius
@@ -86,9 +86,8 @@ Paths are relative to the repository root.
   selected-choice parts. Each customizes only its own render, so none needs an extension point;
   the ports are plain `DSelect`, a core recipe with call-site arguments and blocks, or `DMenu`.
   The per-class list names customer repos, so it is kept outside the repository.
-- **`api.modifySelectKit`, across all repos:** discourse-ai (bundled) and one customer plugin,
-  which reads `component.content`, `elementId`, `value` and `selectKit.options`, beyond what the
-  bridge facade offers today.
+- **`api.modifySelectKit`, across all repos:** discourse-ai (bundled), two customer
+  plugins and one third-party theme (re-counted 2026-12-08). None runs on the new selects.
 - **Core code coupled to select-kit markup:** the theme parent-themes focus, the composer
   recipients autofocus and the user-field validation target now find their element through
   `selectControl` (`frontend/discourse/app/lib/select-control.ts`), which knows both
@@ -136,22 +135,11 @@ Paths are relative to the repository root.
   (`frontend/discourse/app/components/composer-container.gjs:483`), which `serializeTags`
   (`frontend/discourse/app/lib/serialize-tags.js`) expects as names or tag objects, while `DSelect`
   emits ids. A draft saved in one mode must load in the other.
-- **`modifySelectKit` contract.** Across the official, third-party and customer plugin and theme
-  repositories, the only callers are discourse-ai and one customer plugin, and wave 1 ports both.
-  The bridge therefore covers what any select can honour. The facade contract is written as
-  fixtures that mirror both callers' generic reads (`d-select-bridge-test.gjs`, "modifySelectKit
-  contract"):
-  - `triggerSearch()` starts a new query;
-  - `set("isLoading", …)` drives the trigger's pending state, and a `select()` made while it is
-    set lands as that update's outcome unless the user picked by hand in the meantime;
-  - `content` is the list entering the legacy stage, and `value` is the held value.
-
-  Some reads stay with the customer port: `selectKit.options`, `elementId` plus the parent DOM,
-  and the category components' own members. Reporting stays once per select per plugin. A ported
-  plugin keeps its legacy callbacks for the flag-off branch, so the bridge needs a per-callback
-  opt-out to avoid doubled rows; it is designed with the discourse-ai port in wave 1. Row
-  `classNames` is not bridged: its one known user moves to `spec.optionAttributes` classes when it is
-  ported.
+- **`modifySelectKit` notice.** The bridge that ran legacy callbacks on the new selects was
+  removed on 2026-12-08: about 4,500 lines of facade code and tests served four known callers.
+  `-internals/legacy-select-kit-notice.ts` reports each registering plugin or theme once per
+  select, under `discourse.legacy-select.modify-select-kit-content` and `-on-change`.
+  `{ legacyOnly: true }` marks callbacks kept for the flag-off path, which report nothing.
 - **`modifyClass` deprecation** (`frontend/discourse/app/lib/select-kit-modify-class-deprecation.ts`).
   After `modifyClass` or `modifyClassStatic` applies a patch, it fires
   `discourse.legacy-select.modify-class` when the patched class is exactly the default export
@@ -764,7 +752,7 @@ Added while porting the category family, 2026-10-26:
   a source returns is mounted (virtualization is off), so such a bench measures returned rows,
   not the window.
 - **Port customizations to the new kind.** `forKind` matches only a select's `@kind`, never its
-  `@legacyKind`; the legacy name exists for the deprecated bridge and the legacy classes. A
+  `@legacyKind`; the legacy name exists for the `modifySelectKit` deprecation and the legacy classes. A
   customization written against `forKind("category-chooser")` reaches nothing.
 - **Port behaviour, do not invent it.** The suggestion port first cancelled its request whenever
   focus or a click left the picker, which the old component never did, so clicking into the

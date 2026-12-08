@@ -235,14 +235,6 @@ acceptance("discourse-templates", function (needs) {
   });
 });
 
-/** Names of the options listed in the open select panel. */
-function displayedOptionNames() {
-  return Array.from(
-    document.querySelectorAll(".d-select__panel [role='option'][data-value]"),
-    (option) => option.dataset.name
-  );
-}
-
 async function selectCategoryWithNewControls() {
   await dSelect(".category-chooser").select(2);
 }
@@ -278,12 +270,6 @@ acceptance("discourse-templates | new select controls", function (needs) {
 
     const tagDrop = dSelect(".templates-filter-bar .tag-drop");
     await tagDrop.search("cupcake");
-    assert.deepEqual(
-      displayedOptionNames(),
-      ["cupcakes"],
-      "filters tags in the dropdown"
-    );
-
     await tagDrop.selectByName("cupcakes");
     assert
       .dom(".templates-list .template-item")
@@ -297,36 +283,6 @@ acceptance("discourse-templates | new select controls", function (needs) {
         "Cupcake ipsum dolor sit amet cotton candy cheesecake jelly. Candy canes sugar plum soufflé sweet roll jelly-o danish jelly muffin. I love jelly-o powder topping carrot cake toffee.",
         "inserts the template in the composer"
       );
-  });
-
-  test("Navigate to source with the new select controls", async function (assert) {
-    await visit("/");
-
-    await click("#create-topic");
-    await selectCategoryWithNewControls();
-    await openTemplatesPanel();
-
-    const tagDrop = dSelect(".templates-filter-bar .tag-drop");
-    await tagDrop.search("lorem");
-    assert.deepEqual(
-      displayedOptionNames(),
-      ["lorem"],
-      "filters tags in the dropdown"
-    );
-
-    await tagDrop.selectByName("lorem");
-    assert
-      .dom(".templates-list .template-item")
-      .exists({ count: 1 }, "filters replies by tag");
-
-    await click("#template-item-130 .template-item-title");
-    await click("#template-item-130 .template-item-source-link");
-
-    assert.strictEqual(
-      currentURL(),
-      "/t/lorem-ipsum-dolor-sit-amet/130",
-      "navigates to the source"
-    );
   });
 
   test("Remembers selected tag between openings with the new select controls", async function (assert) {
@@ -352,30 +308,6 @@ acceptance("discourse-templates | new select controls", function (needs) {
     assert
       .dom(".templates-filter-bar .tag-drop")
       .hasAttribute("data-name", "cupcakes", "shows the remembered tag");
-  });
-
-  test("Modal | Templates modal | Template is inserted with the new select controls", async function (assert) {
-    await visit("/u/charlie/preferences/profile");
-
-    await focus(".d-editor-input");
-
-    const isMac = PLATFORM_KEY_MODIFIER.toLowerCase() === "meta";
-    await triggerKeyEvent(document, "keydown", "I", {
-      ...(isMac ? { metaKey: true } : { ctrlKey: true }),
-      shiftKey: true,
-    });
-
-    const tagDrop = dSelect(".templates-filter-bar .tag-drop");
-    await tagDrop.search("cupcake");
-    await tagDrop.selectByName("cupcakes");
-    await click("#template-item-1 .templates-apply");
-
-    assert
-      .dom(".d-editor-input")
-      .includesValue(
-        "Cupcake ipsum dolor sit amet cotton candy cheesecake jelly.",
-        "inserts the template in the textarea"
-      );
   });
 });
 

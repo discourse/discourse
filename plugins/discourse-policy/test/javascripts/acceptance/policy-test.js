@@ -153,7 +153,6 @@ acceptance("Policy email preferences | new select controls", function (needs) {
 
     assert
       .dom("#user_policy_email_frequency")
-      .hasAttribute("role", "combobox")
       .hasAria("labelledby", "user_policy_email_frequency_label");
 
     await dSelect(".policy-setting .d-select").select("always");

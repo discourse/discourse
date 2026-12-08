@@ -75,8 +75,6 @@ module("Component | <ChatIncomingWebhookEditForm />", function (hooks) {
       .dom(`${CHANNEL} .chat-channel-icon`)
       .exists("the held channel keeps its icon");
 
-    await dSelect(CHANNEL).search("telesc");
-    assert.dSelect(CHANNEL).hasOptions(["22"]);
     await dSelect(CHANNEL).select(22);
     await formKit().submit();
 

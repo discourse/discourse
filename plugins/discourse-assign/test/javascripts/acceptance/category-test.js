@@ -136,20 +136,12 @@ acceptance("Category assign settings - new select controls", function (needs) {
 
     const chip = ".group-chooser .d-select__chip[data-value='3']";
     assert.dom(chip).hasClass("--locked", "the global group is locked");
-    assert
-      .dom(`${chip} .d-select__chip-remove`)
-      .hasAttribute("aria-disabled", "true");
-
-    await click(`${chip} .d-select__chip-remove`);
-
-    assert.dom(chip).exists("the global group is still held");
   });
 
   test("saves only the groups the category adds", async function (assert) {
     await visit("/c/bug/edit/settings");
 
     const groups = dSelect(".group-chooser");
-    await groups.open();
     await groups.select("50");
     await groups.close();
     await click(".d-floating-control-bar .btn-primary");

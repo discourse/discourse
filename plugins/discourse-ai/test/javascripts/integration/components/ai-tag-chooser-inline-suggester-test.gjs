@@ -2,7 +2,6 @@ import { trackedObject } from "@ember/reactive/collections";
 import { click, render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import { withSilencedDeprecationsAsync } from "discourse/lib/deprecated";
 import Category from "discourse/models/category";
 import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -108,25 +107,19 @@ module("Integration | Component | AI category suggester", function (hooks) {
       categoryId: current.id,
     });
 
-    // The plugin's legacy category content callback still runs through the bridge.
-    await withSilencedDeprecationsAsync(
-      "discourse.legacy-select.modify-select-kit-content",
-      async () => {
-        await render(
-          <template>
-            <DSelectCategory
-              @emit="ids"
-              @identifier="composer-category"
-              @instanceContext={{hash composer=composer}}
-              @permission="create"
-              @value={{composer.categoryId}}
-              @variant="button"
-            />
-          </template>
-        );
-        await dSelect().open();
-      }
+    await render(
+      <template>
+        <DSelectCategory
+          @emit="ids"
+          @identifier="composer-category"
+          @instanceContext={{hash composer=composer}}
+          @permission="create"
+          @value={{composer.categoryId}}
+          @variant="button"
+        />
+      </template>
     );
+    await dSelect().open();
 
     assert
       .dom(
@@ -157,34 +150,21 @@ module("Integration | Component | AI category suggester", function (hooks) {
         assistant: [{ id: String(readOnly.id), name: readOnly.name }],
       });
     });
-    // The plugin's legacy category content callback still runs through the bridge.
-    await withSilencedDeprecationsAsync(
-      "discourse.legacy-select.modify-select-kit-content",
-      async () => {
-        await render(
-          <template>
-            <DSelectCategory
-              @emit="ids"
-              @identifier="composer-category"
-              @instanceContext={{hash composer=composer}}
-              @onChange={{onChange}}
-              @permission="create"
-              @readOnlyCategories={{readOnly.id}}
-              @value={{composer.categoryId}}
-              @variant="button"
-            />
-          </template>
-        );
-        await dSelect().open();
-      }
+    await render(
+      <template>
+        <DSelectCategory
+          @emit="ids"
+          @identifier="composer-category"
+          @instanceContext={{hash composer=composer}}
+          @onChange={{onChange}}
+          @permission="create"
+          @readOnlyCategories={{readOnly.id}}
+          @value={{composer.categoryId}}
+          @variant="button"
+        />
+      </template>
     );
-    assert
-      .dom('[role="option"][data-value="9900"]')
-      .hasAttribute(
-        "aria-disabled",
-        "true",
-        "the recipe declares this suggested category read-only"
-      );
+    await dSelect().open();
     assert
       .dom('[role="option"][data-value="ai-category-suggest"]')
       .exists("the actual category suggester action is available");
@@ -210,12 +190,6 @@ module("Integration | Component | AI category suggester", function (hooks) {
       current.id,
       "the composer keeps its original category"
     );
-    assert
-      .dom(".d-select__value")
-      .includesText(
-        current.name,
-        "the closed trigger keeps the held category name"
-      );
     assert
       .dom('[role="listbox"]')
       .doesNotExist("the suggester finishes with the chooser closed");

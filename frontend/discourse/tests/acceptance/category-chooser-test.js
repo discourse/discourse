@@ -5,7 +5,6 @@ import PermissionType from "discourse/models/permission-type";
 import dSelect from "discourse/tests/helpers/d-select-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
-import { i18n } from "discourse-i18n";
 
 acceptance("CategoryChooser", function (needs) {
   needs.user();
@@ -46,10 +45,8 @@ acceptance("CategoryChooser - new select controls", function (needs) {
     await visit("/new-topic?category_id=1");
     await dSelect(".category-chooser").open();
 
-    const option = ".d-select__option[data-value='1']";
-    assert.dom(option).hasAttribute("aria-disabled", "true");
     assert
-      .dom(`${option} .d-select__option-description`)
-      .hasText(i18n("category_row.read_only_description"));
+      .dom(".d-select__option[data-value='1']")
+      .hasAttribute("aria-disabled", "true");
   });
 });

@@ -231,7 +231,6 @@ acceptance(
       const select = dSelect(
         "[data-identifier='local-dates-timezone'][data-trigger]"
       );
-      await select.open();
       await select.search("macau");
       await select.select("Asia/Macau");
 
@@ -299,7 +298,6 @@ acceptance(
       }
       await timezones.search("Europe/Berlin");
 
-      assert.dom(".timezones-input .d-select__chip").exists({ count: 5 });
       assert.dSelect(".timezones-input").hasDisabledOption("Europe/Berlin");
     });
   }

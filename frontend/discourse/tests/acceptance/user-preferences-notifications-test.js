@@ -146,7 +146,6 @@ acceptance(
 
       await dSelect(MONDAY_START).select(-1);
 
-      assert.dSelect(MONDAY_START).hasValue(-1);
       assert
         .dSelect(MONDAY_START)
         .hasLabel(i18n("user.notification_schedule.none"));
@@ -174,9 +173,6 @@ acceptance(
 
       await visit("/u/eviltrout/preferences/notifications");
       await click(".control-group.notification-schedule input");
-
-      await dSelect(MONDAY_START).open();
-      assert.dom("[role='option'].--none").doesNotExist();
 
       await fillIn(input, "");
       await triggerKeyEvent(input, "keydown", "Backspace");
@@ -289,9 +285,6 @@ acceptance(
       await dSelect(select).select(2);
       await click(".save-changes");
 
-      assert
-        .dom(combobox)
-        .hasText(i18n("user.like_notification_frequency.first_time"));
       assert.strictEqual(putRequestData.like_notification_frequency, "2");
     });
   }

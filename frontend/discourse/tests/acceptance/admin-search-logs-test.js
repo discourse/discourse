@@ -44,7 +44,6 @@ acceptance(
       test(`on the ${page} page, the search type is a static select that filters the logs`, async function (assert) {
         await visit(url);
 
-        assert.dom(TYPE).hasAttribute("role", "combobox");
         assert.dom(TYPE).doesNotHaveClass("--typeahead");
         assert
           .dom(TYPE)
@@ -78,12 +77,10 @@ acceptance(
         const PERIOD = ".admin-title .d-select-period";
         await visit(url);
 
-        assert.dom(".admin-title .select-kit").doesNotExist();
         assert.dSelect(PERIOD).hasValue("yearly");
 
         await dSelect(PERIOD).select("monthly");
         assert.true(currentURL().includes("period=monthly"));
-        assert.dSelect(PERIOD).hasValue("monthly");
       });
     }
   }

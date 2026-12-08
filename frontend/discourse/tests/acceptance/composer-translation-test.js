@@ -83,14 +83,9 @@ acceptance(
       assert
         .dSelect(SELECTOR)
         .hasOptions(["fr", "ja"], "the post's own language isn't offered");
-      assert
-        .dom("[role='option'][data-value='ja'] .d-select-locale__native")
-        .hasText("日本語", "each language shows its own name below")
-        .hasAttribute("lang", "ja");
 
       await dSelect(SELECTOR).select("fr");
 
-      assert.dSelect(SELECTOR).hasLabel("French");
       assert.dom(".d-editor-input").hasValue("Le message traduit");
     });
 

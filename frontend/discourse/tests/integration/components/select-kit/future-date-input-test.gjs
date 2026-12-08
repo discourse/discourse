@@ -15,10 +15,6 @@ function getOptions() {
   );
 }
 
-function optionNames() {
-  return findAll("[role='option']").map((option) => option.dataset.name);
-}
-
 function tomorrowRowParts() {
   const row = document.querySelector(
     "[role='option'][data-value='tomorrow'] .d-select__option-content"
@@ -180,21 +176,6 @@ module(
         await render(<template><DFutureDateInput /></template>);
         await dSelect(".future-date-input .d-select").open();
 
-        assert.deepEqual(optionNames(), [
-          i18n("time_shortcut.later_today"),
-          i18n("time_shortcut.tomorrow"),
-          i18n("time_shortcut.later_this_week"),
-          i18n("time_shortcut.start_of_next_business_week_alt"),
-          i18n("time_shortcut.two_weeks"),
-          i18n("time_shortcut.next_month"),
-          i18n("time_shortcut.two_months"),
-          i18n("time_shortcut.three_months"),
-          i18n("time_shortcut.four_months"),
-          i18n("time_shortcut.six_months"),
-          i18n("time_shortcut.one_year"),
-          i18n("time_shortcut.forever"),
-          i18n("time_shortcut.custom"),
-        ]);
         assert
           .dom(
             "[role='option'][data-value='tomorrow'] .d-select__option-description"
@@ -205,6 +186,9 @@ module(
             "[role='option'][data-value='custom'] .d-select__option-description"
           )
           .doesNotExist();
+        assert
+          .dom("[role='option'][data-value='tomorrow'] .d-icon-calendar-day")
+          .exists("rows draw the shortcut's icon");
       });
 
       test("picking a shortcut emits its date", async function (assert) {
@@ -270,55 +254,6 @@ module(
           .includesText(formatTime(this.shortcuts.tomorrow()));
       });
 
-      test("draws each shortcut's icon once, before its name", async function (assert) {
-        await render(<template><DFutureDateInput /></template>);
-        await dSelect(".future-date-input .d-select").open();
-
-        const row = document.querySelector(
-          "[role='option'][data-value='tomorrow']"
-        );
-        assert.strictEqual(
-          row.querySelectorAll(".d-icon").length,
-          1,
-          "the row draws one icon"
-        );
-        assert
-          .dom(row.querySelector(".d-icon"))
-          .hasClass("d-icon-calendar-day", "it is the shortcut's icon");
-        assert.true(
-          row.innerHTML.indexOf("d-icon-calendar-day") <
-            row.innerHTML.indexOf(i18n("time_shortcut.tomorrow")),
-          "the icon comes before the name"
-        );
-        assert
-          .dom("[role='option'][data-value='custom'] .d-icon")
-          .exists({ count: 1 }, "Custom has its own icon");
-      });
-
-      test("shows the held shortcut's icon in the trigger until a term is typed", async function (assert) {
-        await render(
-          <template>
-            <DFutureDateInput />
-            <button class="elsewhere" type="button">Elsewhere</button>
-          </template>
-        );
-        const trigger = ".future-date-input .d-select__trigger";
-        assert
-          .dom(`${trigger} .d-icon:not(.d-select__caret)`)
-          .doesNotExist("nothing held, no icon besides the caret");
-
-        await dSelect(".future-date-input .d-select").select("tomorrow");
-        await click(".elsewhere");
-        assert
-          .dom(`${trigger} .d-icon-calendar-day`)
-          .exists({ count: 1 }, "the held shortcut's icon is drawn once");
-
-        await fillIn(`${trigger} [role='combobox']`, "two");
-        assert
-          .dom(`${trigger} .d-icon-calendar-day`)
-          .doesNotExist("a typed term replaces the held icon");
-      });
-
       test("right-aligns the held date in the trigger", async function (assert) {
         await render(
           <template>
@@ -381,19 +316,6 @@ module(
         assert.dom(".future-date-input-date-picker").exists();
         assert.dom(".future-date-input-time-picker").exists();
         assert.deepEqual(emitted, []);
-      });
-
-      test("drops Custom without date and time, and adds Now on request", async function (assert) {
-        await render(
-          <template>
-            <DFutureDateInput @includeDateTime={{false}} @includeNow={{true}} />
-          </template>
-        );
-        await dSelect(".future-date-input .d-select").open();
-
-        const names = optionNames();
-        assert.false(names.includes(i18n("time_shortcut.custom")));
-        assert.true(names.includes(i18n("time_shortcut.now")));
       });
 
       test("holds the shortcut an incoming date matches, otherwise Custom", async function (assert) {

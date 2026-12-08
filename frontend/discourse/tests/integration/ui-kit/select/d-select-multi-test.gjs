@@ -27,7 +27,6 @@ import {
   ITEMS,
   optionWithText,
 } from "discourse/tests/helpers/d-select-hosts";
-import { setupLegacyBridgeCallbacks } from "discourse/tests/helpers/legacy-bridge-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -305,7 +304,6 @@ module(
   "Integration | ui-kit | DSelect (multi value coercion)",
   function (hooks) {
     setupRenderingTest(hooks);
-    setupLegacyBridgeCallbacks(hooks);
 
     test("coerces held string ids when adding a native-id item and aligns the payload with them", async function (assert) {
       const onChange = sinon.spy();
@@ -522,15 +520,23 @@ module(
         );
     });
 
-    test("coerces values emitted through the modifySelectKit bridge", async function (assert) {
-      let selectKit;
+    test("coerces values emitted through the control", async function (assert) {
+      let control;
       const onChange = sinon.spy();
       withPluginApi((api) => {
-        api.modifySelectKit("test-multi-value-coercion").prependContent(() => ({
-          id: "capture",
-          name: "Capture facade",
-          onSelect: (facade) => (selectKit = facade),
-        }));
+        api.registerValueTransformer(
+          "select-customizations",
+          ({ value: selects }) =>
+            selects.forKind("test-multi-value-coercion", (spec) =>
+              spec.content((items) => [
+                selectOption(
+                  { id: "capture", name: "Capture control" },
+                  { onSelect: (handle) => (control = handle) }
+                ),
+                ...items,
+              ])
+            )
+        );
       });
 
       await render(
@@ -539,35 +545,35 @@ module(
         </template>
       );
       await click(".d-select__input");
-      await click(optionWithText("Capture facade"));
+      await click(optionWithText("Capture control"));
 
       assert.notStrictEqual(
-        selectKit,
+        control,
         undefined,
-        "the legacy action row exposes the compat facade"
+        "the action row exposes the control"
       );
-      selectKit.select(2, ITEMS[1]);
+      control.select(ITEMS[1]);
       await settled();
 
       assert.strictEqual(
         onChange.callCount,
         1,
-        "the bridge selection emits once"
+        "the control selection emits once"
       );
       const emittedValue = onChange.firstCall.args[0];
       assert.deepEqual(
         emittedValue,
         [1, 2],
-        "the bridge emits held and picked ids in their native source types"
+        "the control emits held and picked ids in their native source types"
       );
       assert.deepEqual(
         emittedValue.map((id) => typeof id),
         ["number", "number"],
-        "the bridge emission contains only native-typed resolved ids"
+        "the control emission contains only native-typed resolved ids"
       );
       assert.true(
         emittedValue.every(Number.isInteger),
-        "the bridge emission retains integer ids"
+        "the control emission retains integer ids"
       );
     });
   }
@@ -1964,7 +1970,6 @@ module(
   "Integration | ui-kit | select | DSelect (zero-add bulk)",
   function (hooks) {
     setupRenderingTest(hooks);
-    setupLegacyBridgeCallbacks(hooks);
 
     const PRODUCE = [
       { id: 1, name: "Apple", group: "Fruit" },
@@ -1981,7 +1986,6 @@ module(
       disableClearA11yAnnouncementsInTests();
       const changes = [];
       withPluginApi((api) => {
-        api.modifySelectKit("zero-add").onChange(() => changes.push("legacy"));
         api.registerValueTransformer(
           "select-customizations",
           ({ value: selects }) =>
@@ -2019,7 +2023,7 @@ module(
         `the reader hears why nothing changed: ${polite}`
       );
       assert.true(onChange.notCalled, "the value is unchanged");
-      assert.deepEqual(changes, [], "no change middleware or callback runs");
+      assert.deepEqual(changes, [], "no change middleware runs");
     });
   }
 );

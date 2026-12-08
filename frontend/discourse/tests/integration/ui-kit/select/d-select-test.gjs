@@ -35,7 +35,6 @@ import {
   ITEMS,
   optionWithText,
 } from "discourse/tests/helpers/d-select-hosts";
-import { setupLegacyBridgeCallbacks } from "discourse/tests/helpers/legacy-bridge-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -3952,7 +3951,6 @@ module(
   "Integration | ui-kit | select | DSelect (re-selection)",
   function (hooks) {
     setupRenderingTest(hooks);
-    setupLegacyBridgeCallbacks(hooks);
 
     // Restoring the cursor to the selected option makes Enter the first keystroke after
     // opening. Leaving it inert (no change, no close) would read as a broken control. Enter and
@@ -3993,38 +3991,33 @@ module(
     });
 
     test("selecting the current value while closed does not steal focus", async function (assert) {
-      // The compat bridge lets a consumer dismiss the overlay, await a request, and only then
-      // call select() — by which time the user has moved on. Closing an already-closed menu
-      // would focus its trigger and pull them back.
-      let selectKit;
-      withPluginApi((api) => {
-        api.modifySelectKit("test-select").prependContent(() => ({
-          id: "act",
-          name: "Act now",
-          onSelect: (facade) => (selectKit = facade),
-        }));
-      });
+      // A consumer can dismiss the overlay, await a request, and only then call select(), by
+      // which time the user has moved on. Closing an already-closed menu would focus its
+      // trigger and pull them back.
+      let control;
+      const items = [
+        selectOption(
+          { id: "act", name: "Act now" },
+          { onSelect: (handle) => (control = handle) }
+        ),
+        ...ITEMS,
+      ];
 
       await render(
         <template>
           <input class="elsewhere" />
-          <DSelect
-            @identifier="test-select"
-            @kind="test-select"
-            @options={{ITEMS}}
-            @value={{2}}
-          />
+          <DSelect @options={{items}} @value={{2}} />
         </template>
       );
 
       await click("[role='combobox']");
-      // An action row captures the facade without selecting or closing.
+      // An action row captures the control without selecting or closing.
       await click("[role='option']");
       await triggerKeyEvent("[role='combobox']", "keydown", "Escape");
       assert.dom("[role='listbox']").doesNotExist("the overlay is closed");
 
       await focus(".elsewhere");
-      selectKit.select(2, { id: 2, name: "Banana" });
+      control.select(ITEMS[1]);
       await settled();
 
       assert.dom(".elsewhere").isFocused("focus stays where the user put it");

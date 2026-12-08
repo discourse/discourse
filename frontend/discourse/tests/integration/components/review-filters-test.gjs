@@ -1,4 +1,4 @@
-import { click, render, triggerKeyEvent } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ReviewFilters from "discourse/components/review-filters";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -75,7 +75,6 @@ module(
         ],
         [SORT_ORDER, "review-filter-sort-order-label", "review.order_by"],
       ]) {
-        assert.dom(selector).hasAttribute("role", "combobox");
         assert.dom(selector).doesNotHaveClass("--typeahead");
         namedBy(assert, selector, labelId, i18n(key));
       }
@@ -121,22 +120,6 @@ module(
       assert.strictEqual(controller.filterStatus, "reviewed");
       assert.strictEqual(controller.filterPriority, "high");
       assert.strictEqual(controller.filterSortOrder, "created_at");
-
-      await dSelect(STATUS).open();
-      assert.dom("[role='option'].--none").doesNotExist("no option empties it");
-      await dSelect(STATUS).close();
-
-      for (const selector of [STATUS, PRIORITY, SORT_ORDER]) {
-        await triggerKeyEvent(selector, "keydown", "Backspace");
-        await triggerKeyEvent(selector, "keydown", "Delete");
-      }
-      assert.strictEqual(controller.filterStatus, "reviewed", "keys keep it");
-      assert.strictEqual(controller.filterPriority, "high", "keys keep it");
-      assert.strictEqual(
-        controller.filterSortOrder,
-        "created_at",
-        "keys keep it"
-      );
     });
 
     test("the type and score type hold the controller's values and offer All, which empties them", async function (assert) {

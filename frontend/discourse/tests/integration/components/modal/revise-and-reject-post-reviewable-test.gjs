@@ -46,11 +46,10 @@ module(
       };
     });
 
-    test("the reason is a typeahead named by its label, starting on the custom reason", async function (assert) {
+    test("the reason is named by its label, starting on the custom reason", async function (assert) {
       await openModal(this);
 
       assert.dom(REASON).hasClass("d-select");
-      assert.dom(REASON).hasClass("--typeahead");
       const labelled = document
         .querySelector(
           `${REASON} [aria-labelledby], ${REASON}[aria-labelledby]`
@@ -74,7 +73,6 @@ module(
           "Does not meet posting guidelines",
           "other_reason",
         ]);
-      assert.dom("[role='option'].--none").doesNotExist("no option empties it");
       await dSelect(REASON).select("Duplicate");
       assert
         .dom(".revise-and-reject-reviewable__custom-reason")

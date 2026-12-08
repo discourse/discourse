@@ -47,7 +47,6 @@ acceptance("Post language selector | new select controls", function (needs) {
     assert.dSelect(SELECTOR).hasValue("none");
     assert
       .dom(SELECTOR)
-      .hasAttribute("role", "combobox")
       .hasAria("label", i18n("post.localizations.post_language_selector.title"))
       .hasAttribute("tabindex", "-1")
       .hasText(i18n("post.localizations.post_language_selector.none"));
@@ -68,7 +67,6 @@ acceptance("Post language selector | new select controls", function (needs) {
         i18n("post.localizations.post_language_selector.none"),
       ]
     );
-    assert.dSelect(SELECTOR).hasSelectedOption("none");
     assert
       .dom(find("[role='listbox']").closest(".d-select__panel"))
       .includesText(i18n("post.localizations.post_language_selector.header"));
@@ -80,7 +78,6 @@ acceptance("Post language selector | new select controls", function (needs) {
 
     const composer = this.owner.lookup("service:composer");
     assert.strictEqual(composer.model.locale, "fr");
-    assert.dSelect(SELECTOR).hasValue("fr");
     assert
       .dom(`${SELECTOR} .toolbar-popup-select__trigger-label`)
       .hasAria("hidden", "true")

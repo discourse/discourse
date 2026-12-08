@@ -1,4 +1,3 @@
-import { getOwner } from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";
 import { settled } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
@@ -6,11 +5,8 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { disableThrowingApplyExceptionOnTests } from "discourse/lib/transformer";
-import { setupLegacyBridgeCallbacks } from "discourse/tests/helpers/legacy-bridge-helpers";
 import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
-import SelectArgsView from "discourse/ui-kit/select/-internals/engine/select-args";
 import { isSelectOption } from "discourse/ui-kit/select/-internals/engine/select-option";
-import { optionsFromLegacyRows } from "discourse/ui-kit/select/-internals/modify-select-kit-bridge";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
@@ -1088,27 +1084,10 @@ module(
   }
 );
 
-/** An engine the legacy bridge reaches, under the kind its callbacks target. */
-function bridgeEngine(owner, options = {}) {
-  const element = document.createElement("div");
-  return new SelectEngine(
-    mergeArgs({ kind: "options-bridge", value: null }, options),
-    {
-      onChange: options.onChange,
-      legacy: {
-        owner,
-        getElement: () => element,
-        isDestroyed: () => false,
-      },
-    }
-  );
-}
-
 module(
   "Unit | ui-kit | select-customizations | options and records",
   function (hooks) {
     setupTest(hooks);
-    setupLegacyBridgeCallbacks(hooks);
 
     test("an attributes step gets the option and its record", function (assert) {
       let context;
@@ -1640,262 +1619,6 @@ module(
           `${name}: middleware ran for selection and clear`
         );
       }
-    });
-
-    test("legacy callbacks and facade content receive records and preserve options by identity", function (assert) {
-      const record = Object.freeze({
-        id: 1,
-        name: "Native",
-        disabled: true,
-        sticky: true,
-        description: "Data",
-        onSelect() {},
-      });
-      const option = selectOption(record, { description: "Explicit" });
-      const calls = [];
-      withPluginApi((api) => {
-        const legacy = api.modifySelectKit("options-bridge");
-        for (const method of [
-          "prependContent",
-          "appendContent",
-          "replaceContent",
-        ]) {
-          legacy[method]((facade, content) => {
-            calls.push(method);
-            assert.strictEqual(
-              content[0],
-              record,
-              `${method} gets the native record`
-            );
-            assert.strictEqual(
-              facade.content[0],
-              record,
-              `${method} facade content holds records`
-            );
-            assert.false(
-              content.some(isSelectOption),
-              `${method} never sees options`
-            );
-            return method === "replaceContent" ? content : undefined;
-          });
-        }
-      });
-      const engine = bridgeEngine(getOwner(this));
-      const [row] = engine.buildRows([option]);
-      assert.deepEqual(
-        calls,
-        ["prependContent", "appendContent", "replaceContent"],
-        "every legacy callback ran"
-      );
-      assert.strictEqual(
-        row.option,
-        option,
-        "an identity result returns the original option"
-      );
-      assert.strictEqual(
-        row.option.description,
-        "Explicit",
-        "explicit settings survive"
-      );
-      assert.false(
-        row.flags.disabled,
-        "native record fields are not translated on an identity return"
-      );
-      assert.false(row.flags.action, "a native method stays data");
-      assert.false(row.flags.sticky, "native sticky stays data");
-    });
-
-    test("legacy injected fields translate and actions bind this to the returned row", function (assert) {
-      const calls = [];
-      const changes = [];
-      const action = Object.freeze({
-        id: "action",
-        name: "Legacy action",
-        sticky: true,
-        description: "Legacy description",
-        onSelect(selectKit, record) {
-          calls.push({ receiver: this, selectKit, record });
-        },
-      });
-      const disabled = Object.freeze({
-        id: "disabled",
-        name: "Disabled",
-        disabled: true,
-      });
-      withPluginApi((api) =>
-        api
-          .modifySelectKit("options-bridge")
-          .appendContent(() => [action, disabled])
-      );
-      const engine = bridgeEngine(getOwner(this), {
-        onChange: (...args) => changes.push(args),
-      });
-      const rows = engine.buildRows([{ id: "native", name: "Native" }]);
-      const row = rows.find((entry) => entry.value === "action");
-      assert.strictEqual(
-        rows[0].value,
-        "action",
-        "legacy sticky hoists the action"
-      );
-      assert.strictEqual(
-        row.record,
-        action,
-        "the bridge never copies an injected record"
-      );
-      assert.strictEqual(
-        row.option.description,
-        "Legacy description",
-        "legacy description becomes a setting"
-      );
-      assert.true(
-        rows.find((entry) => entry.value === "disabled").flags.disabled,
-        "legacy disabled becomes a setting"
-      );
-      engine.activate(row.option);
-      assert.strictEqual(calls.length, 1, "the action ran once");
-      assert.strictEqual(
-        calls[0]?.receiver,
-        action,
-        "legacy onSelect receives the row as this"
-      );
-      assert.strictEqual(
-        calls[0]?.record,
-        action,
-        "legacy onSelect receives the exact returned row"
-      );
-      assert.strictEqual(
-        typeof calls[0]?.selectKit?.set,
-        "function",
-        "the action gets the legacy facade"
-      );
-      assert.deepEqual(
-        changes,
-        [],
-        "legacy action activation does not select a value"
-      );
-    });
-
-    test("legacy unique-key copies inherit settings with legacy fields on top", function (assert) {
-      const record = Object.freeze({ id: 0, name: "Native" });
-      const copy = Object.freeze({
-        ...record,
-        disabled: true,
-        sticky: true,
-        description: "Legacy override",
-      });
-      withPluginApi((api) =>
-        api.modifySelectKit("options-bridge").replaceContent(() => [copy])
-      );
-      const engine = bridgeEngine(getOwner(this));
-      const [row] = engine.buildRows([
-        selectOption(record, {
-          description: "Native setting",
-          position: "end",
-          divider: "before",
-        }),
-      ]);
-      assert.strictEqual(row.record, copy, "the copy is the returned record");
-      assert.strictEqual(
-        row.option.description,
-        "Legacy override",
-        "legacy description overrides the native setting"
-      );
-      assert.strictEqual(
-        row.option.position,
-        "sticky",
-        "legacy sticky overrides native end"
-      );
-      assert.strictEqual(
-        row.option.divider,
-        "before",
-        "a field the legacy copy does not set is inherited"
-      );
-      assert.true(row.option.disabled, "the legacy copy adds disabled");
-      assert.strictEqual(
-        record.description,
-        undefined,
-        "the native record is not mutated"
-      );
-    });
-
-    test("legacy null and unmatched keys do not inherit native settings", function (assert) {
-      const record = Object.freeze({ id: null, name: "Native" });
-      const copy = Object.freeze({ ...record, description: "Legacy only" });
-      const unmatched = Object.freeze({ id: 9, name: "Unmatched" });
-      withPluginApi((api) =>
-        api
-          .modifySelectKit("options-bridge")
-          .replaceContent(() => [copy, unmatched])
-      );
-      const engine = bridgeEngine(getOwner(this));
-      const rows = engine.buildRows([
-        selectOption(record, { disabled: true, divider: "after" }),
-      ]);
-      const returned = rows.find((row) => row.record === copy)?.option;
-      assert.strictEqual(
-        returned?.description,
-        "Legacy only",
-        "new legacy fields are translated"
-      );
-      assert.false(returned?.disabled, "a null key cannot inherit disabled");
-      assert.strictEqual(
-        returned?.divider,
-        undefined,
-        "a null key cannot inherit a divider"
-      );
-      assert.deepEqual(
-        rows.find((row) => row.record === unmatched)?.option.settings,
-        {},
-        "an unmatched key inherits nothing"
-      );
-    });
-
-    test("legacy ambiguous keys do not inherit either input's settings", function (assert) {
-      const first = { id: 1, name: "First" };
-      const second = { id: 1, name: "Second" };
-      const copy = Object.freeze({ ...first, description: "Legacy" });
-      // Exercise ambiguity at the bridge boundary, before source uniqueness removes duplicate keys.
-      const [option] = optionsFromLegacyRows(
-        [
-          selectOption(first, { disabled: true, divider: "before" }),
-          selectOption(second, { disabled: true, position: "sticky" }),
-        ],
-        [copy],
-        new SelectArgsView({})
-      );
-      assert.strictEqual(
-        option?.record,
-        copy,
-        "the returned copy is not copied again"
-      );
-      assert.deepEqual(
-        option?.settings,
-        { description: "Legacy" },
-        "an ambiguous key translates only the copy's own fields"
-      );
-    });
-
-    test("a legacy row's icon field becomes its option's icon", function (assert) {
-      const rows = optionsFromLegacyRows(
-        [],
-        [
-          { id: 1, name: "Iconed", icon: "far-heart" },
-          { id: 2, name: "Cleared", icon: "" },
-          { id: 3, name: "Plain" },
-        ],
-        new SelectArgsView({})
-      );
-
-      assert.strictEqual(rows[0].settings.icon, "far-heart", "a row's icon");
-      assert.strictEqual(
-        rows[1].settings.icon,
-        "",
-        "an empty icon is kept, so it clears one the input had"
-      );
-      assert.false(
-        "icon" in rows[2].settings,
-        "a row without the field sets none"
-      );
     });
   }
 );

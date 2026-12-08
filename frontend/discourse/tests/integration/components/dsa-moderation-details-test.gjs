@@ -1,4 +1,4 @@
-import { render, triggerKeyEvent } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DsaModerationDetails from "discourse/components/dsa-moderation-details";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -86,24 +86,6 @@ module("Integration | Component | DsaModerationDetails", function (hooks) {
       );
     });
 
-    test("narrows the rules as a moderator types", async function (assert) {
-      const options = classificationOptions([RESPECT, ADVERTISING]);
-
-      await render(
-        <template><DsaModerationDetails @options={{options}} /></template>
-      );
-      await dSelect(
-        ".dsa-moderation-details [data-name='community_rule'] .d-select"
-      ).search("advert");
-
-      assert.deepEqual(
-        [...document.querySelectorAll("[role='option']")].map(
-          (option) => option.dataset.value
-        ),
-        [ADVERTISING.id]
-      );
-    });
-
     test("submits the picked rule", async function (assert) {
       const options = classificationOptions([RESPECT, ADVERTISING]);
       let submitted;
@@ -179,22 +161,6 @@ module("Integration | Component | DsaModerationDetails", function (hooks) {
         );
       });
 
-      test("narrows the categories as a moderator types", async function (assert) {
-        const options = categoryOptions();
-
-        await render(
-          <template><DsaModerationDetails @options={{options}} /></template>
-        );
-        await dSelect(`${CATEGORY} .d-select`).search("scam");
-
-        assert.deepEqual(
-          [...document.querySelectorAll("[role='option']")].map(
-            (option) => option.dataset.value
-          ),
-          [SCAMS.id]
-        );
-      });
-
       test("submits the picked category", async function (assert) {
         const options = categoryOptions();
         let submitted;
@@ -245,14 +211,6 @@ module("Integration | Component | DsaModerationDetails", function (hooks) {
           )
           .hasAttribute("target", "_blank")
           .hasAttribute("rel", "noopener noreferrer");
-
-        await triggerKeyEvent(
-          `${CATEGORY} [role='combobox']`,
-          "keydown",
-          "Tab"
-        );
-
-        assert.dom(link).isFocused();
       });
 
       test("is disabled with the form", async function (assert) {

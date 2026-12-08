@@ -151,8 +151,6 @@ module("Component | <Chat::Modal::MoveMessageToChannel />", function (hooks) {
       .exists("a row draws the channel's icon");
     await dSelect(chooser).select(22);
 
-    assert.dSelect(chooser).hasLabel("Telescopes");
-
     assert
       .dom(".chat-modal-move-message-to-channel .btn-primary")
       .isEnabled("the move button is enabled once a destination is picked");

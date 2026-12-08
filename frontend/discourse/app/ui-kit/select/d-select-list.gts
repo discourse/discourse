@@ -3,13 +3,12 @@ import { cached } from "@glimmer/tracking";
 import { associateDestroyableChild } from "@ember/destroyable";
 import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
-import Owner, { getOwner } from "@ember/owner";
+import Owner from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { service } from "@ember/service";
 import { TrackedAsyncData } from "ember-async-data";
-import { hasContentPluginApiCallbacks } from "discourse/select-kit/lib/plugin-api";
 import type A11yService from "discourse/services/a11y";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
@@ -19,7 +18,6 @@ import SelectHost from "discourse/ui-kit/select/-internals/coordinators/select-h
 import SelectListInteraction from "discourse/ui-kit/select/-internals/coordinators/select-list-interaction";
 import SelectListPresenter from "discourse/ui-kit/select/-internals/coordinators/select-list-presenter";
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/customizations";
-import { legacySelectKitIdentifiers } from "discourse/ui-kit/select/-internals/modify-select-kit-bridge";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
 import MultiChips from "discourse/ui-kit/select/-internals/parts/multi-chips";
 import SelectPanel, {
@@ -155,7 +153,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
   interaction: SelectListInteraction;
 
   host: SelectHost = new SelectHost({
-    owner: getOwner(this),
     getA11y: () => this.a11y,
     args: this.args,
     getPresenter: () => this.presenter,
@@ -164,7 +161,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
     session: () => this.interaction.session,
     clearQuery: () => this.engine.setFilter(""),
     requestClose: () => {},
-    getElement: () => this.interaction.root,
     getListboxId: () => this.listboxId,
     isStaticModal: () => false,
     shouldSuppressEntryCount: () => false,
@@ -185,14 +181,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
   });
 
   #listboxId = `d-select-listbox-${guidFor(this)}`;
-
-  /**
-   * TODO (select-kit-replacement-cleanup): Legacy content callbacks read the root while the list
-   * builds, so the list waits one render for it only when such a callback targets this select.
-   */
-  #needsBridgeAnchor = hasContentPluginApiCallbacks(
-    legacySelectKitIdentifiers(this.engine)
-  );
 
   constructor(owner: Owner, args: DSelectListSignature["Args"]) {
     super(owner, args);
@@ -231,10 +219,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
 
   get activeListboxId(): string | undefined {
     return this.interaction.listboxElement ? this.listboxId : undefined;
-  }
-
-  get renderOptions(): boolean {
-    return !this.#needsBridgeAnchor || !!this.interaction.root;
   }
 
   /** Resolves the held value to chip rows, one chip for a single held value. */
@@ -311,7 +295,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
         @onRegisterListbox={{this.interaction.registerListbox}}
         @onRegisterRoving={{this.interaction.registerRoving}}
         @presenter={{this.presenter}}
-        @renderOptions={{this.renderOptions}}
         @reportsActive={{this.interaction.focused}}
         @resolveSelection={{this.resolveHeld}}
         @state={{hash

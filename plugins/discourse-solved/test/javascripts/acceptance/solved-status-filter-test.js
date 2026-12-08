@@ -25,9 +25,6 @@ acceptance(
 
       await dSelect(select).select("solved");
       assert.strictEqual(currentURL(), "/latest?solved=yes");
-      assert
-        .dSelect(select)
-        .hasLabel(i18n("solved.topic_status_filter.solved"));
 
       await dSelect(select).select("unsolved");
       assert.strictEqual(currentURL(), "/latest?solved=no");

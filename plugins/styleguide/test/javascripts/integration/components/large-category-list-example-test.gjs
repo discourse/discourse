@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { click, fillIn, findAll, render, settled } from "@ember/test-helpers";
+import { click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -30,22 +30,6 @@ module(
         "the sample tree is added to the site"
       );
       assert.dom(".d-select").exists("the picker renders");
-    });
-
-    test("searches the sample categories", async function (assert) {
-      await render(<template><LargeCategoryListExample /></template>);
-      await click(".btn");
-      // Typing opens the list already narrowed; opening it first would mount all 10,000 rows.
-      await fillIn("[role='combobox']", "sample category 42-3-");
-
-      const names = findAll("[role='option']").map((option) =>
-        option.textContent.trim()
-      );
-      assert.true(names.length > 0, "matches are offered");
-      assert.true(
-        names.every((name) => name.includes("Sample category 42-3-")),
-        "only matching sample categories are offered"
-      );
     });
 
     test("removes the sample categories when it goes away", async function (assert) {

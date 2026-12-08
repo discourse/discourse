@@ -118,7 +118,6 @@ module(
 
     /** Searches for `term` and picks the row titled `title`. */
     async function pick(select, term, title) {
-      await select.open();
       await select.search(term);
       await click(
         findAll("[role='option']").find((row) =>
@@ -158,7 +157,6 @@ module(
       );
       const select = new DSelect(".topic-selector");
 
-      await select.open();
       await select.search("cube");
       assert.deepEqual(
         this.searches.at(-1),
@@ -174,7 +172,6 @@ module(
 
       topicType.value = "personal_messages";
       await settled();
-      await select.open();
       await select.search("cube");
       assert.deepEqual(
         this.searches.at(-1),
@@ -190,7 +187,6 @@ module(
 
       topicType.value = "all";
       await settled();
-      await select.open();
       await select.search("cube");
       assert.deepEqual(
         this.searches.at(-1),

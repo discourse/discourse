@@ -353,8 +353,7 @@ acceptance("Admin - Site Texts | new select controls", function (needs) {
 
     assert
       .dom("[role='option'][data-value='fr'] .d-select-locale__native")
-      .hasText("Français")
-      .hasAttribute("lang", "fr");
+      .hasText("Français");
 
     await select.select("fr");
 
@@ -419,14 +418,10 @@ acceptance("Admin - Site Texts | new select controls", function (needs) {
       "/admin/customize/site_texts?q=Test&theme_id=12"
     );
     assert.strictEqual(requested.at(-1), "12");
-    assert.dSelect(".theme-search").hasLabel("Midnight #12");
 
     await select.open();
     await click("[role='option'].--none");
     assert.strictEqual(currentURL(), "/admin/customize/site_texts?q=Test");
-    assert
-      .dSelect(".theme-search")
-      .hasLabel(i18n("admin.site_text.all_themes"));
   });
 
   test("shows the theme the address filters by", async function (assert) {

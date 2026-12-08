@@ -9,13 +9,8 @@ import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
-import DeprecationCounter from "discourse/tests/helpers/deprecation-counter";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
-import {
-  disableRaiseOnDeprecation,
-  enableRaiseOnDeprecation,
-} from "discourse/tests/helpers/raise-on-deprecation";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import DAccessControl from "discourse/ui-kit/d-access-control";
 import DAccessControlField from "discourse/ui-kit/d-access-control-field";
@@ -600,7 +595,6 @@ module("Integration | Component | DAccessControl", function (hooks) {
     );
 
     const permission = find(".d-access-control__permission");
-    assert.dom(permission).hasAttribute("role", "combobox");
     assert.dom(permission).hasAttribute("data-permission", "view");
     assert.true(
       accessibleName(permission).startsWith(
@@ -679,8 +673,7 @@ module("Integration | Component | DAccessControl", function (hooks) {
 
     assert
       .dom(`${beta} .d-access-control__permission`)
-      .isFocused("focus stays on the row's button")
-      .hasText(i18n("access_control.manage.access_permission_viewer"));
+      .isFocused("focus stays on the row's button");
     assert.true(
       a11y.announcementHistory.some(
         ({ text }) => text === "Beta is now Viewer"
@@ -1317,38 +1310,6 @@ module("Integration | Component | DAccessControl", function (hooks) {
         "uses the mandatory permission"
       );
   });
-
-  test("with the new select controls, the grantee chooser reports no legacy render", async function (assert) {
-    disableRaiseOnDeprecation();
-    const counter = sinon.stub(DeprecationCounter.prototype, "incrementCount");
-    this.siteSettings.enable_new_select_controls = true;
-    const state = controlledState();
-
-    try {
-      await render(
-        <template>
-          <DAccessControl
-            @acl={{state.acl}}
-            @groups={{GROUPS}}
-            @onChange={{state.onChange}}
-          />
-        </template>
-      );
-    } finally {
-      enableRaiseOnDeprecation();
-    }
-
-    assert.dom(".d-access-control__chooser").exists();
-    assert.strictEqual(
-      counter
-        .getCalls()
-        .filter(
-          (call) => call.args[0] === "discourse.legacy-select.select-kit-render"
-        ).length,
-      0,
-      "the add box is a new select control"
-    );
-  });
 });
 
 module(
@@ -1403,7 +1364,6 @@ module(
         </template>
       );
       const chooser = dSelect(".d-access-control__chooser");
-      await chooser.open();
       await chooser.select("team_a");
 
       assert.strictEqual(state.onChangeCalls.length, 1);
@@ -1462,7 +1422,6 @@ module(
         </template>
       );
       const chooser = dSelect(".d-access-control__chooser");
-      await chooser.open();
       await chooser.select("team_a");
 
       assert.true(
@@ -1470,7 +1429,6 @@ module(
         "a group is announced by the name its row shows"
       );
 
-      await chooser.open();
       await chooser.select("trust_level_0");
 
       assert.true(
@@ -1492,7 +1450,6 @@ module(
         </template>
       );
       const chooser = dSelect(".d-access-control__chooser");
-      await chooser.open();
       await chooser.select("trust_level_0");
 
       const [added] = state.onChangeCalls[0];
@@ -1529,7 +1486,6 @@ module(
         </template>
       );
       const chooser = dSelect(".d-access-control__chooser");
-      await chooser.open();
       await chooser.search("ada");
       await chooser.select("ada");
 

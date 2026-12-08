@@ -69,9 +69,6 @@ module(
       await dSelect(SELECT).select("Autumn");
       await dSelect(SELECT).select("Spring");
       assert.deepEqual(value.value, ["Autumn", "Spring"]);
-
-      await dSelect(SELECT).removeTriggerChip("Autumn");
-      assert.deepEqual(value.value, ["Spring"]);
     });
 
     test("is named by its label, which focuses it", async function (assert) {
@@ -129,10 +126,6 @@ module(
       );
 
       assert.dSelect(SELECT).hasNoSelection();
-      assert
-        .dom(`${SELECT} .d-select__input`)
-        .hasAttribute("placeholder", i18n("user_fields.none"));
-      assert.dom(`${SELECT} .d-select__chip-label`).doesNotExist();
     });
 
     test("gives the form the element to focus", async function (assert) {

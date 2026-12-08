@@ -171,7 +171,6 @@ module("Integration | Component | EmojiUploader", function (hooks) {
         .hasAria("labelledby", "emoji-group-selector-label");
 
       await dSelect(select).select("cool-emojis");
-      assert.dSelect(select).hasLabel("cool-emojis");
 
       await this.container
         .lookup("service:app-events")
@@ -195,7 +194,6 @@ module("Integration | Component | EmojiUploader", function (hooks) {
 
       await dSelect(select).search(" night rides ");
       await click("[role='option'].--create");
-      assert.dSelect(select).hasLabel("night rides");
 
       await dSelect(select).open();
       assert

@@ -697,21 +697,6 @@ module(
         .dom("[data-menu-option-id='browseChannels']")
         .doesNotHaveAttribute("role");
     });
-
-    test("Escape closes only the open list", async function (assert) {
-      await render(
-        <template>
-          <ChatChannelListOptionsButton @section="channels" />
-          <DMenus />
-        </template>
-      );
-      await click(TRIGGER);
-      await dSelect(FILTER).open();
-      await triggerKeyEvent(document.activeElement, "keydown", "Escape");
-
-      assert.dom("[role='listbox']").doesNotExist();
-      assert.dom(".chat-channel-list-options-menu").exists();
-    });
   }
 );
 

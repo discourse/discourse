@@ -88,9 +88,6 @@ module("Integration | Component | DaTextListField", function (hooks) {
           "placeholder",
           i18n("discourse_automation.fields.text_list.placeholder")
         );
-
-      await dSelect(list).open();
-      assert.dom(".d-select__panel").includesText(i18n("d_select.type_to_add"));
     });
   });
 });

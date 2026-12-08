@@ -71,7 +71,6 @@ module(
 
         assert.dom(select).hasClass("d-select");
         assert.dom(select).hasAttribute("role", "combobox");
-        assert.dom(select).doesNotHaveClass("--typeahead");
         const labelId = document
           .querySelector(select)
           .getAttribute("aria-labelledby");

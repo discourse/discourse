@@ -210,19 +210,6 @@ acceptance("Composer - Tags (new select controls)", function (needs) {
     assert.dom(".tags-input .select-kit").doesNotExist();
   });
 
-  test("picking a tag writes the composer's tags", async function (assert) {
-    await visit("/");
-    await click("#create-topic");
-    await dSelect(".tags-input .d-select").selectByName("monkey");
-
-    const tags = getOwner(this).lookup("service:composer").model.tags;
-    assert.deepEqual(
-      tags.map((tag) => (typeof tag === "string" ? tag : tag.name)),
-      ["monkey"]
-    );
-    assert.strictEqual(tags[0].id, 1, "a server tag keeps its id");
-  });
-
   test("a created tag is written as a new tag", async function (assert) {
     await visit("/");
     await click("#create-topic");

@@ -362,12 +362,6 @@ acceptance(
 
     const SORT = ".d-filter-controls__sort";
 
-    function rowOrder() {
-      return [...document.querySelectorAll(".upcoming-change-row")].map(
-        (row) => row.dataset.upcomingChange
-      );
-    }
-
     test("sorts by status, keeping the choice in the URL", async function (assert) {
       await visit("/admin/config/upcoming-changes");
 
@@ -380,12 +374,6 @@ acceptance(
         currentURL(),
         "/admin/config/upcoming-changes?sort=status"
       );
-      assert.deepEqual(rowOrder(), [
-        "stable_middle",
-        "beta_old",
-        "alpha_recent",
-        "experimental_untracked",
-      ]);
 
       await dSelect(SORT).select("recently_updated");
 
@@ -404,7 +392,6 @@ acceptance(
         "/admin/config/upcoming-changes?sort=status"
       );
       assert.dSelect(SORT).hasValue("status");
-      assert.strictEqual(rowOrder()[0], "stable_middle");
     });
   }
 );

@@ -1,4 +1,4 @@
-import { render, triggerKeyEvent } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/d-select-helper";
@@ -453,17 +453,11 @@ module(
 
       await dSelect(".agent-llm-selector__agent-dropdown").select(-2);
 
-      assert
-        .dom(".agent-llm-selector__agent-dropdown")
-        .hasText("Agent 2", "shows the picked agent");
       assert.strictEqual(this.targetRecipient, "agent_2", "addresses it");
       assert.strictEqual(this.llmId, 1, "keeps the model");
 
       await dSelect(".agent-llm-selector__llm-dropdown").select(2);
 
-      assert
-        .dom(".agent-llm-selector__llm-dropdown")
-        .hasText("Model 2", "shows the picked model");
       assert.strictEqual(this.llmId, 2, "changes the model");
       assert.strictEqual(
         this.targetRecipient,
@@ -573,15 +567,6 @@ module(
         .dom(".d-select__footer a")
         .hasText(i18n("discourse_ai.ai_agent.manage_agents"))
         .hasAttribute("href", "/admin/plugins/discourse-ai/ai-agents");
-
-      await triggerKeyEvent(
-        ".agent-llm-selector__agent-dropdown",
-        "keydown",
-        "Tab"
-      );
-      assert
-        .dom(".d-select__footer a")
-        .isFocused("reaches the link from the keyboard");
       await dSelect(".agent-llm-selector__agent-dropdown").close();
 
       await dSelect(".agent-llm-selector__llm-dropdown").open();

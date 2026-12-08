@@ -9,7 +9,6 @@ import {
   acceptance,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
-import { i18n } from "discourse-i18n";
 
 acceptance("Managing Group Interaction Settings", function (needs) {
   needs.user();
@@ -180,11 +179,6 @@ acceptance(
         .hasAria("labelledby", /groups-form-notification-level-label/);
 
       await dSelect(LEVEL).select(3);
-
-      assert
-        .dSelect(LEVEL)
-        .hasLabel(i18n("groups.notifications.watching.title"));
-
       await click(".group-manage-save");
 
       assert.strictEqual(saved.get("group[default_notification_level]"), "3");

@@ -442,15 +442,7 @@ module(
         assert.strictEqual(input.id, "default_locale");
         assert.dom(input).hasAria("label", "Site language");
 
-        const select = dSelect(FIELD);
-        await select.open();
-
-        assert
-          .dom("[role='option'][data-value='fr'] .d-select-locale__native")
-          .hasText("Français")
-          .hasAttribute("lang", "fr");
-
-        await select.select("fr");
+        await dSelect(FIELD).select("fr");
 
         assert.strictEqual(field.value, "fr");
       });

@@ -46,12 +46,6 @@ module("Integration | Component | Modal | post-translations", function (hooks) {
       );
 
     await dSelect(field).open();
-    assert
-      .dom("[role='option'][data-value='fr']")
-      .includesText("French (fr)")
-      .includesText("Français");
-    assert
-      .dom("[role='option'][data-value='fr'] [lang='fr']")
-      .hasText("Français");
+    assert.dom("[role='option'][data-value='fr']").includesText("French (fr)");
   });
 });

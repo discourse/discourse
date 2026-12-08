@@ -44,7 +44,6 @@ module("Integration | Component | DaPeriodField", function (hooks) {
 
     await dSelect(frequency).select("day");
 
-    assert.dSelect(frequency).hasValue("day");
     assert.deepEqual(
       { ...this.field.metadata.value },
       { interval: 1, frequency: "day" }

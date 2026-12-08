@@ -1758,10 +1758,15 @@ class _PluginApi {
    *
    * Access SelectKit plugin api
    *
+   * The callbacks apply to the legacy select-kit components only. With the new select
+   * controls, a select that replaces the targeted component reports a deprecation naming
+   * the `select-customizations` value transformer, which customizes the new controls.
+   *
    * @param {string} pluginApiKey - The select-kit identifier to customize.
    * @param {object} [options]
-   * @param {boolean} [options.bridge=true] - Also apply callbacks to DSelect.
-   *   Set false for callbacks that require a legacy component instance.
+   * @param {boolean} [options.legacyOnly=false] - Marks callbacks that only make sense
+   *   on the legacy components, because the caller customizes the new controls another
+   *   way, so they report no deprecation.
    *
    * Example:
    *

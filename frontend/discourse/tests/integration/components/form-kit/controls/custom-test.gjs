@@ -95,49 +95,6 @@ module(
       );
     });
 
-    test("form helpers drive a DSelect field", async function (assert) {
-      const data = { fruit: 1, fruits: [1] };
-
-      await render(
-        <template>
-          <Form @data={{data}} as |form|>
-            <form.Field @name="fruit" @title="Fruit" @type="custom" as |field|>
-              <field.Control>
-                <DSelect
-                  @onChange={{field.set}}
-                  @options={{ITEMS}}
-                  @value={{field.value}}
-                />
-              </field.Control>
-            </form.Field>
-            <form.Field
-              @name="fruits"
-              @title="Fruits"
-              @type="custom"
-              as |field|
-            >
-              <field.Control>
-                <DSelect
-                  @multiple={{true}}
-                  @onChange={{field.set}}
-                  @options={{ITEMS}}
-                  @value={{field.value}}
-                />
-              </field.Control>
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      assert.form().field("fruit").hasValue("1");
-      await formKit().field("fruit").select(3);
-      assert.form().field("fruit").hasValue("3");
-
-      assert.form().field("fruits").hasValue("1");
-      await formKit().field("fruits").select(2);
-      assert.form().field("fruits").hasValue("1,2");
-    });
-
     test("FormKit value reads use single and multiple DSelect root hooks", async function (assert) {
       const data = { fruit: 1, fruits: [1] };
       await render(

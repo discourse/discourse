@@ -1,7 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import { associateDestroyableChild, isDestroying } from "@ember/destroyable";
 import { action } from "@ember/object";
-import type Owner from "@ember/owner";
 import { cancel, schedule } from "@ember/runloop";
 import { modifier } from "ember-modifier";
 import { makeArray } from "discourse/lib/helpers";
@@ -58,8 +57,6 @@ export interface SelectHostArgs
 
 /** Hosting component callbacks; readers stay live across argument updates. */
 export interface SelectHostInit {
-  /** Owner used by compatibility callbacks. */
-  owner: Owner | undefined;
   /** Shared screen-reader announcement service. */
   getA11y: () => A11yService;
   /** The call site's arguments, read live: the component's own `args`. */
@@ -78,8 +75,6 @@ export interface SelectHostInit {
   clearQuery: () => void;
   /** Requests dismissal when the host has an open overlay. */
   requestClose: () => void;
-  /** Host-DOM anchor for compatibility callbacks. */
-  getElement: () => HTMLElement | null;
   /** Stable listbox identity. */
   getListboxId: () => string;
   /** Whether list entry must move DOM focus into a modal. */
@@ -159,11 +154,6 @@ export default class SelectHost {
       onBulkUnchanged: (skipped) => this.announcer.bulkUnchanged(skipped),
       onUpdateStart: (isCurrent) => this.announcer.updateStarted(isCurrent),
       requestClose: () => this.#init.requestClose(),
-      legacy: {
-        owner: init.owner,
-        getElement: () => this.#init.getElement(),
-        isDestroyed: () => isDestroying(this),
-      },
     });
     this.feedback = new LoadFeedbackTracker({
       engine: this.engine,

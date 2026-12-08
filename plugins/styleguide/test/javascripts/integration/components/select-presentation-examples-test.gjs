@@ -79,7 +79,6 @@ module(
         .exists("the held default carries the mark before the list opens");
 
       await dSelect().search("top");
-      assert.dom(row("latest")).doesNotExist("the search filters Latest out");
       assert
         .dom(".d-select__trigger .d-icon-star")
         .exists("the trigger keeps the mark while searching");

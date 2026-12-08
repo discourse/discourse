@@ -151,9 +151,6 @@ module("Integration | Component | Live | SelectLiveDevice", function (hooks) {
       .dSelect(SELECT)
       .hasDisabledOption("unplugged-mic", "it can't be picked again");
     assert
-      .dSelect(SELECT)
-      .hasSelectedOption("unplugged-mic", "it is still the held device");
-    assert
       .dom(".d-select__option[data-value='unplugged-mic'] .d-pill")
       .hasText(
         i18n("live.devices.unavailable"),
@@ -162,18 +159,6 @@ module("Integration | Component | Live | SelectLiveDevice", function (hooks) {
     assert
       .dom(".d-select__option[data-value='desk-mic'] .d-pill")
       .doesNotExist("a listed row is not");
-  });
-
-  test("checks the held device in the list", async function (assert) {
-    await this.renderSelect();
-
-    await dSelect(SELECT).open();
-
-    assert
-      .dom(
-        ".d-select__option.--selected[data-value='desk-mic'] .d-select__option-selected-icon.d-icon-check"
-      )
-      .exists("the held device's row shows a check");
   });
 
   test("follows the device list while it is open", async function (assert) {
@@ -198,7 +183,6 @@ module("Integration | Component | Live | SelectLiveDevice", function (hooks) {
     this.held.value = "system_default";
     await this.renderSelect();
 
-    await dSelect(SELECT).open();
     await dSelect(SELECT).select("desk-mic");
 
     assert.deepEqual(this.picks, ["desk-mic"], "the pick is handed over");

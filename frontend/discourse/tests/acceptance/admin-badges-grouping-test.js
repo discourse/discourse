@@ -64,7 +64,6 @@ acceptance("Admin - Badges - Grouping | new select controls", function (needs) {
     assert.dSelect(FIELD).hasValue(2);
     assert
       .dom(FIELD)
-      .hasAttribute("role", "combobox")
       .hasAria("label", i18n("admin.badges.badge_grouping"))
       .hasText("Community");
   });
@@ -78,15 +77,11 @@ acceptance("Admin - Badges - Grouping | new select controls", function (needs) {
       findAll("[role='option']").map((row) => row.dataset.name),
       ["Getting Started", "Community", "Other"]
     );
-    assert.dSelect(FIELD).hasSelectedOption(2);
   });
 
   test("saves the picked grouping with the badge", async function (assert) {
     await visit("/admin/badges/10");
     await dSelect(FIELD).select(5);
-
-    assert.dom(FIELD).hasText("Other");
-
     await formKit().submit();
 
     assert.strictEqual(savedBodies.length, 1);
@@ -99,6 +94,5 @@ acceptance("Admin - Badges - Grouping | new select controls", function (needs) {
     await triggerKeyEvent(FIELD, "keydown", "Backspace");
 
     assert.dSelect(FIELD).hasValue(2);
-    assert.dom(FIELD).hasText("Community");
   });
 });

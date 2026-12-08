@@ -150,7 +150,6 @@ module("Integration | Component | FileSizeInput", function (hooks) {
     );
 
     const unit = ".file-size-unit-selector";
-    assert.dom(".file-size-picker .select-kit").doesNotExist();
     assert
       .dom(unit)
       .hasAttribute("data-name", "MB", "a value of 1 MB or more starts in MB");
@@ -172,7 +171,6 @@ module("Integration | Component | FileSizeInput", function (hooks) {
     await dSelect(unit).close();
 
     await dSelect(unit).select("kb");
-    assert.dom(unit).hasAttribute("data-name", "KB");
     assert.dom(".file-size-input").hasValue("2048", "shows the size in KB");
 
     await fillIn(".file-size-input", "3");

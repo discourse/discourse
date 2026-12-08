@@ -63,7 +63,6 @@ module(
         [".groups-form-mentionable-level", "groups.alias_levels.mentionable"],
         [".groups-form-messageable-level", "groups.alias_levels.messageable"],
       ]) {
-        assert.dom(selector).hasAttribute("role", "combobox");
         assert.dom(selector).doesNotHaveClass("--typeahead");
         const labelId = document
           .querySelector(selector)
@@ -88,10 +87,6 @@ module(
       await dSelect(".groups-form-messageable-level").select(0);
       assert.strictEqual(model.mentionable_level, 3, "writes the number");
       assert.strictEqual(model.messageable_level, 0, "writes the number");
-
-      await dSelect(".groups-form-mentionable-level").open();
-      assert.dom("[role='option'].--none").doesNotExist("no option empties it");
-      await dSelect(".groups-form-mentionable-level").close();
 
       await triggerKeyEvent(
         ".groups-form-mentionable-level",

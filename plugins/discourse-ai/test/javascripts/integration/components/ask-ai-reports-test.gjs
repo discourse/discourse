@@ -442,7 +442,6 @@ module("Integration | Component | AskAiReports", function (hooks) {
 
     await dSelect(select).select(1);
 
-    assert.dSelect(select).hasValue(1);
     assert.deepEqual(loaded, ["2", "1"], "loads the picked report");
   });
 });

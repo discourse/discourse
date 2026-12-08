@@ -7,7 +7,6 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import { withPluginApi } from "discourse/lib/plugin-api";
-import { setupLegacyBridgeCallbacks } from "discourse/tests/helpers/legacy-bridge-helpers";
 import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
 import LoadFeedbackTracker from "discourse/ui-kit/select/-internals/coordinators/load-feedback";
 import SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/select-announcer";
@@ -20,131 +19,21 @@ import SelectEngine, {
 } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
-module(
-  "Unit | ui-kit | modify-select-kit bridge | alias edge cases",
-  function (hooks) {
-    setupTest(hooks);
-    setupLegacyBridgeCallbacks(hooks);
+module("Unit | ui-kit | SelectEngine | legacyKind", function (hooks) {
+  setupTest(hooks);
 
-    test("aliases work without a kind for content and changes", function (assert) {
-      const onChange = sinon.spy();
-      withPluginApi((api) => {
-        api.modifySelectKit("old-select").appendContent((component) => {
-          assert.deepEqual(
-            component.pluginApiIdentifiers,
-            ["old-select", "single-select"],
-            "the facade exposes aliases without a kind, and the kind they inherited"
-          );
-          return { id: "legacy", name: "Legacy" };
-        });
-        api.modifySelectKit("old-select").onChange(onChange);
-      });
-      const engine = new SelectEngine({ legacyKind: ["old-select"] });
+  test("a call site's legacyKind list stays its own", function (assert) {
+    const aliases = ["old-select"];
+    const engine = new SelectEngine({ legacyKind: aliases });
 
-      assert.deepEqual(
-        engine.buildRows([]).map((item) => item.value),
-        ["legacy"],
-        "content reaches an alias-only select"
-      );
-      engine.select({ id: "legacy", name: "Legacy" });
-      assert.true(
-        onChange.calledOnce,
-        "the alias-only change callback runs once"
-      );
-    });
-
-    test("a select that replaces a select-kit component answers to the kind it inherited", function (assert) {
-      const singleChange = sinon.spy();
-      withPluginApi((api) => {
-        api.modifySelectKit("single-select").onChange(singleChange);
-        api
-          .modifySelectKit("multi-select")
-          .appendContent(() => ({ id: "added", name: "Added" }));
-      });
-
-      const single = new SelectEngine({
-        legacyKind: ["combo-box"],
-        options: [{ id: 1, name: "One" }],
-      });
-      single.select({ id: 1, name: "One" });
-      assert.true(
-        singleChange.calledOnce,
-        "a single select is a single-select"
-      );
-
-      const multi = new SelectEngine({
-        legacyKind: ["tag-chooser"],
-        multiple: true,
-      });
-      assert.deepEqual(
-        multi.buildRows([]).map((row) => row.value),
-        ["added"],
-        "a multi-select is a multi-select"
-      );
-
-      const fresh = new SelectEngine({ options: [{ id: 1, name: "One" }] });
-      fresh.select({ id: 1, name: "One" });
-      assert.true(
-        singleChange.calledOnce,
-        "a select that replaces no select-kit component answers to neither"
-      );
-    });
-
-    test("shared callbacks run once per bridge invocation across duplicate names", function (assert) {
-      const callbacks = {
-        prependContent: sinon.spy(() => ({ id: "pre", name: "Pre" })),
-        appendContent: sinon.spy(() => ({ id: "app", name: "App" })),
-        replaceContent: sinon.spy((component, items) => items),
-        onChange: sinon.spy(),
-      };
-      withPluginApi((api) => {
-        for (const name of ["new-select", "old-select", "older-select"]) {
-          const registration = api.modifySelectKit(name);
-          for (const [method, callback] of Object.entries(callbacks)) {
-            registration[method](callback);
-          }
-        }
-        api.modifySelectKit("older-select").appendContent(() => ({
-          id: "older",
-          name: "Older",
-        }));
-      });
-      const engine = new SelectEngine({
-        kind: "new-select",
-        legacyKind: ["new-select", "old-select", "old-select", "older-select"],
-      });
-      for (let run = 1; run <= 2; run++) {
-        assert.deepEqual(
-          engine
-            .buildRows([{ id: "core", name: "Core" }])
-            .map((item) => item.value),
-          ["pre", "core", "app", "older"],
-          "shared callbacks preserve the content stages"
-        );
-        engine.select({ id: run, name: String(run) });
-        for (const [method, callback] of Object.entries(callbacks)) {
-          assert.strictEqual(
-            callback.callCount,
-            run,
-            `${method} runs once each time`
-          );
-        }
-      }
-    });
-
-    test("a call site's legacyKind list stays its own", function (assert) {
-      const aliases = ["old-select"];
-      const engine = new SelectEngine({ legacyKind: aliases });
-
-      aliases.push("newer-select");
-      assert.deepEqual(
-        engine.legacyKinds,
-        ["old-select"],
-        "the engine keeps the names it was built with, and the call site can still edit its list"
-      );
-    });
-  }
-);
+    aliases.push("newer-select");
+    assert.deepEqual(
+      engine.legacyKinds,
+      ["old-select"],
+      "the engine keeps the names it was built with, and the call site can still edit its list"
+    );
+  });
+});
 
 module("Unit | ui-kit | SelectEngine | maximum diagnostics", function (hooks) {
   setupTest(hooks);

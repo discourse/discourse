@@ -247,7 +247,6 @@ acceptance(
 
       assert.dSelect(period).hasValue("yearly");
 
-      await dSelect(period).open();
       await dSelect(period).select("weekly");
 
       assert.strictEqual(currentURL(), "/top?period=weekly&status=closed");

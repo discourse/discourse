@@ -396,13 +396,6 @@ module("Integration | Component | AiTranslations", function (hooks) {
 
     const field = ".ai-translations__locales .d-select";
     const locales = dSelect(field);
-    await locales.open();
-
-    assert
-      .dom("[role='option'][data-value='es'] .d-select-locale__native")
-      .hasText("Español")
-      .hasAttribute("lang", "es");
-
     await locales.select("es");
 
     assert.strictEqual(

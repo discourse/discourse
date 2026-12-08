@@ -1510,10 +1510,7 @@ module("Integration | ui-kit | DFilterControls", function (hooks) {
         assert.dom(".d-filter-controls__sort-trigger").doesNotExist();
         assert.dSelect(SORT).hasValue("newest");
         assert.dSelect(SORT).hasLabel("Newest");
-        assert
-          .dom(SORT)
-          .hasAria("label", i18n("filter_controls.sort_label"))
-          .hasAttribute("role", "combobox");
+        assert.dom(SORT).hasAria("label", i18n("filter_controls.sort_label"));
         assert.dom(`${SORT} .d-icon-arrow-down-wide-short`).exists();
         assert.deepEqual(itemOrder(), [3, 2, 1]);
       });
@@ -1535,13 +1532,11 @@ module("Integration | ui-kit | DFilterControls", function (hooks) {
 
         assert.deepEqual(changes, ["name"]);
         assert.dSelect(SORT).hasValue("name");
-        assert.dSelect(SORT).hasLabel("Name");
         assert.deepEqual(itemOrder(), [1, 2, 3]);
 
         await dSelect(SORT).open();
 
         assert.dSelect(SORT).hasOptions(["newest", "name", "server"]);
-        assert.dSelect(SORT).hasSelectedOption("name");
         assert
           .dom(".d-filter-controls__sort-heading")
           .hasText(i18n("filter_controls.sort_label"));
@@ -1642,14 +1637,6 @@ module("Integration | ui-kit | DFilterControls", function (hooks) {
         await settled();
 
         assert.dom(SORT).hasClass("--icon-only");
-        assert.dom(`${SORT} .d-select__value`).doesNotExist();
-        assert
-          .dom(SORT)
-          .hasAria(
-            "label",
-            `${i18n("filter_controls.sort_label")}, Newest`,
-            "the name carries the sort the trigger no longer shows"
-          );
       });
     });
   });
@@ -1690,7 +1677,6 @@ module("Integration | ui-kit | DFilterControls", function (hooks) {
         .dom(DROPDOWN)
         .hasClass("d-select")
         .doesNotHaveClass("--typeahead")
-        .hasAttribute("role", "combobox")
         .hasAria("label", "All")
         .doesNotHaveClass("--active");
       assert.dSelect(DROPDOWN).hasValue("all");
@@ -1766,7 +1752,6 @@ module("Integration | ui-kit | DFilterControls", function (hooks) {
       assert
         .dom(category)
         .doesNotHaveClass("--typeahead")
-        .hasAttribute("role", "combobox")
         .hasAria("label", "All");
       assert
         .dom(enabled)

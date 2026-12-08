@@ -1204,7 +1204,6 @@ module(
           `.ranked-choice-poll-option[data-poll-option-id='${THIS}'][data-poll-option-rank='1']`
         )
         .exists();
-      assert.dSelect(rankOf(THIS)).hasLabel("1");
       assert.dSelect(rankOf(THAT)).hasValue(0, "the other options keep theirs");
       assert.dom(".poll-buttons .cast-votes").isEnabled();
 

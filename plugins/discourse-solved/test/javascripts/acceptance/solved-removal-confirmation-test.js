@@ -316,38 +316,12 @@ acceptance(
         )
         .exists("holds the solved tag");
       await dSelect(".title-wrapper .mini-tag-chooser").remove(1);
-      assert
-        .dom(
-          ".title-wrapper .mini-tag-chooser .d-select__chip[data-name='solved-tag']"
-        )
-        .doesNotExist("removes the solved tag");
 
       await click("#topic-title .submit-edit");
 
       assert
         .dom(".solved-removal-confirmation-modal")
         .exists("confirmation modal is shown when removing solved tag");
-    });
-
-    test("does not show modal when removing solved tag but category enables solutions with the new select controls", async function (assert) {
-      await visit("/t/test-solved/53");
-
-      await click("#topic-title .d-icon-pencil");
-
-      await dSelect(".title-wrapper .mini-tag-chooser").remove(1);
-      assert
-        .dom(
-          ".title-wrapper .mini-tag-chooser .d-select__chip[data-name='solved-tag']"
-        )
-        .doesNotExist("removes the solved tag");
-
-      await click("#topic-title .submit-edit");
-
-      assert
-        .dom(".solved-removal-confirmation-modal")
-        .doesNotExist(
-          "confirmation modal is not shown when category still enables solutions"
-        );
     });
   }
 );

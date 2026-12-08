@@ -264,7 +264,7 @@ function initInlineTagSuggester(api) {
   );
 
   api
-    .modifySelectKit("mini-tag-chooser", { bridge: false })
+    .modifySelectKit("mini-tag-chooser", { legacyOnly: true })
     .prependContent((component) => {
       const context = chooserSuggestionContext(component);
       if (!enabledFor(context, siteSettings, currentUser)) {
@@ -282,7 +282,7 @@ function initInlineTagSuggester(api) {
     });
 
   api
-    .modifySelectKit("mini-tag-chooser", { bridge: false })
+    .modifySelectKit("mini-tag-chooser", { legacyOnly: true })
     .replaceContent((component) => {
       const context = chooserSuggestionContext(component);
       if (!enabledFor(context, siteSettings, currentUser)) {
@@ -316,7 +316,7 @@ function initInlineTagSuggester(api) {
     });
 
   api
-    .modifySelectKit("mini-tag-chooser", { bridge: false })
+    .modifySelectKit("mini-tag-chooser", { legacyOnly: true })
     .onChange((component) => {
       if (stateFor(component).mode === "results") {
         component.selectKit.triggerSearch();

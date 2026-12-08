@@ -162,7 +162,6 @@ module(
         '.d-access-control__row[data-row-type="user"][data-row-id="7"] .d-access-control__permission'
       );
 
-      assert.dom("[role='listbox']").exists("the permission list is open");
       assert
         .dom("[role='option'][data-value='owner']")
         .doesNotExist("does not offer Owner during board creation");

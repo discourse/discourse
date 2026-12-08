@@ -232,7 +232,6 @@ acceptance("Admin - Watched Words", function (needs) {
 
     assert
       .dom("#watched-word")
-      .hasAttribute("role", "combobox", "the field's label names the input")
       .hasAttribute(
         "placeholder",
         i18n("admin.watched_words.form.placeholder")
@@ -277,7 +276,6 @@ acceptance("Admin - Watched Words", function (needs) {
     assert
       .dom(".d-select__content [role='option']")
       .doesNotExist("a save starts the list over");
-    assert.dom(".d-select__content").includesText(i18n("d_select.type_to_add"));
   });
 
   test("the new word field refuses a word the action already has", async function (assert) {

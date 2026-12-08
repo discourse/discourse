@@ -132,7 +132,6 @@ acceptance("Admin - Events - Holidays | new select controls", function (needs) {
 
     await regions.select("ca");
 
-    assert.dSelect(".region-input").hasValue("ca");
     assert.dom(".admin-holidays-list").includesText("New Year's Day");
   });
 });

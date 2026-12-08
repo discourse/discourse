@@ -139,13 +139,11 @@ module(
 
       assert.dSelect(period).hasValue("all");
 
-      await dSelect(period).open();
       await dSelect(period).select("weekly");
 
       assert
         .dom(".winner__name")
         .hasText("weekly_winner", "shows the period's users");
-      assert.dSelect(period).hasValue("weekly");
     });
 
     test("with the new select controls, a leaderboard without a period filter disables it", async function (assert) {

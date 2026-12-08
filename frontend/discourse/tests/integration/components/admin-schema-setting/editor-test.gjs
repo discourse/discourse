@@ -840,16 +840,13 @@ module(
       const optional = `${inputFields.fields.enum_field.selector} .d-select`;
       const required = `${inputFields.fields.required_enum_field.selector} .d-select`;
 
-      assert.dSelect(optional).hasNoSelection();
       assert
         .dom(`${optional} [role='combobox']`)
         .hasAria("label", "enum_field");
       assert.dom(`${required} [role='combobox']`).hasAria("required", "true");
 
       await new DSelect(optional).select("cool");
-      assert.dSelect(optional).hasValue("cool");
       await new DSelect(optional).clear();
-      assert.dSelect(optional).hasNoSelection("optional enums can be cleared");
 
       assert.dSelect(required).hasLabel("awesome");
       assert
@@ -1193,7 +1190,6 @@ module(
       await renderEditor(setting, { sendTagIds: true });
 
       const tags = new DSelect(`${inputFields.fields.tags.selector} .d-select`);
-      await tags.open();
       await tags.select(1);
       await tags.close();
 
@@ -1234,7 +1230,6 @@ module(
       await renderEditor(setting);
 
       const tags = new DSelect(`${inputFields.fields.tags.selector} .d-select`);
-      await tags.open();
       await tags.select(1);
       await tags.close();
 

@@ -249,7 +249,6 @@ acceptance("Modal - move-to-topic", function (needs) {
       .dom(".choose-topic-modal .select-kit.email-group-user-chooser")
       .doesNotExist("replaces the legacy participant chooser");
     const participants = dSelect(".choose-topic-modal .participant-selector");
-    await participants.open();
     await participants.search("bo");
     await participants.selectByName("bob");
 

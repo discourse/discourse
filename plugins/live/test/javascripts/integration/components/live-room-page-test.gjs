@@ -839,7 +839,6 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
       .exists("the select carries the row's icon");
     assert.dSelect(field).hasName("Desk mic", "it names the held microphone");
 
-    await dSelect(field).open();
     await dSelect(field).select("headset");
 
     assert.deepEqual(
@@ -972,7 +971,6 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
       .dSelect(field)
       .hasName(i18n("live.video.layout_auto"), "it names the current layout");
 
-    await dSelect(field).open();
     await dSelect(field).select("presentation");
 
     assert

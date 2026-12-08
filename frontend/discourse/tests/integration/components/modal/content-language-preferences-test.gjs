@@ -228,8 +228,7 @@ module(
 
       assert
         .dom("[role='option'][data-value='ja'] .d-select-locale__native")
-        .hasText("日本語")
-        .hasAttribute("lang", "ja");
+        .hasText("日本語");
 
       await dSelect(field).select("fr");
 

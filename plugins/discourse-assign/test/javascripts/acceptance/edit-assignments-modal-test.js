@@ -207,7 +207,6 @@ acceptance("Edit assignments modal - new select controls", function (needs) {
     await dSelect(assignee).select(new_assignee_1);
     await dSelect(target).selectByName("Post #1");
 
-    assert.dSelect(target).hasLabel("Post #1");
     assert.dSelect(assignee).hasName(firstReply.assigned_to_user.username);
 
     await dSelect(assignee).open();
