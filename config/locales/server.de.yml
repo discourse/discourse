@@ -88,6 +88,10 @@ de:
   remove_posts_deleted_by_author: "Gelöscht vom Verfasser"
   redirect_warning: "Wir konnten nicht überprüfen, dass der ausgewählte Link tatsächlich im Forum geteilt wurde. Wenn du trotzdem fortfahren möchtest, wähle den Link unten aus."
   on_another_topic: "Zu einem anderen Thema"
+  access_control_list:
+    errors:
+      user_will_not_have_permission: "Wenn du diesen ACL-Eintrag entfernst, verlierst du den Zugriff auf diese Entität."
+      user_will_not_have_permission_on_create: "Wenn du diese Entität mit diesen Berechtigungen erstellst, hast du keinen Zugriff darauf. Fortsetzen?"
   topic_category_changed: "Von %{from} bis %{to}"
   topic_category_changed_from: "Von %{from}"
   topic_tag_changed:
@@ -248,6 +252,8 @@ de:
           other: "darf höchstens %{count} Schlagwort-Namen haben"
         humanize_not_valid_upload_value: "Die Eigenschaft bei JSON-Pointer „%{property_json_pointer}“ muss eine gültige Upload-ID sein."
         not_valid_upload_value: "muss eine gültige Upload-ID sein"
+        humanize_not_valid_icon_value: "Die Eigenschaft bei JSON-Pointer „%{property_json_pointer}“ muss ein Symbolname sein."
+        not_valid_icon_value: "muss ein Symbolname sein"
         humanize_string_value_not_valid_min:
           one: "Die Eigenschaft bei JSON-Pointer „%{property_json_pointer}“ muss mindestens %{count} Zeichen lang sein."
           other: "Die Eigenschaft bei JSON-Pointer „%{property_json_pointer}“ muss mindestens %{count} Zeichen lang sein."
@@ -300,6 +306,7 @@ de:
         screened_email_error: "Passiert, wenn die Absenderadresse schon einmal gefiltert wurde."
         unsubscribe_not_allowed: "Passiert, wenn die Abbestellung per E-Mail für diesen Benutzer nicht erlaubt ist."
         email_not_allowed: "Passiert, wenn die E-Mail-Adresse nicht auf der Positivliste oder auf der Negativliste ist."
+        email_alias_not_allowed: "Tritt auf, wenn die Adresse des Absenders ein Alias einer Adresse ist, die bereits für ein Konto registriert ist, und normalisierte E-Mail-Adressen eindeutig sein müssen."
       unrecognized_error: "Unbekannter Fehler"
     secure_uploads_placeholder: "Redigiert: Auf dieser Website sind sichere Uploads aktiviert, besuche das Thema oder klicke auf „Medien anzeigen“, um die angehängten Uploads zu sehen."
     view_redacted_media: "Medien anzeigen"
@@ -442,6 +449,7 @@ de:
     domain_not_allowed: "Deine E-Mail-Adresse kann nicht verwendet werden, um diese Einladung anzunehmen."
     domain_not_allowed_admin: "Diese Domain kann nicht für Einladungen verwendet werden."
     max_redemptions_allowed_one: "für E-Mail-Einladungen sollte es 1 sein."
+    max_redemptions_allowed_one_staff: "für Einladungen von Administratoren oder Moderatoren sollte 1 sein."
     redemption_count_less_than_max: "sollte weniger als %{max_redemptions_allowed} sein."
     email_xor_domain: "E-Mail- und Domain-Felder sind nicht gleichzeitig erlaubt"
     admin_invite_requires_admin_inviter: "Nur Administratoren können Admin-Einladungen erstellen"
@@ -835,6 +843,7 @@ de:
         api_key:
           base:
             at_least_one_granular_scope: "mindestens eine muss ausgewählt sein"
+            read_only_scope: "muss der globale Lesebereich sein"
       <<: *errors
   uncategorized_category_name: "Nicht kategorisiert"
   general_category_name: "Allgemein"
@@ -1033,13 +1042,20 @@ de:
   email_login_code:
     invalid_code: "Dieser Code ist falsch oder abgelaufen. Fordere einen neuen Code an und versuche es erneut."
   browsers:
+    android_browser: "Android-Browser"
+    baidu_browser: "Baidu-Browser"
     chrome: "Google Chrome"
     discoursehub: "DiscourseHub-App"
     edge: "Microsoft Edge"
     firefox: "Firefox"
     ie: "Internet Explorer"
+    kaios_browser: "KaiOS-Browser"
     opera: "Opera"
+    qq_browser: "QQ-Browser"
     safari: "Safari"
+    samsung_browser: "Samsung-Browser"
+    uc_browser: "UC-Browser"
+    unknown: "Unbekannter Browser"
   user_auth_tokens:
     device:
       android: "Android-Gerät"
@@ -1061,14 +1077,17 @@ de:
       windows: "Microsoft Windows"
       unknown: "unbekanntes Betriebssystem"
   admin_site_traffic_explorer:
+    direct_or_unknown: "Direkt / unbekannt"
     unknown: "Unbekannt"
     traffic_types:
       logged_in: "Angemeldet"
       anonymous: "Anonym"
+      likely_crawler: "Wahrscheinliche Crawler"
   change_email:
     error: "Es gab einen Fehler beim Ändern deiner E-Mail-Adresse. Wird vielleicht diese Adresse bereits verwendet?"
     doesnt_exist: "Diese E-Mail-Adresse ist nicht mit deinem Konto verknüpft."
     error_staged: "Es gab einen Fehler beim Ändern deiner E-Mail-Adresse. Die Adresse wird bereits von einem vorbereiteten Benutzer verwendet."
+    error_alias: "Diese E-Mail-Adresse ist ein Alias einer bereits verwendeten Adresse."
     already_done: "Entschuldige, dieser Bestätigungs-Link ist nicht mehr gültig. Wurde vielleicht die E-Mail-Adresse bereits geändert?"
     confirm: "Bestätigen"
     max_secondary_emails_error: "Du hast das maximal erlaubte Limit für sekundäre E-Mails erreicht."
@@ -1455,6 +1474,7 @@ de:
         page_view_anon_browser: "Anonym"
         page_view_logged_in_browser: "Angemeldet"
         page_view_crawler: "Crawler"
+        page_view_likely_crawler: "Wahrscheinliche Crawler"
         page_view_embed: "Eingebettete Seitenaufrufe"
         page_view_other: "Sonstiger Traffic"
       yaxis: "Tag"
@@ -1579,7 +1599,10 @@ de:
         country_code: "Ländercode"
         count: "Aufrufe"
     top_entry_urls:
+      title: "Top-Einstiegs-URLs"
+      description: "Seiten, die im ausgewählten Zeitraum die meisten direkten oder extern verwiesenen Browser-Besuche erhalten haben."
       labels:
+        entry_url: "Einstiegs-URL"
         count: "Aufrufe"
     top_referrers_by_browser_pageviews:
       title: "Top-Referrer"
@@ -1995,6 +2018,9 @@ de:
     allowed_iframes: "Eine Liste von iframe-src-URL-Präfixen, die Discourse problemlos in Beiträgen erlauben kann. * kann verwendet werden, um beliebig vielen Nicht-/ Zeichen zu entsprechen."
     allowed_crawler_user_agents: "Browserkennungen von Webcrawlern, denen der Zugriff auf die Website erlaubt sein soll. WARNUNG! DIESE EINSTELLUNG BLOCKIERT ALLE HIER NICHT GELISTETEN CRAWLER!"
     blocked_crawler_user_agents: "Eindeutiges Wort unter Vernachlässigung der Groß- und Kleinschreibung in der Zeichenfolge der Browserkennung, das Webcrawler identifiziert, die nicht auf die Website zugreifen dürfen. Gilt nicht, wenn die Positivliste definiert ist."
+    crawler_asns: "ASNs, die von verifizierten Web-Crawlern betrieben werden. Der Datenverkehr aus diesen Netzwerken wird aus der Browser-Seitenaufrufstatistik ausgeschlossen und erhält einen hohen Crawler-Score."
+    crawler_detection_datacenter_asns: "ASNs, die Cloud-, Hosting- oder Rechenzentrumsdienste anbieten. Diese Netzwerke sind nicht zwingend Crawler: Ihr Datenverkehr erhält einen niedrigen Crawler-Score mit geringer Sicherheit und wird weiterhin als Browser-Datenverkehr gezählt."
+    crawler_stale_chromium_major_version_cutoff: "Chromium-Hauptversionen bis einschließlich dieses Werts erhalten in Sitzungen ohne Interaktion einen Crawler-Score. Aktualisiere den Wert erst nach einer Überprüfung des Datenverkehrs; ein veralteter Grenzwert wird weniger empfindlich, nicht aggressiver."
     slow_down_crawler_user_agents: "Browserkennungen von Webcrawlern, die wie in der Einstellung {{setting:slow_down_crawler_rate}} konfiguriert, einer Durchsatzratenbegrenzung unterworfen werden sollen. Jeder Wert muss mindestens 3 Zeichen lang sein."
     slow_down_crawler_rate: "Wenn {{setting:slow_down_crawler_user_agents}} ausgewählt ist, wird diese Anfragenbegrenzung auf alle Crawler angewendet (Anzahl der Sekunden zwischen zwei Anfragen)"
     content_security_policy: "Aktiviere die Content-Security-Policy (CSP). CSP ist eine zusätzliche Sicherheitsebene, die hilft, bestimmte Arten von Angriffen zu verhindern, z. B. Cross Site Scripting (XSS) und Data Injection. Sollte nur vorübergehend zu Debugging- oder Testzwecken deaktiviert werden."
@@ -2030,6 +2056,7 @@ de:
     top_page_default_timeframe: "Standardzeitraum für die Startseite für anonyme Benutzer (passt sich automatisch für angemeldete Benutzer an, basierend auf ihrem letzten Besuch)."
     moderators_view_emails: "Erlaube den Moderatoren, die E-Mail-Adressen der Benutzer einzusehen."
     moderators_view_ips: "Erlaube den Moderatoren, die IP-Adressen der Benutzer einzusehen."
+    moderators_view_sso_details: "Erlaube Moderatoren, SSO-Einträge einzusehen"
     moderators_change_trust_levels: "Moderatoren erlauben, die Vertrauensstufen von Benutzern zu ändern."
     prioritize_username_in_ux: "Zeige den Benutzernamen auf der Benutzerseite, der Benutzerkarte und in Beiträgen an erster Stelle (wenn deaktiviert, wird der Name an erster Stelle angezeigt)"
     enable_rich_text_paste: "Aktiviere die automatische Umwandlung von HTML in Markdown, wenn du Text in den Composer einfügst."
@@ -2071,6 +2098,7 @@ de:
     discourse_connect_url: "URL des DiscourseConnect-Endpunkts (muss http:// oder https:// enthalten und darf keinen abschließenden Schrägstrich aufweisen)"
     discourse_connect_secret: "Geheime Zeichenfolge zur kryptografischen Authentifizierung von DiscourseConnect-Informationen. Stelle sicher, dass sie 10 Zeichen oder länger ist"
     discourse_connect_provider_secrets: "Eine Liste von Domain-Geheimnis-Paaren, die DiscourseConnect verwenden. Stelle sicher, dass das DiscourseConnect-Geheimnis 10 Zeichen oder länger ist. Das Platzhaltersymbol * kann verwendet werden, um eine Domain oder nur einen Teil davon auszuwählen (z. B. * .example.com)."
+    discourse_connect_provider_claims: "Wenn {{setting:enable_discourse_connect_provider}} aktiviert ist, wähle aus, welche optionalen Benutzer-Claims in den Antworten des Anbieters enthalten sind. Die Payloads sind signiert, aber nicht verschlüsselt. Die stabile externe ID und der Benutzername sind immer enthalten. Aus Kompatibilitätsgründen sind standardmäßig alle Claims ausgewählt; das Entfernen von Claims kann Websites beeinträchtigen, die sie für Kontoverknüpfung, Autorisierung oder Profilsynchronisierung nutzen."
     discourse_connect_overrides_bio: "Überschreibt die Benutzerbiografie im Benutzerprofil und verhindert, dass der Benutzer sie ändert"
     discourse_connect_overrides_groups: "Synchronisiert alle manuellen Gruppenmitgliedschaften mit den Gruppen, die im Attribut „groups“ angegeben sind (WARNUNG: Wenn du keine Gruppen angibst, werden alle manuellen Gruppenmitgliedschaften des Benutzers aufgehoben)"
     auth_overrides_email: "Überschreibt lokale E-Mail bei jeder Anmeldung mit externer Website-E-Mail und verhindert lokale Änderungen. Gilt für alle Authentifizierungsanbieter. (WARNUNG: Aufgrund der Normalisierung lokaler E-Mails können Abweichungen auftreten.)"
@@ -2138,6 +2166,7 @@ de:
     top_topics_formula_first_post_likes_multiplier: "Wert des Multiplikators (n) für die „Gefällt mir“-Angaben des ersten Beitrags in der Formel für angesagte Themen: `log(views_count) * 2 + op_likes_count * (n) + LEAST(likes_count / posts_count, 3) + 10 + log(posts_count)`"
     top_topics_formula_least_likes_per_post_multiplier: "Wert des Multiplikators (n) für die wenigsten „Gefällt mir“-Angaben pro Beitrag in der Formel für angesagte Themen: `log(views_count) * 2 + op_likes_count * 0.5 + LEAST(likes_count / posts_count, (n)) + 10 + log(posts_count)`"
     enable_safe_mode: "Erlaube Benutzern, den abgesicherten Modus zu betreten, um Plug-ins zu debuggen."
+    instrument_image_processing: "Zeichnet die tatsächlich verstrichene Dauer und den Erfolg von Bildverarbeitungsvorgängen auf. Standardmäßig deaktiviert."
     rate_limit_create_topic: "Nach Erstellen eines Themas muss ein Benutzer (n) Sekunden warten, bevor ein weiteres Thema erstellt werden kann."
     rate_limit_create_post: "Nach Schreiben eines Beitrags muss ein Benutzer (n) Sekunden warten, bevor ein weiterer Beitrag erstellt werden kann."
     rate_limit_new_user_create_post: "Nach Schreiben eines Beitrags muss ein neuer Benutzer (n) Sekunden warten, bevor ein weiterer Beitrag erstellt werden kann."
@@ -2315,6 +2344,7 @@ de:
     user_profile_view_duration_hours: "Zähle einen neuen Profilaufruf einmal pro IP/Benutzer alle N Stunden"
     levenshtein_distance_spammer_emails: "E-Mail-Adressen, die sich um so viele Zeichen unterscheiden, werden beim Abgleich mit Adressen der Spammer dennoch als identisch betrachtet."
     max_new_accounts_per_registration_ip: "Keine neuen Registrierungen von einer IP-Adresse annehmen, wenn bereits (n) Benutzerkonten mit Vertrauensstufe 0 zugeordnet sind (und keines davon ein Team-Mitglied ist oder Vertrauensstufe 2 oder höher hat). 0 deaktiviert die Begrenzung."
+    min_ban_entries_for_roll_up: "Der Job <a href='https://github.com/discourse/discourse/blob/main/app/jobs/scheduled/clean_up_unmatched_ips.rb'>CleanUpUnmatchedIPs</a> erstellt täglich einen neuen Subnetz-Sperreintrag, wenn sich mindestens (N) gesperrte IP-Adressen im selben Subnetz befinden."
     max_age_unmatched_emails: "Gefilterte E-Mail-Adressen nach (N) Tagen ohne Treffer löschen."
     max_age_unmatched_ips: "Gefilterte IP-Adressen nach (N) Tagen ohne Treffer löschen."
     num_flaggers_to_close_topic: "Mindestzahl unabhängiger Mitglieder, die ein Thema melden, damit es automatisch für eine Prüfung pausiert wird."
@@ -2355,6 +2385,7 @@ de:
     auto_generated_allowlist: "Liste von E-Mail-Adressen, die nicht auf automatisch generierte Inhalte überprüft werden. Beispiel: foo@bar.com|discourse@bar.com"
     block_auto_generated_emails: "Eingehende E-Mails blockieren, die als automatisch generiert erkannt werden."
     ignore_by_title: "Ignoriere eingehende E-Mails basierend auf ihrem Betreff."
+    ignore_by_title_regex: "Ignoriere eingehende E-Mails basierend auf ihrem Betreff mithilfe eines regulären Ausdrucks."
     mailgun_api_key: "Geheimer Mailgun-API-Schlüssel, um Webhook-Nachrichten zu überprüfen."
     sendgrid_verification_key: "Sendgrid-Verifizierungsschlüssel, der zur Verifizierung von Webhook-Nachrichten verwendet wird."
     mailjet_webhook_token: "Token, das zur Verifizierung der Webhook-Payload verwendet wird. Es muss als „t“-Abfrageparameter des Webhooks übergeben werden, zum Beispiel: https://example.com/webhook/mailjet?t=supersecret"
@@ -2604,6 +2635,7 @@ de:
     max_user_api_key_expiry_days: "Maximale Gültigkeitsdauer in Tagen, innerhalb derer Clients Benutzer-API-Schlüssel anfordern können"
     verbose_user_api_key_device_auth_logging: "Detaillierte Diagnosen für den Autorisierungsablauf des Benutzer-API-Schlüssels protokollieren"
     tagging_enabled: "Schlagwörter für Themen aktivieren? Weitere Informationen findest du in der <a href='https://meta.discourse.org/t/admin-guide-to-tags-in-discourse/121041'>Administrator-Anleitung zu Schlagwörtern auf Meta</a>."
+    create_tag_allowed_groups: "Gruppen, die Schlagwörter erstellen dürfen. Administratoren können immer Schlagwörter erstellen."
     edit_tags_allowed_groups: "Gruppen, die Schlagwörter, Schlagwort-Beschreibungen und -Synonyme bearbeiten dürfen."
     max_tags_per_topic: "Maximale Anzahl an Schlagwörtern, die einem Thema hinzugefügt werden können."
     enable_max_tags_per_email_subject: "{{setting:max_tags_per_email_subject}} beim Erstellen des Betreffs einer E-Mail verwenden"
@@ -2637,6 +2669,7 @@ de:
     enable_user_status: "Benutzern erlauben, eine eigene Statusmeldung (Emoji + Beschreibung) einzustellen."
     enable_user_tips: "Tipps für neue Benutzer aktivieren, die diesen die wichtigsten Funktionen näherbringen"
     short_title: "Der Kurztitel wird beim Benutzer auf dem Startbildschirm, im Startmenü oder an anderen Stellen mit begrenztem Platz verwendet. Er sollte auf 12 Zeichen begrenzt sein. Beachte, dass eine Änderung dieses Titels eine Aufforderung an die Benutzer der PWA senden kann, die App entweder zu aktualisieren oder zu deinstallieren."
+    site_traffic_explorer_event_limit: "Legt die maximale Anzahl der letzten Seitenaufrufe fest, die der Website-Traffic-Explorer verarbeitet. Höhere Limits erfassen mehr Traffic, können aber auf Datenbankservern mit geringeren Ressourcen länger zum Laden brauchen oder zu einer Zeitüberschreitung führen."
     gravatar_enabled: "Verwende den <a href='https://gravatar.com/'>Gravatar-Dienst</a> für Benutzeravatare. Wenn diese Option deaktiviert ist, können Benutzer ihre Avatare nicht mehr auf Gravatar umstellen. Benutzer, die den Dienst bereits nutzen, sind davon nicht betroffen."
     gravatar_name: "Gib den Namen des Gravatar-Dienstanbieters an. Dieser Name wird normalerweise verwendet, um die Quelle zu identifizieren, die Gravatar-Avatare für die Website bereitstellt."
     gravatar_base_url: "Gib die URL für den Zugriff auf die API des Gravatar-Anbieters an. Diese Einstellung ist wichtig für die Umwandlung von E-Mail-Adressen in Gravatar-URLs, für die Avatar-Bilder hinterlegt werden."
@@ -2685,6 +2718,7 @@ de:
     content_localization_language_switcher: "Zeige einen Sprachumschalter in der Kopfzeile an, mit dem Besucher die Sprache der Discourse-Oberfläche und der von Benutzern erstellten Inhalten ändern können. Nutzt die Sprachen, die in {{setting:content_localization_supported_locales}} festgelegt wurden."
     content_localization_crawler_param: "Liefert lokalisierte Inhalte an Webcrawler, wenn {{setting:content_localization_enabled}} und {{setting:set_locale_from_param}} aktiviert sind. Die Liste der unterstützten Sprachumgebungen ist in {{setting:content_localization_supported_locales}} definiert."
     content_localization_use_default_locale_when_unsupported: "Biete Benutzern, deren bevorzugte Sprache nicht in 'content localization supported locales' konfiguriert ist, lokalisierte Inhalte in der Standardsprache der Website an."
+    content_localization_allow_author_localization: "Ermögliche es Autoren, die Lokalisierungen ihrer eigenen Themen und Beiträge über das Beitragsmenü zu aktualisieren."
     nested_replies_enabled: "Aktiviere die Ansicht für verschachtelte Antworten in Themen."
     nested_replies_default: "Verwende verschachtelte Antworten als Standardansicht für alle Themen."
     nested_replies_hot_sort_enabled: "Ermögliche es Benutzern, verschachtelte Antworten nach einem bedarfsgesteuerten „heiß“-Wertung zu sortieren. Die „heiß“-Wertungen werden im Hintergrund nur für Themen berechnet, bei denen die „heiß“-Sortierung angefordert wird."
@@ -2719,6 +2753,7 @@ de:
     enable_horizon_high_context_topic_cards: "Zeigt im Horizon-Theme umfangreichere Themenkarten mit Themenauszügen, Schlagwörtern und erweiterten Plug-in-Informationen."
     granular_anonymous_and_logged_in_groups_permissions: "Sorgt dafür, dass bei gruppenbasierten Website-Einstellungen „alle“ als „alle angemeldeten Benutzer“ behandelt wird, und aktiviert die neuen Pseudogruppen „anonyme_benutzer“ und „angemeldete_benutzer“, damit Administratoren anonym besuchende Benutzer und authentifizierte Benutzer gezielt ansprechen können."
     dashboard_improvements: "Aktiviert das neu gestaltete Admin-Dashboard, mit dem du benutzerdefinierte Berichte anheften kannst und das verbesserte Kennzahlen zu Website-Traffic, Aktivität & Wachstum und anderen Analysen enthält, die mit dem Erfolg und dem Wert der Community zusammenhängen."
+    improved_crawler_detection: "Aktiviert eine verbesserte Crawler-Verfolgung, die wahrscheinliche Crawler besser erkennen kann und dafür sorgt, dass die Traffic-Berichte genauer sind."
     enable_invite_modal_with_roles: "Ermöglicht einen neu gestalteten Einladungsablauf, mit dem Administratoren jemanden direkt als Administrator einladen können. Der Eingeladene wird bei der Anmeldung zum Moderator und zum Administrator, sobald der Einladende dies per E-Mail bestätigt hat."
     update_pending_users_reminder_default: "Wir passen den Standardwert für die Einstellung {{setting:pending_users_reminder_delay_minutes}} auf 30 Minuten an, damit Teammitglieder umgehend benachrichtigt werden, wenn ein neues Mitglied auf die Freigabe wartet. Falls du diese Einstellung bereits geändert hast, hat diese Änderung keine Auswirkungen."
     errors:
@@ -2803,6 +2838,7 @@ de:
       invalid_uncategorized_category_setting: 'Die Kategorie „Nicht kategorisiert“ kann nicht ausgewählt werden, wenn „Nicht kategorisierte Themen zulassen“ nicht aktiviert ist.'
       invalid_search_ranking_weights: "Der Wert für die Websiteeinstellung search_ranking_weights ist ungültig. Beispiel: „{0.1,0.2,0.3,1.0}“. Beachte, dass der Maximalwert für jede Gewichtung 1.0 beträgt."
       content_localization_locale_limit: "Die Anzahl der unterstützten Sprachvarianten darf %{max} nicht überschreiten."
+      content_localization_language_switcher_requirements: "Für den Sprachumschalter muss {{setting:allow_user_locale}} aktiviert sein und {{setting:content_localization_supported_locales}} muss mindestens eine Sprache enthalten. {{settings:content_localization_language_switcher,allow_user_locale,content_localization_supported_locales|All required settings}}"
       content_localization_crawler_param_requirements: "Du musst erst „set locale from param“ aktivieren, bevor du diese Einstellung aktivierst."
       mediaconvert_role_arn_required: "Die AWS IAM role ARN ist erforderlich, wenn du AWS MediaConvert für die Videokonvertierung verwendest."
       mediaconvert_output_subdirectory_required: "Die Einstellung „MediaConvert output subdirectory“ muss ausgefüllt sein."
@@ -3732,6 +3768,14 @@ de:
         Entschuldige, aber deine E-Mail-Nachricht an %{destination} (Betreff: %{former_title}) konnte nicht zugestellt werden.
 
         Deine Antwort wurde von einer blockierten E-Mail-Adresse gesendet. Probiere eine andere Absende-Adresse oder [kontaktiere ein Team-Mitglied](%{base_url}/about).
+    email_reject_email_alias:
+      title: "E-Mail abgelehnt wegen E-Mail-Alias"
+      subject_template: "[%{email_prefix}] E-Mail-Problem – unbekannte E-Mail-Adresse"
+      subject_template_improved: "%{email_prefix}: E-Mail-Problem – unbekannte E-Mail-Adresse"
+      text_body_template: |
+        Entschuldige, aber deine E-Mail-Nachricht an %{destination} (Betreff: %{former_title}) konnte nicht zugestellt werden.
+
+        Wir konnten die Adresse, von der du gesendet hast, keinem Konto auf dieser Website zuordnen. Versuche es mit der E-Mail-Adresse, mit der du dich registriert hast, oder [kontaktiere ein Team-Mitglied](%{base_url}/about).
     email_reject_inactive_user:
       title: "E-Mail abgelehnt, weil Benutzer inaktiv"
       subject_template: "[%{email_prefix}] E-Mail-Problem -- Benutzer inaktiv"
@@ -4365,6 +4409,11 @@ de:
     user_posted_pm_staged:
       title: "Benutzer hat Nachricht geschrieben (vorbereitet)"
       subject_template: "%{optional_re}%{topic_title}"
+      text_body_template: |2
+
+        %{message}
+
+        %{respond_instructions}
     account_suspended:
       title: "Konto gesperrt"
       subject_template: "[%{email_prefix}] Dein Konto wurde gesperrt"
@@ -4836,6 +4885,8 @@ de:
   privacy_topic:
     title: "Datenschutzerklärung"
   badges:
+    errors:
+      cant_delete_system_badge: System-Abzeichen können nicht gelöscht werden.
     mass_award:
       errors:
         invalid_csv: Wir haben einen Fehler in Zeile %{line_number} festgestellt. Bitte stelle sicher, dass die CSV-Datei eine E-Mail-Adresse pro Zeile enthält.
@@ -5187,8 +5238,13 @@ de:
     enable_rack_mini_profiler: "Rack Mini Profiler für 1 Stunde sitzungsunabhängig aktivieren"
     enter: "Entwicklermodus betreten"
   design_wizard:
+    errors:
+      palette_unavailable: "Eine der ausgewählten Farbpaletten ist für das ausgewählte Theme nicht verfügbar."
+      site_settings_update_failed: "Die Website-Einstellungen konnten nicht aktualisiert werden."
     palette_pairs:
       default: "Standard"
+      wcag: "WCAG"
+      solarized: "Solarized"
       neutral: "Neutral"
       shades_of_blue: "Blautöne"
       summer: "Sommer"
@@ -5340,6 +5396,7 @@ de:
     post_restored_by_author: "Beitrag wurde vom Verfasser wiederhergestellt"
     post_deleted_by_author_after_penalty: >-
       Der Beitrag wurde vom Autor gelöscht, nachdem der Benutzer dafür bestraft wurde. Überprüfe die Strafe, ohne den Beitrag wiederherzustellen.
+    target_user_deleted: "Automatisch ignoriert, da das Benutzerkonto gelöscht wurde."
     priorities:
       low: "Niedrig"
       medium: "Mittel"
@@ -5359,6 +5416,7 @@ de:
       group: "Benutzer, die nicht zu den angegebenen Gruppen gehören, müssen ihre Antworten von Team-Mitgliedern genehmigen lassen. Siehe %{link}."
       new_topics_unless_trust_level: "Themen von Benutzern auf niedrigen Vertrauensstufen müssen von Team-Mitgliedern genehmigt werden. Siehe %{link}."
       fast_typer: "Ein neuer Benutzer hat seinen ersten Beitrag verdächtig schnell getippt, Verdacht auf Bot oder Spammer-Verhalten. Siehe %{link}."
+      fast_typer_with_time: "Ein neuer Benutzer hat seinen ersten Beitrag verdächtig schnell getippt (%{typing_time}), Verdacht auf Bot oder Spammer-Verhalten. Siehe %{link}."
       fast_typer_time:
         one: "%{count} Sekunde"
         other: "%{count} Sekunden"
@@ -5486,6 +5544,10 @@ de:
       reject_post:
         title: "Beitrag ablehnen"
         complete: "Beitrag abgelehnt."
+      remove_avatar:
+        title: "Avatar entfernen"
+        description: "Das Profilbild dieses Benutzers auf den Standard des Systems zurücksetzen"
+        complete: "Avatar entfernt."
       approve_user:
         title: "Ja"
         complete: "Benutzer genehmigt."
@@ -5493,6 +5555,7 @@ de:
         title: "Nein"
         delete:
           title: "Benutzer löschen"
+          description: "Den Benutzer löschen, ohne seine E-Mail- oder IP-Adresse zu blockieren"
           complete: "Benutzer gelöscht."
         block:
           title: "Benutzer löschen und blockieren"
