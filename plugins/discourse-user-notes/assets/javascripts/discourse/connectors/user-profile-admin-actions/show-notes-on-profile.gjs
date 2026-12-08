@@ -11,11 +11,13 @@ export default class ShowNotesOnProfileAdminActions extends ShowNotesOnProfile {
   }
 
   <template>
-    <ShowUserNotes
-      @count={{this.userNotesCount}}
-      @iconOnly={{true}}
-      @show={{this.showUserNotes}}
-      @username={{@model.username}}
-    />
+    <li class="show-notes-on-profile">
+      <ShowUserNotes
+        @count={{this.userNotesCount}}
+        @iconOnly={{true}}
+        @show={{this.showUserNotes}}
+        @username={{@model.username}}
+      />
+    </li>
   </template>
 }
