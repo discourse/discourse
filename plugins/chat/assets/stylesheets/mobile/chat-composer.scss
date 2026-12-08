@@ -56,3 +56,11 @@
     }
   }
 }
+
+.chat-voice-recorder__send.-send {
+  background-color: var(--tertiary-high);
+
+  .d-icon {
+    color: var(--secondary);
+  }
+}

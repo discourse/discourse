@@ -22,6 +22,11 @@
     align-items: center;
     gap: 0.625rem;
     min-inline-size: 0;
+
+    > .chat-audio-player {
+      flex: 1;
+      min-inline-size: 0;
+    }
   }
 
   &__indicator {
@@ -63,28 +68,17 @@
     background: var(--primary-medium);
   }
 
-  &__label {
-    font-weight: 600;
-    white-space: nowrap;
-
-    @container (max-width: 32rem) {
-      display: none;
-    }
-  }
-
   &.is-paused &__waveform {
     stroke: var(--primary-medium);
   }
 
   &__duration {
-    margin-inline-start: auto;
     color: var(--primary-high);
     font-variant-numeric: tabular-nums;
   }
 
   &__cancel,
   &__pause,
-  &__finish,
   &__start {
     min-block-size: 2.75rem;
     min-inline-size: 2.75rem;
@@ -97,9 +91,8 @@
     border-radius: var(--d-border-radius);
   }
 
-  &__finish {
-    border-radius: var(--d-border-radius-large);
-    padding-inline: 0.875rem;
+  &__send.-send .d-icon {
+    color: var(--tertiary);
   }
 }
 

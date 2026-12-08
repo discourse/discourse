@@ -55,6 +55,10 @@ class FakeMediaRecorder {
     this.onstop?.();
   }
 
+  requestData() {
+    this.emitChunk("partial");
+  }
+
   emitChunk(contents) {
     this.ondataavailable?.({
       data: new Blob([contents], { type: this.mimeType }),
@@ -196,7 +200,7 @@ module("Component | ChatVoiceRecorder", function (hooks) {
       .doesNotExist("the recorder is not offered for an unusable format");
   });
 
-  test("starts and finishes a recording", async function (assert) {
+  test("starts and sends a recording", async function (assert) {
     await renderRecorder(this);
 
     await click(".chat-voice-recorder__start");
@@ -220,12 +224,13 @@ module("Component | ChatVoiceRecorder", function (hooks) {
       .dom(".chat-voice-recorder.is-active")
       .exists("typing while recording does not hide the recording controls");
 
-    await click(".chat-voice-recorder__finish");
+    await click(".chat-voice-recorder__send");
 
     assert.true(
       this.onRecordingReady.calledOnce,
       "the recording is handed to the uploader"
     );
+    assert.deepEqual(this.onRecordingReady.firstCall.args[2], { send: true });
     const file = this.onRecordingReady.firstCall.args[0];
     assert.true(file instanceof File, "the recording is packaged as a file");
     assert.true(
@@ -275,20 +280,25 @@ module("Component | ChatVoiceRecorder", function (hooks) {
     await click(".chat-voice-recorder__pause");
     assert.strictEqual(FakeMediaRecorder.lastInstance.state, "paused");
     assert.false(this.track.enabled);
-    assert.dom(".chat-voice-recorder__duration").hasText("0:02");
-    const pausedWaveform = path.getAttribute("d");
+    assert
+      .dom(".chat-voice-recorder .chat-audio-player__time")
+      .includesText("0:02");
+    assert
+      .dom(".chat-voice-recorder .chat-audio-player__media")
+      .hasAttribute("src", /^blob:/, "the paused recording can be played back");
+    assert.dom(".chat-voice-recorder__waveform").doesNotExist();
     const sampleCount = samples.callCount;
     await new Promise((resolve) => setTimeout(resolve, 100));
-    assert.strictEqual(path.getAttribute("d"), pausedWaveform);
     assert.strictEqual(samples.callCount, sampleCount);
     offset += 30000;
     await click(".chat-voice-recorder__pause");
     assert.true(pause.calledTwice, "resuming capture pauses playing media");
+    assert.dom(".chat-voice-recorder .chat-audio-player").doesNotExist();
     assert.true(this.track.enabled);
     assert.strictEqual(FakeMediaRecorder.lastInstance.state, "recording");
     offset += 1000;
     await click(".chat-voice-recorder__pause");
-    await click(".chat-voice-recorder__finish");
+    await click(".chat-voice-recorder__send");
     const duration = this.onRecordingReady.firstCall.args[1].audio_duration_ms;
     assert.true(duration >= 3000);
     assert.true(duration < 5000);
@@ -424,6 +434,11 @@ module("Component | ChatVoiceRecorder", function (hooks) {
         this.siteSettings.max_attachment_size_kb * 1024,
       "the finalized file stays within the attachment limit"
     );
+    assert.deepEqual(
+      this.onRecordingReady.firstCall.args[2],
+      { send: false },
+      "a recording stopped by the limit is kept for review"
+    );
     assert
       .dom(".chat-voice-recorder.is-active")
       .doesNotExist("recording stops at the upload boundary");
@@ -435,7 +450,7 @@ module("Component | ChatVoiceRecorder", function (hooks) {
 
     await renderRecorder(this);
     await click(".chat-voice-recorder__start");
-    await click(".chat-voice-recorder__finish");
+    await click(".chat-voice-recorder__send");
 
     assert.strictEqual(
       toasts.activeToasts.at(-1)?.options.data.message,

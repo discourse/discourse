@@ -77,6 +77,7 @@ export default class ChatComposer extends Component {
   @tracked inProgressUploadsCount = 0;
 
   #autocompletes = [];
+  #recordingToSend = null;
   #registeredScroller = null;
   #textareaInteractor = null;
   #uploadsApi;
@@ -290,8 +291,17 @@ export default class ChatComposer extends Component {
   }
 
   @action
-  uploadRecording(file, metadata) {
+  uploadRecording(file, metadata, { send }) {
+    this.#recordingToSend = send ? file : null;
     return this.#uploadsApi?.addRecording(file, metadata) ?? false;
+  }
+
+  @action
+  sendUploadedRecording(file) {
+    if (file === this.#recordingToSend) {
+      this.#recordingToSend = null;
+      this.onSend();
+    }
   }
 
   @action
@@ -303,6 +313,7 @@ export default class ChatComposer extends Component {
 
   @action
   onInput(event) {
+    this.#recordingToSend = null;
     this.draft.draftSaved = false;
     this.draft.message = event.target.value;
     this.composer.textarea.refreshHeight();
@@ -971,6 +982,7 @@ export default class ChatComposer extends Component {
           @draft={{this.draft}}
           @existingUploads={{this.draft.uploads}}
           @fileUploadElementId={{this.fileUploadElementId}}
+          @onRecordingUploaded={{this.sendUploadedRecording}}
           @onRegisterApi={{this.registerUploadsApi}}
           @onUploadChanged={{this.onUploadChanged}}
           @uploadDropZone={{@uploadDropZone}}

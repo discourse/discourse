@@ -8,14 +8,15 @@ import {
   authorizedExtensions,
   authorizesAllExtensions,
 } from "discourse/lib/uploads";
-import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 import Button from "discourse/plugins/chat/discourse/components/chat/composer/button";
+import ChatAudioPlayer from "discourse/plugins/chat/discourse/components/chat-audio-player";
 import {
   AUDIO_WAVEFORM_VERSION,
   encodeAudioWaveform,
   formatAudioTime,
+  normalizeAudioPeaks,
 } from "discourse/plugins/chat/discourse/lib/audio-waveform";
 
 const MAX_RECORDING_DURATION_MS = 10 * 60 * 1000;
@@ -41,6 +42,7 @@ export default class ChatVoiceRecorder extends Component {
 
   @tracked liveWaveform;
   @tracked duration = 0;
+  @tracked pausedPreview;
   @tracked state = "idle";
 
   #audioContext;
@@ -53,6 +55,7 @@ export default class ChatVoiceRecorder extends Component {
   #recordingTooLarge = false;
   #requestId = 0;
   #elapsedBeforeSegment = 0;
+  #sendWhenReady = false;
   #startedAt;
   #stoppedForSize = false;
   #stream;
@@ -164,18 +167,14 @@ export default class ChatVoiceRecorder extends Component {
   }
 
   @action
-  finishRecording() {
-    if (this.state !== "recording" && !this.isPaused) {
-      return;
-    }
-
-    this.#discardRecording = false;
-    this.#stopRecording();
+  sendRecording() {
+    this.#finishRecording({ send: true });
   }
 
   @action
   togglePause() {
     if (this.isPaused) {
+      this.#clearPausedPreview();
       this.#mediaRecorder.resume();
       this.mediaPlaybackCoordinator.pauseActive();
       this.#stream.getAudioTracks().forEach((track) => (track.enabled = true));
@@ -188,6 +187,7 @@ export default class ChatVoiceRecorder extends Component {
       this.#startedAt = undefined;
       this.duration = this.#elapsedBeforeSegment;
       this.state = "paused";
+      this.#mediaRecorder.requestData();
     }
     this.a11y.announce(
       i18n(
@@ -278,6 +278,7 @@ export default class ChatVoiceRecorder extends Component {
     const stoppedForSize = this.#stoppedForSize;
     const duration = Math.max(1, this.#elapsedDuration());
     const metadata = this.#audioMetadata(duration);
+    const send = this.#sendWhenReady;
 
     this.#cleanupCapture();
     this.state = "idle";
@@ -311,7 +312,7 @@ export default class ChatVoiceRecorder extends Component {
 
     let added;
     try {
-      added = await this.args.onRecordingReady(file, metadata);
+      added = await this.args.onRecordingReady(file, metadata, { send });
     } catch {
       added = false;
     }
@@ -337,6 +338,7 @@ export default class ChatVoiceRecorder extends Component {
       }
     }
 
+    this.#clearPausedPreview();
     this.#stream?.getTracks().forEach((track) => track.stop());
     this.#stream = undefined;
     this.#mediaRecorder = undefined;
@@ -383,6 +385,7 @@ export default class ChatVoiceRecorder extends Component {
 
       this.#chunks = [];
       this.#discardRecording = false;
+      this.#sendWhenReady = false;
       this.#fileExtension = format.extension;
       this.#mediaRecorder = recorder;
       this.#recordedBytes = 0;
@@ -404,8 +407,13 @@ export default class ChatVoiceRecorder extends Component {
                 this.siteSettings.max_attachment_size_kb * 1024)
           ) {
             this.#stoppedForSize = true;
-            this.finishRecording();
+            this.#finishRecording({ send: false });
+            return;
           }
+        }
+
+        if (this.isPaused) {
+          this.#showPausedPreview(recorder);
         }
       };
       recorder.onerror = (event) => {
@@ -430,6 +438,38 @@ export default class ChatVoiceRecorder extends Component {
       this.#cleanupCapture();
       this.state = "idle";
       this.#showCaptureError(error);
+    }
+  }
+
+  #finishRecording({ send }) {
+    if (this.state !== "recording" && !this.isPaused) {
+      return;
+    }
+
+    this.#discardRecording = false;
+    this.#sendWhenReady = send;
+    this.#stopRecording();
+  }
+
+  #showPausedPreview(recorder) {
+    this.#clearPausedPreview();
+    if (!this.#chunks.length) {
+      return;
+    }
+
+    const blob = new Blob(this.#chunks, {
+      type: recorder.mimeType || this.recordingFormat?.mimeType,
+    });
+    this.pausedPreview = {
+      src: URL.createObjectURL(blob),
+      waveform: normalizeAudioPeaks(this.#waveformPeaks),
+    };
+  }
+
+  #clearPausedPreview() {
+    if (this.pausedPreview) {
+      URL.revokeObjectURL(this.pausedPreview.src);
+      this.pausedPreview = undefined;
     }
   }
 
@@ -475,7 +515,7 @@ export default class ChatVoiceRecorder extends Component {
           }),
         },
       });
-      this.finishRecording();
+      this.#finishRecording({ send: false });
     }
   }
 
@@ -580,32 +620,34 @@ export default class ChatVoiceRecorder extends Component {
           />
 
           <span class="chat-voice-recorder__status">
-            <span
-              aria-hidden="true"
-              class="chat-voice-recorder__indicator"
-            ></span>
-            <span class="chat-voice-recorder__label">{{i18n
-                (if
-                  this.isPaused
-                  "chat.voice_recorder.paused"
-                  "chat.voice_recorder.recording"
-                )
-              }}</span>
-            {{#if this.liveWaveform}}
-              <span class="chat-voice-recorder__track">
-                <svg
-                  aria-hidden="true"
-                  class="chat-voice-recorder__waveform"
-                  preserveAspectRatio="none"
-                  viewBox={{LIVE_WAVEFORM_VIEWBOX}}
-                >
-                  <path d={{this.liveWaveform}} />
-                </svg>
-              </span>
+            {{#if this.pausedPreview}}
+              <ChatAudioPlayer
+                @draftPreview={{true}}
+                @durationMs={{this.duration}}
+                @src={{this.pausedPreview.src}}
+                @waveform={{this.pausedPreview.waveform}}
+              />
+            {{else}}
+              <span
+                aria-hidden="true"
+                class="chat-voice-recorder__indicator"
+              ></span>
+              <time class="chat-voice-recorder__duration">
+                {{this.durationLabel}}
+              </time>
+              {{#if this.liveWaveform}}
+                <span class="chat-voice-recorder__track">
+                  <svg
+                    aria-hidden="true"
+                    class="chat-voice-recorder__waveform"
+                    preserveAspectRatio="none"
+                    viewBox={{LIVE_WAVEFORM_VIEWBOX}}
+                  >
+                    <path d={{this.liveWaveform}} />
+                  </svg>
+                </span>
+              {{/if}}
             {{/if}}
-            <time class="chat-voice-recorder__duration">
-              {{this.durationLabel}}
-            </time>
           </span>
 
           <Button
@@ -617,13 +659,13 @@ export default class ChatVoiceRecorder extends Component {
             {{on "click" this.togglePause}}
           />
 
-          <DButton
-            class="btn-primary chat-voice-recorder__finish"
-            @action={{this.finishRecording}}
-            @disabled={{this.isStopping}}
-            @icon={{if this.isStopping "spinner" "circle-stop"}}
-            @label="chat.voice_recorder.stop"
-            @title="chat.voice_recorder.finish"
+          <Button
+            aria-label={{i18n "chat.voice_recorder.send"}}
+            class="-send chat-voice-recorder__send"
+            disabled={{this.isStopping}}
+            title={{i18n "chat.voice_recorder.send"}}
+            @icon={{if this.isStopping "spinner" "paper-plane"}}
+            {{on "click" this.sendRecording}}
           />
         {{else}}
           <Button

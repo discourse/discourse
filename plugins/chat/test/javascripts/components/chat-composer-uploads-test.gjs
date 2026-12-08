@@ -207,11 +207,13 @@ module("Component | ChatComposerUploads", function (hooks) {
     let api;
     const register = (value) => (api = value);
     const draft = { localRecordings: trackedArray() };
+    const onRecordingUploaded = sinon.spy();
     await render(
       <template>
         <ChatComposerUploads
           @draft={{draft}}
           @fileUploadElementId="chat-widget-uploader"
+          @onRecordingUploaded={{onRecordingUploaded}}
           @onRegisterApi={{register}}
         />
       </template>
@@ -251,6 +253,7 @@ module("Component | ChatComposerUploads", function (hooks) {
       assert.strictEqual(audio.src, localUrl);
       assert.strictEqual(audio.currentTime, 0.75);
       assert.false(pause.called);
+      assert.true(onRecordingUploaded.calledOnceWith(file));
     } finally {
       if (
         pretender.requestReferences.some((entry) => entry.request === request)

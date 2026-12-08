@@ -85,6 +85,9 @@ export default class ChatComposerUploads extends Component {
       }
       this.uploads.push(upload);
       this._triggerUploadsChanged();
+      if (recording) {
+        this.onRecordingUploaded?.(file.data);
+      }
     },
 
     uploadDropTargetOptions: () => ({

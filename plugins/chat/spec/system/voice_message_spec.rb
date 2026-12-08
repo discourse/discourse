@@ -5,6 +5,7 @@ RSpec.describe "Recording a chat voice message" do
   fab!(:channel, :chat_channel)
 
   let(:chat) { PageObjects::Pages::Chat.new }
+  let(:channel_page) { PageObjects::Pages::ChatChannel.new }
   let(:cdp) { PageObjects::CDP.new }
 
   before do
@@ -48,7 +49,7 @@ RSpec.describe "Recording a chat voice message" do
           )
         end,
       )
-      find(".chat-voice-recorder__finish").click
+      find(".chat-voice-recorder__send").click
       expect(page).to have_css(".chat-composer-upload__retry")
       find(".dialog-footer .btn-primary").click
       within(".chat-composer-upload") do
@@ -60,17 +61,19 @@ RSpec.describe "Recording a chat voice message" do
     end
 
     original_url = page.evaluate_script("document.querySelector('.chat-composer-upload audio').src")
+    page.execute_script(<<~JS)
+      window.retriedAudio = document.querySelector('.chat-composer-upload audio');
+    JS
     find(".chat-composer-upload__retry").click
-    expect(page).to have_no_css(".chat-composer-upload--in-progress")
-    expect(page).to have_css(".chat-composer-upload audio[src='#{original_url}']", visible: :all)
-    find(".chat-composer-button.-send").click
     expect(page).to have_css(".chat-message .chat-audio-player")
+    expect(page).to have_no_css(".chat-composer-upload")
+    expect(page.evaluate_script("window.retriedAudio.src")).to eq(original_url)
   end
 
   it "plays the recorded audio while the upload is in progress" do
     start_recording
     cdp.with_slow_upload do
-      find(".chat-voice-recorder__finish").click
+      find(".chat-voice-recorder__send").click
       within(".chat-composer-upload--in-progress") do
         find(".chat-audio-player__playback").click
         expect(page).to have_css(".chat-audio-player__playback .d-icon-pause")
@@ -78,7 +81,33 @@ RSpec.describe "Recording a chat voice message" do
       end
     end
 
+    expect(page).to have_css(".chat-message .chat-audio-player")
+    expect(page).to have_no_css(".chat-composer-upload")
+  end
+
+  it "lets the paused recording be played back before sending it" do
+    start_recording
+    find(".chat-voice-recorder__pause").click
+    within(".chat-voice-recorder") do
+      find(".chat-audio-player__playback").click
+      expect(page).to have_css(".chat-audio-player__playback .d-icon-pause")
+    end
+
+    find(".chat-voice-recorder__send").click
+    expect(page).to have_css(".chat-message .chat-audio-player")
+  end
+
+  it "keeps the recording as a draft when text is typed before its upload finishes" do
+    start_recording
+    cdp.with_slow_upload do
+      find(".chat-voice-recorder__send").click
+      expect(page).to have_css(".chat-composer-upload--in-progress")
+      channel_page.composer.fill_in(with: "about this")
+    end
+
     expect(page).to have_no_css(".chat-composer-upload--in-progress")
-    expect(page).to have_css(".chat-audio-player__playback")
+    expect(page).to have_no_css(".chat-message .chat-audio-player")
+    find(".chat-composer-button.-send").click
+    expect(page).to have_css(".chat-message .chat-audio-player")
   end
 end
