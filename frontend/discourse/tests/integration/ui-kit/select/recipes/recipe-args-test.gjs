@@ -378,6 +378,25 @@ function removeButton(locked) {
   );
 }
 
+/**
+ * Wraps `assert` so every message it records starts with the recipe's name, which tells
+ * which recipe failed when one test checks them all.
+ */
+function nameAssertions(assert, name) {
+  return new Proxy(assert, {
+    get(target, key, receiver) {
+      if (key === "pushResult") {
+        return (result) =>
+          target.pushResult({
+            ...result,
+            message: `${name}: ${result.message}`,
+          });
+      }
+      return Reflect.get(target, key, receiver);
+    },
+  });
+}
+
 /** Every `modifySelectKit` notice fired in this module, recorded by one handler. */
 const notices = [];
 let noticeHandlerRegistered = false;
@@ -406,19 +425,25 @@ function watchLegacyKind() {
   );
 }
 
-/** Records the instance context of every config step for the shared identifier. */
+/**
+ * Records, for every config step on the shared identifier, its instance context and the text
+ * keys the select was given.
+ */
 function watchIdentifier() {
-  const seen = [];
+  const watched = { seen: [], textKeys: new Set() };
   withPluginApi((api) =>
     api.registerValueTransformer("select-customizations", ({ value }) =>
       value.forIdentifier(IDENTIFIER, (spec) =>
-        spec.config((_current, context) => {
-          seen.push(context.instanceContext);
+        spec.config((current, context) => {
+          watched.seen.push(context.instanceContext);
+          Object.keys(current.texts ?? {}).forEach((k) =>
+            watched.textKeys.add(k)
+          );
         })
       )
     )
   );
-  return seen;
+  return watched;
 }
 
 /** How each shared argument shows that a recipe passed it on. */
@@ -519,19 +544,23 @@ module(
       );
     });
 
-    for (const recipe of RECIPES.filter(({ field }) => field !== false)) {
-      const keys = fieldArgsOf(recipe);
-      // Arguments that only name or describe the field don't change what it holds, so one
-      // render checks them all; the rest change the value or state and get a render each.
-      const renders = [
-        keys.filter((key) => ATTRIBUTE_FIELD_ARGS.has(key)),
-        ...keys
-          .filter((key) => !ATTRIBUTE_FIELD_ARGS.has(key))
-          .map((key) => [key]),
-      ].filter((group) => group.length);
+    test("every field recipe forwards the field's arguments", async function (assert) {
+      for (const recipe of RECIPES.filter(({ field }) => field !== false)) {
+        const keys = fieldArgsOf(recipe);
+        // Arguments that only name or describe the field don't change what it holds, so one
+        // render checks them all; the rest change the value or state and get a render each.
+        const renders = [
+          keys.filter((key) => ATTRIBUTE_FIELD_ARGS.has(key)),
+          ...keys
+            .filter((key) => !ATTRIBUTE_FIELD_ARGS.has(key))
+            .map((key) => [key]),
+        ].filter((group) => group.length);
 
-      for (const group of renders) {
-        test(`${recipe.name} forwards the field's ${group.map((key) => `@${key}`).join(", ")}`, async function (assert) {
+        for (const group of renders) {
+          const named = nameAssertions(
+            assert,
+            `${recipe.name} ${group.map((key) => `@${key}`).join(", ")}`
+          );
           const Recipe = recipe.component;
           const data = recipe.data ?? {};
           const probeArgs = Object.assign(
@@ -564,13 +593,13 @@ module(
 
           for (const key of group) {
             await FIELD_PROBES[key].check(
-              assert,
+              named,
               document.querySelector(".d-select")
             );
           }
-        });
+        }
       }
-    }
+    });
 
     test("every recipe is listed", function (assert) {
       const listed = new Set(RECIPES.map(({ component }) => component));
@@ -592,8 +621,9 @@ module(
       );
     });
 
-    for (const recipe of RECIPES.filter(({ single }) => !single)) {
-      test(`${recipe.name} keeps a locked value through a change`, async function (assert) {
+    test("every multiple recipe keeps a locked value through a change", async function (assert) {
+      for (const recipe of RECIPES.filter(({ single }) => !single)) {
+        const named = nameAssertions(assert, recipe.name);
         const value = recipe.values();
         const lockedValues = recipe.locked?.() ?? value.slice(0, 1);
         const lockedKey = recipe.lockedKey ?? String(lockedValues[0]);
@@ -615,32 +645,36 @@ module(
         );
 
         await click(removeButton(true));
-        assert.deepEqual(emitted, [], "the locked chip removes nothing");
+        named.deepEqual(emitted, [], "the locked chip removes nothing");
 
         await click(removeButton(false));
         const keys = emitted.at(-1)?.map(key) ?? [];
-        assert.deepEqual(
+        named.deepEqual(
           keys.map(String),
           [lockedKey],
           "the change still holds the locked value, and only it"
         );
-      });
-    }
+      }
+    });
 
-    for (const recipe of RECIPES) {
-      const keys = [
-        ...(recipe.single ? RECIPE_ARGS : MULTI_RECIPE_ARGS),
-        ...(recipe.legacyKind ? ["legacyKind"] : []),
-      ];
+    // One render per recipe checks every shared argument, so the recipes share one test.
+    test("every recipe forwards the shared arguments", async function (assert) {
+      const { seen, textKeys } = watchIdentifier();
+      watchLegacyKind();
 
-      // The render is the same whichever argument is probed, so one render checks them all.
-      test(`${recipe.name} forwards the shared arguments`, async function (assert) {
-        const seen = watchIdentifier();
-        watchLegacyKind();
+      for (const recipe of RECIPES) {
+        const named = nameAssertions(assert, recipe.name);
+        const keys = [
+          ...(recipe.single ? RECIPE_ARGS : MULTI_RECIPE_ARGS),
+          ...(recipe.legacyKind ? ["legacyKind"] : []),
+        ];
         const value = recipe.single ? recipe.value() : recipe.values();
         const lockedValues = recipe.locked?.() ?? recipe.values?.().slice(0, 1);
         const data = recipe.data ?? {};
         const Recipe = recipe.component;
+        seen.length = 0;
+        textKeys.clear();
+        notices.length = 0;
 
         await render(
           <template>
@@ -661,83 +695,31 @@ module(
         );
 
         for (const key of keys) {
-          await PROBES[key](assert, { seen });
+          await PROBES[key](named, { seen });
+        }
+
+        if (!recipe.legacyKind) {
+          await settled();
+          named.deepEqual(notices, [], "it takes no @legacyKind");
         }
 
         const block = recipe.name
           .replace(/(?<=.)(?=[A-Z])/g, "-")
           .toLowerCase();
-        assert
+        named
           .dom(".d-select")
           .hasClass(block, "the root carries the recipe's own block");
-      });
-    }
 
-    for (const recipe of RECIPES.filter(({ legacyKind }) => !legacyKind)) {
-      test(`${recipe.name} takes no @legacyKind`, async function (assert) {
-        const data = recipe.data ?? {};
-        const Recipe = recipe.component;
-
-        await render(
-          <template>
-            <Recipe
-              @fonts={{data.fonts}}
-              @legacyKind={{LEGACY_KIND}}
-              @options={{data.options}}
-              @palettes={{data.palettes}}
-            />
-          </template>
-        );
-
-        assert
-          .dom(".d-select")
-          .doesNotHaveClass(LEGACY_KIND, "the root carries no old kind");
-      });
-    }
-
-    // A text every select may get from one customization for all of them must not warn on
-    // selects whose kind lacks it, so every recipe text is reserved.
-    for (const recipe of RECIPES) {
-      test(`${recipe.name}'s own texts are reserved for every select`, async function (assert) {
-        const keys = new Set();
-        let read = false;
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) =>
-            value.forIdentifier(IDENTIFIER, (spec) =>
-              spec.config((current) => {
-                read = true;
-                Object.keys(current.texts ?? {}).forEach((k) => keys.add(k));
-              })
-            )
-          )
-        );
-        const data = recipe.data ?? {};
-        const value = recipe.single ? recipe.value() : recipe.values();
-        const Recipe = recipe.component;
-
-        await render(
-          <template>
-            <Recipe
-              @emit={{recipe.emit}}
-              @fonts={{data.fonts}}
-              @identifier={{IDENTIFIER}}
-              @multiple={{if recipe.single false true}}
-              @options={{data.options}}
-              @palettes={{data.palettes}}
-              @value={{value}}
-            />
-          </template>
-        );
-
-        assert.true(read, "the recipe's texts were read");
-        assert.deepEqual(
-          [...keys].filter(
+        // A text every select may get from one customization for all of them must not warn
+        // on selects whose kind lacks it, so every recipe text is reserved.
+        named.deepEqual(
+          [...textKeys].filter(
             (k) => !isCoreTextKey(k) && !RECIPE_TEXT_KEYS.has(k)
           ),
           [],
           "every text of its own is in RECIPE_TEXT_KEYS"
         );
-      });
-    }
+      }
+    });
   }
 );
