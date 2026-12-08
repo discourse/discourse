@@ -53,6 +53,8 @@ export interface PluginContext {
   topicId?: number;
   /** Mentions that address everyone and need no lookup, besides the site's here mention. */
   globalMentions?: string[];
+  /** Displays a mention warning in the owning composer. */
+  onMentionWarning?: (body: string) => void;
   /** The `hashtag_configurations` entry whose type order resolves hashtags. */
   hashtagContext?: string;
   /** ID of the category being edited. */

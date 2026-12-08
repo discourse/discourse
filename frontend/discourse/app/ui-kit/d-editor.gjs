@@ -664,6 +664,7 @@ export default class DEditor extends Component {
             @id={{this.textAreaId}}
             @keymap={{this.keymap}}
             @markdownOptions={{this.markdownOptions}}
+            @onMentionWarning={{@onMentionWarning}}
             @onSetup={{this.setupEditor}}
             @onSubmit={{@onSubmit}}
             @placeholder={{@placeholder}}

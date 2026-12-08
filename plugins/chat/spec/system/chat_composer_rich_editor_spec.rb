@@ -57,6 +57,28 @@ RSpec.describe "Chat composer rich editor" do
     expect(page).to have_css("#reply-control .toggle-preview")
   end
 
+  it "keeps chat mention warnings out of an open post draft" do
+    topic = Fabricate(:post).topic
+    PageObjects::Pages::Topic.new.visit_topic_and_open_composer(topic)
+    find("#reply-control .ProseMirror").send_keys("Post draft")
+    chat_page.prefers_drawer
+    chat_page.open_from_header
+    PageObjects::Pages::ChatDrawer.new.open_channel(channel_1)
+
+    PageObjects::CDP.new.copy_paste(
+      "@staff @nosuchchatuser ",
+      css_selector: ".chat-composer__input.ProseMirror",
+    )
+    expect(page).to have_css(".chat-composer__input a.mention", exact_text: "@staff")
+    expect(page).to have_css(".chat-composer__input", text: "@nosuchchatuser")
+    expect(page).to have_no_css(".chat-composer__input a.mention", exact_text: "@nosuchchatuser")
+    warning = I18n.t("js.composer.cannot_see_group_mention.not_mentionable", group: "staff")
+    expect(page).to have_no_css("#reply-control .composer-popup", text: warning)
+
+    find("#reply-control .ProseMirror").send_keys(" @staff ")
+    expect(page).to have_css("#reply-control .composer-popup", text: warning)
+  end
+
   it "preserves list item boundaries when pasting a table cell into chat" do
     chat_page.visit_channel(channel_1)
     channel_page.composer.input.click

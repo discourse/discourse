@@ -200,7 +200,9 @@ async function fetchMentions(names, context, validity) {
       response.users.includes(lowerName) || !!response.groups[lowerName]
     );
 
-    checkMentionWarning(name, response, context);
+    if (context.onMentionWarning) {
+      checkMentionWarning(name, response, context);
+    }
   });
 }
 
@@ -261,13 +263,8 @@ function checkMentionWarning(name, response, context) {
     }
   }
 
-  // only the post composer has a messages area
-  if (body && context.appEvents.has("composer-messages:create")) {
-    context.appEvents.trigger("composer-messages:create", {
-      extraClass: "custom-body",
-      templateName: "education",
-      body,
-    });
+  if (body) {
+    context.onMentionWarning(body);
   }
 }
 
