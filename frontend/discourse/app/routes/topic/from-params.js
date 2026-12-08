@@ -74,11 +74,6 @@ export default class TopicFromParams extends DiscourseRoute {
     const topic = this.modelFor("topic");
     const queryParams = transition?.to?.queryParams || {};
 
-    // I sincerely hope no topic gets this many posts
-    if (params.nearPost === "last") {
-      params.nearPost = 999999999;
-    }
-
     if (
       topic.is_nested_view ||
       (this.siteSettings.nested_replies_enabled &&
@@ -109,6 +104,10 @@ export default class TopicFromParams extends DiscourseRoute {
     params.forceLoad = true;
 
     const refreshParams = { ...params };
+    if (refreshParams.nearPost === "last") {
+      refreshParams.nearPost = 999999999;
+    }
+
     if (this.siteSettings.nested_replies_enabled) {
       refreshParams.nested_view = true;
       if (queryParams.sort) {

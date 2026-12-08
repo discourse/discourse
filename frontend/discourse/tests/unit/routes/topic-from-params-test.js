@@ -210,6 +210,21 @@ module("Unit | Route | topic.from-params", function (hooks) {
     assert.true(result._nested.topic.details.loaded);
   });
 
+  test("opens the roots view for /last on a known nested topic", async function (assert) {
+    const route = this.owner.lookup("route:topic.from-params");
+    const topic = { id: 505, slug: "known-nested", is_nested_view: true };
+    route.modelFor = () => topic;
+
+    pretender.get("/n/known-nested/505.json", () =>
+      response({ topic, roots: [], sort: "top" })
+    );
+
+    const result = await route.model({ nearPost: "last" });
+
+    assert.false(result._nested?.contextMode);
+    assert.strictEqual(result._nested?.topic.id, topic.id);
+  });
+
   test("hydrates nested context response directly from /t/:id/:nearPost.json in a single request", async function (assert) {
     const siteSettings = this.owner.lookup("service:site-settings");
     siteSettings.nested_replies_enabled = true;
