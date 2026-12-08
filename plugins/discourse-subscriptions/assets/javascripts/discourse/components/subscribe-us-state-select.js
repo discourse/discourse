@@ -31,7 +31,7 @@ export default class SubscribeUsStateSelect extends ComboBoxComponent {
       ["CO", "Colorado"],
       ["CT", "Connecticut"],
       ["DE", "Delaware"],
-      ["US", "District of Columbia"],
+      ["DC", "District of Columbia"],
       ["FL", "Florida"],
       ["GA", "Georgia"],
       ["HI", "Hawaii"],
