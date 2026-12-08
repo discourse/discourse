@@ -1,150 +1,179 @@
-// Policy in post styles
+$policy-compact-width: 28rem;
+
 .cooked .policy {
-  container-type: inline-size;
-  position: relative;
   border: 1px solid var(--primary-low);
+  border-radius: var(--d-border-radius);
 
   .policy-body {
-    padding: 0.75em;
-    margin-bottom: 2em;
+    padding: var(--space-3);
+
+    > p:first-child {
+      margin-block-start: 0;
+    }
+
+    > p:last-child {
+      margin-block-end: 0;
+    }
   }
 
-  .policy-footer {
-    border-top: 1px solid var(--primary-low);
-    padding: 0.75em;
-    align-items: center;
+  .policy-footer__controls {
+    container: policy-controls / inline-size;
     display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .toggle {
-    display: flex;
-    align-items: center;
-
-    &.toggle-accepted {
-      color: var(--success);
-    }
-
-    &.toggle-not-accepted {
-      color: var(--primary-medium);
-    }
-
-    .user-count {
-      display: flex;
-      align-items: center;
-      margin-right: 0.25em;
-    }
-
-    .d-icon {
-      line-height: var(--line-height-large);
-    }
-  }
-
-  .no-possible-users {
-    color: var(--danger);
-    font-size: var(--font-down-1);
-  }
-
-  .user-lists {
-    display: flex;
-    font-size: var(--font-up-1);
-    gap: 0.5rem;
-    justify-content: end;
-
-    .users {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-
-      .avatar {
-        margin: 1px;
-      }
-    }
-  }
-
-  .separator {
-    border-right: 2px solid var(--primary-low);
-  }
-
-  .see-policy-settings-btn,
-  .edit-policy-settings-btn {
-    position: absolute;
-    top: 0.25em;
-    right: 0.25em;
-    background: none;
-    padding: 0.5em;
-
-    &:hover {
-      color: var(--primary-very-low);
-      background: var(--primary-medium);
-    }
-  }
-
-  .load-more-users {
-    color: var(--primary-medium);
-    margin-left: 0.25em;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding-block-end: var(--space-3);
+    padding-inline: var(--space-3);
   }
 
   .policy-actions {
     display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
+    flex: 1;
+    gap: var(--space-2);
+    min-inline-size: 0;
 
     .btn {
-      white-space: nowrap;
-    }
-  }
-
-  .policy-settings {
-    display: none; // JS override kicks in when needed.
-    border-top: 1px solid var(--primary-low);
-    padding: 0.75em;
-    flex-direction: column;
-
-    .visible-settings {
-      color: var(--primary-medium);
-    }
-
-    .save-policy-settings-btn {
-      margin-left: auto;
-    }
-  }
-
-  .settings-list {
-    display: flex;
-    flex-direction: column;
-
-    .setting {
-      display: flex;
-      align-items: center;
-      margin-bottom: 0.75em;
-    }
-
-    .policy-setting-name {
       flex: 1;
-    }
+      min-inline-size: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
 
-    .policy-setting-value {
-      flex: 4;
-      margin-bottom: 0;
+      @container policy-controls (width >= #{$policy-compact-width}) {
+        flex: 0 1 auto;
+      }
     }
   }
 
-  @container (max-width: 25rem) {
-    .policy-footer {
-      flex-direction: column;
+  .edit-policy-settings-btn {
+    margin-inline-start: auto;
+  }
+
+  .user-lists {
+    --policy-avatar-size: 24px;
+    container: policy-results / inline-size;
+    display: grid;
+    gap: var(--space-2);
+    border-block-start: 1px solid var(--primary-low);
+    padding: var(--space-3);
+    background: var(--primary-very-low);
+
+    .users {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, var(--policy-avatar-size));
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
     }
 
-    .user-lists,
-    .policy-actions,
-    .policy-actions .btn {
-      width: 100%;
+    .policy-footer__load-more {
+      grid-column: span 3;
+      justify-self: start;
+      block-size: var(--policy-avatar-size);
+      min-block-size: 0;
+      padding: 0;
+
+      &.--placeholder {
+        visibility: hidden;
+      }
+    }
+
+    .users > span {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+  }
+
+  .no-possible-users {
+    color: var(--primary-medium);
+  }
+
+  .policy-footer__counts {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--policy-avatar-size);
+
+    .toggle {
+      flex: none;
+      gap: var(--space-2);
+      font-variant-numeric: tabular-nums;
+
+      .d-icon {
+        margin-inline: 0;
+      }
+    }
+
+    .toggle-accepted .d-icon {
+      color: var(--success);
+    }
+
+    &.--expanded {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: stretch;
+      border-block-end: 1px solid var(--primary-low);
+
+      .toggle {
+        position: relative;
+        justify-content: center;
+        min-inline-size: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+
+        @container policy-results (width < #{$policy-compact-width}) {
+          .d-button-label {
+            display: none;
+          }
+        }
+
+        &[aria-expanded="true"]::after {
+          position: absolute;
+          inset-inline: 0;
+          inset-block-end: -1px;
+          block-size: 2px;
+          background: var(--tertiary);
+          content: "";
+        }
+      }
+    }
+  }
+
+  .policy-footer__count-divider {
+    flex: none;
+    block-size: 1em;
+    border-inline-start: 1px solid var(--primary-low-mid);
+  }
+
+  .policy-footer__avatar-preview {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    justify-content: end;
+    margin-inline-start: auto;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    block-size: var(--policy-avatar-size);
+    overflow: clip;
+
+    .policy-footer__avatar {
+      flex: none;
+
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+    }
+  }
+
+  .policy-footer__avatar {
+    display: block;
+    inline-size: var(--policy-avatar-size);
+    block-size: var(--policy-avatar-size);
+
+    .avatar {
+      display: block;
     }
   }
 }
 
-// Policy in editor styles
 .d-editor-preview .policy,
 .ProseMirror .policy {
   padding: 0.5em;
