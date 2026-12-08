@@ -33,12 +33,10 @@ module PageObjects
       end
 
       def tap_board(board)
-        locator(ADD_TO_BOARD_BUTTON).tap_point
-        locator(".discourse-boards-add-from-topic-menu").get_by_role(
-          "button",
-          name: board.unicode_name,
-          exact: true,
-        ).tap_point
+        tap_element(find(ADD_TO_BOARD_BUTTON))
+        within(".discourse-boards-add-from-topic-menu") do
+          tap_element(find("button", exact_text: board.unicode_name))
+        end
       end
 
       def has_column_sheet_for?(board)
@@ -49,10 +47,7 @@ module PageObjects
       end
 
       def tap_view_board
-        locator(COLUMN_MENU).get_by_role(
-          "link",
-          name: I18n.t("js.boards.manage.view_board"),
-        ).tap_point
+        within(COLUMN_MENU) { tap_element(find_link(I18n.t("js.boards.manage.view_board"))) }
       end
 
       def has_membership?(board, column)
@@ -85,6 +80,15 @@ module PageObjects
             text: /#{Regexp.escape(column.unicode_title)}/i,
           )
         end
+      end
+
+      private
+
+      def tap_element(element)
+        handle = element.native
+        handle.scroll_into_view_if_needed
+        box = handle.bounding_box
+        tap_screen_at(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
       end
     end
   end

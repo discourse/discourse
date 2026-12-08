@@ -6,7 +6,7 @@ import { modifier } from "ember-modifier";
 import { bind } from "discourse/lib/decorators";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import ChatChannel from "discourse/plugins/chat/discourse/components/chat-channel" with {
+import ChatChannel from "discourse/plugins/chat/api/chat-channel" with {
   discourseImport: "optional",
 };
 

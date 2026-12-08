@@ -62,12 +62,11 @@ if Rails.env.test?
     def call(env)
       request = Rack::Request.new(env)
 
-      if @@block_requests && ENV["DISCOURSE_SYSTEM_TEST_REUSE_PAGE"] == "1" && request.get? &&
-           request.path == RESET_PAGE_PATH
+      if @@block_requests && request.get? && request.path == RESET_PAGE_PATH
         return [
           200,
-          { "content-type" => "text/plain", "cache-control" => "no-store" },
-          ["System spec reset"]
+          { "content-type" => "text/html", "cache-control" => "no-store" },
+          ['<!doctype html><meta name="mini-capybara-reset" content="1">']
         ]
       end
 

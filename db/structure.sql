@@ -25541,6 +25541,13 @@ CREATE INDEX index_topic_embeds_on_lower_embed_url ON public.topic_embeds USING 
 
 
 --
+-- Name: index_topic_embeds_on_topic_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_topic_embeds_on_topic_id ON public.topic_embeds USING btree (topic_id);
+
+
+--
 -- Name: index_topic_groups_on_group_id_and_topic_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27152,6 +27159,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261207180000'),
 ('20261207000841'),
 ('20261206130838'),
 ('20261205183509'),
@@ -27204,6 +27212,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261113163304'),
 ('20261113130002'),
 ('20261113090951'),
+('20261113004509'),
 ('20261112162839'),
 ('20261112150235'),
 ('20261110093228'),

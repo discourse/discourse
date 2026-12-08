@@ -50,7 +50,7 @@ RSpec.describe "Dates separators" do
     )
 
     scroller.hover
-    page.driver.with_playwright_page { |browser| browser.mouse.wheel(0, 10_000) }
+    page.driver.with_browser_page { |browser| browser.mouse.wheel(0, 10_000) }
 
     expect(page).to have_css(
       "#{today} .chat-message-separator__text-container.is-pinned",

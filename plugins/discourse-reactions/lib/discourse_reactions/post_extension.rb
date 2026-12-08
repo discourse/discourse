@@ -10,6 +10,11 @@ module DiscourseReactions::PostExtension
   end
 
   def emoji_reactions
-    @emoji_reactions ||= reactions.select { |reaction| Emoji.exists?(reaction.reaction_value) }
+    @emoji_reactions ||=
+      begin
+        loaded_reactions =
+          association(:reactions).loaded? ? association(:reactions).target : reactions
+        loaded_reactions.select { |reaction| Emoji.exists?(reaction.reaction_value) }
+      end
   end
 end

@@ -1628,11 +1628,9 @@ RSpec.describe "Concord sidebar" do
       20.times { |i| Fabricate(:category, name: "Campsite #{i.to_s.rjust(2, "0")}") }
       visit("/latest")
       menu = find(".concord-channel-header__menu")
-      page.driver.with_playwright_page do |pw|
-        pw
-          .context
-          .new_cdp_session(pw)
-          .send_message("Emulation.setCPUThrottlingRate", params: { rate: 6 })
+      page.driver.with_browser_page do |browser_page|
+        session = browser_page.context.new_cdp_session(browser_page)
+        session.send_message("Emulation.setCPUThrottlingRate", params: { rate: 6 })
       end
 
       # Where the list is drawn each frame once its channels are in it.
