@@ -22,6 +22,8 @@ import { i18n } from "discourse-i18n";
 const RECENTS_STORE_KEY = "command-center-recents";
 const MAX_RECENT_ITEMS = 8;
 const MAX_SYNC_RESULTS = 30;
+const MAX_PLUGIN_GROUP_ITEMS = 4;
+const MAX_PRIORITIZED_GROUP_ITEMS = 6;
 
 const GROUP_ORDER = [
   "contextual",
@@ -228,27 +230,10 @@ function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
     }
   }
 
-  const recentItems = [];
-  for (const recent of (store.recents || []).slice(0, MAX_RECENT_ITEMS)) {
-    const safeUrl = sanitizeCommandUrl(recent.url);
-    if (!safeUrl) {
-      continue;
-    }
-
-    const liveItem =
-      scopedById.get(recent.id) || scopedByUrl.get(normalizeUrl(safeUrl));
-    if (!liveItem) {
-      continue;
-    }
-
-    recentItems.push({
-      ...liveItem,
-      group: "recent",
-      modes: ["default"],
-      labelSegments: [{ text: liveItem.label || "", match: false }],
-    });
-    if (recentItems.length >= 4) {
-      break;
+  const prioritizedGroupSet = new Set();
+  for (const item of scopedItems) {
+    if (item.prioritized && item.group && !CORE_GROUP_SET.has(item.group)) {
+      prioritizedGroupSet.add(item.group);
     }
   }
 
@@ -256,6 +241,7 @@ function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
   const admin = [];
   const actions = [];
   const navigation = [];
+  const prioritizedPluginGroups = new Map();
   const pluginGroups = new Map();
 
   for (const item of scopedItems) {
@@ -273,16 +259,67 @@ function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
       if (navigation.length < 6) {
         navigation.push(withPlainSegments(item));
       }
+    } else if (prioritizedGroupSet.has(item.group)) {
+      let buckets = prioritizedPluginGroups.get(item.group);
+      if (!buckets) {
+        buckets = { prioritized: [], rest: [] };
+        prioritizedPluginGroups.set(item.group, buckets);
+      }
+      if (item.prioritized) {
+        if (buckets.prioritized.length < MAX_PRIORITIZED_GROUP_ITEMS) {
+          buckets.prioritized.push(withPlainSegments(item));
+        }
+      } else if (buckets.rest.length < MAX_PRIORITIZED_GROUP_ITEMS) {
+        buckets.rest.push(withPlainSegments(item));
+      }
     } else if (!CORE_GROUP_SET.has(item.group)) {
       const list = pluginGroups.get(item.group) || [];
-      if (list.length < 4) {
+      if (list.length < MAX_PLUGIN_GROUP_ITEMS) {
         list.push(withPlainSegments(item));
         pluginGroups.set(item.group, list);
       }
     }
   }
 
+  const prioritizedPluginItems = Array.from(
+    prioritizedPluginGroups.values()
+  ).flatMap((buckets) =>
+    [...buckets.prioritized, ...buckets.rest].slice(
+      0,
+      MAX_PRIORITIZED_GROUP_ITEMS
+    )
+  );
+  const prioritizedIds = new Set(
+    prioritizedPluginItems.map((item) => item.id).filter(Boolean)
+  );
+
+  const recentItems = [];
+  for (const recent of (store.recents || []).slice(0, MAX_RECENT_ITEMS)) {
+    const safeUrl = sanitizeCommandUrl(recent.url);
+    if (!safeUrl) {
+      continue;
+    }
+
+    const liveItem =
+      scopedById.get(recent.id) || scopedByUrl.get(normalizeUrl(safeUrl));
+    if (!liveItem || (liveItem.id && prioritizedIds.has(liveItem.id))) {
+      continue;
+    }
+
+    recentItems.push({
+      ...liveItem,
+      group: "recent",
+      prioritized: false,
+      modes: ["default"],
+      labelSegments: [{ text: liveItem.label || "", match: false }],
+    });
+    if (recentItems.length >= 4) {
+      break;
+    }
+  }
+
   return [
+    ...prioritizedPluginItems,
     ...contextual,
     ...recentItems,
     ...admin,
@@ -473,7 +510,8 @@ export function getSyncItems({
     const bonus =
       frecencyBonus(item.id, store.counts) +
       (item.group === "contextual" ? 15 : 0) +
-      (effectiveContext.isAdmin && item.group === "admin" ? 20 : 0);
+      (effectiveContext.isAdmin && item.group === "admin" ? 20 : 0) +
+      (item.prioritized ? 20 : 0);
 
     scored.push({
       ...item,
@@ -563,7 +601,10 @@ export async function getAsyncItems({
         const match = scoreCommandItem(item, matchQuery);
         items.push({
           ...item,
-          score: (match?.score || 100) + frecencyBonus(item.id, store.counts),
+          score:
+            (match?.score || 100) +
+            frecencyBonus(item.id, store.counts) +
+            (item.prioritized ? 20 : 0),
           labelSegments: match
             ? highlightSegments(item.label, match.labelRanges)
             : [{ text: item.label || "", match: false }],
@@ -584,6 +625,7 @@ export function groupItems(items, { isAdmin = false } = {}) {
   const seenIds = new Set();
   const seenNavUrlItems = new Map();
   const groupsMap = new Map();
+  const prioritizedGroups = new Set();
 
   for (const item of items) {
     if (!item || seenIds.has(item.id)) {
@@ -627,11 +669,26 @@ export function groupItems(items, { isAdmin = false } = {}) {
     }
 
     groupsMap.get(groupKey).items.push(item);
+    if (item.prioritized && groupKey !== "recent") {
+      prioritizedGroups.add(groupKey);
+    }
+  }
+
+  for (const groupKey of prioritizedGroups) {
+    groupsMap
+      .get(groupKey)
+      .items.sort(
+        (a, b) =>
+          Number(Boolean(b.prioritized)) - Number(Boolean(a.prioritized))
+      );
   }
 
   const groupOrder = isAdmin ? ADMIN_GROUP_ORDER : GROUP_ORDER;
   const unknownGroupOrder = groupOrder.indexOf("tags") + 0.5;
   const groupIndex = (key) => {
+    if (prioritizedGroups.has(key)) {
+      return -1;
+    }
     const idx = groupOrder.indexOf(key);
     return idx === -1 ? unknownGroupOrder : idx;
   };

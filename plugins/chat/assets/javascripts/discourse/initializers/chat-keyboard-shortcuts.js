@@ -4,7 +4,12 @@ import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";
 import ChatChannel from "discourse/plugins/chat/discourse/models/chat-channel";
 
-function mapChatChannelToItem(channel, router, groupLabel) {
+function mapChatChannelToItem(
+  channel,
+  router,
+  groupLabel,
+  prioritized = false
+) {
   const title = channel.displayTitle || channel.unicodeTitle || channel.title;
   if (!title) {
     return null;
@@ -33,6 +38,7 @@ function mapChatChannelToItem(channel, router, groupLabel) {
     group: "chat",
     groupLabel,
     modes: ["default"],
+    ...(prioritized ? { prioritized: true } : {}),
     keywords: [
       title,
       channel.slug,
@@ -181,6 +187,12 @@ export default {
       }
     };
 
+    const isChatContextActive = () =>
+      Boolean(
+        chatStateManager.isFullPageActive ||
+        (chatStateManager.isDrawerActive && chatStateManager.isDrawerExpanded)
+      );
+
     withPluginApi((api) => {
       api.registerCommandCenterProvider({
         id: "chat-channels",
@@ -190,10 +202,16 @@ export default {
           const scope = context?.scope;
           const items = [];
           const groupLabel = i18n("chat.command_center.group");
+          const prioritized = isChatContextActive();
 
           if (!scope || scope === "default") {
             for (const channel of chatChannelsManager.allChannels || []) {
-              const item = mapChatChannelToItem(channel, router, groupLabel);
+              const item = mapChatChannelToItem(
+                channel,
+                router,
+                groupLabel,
+                prioritized
+              );
               if (item) {
                 items.push(item);
               }
@@ -285,6 +303,7 @@ export default {
             return [];
           }
 
+          const prioritized = isChatContextActive();
           const seenIds = new Set();
           const items = [];
           const addMatchingItem = (item) => {
@@ -301,7 +320,9 @@ export default {
           };
 
           for (const channel of chatChannelsManager.allChannels || []) {
-            addMatchingItem(mapChatChannelToItem(channel, router, groupLabel));
+            addMatchingItem(
+              mapChatChannelToItem(channel, router, groupLabel, prioritized)
+            );
           }
 
           if (!chatService.userCanChat) {
@@ -343,7 +364,7 @@ export default {
                   ? model
                   : ChatChannel.create(model);
               addMatchingItem(
-                mapChatChannelToItem(channel, router, groupLabel)
+                mapChatChannelToItem(channel, router, groupLabel, prioritized)
               );
             }
           } catch {

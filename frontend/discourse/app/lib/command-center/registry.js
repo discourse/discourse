@@ -4,6 +4,9 @@ let externalActions = [];
 /**
  * Registers a command center provider. Replaces any existing provider with the same `id`.
  *
+ * Returned items may set `prioritized: true` to lift their group ahead of
+ * standard groups and boost their ranking in the current context.
+ *
  * @param {object} provider
  * @param {string} provider.id
  * @param {string[]} [provider.modes]

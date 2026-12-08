@@ -1,4 +1,12 @@
-import { fillIn, triggerKeyEvent, visit } from "@ember/test-helpers";
+import { getOwner } from "@ember/owner";
+import {
+  fillIn,
+  find,
+  findAll,
+  settled,
+  triggerKeyEvent,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
 import searchFixtures from "discourse/tests/fixtures/search-fixtures";
 import {
@@ -257,3 +265,249 @@ acceptance(
     });
   }
 );
+
+acceptance("Chat | Command center prioritization", function (needs) {
+  needs.user({ has_chat_enabled: true });
+  needs.settings({ chat_enabled: true, enable_command_center: true });
+
+  needs.pretender((server, helper) => {
+    server.get("/u/search/users", () =>
+      helper.response({ users: [], groups: [] })
+    );
+
+    server.get("/search/query", () =>
+      helper.response({
+        posts: [],
+        topics: [],
+        users: [],
+        categories: [],
+        tags: [],
+      })
+    );
+
+    server.get("/chat/api/me/channels", () =>
+      helper.response({
+        direct_message_channels: [
+          {
+            id: 75,
+            title: "@alice",
+            chatable_type: "DirectMessage",
+            chatable_id: 2,
+            meta: { message_bus_last_ids: {} },
+            current_user_membership: { following: true },
+            chatable: {
+              users: [{ id: 2, username: "alice", name: "Alice Example" }],
+              group: false,
+            },
+          },
+        ],
+        public_channels: [
+          {
+            id: 11,
+            title: "Dev Chat",
+            slug: "dev-chat",
+            chatable_type: "Category",
+            chatable_id: 7,
+            meta: { message_bus_last_ids: {} },
+            current_user_membership: { following: true },
+            chatable: { id: 7, color: "000", name: "dev" },
+          },
+        ],
+        meta: { message_bus_last_ids: {} },
+        tracking: {
+          channel_tracking: {
+            11: { unread_count: 0, mention_count: 0 },
+            75: { unread_count: 0, mention_count: 0 },
+          },
+          thread_tracking: {},
+        },
+      })
+    );
+
+    server.get("/chat/api/channels/11/messages", () =>
+      helper.response({ messages: [], meta: { can_delete_self: true } })
+    );
+
+    server.post("/chat/api/channels/11/drafts", () => helper.response({}));
+
+    server.get("/chat/api/chatables", () =>
+      helper.response({
+        users: [],
+        groups: [],
+        direct_message_channels: [],
+        category_channels: [
+          {
+            identifier: "c-22",
+            type: "channel",
+            model: {
+              id: 22,
+              title: "Support Chat",
+              slug: "support-chat",
+              chatable_type: "Category",
+              chatable_id: 6,
+              chatable: { id: 6, color: "b99", name: "support" },
+            },
+          },
+        ],
+      })
+    );
+  });
+
+  needs.hooks.afterEach(function () {
+    const chatStateManager = getOwner(this).lookup(
+      "service:chat-state-manager"
+    );
+    chatStateManager.isDrawerActive = false;
+    chatStateManager.isDrawerExpanded = false;
+  });
+
+  test("does not prioritize chat channels outside chat routes when drawer is closed", async function (assert) {
+    await visit("/latest");
+    await getOwner(this).lookup("service:chat").loadChannels();
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    assert.notStrictEqual(
+      find("[data-group]")?.dataset.group,
+      "chat",
+      "does not place Chat group first on empty query outside chat"
+    );
+
+    await fillIn(".command-center__input", "dev");
+
+    const groups = findAll("[data-group]").map((el) => el.dataset.group);
+    assert.true(groups.includes("categories"), "renders Categories group");
+    assert.true(groups.includes("chat"), "renders Chat group");
+    assert.true(
+      groups.indexOf("categories") < groups.indexOf("chat"),
+      "keeps Categories group ahead of Chat group outside chat"
+    );
+  });
+
+  test("prioritizes chat channels in full-page chat on empty and matching queries", async function (assert) {
+    await visit("/chat/c/dev-chat/11");
+
+    const chatStateManager = getOwner(this).lookup(
+      "service:chat-state-manager"
+    );
+    assert.true(
+      chatStateManager.isFullPageActive,
+      "activates full-page chat state on chat route"
+    );
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    assert.strictEqual(
+      find("[data-group]")?.dataset.group,
+      "chat",
+      "places Chat group first on empty query in full-page chat"
+    );
+    assert.true(
+      find(
+        '[data-group="chat"] .command-center__item'
+      )?.dataset.commandId?.startsWith("chat:channel:"),
+      "places chat channels ahead of chat actions in full-page chat"
+    );
+
+    await fillIn(".command-center__input", "dev");
+
+    const devGroups = findAll("[data-group]").map((el) => el.dataset.group);
+    assert.strictEqual(
+      devGroups[0],
+      "chat",
+      "places Chat group first for matching query in full-page chat"
+    );
+    assert.true(
+      devGroups.includes("categories"),
+      "renders matching Categories group"
+    );
+    assert.true(
+      devGroups.indexOf("chat") < devGroups.indexOf("categories"),
+      "places Chat group ahead of Categories group for matching query"
+    );
+    assert
+      .dom('[data-group="chat"] [data-command-id="chat:channel:11"]')
+      .exists("surfaces matching channel in prioritized Chat group");
+
+    await fillIn(".command-center__input", "support");
+
+    const supportGroups = findAll("[data-group]").map((el) => el.dataset.group);
+    assert.true(
+      supportGroups.includes("categories"),
+      "renders matching Categories group for support query"
+    );
+    assert.true(
+      supportGroups.indexOf("chat") < supportGroups.indexOf("categories"),
+      "places async searchable chat channel ahead of Categories group"
+    );
+    assert
+      .dom('[data-group="chat"] [data-command-id="chat:channel:22"]')
+      .exists("surfaces matching async channel in prioritized Chat group");
+  });
+
+  test("prioritizes chat channels only when the chat drawer is expanded", async function (assert) {
+    await visit("/latest");
+    await getOwner(this).lookup("service:chat").loadChannels();
+
+    const chatStateManager = getOwner(this).lookup(
+      "service:chat-state-manager"
+    );
+    const commandCenter = getOwner(this).lookup("service:command-center");
+
+    chatStateManager.isDrawerActive = true;
+    chatStateManager.isDrawerExpanded = true;
+    await settled();
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    assert.strictEqual(
+      find("[data-group]")?.dataset.group,
+      "chat",
+      "places Chat group first on empty query when chat drawer is expanded"
+    );
+
+    await fillIn(".command-center__input", "dev");
+    const expandedGroups = findAll("[data-group]").map(
+      (el) => el.dataset.group
+    );
+    assert.true(
+      expandedGroups.includes("chat"),
+      "renders matching Chat group when chat drawer is expanded"
+    );
+    assert.true(
+      expandedGroups.includes("categories"),
+      "renders matching Categories group when chat drawer is expanded"
+    );
+    assert.true(
+      expandedGroups.indexOf("chat") < expandedGroups.indexOf("categories"),
+      "places Chat group ahead of Categories when chat drawer is expanded"
+    );
+
+    await commandCenter.close();
+
+    chatStateManager.isDrawerExpanded = false;
+    await settled();
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    assert.notStrictEqual(
+      find("[data-group]")?.dataset.group,
+      "chat",
+      "does not place Chat group first when chat drawer is collapsed"
+    );
+
+    await fillIn(".command-center__input", "dev");
+    const collapsedGroups = findAll("[data-group]").map(
+      (el) => el.dataset.group
+    );
+    assert.true(
+      collapsedGroups.includes("chat"),
+      "renders matching Chat group when chat drawer is collapsed"
+    );
+    assert.true(
+      collapsedGroups.includes("categories"),
+      "renders matching Categories group when chat drawer is collapsed"
+    );
+    assert.true(
+      collapsedGroups.indexOf("chat") > collapsedGroups.indexOf("categories"),
+      "keeps Categories ahead of Chat when chat drawer is collapsed"
+    );
+  });
+});

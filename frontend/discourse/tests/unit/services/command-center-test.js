@@ -378,6 +378,250 @@ module("Unit | Service | command-center", function (hooks) {
     );
   });
 
+  test("prioritizes groups containing prioritized items ahead of standard and admin groups", function (assert) {
+    const sampleItems = [
+      {
+        id: "ctx:a",
+        label: "Context A",
+        url: "/t/1",
+        group: "contextual",
+      },
+      {
+        id: "recent:a",
+        label: "Recent A",
+        url: "/recent",
+        group: "recent",
+      },
+      { id: "action:a", label: "Action A", url: "/a", group: "actions" },
+      { id: "nav:a", label: "Nav A", url: "/n", group: "navigation" },
+      { id: "admin:a", label: "Admin A", url: "/admin/a", group: "admin" },
+      {
+        id: "plugin:regular",
+        label: "Regular Plugin",
+        url: "/p",
+        group: "plugin-regular",
+        groupLabel: "Regular Plugin",
+      },
+      {
+        id: "focus:action",
+        label: "Focus Action",
+        group: "plugin-focus",
+        groupLabel: "Focused",
+      },
+      {
+        id: "focus:item",
+        label: "Focus Item",
+        url: "/focus/1",
+        group: "plugin-focus",
+        groupLabel: "Focused",
+        prioritized: true,
+      },
+    ];
+
+    const grouped = groupItems(sampleItems);
+    assert.deepEqual(
+      grouped.map((group) => group.key),
+      [
+        "plugin-focus",
+        "contextual",
+        "recent",
+        "actions",
+        "navigation",
+        "plugin-regular",
+        "admin",
+      ],
+      "places group with prioritized items first ahead of core groups"
+    );
+    assert.deepEqual(
+      grouped[0].items.map((item) => item.id),
+      ["focus:item", "focus:action"],
+      "places prioritized items ahead of non-prioritized items within the same group"
+    );
+
+    assert.deepEqual(
+      groupItems(sampleItems, { isAdmin: true }).map((group) => group.key),
+      [
+        "plugin-focus",
+        "contextual",
+        "recent",
+        "admin",
+        "actions",
+        "navigation",
+        "plugin-regular",
+      ],
+      "places prioritized group ahead of admin group even on admin routes"
+    );
+  });
+
+  test("lifts prioritized groups with a 6-item cap on empty queries and avoids duplicating them in recents", async function (assert) {
+    sinon.stub(DiscourseURL, "routeTo");
+
+    registerCommandCenterProvider({
+      id: "focus-items-provider",
+      modes: ["default"],
+      getItems() {
+        return [
+          {
+            id: "focus:action",
+            label: "Focus Action",
+            url: "/focus/action",
+            group: "plugin-focus",
+            groupLabel: "Focused",
+          },
+          ...Array.from({ length: 7 }, (_, index) => ({
+            id: `focus:item-${index + 1}`,
+            label: `Focus Item ${index + 1}`,
+            url: `/focus/${index + 1}`,
+            group: "plugin-focus",
+            groupLabel: "Focused",
+            prioritized: true,
+          })),
+        ];
+      },
+    });
+
+    await executeItem(
+      {
+        id: "focus:item-1",
+        label: "Focus Item 1",
+        url: "/focus/1",
+        group: "plugin-focus",
+      },
+      { owner: this.owner }
+    );
+    await executeItem(
+      {
+        id: "nav:categories",
+        label: "Categories",
+        url: "/categories",
+        group: "navigation",
+      },
+      { owner: this.owner }
+    );
+
+    const emptyResults = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    });
+
+    const focusItems = emptyResults.filter(
+      (item) => item.group === "plugin-focus"
+    );
+    assert.strictEqual(
+      focusItems.length,
+      6,
+      "caps prioritized non-core group at 6 items on empty queries"
+    );
+    assert.true(
+      focusItems.every((item) => item.prioritized),
+      "prefers prioritized items over non-prioritized items within the group"
+    );
+
+    const grouped = groupItems(emptyResults);
+    assert.strictEqual(
+      grouped[0]?.key,
+      "plugin-focus",
+      "places prioritized group first on empty queries"
+    );
+    assert.false(
+      emptyResults.some(
+        (item) => item.group === "recent" && item.id === "focus:item-1"
+      ),
+      "omits items already shown in the prioritized group from recents"
+    );
+
+    const recentCategories = emptyResults.find(
+      (item) => item.group === "recent" && item.id === "nav:categories"
+    );
+    assert.true(
+      Boolean(recentCategories),
+      "keeps non-prioritized recent items"
+    );
+    assert.false(
+      recentCategories.prioritized,
+      "does not carry prioritized flag onto recent group items"
+    );
+  });
+
+  test("boosts scores for prioritized items in sync and async searches", async function (assert) {
+    registerCommandCenterProvider({
+      id: "boost-sync-provider",
+      modes: ["default"],
+      getItems() {
+        return [
+          {
+            id: "sync:normal",
+            label: "Alpha Entry",
+            url: "/alpha-normal",
+            group: "plugin-alpha",
+            groupLabel: "Alpha",
+          },
+          {
+            id: "sync:prioritized",
+            label: "Alpha Entry",
+            url: "/alpha-prioritized",
+            group: "plugin-alpha",
+            groupLabel: "Alpha",
+            prioritized: true,
+          },
+        ];
+      },
+    });
+
+    const syncResults = getSyncItems({
+      query: "alpha",
+      context: buildContext(this.owner),
+    });
+    const normalSync = syncResults.find((item) => item.id === "sync:normal");
+    const prioritizedSync = syncResults.find(
+      (item) => item.id === "sync:prioritized"
+    );
+    assert.strictEqual(
+      prioritizedSync.score - normalSync.score,
+      20,
+      "adds +20 score boost for prioritized sync items"
+    );
+
+    registerCommandCenterProvider({
+      id: "boost-async-provider",
+      async: true,
+      modes: ["default"],
+      async getItems() {
+        return [
+          {
+            id: "async:normal",
+            label: "Beta Entry",
+            url: "/beta-normal",
+            group: "plugin-beta",
+            groupLabel: "Beta",
+          },
+          {
+            id: "async:prioritized",
+            label: "Beta Entry",
+            url: "/beta-prioritized",
+            group: "plugin-beta",
+            groupLabel: "Beta",
+            prioritized: true,
+          },
+        ];
+      },
+    });
+
+    const asyncResults = await getAsyncItems({
+      query: "beta",
+      context: buildContext(this.owner),
+    });
+    const normalAsync = asyncResults.find((item) => item.id === "async:normal");
+    const prioritizedAsync = asyncResults.find(
+      (item) => item.id === "async:prioritized"
+    );
+    assert.strictEqual(
+      prioritizedAsync.score - normalAsync.score,
+      20,
+      "adds +20 score boost for prioritized async items"
+    );
+  });
+
   test("builds dynamic nav menu items from enabled routes and merges sidebar duplicates", function (assert) {
     const siteSettings = this.owner.lookup("service:site-settings");
     siteSettings.top_menu = "latest|new|unread|hot|top|bookmarks|categories";
