@@ -582,8 +582,8 @@
   }
 
   &.--list {
-    min-width: 320px;
-    max-width: 400px;
+    min-width: 20rem;
+    max-width: 25rem;
 
     .d-select__option-content {
       display: flex;

@@ -67,7 +67,7 @@ $solved-color: var(--success);
 
 .d-select.solved-status-filter {
   width: auto;
-  margin-right: 0.5em;
+  margin-inline-end: 0.5em;
 
   .d-select__caret {
     color: var(--primary-high);
