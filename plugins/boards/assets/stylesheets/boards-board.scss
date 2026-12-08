@@ -180,7 +180,7 @@ body.discourse-boards-board {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    width: 16.5rem;
+    width: 20rem;
     height: 50%;
     padding: 2em 1em;
     border: 1px dashed var(--primary-300);
@@ -276,7 +276,7 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
 }
 
 .discourse-boards-column {
-  width: 16.5rem;
+  width: 20rem;
   max-height: calc(100% - var(--space-8));
   flex-shrink: 0;
   background: light-dark(

@@ -222,7 +222,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
 
   it "gives the docked title room on scroll down and brings the header buttons back on scroll up" do
     topic = Fabricate(:post, raw: "Scrollable post content\n\n" * 50).topic
-    page.driver.with_playwright_page { |browser_page| browser_page.clock.install }
+    page.driver.with_browser_page { |browser_page| browser_page.clock.install }
     actions = ".d-header .search-dropdown, .d-header #toggle-current-user"
     back = ".d-header .mobile-tab-bar-back"
     docked_title = ".d-header .header-title .topic-link"
@@ -232,7 +232,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(page).to have_css(actions, count: 2)
 
     # Advance through the scroll-direction service's post-transition pause.
-    page.driver.with_playwright_page { |browser_page| browser_page.clock.fast_forward(1100) }
+    page.driver.with_browser_page { |browser_page| browser_page.clock.fast_forward(1100) }
     page.execute_script("window.scrollTo(0, 700)")
     expect(page).to have_css(docked_title, text: topic.title)
     expect(page).to have_no_css(actions)
@@ -288,7 +288,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
 
   it "tucks the list's views away while scrolling down, and brings them back on the way up" do
     Fabricate.times(12, :post)
-    page.driver.with_playwright_page { |browser_page| browser_page.clock.install }
+    page.driver.with_browser_page { |browser_page| browser_page.clock.install }
 
     visit("/latest")
 
@@ -296,7 +296,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(page).to have_no_css(".mobile-tab-bar.--views-tucked")
 
     # Advance through the scroll-direction service's post-transition pause.
-    page.driver.with_playwright_page { |browser_page| browser_page.clock.fast_forward(1100) }
+    page.driver.with_browser_page { |browser_page| browser_page.clock.fast_forward(1100) }
     page.execute_script("window.scrollTo(0, 500)")
 
     expect(page).to have_css(".mobile-tab-bar.--views-tucked")

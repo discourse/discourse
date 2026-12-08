@@ -30,6 +30,22 @@ RSpec.describe TagsController do
 
     fab!(:synonym) { Fabricate(:tag, name: "synonym", target_tag: topic_tag) }
 
+    it "can be indexed by search engines" do
+      get "/tags.json"
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to eq(nil)
+    end
+
+    it "sends noindex when search engines are blocked from the site" do
+      SiteSetting.allow_index_in_robots_txt = false
+
+      get "/tags.json"
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
+    end
+
     shared_examples "retrieves the right tags" do
       it "retrieves all tags but the synonyms as a staff user" do
         sign_in(admin)
@@ -538,6 +554,38 @@ RSpec.describe TagsController do
       topic_list = json["topic_list"]
 
       expect(topic_list["tags"].map { |t| t["id"] }).to contain_exactly(tag.id)
+    end
+
+    it "can be indexed by search engines" do
+      get "/tag/test.json"
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to eq(nil)
+    end
+
+    it "sends noindex when search engines are blocked from the site" do
+      SiteSetting.allow_index_in_robots_txt = false
+
+      get "/tag/#{tag.slug_for_url}/#{tag.id}", headers: { "HTTP_USER_AGENT" => "Googlebot" }
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
+    end
+
+    it "preserves the site-wide nofollow directive on non-canonical tag URLs" do
+      SiteSetting.allow_index_in_robots_txt = false
+      SiteSetting.allow_indexing_non_canonical_urls = false
+
+      get "/tag/#{tag.slug_for_url}/#{tag.id}",
+          params: {
+            utm_source: "newsletter",
+          },
+          headers: {
+            "HTTP_USER_AGENT" => "Googlebot",
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
     end
 
     it "shows tags with periods by canonical id URL and encoded legacy URL" do

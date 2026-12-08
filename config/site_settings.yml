@@ -1467,10 +1467,8 @@ posting:
     client: true
     hidden: true
     upcoming_change:
-      status: "stable"
+      status: "permanent"
       impact: "other,all_members"
-      allow_enabled_for:
-        - everyone
       hide_settings:
         - allow_uncategorized_topics
         - suppress_uncategorized_badge

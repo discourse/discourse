@@ -4572,6 +4572,15 @@ RSpec.describe TopicsController do
       expect(response.headers["X-Robots-Tag"]).to eq("noindex")
     end
 
+    it "is included for single post URLs" do
+      Fabricate(:post, topic: topic)
+      Fabricate(:post, topic: topic)
+
+      get "/t/#{topic.slug}/#{topic.id}/2", headers: { "HTTP_USER_AGENT" => "Googlebot" }
+
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex")
+    end
+
     it "is included when allow_index_in_robots_txt is set to false" do
       SiteSetting.allow_index_in_robots_txt = false
 
