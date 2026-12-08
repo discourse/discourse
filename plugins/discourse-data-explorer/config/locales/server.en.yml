@@ -50,6 +50,7 @@ en:
       error_agent_not_configured: "AI agent is not configured. Please check the AI features settings."
       error_no_sql_returned: "AI did not return a valid SQL query. Please try again or write the query manually."
     errors:
+      query_execution_failed: "The query could not be run."
       tags_contain_comma: "cannot contain commas"
       tags_exceed_count: "are limited to %{max} per query, not counting automatic tags"
       tags_exceed_length: "are limited to %{max} characters each"

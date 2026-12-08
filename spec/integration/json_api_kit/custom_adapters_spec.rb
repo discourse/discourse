@@ -58,6 +58,17 @@ module JsonApiKitAdapterSpec
     attribute :title
     has_many :notes, resource: NoteResource
   end
+
+  Summary = Data.define(:id, :topic_id, :text)
+
+  class SummaryResource < JsonApiKit::Resource
+    adapter JsonApiKit::Adapter
+    addressable false
+    type :summaries
+
+    attribute :text
+    has_one :topic, resource: TopicResource
+  end
 end
 
 RSpec.describe "JSON:API with a test adapter for plain Ruby objects" do
@@ -151,6 +162,64 @@ RSpec.describe "JSON:API with a test adapter for plain Ruby objects" do
       expect(document.fetch(:included)).to contain_exactly(
         a_hash_including(type: "notes", id: "first", attributes: { "text" => "A note" }),
       )
+    end
+
+    context "when a plain-object resource includes an ActiveRecord to-one relationship" do
+      subject(:document) do
+        JsonApiKit::Document.from(summary) { { resource: instance, input:, client: } }.to_h
+      end
+
+      let(:resource) { JsonApiKitAdapterSpec::SummaryResource }
+      let(:instance) { resource.new(guardian:, edition:) }
+      let(:input) do
+        JsonApiKit::Request::Input::Individual.new(
+          { include: "topic" },
+          resource: instance,
+          edition:,
+        )
+      end
+      let(:summary) { JsonApiKitAdapterSpec::Summary.new(id: "s-1", topic_id:, text: "Brief") }
+      let(:topic_id) { topic.id }
+
+      it "includes the ActiveRecord target without resource or relationship links" do
+        expect(document).to match(
+          data: {
+            type: "summaries",
+            id: "s-1",
+            attributes: {
+              "text" => "Brief",
+            },
+            relationships: {
+              "topic" => {
+                data: {
+                  type: "topics",
+                  id: topic.id.to_s,
+                },
+              },
+            },
+          },
+          included: [
+            a_hash_including(
+              type: "topics",
+              id: topic.id.to_s,
+              attributes: {
+                "title" => topic.title,
+              },
+            ),
+          ],
+        )
+      end
+
+      context "when the foreign key is nil" do
+        let(:topic_id) { nil }
+
+        it "renders null linkage without included records" do
+          expect(document).to include(
+            data: a_hash_including(relationships: { "topic" => { data: nil } }),
+            included: [],
+          )
+        end
+      end
     end
   end
 end
