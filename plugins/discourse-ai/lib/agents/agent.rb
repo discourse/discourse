@@ -131,6 +131,7 @@ module DiscourseAi
           tools = [
             Tools::ListCategories,
             Tools::FindCategory,
+            Tools::GetCategory,
             Tools::ListUsers,
             Tools::Time,
             Tools::Search,

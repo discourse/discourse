@@ -79,9 +79,14 @@ RSpec.describe PublishedPagesController do
             Fabricate(:published_page, public: true, slug: "a-public-page")
           end
 
+          before { public_published_page.topic.update!(category: private_category) }
+
           it "returns 200 for a topic you can't see" do
             get public_published_page.path
             expect(response.status).to eq(200)
+            expect(response.body).to include(
+              %(<link rel="canonical" href="#{public_published_page.url}" />),
+            )
           end
         end
 
@@ -191,6 +196,9 @@ RSpec.describe PublishedPagesController do
         it "returns 200" do
           get published_page.path
           expect(response.status).to eq(200)
+          expect(response.body).to include(
+            %(<link rel="canonical" href="#{published_page.topic.url}" />),
+          )
         end
 
         it "works even if image logos are not available" do
@@ -255,6 +263,9 @@ RSpec.describe PublishedPagesController do
               it "returns 200" do
                 get published_page.path
                 expect(response.status).to eq(200)
+                expect(response.body).to include(
+                  %(<link rel="canonical" href="#{published_page.url}" />),
+                )
               end
             end
           end

@@ -8,7 +8,7 @@ import { focusOffScreen } from "discourse/modifiers/prevent-scroll-on-focus";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 
 const FOCUSABLE_ELEMENTS =
-  "details:not(.is-disabled) summary, [autofocus], a, input, select, textarea, summary";
+  "details:not(.is-disabled) summary, [autofocus], a, input, select, textarea, summary, [role='combobox'][tabindex='0'], [role='button'][tabindex='0']";
 
 /**
  * Whether an element can actually take focus, and so may serve as a tab stop.
@@ -84,10 +84,17 @@ export default class DTrapTabModifier extends Modifier<DTrapTabSignature> {
   ) {
     autofocus ??= true;
     this.#preventScroll = preventScroll ?? true;
+
+    // Focusing can consume tracked state through synchronous focus handlers.
+    // Later modifier updates must not repeat installation autofocus.
+    if (this.#originalElement) {
+      return;
+    }
+
     this.#originalElement = element;
     this.#element =
       element.querySelector<HTMLElement>(".d-modal__container") || element;
-    this.#endGuard = element.querySelector<HTMLElement>(
+    this.#endGuard = this.#element.querySelector<HTMLElement>(
       ":scope > .d-modal__focus-end"
     );
     this.#endGuard?.addEventListener("focus", this._wrapFromEnd);
@@ -180,7 +187,10 @@ export default class DTrapTabModifier extends Modifier<DTrapTabSignature> {
       selector += ", iframe, [tabindex]";
     }
     return Array.from(element.querySelectorAll<HTMLElement>(selector)).filter(
-      (candidate) => candidate.tabIndex >= 0 && canHoldFocus(candidate)
+      (candidate) =>
+        candidate !== this.#endGuard &&
+        candidate.tabIndex >= 0 &&
+        canHoldFocus(candidate)
     );
   }
 

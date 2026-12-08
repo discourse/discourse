@@ -13,6 +13,9 @@ sr:
         close: "Zatvori"
       fold:
         to: "ka"
+      liquid:
+        sections:
+          tags: "Tagovi"
     user_api_key:
       deny: "Odustani"
       write_scope_warning: "Zahtevan je pun pristup za pisanje — ova aplikacija će moći da objavljuje, uređuje i briše sadržaj. Nastavite samo ako joj potpuno verujete."

@@ -10,6 +10,7 @@ import BulkPinOptions from "discourse/components/modal/feature-topic/bulk-pin-op
 import { extractError } from "discourse/lib/ajax-error";
 import { topicLevels } from "discourse/lib/notification-levels";
 import renderTag from "discourse/lib/render-tag";
+import { applyBehaviorTransformer } from "discourse/lib/transformer";
 import { escapeExpression } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
 import Topic from "discourse/models/topic";
@@ -175,6 +176,19 @@ export default class BulkTopicActions extends Component {
   @action
   registerCustomAction(customAction) {
     this.customAction = customAction;
+  }
+
+  @action
+  submit(opts = {}) {
+    return applyBehaviorTransformer(
+      "bulk-topic-actions:perform-action",
+      () => this.performAction(opts),
+      {
+        action: this.model.action,
+        categoryId: this.categoryId,
+        topics: this.model.bulkSelectHelper.selected,
+      }
+    );
   }
 
   @action
@@ -558,7 +572,7 @@ export default class BulkTopicActions extends Component {
             {{#if this.isPinAction}}
               <BulkPinOptions
                 @category={{this.soleCategory}}
-                @onPin={{this.performAction}}
+                @onPin={{this.submit}}
               />
             {{/if}}
 
@@ -613,7 +627,7 @@ export default class BulkTopicActions extends Component {
           <DButton
             class="btn-primary"
             id="bulk-topics-confirm"
-            @action={{this.performAction}}
+            @action={{this.submit}}
             @disabled={{this.disabledSubmit}}
             @translatedLabel={{this.confirmButtonLabel}}
           />

@@ -6,7 +6,7 @@ describe "Admin Onboarding Banner" do
 
   let(:banner) { PageObjects::Components::AdminOnboardingBanner.new }
   let(:design_wizard_panel) { PageObjects::Components::DesignWizardPanel.new }
-  let(:create_invite_modal) { PageObjects::Modals::CreateInvite.new }
+  let(:create_invite_modal) { PageObjects::Modals::CreateInviteWithRoles.new }
   let(:category_page) { PageObjects::Pages::Category.new }
   let(:category_form) { PageObjects::Components::FormKit.new(".form-kit") }
   let(:category_type_card) { PageObjects::Components::CategoryTypeCard.new }
@@ -23,7 +23,6 @@ describe "Admin Onboarding Banner" do
   end
 
   before do
-    SiteSetting.enable_invite_modal_with_roles = false
     SiteSetting.enable_site_owner_onboarding = true
     SiteSetting.default_theme_id = Theme.foundation_theme.id
 
@@ -97,9 +96,10 @@ describe "Admin Onboarding Banner" do
       Fabricate(:invite, invited_by: admin, email: "existing@example.com") # avoid the empty state
 
       PageObjects::Pages::UserInvitedPending.new.visit(admin)
+      cdp.allow_clipboard
       find(".user-invite-buttons .btn", match: :first).click
       create_invite_modal.save_button.click
-      expect(create_invite_modal).to have_copy_button
+      expect(create_invite_modal).to have_summary
       create_invite_modal.close
 
       visit("/")
@@ -182,8 +182,9 @@ describe "Admin Onboarding Banner" do
 
       banner.click_step_action("invite_collaborators")
       expect(create_invite_modal).to be_open
+      cdp.allow_clipboard
       create_invite_modal.save_button.click
-      expect(create_invite_modal).to have_copy_button
+      expect(create_invite_modal).to have_summary
 
       create_invite_modal.close
 
@@ -506,8 +507,9 @@ describe "Admin Onboarding Banner" do
       expect(banner.step_completed?("create_category")).to eq(true)
 
       banner.click_step_action("invite_collaborators")
+      cdp.allow_clipboard
       create_invite_modal.save_button.click
-      expect(create_invite_modal).to have_copy_button
+      expect(create_invite_modal).to have_summary
       create_invite_modal.close
 
       expect(banner.step_completed?("invite_collaborators")).to eq(true)

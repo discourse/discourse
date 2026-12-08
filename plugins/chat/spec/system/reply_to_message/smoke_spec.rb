@@ -36,14 +36,14 @@ RSpec.describe "Reply to message - smoke" do
       end
 
       # Capybara switches sessions without foregrounding the browser page.
-      page.driver.with_playwright_page(&:bring_to_front)
+      page.switch_to_window(page.current_window)
       thread_page.send_message("user1reply")
 
       expect(thread_page.messages).to have_message(text: "user1reply")
       expect(channel_page.message_thread_indicator(original_message)).to have_reply_count(1)
 
       using_session(:user_2) do |session|
-        page.driver.with_playwright_page(&:bring_to_front)
+        page.switch_to_window(page.current_window)
         expect(thread_page.messages).to have_message(text: "user1reply")
         expect(channel_page.message_thread_indicator(original_message)).to have_reply_count(1)
 
@@ -56,7 +56,7 @@ RSpec.describe "Reply to message - smoke" do
         session.quit
       end
 
-      page.driver.with_playwright_page(&:bring_to_front)
+      page.switch_to_window(page.current_window)
       expect(thread_page.messages).to have_message(text: "user1reply")
       expect(thread_page.messages).to have_message(text: "user2reply")
       expect(channel_page.message_thread_indicator(original_message)).to have_reply_count(2)

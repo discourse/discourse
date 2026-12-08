@@ -24,6 +24,7 @@ import { getURLWithCDN } from "discourse/lib/get-url";
 import { wantsNewWindow } from "discourse/lib/intercept-click";
 import { prioritizeNameInUx } from "discourse/lib/settings";
 import { emojiUnescape } from "discourse/lib/text";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import { escapeExpression } from "discourse/lib/utilities";
 import User from "discourse/models/user";
 import DButton from "discourse/ui-kit/d-button";
@@ -176,6 +177,19 @@ export default class UserCardContents extends CardContentsBase {
       return `/u/${this.user.username_lower}/preferences/account`;
     }
     return this.user.path;
+  }
+
+  get avatarLink() {
+    return applyValueTransformer(
+      "user-card-avatar-link",
+      { href: this.avatarUrl },
+      {
+        user: this.user,
+        currentUser: this.currentUser,
+        topic: this.viewingTopic ? this.topic : null,
+        post: this.post,
+      }
+    );
   }
 
   @computed("model.id", "currentUser.id")
@@ -502,21 +516,25 @@ export default class UserCardContents extends CardContentsBase {
                       class="card-huge-avatar"
                     >{{dBoundAvatar this.user "huge"}}</span>
                   {{else}}
-                    <a
-                      aria-hidden="true"
-                      class="card-huge-avatar"
-                      href={{this.avatarUrl}}
-                      tabindex="-1"
-                    >
-                      {{dBoundAvatar this.user "huge"}}
-                      {{#if this.isOwnCard}}
-                        <span class="own-avatar-pencil">
-                          <span class="own-avatar-pencil--icon">
-                            {{dIcon "pencil"}}
+                    {{#let this.avatarLink as |avatarLink|}}
+                      <a
+                        aria-hidden={{unless avatarLink.label "true"}}
+                        aria-label={{avatarLink.label}}
+                        class="card-huge-avatar"
+                        href={{avatarLink.href}}
+                        tabindex={{unless avatarLink.label "-1"}}
+                        title={{avatarLink.label}}
+                      >
+                        {{dBoundAvatar this.user "huge"}}
+                        {{#if this.isOwnCard}}
+                          <span class="own-avatar-pencil">
+                            <span class="own-avatar-pencil--icon">
+                              {{dIcon "pencil"}}
+                            </span>
                           </span>
-                        </span>
-                      {{/if}}
-                    </a>
+                        {{/if}}
+                      </a>
+                    {{/let}}
                   {{/if}}
 
                   <DUserAvatarFlair @user={{this.user}} />

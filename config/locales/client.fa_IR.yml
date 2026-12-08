@@ -18,6 +18,10 @@ fa_IR:
         close: "بستن"
       fold:
         to: "به"
+      liquid:
+        sections:
+          tags: "برچسب‌ها"
+          filters: "فیلترها"
     user_api_key:
       authorize: "اجازه دادن"
       deny: "لغو"

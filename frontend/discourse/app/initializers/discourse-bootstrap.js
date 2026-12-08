@@ -1,5 +1,6 @@
 import { DEBUG } from "@glimmer/env";
 import { importSync } from "@embroider/macros";
+import config from "discourse/config/environment";
 import DeprecationWorkflow from "discourse/deprecation-workflow";
 import * as environment from "discourse/lib/environment";
 import { setDefaultOwner } from "discourse/lib/get-owner";
@@ -35,7 +36,7 @@ export default {
     // production builds
     if (DEBUG && isRailsTesting()) {
       if (typeof setupData.raiseOnDeprecation !== "undefined") {
-        window.EmberENV.RAISE_ON_DEPRECATION = setupData.raiseOnDeprecation;
+        config.RAISE_ON_DEPRECATION = setupData.raiseOnDeprecation === "true";
       }
 
       // the module deprecation-counter is only available in test environments

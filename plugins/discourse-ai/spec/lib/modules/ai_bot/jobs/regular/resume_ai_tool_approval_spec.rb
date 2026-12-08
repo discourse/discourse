@@ -83,7 +83,7 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       expect(prompts.size).to eq(1)
       decision = JSON.parse(prompts.first.messages.last[:content])
       expect(decision).to include(
-        "tool" => "create_category",
+        "tool" => "discourse_create_category",
         "decision" => "approved",
         "result" =>
           include(
@@ -134,7 +134,7 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       reviewable.perform(admin, :approve, post_id: approval_post.id)
       next_tool_call =
         DiscourseAi::Completions::ToolCall.new(
-          name: "create_category",
+          name: "discourse_create_category",
           id: "create-next-category",
           parameters: {
             name: "Feature requests",
@@ -369,7 +369,7 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       tool_calls =
         ["First category", "Second category"].map do |name|
           DiscourseAi::Completions::ToolCall.new(
-            name: "create_category",
+            name: "discourse_create_category",
             id: name.parameterize,
             parameters: {
               name: name,

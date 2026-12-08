@@ -151,6 +151,12 @@ fr:
           title: "Icônes de chargement"
         otp:
           title: "OTP"
+        pill:
+          neutral: "Demain"
+          success: "Livré"
+          danger: "Indisponible"
+          locked: "Lecture seule"
+          category_name: "Responsable"
         empty_state:
           title: "État vide"
         tooltips:

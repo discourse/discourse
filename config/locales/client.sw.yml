@@ -13,6 +13,10 @@ sw:
         close: "Funga"
       fold:
         to: "kwenda"
+      liquid:
+        sections:
+          tags: "lebo"
+          filters: "Inachujwa"
     user_api_key:
       authorize: "Idhini"
       deny: "Batili"

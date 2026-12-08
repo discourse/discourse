@@ -33,7 +33,7 @@ module Email
           )
       end
 
-      if @opts[:template].present? && I18n.exists?("#{@opts[:template]}.preview")
+      if @opts[:template].present? && I18n.exists?("#{@opts[:template]}.preview", email_locale)
         @template_args[:email_preview] ||= I18n.t("#{@opts[:template]}.preview", markdown_args)
       end
 
@@ -119,7 +119,7 @@ module Email
     def subject
       has_override =
         TranslationOverride.exists?(
-          locale: I18n.locale,
+          locale: email_locale.to_s,
           translation_key: "#{@opts[:template]}.subject_template",
         )
 
@@ -127,7 +127,8 @@ module Email
         augmented_template_args =
           @template_args.merge(
             site_name: @template_args[:email_prefix],
-            optional_re: @opts[:add_re_to_subject] ? I18n.t("subject_re") : "",
+            optional_re:
+              @opts[:add_re_to_subject] ? I18n.t("subject_re", locale: email_locale) : "",
             optional_pm: @opts[:private_reply] ? @template_args[:subject_pm] : "",
             optional_cat: format_category,
             optional_tags: format_tags,
@@ -137,7 +138,10 @@ module Email
       elsif @opts[:use_site_subject]
         subject = String.new(SiteSetting.email_subject)
         subject.gsub!("%{site_name}", @template_args[:email_prefix])
-        subject.gsub!("%{optional_re}", @opts[:add_re_to_subject] ? I18n.t("subject_re") : "")
+        subject.gsub!(
+          "%{optional_re}",
+          @opts[:add_re_to_subject] ? I18n.t("subject_re", locale: email_locale) : "",
+        )
         subject.gsub!("%{optional_pm}", @opts[:private_reply] ? @template_args[:subject_pm] : "")
         subject.gsub!("%{optional_cat}", format_category)
         subject.gsub!("%{optional_tags}", format_tags)
@@ -145,12 +149,12 @@ module Email
           subject.gsub!("%{topic_title}", @template_args[:topic_title])
         end
       elsif @opts[:use_topic_title_subject]
-        subject = @opts[:add_re_to_subject] ? I18n.t("subject_re") : ""
+        subject = @opts[:add_re_to_subject] ? I18n.t("subject_re", locale: email_locale) : ""
         subject = "#{subject}#{@template_args[:topic_title]}"
       elsif @opts[:template]
         subject_key = "#{@opts[:template]}.subject_template"
 
-        if SiteSetting.simple_email_subject && I18n.exists?("#{subject_key}_improved")
+        if SiteSetting.simple_email_subject && I18n.exists?("#{subject_key}_improved", email_locale)
           subject_key += "_improved"
         end
 
@@ -387,6 +391,10 @@ module Email
     end
 
     private
+
+    def email_locale
+      @opts[:locale].presence || I18n.locale
+    end
 
     def escaped_template_arg(key)
       value = template_args[key].dup

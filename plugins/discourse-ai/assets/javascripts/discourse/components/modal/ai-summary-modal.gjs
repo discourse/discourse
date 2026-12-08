@@ -216,7 +216,10 @@ export default class AiSummaryModal extends Component {
               <AiSummarySkeleton />
             {{else}}
               <div class="generated-summary cooked">
-                <DCookText @rawText={{this.smoothStreamer.renderedText}} />
+                <DCookText
+                  @decorate={{not this.smoothStreamer.isStreaming}}
+                  @rawText={{this.smoothStreamer.renderedText}}
+                />
               </div>
             {{/if}}
           </article>

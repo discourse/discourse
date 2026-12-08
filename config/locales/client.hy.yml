@@ -16,6 +16,10 @@ hy:
         close: "Փակել"
       fold:
         to: "մինչև"
+      liquid:
+        sections:
+          tags: "պիտակներ"
+          filters: "Ֆիլտրներ"
     user_api_key:
       authorize: "Նույնականացնել"
       deny: "Չեղարկել"

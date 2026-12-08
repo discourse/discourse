@@ -54,7 +54,7 @@ RSpec.describe "Viewing incoming email" do
     HTML
     post = Fabricate(:post, via_email: true, raw_email: mail.encoded)
     requests = []
-    page.driver.with_playwright_page do |browser_page|
+    page.driver.with_browser_page do |browser_page|
       browser_page.context.route(
         "https://images.example.test/**",
         ->(route, request) do

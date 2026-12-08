@@ -19,20 +19,26 @@ module DiscourseAi
       end
 
       def self.for(available_tools, forced_tools:)
-        if available_tools.any? { |tool|
-             tool.signature[:name].to_s.casecmp?(Tools::ToolDiscovery.name)
-           }
-          return
-        end
-
         deferred, eager =
           available_tools.partition { |tool| deferable?(tool) && !forced_tools.include?(tool) }
-        new(eager, deferred) if deferred.present?
+        return if deferred.empty?
+
+        catalog =
+          available_tools.to_h do |tool|
+            name, description = tool.signature.values_at(:name, :description)
+            [
+              name.to_s.downcase,
+              { tool:, name:, description: description.to_s.truncate(MAX_DESCRIPTION_LENGTH) },
+            ]
+          end
+        return if catalog.key?(Tools::ToolDiscovery.name)
+
+        new(eager, catalog)
       end
 
-      def initialize(eager, deferred)
+      def initialize(eager, catalog)
         @eager = eager + [Tools::ToolDiscovery]
-        @catalog = deferred.index_by { |tool| tool.signature[:name].to_s.downcase }
+        @catalog = catalog
         @loaded = []
       end
 
@@ -40,9 +46,12 @@ module DiscourseAi
         @eager + @loaded
       end
 
-      def unloaded_tool?(name)
-        tool = @catalog[name.to_s.downcase]
-        tool.present? && !@loaded.include?(tool) && @loaded.length < MAX_LOADED_TOOLS
+      def load_requested_tools(names)
+        requested_tools = names.filter_map { |name| @catalog[name.to_s.downcase]&.fetch(:tool) }
+        available_slots = [MAX_QUERIES, MAX_LOADED_TOOLS - @loaded.length].min
+        new_tools = (requested_tools.uniq - active_tools).first(available_slots)
+        @loaded.concat(new_tools)
+        new_tools.present?
       end
 
       def lookup(queries)
@@ -58,30 +67,38 @@ module DiscourseAi
 
       private
 
+      def active?(tool)
+        @eager.include?(tool) || @loaded.include?(tool)
+      end
+
       def lookup_query(query)
-        if (tool = @catalog[query] || @catalog[query.tr(" ", "_")])
-          if @loaded.include?(tool) || @loaded.length < MAX_LOADED_TOOLS
-            @loaded |= [tool]
-            return { query:, loaded: tool.signature[:name] }
+        if (exact_match = @catalog[query] || @catalog[query.tr(" ", "_")])
+          tool = exact_match[:tool]
+          return { query:, available: exact_match[:name] } if active?(tool)
+
+          if load_requested_tools([exact_match[:name]])
+            return { query:, loaded: exact_match[:name] }
           end
           return { query:, error: "The tool loading limit for this reply was reached." }
         end
 
         terms = query.scan(/[[:alnum:]]+/).uniq
         matches =
-          @catalog.filter_map do |name, candidate|
-            signature = candidate.signature
-            description = signature[:description].to_s.truncate(MAX_DESCRIPTION_LENGTH)
+          @catalog.filter_map do |name, entry|
             name_terms = name.scan(/[[:alnum:]]+/)
-            description_terms = description.downcase.scan(/[[:alnum:]]+/)
+            description_terms = entry[:description].downcase.scan(/[[:alnum:]]+/)
             score = (terms & name_terms).length * 3 + (terms & description_terms).length
-            [score, signature[:name], description] if score.positive?
+            [score, entry] if score.positive?
           end
         candidates =
           matches
-            .sort_by { |score, name, _| [-score, name] }
+            .sort_by { |score, entry| [-score, active?(entry[:tool]) ? 1 : 0, entry[:name]] }
             .first(MAX_CANDIDATES)
-            .map { |_, name, description| { name:, description: } }
+            .map do |_, entry|
+              candidate = entry.slice(:name, :description)
+              candidate[:available] = true if active?(entry[:tool])
+              candidate
+            end
         { query:, candidates: }
       end
     end

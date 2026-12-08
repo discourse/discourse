@@ -26,11 +26,24 @@ export interface TypeAheadContext {
   warnWindowed?: () => void;
 }
 
+/** Whether a keydown types a character rather than a shortcut. */
+export function isTypeAheadKey(event: KeyboardEvent): boolean {
+  // AltGr sets both Ctrl and Alt on ISO layouts, so only Ctrl without Alt is a shortcut.
+  return (
+    event.key.length === 1 &&
+    !event.metaKey &&
+    !(event.ctrlKey && !event.altKey)
+  );
+}
+
 /** Matches buffered printable input against item accessible names. */
 export default class TypeAhead {
   #query = "";
   #queryAt = 0;
   #accessibleName: ((element: Element) => string) | null = null;
+
+  /** Characters typed before the names loaded, matched once they have. */
+  #pending: { key: string; at: number; context: TypeAheadContext }[] = [];
   #namerPending = false;
   #destroyed = false;
   #enabled = false;
@@ -53,11 +66,33 @@ export default class TypeAhead {
     if (!this.#claims(event, context)) {
       return false;
     }
+    if (this.#type(event.key, event.timeStamp, context)) {
+      event.preventDefault();
+    }
+    return true;
+  }
+
+  /** Types a character that reached the group some other way than a keydown on it. */
+  type(key: string, context: TypeAheadContext): void {
+    const now = performance.now();
+    this.#expire(now);
+    this.#type(key, now, context);
+  }
+
+  /** Prevents a pending name-loader result from reviving matching after teardown. */
+  destroy(): void {
+    this.#destroyed = true;
+    this.#pending = [];
+  }
+
+  /** Adds a character to the query and moves to the match, reporting whether one was found. */
+  #type(key: string, at: number, context: TypeAheadContext): boolean {
     if (!this.#accessibleName) {
+      this.#pending.push({ key, at, context });
       // A group that never reconfigures would otherwise stay dead after a failed load, so the
       // keystroke itself is the retry.
       this.#load();
-      return true;
+      return false;
     }
     const items = context.items();
     // A partial window makes prefix search report a nearer mounted match while a truer one is
@@ -67,34 +102,27 @@ export default class TypeAhead {
       context.logicalCount > context.mountedCount()
     ) {
       context.warnWindowed?.();
-      return true;
+      return false;
     }
     const repeated =
-      this.#query !== "" &&
-      [...this.#query].every((char) => char === event.key);
-    this.#query += event.key;
-    this.#queryAt = event.timeStamp;
+      this.#query !== "" && [...this.#query].every((char) => char === key);
+    this.#query += key;
+    this.#queryAt = at;
     if (!items.length) {
-      return true;
+      return false;
     }
     const from = context.currentIndex(items);
-    const search = repeated ? event.key : this.#query;
+    const search = repeated ? key : this.#query;
     const match = this.#find(items, search, from, search.length > 1 ? 0 : 1);
     if (!match) {
-      return true;
+      return false;
     }
-    event.preventDefault();
     if (from >= 0 && items[from] === match) {
       context.reannounce();
     } else {
       context.activate(match);
     }
     return true;
-  }
-
-  /** Prevents a pending name-loader result from reviving matching after teardown. */
-  destroy(): void {
-    this.#destroyed = true;
   }
 
   #load(): void {
@@ -107,10 +135,17 @@ export default class TypeAhead {
         this.#namerPending = false;
         if (!this.#destroyed && this.#enabled) {
           this.#accessibleName = namer;
+          const pending = this.#pending;
+          this.#pending = [];
+          for (const { key, at, context } of pending) {
+            this.#expire(at);
+            this.#type(key, at, context);
+          }
         }
       },
       () => {
         this.#namerPending = false;
+        this.#pending = [];
       }
     );
   }
@@ -122,14 +157,7 @@ export default class TypeAhead {
   }
 
   #claims(event: KeyboardEvent, context: TypeAheadContext): boolean {
-    if (event.key.length !== 1) {
-      return false;
-    }
-    // AltGr sets both Ctrl and Alt on ISO layouts, so only Ctrl without Alt is a shortcut.
-    if (event.metaKey || (event.ctrlKey && !event.altKey)) {
-      return false;
-    }
-    if (context.editableController) {
+    if (!isTypeAheadKey(event) || context.editableController) {
       return false;
     }
     // Space activates on an empty query and extends a non-empty one.

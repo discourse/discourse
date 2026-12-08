@@ -939,16 +939,142 @@ RSpec.describe UploadCreator do
       let(:animated_filename) { "animated.gif" }
       let(:animated_file) { file_from_fixtures(animated_filename) }
 
-      it "does not crop animated images" do
+      def create_emoji_upload(filename, opts = {})
+        UploadCreator.new(
+          file_from_fixtures(filename),
+          filename,
+          force_optimize: true,
+          type: "custom_emoji",
+          **opts,
+        ).create_for(user.id)
+      end
+
+      it "converts animated GIFs to a resized animated WebP when meaningfully smaller" do
+        upload = create_emoji_upload(animated_filename)
+
+        expect(upload.errors.full_messages).to be_empty
+        expect(upload.extension).to eq("webp")
+        expect(upload.original_filename).to eq("animated.webp")
+        expect(upload.animated).to eq(true)
+        # 320x320 source fits down into the 128x128 cap
+        expect(upload).to have_attributes(width: 128, height: 128)
+        expect(FastImage.animated?(File.open(Discourse.store.path_for(upload)))).to eq(true)
+      end
+
+      it "keeps the original GIF when the conversion is not meaningfully smaller" do
+        upload = create_emoji_upload("animated-timing.gif")
+
+        expect(upload.extension).to eq("gif")
+        expect(upload.animated).to eq(true)
+        expect(upload).to have_attributes(width: 200, height: 100)
+      end
+
+      it "keeps the original GIF when the conversion fails" do
+        DiscourseVips.stubs(:thumbnail).raises(DiscourseVips::OperationTimeout)
+
+        upload = create_emoji_upload(animated_filename)
+
+        expect(upload).to be_persisted
+        expect(upload.errors.full_messages).to be_empty
+        expect(upload.extension).to eq("gif")
+        expect(upload).to have_attributes(width: 320, height: 320)
+      end
+
+      it "re-encodes oversized animated WebP, fitting each frame in the cap and preserving the aspect ratio" do
+        oversized = Tempfile.new(%w[oversized .webp])
+        DiscourseVips.thumbnail(
+          input_path: animated_file.path,
+          output_path: oversized.path,
+          width: 240,
+          height: 60,
+          size: :force,
+          animated: true,
+          output_format: "webp",
+          operation: :upload_animated_emoji_conversion,
+          timeout: 20,
+        )
+
         upload =
           UploadCreator.new(
-            animated_file,
-            animated_filename,
+            File.open(oversized.path),
+            "flourish.webp",
             force_optimize: true,
             type: "custom_emoji",
           ).create_for(user.id)
 
+        expect(upload.errors.full_messages).to be_empty
         expect(upload.animated).to eq(true)
+        # 4:1 source is fitted into the 128x128 box without stretching
+        expect(upload).to have_attributes(width: 128, height: 32)
+      end
+
+      it "does not convert animated WebP already within the size cap" do
+        within_cap = Tempfile.new(%w[within-cap .webp])
+        DiscourseVips.thumbnail(
+          input_path: animated_file.path,
+          output_path: within_cap.path,
+          width: 100,
+          height: 40,
+          size: :force,
+          animated: true,
+          output_format: "webp",
+          operation: :upload_animated_emoji_conversion,
+          timeout: 20,
+        )
+
+        DiscourseVips.expects(:thumbnail).never
+
+        upload =
+          UploadCreator.new(
+            File.open(within_cap.path),
+            "tiny.webp",
+            force_optimize: true,
+            type: "custom_emoji",
+          ).create_for(user.id)
+
+        expect(upload.extension).to eq("webp")
+        expect(upload).to have_attributes(width: 100, height: 40)
+        expect(File.binread(Discourse.store.path_for(upload))).to eq(File.binread(within_cap.path))
+      end
+
+      it "resizes within GIF when the site does not authorize webp" do
+        SiteSetting.authorized_extensions = "jpg|png|gif"
+
+        upload = create_emoji_upload(animated_filename)
+
+        expect(upload.errors.full_messages).to be_empty
+        expect(upload.extension).to eq("gif")
+        expect(upload.animated).to eq(true)
+        # 320x320 source still gets the 128x128 cap, just without the codec switch
+        expect(upload).to have_attributes(width: 128, height: 128)
+      end
+
+      it "adopts webp when authorized_extensions_for_staff adds it for the uploader" do
+        SiteSetting.authorized_extensions = "jpg|png|gif"
+        SiteSetting.authorized_extensions_for_staff = "webp"
+
+        upload =
+          UploadCreator.new(
+            file_from_fixtures(animated_filename),
+            animated_filename,
+            force_optimize: true,
+            type: "custom_emoji",
+          ).create_for(Fabricate(:admin).id)
+
+        expect(upload.errors.full_messages).to be_empty
+        expect(upload.extension).to eq("webp")
+      end
+
+      it "leaves animated images alone for other upload types" do
+        upload =
+          UploadCreator.new(
+            file_from_fixtures(animated_filename),
+            animated_filename,
+            force_optimize: true,
+          ).create_for(user.id)
+
+        expect(upload.animated).to eq(true)
+        expect(upload.extension).to eq("gif")
         expect(FastImage.size(Discourse.store.path_for(upload))).to eq([320, 320])
       end
     end

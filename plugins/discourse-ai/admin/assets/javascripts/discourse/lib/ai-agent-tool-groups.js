@@ -18,6 +18,7 @@ const TOOL_GROUPS = {
   categories_tags: [
     "ListCategories",
     "FindCategory",
+    "GetCategory",
     "CreateCategory",
     "EditCategory",
     "DeleteCategory",

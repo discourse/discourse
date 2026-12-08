@@ -52,7 +52,7 @@ export default class AiDefaultLlmSelector extends Component {
       }
 
       this.toasts.success({
-        duration: 3000,
+        duration: "short",
         data: {
           message: i18n("discourse_ai.llm_selector.saved"),
         },

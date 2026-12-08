@@ -12,7 +12,7 @@ module DiscourseAi
           {
             name:,
             description:
-              "Find the tools available to this agent. If you need a tool that is not already listed, search for it before answering. Use exact tool names to load them for this reply, or describe the desired actions to get matching names. Batch independent queries. If candidates are returned, call again with their exact names. A loaded tool can be called in the next model response.",
+              "Find tools for this reply. Call tools already in your tool list directly. An exact name returns 'available' if the tool is already active or 'loaded' if it was just added. Describe the action to get candidate names. Call candidates marked available directly. Load other candidates by exact name before calling them. Batch independent queries.",
             parameters: [
               {
                 name: "queries",
