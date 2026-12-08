@@ -62,14 +62,14 @@ RSpec.describe "Chat composer rich editor" do
     channel_page.composer.input.click
     page.execute_script(<<~JS)
       const data = new DataTransfer();
-      data.setData("text/html", "<table><tr><td><ul><li>Red</li><li>Blue</li></ul></td></tr></table>");
+      data.setData("text/html", "<table><tr><td>Colors<ul><li>Red</li><li><span>Bl</span>ue</li></ul>Done</td></tr></table>");
       document.querySelector(".chat-composer__input").dispatchEvent(
         new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true })
       );
     JS
-    expect(page).to have_css(".chat-composer__input :is(td,th)", exact_text: "Red Blue")
+    expect(page).to have_css(".chat-composer__input :is(td,th)", exact_text: "Colors Red Blue Done")
     channel_page.click_send_message
-    expect(page).to have_css(".chat-message-text :is(td,th)", exact_text: "Red Blue")
+    expect(page).to have_css(".chat-message-text :is(td,th)", exact_text: "Colors Red Blue Done")
   end
 
   it "keeps the markdown editor while the upcoming change is off" do
