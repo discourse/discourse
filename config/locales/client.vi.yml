@@ -18,6 +18,10 @@ vi:
         close: "Đóng lại"
       fold:
         to: "tới"
+      liquid:
+        sections:
+          tags: "Thẻ"
+          filters: "Bộ lọc"
     user_api_key:
       deny: "Hủy"
       copied: "Đã sao chép!"
@@ -2742,10 +2746,6 @@ vi:
     gifs:
       placeholder: "Tìm kiếm KLIPY"
       powered_by: "Cung cấp bởi Klipy"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Metadata"
     composer:
       autocomplete:
         username_missing: "Kết quả tự động điền được chọn thiếu tên người dùng."

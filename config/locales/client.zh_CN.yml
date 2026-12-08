@@ -63,6 +63,10 @@ zh_CN:
         folded_lines: "折叠行"
         unfolded_lines: "未折叠的行"
         to: "至"
+      liquid:
+        sections:
+          tags: "标签"
+          filters: "筛选器"
     user_api_key:
       title: '授权“%{application_name}”'
       authorize: "授权"
@@ -3165,77 +3169,6 @@ zh_CN:
       bad_api_key: "Klipy API 密钥缺失或无效。请检查 GIF API 密钥设置。"
       error_rate_limit: "我们已经达到 GIF API 速率限值。请稍等片刻，然后重试。"
       error_search_too_long: "请将关键字缩短至 50 个字符以内，然后重试。"
-    codemirror:
-      expression:
-        sections:
-          recommended: "推荐"
-          properties: "属性"
-          methods: "方法"
-          metadata: "元数据"
-          globals: "全局"
-        methods:
-          string:
-            length: "字符串中的字符数。"
-            includes: "如果字符串包含该子字符串，则返回 true。"
-            startsWith: "如果字符串以给定的字符开头，则返回 true。"
-            endsWith: "如果字符串以给定的字符结尾，则返回 true。"
-            split: "将字符串拆分成子字符串数组。"
-            replaceAll: "替换搜索字符串的所有匹配项。"
-            replace: "替换搜索字符串的第一个匹配项。"
-            trim: "移除字符串两端的空格。"
-            trimStart: "移除字符串开头的空格。"
-            trimEnd: "移除字符串末尾的空格。"
-            toLowerCase: "将字符串转换为小写。"
-            toUpperCase: "将字符串转换为大写。"
-            slice: "提取字符串的一部分。"
-            substring: "返回字符串中两个索引之间的部分。"
-            indexOf: "返回首次出现的位置索引；如果找不到，则返回 -1。"
-            match: "将字符串与正则表达式进行匹配。"
-            concat: "连接一个或多个字符串。"
-          number:
-            toFixed: "使用固定的小数位数格式化数字。"
-            toString: "返回数字的字符串表示形式。"
-            toPrecision: "将数字格式化为指定的精度。"
-            toLocaleString: "返回与区域设置相关的字符串表示。"
-          boolean:
-            toString: "将 true 转换为 'true'，将 false 转换为 'false'。"
-          array:
-            length: "数组中元素的数量。"
-            map: "创建一个新数组，其中包含对每个元素调用一个函数所产生的结果。"
-            filter: "创建一个新数组，其中包含通过测试的元素。"
-            find: "返回满足测试函数的第一个元素。"
-            includes: "如果数组包含指定的值，则返回 true。"
-            join: "将所有元素连接成一个字符串。"
-            slice: "返回数组的某一部分的浅拷贝。"
-            sort: "就地对数组元素进行排序。"
-            reverse: "反转元素顺序。"
-            reduce: "将数组缩减为单个值。"
-            indexOf: "返回值的第一个索引，如果找不到，则返回 -1。"
-            concat: "将数组和/或值合并到一个新数组中。"
-          date:
-            toISOString: "以 ISO 8601 字符串形式返回日期。"
-            toLocaleDateString: "返回与区域设置相关的日期字符串。"
-            getTime: "返回自 Unix 纪元以来的毫秒数。"
-            getFullYear: "返回四位数年份。"
-            getMonth: "返回月份 (0-11)。"
-            getDate: "返回当月几号 (1-31)。"
-            getHours: "返回小时 (0-23)。"
-            getMinutes: "返回分钟 (0-59)。"
-            toLocaleString: "返回与区域设置相关的日期和时间字符串。"
-        globals:
-          Math: "数学常数和函数（Math.round、Math.random 等）"
-          JSON: "JSON 解析和序列化（JSON.parse、JSON.stringify）。"
-          Object: "对象实用程序（Object.keys、Object.values、Object.entries）。"
-          Array: "数组实用程序（Array.isArray、Array.from）。"
-          String: "字符串构造函数和实用程序。"
-          Number: "数字实用程序（Number.isInteger、Number.parseFloat）。"
-          Date: "日期构造函数。使用 new Date() 创建日期。"
-          parseInt: "解析字符串并返回整数。"
-          parseFloat: "解析字符串并返回浮点数。"
-          encodeURIComponent: "通过替换特殊字符对 URI 组件进行编码。"
-          decodeURIComponent: "解码已编码的 URI 组件。"
-          isNaN: "如果值为 NaN，则返回 true。"
-          isFinite: "如果值为有限数，则返回 true。"
     composer:
       autocomplete:
         username_missing: "所选自动补全结果缺少用户名。"

@@ -20,6 +20,10 @@ fi:
         go: "Siirry"
       fold:
         to: "-"
+      liquid:
+        sections:
+          tags: "tunnisteet"
+          filters: "Suodattimet"
     user_api_key:
       authorize: "Anna käyttöoikeus"
       deny: "Peruuta"

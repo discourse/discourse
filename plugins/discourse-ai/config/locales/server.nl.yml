@@ -211,6 +211,12 @@ nl:
     unknown_model: "Onbekend AI-model"
     tools:
       custom_name: "%{name} (aangepast)"
+      catalog_names:
+        create_category: "Categorie maken"
+        delete_category: "Categorie verwijderen"
+        edit_category: "Categorie bijwerken"
+        list_categories: "Categorieën weergeven"
+        list_tags: "Tags weergeven"
       presets:
         browse_web_jina:
           name: "Web surfen (jina.ai)"
@@ -742,6 +748,9 @@ nl:
         errors:
           tagging_disabled: "Tagging is niet ingeschakeld op deze site."
       edit_category:
+        errors:
+          not_found: "Categorie niet gevonden."
+      get_category:
         errors:
           not_found: "Categorie niet gevonden."
       set_category_permissions:

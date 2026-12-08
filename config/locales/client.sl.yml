@@ -14,6 +14,10 @@ sl:
         close: "Zapri"
       fold:
         to: "do"
+      liquid:
+        sections:
+          tags: "oznake"
+          filters: "Filtri"
     user_api_key:
       deny: "Prekliči"
       copied: "Kopirano!"

@@ -12,6 +12,11 @@ vi:
       yaxis: "Ngày"
   discourse_ai:
     tools:
+      catalog_names:
+        create_category: "Tạo chuyên mục"
+        delete_category: "Xóa chuyên mục"
+        list_categories: "Danh sách chuyên mục"
+        list_tags: "Liệt kê các thẻ"
       presets:
         image_generation_custom:
           name: "Tùy biến"
@@ -100,6 +105,9 @@ vi:
         errors:
           not_found: "Không tìm thấy chủ đề."
       edit_category:
+        errors:
+          not_found: "Không tìm thấy chuyên mục."
+      get_category:
         errors:
           not_found: "Không tìm thấy chuyên mục."
       set_category_permissions:

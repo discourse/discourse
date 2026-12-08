@@ -20,6 +20,10 @@ hu:
         go: "Ugrás"
       fold:
         to: "–"
+      liquid:
+        sections:
+          tags: "címkék"
+          filters: "Szűrők"
     user_api_key:
       title: '"%{application_name}" engedélyezése'
       authorize: "Engedélyezés"
@@ -2903,10 +2907,6 @@ hu:
       publish: "Megosztott vázlat közzététele"
       confirm_publish: "Biztos, hogy közzéteszi ezt a vázlatot?"
       publishing: "Téma közzététele…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Metaadat"
     composer:
       autocomplete:
         username_missing: "A kiválasztott automatikus kiegészítési találatból hiányzik a felhasználónév."

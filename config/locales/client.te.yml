@@ -16,6 +16,9 @@ te:
         close: "మూసివేయండి"
       fold:
         to: "వరకు"
+      liquid:
+        sections:
+          tags: "ట్యాగులు"
     user_api_key:
       authorize: "అధికారం ఇవ్వండి"
       deny: "రద్దుచేయండి"

@@ -16,6 +16,10 @@ ro:
         close: "Închide"
       fold:
         to: "către"
+      liquid:
+        sections:
+          tags: "etichete"
+          filters: "Filtre"
     user_api_key:
       title: 'Autorizează „%{application_name}”'
       authorize: "Autorizează"

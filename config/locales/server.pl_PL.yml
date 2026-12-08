@@ -476,6 +476,7 @@ pl_PL:
         other: "Wartość musi mieć maksymalnie %{count} znaków."
       resolve_group_membership_requires_list: "resolve_group_membership można używać tylko z typem: lista"
       resolve_group_membership_requires_group_list: "resolve_group_membership wymaga typu listy: grupa"
+      color_list_value_not_valid: "Każda wartość musi być 6-cyfrowym kodem szesnastkowym koloru, np. ff0000."
       resolve_group_membership_requires_groups_property: "Argumentu resolve_group_membership można używać tylko z typem: grupy w schematach obiektów. Nieprawidłowa właściwość: %{property}"
       objects:
         invalid_objects: "Wartość musi być tablicą obiektów."

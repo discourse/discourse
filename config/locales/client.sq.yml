@@ -13,6 +13,9 @@ sq:
         close: "Mbyll"
       fold:
         to: "për"
+      liquid:
+        sections:
+          tags: "etiketat"
     user_api_key:
       authorize: "Autorizo"
       deny: "Anulo"
