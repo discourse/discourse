@@ -2,6 +2,7 @@ import {
   click,
   currentURL,
   fillIn,
+  findAll,
   triggerKeyEvent,
   visit,
 } from "@ember/test-helpers";
@@ -119,6 +120,24 @@ acceptance("Command Center - Enabled", function (needs) {
   test("navigates to discovered routes and records recent history", async function (assert) {
     await visit("/latest");
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    await fillIn(".command-center__input", "home");
+    assert
+      .dom('[data-group="navigation"] [data-command-id="nav:home"]')
+      .exists("discovers Home item from nav menu")
+      .hasAttribute("href", "/");
+
+    await fillIn(".command-center__input", "latest");
+    assert
+      .dom('[data-group="navigation"] [data-command-id="nav:latest"]')
+      .exists("discovers Latest item from nav menu")
+      .hasAttribute("href", "/latest");
+
+    await fillIn(".command-center__input", "new");
+    assert
+      .dom('[data-group="navigation"] [data-command-id="nav:new"]')
+      .exists("discovers enabled New nav menu item")
+      .hasAttribute("href", "/new");
 
     await fillIn(".command-center__input", "categories");
     assert.strictEqual(
@@ -322,6 +341,41 @@ acceptance("Command Center - Admin Support", function (needs) {
     assert
       .dom(".command-center__scope-label")
       .hasText("Admin", "opens mod+/ with Admin scope");
+  });
+
+  test("prioritizes admin results over other groups and avoids cross-word subsequence noise on admin routes", async function (assert) {
+    await visit("/admin/reports");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    await fillIn(".command-center__input", "repo");
+    assert
+      .dom(
+        '[data-group="admin"] [data-command-id="admin:page:admin_all_reports"]'
+      )
+      .hasClass(
+        "is-selected",
+        "selects Reports first when searching repo on admin routes"
+      );
+    assert
+      .dom('[data-command-id="user:preferences:profile"]')
+      .doesNotExist("does not match Preferences › Profile for repo");
+    assert
+      .dom('[data-command-id="admin:page:admin_themes_and_components"]')
+      .doesNotExist("does not match Themes & components for repo");
+
+    await fillIn(".command-center__input", "security");
+    const groupKeys = findAll(".command-center__group").map(
+      (element) => element.dataset.group
+    );
+    const adminIndex = groupKeys.indexOf("admin");
+    const userIndex = groupKeys.indexOf("user");
+
+    assert.notStrictEqual(adminIndex, -1, "includes Admin group");
+    assert.notStrictEqual(userIndex, -1, "includes Account group");
+    assert.true(
+      adminIndex < userIndex,
+      "places Admin group before Account group when on admin routes"
+    );
   });
 });
 

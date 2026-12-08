@@ -77,21 +77,8 @@ export function fuzzyMatch(query, text, { allowSubsequence = true } = {}) {
     return null;
   }
 
-  const indices = [];
-  let queryIndex = 0;
-
-  for (
-    let i = 0;
-    i < textLower.length && queryIndex < normalizedQuery.length;
-    i++
-  ) {
-    if (textLower[i] === normalizedQuery[queryIndex]) {
-      indices.push(i);
-      queryIndex++;
-    }
-  }
-
-  if (queryIndex < normalizedQuery.length) {
+  const indices = findWordAnchoredSubsequence(textLower, normalizedQuery);
+  if (!indices) {
     return null;
   }
 
@@ -242,6 +229,47 @@ function findWordBoundarySubstring(text, query) {
     index = text.indexOf(query, index + 1);
   }
   return -1;
+}
+
+function findWordAnchoredSubsequence(textLower, normalizedQuery) {
+  for (let start = 0; start < textLower.length; start++) {
+    if (
+      textLower[start] !== normalizedQuery[0] ||
+      !isWordBoundary(textLower, start)
+    ) {
+      continue;
+    }
+
+    const indices = [start];
+    let queryIndex = 1;
+    let crossedWordBoundary = false;
+
+    for (
+      let pos = start + 1;
+      pos < textLower.length && queryIndex < normalizedQuery.length;
+      pos++
+    ) {
+      const atBoundary = isWordBoundary(textLower, pos);
+      if (atBoundary) {
+        crossedWordBoundary = true;
+      }
+
+      if (
+        textLower[pos] === normalizedQuery[queryIndex] &&
+        (!crossedWordBoundary || atBoundary)
+      ) {
+        indices.push(pos);
+        queryIndex++;
+        crossedWordBoundary = false;
+      }
+    }
+
+    if (queryIndex === normalizedQuery.length) {
+      return indices;
+    }
+  }
+
+  return null;
 }
 
 function indicesToRanges(indices) {

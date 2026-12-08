@@ -38,6 +38,23 @@ const GROUP_ORDER = [
   "search",
 ];
 
+const ADMIN_GROUP_ORDER = [
+  "contextual",
+  "recent",
+  "admin",
+  "reports",
+  "admin_settings",
+  "actions",
+  "navigation",
+  "user",
+  "categories",
+  "tags",
+  "topics",
+  "users",
+  "groups",
+  "search",
+];
+
 const CORE_GROUP_SET = new Set(GROUP_ORDER);
 const NON_DEDUP_GROUPS = new Set(["recent", "contextual", "search"]);
 const SCOPE_FALLBACK_GROUPS = {
@@ -113,7 +130,7 @@ function matchesScope(item, scope) {
   return item.group === SCOPE_FALLBACK_GROUPS[scope];
 }
 
-function emptyQueryItems(scopedItems, scope, store) {
+function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
   const withPlainSegments = (item) => ({
     ...item,
     labelSegments: [{ text: item.label || "", match: false }],
@@ -143,6 +160,7 @@ function emptyQueryItems(scopedItems, scope, store) {
   }));
 
   const contextual = [];
+  const admin = [];
   const actions = [];
   const navigation = [];
   const pluginGroups = new Map();
@@ -150,6 +168,10 @@ function emptyQueryItems(scopedItems, scope, store) {
   for (const item of scopedItems) {
     if (item.group === "contextual") {
       contextual.push(withPlainSegments(item));
+    } else if (isAdmin && item.group === "admin") {
+      if (admin.length < 6) {
+        admin.push(withPlainSegments(item));
+      }
     } else if (item.group === "actions") {
       if (actions.length < 4) {
         actions.push(withPlainSegments(item));
@@ -170,6 +192,7 @@ function emptyQueryItems(scopedItems, scope, store) {
   return [
     ...contextual,
     ...recentItems,
+    ...admin,
     ...actions,
     ...navigation,
     ...Array.from(pluginGroups.values()).flat(),
@@ -208,7 +231,11 @@ export function buildContext(owner) {
   const router = owner?.lookup("service:router");
   const discovery = owner?.lookup("service:discovery");
   const routeName = router?.currentRouteName;
-  const isAdmin = Boolean(routeName?.startsWith("admin"));
+  const isAdmin = Boolean(
+    routeName?.startsWith("admin") ||
+    router?.currentURL === "/admin" ||
+    router?.currentURL?.startsWith("/admin/")
+  );
 
   const topic = routeName?.startsWith("topic.")
     ? owner.lookup("controller:topic")?.model || null
@@ -310,7 +337,9 @@ export function getSyncItems({
   const store = readRecentsStore(effectiveContext.keyValueStore);
 
   if (!trimmed) {
-    return emptyQueryItems(scopedItems, scope, store);
+    return emptyQueryItems(scopedItems, scope, store, {
+      isAdmin: effectiveContext.isAdmin,
+    });
   }
 
   const matchQuery = stripQueryPrefix(trimmed);
@@ -337,7 +366,8 @@ export function getSyncItems({
 
     const bonus =
       frecencyBonus(item.id, store.counts) +
-      (item.group === "contextual" ? 15 : 0);
+      (item.group === "contextual" ? 15 : 0) +
+      (effectiveContext.isAdmin && item.group === "admin" ? 20 : 0);
 
     scored.push({
       ...item,
@@ -348,7 +378,8 @@ export function getSyncItems({
 
   scored.sort((a, b) => b.score - a.score);
 
-  const maxAdminResults = scope === "admin" ? 20 : 8;
+  const maxAdminResults =
+    scope === "admin" ? 20 : effectiveContext.isAdmin ? 15 : 8;
   let adminCount = 0;
   const results = [];
 
@@ -437,7 +468,7 @@ export async function getAsyncItems({
   return items;
 }
 
-export function groupItems(items) {
+export function groupItems(items, { isAdmin = false } = {}) {
   const seenIds = new Set();
   const seenNavUrlItems = new Map();
   const groupsMap = new Map();
@@ -486,9 +517,10 @@ export function groupItems(items) {
     groupsMap.get(groupKey).items.push(item);
   }
 
-  const unknownGroupOrder = GROUP_ORDER.indexOf("tags") + 0.5;
+  const groupOrder = isAdmin ? ADMIN_GROUP_ORDER : GROUP_ORDER;
+  const unknownGroupOrder = groupOrder.indexOf("tags") + 0.5;
   const groupIndex = (key) => {
-    const idx = GROUP_ORDER.indexOf(key);
+    const idx = groupOrder.indexOf(key);
     return idx === -1 ? unknownGroupOrder : idx;
   };
 

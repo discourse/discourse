@@ -125,6 +125,7 @@ export const adminProvider = {
     const trimmed = query?.trim() || "";
     const cleanTerm = trimmed.replace(/^[#@>]\s*/, "");
     const inAdminScope = context.scope === "admin";
+    const prioritizeAdmin = inAdminScope || Boolean(context.isAdmin);
 
     if (
       !inAdminScope &&
@@ -147,18 +148,18 @@ export const adminProvider = {
     }
 
     return [
-      ...filterAndRank(catalog.reports, cleanTerm, inAdminScope ? 12 : 6),
+      ...filterAndRank(catalog.reports, cleanTerm, prioritizeAdmin ? 12 : 6),
       ...filterAndRank(
         catalog.themesAndComponents,
         cleanTerm,
-        inAdminScope ? 8 : 4
+        prioritizeAdmin ? 8 : 4
       ),
       ...filterAndRank(
         catalog.upcomingChanges,
         cleanTerm,
-        inAdminScope ? 8 : 4
+        prioritizeAdmin ? 8 : 4
       ),
-      ...filterAndRank(catalog.settings, cleanTerm, inAdminScope ? 15 : 5),
+      ...filterAndRank(catalog.settings, cleanTerm, prioritizeAdmin ? 15 : 5),
     ];
   },
 };

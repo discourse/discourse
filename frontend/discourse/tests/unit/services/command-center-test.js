@@ -6,6 +6,7 @@ import {
   registerCommandCenterProvider,
 } from "discourse/lib/command-center/registry";
 import DiscourseURL from "discourse/lib/url";
+import { addNavItem, clearNavItems } from "discourse/models/nav-item";
 import {
   buildContext,
   executeItem,
@@ -34,11 +35,8 @@ module("Unit | Service | command-center", function (hooks) {
 
     const router = this.owner.lookup("service:router");
     sinon.stub(router, "urlFor").callsFake((route, ...models) => {
-      if (route === "discovery.latest") {
-        return "/latest";
-      }
-      if (route === "discovery.categories") {
-        return "/categories";
+      if (route.startsWith("discovery.")) {
+        return `/${route.slice("discovery.".length)}`;
       }
       if (route === "preferences.interface") {
         return `/u/${models[0]}/preferences/interface`;
@@ -50,6 +48,7 @@ module("Unit | Service | command-center", function (hooks) {
   });
 
   hooks.afterEach(function () {
+    clearNavItems();
     this.owner
       .lookup("service:key-value-store")
       .remove("command-center-recents");
@@ -304,6 +303,171 @@ module("Unit | Service | command-center", function (hooks) {
         (item) => item.group === "recent" && item.id === "nav:categories"
       ),
       "surfaces recent items when query is empty"
+    );
+  });
+
+  test("prioritizes admin groups ahead of non-admin groups when on admin routes", function (assert) {
+    const sampleItems = [
+      { id: "action:a", label: "Action A", url: "/a", group: "actions" },
+      { id: "nav:a", label: "Nav A", url: "/n", group: "navigation" },
+      { id: "user:a", label: "Account A", url: "/u", group: "user" },
+      { id: "cat:a", label: "Cat A", url: "/c/a", group: "categories" },
+      { id: "tag:a", label: "Tag A", url: "/tag/a", group: "tags" },
+      {
+        id: "plugin:a",
+        label: "Plugin A",
+        url: "/p",
+        group: "plugin-custom",
+        groupLabel: "Plugin",
+      },
+      { id: "admin:a", label: "Admin A", url: "/admin/a", group: "admin" },
+      {
+        id: "report:a",
+        label: "Report A",
+        url: "/admin/reports/a",
+        group: "reports",
+      },
+      {
+        id: "setting:a",
+        label: "Setting A",
+        url: "/admin/config/a?filter=x",
+        group: "admin_settings",
+      },
+    ];
+
+    assert.deepEqual(
+      groupItems(sampleItems).map((group) => group.key),
+      [
+        "actions",
+        "navigation",
+        "user",
+        "categories",
+        "tags",
+        "plugin-custom",
+        "admin",
+        "reports",
+        "admin_settings",
+      ],
+      "keeps default group ordering outside admin routes"
+    );
+
+    assert.deepEqual(
+      groupItems(sampleItems, { isAdmin: true }).map((group) => group.key),
+      [
+        "admin",
+        "reports",
+        "admin_settings",
+        "actions",
+        "navigation",
+        "user",
+        "categories",
+        "tags",
+        "plugin-custom",
+      ],
+      "places admin, reports, and site settings ahead of other groups on admin routes"
+    );
+  });
+
+  test("builds dynamic nav menu items from enabled routes and merges sidebar duplicates", function (assert) {
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.top_menu = "latest|new|unread|hot|top|bookmarks|categories";
+
+    const site = this.owner.lookup("service:site");
+    site.set("top_menu_items", [
+      "latest",
+      "new",
+      "unread",
+      "hot",
+      "top",
+      "bookmarks",
+      "categories",
+    ]);
+    site.set("anonymous_top_menu_items", ["latest", "hot", "categories"]);
+
+    const currentUser = this.owner.lookup("service:current-user");
+    currentUser.set("sidebarSections", [
+      {
+        section_type: "community",
+        title: "Community",
+        links: [
+          {
+            segment: "primary",
+            name: "Everything",
+            value: "/latest",
+            icon: "layer-group",
+          },
+        ],
+      },
+    ]);
+
+    addNavItem({
+      name: "custom-nav",
+      displayName: "Custom Tab",
+      href: "/custom-tab",
+    });
+
+    const context = buildContext(this.owner);
+    const matchesFor = (query, customContext = context) =>
+      getSyncItems({ query, context: customContext });
+
+    assert.true(
+      matchesFor("home").some(
+        (item) => item.id === "nav:home" && item.url === "/"
+      ),
+      "includes Home item"
+    );
+    assert.true(
+      matchesFor("latest").some(
+        (item) => item.id === "nav:latest" && item.url === "/latest"
+      ),
+      "keeps Latest discovery item ahead of sidebar duplicate"
+    );
+    assert.true(
+      matchesFor("topics").some(
+        (item) => item.id === "nav:latest" && item.url === "/latest"
+      ),
+      "merges duplicate sidebar keywords so Topics matches Latest"
+    );
+    assert.true(
+      matchesFor("new").some((item) => item.id === "nav:new"),
+      "includes enabled New route"
+    );
+    assert.true(
+      matchesFor("unread").some((item) => item.id === "nav:unread"),
+      "includes Unread route when unified new is disabled"
+    );
+    assert.true(
+      matchesFor("hot").some((item) => item.id === "nav:hot"),
+      "includes enabled Hot route"
+    );
+    assert.true(
+      matchesFor("bookmarks").some((item) => item.id === "nav:bookmarks"),
+      "includes enabled Bookmarks route"
+    );
+    assert.true(
+      matchesFor("custom tab").some(
+        (item) =>
+          item.id === "nav:extra:custom-nav" && item.url === "/custom-tab"
+      ),
+      "includes extra registered nav bar items"
+    );
+
+    updateCurrentUser({ unified_new_enabled: true });
+    assert.false(
+      matchesFor("unread", buildContext(this.owner)).some(
+        (item) => item.id === "nav:unread"
+      ),
+      "excludes Unread when unified_new_enabled is true"
+    );
+
+    const anonContext = { ...buildContext(this.owner), currentUser: null };
+    assert.false(
+      matchesFor("new", anonContext).some((item) => item.id === "nav:new"),
+      "restricts anonymous navigation items to anonymous_top_menu_items"
+    );
+    assert.true(
+      matchesFor("hot", anonContext).some((item) => item.id === "nav:hot"),
+      "keeps anonymous-allowed top menu items for visitors"
     );
   });
 });

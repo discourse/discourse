@@ -44,6 +44,29 @@ module("Unit | Lib | command-center-fuzzy-match", function (hooks) {
     );
   });
 
+  test("anchors subsequence matching to word boundaries to avoid mid-word noise", function (assert) {
+    assert.strictEqual(
+      fuzzyMatch("repo", "Preferences › Profile"),
+      null,
+      "does not match mid-word letters scattered across words"
+    );
+    assert.strictEqual(
+      fuzzyMatch("repo", "Appearance › Themes & components"),
+      null,
+      "does not match mid-word letters in unrelated admin labels"
+    );
+    assert.notStrictEqual(
+      fuzzyMatch("bklog", "Advanced › Backups › Logs"),
+      null,
+      "matches subsequence anchored at word boundaries across segments"
+    );
+    assert.notStrictEqual(
+      fuzzyMatch("wrd", "Watched words"),
+      null,
+      "matches subsequence anchored at a later word boundary"
+    );
+  });
+
   test("highlightSegments splits plain and matched text safely", function (assert) {
     const segments = highlightSegments("New <topic>", [
       [0, 1],

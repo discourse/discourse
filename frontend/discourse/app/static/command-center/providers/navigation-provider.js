@@ -4,7 +4,22 @@ import CommonCommunitySection from "discourse/lib/sidebar/common/community-secti
 import { ADMIN_PANEL, USER_NAV_PANEL } from "discourse/lib/sidebar/panels";
 import AdminCommunitySection from "discourse/lib/sidebar/user/community-section/admin-section";
 import { getUserNavLinksForUser } from "discourse/lib/sidebar/user-nav-sidebar";
-import { i18n } from "discourse-i18n";
+import { defaultHomepage } from "discourse/lib/utilities";
+import NavItem from "discourse/models/nav-item";
+import I18n, { i18n } from "discourse-i18n";
+
+const TOP_MENU_ICONS = {
+  latest: "list",
+  new: "circle-plus",
+  unread: "circle",
+  unseen: "circle-dot",
+  hot: "fire",
+  top: "chart-bar",
+  categories: "layer-group",
+  posted: "reply",
+  bookmarks: "bookmark",
+  read: "check",
+};
 
 function normalizeUrl(url) {
   if (!url) {
@@ -132,67 +147,143 @@ function addPanelLink(link, sectionTitle, router, items) {
 }
 
 function collectCoreDiscoveryItems(context) {
-  const { currentUser, router, siteSettings } = context;
-  const routes = [
+  const { currentUser, router, site, siteSettings } = context;
+  const discoverySubtitle = i18n("command_center.subtitles.discovery");
+  const items = [
     {
-      name: "latest",
-      route: "discovery.latest",
-      label: i18n("filters.latest.title"),
-      icon: "list",
-    },
-    {
-      name: "top",
-      route: "discovery.top",
-      label: i18n("filters.top.title"),
-      icon: "chart-bar",
-    },
-    {
-      name: "categories",
-      route: "discovery.categories",
-      label: i18n("filters.categories.title"),
-      icon: "layer-group",
+      id: "nav:home",
+      label: i18n("home"),
+      subtitle: discoverySubtitle,
+      icon: "house",
+      url: getURL("/"),
+      group: "navigation",
+      modes: ["default"],
+      keywords: ["home", "homepage", "index", defaultHomepage()].filter(
+        Boolean
+      ),
     },
   ];
 
-  if (currentUser) {
-    routes.push(
-      {
-        name: "new",
-        route: "discovery.new",
-        label: i18n("filters.new.title"),
-        icon: "circle-plus",
-      },
-      {
-        name: "unread",
-        route: "discovery.unread",
-        label: i18n("filters.unread.title"),
-        icon: "circle",
-      }
-    );
-  }
+  const topMenuSetting =
+    siteSettings?.top_menu || "latest|new|unread|hot|categories";
+  const allowedAnonymousItems = site?.anonymous_top_menu_items || [
+    "latest",
+    "top",
+    "categories",
+    "hot",
+  ];
+  const allowedUserItems = site?.top_menu_items;
+  const seenFilters = new Set();
 
-  if (siteSettings?.tagging_enabled) {
-    routes.push({
-      name: "tags",
-      route: "tags.index",
-      label: i18n("tagging.tags"),
-      icon: "tags",
+  for (const rawEntry of topMenuSetting.split("|")) {
+    const filterType = rawEntry.split(",")[0].trim();
+    if (!filterType || seenFilters.has(filterType)) {
+      continue;
+    }
+    seenFilters.add(filterType);
+
+    if (filterType === "unread" && currentUser?.unified_new_enabled) {
+      continue;
+    }
+
+    if (!currentUser) {
+      if (!allowedAnonymousItems.includes(filterType)) {
+        continue;
+      }
+    } else if (
+      allowedUserItems?.length &&
+      !allowedUserItems.includes(filterType)
+    ) {
+      continue;
+    }
+
+    let url;
+    try {
+      url = router.urlFor(`discovery.${filterType}`);
+    } catch {
+      continue;
+    }
+
+    const keyPart = filterType.replace("/", ".");
+    const label = I18n.lookup(`filters.${keyPart}.title`);
+    if (typeof label !== "string" || !label.trim()) {
+      continue;
+    }
+
+    const helpKey =
+      filterType === "new" && currentUser?.unified_new_enabled
+        ? "filters.unified_new.help"
+        : `filters.${keyPart}.help`;
+    const helpText = I18n.lookup(helpKey);
+
+    items.push({
+      id: `nav:${filterType}`,
+      label,
+      subtitle: discoverySubtitle,
+      icon: TOP_MENU_ICONS[filterType] || "list",
+      url,
+      group: "navigation",
+      modes: ["default"],
+      keywords: [
+        filterType,
+        label,
+        typeof helpText === "string" ? helpText : null,
+        filterType === "latest" ? "topics" : null,
+      ].filter(Boolean),
     });
   }
 
-  const items = [];
-  for (const entry of routes) {
+  for (const descriptor of NavItem.extraNavItemDescriptors || []) {
     try {
-      const url = router.urlFor(entry.route);
+      if (
+        descriptor.customFilter &&
+        !descriptor.customFilter(null, { siteSettings })
+      ) {
+        continue;
+      }
+
+      const url = descriptor.customHref
+        ? descriptor.customHref(null, { siteSettings })
+        : descriptor.href
+          ? getURL(descriptor.href)
+          : null;
+      const rawLabel =
+        descriptor.displayName ||
+        (descriptor.name
+          ? I18n.lookup(`filters.${descriptor.name.replace("/", ".")}.title`)
+          : null);
+
+      if (url && typeof rawLabel === "string" && rawLabel.trim()) {
+        const label = rawLabel.trim();
+        items.push({
+          id: `nav:extra:${descriptor.name || url}`,
+          label,
+          subtitle: discoverySubtitle,
+          icon: "arrow-right",
+          url,
+          group: "navigation",
+          modes: ["default"],
+          keywords: [descriptor.name, label, descriptor.title].filter(Boolean),
+        });
+      }
+    } catch {
+      // Ignore extension descriptors that require active route context.
+    }
+  }
+
+  if (siteSettings?.tagging_enabled) {
+    try {
+      const url = router.urlFor("tags.index");
+      const tagsLabel = i18n("tagging.tags");
       items.push({
-        id: `nav:${entry.name}`,
-        label: entry.label,
-        subtitle: i18n("command_center.subtitles.discovery"),
-        icon: entry.icon,
+        id: "nav:tags",
+        label: tagsLabel,
+        subtitle: discoverySubtitle,
+        icon: "tags",
         url,
         group: "navigation",
         modes: ["default"],
-        keywords: [entry.name, entry.label],
+        keywords: ["tags", tagsLabel],
       });
     } catch {
       // Ignore unavailable route.
@@ -338,19 +429,38 @@ export const navigationProvider = {
 
   getItems(_query, context) {
     const navItems = [];
-    const seenUrls = new Set();
+    const itemsByUrl = new Map();
 
     const addUniqueNav = (item) => {
       const normalized = normalizeUrl(item.url);
-      if (!normalized || seenUrls.has(normalized)) {
+      if (!normalized) {
         return;
       }
-      seenUrls.add(normalized);
-      navItems.push(item);
+
+      const existing = itemsByUrl.get(normalized);
+      if (existing) {
+        const extraKeywords = [
+          item.label,
+          ...(Array.isArray(item.keywords) ? item.keywords : []),
+        ].filter(Boolean);
+        if (extraKeywords.length) {
+          existing.keywords = Array.from(
+            new Set([...(existing.keywords || []), ...extraKeywords])
+          );
+        }
+        return;
+      }
+
+      const entry = {
+        ...item,
+        keywords: item.keywords ? [...item.keywords] : [],
+      };
+      itemsByUrl.set(normalized, entry);
+      navItems.push(entry);
     };
 
-    collectSidebarSectionItems(context).forEach(addUniqueNav);
     collectCoreDiscoveryItems(context).forEach(addUniqueNav);
+    collectSidebarSectionItems(context).forEach(addUniqueNav);
 
     if (context.currentUser) {
       for (const link of getUserNavLinksForUser(

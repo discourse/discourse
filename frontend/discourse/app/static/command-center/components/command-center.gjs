@@ -175,7 +175,7 @@ export default class CommandCenter extends Component {
       ? this.syncItems
       : [...this.syncItems, ...this.asyncItems];
 
-    const groups = groupItems(combined);
+    const groups = groupItems(combined, { isAdmin: this.context.isAdmin });
     const flatItems = [];
     let flatIndex = 0;
 
