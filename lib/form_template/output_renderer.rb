@@ -20,6 +20,8 @@ class FormTemplate::OutputRenderer
       FormTemplate::OutputRenderer.validate_filter!(name)
       return super unless name == "join"
 
+      input = [] if input.nil?
+      resource_limits.increment_render_score(input.size) if input.is_a?(Array)
       separator = arguments.fetch(0, " ")
       unless arguments.size <= 1 && separator.is_a?(String) && input.is_a?(Array) &&
                input.all?(String)

@@ -30,6 +30,11 @@ RSpec.describe FormTemplate::OutputRenderer do
       expect(described_class.render(values, source)).to eq("First, Second / any")
     end
 
+    it "renders an unanswered collection as empty" do
+      values.answers.delete("games")
+      expect(described_class.render(values, "{{ answers.games | join: ', ' }}")).to eq("")
+    end
+
     it "exposes number answers as numbers" do
       source = "{% if answers.seats > 2 %}group{% endif %} {{ answers.seats }}"
 
