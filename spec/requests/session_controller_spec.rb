@@ -3599,6 +3599,15 @@ RSpec.describe SessionController do
         expect(response.status).to eq(422)
       end
 
+      it "returns a 422 if return_sso_url has no host" do
+        ["somewhere.over.rainbow/sso", "/sso", "http://somewhere over.rainbow/sso"].each do |url|
+          @sso.return_sso_url = url
+          get "/session/sso_provider",
+              params: Rack::Utils.parse_query(@sso.payload("secretForOverRainbow"))
+          expect(response.status).to eq(422)
+        end
+      end
+
       it "successfully redirects user to return_sso_url when the user is logged in" do
         sign_in(@user)
 
