@@ -423,7 +423,6 @@ RSpec.describe Admin::EmailController do
           SiteSetting.forwarded_emails_behaviour = "create_replies"
           announcements.set_permissions(everyone: :readonly, staff: :full)
           announcements.save!
-          Group.refresh_automatic_groups_for_user!(member)
           Jobs.run_immediately!
         end
 
