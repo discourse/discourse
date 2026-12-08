@@ -6937,7 +6937,7 @@ en:
     command_center:
       modal_title: "Command center"
       placeholder: "Type a command or search..."
-      placeholder_admin: "Search admin pages and settings..."
+      placeholder_admin: "Search admin pages, reports, and settings..."
       placeholder_submenu: "Filter %{title}..."
       clear_input: "Clear search"
       clear_scope: "Remove scope"
@@ -6962,6 +6962,7 @@ en:
         topics: "Topics"
         admin: "Admin"
         reports: "Reports"
+        admin_settings: "Site settings"
         search: "Search"
       scopes:
         admin: "Admin"

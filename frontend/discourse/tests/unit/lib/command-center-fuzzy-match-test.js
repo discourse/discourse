@@ -119,5 +119,33 @@ module("Unit | Lib | command-center-fuzzy-match", function (hooks) {
       null,
       "returns null when any token fails to match"
     );
+
+    const subtitleSubsequenceNoise = scoreCommandItem(
+      {
+        label: "Post limits",
+        subtitle: "Maximum characters per post",
+        keywords: ["minimum count policy"],
+      },
+      "mcp"
+    );
+    assert.strictEqual(
+      subtitleSubsequenceNoise,
+      null,
+      "does not match scattered subsequences inside subtitle or keywords"
+    );
+
+    const subtitleSubstringHit = scoreCommandItem(
+      {
+        label: "Model protocol",
+        subtitle: "Configure mcp server integration",
+        keywords: ["model context mcp"],
+      },
+      "mcp"
+    );
+    assert.notStrictEqual(
+      subtitleSubstringHit,
+      null,
+      "matches contiguous substring inside subtitle or keywords"
+    );
   });
 });

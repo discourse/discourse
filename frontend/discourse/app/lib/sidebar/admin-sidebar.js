@@ -34,6 +34,10 @@ export function clearAdditionalAdminSidebarSectionLinks() {
   additionalAdminSidebarSectionLinks = {};
 }
 
+export function getAdditionalAdminSidebarSectionLinks() {
+  return additionalAdminSidebarSectionLinks;
+}
+
 class SidebarAdminSectionLink extends BaseCustomSidebarSectionLink {
   constructor({
     adminSidebarNavLink,
@@ -528,7 +532,13 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
   }
 
   get onSearchClick() {
-    getOwnerWithFallback(this)
+    const owner = getOwnerWithFallback(this);
+    if (owner.lookup("service:site-settings")?.enable_command_center) {
+      owner.lookup("service:command-center").open({ scope: "admin" });
+      return;
+    }
+
+    owner
       .lookup("service:modal")
       .show(this.adminSidebarStateManager.modals.adminSearch);
   }

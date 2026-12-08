@@ -31,9 +31,10 @@ export function mergeRanges(ranges) {
  *
  * @param {string} query
  * @param {string} text
+ * @param {{ allowSubsequence?: boolean }} [options]
  * @returns {{ score: number, ranges: Array<[number, number]> } | null}
  */
-export function fuzzyMatch(query, text) {
+export function fuzzyMatch(query, text, { allowSubsequence = true } = {}) {
   const normalizedQuery = query?.trim().toLowerCase();
   if (!normalizedQuery) {
     return { score: 1, ranges: [] };
@@ -44,13 +45,14 @@ export function fuzzyMatch(query, text) {
   }
 
   const textLower = text.toLowerCase();
+  const lengthPenalty = Math.min(textLower.length * 0.1, 50);
   if (textLower === normalizedQuery) {
     return { score: 1000, ranges: [[0, text.length]] };
   }
 
   if (textLower.startsWith(normalizedQuery)) {
     return {
-      score: 850 - textLower.length * 0.1,
+      score: 850 - lengthPenalty,
       ranges: [[0, normalizedQuery.length]],
     };
   }
@@ -58,7 +60,7 @@ export function fuzzyMatch(query, text) {
   const boundaryIndex = findWordBoundarySubstring(textLower, normalizedQuery);
   if (boundaryIndex !== -1) {
     return {
-      score: 700 - boundaryIndex * 0.5 - textLower.length * 0.1,
+      score: 700 - boundaryIndex * 0.5 - lengthPenalty,
       ranges: [[boundaryIndex, boundaryIndex + normalizedQuery.length]],
     };
   }
@@ -66,9 +68,13 @@ export function fuzzyMatch(query, text) {
   const substringIndex = textLower.indexOf(normalizedQuery);
   if (substringIndex !== -1) {
     return {
-      score: 550 - substringIndex * 0.5 - textLower.length * 0.1,
+      score: 550 - substringIndex * 0.5 - lengthPenalty,
       ranges: [[substringIndex, substringIndex + normalizedQuery.length]],
     };
+  }
+
+  if (!allowSubsequence) {
+    return null;
   }
 
   const indices = [];
@@ -183,8 +189,12 @@ export function scoreCommandItem(item, query) {
 
   for (const token of tokens) {
     const labelMatch = fuzzyMatch(token, item.label || "");
-    const subtitleMatch = fuzzyMatch(token, item.subtitle || "");
-    const keywordsMatch = fuzzyMatch(token, keywordsText);
+    const subtitleMatch = fuzzyMatch(token, item.subtitle || "", {
+      allowSubsequence: false,
+    });
+    const keywordsMatch = fuzzyMatch(token, keywordsText, {
+      allowSubsequence: false,
+    });
 
     let bestScore = 0;
 

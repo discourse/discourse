@@ -217,7 +217,7 @@ acceptance("Command Center - Enabled", function (needs) {
   });
 });
 
-acceptance("Command Center - Admin Reports", function (needs) {
+acceptance("Command Center - Admin Support", function (needs) {
   needs.user({ admin: true, moderator: true });
   needs.settings({ enable_command_center: true });
 
@@ -227,12 +227,23 @@ acceptance("Command Center - Admin Reports", function (needs) {
     );
   });
 
-  test("surfaces admin reports from forum pages for admins", async function (assert) {
+  test("surfaces admin sidebar screens, reports, resolved settings, themes, and upcoming changes from forum pages", async function (assert) {
     await visit("/latest");
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
 
-    await fillIn(".command-center__input", "logins");
+    await fillIn(".command-center__input", "backup logs");
+    assert
+      .dom(
+        '[data-group="admin"] [data-command-id="admin:page:admin_backups_logs"]'
+      )
+      .exists("shows 3rd-level admin sidebar screen for admins")
+      .hasAttribute(
+        "href",
+        "/admin/backups/logs",
+        "links directly to backups logs URL"
+      );
 
+    await fillIn(".command-center__input", "logins");
     assert
       .dom(
         '[data-group="reports"] [data-command-id="admin:report:admin_logins"]'
@@ -245,10 +256,76 @@ acceptance("Command Center - Admin Reports", function (needs) {
       "Admin Logins",
       "renders report label without extra highlight spacing"
     );
+
+    await fillIn(".command-center__input", "title");
+    assert
+      .dom(
+        '[data-group="admin_settings"] [data-command-id="admin:setting:title"]'
+      )
+      .exists("shows matching site setting under Site settings group")
+      .hasAttribute(
+        "href",
+        "/admin/config/about?filter=title",
+        "resolves setting URL to its config area page"
+      );
+
+    await fillIn(".command-center__input", "clickable topic");
+    assert
+      .dom('[data-group="admin"] [data-command-id="admin:component:59"]')
+      .exists("shows matching theme component")
+      .hasAttribute("href", "/admin/customize/components/59");
+
+    await fillIn(".command-center__input", "upload debug");
+    assert
+      .dom(
+        '[data-group="admin"] [data-command-id="admin:upcoming_change:enable_upload_debug_mode"]'
+      )
+      .exists("shows matching upcoming change")
+      .hasAttribute(
+        "href",
+        "/admin/config/upcoming-changes?changeNamesFilter=enable_upload_debug_mode"
+      );
+  });
+
+  test("opens admin-scoped Command Center from sidebar search and Cmd+/ on admin routes", async function (assert) {
+    await visit("/admin");
+    assert
+      .dom(".sidebar-search__input")
+      .exists("renders admin sidebar search input");
+
+    await click(".sidebar-search__input");
+    assert
+      .dom(".command-center-modal")
+      .exists("opens Command Center instead of legacy Admin Search modal");
+    assert
+      .dom(".admin-search-modal")
+      .doesNotExist("does not open legacy Admin Search modal");
+    assert
+      .dom(".command-center__scope-label")
+      .hasText("Admin", "opens pre-scoped to Admin");
+    assert
+      .dom('[data-group="admin"] [data-command-id="admin:page:admin_home"]')
+      .exists("shows admin sidebar screens immediately in empty admin scope");
+    assert
+      .dom(
+        '[data-group="reports"] [data-command-id="admin:report:admin_logins"]'
+      )
+      .exists("shows admin reports in empty admin scope");
+
+    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
+    assert.dom(".command-center-modal").doesNotExist("closes modal on Escape");
+
+    await triggerKeyEvent(document, "keydown", "/", metaModifier);
+    assert
+      .dom(".command-center-modal")
+      .exists("reopens admin-scoped Command Center via mod+/");
+    assert
+      .dom(".command-center__scope-label")
+      .hasText("Admin", "opens mod+/ with Admin scope");
   });
 });
 
-acceptance("Command Center - Moderator Reports Excluded", function (needs) {
+acceptance("Command Center - Moderator Scoping", function (needs) {
   needs.user({ admin: false, moderator: true });
   needs.settings({ enable_command_center: true });
 
@@ -265,10 +342,22 @@ acceptance("Command Center - Moderator Reports Excluded", function (needs) {
     });
   });
 
-  test("does not fetch or show admin reports for non-admin moderators", async function (assert) {
+  test("surfaces moderator sidebar screens without fetching admin-only search or reports", async function (assert) {
     adminSearchCalled = false;
     await visit("/latest");
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    await fillIn(".command-center__input", "watched words");
+    assert
+      .dom(
+        '[data-group="admin"] [data-command-id="admin:page:admin_watched_words"]'
+      )
+      .exists("shows moderator-accessible admin sidebar page");
+
+    await fillIn(".command-center__input", "backups");
+    assert
+      .dom('[data-group="admin"] [data-command-id="admin:page:admin_backups"]')
+      .doesNotExist("hides admin-only sidebar pages from moderator");
 
     await fillIn(".command-center__input", "logins");
 

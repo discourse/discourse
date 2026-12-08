@@ -9,7 +9,10 @@ import {
   scoreCommandItem,
 } from "discourse/static/command-center/fuzzy-match";
 import { actionsProvider } from "discourse/static/command-center/providers/actions-provider";
-import { adminProvider } from "discourse/static/command-center/providers/admin-provider";
+import {
+  adminNavProvider,
+  adminProvider,
+} from "discourse/static/command-center/providers/admin-provider";
 import { navigationProvider } from "discourse/static/command-center/providers/navigation-provider";
 import { searchProvider } from "discourse/static/command-center/providers/search-provider";
 import { i18n } from "discourse-i18n";
@@ -28,6 +31,7 @@ const GROUP_ORDER = [
   "tags",
   "admin",
   "reports",
+  "admin_settings",
   "topics",
   "users",
   "groups",
@@ -43,7 +47,11 @@ const SCOPE_FALLBACK_GROUPS = {
   admin: "admin",
 };
 
-const CORE_SYNC_PROVIDERS = new Set([navigationProvider, actionsProvider]);
+const CORE_SYNC_PROVIDERS = new Set([
+  navigationProvider,
+  actionsProvider,
+  adminNavProvider,
+]);
 // Cache autodiscovered navigation/action snapshots for the lifetime of a modal open.
 const coreSyncCache = new WeakMap();
 
@@ -116,6 +124,10 @@ function emptyQueryItems(scopedItems, scope, store) {
   }
 
   if (scope === "entities") {
+    return scopedItems.slice(0, 15).map(withPlainSegments);
+  }
+
+  if (scope === "admin") {
     return scopedItems.slice(0, 15).map(withPlainSegments);
   }
 
@@ -228,6 +240,8 @@ export function buildContext(owner) {
     modal: owner?.lookup("service:modal"),
     router,
     scoreCommandItem,
+    session: owner?.lookup("service:session"),
+    sessionCache: new Map(),
     sidebarState: owner?.lookup("service:sidebar-state"),
     site: owner?.lookup("service:site"),
     siteSettings: owner?.lookup("service:site-settings"),
@@ -249,6 +263,7 @@ export function getSyncItems({
   const providers = [
     navigationProvider,
     actionsProvider,
+    adminNavProvider,
     ...getExternalProviders().filter((provider) => !provider.async),
   ].sort((a, b) => (a.priority ?? 50) - (b.priority ?? 50));
 
@@ -303,8 +318,18 @@ export function getSyncItems({
     return [];
   }
 
+  const isDefaultAdminBlocked =
+    !scope &&
+    (trimmed.startsWith("@") ||
+      trimmed.startsWith("#") ||
+      matchQuery.length < 2);
+
   const scored = [];
   for (const item of scopedItems) {
+    if (isDefaultAdminBlocked && item.group === "admin") {
+      continue;
+    }
+
     const match = scoreCommandItem(item, matchQuery);
     if (!match) {
       continue;
@@ -322,7 +347,26 @@ export function getSyncItems({
   }
 
   scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, MAX_SYNC_RESULTS);
+
+  const maxAdminResults = scope === "admin" ? 20 : 8;
+  let adminCount = 0;
+  const results = [];
+
+  for (const item of scored) {
+    if (item.group === "admin") {
+      if (adminCount >= maxAdminResults) {
+        continue;
+      }
+      adminCount++;
+    }
+
+    results.push(item);
+    if (results.length >= MAX_SYNC_RESULTS) {
+      break;
+    }
+  }
+
+  return results;
 }
 
 export async function getAsyncItems({
