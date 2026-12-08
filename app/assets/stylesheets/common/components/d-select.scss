@@ -1,609 +1,1058 @@
 // Styles for the ui-kit DSelect family.
-.d-select__trigger {
-  --d-select-trigger-gap: 0.25em;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--d-select-trigger-gap);
-  width: 100%;
-  justify-content: space-between;
-  background: var(--d-input-bg-color);
-  color: var(--d-input-text-color);
-  border: var(--d-input-border);
-  border-radius: var(--d-input-border-radius);
-}
+.d-select {
+  &__trigger {
+    --d-select-trigger-gap: 0.25em;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--d-select-trigger-gap);
+    width: 100%;
+    justify-content: space-between;
+    background: var(--d-input-bg-color);
+    color: var(--d-input-text-color);
+    border: var(--d-input-border);
+    border-radius: var(--d-input-border-radius);
 
-// Typeahead: the trigger is a composite [presentation] · [input] · [caret] box. The box
-// owns border/background/padding; the query input is transparent and grows to fill.
-.d-select__trigger.--typeahead {
-  @include form-item-sizing;
-  border: var(--d-input-border);
-  cursor: text;
+    // Typeahead: the trigger is a composite [presentation] · [input] · [caret] box. The box
+    // owns border/background/padding; the query input is transparent and grows to fill.
+    &.--typeahead {
+      @include form-item-sizing;
+      border: var(--d-input-border);
+      cursor: text;
 
-  &:focus-within {
-    @include default-focus;
-  }
+      &:focus-within {
+        @include default-focus;
+      }
 
-  .d-select__input {
-    flex: 1 1 4em;
-    min-width: 4em;
-    margin: 0;
-    padding: 0;
-    border: none;
-    border-radius: 0;
-    outline: none;
-    background: transparent;
-    color: inherit;
-    font: inherit;
+      .d-select__input {
+        flex: 1 1 4em;
+        min-width: 4em;
+        margin: 0;
+        padding: 0;
+        border: none;
+        border-radius: 0;
+        outline: none;
+        background: transparent;
+        color: inherit;
+        font: inherit;
 
-    &::placeholder {
-      color: var(--primary-medium);
-      opacity: 1;
+        &::placeholder {
+          color: var(--primary-medium);
+          opacity: 1;
+        }
+      }
+
+      // While the held value is drawn (or still loading) the field is not being typed in, so the
+      // value takes the room the input would, and adds no width of its own: a field sized by its
+      // content stays as wide as when focused. The input keeps a token grow factor because only a
+      // growable item counts its own width there; the value's negative margin cancels the one
+      // extra gap.
+      .d-select__presentation:is(.--beside-input, :has(> .d-skeleton)) {
+        flex: 1 1 0;
+        contain: inline-size;
+        margin-inline-end: calc(-1 * var(--d-select-trigger-gap));
+      }
+
+      .d-select__presentation:is(.--beside-input, :has(> .d-skeleton))
+        + .d-select__input {
+        flex: 0.001 1 0;
+        min-width: 0;
+      }
+    }
+
+    &.--multiple {
+      justify-content: flex-start;
+    }
+
+    &.--control {
+      @include form-item-sizing;
+      border: var(--d-input-border);
+      cursor: pointer;
+
+      &:focus-visible {
+        @include default-focus;
+      }
+    }
+
+    // A button-like trigger holding one value is as wide as that value, as a native select is.
+    // Chips and the typeahead's input need the field's width. It weighs what the base rule does,
+    // so a call site's own width still wins.
+    &:where(.--control:not(.--multiple)) {
+      width: auto;
+    }
+
+    // Icon-only: the leading icon is the primary content rather than a muted adornment.
+    &.--icon-only {
+      justify-content: center;
+
+      .d-select__leading-icon {
+        color: inherit;
+      }
+    }
+
+    // Disabled dims the whole trigger and blocks the pointer.
+    &.--disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    // A `@menuItem` select, drawn as a dropdown menu item so it lines up with the menu's buttons:
+    // the same icon box, gap and padding, the caption above the value, and the caret where a
+    // button's suffix icon sits.
+    &.--menu-item {
+      @include menu-item;
+      display: grid;
+      grid-template-areas:
+        "icon caption caret"
+        "icon value caret";
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: var(--d-sidebar-section-link-prefix-margin-right);
+      row-gap: 0;
+      border: 0;
+      color: var(--d-button-transparent-text-color);
+
+      // Outweighs the mixin's one-line row height: the caption puts the value on a second line.
+      &.--menu-item {
+        height: auto;
+        padding-block: var(--space-2);
+      }
+
+      .d-select__leading-icon {
+        grid-area: icon;
+      }
+
+      .d-select__caption {
+        grid-area: caption;
+        color: var(--primary-medium);
+        font-size: var(--font-down-1);
+      }
+
+      .d-select__value,
+      .d-select__placeholder {
+        grid-area: value;
+      }
+
+      .d-select__caret,
+      .d-select__pending-icon {
+        grid-area: caret;
+      }
+
+      .d-select__leading-icon,
+      .d-select__caret,
+      .d-select__pending-icon {
+        color: var(--d-button-transparent-icon-color);
+      }
+    }
+
+    // A badge sizes itself for running text. As a trigger's value it has to match the fields
+    // beside it instead, so its own sizing is reset. Trigger-wide, so chips are covered too.
+    .badge-category__wrapper {
+      font-size: var(--font-0);
+      align-items: center;
+    }
+
+    // Likewise the held value with no input beside it (mobile typeahead), so the trigger's
+    // space-between doesn't center it between a leading icon and the caret.
+    > .d-select__presentation {
+      flex: 1 1 auto;
+    }
+
+    // The trigger's gap already separates its children.
+    > .d-select__selection-icon {
+      margin-inline-end: 0;
+    }
+
+    // A held value still loading takes the place its label will, and a shrink-to-fit trigger
+    // keeps enough of it to read as a value.
+    > .d-skeleton {
+      flex: 1 1 auto;
+      min-width: 8ch;
     }
   }
 
-  // While the held value is drawn (or still loading) the field is not being typed in, so the
-  // value takes the room the input would, and adds no width of its own: a field sized by its
-  // content stays as wide as when focused. The input keeps a token grow factor because only a
-  // growable item counts its own width there; the value's negative margin cancels the one extra
-  // gap.
-  .d-select__presentation:is(.--beside-input, :has(> .d-skeleton)) {
-    flex: 1 1 0;
-    contain: inline-size;
-    margin-inline-end: calc(-1 * var(--d-select-trigger-gap));
+  &__caption {
+    flex-shrink: 0;
+    margin-inline-end: var(--d-select-trigger-gap);
+    white-space: nowrap;
+
+    // Alone before the caret, it grows so the caret stays pinned right.
+    &:has(+ .d-select__caret, + .d-select__pending-icon) {
+      flex-grow: 1;
+    }
   }
 
-  .d-select__presentation:is(.--beside-input, :has(> .d-skeleton))
-    + .d-select__input {
-    flex: 0.001 1 0;
+  &__value {
+    flex: 1 1 auto;
     min-width: 0;
   }
-}
 
-.d-select__trigger.--multiple {
-  justify-content: flex-start;
-}
+  &__clear {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
 
-.d-select__trigger.--control {
-  @include form-item-sizing;
-  border: var(--d-input-border);
-  cursor: pointer;
-
-  &:focus-visible {
-    @include default-focus;
-  }
-}
-
-// A button-like trigger holding one value is as wide as that value, as a native select is.
-// Chips and the typeahead's input need the field's width. It weighs what the base rule does, so
-// a call site's own width still wins.
-.d-select__trigger:where(.--control:not(.--multiple)) {
-  width: auto;
-}
-
-// Icon-only: the leading icon is the primary content rather than a muted adornment.
-.d-select__trigger.--icon-only {
-  justify-content: center;
-
-  .d-select__leading-icon {
-    color: inherit;
-  }
-}
-
-// Disabled dims the whole trigger and blocks the pointer.
-.d-select__trigger.--disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-// A `@menuItem` select, drawn as a dropdown menu item so it lines up with the menu's buttons: the
-// same icon box, gap and padding, the caption above the value, and the caret where a button's
-// suffix icon sits.
-.d-select__trigger.--menu-item {
-  @include menu-item;
-  display: grid;
-  grid-template-areas:
-    "icon caption caret"
-    "icon value caret";
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: var(--d-sidebar-section-link-prefix-margin-right);
-  row-gap: 0;
-  border: 0;
-  color: var(--d-button-transparent-text-color);
-
-  // Outweighs the mixin's one-line row height: the caption puts the value on a second line.
-  &.--menu-item {
-    height: auto;
-    padding-block: var(--space-2);
-  }
-
-  .d-select__leading-icon {
-    grid-area: icon;
-  }
-
-  .d-select__caption {
-    grid-area: caption;
+    // Keeps it beside the caret when nothing before it grows (the mobile trigger has no input).
+    margin-inline-start: auto;
+    padding: 0;
+    border: none;
+    background: none;
     color: var(--primary-medium);
-    font-size: var(--font-down-1);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--primary);
+    }
   }
 
-  .d-select__value,
-  .d-select__placeholder {
-    grid-area: value;
+  // A long value, count or chip name is cut short so it stays inside its field.
+  &__presentation,
+  &__chips-summary,
+  &__chip-label {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
-  .d-select__caret,
-  .d-select__pending-icon {
-    grid-area: caret;
+  &__placeholder {
+    color: var(--primary-medium);
+
+    // As a direct trigger child (control empty state) it grows so the caret stays pinned right;
+    // nested inside a non-flex `.d-select__presentation` (mobile typeahead) this is inert.
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
-  .d-select__leading-icon,
-  .d-select__caret,
-  .d-select__pending-icon {
-    color: var(--d-button-transparent-icon-color);
-  }
-}
-
-.d-select__caption {
-  flex-shrink: 0;
-  margin-inline-end: var(--d-select-trigger-gap);
-  white-space: nowrap;
-
-  // Alone before the caret, it grows so the caret stays pinned right.
-  &:has(+ .d-select__caret, + .d-select__pending-icon) {
-    flex-grow: 1;
-  }
-}
-
-.d-select__value {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.d-select__clear {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-
-  // Keeps it beside the caret when nothing before it grows (the mobile trigger has no input).
-  margin-inline-start: auto;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--primary-medium);
-  cursor: pointer;
-
-  &:hover {
-    color: var(--primary);
-  }
-}
-
-// A long value, count or chip name is cut short so it stays inside its field.
-.d-select__presentation,
-.d-select__chips-summary,
-.d-select__chip-label {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-// A badge sizes itself for running text. As a trigger's value it has to match the fields
-// beside it instead, so its own sizing is reset. Trigger-wide, so chips are covered too.
-.d-select__trigger .badge-category__wrapper {
-  font-size: var(--font-0);
-  align-items: center;
-}
-
-.d-select__placeholder {
-  color: var(--primary-medium);
-
-  // As a direct trigger child (control empty state) it grows so the caret stays pinned right;
-  // nested inside a non-flex `.d-select__presentation` (mobile typeahead) this is inert.
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-// Likewise the held value with no input beside it (mobile typeahead), so the trigger's
-// space-between doesn't center it between a leading icon and the caret.
-.d-select__trigger > .d-select__presentation {
-  flex: 1 1 auto;
-}
-
-// The icons keep their size; the growing value keeps the trailing clear + caret pinned to the end.
-.d-select__leading-icon,
-.d-select__caret,
-.d-select__pending-icon {
-  color: var(--primary-medium);
-  flex-shrink: 0;
-}
-
-.d-select__pending-icon {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: rotate-forever 1s infinite linear;
-  }
-}
-
-// Names what a slow source is loading, above its skeleton rows. It shares an option row's
-// padding and type size so it stands in for one row without changing the panel's height.
-.d-select__loading-status {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  padding: 0.5em 0.75em;
-  color: var(--primary-medium);
-  list-style: none;
-}
-
-// Floor every dropdown's width so it is never uselessly narrow. `matchTriggerWidth` pins the
-// overlay to the trigger, which is unusably tight for a compact icon-only trigger; the min-width
-// overrides that smaller matched width (and gives the windowed option list a real width to lay its
-// absolutely-positioned rows against). A token so a consumer or theme can tune it.
-.d-select__content {
-  min-width: var(--d-select-menu-min-width, 12em);
-}
-
-.fk-d-menu.d-select__content {
-  z-index: z("modal", "dialog") + 1;
-}
-
-.d-select__content > .fk-d-menu__inner-content {
-  width: 100%;
-}
-
-.d-select__panel {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  min-width: 0;
-  min-height: 0;
-  max-height: var(--d-select-panel-max-height, min(32em, 70dvh));
-
-  > :not(.d-virtual-list, .d-select__listbox--loading) {
+  // The icons keep their size; the growing value keeps the trailing clear + caret pinned to the
+  // end.
+  &__leading-icon,
+  &__caret,
+  &__pending-icon {
+    color: var(--primary-medium);
     flex-shrink: 0;
   }
 
-  &:has(> .d-select__chips .d-select__chip-list:focus-within)
-    .d-select__option.--active,
-  &:has(> .d-select__strip:focus-within) .d-select__option.--active {
-    outline: none;
-  }
-}
-
-.d-select__filter {
-  width: 100%;
-}
-
-.d-select__strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25em;
-  box-sizing: border-box;
-  max-height: var(--d-select-strip-max-height, 8em);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  list-style: none;
-  margin: 0;
-  padding: 0.5em 0.75em;
-  border-bottom: 1px solid var(--primary-low);
-}
-
-.d-select__strip-item {
-  display: flex;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.d-select__strip-remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5em;
-  min-width: 24px;
-  min-height: 24px;
-  padding: 0.25em 0.5em;
-  border: none;
-  border-radius: var(--d-input-border-radius);
-  background: var(--primary-low);
-  color: var(--primary);
-  font: inherit;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--tertiary);
-    outline-offset: -2px;
+  &__pending-icon {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: rotate-forever 1s infinite linear;
+    }
   }
 
-  .discourse-no-touch &:hover {
-    background: var(--primary-low-mid);
+  // Names what a slow source is loading, above its skeleton rows. It shares an option row's
+  // padding and type size so it stands in for one row without changing the panel's height.
+  &__loading-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.5em 0.75em;
+    color: var(--primary-medium);
+    list-style: none;
   }
 
-  .fk-d-menu-modal & {
-    min-width: 44px;
-    min-height: 44px;
-  }
+  // Floor every dropdown's width so it is never uselessly narrow. `matchTriggerWidth` pins the
+  // overlay to the trigger, which is unusably tight for a compact icon-only trigger; the
+  // min-width overrides that smaller matched width (and gives the windowed option list a real
+  // width to lay its absolutely-positioned rows against). A token so a consumer or theme can
+  // tune it.
+  &__content {
+    min-width: var(--d-select-menu-min-width, 12em);
 
-  &[aria-disabled="true"] {
-    cursor: default;
-
-    .discourse-no-touch &:hover {
-      background: var(--primary-low);
+    &.fk-d-menu {
+      z-index: z("modal", "dialog") + 1;
     }
 
-    .d-icon {
+    > .fk-d-menu__inner-content {
+      width: 100%;
+    }
+  }
+
+  &__panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    max-height: var(--d-select-panel-max-height, min(32em, 70dvh));
+
+    > :not(.d-virtual-list, .d-select__listbox--loading) {
+      flex-shrink: 0;
+    }
+
+    &:has(> .d-select__chips .d-select__chip-list:focus-within)
+      .d-select__option.--active,
+    &:has(> .d-select__strip:focus-within) .d-select__option.--active {
+      outline: none;
+    }
+
+    // The rows keep a gutter from the sheet's edges, so a row's focus ring never meets them, and
+    // the field lines up with the rows' content.
+    .fk-d-menu-modal & {
+      --d-select-sheet-gutter: var(--space-1);
+
+      > :is(.d-virtual-list, .d-select__listbox--loading) {
+        margin-inline: var(--d-select-sheet-gutter);
+      }
+
+      > :is(.d-select__search, .d-select__chips.--field) {
+        width: auto;
+        margin-inline: calc(
+          var(--d-select-sheet-gutter) + var(--d-select-option-padding-inline)
+        );
+      }
+    }
+  }
+
+  &__filter {
+    width: 100%;
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+
+  &__strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25em;
+    box-sizing: border-box;
+    max-height: var(--d-select-strip-max-height, 8em);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+    margin: 0;
+    padding: 0.5em 0.75em;
+    border-bottom: 1px solid var(--primary-low);
+  }
+
+  &__strip-item {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  &__strip-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0.25em 0.5em;
+    border: none;
+    border-radius: var(--d-input-border-radius);
+    background: var(--primary-low);
+    color: var(--primary);
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--tertiary);
+      outline-offset: -2px;
+    }
+
+    .discourse-no-touch &:hover {
+      background: var(--primary-low-mid);
+    }
+
+    .fk-d-menu-modal & {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    &[aria-disabled="true"] {
+      cursor: default;
+
+      .discourse-no-touch &:hover {
+        background: var(--primary-low);
+      }
+
+      .d-icon {
+        color: var(--primary-medium);
+      }
+    }
+  }
+
+  &__strip-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__selection-icon {
+    flex: none;
+    margin-inline-end: 0.25em;
+    color: var(--primary-medium);
+  }
+
+  &__listbox {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  // The scroll viewport is capped and contains its own overscroll. In the content state the
+  // list renders through DVirtualList, whose OUTER element is the scroller (the inner sizer ul
+  // also carries d-select__listbox but must not scroll); the first-load skeleton renders in
+  // a plain ul that scrolls itself.
+  &__panel .d-virtual-list,
+  &__listbox--loading {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 20em;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  // Exposed on the containers so a row without a selection marker, and the mobile panel's search
+  // field, can line up with the rows' content.
+  &__panel,
+  &.--list {
+    --d-select-option-padding-inline: 0.75em;
+    --d-select-option-gap: 0.5em;
+    --d-select-option-marker-size: 1em;
+  }
+
+  &__option {
+    display: flex;
+    align-items: center;
+    gap: var(--d-select-option-gap);
+    padding: 0.5em var(--d-select-option-padding-inline);
+    cursor: pointer;
+
+    // A name with no break points, such as a long typed value, still wraps inside the panel.
+    // `anywhere` rather than `break-word`: a plain label is a bare text node in this flex row,
+    // and only `anywhere` lets it shrink below its longest word.
+    overflow-wrap: anywhere;
+
+    &.--sticky {
+      background: var(--secondary);
+    }
+
+    &.--sticky-last {
+      border-block-end: 1px solid var(--primary-low);
+    }
+
+    // The keyboard cursor is a POSITION, not a state, so it is framed rather than filled. Sharing
+    // the fill channel with the selection made both unreadable: a row just deselected still
+    // looked selected, and on a row that IS selected the cursor vanished — which is exactly where
+    // a list opens, since it reveals the held value. An outline also composes over either fill
+    // instead of replacing it, and it is how the chip cursor is already marked.
+    &.--active {
+      outline: 2px solid var(--tertiary);
+
+      // Drawn inside the row, so it neither overlaps its neighbours nor shifts any layout.
+      outline-offset: -2px;
+    }
+
+    // Hover keeps a fill: the pointer is visibly on the row, so it is never read at the same time
+    // as the keyboard cursor, and a fill is what a list is expected to do under a pointer.
+    .discourse-no-touch &:not([aria-disabled="true"]):hover {
+      background: var(--d-hover);
+    }
+
+    // The surface, which consumer markup cannot reach. `font-weight` alone used to be the
+    // affordance and it is inherited, so any custom `:item` that styled its own label overrode it
+    // and the selection silently stopped being visible — which is every rich row.
+    //
+    // The tokens are the ones the list this replaces uses for the same state, so a reader moving
+    // between them sees one language rather than two.
+    &.--selected {
+      background: var(--d-selected);
+      color: var(--d-selected-text-color);
+      font-weight: 700;
+    }
+
+    // Selected AND hovered. The cursor needs no such rule now that it is an outline, but a
+    // pointer over a selected row still replaces one fill with another, so it gets the paired
+    // token rather than the plain hover grey.
+    .discourse-no-touch &.--selected:not([aria-disabled="true"]):hover {
+      background: var(--d-selected-hover);
+    }
+
+    &[aria-disabled="true"] {
+      cursor: not-allowed;
+    }
+
+    // Dimmed like a disabled field. A locked option is held, and looks it.
+    &[aria-disabled="true"]:where(:not(.--locked)) {
+      opacity: 0.5;
+    }
+
+    &.--create {
+      color: var(--tertiary);
+    }
+
+    // Scoped to the row to outrank the base icon size, which loads later.
+    .d-select__option-selected-icon {
+      width: var(--d-select-option-marker-size);
+      height: var(--d-select-option-marker-size);
+    }
+
+    &.--selected .d-select__option-selected-icon {
+      visibility: visible;
+
+      // Also restores the accent over the checkbox pair's muted unselected colour.
+      color: var(--tertiary);
+    }
+  }
+
+  &__option-content {
+    min-width: 0;
+  }
+
+  &__option-description {
+    display: block;
+    color: var(--token-color-text-subtle);
+    font-size: var(--font-down-1);
+    font-weight: normal;
+    overflow-wrap: anywhere;
+  }
+
+  &__option-selected-icon {
+    flex: none;
+    visibility: hidden;
+    color: var(--tertiary);
+
+    // A checkbox pair carries its own unselected state, so it is always drawn — hiding the empty
+    // box is what left the awkward gap. Muted until selected, where the rule above colours it.
+    &.--checkbox {
+      visibility: visible;
       color: var(--primary-medium);
     }
   }
-}
 
-.d-select__strip-label {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
+  &__option-icon {
+    flex: none;
+    color: var(--primary-medium);
 
-.d-select__selection-icon {
-  flex: none;
-  margin-inline-end: 0.25em;
-  color: var(--primary-medium);
-}
-
-// The trigger's gap already separates its children.
-.d-select__trigger > .d-select__selection-icon {
-  margin-inline-end: 0;
-}
-
-.d-select__listbox {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-// The scroll viewport is capped and contains its own overscroll. In the content state the
-// list renders through DVirtualList, whose OUTER element is the scroller (the inner sizer ul
-// also carries d-select__listbox but must not scroll); the first-load skeleton renders in
-// a plain ul that scrolls itself.
-.d-select__panel .d-virtual-list,
-.d-select__listbox--loading {
-  flex: 0 1 auto;
-  min-height: 0;
-  max-height: 20em;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-// Exposed on the containers so a row without a selection marker, and the mobile panel's search
-// field, can line up with the rows' content.
-.d-select__panel,
-.d-select.--list {
-  --d-select-option-padding-inline: 0.75em;
-  --d-select-option-gap: 0.5em;
-  --d-select-option-marker-size: 1em;
-}
-
-.d-select__option {
-  display: flex;
-  align-items: center;
-  gap: var(--d-select-option-gap);
-  padding: 0.5em var(--d-select-option-padding-inline);
-  cursor: pointer;
-
-  // A name with no break points, such as a long typed value, still wraps inside the panel.
-  // `anywhere` rather than `break-word`: a plain label is a bare text node in this flex row,
-  // and only `anywhere` lets it shrink below its longest word.
-  overflow-wrap: anywhere;
-
-  &.--sticky {
-    background: var(--secondary);
+    .d-select__option.--create & {
+      color: inherit;
+    }
   }
 
-  &.--sticky-last {
-    border-block-end: 1px solid var(--primary-low);
+  // A picture drawn before a name by an `:option` or `:selection` block. Icons and images share
+  // one size, so a list mixing both lines up.
+  &__glyph {
+    // Its baseline is its bottom edge whatever it draws, so a picture with its own baseline
+    // inside, such as a smaller icon centred in a box, still sits level with the name. A clipped
+    // inline-block takes that baseline; a flex box would take its first child's.
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: -0.125em;
+    margin-inline-end: var(--d-select-option-gap, 0.25em);
+
+    // Direct children only, so a drawn picture that sizes and lays out its own inner icon keeps
+    // it.
+    > .d-icon,
+    > img {
+      display: block;
+      width: var(--d-select-glyph-size, 1em);
+      height: var(--d-select-glyph-size, 1em);
+    }
+
+    > img {
+      object-fit: contain;
+    }
+
+    // Straight in a row, the row's own gap already separates the glyph from the name.
+    .d-select__option > & {
+      margin-inline-end: 0;
+    }
   }
 
-  // The keyboard cursor is a POSITION, not a state, so it is framed rather than filled. Sharing
-  // the fill channel with the selection made both unreadable: a row just deselected still looked
-  // selected, and on a row that IS selected the cursor vanished — which is exactly where a list
-  // opens, since it reveals the held value. An outline also composes over either fill instead of
-  // replacing it, and it is how the chip cursor is already marked.
-  &.--active {
-    outline: 2px solid var(--tertiary);
+  // The glyph belongs to the name, so a described row is indented by the glyph's room and the
+  // glyph pulled back into it: the description then starts under the name, as it does beside a
+  // row icon.
+  &__option-content:has(> :first-child > .d-select__glyph:first-child) {
+    --d-select-glyph-room: calc(
+      var(--d-select-glyph-size, 1em) + var(--d-select-option-gap, 0.25em)
+    );
+    padding-inline-start: var(--d-select-glyph-room);
 
-    // Drawn inside the row, so it neither overlaps its neighbours nor shifts any layout.
-    outline-offset: -2px;
+    .d-select__glyph {
+      margin-inline-start: calc(-1 * var(--d-select-glyph-room));
+    }
   }
 
-  // Hover keeps a fill: the pointer is visibly on the row, so it is never read at the same time
-  // as the keyboard cursor, and a fill is what a list is expected to do under a pointer.
-  .discourse-no-touch &:not([aria-disabled="true"]):hover {
-    background: var(--d-hover);
+  &__skeleton {
+    padding: 0.5em 0.75em;
   }
 
-  // The surface, which consumer markup cannot reach. `font-weight` alone used to be the
-  // affordance and it is inherited, so any custom `:item` that styled its own label overrode it
-  // and the selection silently stopped being visible — which is every rich row.
-  //
-  // The tokens are the ones the list this replaces uses for the same state, so a reader moving
-  // between them sees one language rather than two.
-  &.--selected {
-    background: var(--d-selected);
-    color: var(--d-selected-text-color);
+  // Chips still loading vary in width, as their labels will.
+  :is(&__chip, &__strip-item) .d-skeleton--text {
+    --d-skeleton-radius: var(--d-input-border-radius, 0.25em);
+    --d-skeleton-item-width: 4.5em;
+  }
+
+  @each $nth,
+    $width in ("5n + 2": 7.5em, "5n + 3": 3em, "5n + 4": 9.5em, "5n": 6em)
+  {
+    :is(&__chip, &__strip-item):nth-child(#{$nth}) .d-skeleton--text {
+      --d-skeleton-item-width: #{$width};
+    }
+  }
+
+  // Every placeholder in a select, in the trigger and in the list, shares one soft band anchored
+  // to the viewport, so a single highlight crosses them all. The shared default band is too wide
+  // to show on bars this short, and bars shimmering on their own look broken.
+  @media (prefers-reduced-motion: no-preference) {
+    :is(&__trigger, &__chip, &__strip-item, &__skeleton)
+      .d-skeleton__item.placeholder-animation {
+      --d-select-shimmer-band: 40rem;
+      background-image: linear-gradient(
+        to right,
+        var(--d-skeleton-fill, var(--primary-very-low)) 20%,
+        var(
+            --d-skeleton-shimmer,
+            color-mix(in srgb, var(--primary-low), var(--primary-low-mid) 12%)
+          )
+          50%,
+        var(--d-skeleton-fill, var(--primary-very-low)) 80%
+      );
+      background-attachment: fixed;
+      background-size: var(--d-select-shimmer-band) 100%;
+      animation: d-select-skeleton-sweep 2.4s linear infinite;
+    }
+  }
+
+  // A group header: a non-interactive section label. The top rule separates it from the rows
+  // above; at the list's top edge it reads as a subtle inset.
+  &__group-header {
+    padding: 0.5em 0.75em 0.25em;
+    border-top: 1px solid var(--primary-low);
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
     font-weight: 700;
+    cursor: default;
   }
 
-  // Selected AND hovered. The cursor needs no such rule now that it is an outline, but a pointer
-  // over a selected row still replaces one fill with another, so it gets the paired token rather
-  // than the plain hover grey.
-  .discourse-no-touch &.--selected:not([aria-disabled="true"]):hover {
-    background: var(--d-selected-hover);
+  // A group footer: a non-interactive note closing its group; the next header's rule follows it.
+  &__group-footer {
+    padding: 0.25em 0.75em 0.5em;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+    cursor: default;
   }
 
-  &[aria-disabled="true"] {
-    cursor: not-allowed;
+  &__divider {
+    height: 1px;
+    padding: 0;
+    background: var(--primary-low);
   }
 
-  // Dimmed like a disabled field. A locked option is held, and looks it.
-  &[aria-disabled="true"]:where(:not(.--locked)) {
-    opacity: 0.5;
-  }
-
-  &.--create {
-    color: var(--tertiary);
-  }
-}
-
-.d-select__option-content {
-  min-width: 0;
-}
-
-.d-select__option-description {
-  display: block;
-  color: var(--token-color-text-subtle);
-  font-size: var(--font-down-1);
-  font-weight: normal;
-  overflow-wrap: anywhere;
-}
-
-.d-select__option {
-  // Scoped to the row to outrank the base icon size, which loads later.
-  .d-select__option-selected-icon {
-    width: var(--d-select-option-marker-size);
-    height: var(--d-select-option-marker-size);
-  }
-
-  &.--selected .d-select__option-selected-icon {
-    visibility: visible;
-
-    // Also restores the accent over the checkbox pair's muted unselected colour.
-    color: var(--tertiary);
-  }
-}
-
-.d-select__option-selected-icon {
-  flex: none;
-  visibility: hidden;
-  color: var(--tertiary);
-
-  // A checkbox pair carries its own unselected state, so it is always drawn — hiding the empty
-  // box is what left the awkward gap. Muted until selected, where the rule below colours it.
-  &.--checkbox {
-    visibility: visible;
+  &__empty,
+  &__min-chars,
+  &__narrow,
+  &__type-hint,
+  &__limit,
+  &__error {
+    padding: 0.75em;
     color: var(--primary-medium);
   }
-}
 
-.d-select__option-icon {
-  flex: none;
-  color: var(--primary-medium);
-}
-
-.d-select__option.--create .d-select__option-icon {
-  color: inherit;
-}
-
-// A picture drawn before a name by an `:option` or `:selection` block. Icons and images share one
-// size, so a list mixing both lines up.
-.d-select__glyph {
-  // Its baseline is its bottom edge whatever it draws, so a picture with its own baseline inside,
-  // such as a smaller icon centred in a box, still sits level with the name. A clipped
-  // inline-block takes that baseline; a flex box would take its first child's.
-  display: inline-block;
-  overflow: hidden;
-  vertical-align: -0.125em;
-  margin-inline-end: var(--d-select-option-gap, 0.25em);
-
-  // Direct children only, so a drawn picture that sizes and lays out its own inner icon keeps it.
-  > .d-icon,
-  > img {
-    display: block;
-    width: var(--d-select-glyph-size, 1em);
-    height: var(--d-select-glyph-size, 1em);
+  // Sits below the scrolling listbox, so it needs its own separation from the last row.
+  &__narrow {
+    border-top: 1px solid var(--primary-low);
   }
 
-  > img {
-    object-fit: contain;
+  // They sit above the scrolling listbox, so they separate from the first row instead.
+  &__limit,
+  &__type-hint {
+    border-bottom: 1px solid var(--primary-low);
   }
-}
 
-// Straight in a row, the row's own gap already separates the glyph from the name.
-.d-select__option > .d-select__glyph {
-  margin-inline-end: 0;
-}
-
-// The glyph belongs to the name, so a described row is indented by the glyph's room and the glyph
-// pulled back into it: the description then starts under the name, as it does beside a row icon.
-.d-select__option-content:has(> :first-child > .d-select__glyph:first-child) {
-  --d-select-glyph-room: calc(
-    var(--d-select-glyph-size, 1em) + var(--d-select-option-gap, 0.25em)
-  );
-  padding-inline-start: var(--d-select-glyph-room);
-
-  .d-select__glyph {
-    margin-inline-start: calc(-1 * var(--d-select-glyph-room));
+  &__type-hint {
+    padding-block: 0.5em;
+    font-size: var(--font-down-1);
   }
-}
 
-.d-select__skeleton {
-  padding: 0.5em 0.75em;
-}
-
-// A held value still loading takes the place its label will, and a shrink-to-fit trigger keeps
-// enough of it to read as a value.
-.d-select__trigger > .d-skeleton {
-  flex: 1 1 auto;
-  min-width: 8ch;
-}
-
-// A chip still loading is drawn by its placeholder alone: the chip's own fill around it would
-// frame the bar as a box within a box.
-.d-select__chip:has(.d-skeleton) {
-  padding: 0;
-
-  &,
-  &:hover {
-    background: none;
+  // Message and recovery on one line, the way a form field states a problem and offers the way
+  // out: stacked, the retry read as a second paragraph rather than as the answer to the message
+  // above it. Wraps rather than crushing the control when the panel is narrow.
+  &__error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5em;
   }
-}
 
-// Chips still loading vary in width, as their labels will.
-:is(.d-select__chip, .d-select__strip-item) .d-skeleton--text {
-  --d-skeleton-radius: var(--d-input-border-radius, 0.25em);
-  --d-skeleton-item-width: 4.5em;
-}
+  &__error-message {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
 
-@each $nth,
-  $width in ("5n + 2": 7.5em, "5n + 3": 3em, "5n + 4": 9.5em, "5n": 6em)
-{
-  :is(.d-select__chip, .d-select__strip-item):nth-child(#{$nth})
-    .d-skeleton--text {
-    --d-skeleton-item-width: #{$width};
+    // Takes the slack so the retry sits at the far edge, and shrinks before the control does.
+    flex: 1 1 auto;
+    min-width: 0;
   }
-}
 
-// Every placeholder in a select, in the trigger and in the list, shares one soft band anchored
-// to the viewport, so a single highlight crosses them all. The shared default band is too wide
-// to show on bars this short, and bars shimmering on their own look broken.
-@media (prefers-reduced-motion: no-preference) {
-  :is(
-      .d-select__trigger,
+  // Low emphasis: the failure is the message, not the button. Sized down and coloured as a link
+  // so it reads as the way out rather than as a call to action competing with the option list.
+  &__retry {
+    flex: none;
+    padding: 0;
+    color: var(--tertiary);
+    font-size: var(--font-down-1);
+
+    &:hover,
+    &:focus {
+      color: var(--tertiary-hover);
+      background: none;
+    }
+  }
+
+  // Pinned below the scrolling option list (a flex:none panel child), separated by a top rule.
+  // Status reads from the leading edge and any action sits at the trailing one, which is the
+  // shape a footer takes whatever a consumer puts in it; packed together they read as one
+  // run-on phrase.
+  &__footer {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5em;
+    padding: var(--space-1) 0.75em;
+    border-top: 1px solid var(--primary-low);
+
+    // The footer states something; it is not a call to action competing with the list above it
+    // — which is what `btn-flat` already means, so a control here wears that class and this only
+    // sets the smaller type. Nothing is restated: flat is transparent at rest, tertiary text, and
+    // fills with `--d-hover` on hover AND on `:focus-visible`. That last one matters more than it
+    // looks: a footer control is a real tab stop, since the panel takes part in the tab sequence,
+    // so it needs a focus indicator — and an earlier `background: none` here silently suppressed
+    // it.
+    .btn {
+      font-size: var(--font-down-1);
+    }
+
+    // A link is an action too, so a lone one still trails. It stays quiet like the rest of the
+    // footer and only darkens on hover.
+    > a {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      margin-inline-start: auto;
+      color: var(--primary-high);
+      font-size: var(--font-down-1);
+
+      &:hover,
+      &:focus-visible {
+        color: var(--primary);
+      }
+
+      &:focus-visible {
+        @include default-focus;
+      }
+    }
+  }
+
+  // Multi-select chips (rendered in the trigger)
+  &__chips {
+    // No inline-start padding: the chips box sits inside a `form-item-sizing` typeahead
+    // trigger that already provides the field inset, so the box aligns the first chip (or the
+    // inline input) with where a single-select value would sit. Adding $hpad here would
+    // double the inset.
+    --d-select-input-room: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25em;
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+
+    // A placeholder never wraps, so a long one takes its own row rather than being cut short.
+    &.--with-icon {
+      --d-select-input-room: calc(100% - 1.25em);
+    }
+
+    .d-select__trigger.--typeahead & > .d-select__input {
+      min-width: min(
+        var(--d-select-input-room),
+        max(4em, var(--d-select-placeholder-width, 0px))
+      );
+    }
+
+    // A disabled field takes no text, so its input only fills what the chips leave and never
+    // wraps onto a line of its own.
+    .d-select__trigger.--typeahead.--disabled
+      &:has(.d-select__chip)
+      > .d-select__input {
+      flex-basis: 0;
+      min-width: 0;
+      margin-inline-start: -0.25em;
+    }
+
+    // While an open panel lists the held items, the trigger shrinks to one line with a count.
+    &.--summarized {
       .d-select__chip,
-      .d-select__strip-item,
-      .d-select__skeleton
-    )
-    .d-skeleton__item.placeholder-animation {
-    --d-select-shimmer-band: 40rem;
-    background-image: linear-gradient(
-      to right,
-      var(--d-skeleton-fill, var(--primary-very-low)) 20%,
-      var(
-          --d-skeleton-shimmer,
-          color-mix(in srgb, var(--primary-low), var(--primary-low-mid) 12%)
-        )
-        50%,
-      var(--d-skeleton-fill, var(--primary-very-low)) 80%
-    );
-    background-attachment: fixed;
-    background-size: var(--d-select-shimmer-band) 100%;
-    animation: d-select-skeleton-sweep 2.4s linear infinite;
+      .d-select__chips-more,
+      .d-select__placeholder {
+        display: none;
+      }
+    }
+
+    &.--field {
+      @include form-item-sizing;
+      border: var(--d-input-border);
+      border-radius: var(--d-input-border-radius);
+      background: var(--d-input-bg-color);
+      color: var(--d-input-text-color);
+      max-height: var(--d-select-field-max-height, 8em);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+
+      // Rows sit more than 24px apart so the remove targets below never meet between rows. A
+      // chip is one line tall, and a font's normal line can be short enough that 0.375em alone
+      // falls short.
+      row-gap: max(0.375em, calc(25px - 1lh));
+
+      &:focus-within {
+        @include default-focus;
+      }
+
+      .d-select__filter {
+        flex: 1 0 8em;
+        min-width: min(
+          var(--d-select-input-room),
+          max(8em, var(--d-select-placeholder-width, 0px))
+        );
+        width: auto;
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        outline: none;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+      }
+
+      .d-select__chip {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .d-select__chip-label {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      .d-select__chip-remove {
+        // The hit area grows past the button without sizing it, so a field chip stays as tall as
+        // a trigger chip.
+        position: relative;
+        flex-shrink: 0;
+
+        &::after {
+          content: "";
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 24px;
+          height: 24px;
+          transform: translate(-50%, -50%);
+        }
+      }
+    }
+  }
+
+  &__chip-list {
+    // The chips need real list semantics (ul/li) so assistive tech announces them as a
+    // collection, but they must also flow inline with the query input, which is a sibling of
+    // the list (an <input> cannot be a child of a <ul>). display:contents drops the <ul>'s own
+    // box so its <li> chips participate directly in the parent flex row alongside the input,
+    // keeping the token-input layout while the list role is preserved in the accessibility tree.
+    display: contents;
+  }
+
+  &__chips-summary {
+    color: var(--primary);
+  }
+
+  &__chips-more {
+    padding-inline: 0.4em;
+    border-radius: var(--d-input-border-radius);
+    background: var(--primary-low);
+    color: var(--primary);
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    max-width: 100%;
+    min-width: 0;
+
+    // Horizontal inset only. The trigger has no height of its own, so block padding here makes
+    // a multi-select taller than the single-selects beside it and a row of fields stops
+    // aligning. Inheriting type and line-height keeps them identical without a tuned number.
+    padding: 0 0.4em;
+    background: var(--primary-low);
+    color: var(--primary);
+    border-radius: var(--d-input-border-radius, 0.25em);
+
+    &:hover {
+      background: var(--primary-low-mid);
+    }
+
+    // The roving cursor lands on the inner remove button; ring the whole chip so the focus
+    // indicator frames the token being acted on, not just the × control.
+    &:has(.d-select__chip-remove:focus-visible) {
+      outline: 2px solid var(--tertiary);
+      outline-offset: 1px;
+    }
+
+    // A chip still loading is drawn by its placeholder alone: the chip's own fill around it
+    // would frame the bar as a box within a box.
+    &:has(.d-skeleton) {
+      padding: 0;
+
+      &,
+      &:hover {
+        background: none;
+      }
+    }
+
+    &.--locked:hover {
+      background: var(--primary-low);
+    }
+  }
+
+  &__chip-remove {
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--primary-medium);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--primary);
+    }
+
+    // The chip is one line of the field's type, so a full-size glyph nearly fills it.
+    .d-icon {
+      font-size: 0.75em;
+    }
+
+    // The whole-chip ring above is the focus indicator, so suppress the button's own
+    // outline to avoid a second ring around the × while it holds the roving focus.
+    &:focus-visible {
+      outline: none;
+    }
+
+    &[aria-disabled="true"] {
+      cursor: default;
+
+      &:hover {
+        color: var(--primary-medium);
+      }
+    }
+  }
+
+  &.--list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+
+    > .d-virtual-list,
+    > .d-select__listbox--loading {
+      min-height: 0;
+      max-height: var(--d-select-list-max-height, 20em);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .filter-input-container {
+      width: 100%;
+    }
+
+    .d-select__filter {
+      box-sizing: border-box;
+      margin: 0;
+    }
+
+    .d-select__list-header {
+      color: var(--primary-medium);
+      font-size: var(--font-down-1);
+    }
+
+    &:not(:focus-within) .d-select__option.--active,
+    &:has(> .d-select__chips .d-select__chip-list:focus-within)
+      .d-select__option.--active {
+      outline: none;
+    }
+
+    // A list spaces its parts with its own gap.
+    > .d-select__search {
+      margin-bottom: 0;
+    }
+  }
+
+  // The panel's search field and its optional trailing icon, drawn inside the field.
+  &__search {
+    position: relative;
+
+    // The wrapper must be exactly as tall as the input for the icon to center on it, so the
+    // input's global bottom margin (the panel's only spacing under the field) moves here.
+    display: flex;
+    margin-bottom: 9px;
+
+    > .d-select__filter {
+      flex: 1 1 auto;
+      min-width: 0;
+      margin-bottom: 0;
+    }
+
+    &.--with-icon .d-select__filter {
+      padding-inline-end: 2em;
+    }
+
+    .d-select__search-icon {
+      position: absolute;
+      inset-inline-end: 0.65em;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    // In a popover the field is a flat strip ruled off from the list. As a boxed input its
+    // border lay on the panel's own, and the strip lines its text up with the options instead.
+    .fk-d-menu.d-select__content & {
+      margin-bottom: 0;
+      border-bottom: 1px solid var(--content-border-color);
+
+      > .d-select__filter {
+        height: auto;
+        padding-block: 0.5em;
+        padding-inline: var(--d-select-option-padding-inline);
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        outline: none;
+      }
+
+      &.--with-icon > .d-select__filter {
+        padding-inline-end: 2em;
+      }
+
+      .d-select__search-icon {
+        inset-inline-end: var(--d-select-option-padding-inline);
+      }
+    }
+  }
+
+  &__search-icon {
+    flex: none;
+    align-self: center;
+    margin-inline-start: auto;
+    color: var(--primary-medium);
+    pointer-events: none;
   }
 }
 
@@ -615,452 +1064,4 @@
   to {
     background-position: var(--d-select-shimmer-band) 0;
   }
-}
-
-// A group header: a non-interactive section label. The top rule separates it from the rows
-// above; at the list's top edge it reads as a subtle inset.
-.d-select__group-header {
-  padding: 0.5em 0.75em 0.25em;
-  border-top: 1px solid var(--primary-low);
-  color: var(--primary-medium);
-  font-size: var(--font-down-1);
-  font-weight: 700;
-  cursor: default;
-}
-
-// A group footer: a non-interactive note closing its group; the next header's rule follows it.
-.d-select__group-footer {
-  padding: 0.25em 0.75em 0.5em;
-  color: var(--primary-medium);
-  font-size: var(--font-down-1);
-  cursor: default;
-}
-
-.d-select__divider {
-  height: 1px;
-  padding: 0;
-  background: var(--primary-low);
-}
-
-.d-select__empty,
-.d-select__min-chars,
-.d-select__narrow,
-.d-select__type-hint,
-.d-select__limit,
-.d-select__error {
-  padding: 0.75em;
-  color: var(--primary-medium);
-}
-
-// Sits below the scrolling listbox, so it needs its own separation from the last row.
-.d-select__narrow {
-  border-top: 1px solid var(--primary-low);
-}
-
-// They sit above the scrolling listbox, so they separate from the first row instead.
-.d-select__limit,
-.d-select__type-hint {
-  border-bottom: 1px solid var(--primary-low);
-}
-
-.d-select__type-hint {
-  padding-block: 0.5em;
-  font-size: var(--font-down-1);
-}
-
-// Message and recovery on one line, the way a form field states a problem and offers the way
-// out: stacked, the retry read as a second paragraph rather than as the answer to the message
-// above it. Wraps rather than crushing the control when the panel is narrow.
-.d-select__error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5em;
-}
-
-.d-select__error-message {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4em;
-
-  // Takes the slack so the retry sits at the far edge, and shrinks before the control does.
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-// Low emphasis: the failure is the message, not the button. Sized down and coloured as a link
-// so it reads as the way out rather than as a call to action competing with the option list.
-.d-select__retry {
-  flex: none;
-  padding: 0;
-  color: var(--tertiary);
-  font-size: var(--font-down-1);
-
-  &:hover,
-  &:focus {
-    color: var(--tertiary-hover);
-    background: none;
-  }
-}
-
-// Pinned below the scrolling option list (a flex:none panel child), separated by a top rule.
-// Status reads from the leading edge and any action sits at the trailing one, which is the shape
-// a footer takes whatever a consumer puts in it; packed together they read as one run-on phrase.
-.d-select__footer {
-  flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5em;
-  padding: var(--space-1) 0.75em;
-  border-top: 1px solid var(--primary-low);
-
-  // The footer states something; it is not a call to action competing with the list above it —
-  // which is what `btn-flat` already means, so a control here wears that class and this only sets
-  // the smaller type. Nothing is restated: flat is transparent at rest, tertiary text, and fills
-  // with `--d-hover` on hover AND on `:focus-visible`. That last one matters more than it looks:
-  // a footer control is a real tab stop, since the panel takes part in the tab sequence, so it
-  // needs a focus indicator — and an earlier `background: none` here silently suppressed it.
-  .btn {
-    font-size: var(--font-down-1);
-  }
-
-  // A link is an action too, so a lone one still trails. It stays quiet like the rest of the
-  // footer and only darkens on hover.
-  > a {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    margin-inline-start: auto;
-    color: var(--primary-high);
-    font-size: var(--font-down-1);
-
-    &:hover,
-    &:focus-visible {
-      color: var(--primary);
-    }
-
-    &:focus-visible {
-      @include default-focus;
-    }
-  }
-}
-
-// Multi-select chips (rendered in the trigger)
-.d-select__chips {
-  // No inline-start padding: the chips box sits inside a `form-item-sizing` typeahead
-  // trigger that already provides the field inset, so the box aligns the first chip (or the
-  // inline input) with where a single-select value would sit. Adding $hpad here would
-  // double the inset.
-  --d-select-input-room: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25em;
-  box-sizing: border-box;
-  min-width: 0;
-  width: 100%;
-
-  // A placeholder never wraps, so a long one takes its own row rather than being cut short.
-  &.--with-icon {
-    --d-select-input-room: calc(100% - 1.25em);
-  }
-}
-
-.d-select__trigger.--typeahead .d-select__chips > .d-select__input {
-  min-width: min(
-    var(--d-select-input-room),
-    max(4em, var(--d-select-placeholder-width, 0px))
-  );
-}
-
-// A disabled field takes no text, so its input only fills what the chips leave and never wraps
-// onto a line of its own.
-.d-select__trigger.--typeahead.--disabled
-  .d-select__chips:has(.d-select__chip)
-  > .d-select__input {
-  flex-basis: 0;
-  min-width: 0;
-  margin-inline-start: -0.25em;
-}
-
-.d-select__chip-list {
-  // The chips need real list semantics (ul/li) so assistive tech announces them as a
-  // collection, but they must also flow inline with the query input, which is a sibling of
-  // the list (an <input> cannot be a child of a <ul>). display:contents drops the <ul>'s own
-  // box so its <li> chips participate directly in the parent flex row alongside the input,
-  // keeping the token-input layout while the list role is preserved in the accessibility tree.
-  display: contents;
-}
-
-// While an open panel lists the held items, the trigger shrinks to one line with a count.
-.d-select__chips.--summarized {
-  .d-select__chip,
-  .d-select__chips-more,
-  .d-select__placeholder {
-    display: none;
-  }
-}
-
-.d-select__chips-summary {
-  color: var(--primary);
-}
-
-.d-select__chips-more {
-  padding-inline: 0.4em;
-  border-radius: var(--d-input-border-radius);
-  background: var(--primary-low);
-  color: var(--primary);
-}
-
-.d-select__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25em;
-  max-width: 100%;
-  min-width: 0;
-
-  // Horizontal inset only. The trigger has no height of its own, so block padding here makes
-  // a multi-select taller than the single-selects beside it and a row of fields stops
-  // aligning. Inheriting type and line-height keeps them identical without a tuned number.
-  padding: 0 0.4em;
-  background: var(--primary-low);
-  color: var(--primary);
-  border-radius: var(--d-input-border-radius, 0.25em);
-
-  &:hover {
-    background: var(--primary-low-mid);
-  }
-
-  // The roving cursor lands on the inner remove button; ring the whole chip so the focus
-  // indicator frames the token being acted on, not just the × control.
-  &:has(.d-select__chip-remove:focus-visible) {
-    outline: 2px solid var(--tertiary);
-    outline-offset: 1px;
-  }
-}
-
-.d-select__chip-remove {
-  display: inline-flex;
-  align-items: center;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--primary-medium);
-  cursor: pointer;
-
-  &:hover {
-    color: var(--primary);
-  }
-
-  // The chip is one line of the field's type, so a full-size glyph nearly fills it.
-  .d-icon {
-    font-size: 0.75em;
-  }
-
-  // The whole-chip ring above is the focus indicator, so suppress the button's own
-  // outline to avoid a second ring around the × while it holds the roving focus.
-  &:focus-visible {
-    outline: none;
-  }
-
-  &[aria-disabled="true"] {
-    cursor: default;
-
-    &:hover {
-      color: var(--primary-medium);
-    }
-  }
-}
-
-.d-select__chip.--locked:hover {
-  background: var(--primary-low);
-}
-
-.d-select.--list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-
-  > .d-virtual-list,
-  > .d-select__listbox--loading {
-    min-height: 0;
-    max-height: var(--d-select-list-max-height, 20em);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
-  .filter-input-container {
-    width: 100%;
-  }
-
-  .d-select__filter {
-    box-sizing: border-box;
-    margin: 0;
-  }
-
-  .d-select__list-header {
-    color: var(--primary-medium);
-    font-size: var(--font-down-1);
-  }
-
-  &:not(:focus-within) .d-select__option.--active,
-  &:has(> .d-select__chips .d-select__chip-list:focus-within)
-    .d-select__option.--active {
-    outline: none;
-  }
-}
-
-.d-select__chips.--field {
-  @include form-item-sizing;
-  border: var(--d-input-border);
-  border-radius: var(--d-input-border-radius);
-  background: var(--d-input-bg-color);
-  color: var(--d-input-text-color);
-  max-height: var(--d-select-field-max-height, 8em);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-
-  // Rows sit more than 24px apart so the remove targets below never meet between rows. A chip
-  // is one line tall, and a font's normal line can be short enough that 0.375em alone falls short.
-  row-gap: max(0.375em, calc(25px - 1lh));
-
-  &:focus-within {
-    @include default-focus;
-  }
-
-  .d-select__filter {
-    flex: 1 0 8em;
-    min-width: min(
-      var(--d-select-input-room),
-      max(8em, var(--d-select-placeholder-width, 0px))
-    );
-    width: auto;
-    max-width: 100%;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    outline: none;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-  }
-
-  .d-select__chip {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .d-select__chip-label {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .d-select__chip-remove {
-    // The hit area grows past the button without sizing it, so a field chip stays as tall as a
-    // trigger chip.
-    position: relative;
-    flex-shrink: 0;
-
-    &::after {
-      content: "";
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 24px;
-      height: 24px;
-      transform: translate(-50%, -50%);
-    }
-  }
-}
-
-.d-select__filter::-webkit-search-cancel-button {
-  display: none;
-}
-
-// The panel's search field and its optional trailing icon, drawn inside the field.
-.d-select__search {
-  position: relative;
-
-  // The wrapper must be exactly as tall as the input for the icon to center on it, so the input's
-  // global bottom margin (the panel's only spacing under the field) moves here.
-  display: flex;
-  margin-bottom: 9px;
-
-  > .d-select__filter {
-    flex: 1 1 auto;
-    min-width: 0;
-    margin-bottom: 0;
-  }
-
-  &.--with-icon .d-select__filter {
-    padding-inline-end: 2em;
-  }
-
-  .d-select__search-icon {
-    position: absolute;
-    inset-inline-end: 0.65em;
-    top: 50%;
-    transform: translateY(-50%);
-  }
-}
-
-// A list spaces its parts with its own gap.
-.d-select.--list > .d-select__search {
-  margin-bottom: 0;
-}
-
-// In a popover the field is a flat strip ruled off from the list. As a boxed input its border lay
-// on the panel's own, and the strip lines its text up with the options instead.
-.fk-d-menu.d-select__content .d-select__search {
-  margin-bottom: 0;
-  border-bottom: 1px solid var(--content-border-color);
-
-  > .d-select__filter {
-    height: auto;
-    padding-block: 0.5em;
-    padding-inline: var(--d-select-option-padding-inline);
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-    outline: none;
-  }
-
-  &.--with-icon > .d-select__filter {
-    padding-inline-end: 2em;
-  }
-
-  .d-select__search-icon {
-    inset-inline-end: var(--d-select-option-padding-inline);
-  }
-}
-
-// The rows keep a gutter from the sheet's edges, so a row's focus ring never meets them, and the
-// field lines up with the rows' content.
-.fk-d-menu-modal .d-select__panel {
-  --d-select-sheet-gutter: var(--space-1);
-
-  > :is(.d-virtual-list, .d-select__listbox--loading) {
-    margin-inline: var(--d-select-sheet-gutter);
-  }
-
-  > :is(.d-select__search, .d-select__chips.--field) {
-    width: auto;
-    margin-inline: calc(
-      var(--d-select-sheet-gutter) + var(--d-select-option-padding-inline)
-    );
-  }
-}
-
-.d-select__search-icon {
-  flex: none;
-  align-self: center;
-  margin-inline-start: auto;
-  color: var(--primary-medium);
-  pointer-events: none;
 }
