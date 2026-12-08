@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
@@ -12,11 +11,11 @@ import DTooltip from "discourse/float-kit/components/d-tooltip";
 import formatUsername from "discourse/helpers/format-username";
 import lazyHash from "discourse/helpers/lazy-hash";
 import routeAction from "discourse/helpers/route-action";
+import { getURLWithCDN } from "discourse/lib/get-url";
 import { prioritizeNameInUx } from "discourse/lib/settings";
 import { emojiUnescape } from "discourse/lib/text";
 import { escapeExpression } from "discourse/lib/utilities";
 import UserNotificationsDropdown from "discourse/select-kit/components/user-notifications-dropdown";
-import CollapsedInfo from "discourse/templates/user/collapsed-info";
 import DAvatarFlair from "discourse/ui-kit/d-avatar-flair";
 import DButton from "discourse/ui-kit/d-button";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
@@ -30,8 +29,6 @@ export default class UserProfileHeader extends Component {
   @service modal;
   @service siteSettings;
   @service userStatus;
-
-  @tracked detailsExpanded = false;
 
   get user() {
     return this.args.user;
@@ -48,7 +45,7 @@ export default class UserProfileHeader extends Component {
   get primaryName() {
     return this.showName && prioritizeNameInUx(this.user.name)
       ? this.user.name
-      : formatUsername(this.user.username);
+      : `@${formatUsername(this.user.username)}`;
   }
 
   get secondaryName() {
@@ -61,7 +58,16 @@ export default class UserProfileHeader extends Component {
   }
 
   get hasProfileBackground() {
-    return !!this.user.profileBackgroundUrl?.toString();
+    return (
+      this.siteSettings.allow_profile_backgrounds &&
+      !!this.user.card_background_upload_url
+    );
+  }
+
+  get backgroundStyle() {
+    return trustHTML(
+      `background-image: url(${getURLWithCDN(this.user.card_background_upload_url)})`
+    );
   }
 
   get showUserStatus() {
@@ -169,11 +175,6 @@ export default class UserProfileHeader extends Component {
   }
 
   @action
-  toggleDetails() {
-    this.detailsExpanded = !this.detailsExpanded;
-  }
-
-  @action
   editUserStatus() {
     this.modal.show(UserStatusModal, {
       model: {
@@ -219,7 +220,7 @@ export default class UserProfileHeader extends Component {
           {{#if this.hasProfileBackground}}
             <div
               class="user-profile-header__background"
-              style={{this.user.profileBackgroundUrl}}
+              style={{this.backgroundStyle}}
             ></div>
           {{/if}}
           <PluginOutlet
@@ -418,12 +419,6 @@ export default class UserProfileHeader extends Component {
             @outletArgs={{lazyHash model=this.user}}
           />
 
-          <PluginOutlet
-            @connectorTagName="li"
-            @name="user-profile-admin-actions"
-            @outletArgs={{lazyHash model=this.user}}
-          />
-
           {{#if this.canFlag}}
             <li>
               <DButton
@@ -455,6 +450,12 @@ export default class UserProfileHeader extends Component {
             </li>
           {{/if}}
 
+          <PluginOutlet
+            @connectorTagName="li"
+            @name="user-profile-admin-actions"
+            @outletArgs={{lazyHash model=this.user}}
+          />
+
           {{#if @showAdminButton}}
             <li>
               <DButton
@@ -473,39 +474,9 @@ export default class UserProfileHeader extends Component {
             </li>
           {{/if}}
 
-          <li>
-            <DButton
-              aria-controls="collapsed-info-panel"
-              aria-expanded={{if this.detailsExpanded "true" "false"}}
-              class="btn-default user-profile-toggle-btn"
-              @action={{this.toggleDetails}}
-              @ariaLabel={{if
-                this.detailsExpanded
-                "user.sr_collapse_profile"
-                "user.sr_expand_profile"
-              }}
-              @icon={{if this.detailsExpanded "angles-up" "angles-down"}}
-              @title={{if
-                this.detailsExpanded
-                "user.sr_collapse_profile"
-                "user.sr_expand_profile"
-              }}
-            />
-          </li>
         </ul>
       </div>
 
-      <div class="user-profile-header__details">
-        <CollapsedInfo
-          @adminDelete={{@adminDelete}}
-          @adminDeleteOptions={{@adminDeleteOptions}}
-          @canCheckEmails={{@canCheckEmails}}
-          @canDeleteUser={{@canDeleteUser}}
-          @collapsedInfo={{not this.detailsExpanded}}
-          @hasTrustLevel={{@hasTrustLevel}}
-          @model={{this.user}}
-        />
-      </div>
     </div>
   </template>
 }
