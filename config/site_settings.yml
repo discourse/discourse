@@ -1340,7 +1340,6 @@ groups:
   enable_category_moderation_acl:
     default: false
     hidden: true
-    client: false
   max_automatic_membership_email_domains:
     default: 50
     hidden: true
