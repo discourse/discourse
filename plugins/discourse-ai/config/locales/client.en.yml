@@ -1439,6 +1439,7 @@ en:
         allowed_groups: "Allowed groups"
         confirm_delete: "Are you sure you want to delete this agent?"
         new: "New agent"
+        edit_agent: "Edit AI agent"
         new_group: "New or duplicate agent"
         duplicate: "Duplicate"
         duplicate_search: "Duplicate an agent"
