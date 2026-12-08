@@ -117,7 +117,20 @@ after_initialize do
     }
   end
 
-  add_to_serializer(:user_card, :gamification_score) { object.gamification_score }
+  add_to_serializer(
+    :user_card,
+    :gamification_score,
+    include_condition: -> do
+      object.default_leaderboard.present? && scope.can_see_leaderboard?(object.default_leaderboard)
+    end,
+  ) { object.gamification_score }
+  add_to_serializer(
+    :user,
+    :gamification_position,
+    include_condition: -> do
+      object.default_leaderboard.present? && scope.can_see_leaderboard?(object.default_leaderboard)
+    end,
+  ) { object.gamification_position }
   add_to_serializer(:site, :default_gamification_leaderboard_id) do
     DiscourseGamification::GamificationLeaderboard.first&.id
   end

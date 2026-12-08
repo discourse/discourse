@@ -1856,14 +1856,17 @@ en:
           one: "%{formatted_number} day a month"
           other: "%{formatted_number} days a month"
         visits_less_than_monthly: "Less than 1 day a month"
-        days_in_total:
-          one: "%{formatted_number} day in total"
-          other: "%{formatted_number} days in total"
+        visit_days:
+          one: "%{formatted_number} day"
+          other: "%{formatted_number} days"
         topics_started: "Topics started"
         replies: "Replies"
         replies_per_visit: "About %{formatted_number} every visit"
         visits_per_reply: "About 1 every %{formatted_number} visits"
         likes_per_post: "Likes per post"
+        likes_total:
+          one: "%{formatted_number} like total"
+          other: "%{formatted_number} likes total"
         more_groups: "+%{count} more"
         trust_level: "Trust level"
         trust_level_of: "Trust level %{level} of %{max}"

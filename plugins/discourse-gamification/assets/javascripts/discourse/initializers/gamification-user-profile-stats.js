@@ -11,7 +11,7 @@ export default {
       api.registerValueTransformer(
         "user-profile-sidebar-stats",
         ({ value, context: { user } }) => {
-          if (!user.gamification_score) {
+          if (!user.gamification_score || !user.gamification_position) {
             return value;
           }
 
@@ -21,8 +21,15 @@ export default {
             ...value,
             {
               key: "gamification-score",
+              icon: "award",
+              color: "var(--gold)",
               label: i18n("gamification.score"),
               value: I18n.toNumber(user.gamification_score, { precision: 0 }),
+              help: i18n("gamification.profile_rank", {
+                position: I18n.toNumber(user.gamification_position, {
+                  precision: 0,
+                }),
+              }),
               route: leaderboardId && "gamificationLeaderboard.byName",
               model: leaderboardId,
             },

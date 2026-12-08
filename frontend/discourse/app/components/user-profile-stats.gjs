@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { applyValueTransformer } from "discourse/lib/transformer";
@@ -62,39 +63,51 @@ export default class UserProfileStats extends Component {
     const rows = [
       {
         key: "visits",
+        icon: "calendar-days",
         label: i18n("user.profile_sidebar.visits"),
-        value: hasVisited
-          ? this.#visitsValue(visitsPerWeek, format)
-          : format(0),
-        help:
-          hasVisited &&
-          i18n("user.profile_sidebar.days_in_total", {
-            count: stats.days_visited,
-            formatted_number: format(stats.days_visited),
-          }),
+        value: i18n("user.profile_sidebar.visit_days", {
+          count: stats.days_visited,
+          formatted_number: format(stats.days_visited),
+        }),
+        help: hasVisited && this.#visitsValue(visitsPerWeek, format),
       },
       {
         key: "topics-started",
+        icon: "file",
         label: i18n("user.profile_sidebar.topics_started"),
         value: format(stats.topic_count),
       },
       {
         key: "replies",
+        icon: "reply",
         label: i18n("user.profile_sidebar.replies"),
         value: format(stats.post_count),
         help: this.#repliesPerVisit(stats, format),
       },
       {
         key: "likes-per-post",
+        icon: "heart",
         label: i18n("user.profile_sidebar.likes_per_post"),
         value: format(posts > 0 ? stats.likes_received / posts : 0, 1),
+        help:
+          stats.likes_received > 0 &&
+          i18n("user.profile_sidebar.likes_total", {
+            count: stats.likes_received,
+            formatted_number: format(stats.likes_received),
+          }),
       },
     ];
 
     return applyValueTransformer("user-profile-sidebar-stats", rows, {
       summary: stats,
       user: this.user,
-    });
+    }).map((stat) => ({ ...stat, style: this.#colorStyle(stat.color) }));
+  }
+
+  #colorStyle(color) {
+    if (color && CSS.supports("color", color)) {
+      return trustHTML(`--stat-color: ${color}`);
+    }
   }
 
   #visitsValue(perWeek, format) {
@@ -142,16 +155,16 @@ export default class UserProfileStats extends Component {
             <li
               class="user-profile-stats__stat user-trust-level --tl-{{this.user.trust_level}}"
             >
-              <div class="user-profile-stats__label">
-                {{i18n "user.profile_sidebar.trust_level"}}
-              </div>
-              <div class="user-trust-level__name">
-                <div class="user-trust-level__icon">
+              <div class="user-profile-stats__header">
+                <div class="user-profile-stats__label">
+                  {{i18n "user.profile_sidebar.trust_level"}}
+                </div>
+                <div class="user-profile-stats__icon">
                   {{dIcon "shield-halved"}}
                 </div>
-                <div class="user-trust-level__label">
-                  {{this.user.trustLevel.name}}
-                </div>
+              </div>
+              <div class="user-profile-stats__value user-trust-level__label">
+                {{this.user.trustLevel.name}}
               </div>
               <ol class="user-trust-level__segments">
                 {{#each this.trustLevelSegments as |segment|}}
@@ -164,8 +177,18 @@ export default class UserProfileStats extends Component {
             </li>
           {{/if}}
           {{#each this.stats as |stat|}}
-            <li class="user-profile-stats__stat stats-{{stat.key}}">
-              <div class="user-profile-stats__label">{{stat.label}}</div>
+            <li
+              class="user-profile-stats__stat stats-{{stat.key}}"
+              style={{stat.style}}
+            >
+              <div class="user-profile-stats__header">
+                <div class="user-profile-stats__label">{{stat.label}}</div>
+                {{#if stat.icon}}
+                  <div class="user-profile-stats__icon">
+                    {{dIcon stat.icon}}
+                  </div>
+                {{/if}}
+              </div>
               <div class="user-profile-stats__value">
                 {{#if stat.model}}
                   <LinkTo

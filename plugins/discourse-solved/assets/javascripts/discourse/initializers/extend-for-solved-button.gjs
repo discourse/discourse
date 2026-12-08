@@ -85,6 +85,8 @@ function addProfileSidebarStat(api) {
         ...value,
         {
           key: "solutions",
+          icon: "square-check",
+          color: "var(--success)",
           label: i18n("solutions"),
           value: I18n.toNumber(summary.solved_count, { precision: 0 }),
           route: "userActivity.solved",
