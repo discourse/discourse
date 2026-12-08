@@ -46,9 +46,13 @@ RSpec.describe "Category suggestion selection authority" do
 
   def start_pending_suggestion
     chooser.open
-    page.driver.with_playwright_page do |playwright_page|
-      playwright_page.locator("[role='option'][data-value='ai-category-suggest']").click
-    end
+    click_without_settling("[role='option'][data-value='ai-category-suggest']")
+  end
+
+  # Capybara actions wait until no request is pending, and these steps run while
+  # the suggestion request is held on purpose, so they click through the browser.
+  def click_without_settling(selector)
+    page.driver.with_browser_page { |browser_page| browser_page.locator(selector).click }
   end
 
   it "cancels a pending request when a newer category is picked" do
@@ -57,7 +61,8 @@ RSpec.describe "Category suggestion selection authority" do
       start_pending_suggestion
       expect(page).to have_css("#reply-control .category-chooser[aria-busy='true']")
 
-      chooser.select_value(other_category.id)
+      click_without_settling("#reply-control .category-chooser")
+      click_without_settling("[role='option'][data-value='#{other_category.id}']")
 
       expect(chooser).to have_selected_name(other_category.name)
       expect(page).to have_css("body[data-category-suggestion-aborted='true']")
@@ -75,12 +80,16 @@ RSpec.describe "Category suggestion selection authority" do
   end
 
   it "uses the existing error popup when the request fails" do
-    page.driver.with_playwright_page do |playwright_page|
+    page.driver.with_browser_page do |browser_page|
       pattern = "**/discourse-ai/ai-helper/suggest_category"
-      playwright_page.route(
+      browser_page.route(
         pattern,
         ->(route, _request) do
-          route.fulfill(status: 422, json: { errors: ["Category suggestion failed"] })
+          route.fulfill(
+            status: 422,
+            contentType: "application/json",
+            body: { errors: ["Category suggestion failed"] }.to_json,
+          )
         end,
       )
       chooser.select_value("ai-category-suggest")
@@ -88,7 +97,7 @@ RSpec.describe "Category suggestion selection authority" do
       expect(PageObjects::Components::Dialog.new).to have_content("Category suggestion failed")
       expect(chooser).to have_selected_name(category.name)
     ensure
-      playwright_page.unroute(pattern)
+      browser_page.unroute(pattern)
     end
   end
 end
