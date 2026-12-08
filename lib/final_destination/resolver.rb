@@ -40,8 +40,15 @@ class FinalDestination::Resolver
 
     begin
       if @thread&.alive?
-        @queue << :stop
-        return false if !@thread.join(timeout)
+        token = Object.new
+        @stop_token = token
+        @queue << [:stop, token]
+        if !@thread.join(timeout)
+          @stop_token = nil
+          @thread = nil if !@thread.alive?
+          return false
+        end
+        @stop_token = nil
         @thread = nil
       end
 
@@ -57,6 +64,7 @@ class FinalDestination::Resolver
     @mutex = Mutex.new
     @queue = nil
     @thread = nil
+    @stop_token = nil
     @result = nil
     @error = nil
     @lookup = nil
@@ -79,7 +87,11 @@ class FinalDestination::Resolver
     @thread =
       Thread.new do
         while true
-          break if @queue.deq == :stop
+          item = @queue.deq
+          if item.is_a?(Array) && item[0] == :stop
+            break if @stop_token.equal?(item[1])
+            next
+          end
 
           @error = nil
           begin

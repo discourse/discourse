@@ -215,18 +215,23 @@ module Scheduler
           # to wait for signals, this also handles the race
           # condition between spinning up threads and posting work
           work = @queue.pop(timeout: 0)
-          @new_work.wait(@mutex, @idle_time) if !work && !@paused
-
-          if @paused && @queue.empty?
+          if work == :shutdown
+            work = nil
             done = true
-          elsif !work && @queue.empty?
-            done = @threads.count > @min_threads
           else
-            work ||= @queue.pop
+            @new_work.wait(@mutex, @idle_time) if !work && !@paused
 
-            if work == :shutdown
-              work = nil
+            if @paused && @queue.empty? && !work
               done = true
+            elsif !work && @queue.empty?
+              done = @threads.count > @min_threads
+            else
+              work ||= @queue.pop
+
+              if work == :shutdown
+                work = nil
+                done = true
+              end
             end
           end
 

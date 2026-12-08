@@ -129,5 +129,37 @@ RSpec.describe CachedCounting do
 
       expect(RailsCacheCounter.cache_data).to eq({ ["first", date] => 1, ["second", date] => 1 })
     end
+
+    it "restarts the worker for new counts immediately after quiesce and parent resume" do
+      RailsCacheCounter.perform_increment!("warm", async: true)
+      CachedCounting.flush
+      RailsCacheCounter.clear_cache_data
+      CachedCounting.clear_flush_to_db_lock!
+
+      expect(CachedCounting.quiesce_for_fork).to eq(true)
+      CachedCounting.resume_after_fork(forked: false)
+
+      RailsCacheCounter.perform_increment!("after_resume", async: true)
+      expect(CachedCounting.instance_variable_get(:@thread)&.alive?).to eq(true)
+
+      CachedCounting.flush
+      expect(RailsCacheCounter.cache_data.keys.map(&:first)).to eq(["after_resume"])
+    end
+
+    it "returns promptly from stop_and_flush(deadline:) when another process holds the db lock" do
+      redis = Discourse.redis.without_namespace
+      expire_time = DistributedMutex::LOCK_SCRIPT.eval(redis, ["flush_counters_to_db"], [60])
+
+      begin
+        CachedCounting.queue("locked_key", RailsCacheCounter)
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.5
+        started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+        expect(CachedCounting.stop_and_flush(deadline:)).to eq(true)
+        expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at).to be < 1.0
+      ensure
+        DistributedMutex::UNLOCK_SCRIPT.eval(redis, ["flush_counters_to_db"], [expire_time.to_s])
+      end
+    end
   end
 end

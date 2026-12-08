@@ -107,6 +107,43 @@ RSpec.describe Scheduler::Defer do
     expect(completed.pop(timeout: 5)).to eq(:ran)
   end
 
+  it "finishes jobs queued during stop!(finish_work: true) without hanging" do
+    started = Queue.new
+    release = Queue.new
+    ran = Queue.new
+
+    @defer.later("outer") do
+      started << true
+      release.pop
+      @defer.later("inner") { ran << :inner }
+      ran << :outer
+    end
+
+    expect(started.pop(timeout: 5)).to eq(true)
+
+    stopper = Thread.new { @defer.stop!(finish_work: true) }
+    release << true
+
+    expect(stopper.join(5)).to eq(stopper)
+    expect([ran.pop(timeout: 5), ran.pop(timeout: 5)]).to contain_exactly(:outer, :inner)
+  ensure
+    release&.push(true)
+    stopper&.kill
+    stopper&.join(1)
+  end
+
+  it "preserves caller pause across quiesce_for_fork and parent resume" do
+    @defer.pause
+    expect(@defer.quiesce_for_fork).to eq(true)
+    @defer.resume_after_fork(forked: false)
+
+    ran = false
+    @defer.later { ran = true }
+
+    expect(@defer.length).to eq(1)
+    expect(ran).to eq(false)
+  end
+
   it "recovers from a crash / fork" do
     s = nil
     @defer.stop!

@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 RSpec.describe Discourse::ForkQuiesce do
+  let(:test_allowed_thread_names) do
+    described_class::ALLOWED_THREAD_NAMES + ["RSpec timeout backtraces"]
+  end
+
   def without_message_bus_subscriber
     was_listening = MessageBus.listening?
     if was_listening
@@ -42,9 +46,12 @@ RSpec.describe Discourse::ForkQuiesce do
           yielded = false
 
           result =
-            described_class.with_quiesced_threads do
+            described_class.with_quiesced_threads(
+              allowed_thread_names: test_allowed_thread_names,
+            ) do
               yielded = true
-              stray_inside_block = described_class.unexpected_threads
+              stray_inside_block =
+                described_class.unexpected_threads(allowed_thread_names: test_allowed_thread_names)
             end
 
           expect(result).to eq(true)
@@ -87,7 +94,11 @@ RSpec.describe Discourse::ForkQuiesce do
         logger = FakeLogger.new
         yielded = false
 
-        result = described_class.with_quiesced_threads(logger:) { yielded = true }
+        result =
+          described_class.with_quiesced_threads(
+            logger:,
+            allowed_thread_names: test_allowed_thread_names,
+          ) { yielded = true }
 
         expect(result).to eq(false)
         expect(yielded).to eq(false)
@@ -121,7 +132,10 @@ RSpec.describe Discourse::ForkQuiesce do
         2.times { expect(started.pop(timeout: 5)).to eq(true) }
 
         yielded = false
-        result = described_class.with_quiesced_threads { yielded = true }
+        result =
+          described_class.with_quiesced_threads(allowed_thread_names: test_allowed_thread_names) do
+            yielded = true
+          end
 
         expect(result).to eq(true)
         expect(yielded).to eq(true)
@@ -144,7 +158,10 @@ RSpec.describe Discourse::ForkQuiesce do
         expect(started.pop(timeout: 5)).to eq(true)
 
         yielded = false
-        result = described_class.with_quiesced_threads { yielded = true }
+        result =
+          described_class.with_quiesced_threads(allowed_thread_names: test_allowed_thread_names) do
+            yielded = true
+          end
 
         expect(result).to eq(false)
         expect(yielded).to eq(false)
@@ -155,12 +172,40 @@ RSpec.describe Discourse::ForkQuiesce do
       end
     end
 
+    it "aborts within timeout when a timer callback is blocked" do
+      without_message_bus_subscriber do
+        timer = MessageBus::TimerThread.new
+        started = Queue.new
+        release = Queue.new
+        timer.queue do
+          started << true
+          release.pop
+        end
+        expect(started.pop(timeout: 5)).to eq(true)
+
+        yielded = false
+        result =
+          described_class.with_quiesced_threads(
+            timeout: 0.05,
+            allowed_thread_names: test_allowed_thread_names,
+          ) { yielded = true }
+
+        expect(result).to eq(false)
+        expect(yielded).to eq(false)
+      ensure
+        release << true
+        timer&.stop
+      end
+    end
+
     it "produces a deadlock-free child across a real Process.fork without duplicating parent counts" do
       without_message_bus_subscriber do
         pool = Scheduler::ThreadPool.new(min_threads: 1, max_threads: 2, idle_time: 30)
         pool_done = Queue.new
         pool.post { pool_done << true }
         expect(pool_done.pop(timeout: 5)).to eq(true)
+
+        retained_timer = MessageBus::TimerThread.new
 
         CachedCounting.reset
         CachedCounting.enable
@@ -170,7 +215,7 @@ RSpec.describe Discourse::ForkQuiesce do
         reader, writer = IO.pipe
 
         result =
-          described_class.with_quiesced_threads do
+          described_class.with_quiesced_threads(allowed_thread_names: test_allowed_thread_names) do
             Discourse.close_connections_for_fork
 
             pid =
@@ -186,7 +231,12 @@ RSpec.describe Discourse::ForkQuiesce do
                 pool.shutdown
                 pool.wait_for_termination(timeout: 5)
 
-                writer.write(JSON.generate(child_queue_empty:, pool_ok:))
+                child_timer_result = Queue.new
+                retained_timer.queue { child_timer_result << :timer_ok }
+                timer_ok = child_timer_result.pop(timeout: 5) == :timer_ok
+                retained_timer.stop
+
+                writer.write(JSON.generate(child_queue_empty:, pool_ok:, timer_ok:))
                 writer.close
                 exit!(0)
               end
@@ -203,12 +253,14 @@ RSpec.describe Discourse::ForkQuiesce do
 
         expect(payload["child_queue_empty"]).to eq(true)
         expect(payload["pool_ok"]).to eq(true)
+        expect(payload["timer_ok"]).to eq(true)
 
         pool.post { pool_done << :parent_ok }
         expect(pool_done.pop(timeout: 5)).to eq(:parent_ok)
       ensure
         reader&.close if reader && !reader.closed?
         writer&.close if writer && !writer.closed?
+        retained_timer&.stop
         pool.shutdown
         pool.wait_for_termination(timeout: 5)
         CachedCounting.disable

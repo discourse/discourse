@@ -11,10 +11,15 @@ module Discourse
 
         thread = Logster::Scheduler.thread
         return true if !thread&.alive?
-        return false if !Logster::Scheduler.queue.empty?
+        return false if !Logster::Scheduler.queue.empty? || thread.status != "sleep"
 
         Logster::Scheduler.queue << :terminate
-        !!thread.join(timeout)
+        if !thread.join(timeout)
+          restore_queue_after_timeout(thread)
+          return false
+        end
+
+        true
       end
 
       def resume_after_fork(forked:)
@@ -23,6 +28,24 @@ module Discourse
         Logster::Scheduler.instance_variable_set(:@mutex, Mutex.new)
         Logster::Scheduler.instance_variable_set(:@queue, Queue.new)
         Logster::Scheduler.instance_variable_set(:@thread, nil)
+      end
+
+      private
+
+      def restore_queue_after_timeout(thread)
+        queue = Logster::Scheduler.queue
+        preserved = []
+
+        loop do
+          item = queue.pop(true)
+          preserved << item if item != :terminate
+        rescue ThreadError
+          break
+        end
+
+        preserved.each { |item| queue << item }
+
+        Logster::Scheduler.send(:start_thread) if !thread.alive? && !queue.empty?
       end
     end
     private_constant :LogsterSchedulerParticipant
@@ -35,13 +58,19 @@ module Discourse
       def quiesce_for_fork(timeout: DEFAULT_TIMEOUT)
         return true if !defined?(MessageBus::TimerThread)
 
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+
         ObjectSpace.each_object(MessageBus::TimerThread) do |timer|
           thread = timer.instance_variable_get(:@thread)
           next if !thread&.alive?
 
+          remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          if remaining <= 0 || !stop_timer_within(timer, thread, remaining)
+            resume_after_fork(forked: false)
+            return false
+          end
+
           @stopped_timers << timer
-          timer.stop
-          return false if thread.alive?
         end
 
         true
@@ -49,9 +78,13 @@ module Discourse
 
       def resume_after_fork(forked:)
         if forked
-          @stopped_timers.each do |timer|
-            timer.instance_variable_set(:@mutex, Mutex.new)
-            timer.instance_variable_set(:@thread, nil)
+          if defined?(MessageBus::TimerThread)
+            ObjectSpace.each_object(MessageBus::TimerThread) do |timer|
+              next if !timer.instance_variable_get(:@mutex)
+
+              timer.instance_variable_set(:@mutex, Mutex.new)
+              timer.instance_variable_set(:@stopped, false)
+            end
           end
           MessageBus.instance_variable_set(:@timer_thread, nil) if defined?(MessageBus)
         else
@@ -59,7 +92,23 @@ module Discourse
             timer.instance_variable_set(:@stopped, false)
             timer.queue {}
           end
+          @stopped_timers.clear
         end
+      end
+
+      private
+
+      def stop_timer_within(timer, thread, timeout)
+        timer.instance_variable_set(:@stopped, true)
+        begin
+          thread.wakeup
+        rescue ThreadError
+        end
+
+        return true if thread.join(timeout)
+
+        timer.instance_variable_set(:@stopped, false)
+        false
       end
     end
     private_constant :TimerThreadParticipant

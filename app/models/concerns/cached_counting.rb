@@ -104,13 +104,11 @@ module CachedCounting
       has_queued =
         mutex.synchronize do
           @paused = false
+          @last_ensure_thread = nil
           !queue_store.empty?
         end
 
-      if enabled? && has_queued
-        @last_ensure_thread = nil
-        ensure_thread!
-      end
+      ensure_thread! if enabled? && has_queued
     end
   end
 
@@ -222,7 +220,7 @@ module CachedCounting
     return if deadline_exceeded?(deadline)
 
     redis = Discourse.redis.without_namespace
-    DistributedMutex.synchronize("flush_counters_to_db", redis: redis, validity: 5.minutes) do
+    with_flush_to_db_lock(redis, deadline:) do
       if allowed_to_flush_to_db?
         redis
           .hkeys(COUNTER_REDIS_HASH)
@@ -250,6 +248,26 @@ module CachedCounting
       end
     end
   end
+
+  def self.with_flush_to_db_lock(redis, deadline:)
+    if deadline.nil?
+      DistributedMutex.synchronize("flush_counters_to_db", redis: redis, validity: 5.minutes) do
+        yield
+      end
+      return
+    end
+
+    expire_time =
+      DistributedMutex::LOCK_SCRIPT.eval(redis, ["flush_counters_to_db"], [5.minutes.to_i])
+    return if !expire_time
+
+    begin
+      yield
+    ensure
+      DistributedMutex::UNLOCK_SCRIPT.eval(redis, ["flush_counters_to_db"], [expire_time.to_s])
+    end
+  end
+  private_class_method :with_flush_to_db_lock
 
   def self.clear_flush_to_db_lock!
     Discourse.redis.without_namespace.del(DB_COOLDOWN_KEY)

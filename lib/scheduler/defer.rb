@@ -14,6 +14,7 @@ module Scheduler
       @mutex = Mutex.new
       @stats_mutex = Mutex.new
       @paused = false
+      @quiesced = false
       @thread = nil
       @reactor = nil
       @timeout = DEFAULT_TIMEOUT
@@ -42,7 +43,7 @@ module Scheduler
     def resume
       @mutex.synchronize do
         @paused = false
-        start_thread_locked if @async && !@queue.empty?
+        start_thread_locked if @async && !@quiesced && !@queue.empty?
       end
     end
 
@@ -67,7 +68,7 @@ module Scheduler
         @mutex.synchronize do
           @queue.push({ site: db, user: current_user, db: db, job: blk, desc: desc }, force: force)
           @pending_count += 1
-          start_thread_locked if !@paused
+          start_thread_locked if !@paused && !@quiesced
         end
       else
         blk.call
@@ -113,7 +114,7 @@ module Scheduler
       @mutex.synchronize do
         return false if @pending_count > 0 || !@queue.empty?
 
-        @paused = true
+        @quiesced = true
         @finish = true
         thread = @thread
         reactor = @reactor
@@ -127,7 +128,7 @@ module Scheduler
         @mutex.synchronize do
           @thread = thread if thread.alive?
           @reactor = reactor
-          @paused = false
+          @quiesced = false
           @finish = false
         end
         return false
@@ -137,9 +138,9 @@ module Scheduler
 
       @mutex.synchronize do
         if @pending_count > 0 || !@queue.empty?
-          @paused = false
+          @quiesced = false
           @finish = false
-          start_thread_locked if @async
+          start_thread_locked if @async && !@paused
           return false
         end
       end
@@ -156,12 +157,13 @@ module Scheduler
         @thread = nil
         @reactor = nil
         @paused = false
+        @quiesced = false
         @finish = false
       else
         @mutex.synchronize do
-          @paused = false
+          @quiesced = false
           @finish = false
-          start_thread_locked if @async && (@pending_count > 0 || !@queue.empty?)
+          start_thread_locked if @async && !@paused && (@pending_count > 0 || !@queue.empty?)
         end
       end
     end
@@ -197,15 +199,15 @@ module Scheduler
     end
 
     def start_thread_locked
-      @finish = false
       @reactor ||= MessageBus::TimerThread.new
       return if @thread&.alive?
 
+      @finish = false
       @thread =
         Thread.new do
           Thread.current.name = "scheduler_defer"
           Thread.current.abort_on_exception = true if Rails.env.test?
-          do_work while !@finish || (!@paused && !@queue.empty?)
+          do_work while !@finish || (!@paused && !@quiesced && !@queue.empty?)
         end
     end
 
