@@ -20,6 +20,10 @@ tr_TR:
         go: "Git"
       fold:
         to: "kime"
+      liquid:
+        sections:
+          tags: "etiketler"
+          filters: "Filtreler"
     user_api_key:
       title: '"%{application_name}" için yetkilendirme'
       authorize: "Yetkilendir"
@@ -2957,10 +2961,6 @@ tr_TR:
       publish: "Paylaşılan Taslağı Yayınla"
       confirm_publish: "Bu taslağı yayınlamak istediğinizden emin misiniz?"
       publishing: "Konu Yayınlanıyor…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Meta veri"
     composer:
       autocomplete:
         username_missing: "Seçili otomatik tamamlama sonucunda kullanıcı adı eksik."

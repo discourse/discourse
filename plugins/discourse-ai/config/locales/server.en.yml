@@ -425,6 +425,19 @@ en:
 
     tools:
       custom_name: "%{name} (custom)"
+      catalog_names:
+        change_topic_category: "Change topic category"
+        change_topic_tags: "Change topic tags"
+        create_category: "Create category"
+        create_tag: "Create tag"
+        delete_category: "Delete category"
+        edit_category: "Update category"
+        edit_tag: "Update tag"
+        find_category: "Find categories"
+        get_category: "Get category settings"
+        list_categories: "List categories"
+        list_tags: "List tags"
+        set_category_permissions: "Set category permissions"
       presets:
         browse_web_jina:
           name: "Browse web (jina.ai)"
@@ -657,6 +670,7 @@ en:
         no_user_for_agent: "The selected AI agent has no conversation user"
         target_unavailable: "You can no longer reply in this conversation"
       reply_error: "Sorry, it looks like our system encountered an unexpected issue while trying to reply.\n\n[details='Error details']\n%{details}\n[/details]"
+      tool_discovery_failed: "I couldn’t complete this reply with the available tools. Please try again."
       context_preparation_error: "I could not safely prepare this conversation without losing history (%{reason}). Please retry. If this persists, start a new conversation with the needed context, reduce the latest request or tool output, or use a model with a larger context window."
       default_pm_prefix: "[Untitled AI bot PM]"
       thinking: "Thinking"
@@ -1037,6 +1051,7 @@ en:
         load_admin_tools: "Load administration tools"
         tool_discovery: "Find and load tools"
         theme_app_handoff: "Checking how to build themes with an AI app"
+        connect_ai_app: "Checking how to connect your AI app"
         install_popular_theme: "Install theme"
         enable_mcp_theme_access: "Let AI apps build themes"
         load_discourse_website_page: "Load Discourse website page"
@@ -1053,6 +1068,7 @@ en:
         random_picker: "Random Picker"
         categories: "List categories"
         find_category: "Find category"
+        get_category: "Get category"
         users: "List users"
         flag_post: "Flag post"
         close_topic: "Close topic"
@@ -1112,6 +1128,7 @@ en:
         load_admin_tools: "Load the administration tools needed for a request."
         tool_discovery: "Find and load selected tools for the current reply."
         theme_app_handoff: "Explain how to build themes with an AI app through the MCP server"
+        connect_ai_app: "Explain how to connect your own AI app to this site through the MCP server"
         install_popular_theme: "Install a ready-made theme maintained by Discourse without making it live"
         enable_mcp_theme_access: "Let AI apps build themes through the MCP server"
         load_discourse_website_page: "Load a named page from the official Discourse website"
@@ -1128,6 +1145,7 @@ en:
         random_picker: "Pick a random number or a random element of a list"
         categories: "List all publicly visible categories on the forum"
         find_category: "Find a category by name, including private categories, with its permissions"
+        get_category: "Read the settings of a category you manage by ID"
         users: "List users on the forum"
         flag_post: "Flag the current post for staff review"
         close_topic: "Close or open a topic"
@@ -1239,6 +1257,7 @@ en:
         find_category:
           one: "Found %{count} category matching '%{query}'"
           other: "Found %{count} categories matching '%{query}'"
+        get_category: "Read category settings"
         users:
           one: "Found %{count} user"
           other: "Found %{count} users"
@@ -1408,6 +1427,12 @@ en:
         errors:
           no_query: "A category name or slug is required."
           not_allowed: "Category lookup is only available to people who manage categories, in private conversations."
+
+      get_category:
+        errors:
+          invalid_id: "A positive category ID is required."
+          not_allowed: "Category settings are only available to people who manage categories, in a private conversation with the AI agent."
+          not_found: "Category not found."
 
       set_category_permissions:
         errors:
@@ -1667,6 +1692,13 @@ en:
 
     mcp_app_setup:
       none: "none"
+      not_allowed: "Only administrators can connect their own AI apps here."
+      unavailable: "Connecting your own AI app isn't available here."
+      private_only: "This only works in a private conversation with the assistant, since it lists your connected apps."
+      server_locked: "A global setting keeps the MCP server off, so it can't be turned on here."
+      starter_messages:
+        site_setup: "Help me set up my Discourse site at %{site_url}. Call discourse_get_setup_guide, then show me a plan before changing anything."
+        general: "I'm an administrator of the Discourse site %{site_url}, and you're connected to it. Ask me what I'd like to do, then show me a plan before changing anything."
       notes:
         approved_domains: "Apps can only sign in from approved domains (%{domains}). If an app's sign-in page says the page is private, add its domain, for example claude.ai or chatgpt.com, under MCP settings: %{settings_url}"
         pre_registered_only: "Apps can only sign in once an administrator registers them, under MCP clients: %{clients_url}"

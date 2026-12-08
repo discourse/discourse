@@ -66,7 +66,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
       sidebar.find_section("categories").click_link(category.name)
       expect(topic_list).to have_topics(count: 3)
 
-      click_logo
+      visit("/")
       expect(topic_list).to have_topics(count: 4)
       click_on(topics.first.title)
       expect(topic_page).to have_topic_title(topics.first.title)
@@ -89,7 +89,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
         expect(topic_list).to have_topics(count: 4)
         sidebar.find_section("categories").click_link(category.name)
         expect(topic_list).to have_topics(count: 3)
-        click_logo
+        visit("/")
         expect(topic_list).to have_topics(count: 4)
       end
 
@@ -185,7 +185,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
           end
 
           if quick_search
-            click_logo if full_page_search
+            visit("/") if full_page_search
             search_page.click_search_icon
             search_page.type_in_search_menu(topics.first.title)
             search_page.click_search_menu_link

@@ -394,7 +394,7 @@ basic:
   category_colors:
     client: true
     type: list
-    list_type: compact
+    list_type: color
     default: "BF1E2E|F1592A|F7941D|9EB83B|3AB54A|12A89D|25AAE2|0E76BD|652D90|92278F|ED207B|8C6238|231F20|808281|B3B5B4|E45735"
     area: "categories|interface"
   max_category_nesting:
@@ -1467,10 +1467,8 @@ posting:
     client: true
     hidden: true
     upcoming_change:
-      status: "stable"
+      status: "permanent"
       impact: "other,all_members"
-      allow_enabled_for:
-        - everyone
       hide_settings:
         - allow_uncategorized_topics
         - suppress_uncategorized_badge
@@ -2776,8 +2774,7 @@ files:
   restrict_letter_avatar_colors:
     default: ""
     type: list
-    list_type: compact
-    validator: "ColorListValidator"
+    list_type: color
   selectable_avatars_mode:
     default: disabled
     client: true
@@ -2865,10 +2862,6 @@ files:
     default: 0
     client: true
     hidden: true
-  composer_media_optimization_image_convert_enabled:
-    default: true
-    hidden: true
-    client: true
   composer_media_optimization_gif_conversion_threshold:
     default: 512000
     hidden: true
@@ -4943,7 +4936,7 @@ experimental:
     client: true
     upcoming_change:
       impact: "feature,all_members"
-      status: "stable"
+      status: "permanent"
       learn_more_url: "https://meta.discourse.org/t/-/395099"
   enable_form_templates:
     client: true
@@ -5054,7 +5047,7 @@ experimental:
     hidden: true
     area: "experimental"
     upcoming_change:
-      status: "stable"
+      status: "permanent"
       impact: "site_setting_default,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/402843"
       permanent_warning: false
@@ -5097,7 +5090,7 @@ experimental:
     hidden: true
     client: true
     upcoming_change:
-      status: "stable"
+      status: "permanent"
       impact: "feature,admins"
       learn_more_url: "https://meta.discourse.org/t/-/407727"
   update_pending_users_reminder_default:

@@ -354,6 +354,14 @@ zh_CN:
         skipped: "上传 %{upload_id} (%{filename}) 未发送： %{message}"
     tools:
       custom_name: "%{name}（自定义）"
+      catalog_names:
+        change_topic_category: "更改主题类别"
+        create_category: "创建类别"
+        create_tag: "创建标签"
+        delete_category: "删除类别"
+        edit_category: "更新类别"
+        list_categories: "列出类别"
+        list_tags: "列出标签"
       presets:
         browse_web_jina:
           name: "浏览网页 (jina.ai)"
@@ -1220,6 +1228,9 @@ zh_CN:
           nothing_to_edit: "名称、描述、颜色或文本颜色中至少需要提供一项。"
           no_reason: "编辑分类需要提供理由。"
         success: "类别“%{name}”已成功更新。"
+      get_category:
+        errors:
+          not_found: "找不到类别。"
       set_category_permissions:
         errors:
           not_found: "找不到类别。"

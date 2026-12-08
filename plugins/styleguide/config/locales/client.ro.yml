@@ -122,6 +122,9 @@ ro:
           title: "Indicatori încărcare"
         otp:
           title: "OTP"
+        pill:
+          neutral: "Mâine"
+          category_name: "Echipa"
         tooltips:
           description: "Descriere"
           header: "Antet"

@@ -354,7 +354,7 @@ module DiscourseMcp
       register_tool(
         registry,
         "discourse_get_category",
-        title: "Get category",
+        title: "Get category settings",
         description: "Reads category details needed for category management.",
         implementation: Tools::GetCategory,
         annotations: READ_ONLY,

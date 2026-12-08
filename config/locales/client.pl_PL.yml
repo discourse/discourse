@@ -63,6 +63,10 @@ pl_PL:
         folded_lines: "Zwinięte wiersze"
         unfolded_lines: "Rozwinięte wiersze"
         to: "do"
+      liquid:
+        sections:
+          tags: "Tagi"
+          filters: "Filtry"
     user_api_key:
       title: 'Autoryzuj "%{application_name}"'
       authorize: "Autoryzuj"
@@ -483,6 +487,9 @@ pl_PL:
     skip_to_last_reply: "Przejdź do ostatniej odpowiedzi"
     skip_to_top: "Przejdź do góry"
     skip_user_nav: "Przejdź do treści profilu"
+    a11y_announcement_separator: ". "
+    color_input:
+      picker: "Wybierz kolor"
     reorder:
       announcement: "Przeniesiono %{label} na pozycję %{position} z %{total}"
       announcement_cross_list: "Przeniesiono %{label} do %{list}, pozycja %{position} z %{total}"
@@ -3663,77 +3670,6 @@ pl_PL:
       bad_api_key: "Brak klucza API Klipy lub jest on nieprawidłowy. Sprawdź ustawienia klucza API dla plików GIF."
       error_rate_limit: "Osiągnęliśmy limity szybkości interfejsu GIF API. Poczekaj chwilę i spróbuj ponownie."
       error_search_too_long: "Skróć zapytanie wyszukiwania do mniej niż 50 znaków i spróbuj ponownie."
-    codemirror:
-      expression:
-        sections:
-          recommended: "Polecane"
-          properties: "Właściwości"
-          methods: "Metody"
-          metadata: "Metadane"
-          globals: "Globalne"
-        methods:
-          string:
-            length: "Liczba znaków w ciągu."
-            includes: "Zwraca wartość true, jeśli ciąg zawiera podciąg."
-            startsWith: "Zwraca wartość true, jeśli ciąg zaczyna się od podanych znaków."
-            endsWith: "Zwraca wartość true, jeśli ciąg kończy się podanymi znakami."
-            split: "Dzieli ciąg na tablicę podciągów."
-            replaceAll: "Zastępuje wszystkie wystąpienia szukanego ciągu."
-            replace: "Zastępuje pierwsze wystąpienie ciągu wyszukiwania."
-            trim: "Usuwa spacje z obu końców ciągu."
-            trimStart: "Usuwa odstępy z początku ciągu."
-            trimEnd: "Usuwa odstępy z końca ciągu."
-            toLowerCase: "Zamienia litery w ciągu na małe."
-            toUpperCase: "Zamienia litery w ciąg na wielkie."
-            slice: "Wyodrębnia fragment ciągu znaków."
-            substring: "Zwraca część ciągu pomiędzy dwoma indeksami."
-            indexOf: "Zwraca indeks pierwszego wystąpienia lub -1, jeśli nie zostanie znalezione."
-            match: "Porównuje ciąg znaków z wyrażeniem regularnym."
-            concat: "Łączy jeden lub więcej ciągów znaków."
-          number:
-            toFixed: "Formatuje liczbę, określając stałą liczbę miejsc dziesiętnych."
-            toString: "Zwraca ciąg znaków reprezentujący liczbę."
-            toPrecision: "Formatuje liczbę do określonej precyzji."
-            toLocaleString: "Zwraca reprezentację ciągu uwzględniającą ustawienia regionalne."
-          boolean:
-            toString: "Zmienia wartość „true” na „true”, a „false” na „false”."
-          array:
-            length: "Liczba elementów w tablicy."
-            map: "Tworzy nową tablicę zawierającą wyniki wywołania funkcji dla każdego elementu."
-            filter: "Tworzy nową tablicę z elementami, które przeszły test."
-            find: "Zwraca pierwszy element spełniający funkcję testującą."
-            includes: "Zwraca wartość true, jeśli tablica zawiera określoną wartość."
-            join: "Łączy wszystkie elementy w ciąg."
-            slice: "Zwraca płytką kopię części tablicy."
-            sort: "Sortuje elementy tablicy na swoim miejscu."
-            reverse: "Odwraca kolejność elementów."
-            reduce: "Zredukuje tablicę do pojedynczej wartości."
-            indexOf: "Zwraca pierwszy indeks wartości lub -1, jeśli nie zostanie znaleziony."
-            concat: "Łączy tablice i/lub wartości w nową tablicę."
-          date:
-            toISOString: "Zwraca datę jako ciąg ISO 8601."
-            toLocaleDateString: "Zwraca ciąg daty uwzględniający ustawienia regionalne."
-            getTime: "Zwraca liczbę milisekund od początku epoki Uniksa."
-            getFullYear: "Zwraca czterocyfrowy rok."
-            getMonth: "Zwraca miesiąc (0-11)."
-            getDate: "Zwraca dzień miesiąca (1-31)."
-            getHours: "Zwraca godzinę (0-23)."
-            getMinutes: "Zwraca minuty (0-59)."
-            toLocaleString: "Zwraca ciąg daty i godziny uwzględniający ustawienia regionalne."
-        globals:
-          Math: "Stałe i funkcje matematyczne (Math.round, Math.random itp.)"
-          JSON: "Analiza składniowa i serializacja JSON (JSON.parse, JSON.stringify)."
-          Object: "Narzędzia obiektowe (Object.keys, Object.values, Object.entries)."
-          Array: "Narzędzia tablicowe (Array.isArray, Array.from)."
-          String: "Konstruktory ciągów znaków i narzędzia pomocnicze."
-          Number: "Narzędzia liczbowe (Number.isInteger, Number.parseFloat)."
-          Date: "Konstruktor daty. Użyj nowej Date(), aby utworzyć daty."
-          parseInt: "Analizuje ciąg znaków i zwraca liczbę całkowitą."
-          parseFloat: "Analizuje ciąg znaków i zwraca liczbę zmiennoprzecinkową."
-          encodeURIComponent: "Koduje komponent URI poprzez zastąpienie znaków specjalnych."
-          decodeURIComponent: "Dekoduje zakodowany komponent URI."
-          isNaN: "Zwraca wartość true, jeśli wartość jest NaN."
-          isFinite: "Zwraca wartość true, jeżeli wartość jest liczbą skończoną."
     composer:
       autocomplete:
         username_missing: "W wybranym wyniku autouzupełniania brakuje nazwy użytkownika."
@@ -4401,6 +4337,7 @@ pl_PL:
         post:
           count:
             label: Wpisy
+            invalid_range: "Minimalna liczba wpisów nie może być większa od maksymalnej liczby wpisów."
           min:
             placeholder: minimum
             aria_label: filtruj według minimalnej liczby wpisów
@@ -4414,6 +4351,7 @@ pl_PL:
             after: po
         views:
           label: Odsłony
+          invalid_range: "Minimalna liczba wyświetleń nie może być większa od maksymalnej liczby wyświetleń."
         min_views:
           placeholder: minimum
           aria_label: filtruj według minimalnych wyświetleń
@@ -11038,6 +10976,11 @@ pl_PL:
           modal_no: "Nie, wprowadź zmianę odtąd, na przyszłość"
         simple_list:
           add_item: "Dodaj element…"
+        color_list:
+          add: "Dodaj kolumnę"
+          already_listed: "Już na liście"
+          color: "Kolor %{position}"
+          new_color: "Nowy kolor"
         json_schema:
           edit: Uruchom edytor
           modal_title: "Edytuj %{name}"

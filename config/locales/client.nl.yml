@@ -20,6 +20,10 @@ nl:
         go: "Gaan"
       fold:
         to: "tot"
+      liquid:
+        sections:
+          tags: "tags"
+          filters: "Filters"
     user_api_key:
       title: '''%{application_name}'' autoriseren'
       authorize: "Autoriseren"
@@ -2943,10 +2947,6 @@ nl:
       publish: "Gedeeld concept publiceren"
       confirm_publish: "Weet je zeker dat je dit concept wilt publiceren?"
       publishing: "Topic publiceren…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Metagegevens"
     composer:
       autocomplete:
         username_missing: "De gebruikersnaam ontbreekt in het geselecteerde automatisch ingevulde resultaat."

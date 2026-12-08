@@ -460,6 +460,21 @@ pl_PL:
         inline_title: "Zaproszenie zbiorcze w trybie inline"
         csv_title: "Zaproszenie zbiorcze CSV"
       upcoming_events:
+        agenda:
+          show_earlier: "Pokaż wcześniej"
+          show_later: "Pokaż później"
+          loaded_earlier:
+            one: "Załadowano %{count} wcześniejsze wydarzenie."
+            few: "Załadowano %{count} wcześniejsze wydarzenia."
+            many: "Załadowano %{count} wcześniejszych wydarzeń."
+            other: "Załadowano %{count} wcześniejszych wydarzeń."
+          loaded_later:
+            one: "Załadowano %{count} późniejsze wydarzenie."
+            few: "Załadowano %{count} późniejsze wydarzenia."
+            many: "Załadowano %{count} późniejszych wydarzeń."
+            other: "Załadowano %{count} późniejszych wydarzeń."
+          no_more_earlier: "Brak wcześniejszych wydarzeń."
+          no_more_later: "Brak dalszych wydarzeń."
         title: "Nadchodzące wydarzenia"
         creator: "Twórca"
         status: "Status"

@@ -76,19 +76,12 @@ module PageObjects
       end
 
       def wait_for_solution_update(topic, message_id)
-        page.driver.with_playwright_page do |browser_page|
-          browser_page.wait_for_function(
-            <<~JS,
-              ([channel, messageId]) => window.MessageBus.callbacks.some(
-                (callback) => callback.channel === channel && callback.last_id >= messageId
-              )
-            JS
-            arg: ["/topic/#{topic.id}", message_id],
-            timeout: Capybara.default_max_wait_time * 1000,
+        wait_for_browser_condition(<<~JS, "/topic/#{topic.id}", message_id)
+          window.MessageBus?.callbacks.some(
+            (callback) => callback.channel === arguments[0] && callback.last_id >= arguments[1]
           )
-        end
-        result = page.evaluate_client_settled(Capybara.default_max_wait_time * 1000)
-        raise result if result.is_a?(String)
+        JS
+        page.driver.with_browser_page(&:settled)
       end
 
       private

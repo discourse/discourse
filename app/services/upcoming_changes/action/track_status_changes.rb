@@ -23,18 +23,9 @@ class UpcomingChanges::Action::TrackStatusChanges < Service::ActionBase
 
     SiteSetting.upcoming_change_site_settings.each do |change_name|
       if no_previous_status_event?(change_name)
-        UpcomingChangeEvent.create!(
-          event_type: :status_changed,
-          upcoming_change_name: change_name,
-          event_data: {
-            previous_value: nil,
-            new_value: UpcomingChanges.change_status(change_name),
-          },
-        )
-        status_changes[change_name] = {
-          previous_value: "N/A",
-          new_value: UpcomingChanges.change_status(change_name),
-        }
+        current_status = UpcomingChanges.change_status(change_name)
+        record_status_change(change_name, nil, current_status)
+        status_changes[change_name] = { previous_value: "N/A", new_value: current_status }
         next
       end
 
@@ -45,14 +36,7 @@ class UpcomingChanges::Action::TrackStatusChanges < Service::ActionBase
       current_status = UpcomingChanges.change_status(change_name)
 
       if status_changed?(previous_status, current_status)
-        UpcomingChangeEvent.create!(
-          event_type: :status_changed,
-          upcoming_change_name: change_name,
-          event_data: {
-            previous_value: previous_status,
-            new_value: current_status,
-          },
-        )
+        record_status_change(change_name, previous_status, current_status)
         status_changes[change_name] = { previous_value: previous_status, new_value: current_status }
       end
     end
@@ -66,6 +50,30 @@ class UpcomingChanges::Action::TrackStatusChanges < Service::ActionBase
   end
 
   private
+
+  def record_status_change(change_name, previous_status, current_status)
+    # Run permanent change handlers first so a failure leaves the transition pending.
+    if current_status == :permanent
+      begin
+        DiscourseEvent.trigger(:upcoming_change_became_permanent, change_name)
+      rescue => err
+        Discourse.warn_exception(
+          err,
+          message: "Failed to trigger upcoming_change_became_permanent for #{change_name}",
+        )
+        raise err
+      end
+    end
+
+    UpcomingChangeEvent.create!(
+      event_type: :status_changed,
+      upcoming_change_name: change_name,
+      event_data: {
+        previous_value: previous_status,
+        new_value: current_status,
+      },
+    )
+  end
 
   def previous_status_events
     @previous_status_events ||= UpcomingChangeEvent.status_changed.to_a

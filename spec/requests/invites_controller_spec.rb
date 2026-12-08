@@ -853,14 +853,6 @@ RSpec.describe InvitesController do
         expect(Invite.last.max_redemptions_allowed).to eq(1)
       end
 
-      it "fails when enable_invite_modal_with_roles is disabled" do
-        SiteSetting.enable_invite_modal_with_roles = false
-        sign_in(admin)
-
-        post "/invites.json", params: { email: "test@example.com", is_admin: "true" }
-        expect(response.status).to eq(403)
-      end
-
       it "fails for moderators and regular users" do
         sign_in(Fabricate(:moderator))
         post "/invites.json", params: { email: "test@example.com", is_admin: "true" }

@@ -71,3 +71,7 @@ de:
       name: "Visionär"
       description: "Erhalte 25 Stimmen zu deinem Thema"
       long_description: "Dieses Abzeichen erhältst du, wenn eines deiner Themen 25 Stimmen bekommt. :white_check_mark: Gib den Leuten, was sie wollen! :clap:"
+  mcp:
+    oauth:
+      scopes:
+        discourse_topic_voting_write: "Über Themen abstimmen"

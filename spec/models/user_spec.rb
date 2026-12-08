@@ -4018,6 +4018,25 @@ RSpec.describe User do
             "https://#{Discourse.current_hostname}/%E0%A4%AC%E0%A4%B9%E0%A5%81%E0%A4%A4.png",
           )
         end
+
+        it "does not resolve hostname when template omits {hostname}" do
+          allow(Discourse).to receive(:current_hostname).and_call_original
+
+          expect(User.system_avatar_template("falco")).to match(
+            %r|/letter_avatar_proxy/v\d/letter/f/[0-9a-f]{6}/\{size\}\.png|,
+          )
+          expect(Discourse).not_to have_received(:current_hostname)
+        end
+
+        it "handles single-character and multi-codepoint grapheme clusters" do
+          expect(User.system_avatar_template("a")).to match(
+            %r|/letter_avatar_proxy/v\d/letter/a/[0-9a-f]{6}/\{size\}\.png|,
+          )
+          zwj_cluster = "👨‍👩‍👧‍👦abc"
+          expect(User.system_avatar_template(zwj_cluster)).to include(
+            "/letter/#{UrlHelper.encode_component(zwj_cluster.grapheme_clusters.first)}/",
+          )
+        end
       end
     end
   end

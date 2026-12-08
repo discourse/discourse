@@ -17,6 +17,9 @@ da:
         close: "Luk"
       fold:
         to: "til"
+      liquid:
+        sections:
+          tags: "tags"
     user_api_key:
       authorize: "Autoriser"
       deny: "Annuller"

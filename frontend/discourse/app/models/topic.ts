@@ -322,11 +322,22 @@ type TopicBulkOptions = {
 };
 
 /** Payloads may contain response-only keys that do not become declared fields. */
-type TopicResponse = Partial<TopicFields> &
+export type TopicResponse = Partial<TopicFields> &
   RestPayload & {
     categories?: RestModelAttrs<Category>[];
     details?: object;
   };
+
+export function isNestedTopicResponse(
+  json: RestPayload | null | undefined
+): boolean {
+  return Boolean(
+    json &&
+    !json.post_stream &&
+    json.topic &&
+    ("roots" in json || "target_post" in json)
+  );
+}
 
 /** The ajax promise as the change-owner and change-timestamp bodies treat it. */
 // TODO(typescript-pending): those bodies assume a reject method absent from ajax's native Promise; remove this internal cast when they are corrected.
@@ -358,6 +369,11 @@ export function loadTopicView(
   return PreloadStore.getAndRemove(`topic_${topic.id}`, () =>
     ajax(jsonUrl, { data })
   ).then(async (json: TopicResponse) => {
+    if (isNestedTopicResponse(json)) {
+      topic.set("is_nested_view", true);
+      return json;
+    }
+
     json.categories?.forEach((c) => topic.site.updateCategory(c));
     topic.updateFromJson(json);
     await Topic.applyTransformations([topic]);

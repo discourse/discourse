@@ -244,7 +244,9 @@ acceptance("Composer Form Template", function (needs) {
 
     assert.strictEqual(currentURL(), "/", "the topic is not created");
     assert
-      .dom(".form-template-field__error")
+      .dom(
+        ".form-template-field > p.form-kit__errors.form-template-field__error"
+      )
       .exists("a validation error message is shown");
 
     assert
@@ -387,7 +389,9 @@ acceptance("Composer Form Template", function (needs) {
 
     assert.strictEqual(currentURL(), "/", "the topic is not created");
     assert
-      .dom(".form-template-field__error")
+      .dom(
+        ".form-template-field > p.form-kit__errors.form-template-field__error"
+      )
       .exists("a validation error message is shown");
   });
 });

@@ -147,6 +147,11 @@ ja:
           title: "スピナー"
         otp:
           title: "OTP"
+        pill:
+          neutral: "明日"
+          success: "配信しました"
+          locked: "読み取り専用"
+          category_name: "スタッフ"
         empty_state:
           title: "エンプティステート"
         tooltips:

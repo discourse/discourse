@@ -27,7 +27,7 @@ class PostsController < ApplicationController
 
   skip_before_action :preload_json,
                      :check_xhr,
-                     only: %i[markdown_id markdown_num short_link user_posts_feed]
+                     only: %i[markdown_id markdown_num raw_email_preview short_link user_posts_feed]
   skip_before_action :preload_json, :check_xhr, if: -> { request.format.rss? }
 
   MARKDOWN_TOPIC_PAGE_SIZE = 100
@@ -143,12 +143,23 @@ class PostsController < ApplicationController
   end
 
   def raw_email
-    params.require(:id)
-    post = Post.unscoped.find(params[:id].to_i)
-    guardian.ensure_can_see!(post)
-    guardian.ensure_can_view_raw_email!(post)
-    text, html = Email.extract_parts(post.raw_email)
-    render json: { raw_email: post.raw_email, text_part: text, html_part: html }
+    raw = raw_email_for_post
+    text, html = Email.extract_parts(raw)
+    render json: { raw_email: raw, text_part: text, html_part: html }
+  end
+
+  def raw_email_preview
+    _, html = Email.extract_parts(raw_email_for_post, for_preview: true)
+    return head :not_found if html.blank?
+
+    # Both HTML views allow embedded images and printing without contacting the sender.
+    response.headers[
+      "Content-Security-Policy"
+    ] = "sandbox allow-modals; default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-DNS-Prefetch-Control"] = "off"
+    no_store
+    render body: html, content_type: "text/html"
   end
 
   def short_link
@@ -897,6 +908,14 @@ class PostsController < ApplicationController
   end
 
   private
+
+  def raw_email_for_post
+    params.require(:id)
+    post = Post.unscoped.find(params[:id].to_i)
+    guardian.ensure_can_see!(post)
+    guardian.ensure_can_view_raw_email!(post)
+    post.raw_email
+  end
 
   def include_unlisted_revisions?
     params[:include_unlisted] == "true"

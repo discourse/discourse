@@ -42,8 +42,9 @@ describe "Composer - ProseMirror - Container" do
     open_composer
 
     file_path = file_from_fixtures("logo.png", "images").path
-    cdp.with_slow_upload do
+    cdp.with_paused_request(%r{/uploads\.json(?:\?|$)}) do |request|
       attach_file("file-uploader", file_path, make_visible: true)
+      request.wait
       expect(composer).to have_in_progress_uploads
       expect(composer.editor_toggle_switch).to be_disabled
     end

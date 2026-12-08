@@ -96,7 +96,7 @@ module PageObjects
         end
 
         def focus
-          component.click
+          input.click
         end
 
         def focused?

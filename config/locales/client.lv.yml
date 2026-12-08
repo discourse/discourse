@@ -13,6 +13,9 @@ lv:
         close: "Aizvērt"
       fold:
         to: "kam"
+      liquid:
+        sections:
+          tags: "birkas"
     user_api_key:
       deny: "Atcelt"
       copied: "Nokopēts!"

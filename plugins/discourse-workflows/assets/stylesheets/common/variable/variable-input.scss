@@ -90,17 +90,18 @@
         background: var(--tertiary-low);
         color: var(--primary);
       }
-    }
 
-    // Section headers in the autocomplete dropdown
-    .cm-expr-section-header {
-      padding: 0.1em 0.4em;
-      font-size: var(--font-down-3);
-      font-weight: 700;
-      color: var(--primary-medium);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      border-bottom: 1px solid var(--primary-low);
+      // Doubled class: the base theme styles headings with the same selector.
+      &.cm-tooltip > ul > completion-section {
+        padding: 0.1em 0.4em;
+        opacity: 1;
+        font-size: var(--font-down-3);
+        font-weight: 700;
+        color: var(--primary-medium);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border-bottom: 1px solid var(--primary-low);
+      }
     }
 
     // Info tooltip panel next to autocomplete — inherits font-size
@@ -348,6 +349,10 @@
     padding: 0.4em 0.6em;
     max-width: 260px;
     font-size: var(--font-down-2);
+
+    &--error {
+      border-left: 3px solid var(--danger);
+    }
 
     &__name {
       color: var(--tertiary);

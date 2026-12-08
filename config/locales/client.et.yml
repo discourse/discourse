@@ -13,6 +13,10 @@ et:
         close: "Sulge"
       fold:
         to: "kellele"
+      liquid:
+        sections:
+          tags: "sildid"
+          filters: "Filtrid"
     user_api_key:
       authorize: "Autoriseeri"
       deny: "Loobu"
