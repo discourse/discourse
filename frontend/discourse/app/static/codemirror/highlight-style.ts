@@ -1,4 +1,5 @@
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import type { Extension } from "@codemirror/state";
 import { tags as t } from "@lezer/highlight";
 
 // Classes rather than inline styles, so the palette lives in the stylesheet
@@ -28,6 +29,6 @@ const HIGHLIGHT_STYLE = HighlightStyle.define([
   { tag: [t.strong], class: "cm-hl-strong" },
 ]);
 
-export function defaultHighlighting() {
+export function defaultHighlighting(): Extension {
   return syntaxHighlighting(HIGHLIGHT_STYLE);
 }

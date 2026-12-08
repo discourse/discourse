@@ -1,6 +1,6 @@
 // The opening tags of standard Liquid, each with the tags that may follow it
 // inside its block.
-export const TAG_BLOCKS = {
+export const TAG_BLOCKS: Partial<Record<string, readonly string[]>> = {
   assign: [],
   break: [],
   capture: ["endcapture"],
@@ -22,7 +22,7 @@ export const TAG_BLOCKS = {
   unless: ["else", "endunless"],
 };
 
-export const TAG_ARGUMENTS = {
+export const TAG_ARGUMENTS: Partial<Record<string, string>> = {
   assign: "name = value",
   capture: "name",
   case: "value",
@@ -41,7 +41,7 @@ export const TAG_ARGUMENTS = {
 };
 
 // Standard Liquid filters with the arguments each takes, if any.
-export const FILTER_ARGUMENTS = {
+export const FILTER_ARGUMENTS: Partial<Record<string, string>> = {
   abs: "",
   append: "(string)",
   at_least: "(number)",
@@ -107,7 +107,9 @@ export const FILTER_ARGUMENTS = {
 const LOOP = { first: true, index: 1, index0: 0, last: true, length: 1 };
 
 // Placeholder values with the shape of each loop's helper object.
-export const LOOP_OBJECTS = {
+export const LOOP_OBJECTS: Partial<
+  Record<string, { name: string; value: object }>
+> = {
   ForDirective: {
     name: "forloop",
     value: { ...LOOP, rindex: 1, rindex0: 0, parentloop: null },

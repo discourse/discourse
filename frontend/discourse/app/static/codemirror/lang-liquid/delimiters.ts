@@ -1,4 +1,10 @@
 import { startCompletion } from "@codemirror/autocomplete";
+import type {
+  ChangeSpec,
+  EditorState,
+  Extension,
+  Text,
+} from "@codemirror/state";
 import {
   EditorSelection,
   Prec,
@@ -7,10 +13,17 @@ import {
 } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 
-const CLOSERS = { "{": "}}", "%": "%}" };
+interface DelimiterEdit {
+  changes: ChangeSpec;
+  cursor: number;
+  complete?: boolean;
+  opens?: boolean;
+}
 
-const opened = StateEffect.define();
-const justOpened = StateField.define({
+const CLOSERS: Partial<Record<string, string>> = { "{": "}}", "%": "%}" };
+
+const opened = StateEffect.define<null>();
+const justOpened = StateField.define<boolean>({
   create: () => false,
   update: (value, tr) =>
     tr.effects.some((effect) => effect.is(opened)) ||
@@ -20,7 +33,7 @@ const justOpened = StateField.define({
 // Each edit below is for `text` typed at `pos`, and gives the changes with the
 // cursor after them, or null to type `text` as is.
 
-function openTag(doc, pos, text) {
+function openTag(doc: Text, pos: number, text: string): DelimiterEdit | null {
   const close = CLOSERS[text];
   if (!close || doc.sliceString(pos - 1, pos) !== "{") {
     return null;
@@ -48,7 +61,11 @@ function openTag(doc, pos, text) {
 
 // Only the first key typed in a pair is read as part of the opener: a dash
 // there is whitespace control, but once anything else is typed it is a minus.
-function fillEmpty(state, pos, text) {
+function fillEmpty(
+  state: EditorState,
+  pos: number,
+  text: string
+): DelimiterEdit | null {
   const { doc } = state;
   const opener = /\{([{%])(-?) $/.exec(doc.sliceString(pos - 4, pos));
   if (
@@ -80,7 +97,7 @@ function fillEmpty(state, pos, text) {
   };
 }
 
-function insideTag(doc, pos) {
+function insideTag(doc: Text, pos: number) {
   const before = doc.sliceString(Math.max(0, pos - 2000), pos);
   const open = Math.max(before.lastIndexOf("{{"), before.lastIndexOf("{%"));
   const close = Math.max(before.lastIndexOf("}}"), before.lastIndexOf("%}"));
@@ -89,7 +106,7 @@ function insideTag(doc, pos) {
 
 // Whether `pos` is on the closer of an open tag. This reads the text, as the
 // syntax tree loses a tag while it is mid-edit.
-function onCloser(doc, pos) {
+function onCloser(doc: Text, pos: number) {
   for (let start = pos; start >= Math.max(0, pos - 2); start--) {
     const [close] = /^-?[}%]\}/.exec(doc.sliceString(start, start + 3)) ?? [];
     if (close && start + close.length > pos && insideTag(doc, start)) {
@@ -99,8 +116,8 @@ function onCloser(doc, pos) {
   return false;
 }
 
-function stepOver(doc, pos, text) {
-  const space = /^[ \t]*/.exec(doc.sliceString(pos, pos + 80))[0];
+function stepOver(doc: Text, pos: number, text: string): DelimiterEdit | null {
+  const space = /^[ \t]*/.exec(doc.sliceString(pos, pos + 80))![0];
   const at = pos + space.length;
   if (doc.sliceString(at, at + 1) !== text || !onCloser(doc, at)) {
     return null;
@@ -112,7 +129,7 @@ function stepOver(doc, pos, text) {
   return { changes: [], cursor: at + 1 };
 }
 
-function deleteEmptyPair({ state, dispatch }) {
+function deleteEmptyPair({ state, dispatch }: EditorView) {
   if (state.readOnly) {
     return false;
   }
@@ -201,7 +218,7 @@ const closeLiquidDelimiters = Prec.high(
 );
 
 /** Typing and deleting `{{ }}` and `{% %}` as pairs. */
-export const liquidDelimiters = [
+export const liquidDelimiters: Extension[] = [
   justOpened,
   closeLiquidDelimiters,
   Prec.high(keymap.of([{ key: "Backspace", run: deleteEmptyPair }])),

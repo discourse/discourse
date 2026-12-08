@@ -1,13 +1,15 @@
 import { html } from "@codemirror/lang-html";
 import { LanguageSupport, StreamLanguage } from "@codemirror/language";
 import { Prec } from "@codemirror/state";
-import { liquidCompletionSource } from "../lang-liquid/completions.js";
-import { liquidDelimiters } from "../lang-liquid/delimiters.js";
+import type { CodeEditorParams } from "discourse/lib/code-editor-languages";
+import type { LiquidOptions } from "discourse/lib/liquid-language";
+import { liquidCompletionSource } from "../lang-liquid/completions.ts";
+import { liquidDelimiters } from "../lang-liquid/delimiters.ts";
 import {
   LIQUID_COMMENT,
   liquidOver,
   liquidStatementComments,
-} from "../lang-liquid/index.js";
+} from "../lang-liquid/index.ts";
 
 const htmlBase = html();
 
@@ -33,8 +35,10 @@ const LANGUAGES = {
   text: liquidOver(BASES.text.language),
 };
 
-/** @param {import("discourse/lib/liquid-language").LiquidOptions} [options] */
-export default function liquidLanguage(cmParams, options) {
+export default function liquidLanguage(
+  cmParams: CodeEditorParams,
+  options?: LiquidOptions | null
+): LanguageSupport {
   const base = options?.base === "text" ? "text" : "html";
   const language = LANGUAGES[base];
 
