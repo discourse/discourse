@@ -2,12 +2,38 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import DMenu from "discourse/float-kit/components/d-menu";
 import { deliverBlobDownload } from "discourse/lib/download-blob";
 import getURL from "discourse/lib/get-url";
+import { remToPx } from "discourse/lib/rem-to-px";
 import Post from "discourse/models/post";
 import DButton from "discourse/ui-kit/d-button";
+import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DModal from "discourse/ui-kit/d-modal";
+import DTabs from "discourse/ui-kit/d-tabs";
+import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 import { i18n } from "discourse-i18n";
+
+const EmailSource = <template>
+  <textarea
+    aria-label={{@label}}
+    class="incoming-email-raw"
+    readonly
+    spellcheck="false"
+    value={{@value}}
+  />
+</template>;
+
+const OpenHtml = <template>
+  <DButton
+    rel="noopener noreferrer"
+    target="_blank"
+    ...attributes
+    @href={{@href}}
+    @icon="up-right-from-square"
+    @label="raw_email.open_html"
+  />
+</template>;
 
 export default class RawEmailComponent extends Component {
   @service dialog;
@@ -16,6 +42,7 @@ export default class RawEmailComponent extends Component {
   @tracked textPart = "";
   @tracked htmlPart = "";
   @tracked tab = "raw";
+  @tracked compactActions = false;
 
   constructor() {
     super(...arguments);
@@ -25,7 +52,9 @@ export default class RawEmailComponent extends Component {
   }
 
   get previewUrl() {
-    return getURL(`/posts/${this.args.model.id}/raw-email/preview`);
+    if (this.tab === "html_part") {
+      return getURL(`/posts/${this.args.model.id}/raw-email/preview`);
+    }
   }
 
   @action
@@ -55,18 +84,8 @@ export default class RawEmailComponent extends Component {
   }
 
   @action
-  displayRaw() {
-    this.tab = "raw";
-  }
-
-  @action
-  displayTextPart() {
-    this.tab = "text_part";
-  }
-
-  @action
-  displayHtmlPart() {
-    this.tab = "html_part";
+  resizeToolbar([entry]) {
+    this.compactActions = entry.contentRect.width < remToPx(36);
   }
 
   <template>
@@ -74,81 +93,117 @@ export default class RawEmailComponent extends Component {
       class="incoming-email-modal"
       @bodyClass="incoming-email-modal__body"
       @closeModal={{@closeModal}}
-      @hideFooter={{not this.rawEmail}}
       @title={{i18n "raw_email.title"}}
     >
       <:body>
-        <div class="incoming-email-tabs">
-          <DButton
-            class="btn-flat"
-            @action={{this.displayRaw}}
-            @ariaPressed={{eq this.tab "raw"}}
-            @label="post.raw_email.displays.raw.button"
-            @title="post.raw_email.displays.raw.title"
-          />
+        {{#if this.rawEmail}}
+          <DTabs
+            class="incoming-email-modal__tabs"
+            @active={{this.tab}}
+            @label={{i18n "raw_email.formats"}}
+            @onActivate={{fn (mut this.tab)}}
+          >
+            <:header as |header|>
+              <div
+                class="incoming-email-modal__toolbar"
+                {{dOnResize this.resizeToolbar}}
+              >
+                <header.Tablist />
+                {{#let
+                  (component
+                    DButton
+                    action=this.downloadEmail
+                    icon="download"
+                    title="raw_email.download"
+                  )
+                  as |Download|
+                }}
+                  {{#if (and this.compactActions this.previewUrl)}}
+                    <DMenu
+                      @icon="ellipsis"
+                      @identifier="incoming-email-actions"
+                      @inline={{true}}
+                      @placement="bottom-end"
+                      @title={{i18n "more_options"}}
+                      @triggerClass="btn-default btn-small"
+                    >
+                      <:content as |menu|>
+                        <DDropdownMenu as |dropdown|>
+                          <dropdown.item>
+                            <Download
+                              @label="raw_email.download"
+                              {{on "click" menu.close}}
+                            />
+                          </dropdown.item>
+                          <dropdown.item>
+                            <OpenHtml
+                              @href={{this.previewUrl}}
+                              {{on "click" menu.close}}
+                            />
+                          </dropdown.item>
+                        </DDropdownMenu>
+                      </:content>
+                    </DMenu>
+                  {{else}}
+                    <Download
+                      class="btn-default btn-small"
+                      @label={{unless this.compactActions "raw_email.download"}}
+                    />
+                    {{#if this.previewUrl}}
+                      <OpenHtml
+                        class="btn-default btn-small"
+                        @href={{this.previewUrl}}
+                      />
+                    {{/if}}
+                  {{/if}}
+                {{/let}}
+              </div>
+            </:header>
+            <:default as |tabs|>
+              <tabs.Tab
+                title={{i18n "post.raw_email.displays.raw.title"}}
+                @key="raw"
+                @label={{i18n "post.raw_email.displays.raw.button"}}
+              >
+                <EmailSource
+                  @label={{i18n "post.raw_email.displays.raw.title"}}
+                  @value={{this.rawEmail}}
+                />
+              </tabs.Tab>
 
-          {{#if this.textPart}}
-            <DButton
-              class="btn-flat"
-              @action={{this.displayTextPart}}
-              @ariaPressed={{eq this.tab "text_part"}}
-              @label="post.raw_email.displays.text_part.button"
-              @title="post.raw_email.displays.text_part.title"
-            />
-          {{/if}}
+              {{#if this.textPart}}
+                <tabs.Tab
+                  title={{i18n "post.raw_email.displays.text_part.title"}}
+                  @key="text_part"
+                  @label={{i18n "post.raw_email.displays.text_part.button"}}
+                >
+                  <EmailSource
+                    @label={{i18n "post.raw_email.displays.text_part.title"}}
+                    @value={{this.textPart}}
+                  />
+                </tabs.Tab>
+              {{/if}}
 
-          {{#if this.htmlPart}}
-            <DButton
-              class="btn-flat"
-              @action={{this.displayHtmlPart}}
-              @ariaPressed={{eq this.tab "html_part"}}
-              @label="post.raw_email.displays.html_part.button"
-              @title="post.raw_email.displays.html_part.title"
-            />
-          {{/if}}
-        </div>
-
-        {{#if (eq this.tab "html_part")}}
-          <iframe
-            class="incoming-email-html-part"
-            sandbox=""
-            srcdoc={{this.htmlPart}}
-            title={{i18n "post.raw_email.displays.html_part.title"}}
-          />
-        {{else if this.rawEmail}}
-          <textarea
-            aria-label={{if
-              (eq this.tab "raw")
-              (i18n "post.raw_email.displays.raw.title")
-              (i18n "post.raw_email.displays.text_part.title")
-            }}
-            class="incoming-email-raw"
-            readonly
-            spellcheck="false"
-            value={{if (eq this.tab "raw") this.rawEmail this.textPart}}
-          />
+              {{#if this.htmlPart}}
+                <tabs.Tab
+                  title={{i18n "post.raw_email.displays.html_part.title"}}
+                  @key="html_part"
+                  @label={{i18n "post.raw_email.displays.html_part.button"}}
+                >
+                  <iframe
+                    class="incoming-email-html-part"
+                    sandbox=""
+                    srcdoc={{this.htmlPart}}
+                    title={{i18n "post.raw_email.displays.html_part.title"}}
+                  />
+                </tabs.Tab>
+              {{/if}}
+            </:default>
+          </DTabs>
         {{else}}
           {{i18n "raw_email.not_available"}}
         {{/if}}
       </:body>
-      <:footer>
-        <DButton
-          class="btn-default"
-          @action={{this.downloadEmail}}
-          @icon="download"
-          @label="raw_email.download"
-        />
-        {{#if (eq this.tab "html_part")}}
-          <DButton
-            class="btn-default"
-            rel="noopener noreferrer"
-            target="_blank"
-            @href={{this.previewUrl}}
-            @icon="up-right-from-square"
-            @label="raw_email.open_html"
-          />
-        {{/if}}
-      </:footer>
     </DModal>
   </template>
 }

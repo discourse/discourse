@@ -1,4 +1,4 @@
-import { click, render, settled } from "@ember/test-helpers";
+import { click, find, render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import RawEmail from "discourse/components/modal/raw-email";
@@ -16,6 +16,11 @@ module("Integration | Component | Modal | RawEmail", function (hooks) {
     await settled();
   }
 
+  const toolbar = ".incoming-email-modal__toolbar";
+  const downloadButton = `${toolbar} button[title="${i18n("raw_email.download")}"]`;
+  const menuTrigger =
+    '[data-trigger][data-identifier="incoming-email-actions"]';
+
   test("shows selectable message source and a standalone link for the HTML part", async function (assert) {
     const email = {
       raw_email: "Subject: Test\n\nMessage source",
@@ -25,29 +30,64 @@ module("Integration | Component | Modal | RawEmail", function (hooks) {
     pretender.get("/posts/42/raw-email.json", () => response(email));
     await openModal(this.owner, { id: 42 });
 
+    find(toolbar).style.width = "48rem";
     assert
-      .dom("textarea[readonly]")
+      .dom('[role="tab"][aria-selected="true"]')
+      .hasText(
+        i18n("post.raw_email.displays.raw.button"),
+        "Raw is the selected tab"
+      );
+    assert
+      .dom('[role="tabpanel"] textarea[readonly]')
       .hasValue(email.raw_email, "Raw contains the stored source");
-    await click(
-      `button[title="${i18n("post.raw_email.displays.text_part.title")}"]`
-    );
+    await click('[data-d-tab="text_part"]');
     assert
       .dom("textarea[readonly]")
       .hasValue(email.text_part, "Text contains the decoded text part");
 
-    await click(
-      `button[title="${i18n("post.raw_email.displays.html_part.title")}"]`
-    );
+    await click('[data-d-tab="html_part"]');
     assert
       .dom("iframe[sandbox='']")
       .hasAttribute("srcdoc", email.html_part, "the HTML preview is sandboxed");
+    await waitFor(`${toolbar} a[target='_blank']`);
+    assert.dom(downloadButton).exists("download sits next to the tabs");
     assert
-      .dom("a[target='_blank']")
+      .dom(`${toolbar} a[target='_blank']`)
       .hasAttribute(
         "href",
         "/posts/42/raw-email/preview",
         "the separate tab uses the protected post URL"
       );
+  });
+
+  test("groups the two HTML actions in a narrow toolbar and keeps a single download direct", async function (assert) {
+    pretender.get("/posts/42/raw-email.json", () =>
+      response({
+        raw_email: "Subject: Test\n\nMessage source",
+        html_part: "<p>Formatted text</p>",
+      })
+    );
+    await openModal(this.owner, { id: 42 });
+    find(toolbar).style.width = "20rem";
+
+    await click('[data-d-tab="html_part"]');
+    await waitFor(menuTrigger);
+    await click(menuTrigger);
+    assert
+      .dom(".dropdown-menu button")
+      .hasText(i18n("raw_email.download"), "the menu offers the download");
+    assert
+      .dom(".dropdown-menu a[target='_blank']")
+      .hasAttribute(
+        "href",
+        "/posts/42/raw-email/preview",
+        "the menu retains the native new-tab link"
+      );
+
+    await click(menuTrigger);
+    await click('[data-d-tab="raw"]');
+    assert.dom(downloadButton).exists("the only action is directly accessible");
+    assert.dom(menuTrigger).doesNotExist("a single action needs no menu");
   });
 
   test("downloads the stored message when the review queue supplies only raw source", async function (assert) {
@@ -57,7 +97,7 @@ module("Integration | Component | Modal | RawEmail", function (hooks) {
     const download = sinon.stub(HTMLAnchorElement.prototype, "click");
     await openModal(this.owner, { rawEmail });
 
-    await click(".d-modal__footer button");
+    await click(downloadButton);
 
     const blob = createUrl.lastCall.args[0];
     assert.strictEqual(
@@ -88,6 +128,6 @@ module("Integration | Component | Modal | RawEmail", function (hooks) {
         i18n("raw_email.not_available"),
         "the missing message is explained"
       );
-    assert.dom(".d-modal__footer").doesNotExist("there are no message actions");
+    assert.dom(toolbar).doesNotExist("there are no format tabs or actions");
   });
 });
