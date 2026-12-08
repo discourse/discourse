@@ -22,17 +22,11 @@ $chat-waveform-bar-pitch: math.div(25rem, 96);
   inline-size: min(19rem, 100%);
   min-inline-size: 0;
   padding: 0.35rem;
-  border: 1px solid var(--primary-low);
   border-radius: var(--d-border-radius-large);
-  background: var(--secondary);
+  background: var(--primary-very-low);
   color: var(--primary);
 
-  &.--voice-message {
-    border-color: transparent;
-    background: var(--primary-very-low);
-  }
-
-  &.--voice-message:not(.--draft) {
+  &:not(.--draft) {
     --chat-audio-bar-color: color-mix(
       in srgb,
       var(--primary-low-mid) 65%,
@@ -368,4 +362,8 @@ $chat-waveform-bar-pitch: math.div(25rem, 96);
       display: none;
     }
   }
+}
+
+.chat-audio-upload {
+  max-width: 100%;
 }

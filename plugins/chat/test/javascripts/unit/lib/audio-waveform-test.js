@@ -38,9 +38,17 @@ module("Unit | Lib | audio-waveform", function (hooks) {
     const upload = {
       original_filename: "voice-message.weba",
       audio_duration_ms: 3000,
+      audio_waveform: Array(40).fill(1),
     };
 
     assert.strictEqual(getVoiceMessageUpload([upload]), upload);
+    assert.strictEqual(
+      getVoiceMessageUpload([
+        { original_filename: "song.mp3", audio_duration_ms: 3000 },
+      ]),
+      undefined,
+      "audio without a recorded waveform is not a voice message"
+    );
     assert.strictEqual(
       getVoiceMessageUpload([{ ...upload, original_filename: "photo.jpg" }]),
       undefined,

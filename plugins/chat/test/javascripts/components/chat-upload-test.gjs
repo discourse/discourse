@@ -53,6 +53,12 @@ const AUDIO_FIXTURE = {
   short_path: "/uploads/short-url/mnCnqY5tunCFw2qMgtPnu1mu1C9.mp3",
   retain_hours: null,
   human_filesize: "168 KB",
+};
+
+const VOICE_MESSAGE_FIXTURE = {
+  ...AUDIO_FIXTURE,
+  original_filename: "voice-message.weba",
+  extension: "weba",
   audio_duration_ms: 2000,
   audio_waveform: Array.from({ length: 40 }, (_, index) => index * 6),
   audio_waveform_version: 1,
@@ -121,12 +127,29 @@ module("Component | ChatUpload", function (hooks) {
       );
   });
 
-  test("with audio", async function (assert) {
+  test("with a audio", async function (assert) {
     this.upload = AUDIO_FIXTURE;
 
     await render(<template><ChatUpload @upload={{this.upload}} /></template>);
 
-    assert.dom(".chat-audio-player").exists("displays the custom audio player");
+    assert.dom(".chat-audio-player").doesNotExist();
+    assert.dom("audio.chat-audio-upload").exists("displays as an audio");
+    assert.dom("audio.chat-audio-upload").hasAttribute("controls");
+    assert
+      .dom("audio.chat-audio-upload")
+      .hasAttribute(
+        "preload",
+        "metadata",
+        "audio has correct preload settings"
+      );
+  });
+
+  test("with a voice message", async function (assert) {
+    this.upload = VOICE_MESSAGE_FIXTURE;
+
+    await render(<template><ChatUpload @upload={{this.upload}} /></template>);
+
+    assert.dom(".chat-audio-player").exists("displays the voice player");
     assert.dom(".chat-audio-player__time").hasText("0:02");
     assert
       .dom(".chat-audio-player__media")
@@ -212,6 +235,23 @@ module("Component | ChatUpload", function (hooks) {
     test("uses the CDN for audio sources", async function (assert) {
       this.upload = {
         ...AUDIO_FIXTURE,
+        url: "https://test.s3-us-west-1.amazonaws.com/site/song.mp3",
+      };
+
+      await render(<template><ChatUpload @upload={{this.upload}} /></template>);
+
+      assert
+        .dom("audio.chat-audio-upload source")
+        .hasAttribute(
+          "src",
+          "https://awesome.cdn/site/song.mp3",
+          "uses the CDN for audio uploads"
+        );
+    });
+
+    test("uses the CDN for voice message sources", async function (assert) {
+      this.upload = {
+        ...VOICE_MESSAGE_FIXTURE,
         url: "https://test.s3-us-west-1.amazonaws.com/site/song.mp3",
       };
 

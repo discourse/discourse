@@ -473,7 +473,7 @@ module Chat
 
     def upload_filename_excerpt
       upload = uploads.first
-      return I18n.t("chat.voice_message") if uploads.size == 1 && upload.audio_duration_ms.present?
+      return I18n.t("chat.voice_message") if uploads.size == 1 && upload.audio_waveform.present?
 
       ERB::Util.html_escape(upload.original_filename.truncate(EXCERPT_LENGTH, omission: ""))
     end

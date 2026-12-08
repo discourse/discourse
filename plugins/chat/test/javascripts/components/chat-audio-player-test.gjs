@@ -75,9 +75,6 @@ module("Component | ChatAudioPlayer", function (hooks) {
     );
 
     assert
-      .dom(".chat-audio-player")
-      .hasClass("--voice-message", "stored waveforms use voice-note styling");
-    assert
       .dom(".chat-audio-player__playback")
       .hasAttribute(
         "aria-label",
@@ -184,34 +181,6 @@ module("Component | ChatAudioPlayer", function (hooks) {
     assert.dom(".chat-audio-player__time").hasText("0:01");
   });
 
-  test("uses a neutral waveform without stored metadata", async function (assert) {
-    await render(
-      <template>
-        <ChatAudioPlayer @src="/uploads/voice-message.weba" />
-      </template>
-    );
-
-    assert
-      .dom(".chat-audio-player")
-      .doesNotHaveClass(
-        "--voice-message",
-        "ordinary audio keeps attachment styling"
-      );
-    assert
-      .dom(
-        ".chat-audio-player__waveform-bars:not(.--progress) .chat-audio-player__bar"
-      )
-      .exists({ count: 40 }, "ordinary audio uses a stable neutral waveform");
-    assert
-      .dom(
-        ".chat-audio-player__waveform-bars:not(.--progress) .chat-audio-player__bar.--height-8"
-      )
-      .exists("the fallback waveform has a varied contour");
-    assert
-      .dom(".chat-audio-player__media")
-      .hasAttribute("preload", "metadata", "the duration comes from the file");
-  });
-
   test("uses the stored duration until media metadata loads", async function (assert) {
     await render(
       <template>
@@ -224,7 +193,7 @@ module("Component | ChatAudioPlayer", function (hooks) {
 
     assert
       .dom(".chat-audio-player__time")
-      .hasText("0:00 / 2:05", "the stored duration is shown immediately");
+      .hasText("2:05", "the stored duration is shown immediately");
     assert
       .dom(".chat-audio-player__seek")
       .isNotDisabled("the stored duration enables seeking");

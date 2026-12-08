@@ -16,11 +16,6 @@ import { formatAudioTime } from "discourse/plugins/chat/discourse/lib/audio-wave
 const SEEK_STEP_SECONDS = 5;
 const WAVEFORM_BAR_LEVELS = 8;
 
-const FALLBACK_WAVEFORM = [
-  2, 2, 3, 2, 4, 3, 5, 4, 7, 8, 6, 4, 3, 2, 3, 4, 3, 2, 2, 3, 2, 2, 3, 4, 5, 4,
-  3, 2, 3, 4, 3, 2, 4, 3, 2, 3, 2, 2, 3, 2,
-];
-
 export default class ChatAudioPlayer extends Component {
   @service a11y;
   @service capabilities;
@@ -77,12 +72,6 @@ export default class ChatAudioPlayer extends Component {
     this.mediaPlaybackCoordinator.unregister(this.#audioElement);
 
     this.#audioElement?.pause();
-  }
-
-  get showElapsedTime() {
-    return (
-      !this.args.compact && (this.args.draftPreview || !this.hasStoredWaveform)
-    );
   }
 
   get timeLabel() {
@@ -151,16 +140,8 @@ export default class ChatAudioPlayer extends Component {
     return this.effectiveDuration || 1;
   }
 
-  get hasStoredWaveform() {
-    return this.args.waveform?.length > 0;
-  }
-
   get waveformBars() {
-    if (!this.hasStoredWaveform) {
-      return FALLBACK_WAVEFORM;
-    }
-
-    return this.args.waveform.map((value) =>
+    return (this.args.waveform ?? []).map((value) =>
       Math.max(1, Math.ceil((value / 255) * WAVEFORM_BAR_LEVELS))
     );
   }
@@ -292,7 +273,6 @@ export default class ChatAudioPlayer extends Component {
     <div
       class={{dConcatClass
         "chat-audio-player"
-        (if this.hasStoredWaveform "--voice-message")
         (if @draftPreview "--draft")
         (if @compact "--compact")
       }}
@@ -386,7 +366,7 @@ export default class ChatAudioPlayer extends Component {
             />
           </div>
           <span class="chat-audio-player__time">
-            {{#if this.showElapsedTime}}
+            {{#if @draftPreview}}
               <span>{{this.currentTimeLabel}}</span>
               <span aria-hidden="true">/</span>
               <span>{{this.durationLabel}}</span>

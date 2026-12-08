@@ -780,10 +780,26 @@ describe Chat::Message do
           original_filename: "voice-message-1.weba",
           extension: "weba",
           audio_duration_ms: 2_000,
+          audio_waveform: "\x01".b * Upload::AUDIO_WAVEFORM_SAMPLES,
+          audio_waveform_version: Upload::AUDIO_WAVEFORM_VERSION,
         )
       message = Fabricate(:chat_message, message: "", uploads: [upload])
 
       expect(message.build_excerpt).to eq(I18n.t("chat.voice_message"))
+    end
+
+    it "excerpts other audio by its filename" do
+      SiteSetting.authorized_extensions = "mp3"
+      upload =
+        Fabricate(
+          :upload,
+          original_filename: "song.mp3",
+          extension: "mp3",
+          audio_duration_ms: 2_000,
+        )
+      message = Fabricate(:chat_message, message: "", uploads: [upload])
+
+      expect(message.build_excerpt).to eq("song.mp3")
     end
 
     it "escapes upload filenames in excerpts" do

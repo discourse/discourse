@@ -3,14 +3,15 @@ import { isAudio } from "discourse/lib/uploads";
 export const AUDIO_WAVEFORM_VERSION = 1;
 export const AUDIO_WAVEFORM_BAR_COUNT = 40;
 
-export function getVoiceMessageUpload(uploads) {
-  if (uploads?.length !== 1) {
-    return;
-  }
+export function isVoiceMessageUpload(upload) {
+  return (
+    isAudio(upload?.original_filename) && upload.audio_waveform?.length > 0
+  );
+}
 
-  const [upload] = uploads;
-  if (isAudio(upload.original_filename) && upload.audio_duration_ms > 0) {
-    return upload;
+export function getVoiceMessageUpload(uploads) {
+  if (uploads?.length === 1 && isVoiceMessageUpload(uploads[0])) {
+    return uploads[0];
   }
 }
 

@@ -307,13 +307,13 @@ module("Component | ChatComposerUpload", function (hooks) {
       .exists("the completed recording can be previewed");
     assert
       .dom(".chat-composer-upload")
-      .hasClass("--audio", "the upload uses the audio layout");
+      .hasClass("--voice-draft", "the upload uses the voice layout");
     assert
       .dom(".chat-composer-upload .data")
       .doesNotExist("redundant file metadata is omitted");
   });
 
-  test("shows ordinary audio filenames alongside playback controls", async function (assert) {
+  test("shows ordinary audio as a file", async function (assert) {
     const upload = {
       original_filename: "interview.mp3",
       url: "/uploads/interview.mp3",
@@ -323,7 +323,8 @@ module("Component | ChatComposerUpload", function (hooks) {
         <ChatComposerUpload @isDone={{true}} @upload={{upload}} />
       </template>
     );
-    assert.dom(".chat-audio-player").exists();
+    assert.dom(".chat-audio-player").doesNotExist();
+    assert.dom(".d-icon-file-audio").exists();
     assert.dom(".file-name").hasText("interview.mp3");
   });
 

@@ -34,7 +34,7 @@ export default class ChatComposerUpload extends Component {
     if (
       !this.args.isDone &&
       data instanceof Blob &&
-      (this.isMedia || isAudio(this.fileName))
+      (this.isMedia || this.#isRecording)
     ) {
       this.#localPreviewUrl = URL.createObjectURL(data);
       this.#localDurationMs = this.args.meta?.audio_duration_ms;
@@ -65,12 +65,6 @@ export default class ChatComposerUpload extends Component {
       : this.args.upload.fileName;
   }
 
-  get hasAudioPreview() {
-    return (
-      isAudio(this.fileName) && (this.#localPreviewUrl || this.args.isDone)
-    );
-  }
-
   get durationMs() {
     return this.args.upload.audio_duration_ms ?? this.#localDurationMs;
   }
@@ -79,9 +73,19 @@ export default class ChatComposerUpload extends Component {
     return this.args.upload.audio_waveform ?? this.#localWaveform;
   }
 
-  get isRecordedAudio() {
+  get isVoiceMessage() {
     return (
-      this.hasAudioPreview && (this.args.isRecording || this.durationMs > 0)
+      isAudio(this.fileName) &&
+      this.#isRecording &&
+      Boolean(this.#localPreviewUrl || this.args.isDone)
+    );
+  }
+
+  get #isRecording() {
+    return Boolean(
+      this.args.isRecording ||
+      this.args.meta?.audio_waveform ||
+      this.args.upload?.audio_waveform
     );
   }
 
@@ -134,9 +138,7 @@ export default class ChatComposerUpload extends Component {
         class={{dConcatClass
           "chat-composer-upload"
           (if this.isImage "chat-composer-upload--image")
-          (if (isAudio this.fileName) "--audio")
-          (if this.hasAudioPreview "--audio-preview")
-          (if this.isRecordedAudio "--voice-draft")
+          (if this.isVoiceMessage "--voice-draft")
           (if this.isVideo "chat-composer-upload--video")
           (if this.hasPreview "chat-composer-upload--with-preview")
           (unless @isDone "chat-composer-upload--in-progress")
@@ -180,25 +182,23 @@ export default class ChatComposerUpload extends Component {
               {{dIcon "far-image"}}
             {{else if this.isVideo}}
               {{dIcon "file-video"}}
+            {{else if this.isVoiceMessage}}
+              <ChatAudioPlayer
+                @draftPreview={{true}}
+                @durationMs={{this.durationMs}}
+                @shortPath={{@upload.short_path}}
+                @src={{this.previewSrc}}
+                @waveform={{this.waveform}}
+              />
             {{else if (isAudio this.fileName)}}
-              {{#if this.hasAudioPreview}}
-                <ChatAudioPlayer
-                  @draftPreview={{this.isRecordedAudio}}
-                  @durationMs={{this.durationMs}}
-                  @shortPath={{@upload.short_path}}
-                  @src={{this.previewSrc}}
-                  @waveform={{this.waveform}}
-                />
-              {{else}}
-                {{dIcon "file-audio"}}
-              {{/if}}
+              {{dIcon "file-audio"}}
             {{else}}
               {{dIcon "file-lines"}}
             {{/if}}
           </div>
         {{/if}}
 
-        {{#if this.isRecordedAudio}}
+        {{#if this.isVoiceMessage}}
           {{#if @onRetry}}
             <DButton
               class="btn-flat chat-composer-upload__retry"
@@ -248,12 +248,12 @@ export default class ChatComposerUpload extends Component {
 
         <DButton
           class={{if
-            this.isRecordedAudio
+            this.isVoiceMessage
             "btn-transparent chat-composer-upload__discard"
             "btn-flat chat-composer-upload__remove-btn"
           }}
           @action={{@onCancel}}
-          @icon={{if this.isRecordedAudio "trash-can" "xmark"}}
+          @icon={{if this.isVoiceMessage "trash-can" "xmark"}}
           @title="chat.remove_upload"
         />
       </div>

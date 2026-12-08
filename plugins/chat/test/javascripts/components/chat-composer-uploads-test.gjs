@@ -198,6 +198,9 @@ module("Component | ChatComposerUploads", function (hooks) {
             ...mockUploadResponse,
             original_filename: filename,
             extension: "wav",
+            audio_duration_ms: 2000,
+            audio_waveform: Array(40).fill(120),
+            audio_waveform_version: 1,
           },
         ];
       },
@@ -238,7 +241,7 @@ module("Component | ChatComposerUploads", function (hooks) {
       const localUrl = audio.src;
       assert.true(localUrl.startsWith("blob:"));
       assert.dom(".upload-progress").exists();
-      assert.dom(".chat-audio-player").hasClass("--voice-message");
+      assert.dom(".chat-audio-player").exists();
       // Synthetic browser events cannot grant user activation for audio playback.
       audio.preload = "metadata";
       audio.load();
