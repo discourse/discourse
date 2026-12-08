@@ -44,6 +44,7 @@ RSpec.describe "Styleguide Smoke Test" do
         body_text: "Orange",
       },
       { href: "/atoms/topic-link", title: "Topic Link and Status", body: ".topic-status.--closed" },
+      { href: "/atoms/pill", title: "Pill", body: ".d-pill" },
       {
         href: "/atoms/segmented-control",
         title: "Segmented Control (Button toggle group)",
