@@ -30,7 +30,6 @@ export default <template>
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       {{#if @controller.siteSettings.enable_new_select_controls}}
         <DSelectCategory
-          class="category-selector"
           @ariaLabelledBy="group-watching-categories-label"
           @exclude={{otherCategoryIds
             @controller.selectedCategories
@@ -62,7 +61,6 @@ export default <template>
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       {{#if @controller.siteSettings.enable_new_select_controls}}
         <DSelectCategory
-          class="category-selector"
           @ariaLabelledBy="group-tracking-categories-label"
           @exclude={{otherCategoryIds
             @controller.selectedCategories
@@ -94,7 +92,6 @@ export default <template>
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       {{#if @controller.siteSettings.enable_new_select_controls}}
         <DSelectCategory
-          class="category-selector"
           @ariaLabelledBy="group-watching-first-post-categories-label"
           @exclude={{otherCategoryIds
             @controller.selectedCategories
@@ -128,7 +125,6 @@ export default <template>
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       {{#if @controller.siteSettings.enable_new_select_controls}}
         <DSelectCategory
-          class="category-selector"
           @ariaLabelledBy="group-regular-categories-label"
           @exclude={{otherCategoryIds
             @controller.selectedCategories
@@ -160,7 +156,6 @@ export default <template>
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       {{#if @controller.siteSettings.enable_new_select_controls}}
         <DSelectCategory
-          class="category-selector"
           @ariaLabelledBy="group-muted-categories-label"
           @exclude={{otherCategoryIds
             @controller.selectedCategories

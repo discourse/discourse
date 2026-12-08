@@ -172,7 +172,8 @@ RSpec.describe "Managing LLM configurations" do
       expect(page).to have_selector(".ai-llm-quotas__item", text: group_1.name)
 
       find(".ai-llm-editor__add-quota-btn").click
-      PageObjects::Components::AiSelect.new(".ai-llm-quota-modal .group-chooser").pick_value(1)
+      group_select = SiteSetting.enable_new_select_controls ? ".d-select-group" : ".group-chooser"
+      PageObjects::Components::AiSelect.new(".ai-llm-quota-modal #{group_select}").pick_value(1)
       form = PageObjects::Components::FormKit.new(".ai-llm-quota-modal form")
       form.field("max_tokens").fill_in(2000)
       form.submit

@@ -259,7 +259,8 @@
       margin: 0 0 0.5em 0;
     }
 
-    .category-chooser {
+    .category-chooser,
+    .d-select-category {
       width: 100%;
     }
   }
@@ -638,7 +639,8 @@
   gap: var(--space-2) var(--space-4);
 
   .editable-field {
-    .mini-tag-chooser {
+    .mini-tag-chooser,
+    .d-select-tag {
       margin: 0;
       min-width: 0;
       max-width: 100%;
@@ -663,7 +665,8 @@
   }
 
   .category-id {
-    .category-chooser {
+    .category-chooser,
+    .d-select-category {
       height: 100%;
     }
   }

@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
-import { concat } from "@ember/helper";
 import { action } from "@ember/object";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import DSelect, {
   type DSelectSignature,
 } from "discourse/ui-kit/select/d-select";
@@ -94,7 +94,7 @@ export default class DSelectFont extends Component<DSelectFontSignature> {
 
   <template>
     <DSelect
-      class={{concat "d-select-font " (fontClass @value)}}
+      class={{dConcatClass "d-select-font" (fontClass @value)}}
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}

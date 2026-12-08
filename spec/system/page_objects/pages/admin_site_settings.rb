@@ -264,11 +264,14 @@ module PageObjects
       end
 
       def category_setting(setting_name)
-        selector = "#{setting_row_selector(setting_name)} .category-chooser"
-        if find(selector).matches_css?(".d-select", wait: 0)
-          PageObjects::Components::UiKit::DSelect.at(selector)
+        row = setting_row_selector(setting_name)
+        if find("#{row} :is(.category-chooser, .d-select-category)").matches_css?(
+             ".d-select",
+             wait: 0,
+           )
+          PageObjects::Components::UiKit::DSelect.at("#{row} .d-select-category")
         else
-          PageObjects::Components::SelectKit.new(selector)
+          PageObjects::Components::SelectKit.new("#{row} .category-chooser")
         end
       end
 
@@ -278,11 +281,11 @@ module PageObjects
 
       # A DSelect driver under the new select controls, a select-kit one otherwise.
       def tag_list_setting(setting_name)
-        selector = "#{setting_row_selector(setting_name)} .tag-chooser"
-        if find(selector).matches_css?(".d-select", wait: 0)
-          PageObjects::Components::UiKit::DSelect.at(selector)
+        row = setting_row_selector(setting_name)
+        if find("#{row} :is(.tag-chooser, .d-select-tag)").matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at("#{row} .d-select-tag")
         else
-          PageObjects::Components::SelectKit.new(selector)
+          PageObjects::Components::SelectKit.new("#{row} .tag-chooser")
         end
       end
 

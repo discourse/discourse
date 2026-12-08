@@ -209,7 +209,7 @@ acceptance(
     test("picks the event's time zone with the new select", async function (assert) {
       await visit("/");
       await click("#create-topic");
-      await dSelect(".category-chooser").select(2);
+      await dSelect(".category-input .d-select-category").select(2);
       await click(".toolbar-menu__options-trigger");
       await click(
         `button[title='${i18n("discourse_post_event.builder_modal.attach")}']`

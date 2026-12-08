@@ -49,11 +49,9 @@ module PageObjects
 
       def choose_topic(topic)
         # TODO (select-kit-replacement-cleanup): Keep only the new control once rollout completes.
-        if page.has_css?(".create-invite-modal .d-select.topic-chooser", wait: 0)
+        if page.has_css?(".create-invite-modal .d-select-topic", wait: 0)
           topic_picker =
-            PageObjects::Components::UiKit::DSelect.at(
-              ".create-invite-modal .d-select.topic-chooser",
-            )
+            PageObjects::Components::UiKit::DSelect.at(".create-invite-modal .d-select-topic")
           topic_picker.search(topic.id)
           topic_picker.select_value(topic.id)
           return

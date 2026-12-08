@@ -296,7 +296,7 @@
     }
 
     .select-kit.combo-box.category-chooser,
-    .d-select.category-chooser {
+    .d-select-category {
       width: 100%;
       height: 100%;
     }
@@ -309,7 +309,8 @@
       flex: 1 1 100%; // force full row on narrow screens
     }
 
-    .mini-tag-chooser {
+    .mini-tag-chooser,
+    .d-select-tag {
       width: 100%;
     }
 
@@ -378,7 +379,8 @@
         padding-left: 2.25em;
       }
 
-      .mini-tag-chooser {
+      .mini-tag-chooser,
+      .d-select-tag {
         margin-left: 0;
 
         @include viewport.from(sm) {

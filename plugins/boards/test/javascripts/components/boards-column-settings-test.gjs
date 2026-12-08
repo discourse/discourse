@@ -62,7 +62,7 @@ module("Integration | Component | BoardsColumnSettings", function (hooks) {
       </template>
     );
     await click(".show-advanced");
-    const assignee = dSelect(".d-select.email-group-user-chooser");
+    const assignee = dSelect(".d-select-user");
     assert
       .dom(assignee.element())
       .hasAttribute("data-value", "martin", "the held assignee is shown");

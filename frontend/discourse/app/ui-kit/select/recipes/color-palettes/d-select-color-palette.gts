@@ -218,6 +218,7 @@ export default class DSelectColorPalette extends Component<DSelectColorPaletteSi
 
   <template>
     <DSelect
+      class="d-select-color-palette"
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}

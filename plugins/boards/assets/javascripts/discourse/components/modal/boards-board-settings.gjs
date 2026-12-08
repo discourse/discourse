@@ -348,7 +348,6 @@ export default class BoardsBoardSettings extends Component {
                         {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
                         {{#if this.siteSettings.enable_new_select_controls}}
                           <DSelectCategory
-                            class="category-selector"
                             @multiple={{true}}
                             @onChange={{fn this.onCategoriesChange field}}
                             @texts={{hash ariaLabel=field.title}}

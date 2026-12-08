@@ -258,11 +258,11 @@ module PageObjects
       end
 
       def category_chooser
-        selector = ".category-chooser"
-        if find(selector).matches_css?(".d-select", wait: 0)
-          Components::UiKit::DSelect.at(selector)
+        new_chooser = "#{@composer_id} .d-select-category"
+        if find(".category-chooser, #{new_chooser}").matches_css?(".d-select", wait: 0)
+          Components::UiKit::DSelect.at(new_chooser)
         else
-          Components::SelectKit.new(selector)
+          Components::SelectKit.new(".category-chooser")
         end
       end
 
@@ -486,9 +486,8 @@ module PageObjects
 
       def select_pm_user(username)
         # TODO (select-kit-replacement-cleanup): Keep only the new control once rollout completes.
-        if page.has_css?("#{@composer_id} .d-select.user-chooser", wait: 0)
-          recipients =
-            PageObjects::Components::UiKit::DSelect.at("#{@composer_id} .d-select.user-chooser")
+        if page.has_css?("#{@composer_id} .d-select-user", wait: 0)
+          recipients = PageObjects::Components::UiKit::DSelect.at("#{@composer_id} .d-select-user")
           recipients.search(username)
           recipients.select_value(username)
           recipients.close

@@ -20,7 +20,6 @@ export default class CategoryIdInput extends Component {
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       {{#if this.siteSettings.enable_new_select_controls}}
         <DSelectCategory
-          class="category-chooser"
           name={{@info.identifier}}
           @clearMode="button"
           @describedBy={{@field.describedBy}}

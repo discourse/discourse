@@ -102,7 +102,7 @@ export default class AdminEmbeddingHostForm extends Component {
                   {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
                   {{#if this.siteSettings.enable_new_select_controls}}
                     <DSelectCategory
-                      class="category-chooser admin-embedding-host-form__category"
+                      class="admin-embedding-host-form__category"
                       @describedBy={{field.describedBy}}
                       @disabled={{field.disabled}}
                       @emit="ids"

@@ -72,7 +72,7 @@
   }
 }
 
-.d-select.tag-drop {
+.d-select-tag-filter:not(.--multiple) {
   min-width: auto;
   color: var(--primary-high);
 

@@ -23,7 +23,6 @@ export default class SettingFieldCategory extends Component {
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       {{#if this.siteSettings.enable_new_select_controls}}
         <DSelectCategory
-          class="category-chooser"
           @disabled={{@field.disabled}}
           @emit="ids"
           @onChange={{this.onChange}}

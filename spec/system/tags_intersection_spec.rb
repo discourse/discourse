@@ -71,11 +71,11 @@ describe "Tags intersection" do
   context "with the new select controls" do
     with_select_controls(true)
 
-    let(:chooser) { PageObjects::Components::UiKit::DSelect.at(".tags-intersection-chooser") }
+    let(:chooser) { PageObjects::Components::UiKit::DSelect.at(".d-select-tag-filter") }
 
     it "navigates when adding and removing tags, and to the canonical tag URL at one tag" do
       visit("/tags/intersection/sour/tangy")
-      expect(page).to have_css(".tags-intersection-chooser .d-select__chip", count: 2)
+      expect(page).to have_css(".d-select-tag-filter .d-select__chip", count: 2)
       expect(chooser.chip_labels).to eq(%w[sour tangy])
 
       chooser.search("sweet")
@@ -108,7 +108,7 @@ describe "Tags intersection" do
       it "keeps tag names when adding and removing tags with the new select controls" do
         visit("/tags/intersection/#{cap_tag.slug}/#{cap_tag2.slug}")
 
-        expect(page).to have_css(".tags-intersection-chooser .d-select__chip", count: 2)
+        expect(page).to have_css(".d-select-tag-filter .d-select__chip", count: 2)
         expect(chooser.chip_labels).to eq(%w[Spicy Bitter])
         expect(discovery.topic_list).to have_topics(count: 2)
 
@@ -116,14 +116,14 @@ describe "Tags intersection" do
         chooser.select_name("Savory")
 
         expect(page).to have_current_path("/tags/intersection/Spicy/Bitter/Savory")
-        expect(page).to have_css(".tags-intersection-chooser .d-select__chip", count: 3)
+        expect(page).to have_css(".d-select-tag-filter .d-select__chip", count: 3)
         expect(chooser.chip_labels).to eq(%w[Spicy Bitter Savory])
         expect(discovery.topic_list).to have_topics(count: 2)
 
         chooser.remove_name("Bitter")
 
         expect(page).to have_current_path("/tags/intersection/Spicy/Savory")
-        expect(page).to have_css(".tags-intersection-chooser .d-select__chip", count: 2)
+        expect(page).to have_css(".d-select-tag-filter .d-select__chip", count: 2)
         expect(chooser.chip_labels).to eq(%w[Spicy Savory])
       end
     end

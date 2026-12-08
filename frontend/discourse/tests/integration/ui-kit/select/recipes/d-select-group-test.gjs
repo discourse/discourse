@@ -320,12 +320,6 @@ module(
       assert.strictEqual(name(), i18n("select_group.group"));
     });
 
-    test("carries the legacy class it replaces", async function (assert) {
-      await render(<template><DSelectGroup /></template>);
-
-      assert.dom(".d-select").hasClass("group-chooser");
-    });
-
     test("forwards the caller's extra options and caret icons", async function (assert) {
       const changes = [];
       const onChange = (value) => changes.push(value);

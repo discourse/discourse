@@ -177,7 +177,9 @@ describe "Admin AI translations" do
     translations_page.visit
     expect(page).to have_no_css("[data-name='ai_translation_categories']")
     form.field("ai_translation_category_scope").select("include")
-    category_selector = PageObjects::Components::AiSelect.new(".category-selector")
+    category_picker =
+      SiteSetting.enable_new_select_controls ? ".d-select-category" : ".category-selector"
+    category_selector = PageObjects::Components::AiSelect.new(category_picker)
     category_selector.pick_value(category.id)
     form.field("ai_translation_backfill_hourly_rate").fill_in(75)
     form.submit
@@ -185,7 +187,7 @@ describe "Admin AI translations" do
 
     page.refresh
     expect(form.field("ai_translation_category_scope")).to have_value("include")
-    expect(page).to have_css(".category-selector", text: category.name)
+    expect(page).to have_css(category_picker, text: category.name)
     expect(form.field("ai_translation_backfill_hourly_rate")).to have_value("75")
   end
 

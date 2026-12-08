@@ -8,8 +8,8 @@
   }
 
   .list-controls .combo-box .combo-box-header,
-  .list-controls .d-select.category-drop,
-  .list-controls .d-select.tag-drop {
+  .list-controls .d-select.d-select-category-filter,
+  .list-controls .d-select-tag-filter:not(.--multiple) {
     &:hover {
       background-color: var(--primary-100);
     }
@@ -33,18 +33,20 @@
   }
 
   .d-tag-drop__selection,
-  .d-select.category-drop :is(.d-select__placeholder, .d-select__caret),
-  .d-select.tag-drop :is(.d-select__placeholder, .d-select__caret) {
+  .d-select.d-select-category-filter
+    :is(.d-select__placeholder, .d-select__caret),
+  .d-select-tag-filter:not(.--multiple)
+    :is(.d-select__placeholder, .d-select__caret) {
     color: var(--primary);
   }
 
-  .d-select.category-drop .d-select__caret,
-  .d-select.tag-drop .d-select__caret {
+  .d-select.d-select-category-filter .d-select__caret,
+  .d-select-tag-filter:not(.--multiple) .d-select__caret {
     font-size: var(--font-down-1);
   }
 
-  .d-select.category-drop.d-select__trigger,
-  .d-select.tag-drop.d-select__trigger {
+  .d-select.d-select-category-filter.d-select__trigger,
+  .d-select-tag-filter:not(.--multiple).d-select__trigger {
     &[aria-expanded="true"],
     &:focus,
     &:active {

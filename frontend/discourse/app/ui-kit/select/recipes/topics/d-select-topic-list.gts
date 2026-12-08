@@ -136,6 +136,7 @@ export default class DSelectTopicList extends Component<DSelectTopicListSignatur
 
   <template>
     <DSelectList
+      class="d-select-topic-list"
       ...attributes
       @createUnresolvedRecord={{unresolvedTopic}}
       @describedBy={{@describedBy}}

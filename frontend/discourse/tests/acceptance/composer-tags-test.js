@@ -206,7 +206,7 @@ acceptance("Composer - Tags (new select controls)", function (needs) {
     await visit("/");
     await click("#create-topic");
 
-    assert.dom(".tags-input .d-select.mini-tag-chooser").exists();
+    assert.dom(".tags-input .d-select-tag").exists();
     assert.dom(".tags-input .select-kit").doesNotExist();
   });
 

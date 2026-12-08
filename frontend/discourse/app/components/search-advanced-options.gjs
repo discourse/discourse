@@ -882,7 +882,6 @@ export default class SearchAdvancedOptions extends Component {
                 {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
                 {{#if this.siteSettings.enable_new_select_controls}}
                   <DSelectCategory
-                    class="search-advanced-category-chooser category-chooser"
                     @ariaLabelledBy="search-in-category-label"
                     @clearMode="button"
                     @descriptions={{false}}

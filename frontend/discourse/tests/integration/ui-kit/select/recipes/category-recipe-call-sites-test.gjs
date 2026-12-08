@@ -633,7 +633,8 @@ module(
           </template>
         );
 
-        for (const field of findAll(".multiple-categories-selector")) {
+        assert.dom(".d-select-category").exists({ count: 2 });
+        for (const field of findAll(".d-select-category")) {
           assert.strictEqual(
             field.querySelectorAll(".d-select__chip").length,
             2,

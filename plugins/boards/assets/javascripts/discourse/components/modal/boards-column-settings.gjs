@@ -349,7 +349,6 @@ export default class BoardsColumnSettings extends Component {
                       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
                       {{#if this.siteSettings.enable_new_select_controls}}
                         <DSelectCategory
-                          class="category-chooser"
                           @clearMode="button"
                           @emit="ids"
                           @onChange={{fn this.onCategoryChange field}}

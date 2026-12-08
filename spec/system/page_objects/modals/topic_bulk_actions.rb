@@ -5,11 +5,10 @@ module PageObjects
       MODAL_SELECTOR = ".topic-bulk-actions-modal"
 
       def category_selector
-        selector = ".category-chooser"
-        if find(selector).matches_css?(".d-select", wait: 0)
-          PageObjects::Components::UiKit::DSelect.at(selector)
+        if find(".category-chooser, .d-select-category").matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(".d-select-category")
         else
-          PageObjects::Components::SelectKit.new(selector)
+          PageObjects::Components::SelectKit.new(".category-chooser")
         end
       end
 

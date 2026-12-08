@@ -32,7 +32,6 @@ const Categories = <template>
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       {{#if @siteSettings.enable_new_select_controls}}
         <DSelectCategory
-          class="category-selector"
           @ariaLabelledBy="user-watched-categories-label"
           @exclude={{otherCategoryIds
             @selectedCategories
@@ -69,7 +68,6 @@ const Categories = <template>
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       {{#if @siteSettings.enable_new_select_controls}}
         <DSelectCategory
-          class="category-selector"
           @ariaLabelledBy="user-tracked-categories-label"
           @exclude={{otherCategoryIds
             @selectedCategories
@@ -101,7 +99,6 @@ const Categories = <template>
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       {{#if @siteSettings.enable_new_select_controls}}
         <DSelectCategory
-          class="category-selector"
           @ariaLabelledBy="user-watched-first-post-categories-label"
           @exclude={{otherCategoryIds
             @selectedCategories
@@ -134,7 +131,6 @@ const Categories = <template>
         {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
         {{#if @siteSettings.enable_new_select_controls}}
           <DSelectCategory
-            class="category-selector"
             @ariaLabelledBy="user-regular-categories-label"
             @exclude={{otherCategoryIds
               @selectedCategories
@@ -173,7 +169,6 @@ const Categories = <template>
         {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
         {{#if @siteSettings.enable_new_select_controls}}
           <DSelectCategory
-            class="category-selector"
             @ariaLabelledBy="user-muted-categories-label"
             @exclude={{otherCategoryIds
               @selectedCategories

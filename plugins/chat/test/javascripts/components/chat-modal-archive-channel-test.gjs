@@ -94,7 +94,7 @@ module("Component | <Chat::Modal::ArchiveChannel>", function (hooks) {
 
     await fillIn("#split-topic-name", "An archive topic with a long title");
 
-    const tagChooser = dSelect(".chat-to-topic-selector .tag-chooser");
+    const tagChooser = dSelect(".chat-to-topic-selector .d-select-tag");
     await tagChooser.search("mon");
     await tagChooser.selectByName("monkey");
     await tagChooser.search("dog");

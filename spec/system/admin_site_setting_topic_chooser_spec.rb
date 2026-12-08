@@ -44,7 +44,7 @@ describe "Admin Site Setting Topic Selector Component" do
   end
 
   context "with the new select controls" do
-    let(:topic_picker) { PageObjects::Components::UiKit::DSelect.at(".d-select.topic-chooser") }
+    let(:topic_picker) { PageObjects::Components::UiKit::DSelect.at(".d-select-topic") }
 
     before { SiteSetting.enable_new_select_controls = true }
 

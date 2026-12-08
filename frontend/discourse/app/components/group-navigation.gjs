@@ -54,6 +54,7 @@ export default class GroupNavigation extends Component {
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       {{#if this.siteSettings.enable_new_select_controls}}
         <DSelectGroup
+          class="group-navigation__switcher"
           @caretIcon={{hash open="angle-down" closed="angle-right"}}
           @emit="names"
           @extraOptions={{this.switcherExtraOptions}}

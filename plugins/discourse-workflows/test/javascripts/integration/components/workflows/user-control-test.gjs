@@ -99,7 +99,7 @@ module("Integration | Component | Workflows | UserControl", function (hooks) {
         </template>
       );
 
-      const select = dSelect(".d-select.user-chooser");
+      const select = dSelect(".d-select-user");
       await select.search("s");
       await select.selectByName("sam");
       assert.strictEqual(field.value, "sam");
@@ -122,7 +122,7 @@ module("Integration | Component | Workflows | UserControl", function (hooks) {
         </template>
       );
 
-      const select = dSelect(".d-select.user-chooser");
+      const select = dSelect(".d-select-user");
       await select.search("s");
       await select.selectByName("sam");
       await select.search("a");

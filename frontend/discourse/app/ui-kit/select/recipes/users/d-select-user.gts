@@ -470,6 +470,7 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
   <template>
     {{! TODO (select-kit-replacement-cleanup): Retain the legacy family classes during rollout. }}
     <DSelect
+      class="d-select-user"
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}

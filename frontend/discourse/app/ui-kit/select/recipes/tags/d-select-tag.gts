@@ -557,7 +557,7 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
   <template>
     {{! TODO (select-kit-replacement-cleanup): Retain the legacy family class during rollout. }}
     <DSelect
-      class="select-tag"
+      class="d-select-tag"
       ...attributes
       @allowCreate={{this.allowCreate}}
       @ariaLabelledBy={{@ariaLabelledBy}}

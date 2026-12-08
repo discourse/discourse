@@ -97,7 +97,7 @@
       flex: 1 1 5%;
 
       .select-kit.combo-box.category-chooser,
-      .d-select.category-chooser {
+      .d-select-category {
         width: 100%;
         height: 100%;
       }
@@ -107,7 +107,8 @@
       flex: 1 1 33%;
       min-width: 0;
 
-      .mini-tag-chooser {
+      .mini-tag-chooser,
+      .d-select-tag {
         width: 100%;
       }
     }

@@ -1105,26 +1105,5 @@ module(
         assert.deepEqual(terms, ["a:", "b:"]);
       });
     });
-
-    test("carries both legacy names, since the old choosers answered to both", async function (assert) {
-      stubUserSearch();
-
-      await render(
-        <template>
-          <DSelectUser class="a" />
-          <DSelectUser class="b" @legacyKind="user-chooser" />
-        </template>
-      );
-
-      assert.dom(".a.d-select").hasClass("user-chooser");
-      assert.dom(".a.d-select").hasClass("email-group-user-chooser");
-      assert.dom(".b.d-select").hasClass("user-chooser");
-      assert
-        .dom(".b.d-select")
-        .doesNotHaveClass(
-          "email-group-user-chooser",
-          "a call site can narrow it"
-        );
-    });
   }
 );

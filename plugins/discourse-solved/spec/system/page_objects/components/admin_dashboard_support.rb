@@ -44,7 +44,8 @@ module PageObjects
         has_no_css?("#{SELECTOR} .db-support__filter")
       end
 
-      CATEGORY_FILTER = "#{SELECTOR} .db-support__filter .multiple-categories-selector"
+      CATEGORY_FILTER =
+        "#{SELECTOR} .db-support__filter :is(.multiple-categories-selector, .d-select-category)"
 
       def category_filter
         selector = CATEGORY_FILTER

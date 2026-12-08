@@ -286,7 +286,9 @@ acceptance("Category Edit", function (needs) {
       .dom(".select-kit.group-chooser")
       .doesNotExist("replaces the legacy group choosers");
 
-    const moderating = dSelect(".d-select.group-chooser");
+    const moderating = dSelect(
+      ".d-select-group:not(.posting-review-group-chooser)"
+    );
     await moderating.selectByName("Trust Level 1");
     await moderating.close();
     const postingReview = dSelect(".d-select.posting-review-group-chooser");
@@ -365,7 +367,7 @@ acceptance("Category Edit", function (needs) {
 
     await visit("/c/bug/edit");
     await click("input.form-kit__control-radio[value='group_restricted']");
-    const access = dSelect(".d-select.group-chooser");
+    const access = dSelect(".d-select-group");
     await access.open();
     assert
       .dom("[role='option'][data-value='0']")

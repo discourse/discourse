@@ -46,7 +46,6 @@ export default class CategoryList extends FilterComponent {
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       {{#if this.siteSettings.enable_new_select_controls}}
         <DSelectCategory
-          class="multiple-categories-selector"
           @disabled={{@filter.disabled}}
           @legacyKind="multiple-categories-selector"
           @multiple={{true}}

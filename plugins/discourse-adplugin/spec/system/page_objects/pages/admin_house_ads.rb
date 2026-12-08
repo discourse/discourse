@@ -37,11 +37,13 @@ module PageObjects
       end
 
       def has_selected_category?(category)
-        selector = ".house-ad-form .category-selector"
-        if find(selector).matches_css?(".d-select", wait: 0)
-          has_css?("#{selector} .d-select__chip[data-value='#{category.id}']")
+        if find(".house-ad-form :is(.category-selector, .d-select-category)").matches_css?(
+             ".d-select",
+             wait: 0,
+           )
+          has_css?(".house-ad-form .d-select-category .d-select__chip[data-value='#{category.id}']")
         else
-          has_css?("#{selector} .formatted-selection", text: category.name)
+          has_css?(".house-ad-form .category-selector .formatted-selection", text: category.name)
         end
       end
 

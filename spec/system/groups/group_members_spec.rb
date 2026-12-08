@@ -34,7 +34,7 @@ describe "Group members" do
     it "adds the picked user to the group" do
       group_page.visit(group).add_users
 
-      picker = PageObjects::Components::UiKit::DSelect.at(".modal-container .d-select.user-chooser")
+      picker = PageObjects::Components::UiKit::DSelect.at(".modal-container .d-select-user")
       picker.search(user.username)
       picker.select_value(user.username)
       picker.close

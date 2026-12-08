@@ -178,7 +178,10 @@
   font-size: var(--font-down-1);
 }
 
-.tag-chooser {
+// The button variant stands in for select-kit's tag dropdown, which keeps its own width.
+.tag-chooser,
+.d-select-tag:where(:not(.--control)),
+.d-select-tag-group {
   width: 100%;
   max-width: 100%;
 }
@@ -318,7 +321,7 @@
 
   @include viewport.until(md) {
     .select-kit.multi-select,
-    .d-select.tag-chooser {
+    .d-select.d-select-tag {
       width: 100%;
     }
 
@@ -347,7 +350,8 @@
   }
 
   .parent-tag-section {
-    .tag-chooser {
+    .tag-chooser,
+    .d-select-tag {
       width: 210px;
     }
 
@@ -404,7 +408,8 @@ section.tag-info {
 }
 
 .tag-navigation {
-  .mini-tag-chooser.tags-intersection-chooser {
+  .mini-tag-chooser.tags-intersection-chooser,
+  .d-select-tag-filter.--multiple {
     margin: 0 0.5em 0 0;
   }
 }

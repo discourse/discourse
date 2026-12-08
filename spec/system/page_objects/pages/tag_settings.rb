@@ -3,7 +3,8 @@
 module PageObjects
   module Pages
     class TagSettings < PageObjects::Pages::Base
-      SYNONYMS_CHOOSER = ".form-kit__field[data-name='synonyms'] .mini-tag-chooser"
+      SYNONYMS_CHOOSER = ".form-kit__field[data-name='synonyms'] .d-select-tag"
+      LEGACY_SYNONYMS_CHOOSER = ".form-kit__field[data-name='synonyms'] .mini-tag-chooser"
 
       def visit(tag)
         page.visit "/tag/#{tag.slug_for_url}/#{tag.id}/edit/general"
@@ -166,7 +167,7 @@ module PageObjects
         if synonyms_d_select?
           PageObjects::Components::UiKit::DSelect.at(SYNONYMS_CHOOSER)
         else
-          PageObjects::Components::SelectKit.new(SYNONYMS_CHOOSER)
+          PageObjects::Components::SelectKit.new(LEGACY_SYNONYMS_CHOOSER)
         end
       end
 
@@ -202,18 +203,20 @@ module PageObjects
       # A DSelect driver when the new select controls render the tag switcher in the header, a
       # select-kit one otherwise.
       def tag_dropdown
-        selector = ".tag-settings-title__dropdown .tag-dropdown"
-        if has_css?(selector) && has_css?("#{selector}.d-select", wait: 0)
+        selector = ".tag-settings-title__select"
+        legacy_selector = ".tag-settings-title__dropdown .tag-dropdown"
+        if has_css?("#{legacy_selector}, #{selector}") && has_css?(selector, wait: 0)
           PageObjects::Components::UiKit::DSelect.at(selector)
         else
-          PageObjects::Components::SelectKit.new(selector)
+          PageObjects::Components::SelectKit.new(legacy_selector)
         end
       end
 
       private
 
       def synonyms_d_select?
-        has_css?(SYNONYMS_CHOOSER) && has_css?("#{SYNONYMS_CHOOSER}.d-select", wait: 0)
+        has_css?("#{LEGACY_SYNONYMS_CHOOSER}, #{SYNONYMS_CHOOSER}") &&
+          has_css?(SYNONYMS_CHOOSER, wait: 0)
       end
     end
   end

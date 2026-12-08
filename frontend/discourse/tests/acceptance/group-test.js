@@ -103,7 +103,7 @@ acceptance(
       );
     });
 
-    const SWITCHER = ".group-dropdown";
+    const SWITCHER = ".group-navigation__switcher";
 
     /** The switcher's rows, as they read. */
     function rows() {

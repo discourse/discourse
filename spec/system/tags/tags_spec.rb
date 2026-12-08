@@ -423,10 +423,10 @@ describe "Tags" do
     let(:topic_page) { PageObjects::Pages::Topic.new }
     let(:composer) { PageObjects::Components::Composer.new }
     let(:composer_tag_chooser) do
-      PageObjects::Components::UiKit::DSelect.at(".tags-input .mini-tag-chooser")
+      PageObjects::Components::UiKit::DSelect.at(".tags-input .d-select-tag")
     end
     let(:title_tag_chooser) do
-      PageObjects::Components::UiKit::DSelect.at(".edit-tags__wrapper .mini-tag-chooser")
+      PageObjects::Components::UiKit::DSelect.at(".edit-tags__wrapper .d-select-tag")
     end
 
     describe "topic lists" do
@@ -604,7 +604,7 @@ describe "Tags" do
 
         visit "/new-message"
         expect(composer).to be_opened
-        expect(page).to have_no_css(".tags-input .mini-tag-chooser")
+        expect(page).to have_no_css(".tags-input .d-select-tag")
 
         sign_in(user_tl2)
 
@@ -645,7 +645,7 @@ describe "Tags" do
         find("#post_1 .post-controls .edit").click
         expect(composer).to be_opened
 
-        expect(page).to have_css(".tags-input .mini-tag-chooser .d-select__chip", text: "tag-one")
+        expect(page).to have_css(".tags-input .d-select-tag .d-select__chip", text: "tag-one")
 
         composer.fill_content("Updated content for draft test")
 
@@ -693,7 +693,7 @@ describe "Tags" do
         find("#post_1 .post-controls .edit").click
         expect(composer).to be_opened
 
-        expect(page).to have_css(".tags-input .mini-tag-chooser .d-select__chip", text: "cap")
+        expect(page).to have_css(".tags-input .d-select-tag .d-select__chip", text: "cap")
 
         composer_tag_chooser.open
         composer_tag_chooser.search("cap-")

@@ -413,10 +413,10 @@ RSpec.describe "AI Composer helper" do
     with_select_controls(true)
 
     let(:edit_tag_chooser) do
-      PageObjects::Components::UiKit::DSelect.at(".edit-tags__wrapper .mini-tag-chooser")
+      PageObjects::Components::UiKit::DSelect.at(".edit-tags__wrapper .d-select-tag")
     end
     let(:composer_tag_chooser) do
-      PageObjects::Components::UiKit::DSelect.at(".tags-input .mini-tag-chooser")
+      PageObjects::Components::UiKit::DSelect.at(".tags-input .d-select-tag")
     end
 
     before do
@@ -456,7 +456,7 @@ RSpec.describe "AI Composer helper" do
       edit_tag_chooser.select_name(cloud.name)
 
       expect(page).to have_css(
-        ".edit-tags__wrapper .mini-tag-chooser .d-select__chip",
+        ".edit-tags__wrapper .d-select-tag .d-select__chip",
         text: cloud.name,
       )
       expect(edit_tag_chooser).to have_no_option_name(cloud.name)
@@ -556,10 +556,12 @@ RSpec.describe "AI Composer helper" do
     with_select_controls(true)
 
     let(:edit_category_chooser) do
-      PageObjects::Components::UiKit::DSelect.at(".edit-category__wrapper .category-chooser")
+      PageObjects::Components::UiKit::DSelect.at(".edit-category__wrapper .d-select-category")
     end
     let(:composer_category_chooser) do
-      PageObjects::Components::UiKit::DSelect.at("#reply-control .category-input .category-chooser")
+      PageObjects::Components::UiKit::DSelect.at(
+        "#reply-control .category-input .d-select-category",
+      )
     end
 
     before do

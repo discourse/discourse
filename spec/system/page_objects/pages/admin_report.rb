@@ -40,7 +40,8 @@ module PageObjects
         PageObjects::Components::DFilterControls.new(".d-filter-controls")
       end
 
-      CATEGORY_FILTER = ".admin-report .chart__additional-filters .multiple-categories-selector"
+      CATEGORY_FILTER =
+        ".admin-report .chart__additional-filters :is(.multiple-categories-selector, .d-select-category)"
 
       def visit_report(type)
         page.visit("/admin/reports/#{type}")

@@ -111,6 +111,7 @@ export default class DSelectPermission extends Component<DSelectPermissionSignat
 
   <template>
     <DSelect
+      class="d-select-permission"
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}

@@ -94,7 +94,7 @@ RSpec.describe "Archive channel" do
             find("#split-topic-name").fill_in(with: "An interesting topic for cats")
 
             tag_chooser =
-              PageObjects::Components::UiKit::DSelect.at(".chat-to-topic-selector .tag-chooser")
+              PageObjects::Components::UiKit::DSelect.at(".chat-to-topic-selector .d-select-tag")
             tag_chooser.search(tag.name)
             tag_chooser.select_name(tag.name)
             tag_chooser.close

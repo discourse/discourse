@@ -27,7 +27,7 @@ module("Integration | Component | AiLlmQuotaModal", function (hooks) {
     this.owner.lookup("service:modal").show(AiLlmQuotaModal, { model });
     await settled();
 
-    const group = dSelect(".ai-llm-quota-modal .group-chooser");
+    const group = dSelect(".ai-llm-quota-modal .d-select-group");
     await group.open();
     assert.deepEqual(
       [...document.querySelectorAll("[role='option']")].map(

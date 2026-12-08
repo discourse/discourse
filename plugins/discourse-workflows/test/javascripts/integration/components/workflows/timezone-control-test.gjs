@@ -29,7 +29,7 @@ module(
           />
         </template>
       );
-      const select = dSelect(".timezone-input");
+      const select = dSelect(".d-select-timezone");
       await select.open();
 
       assert
@@ -59,7 +59,7 @@ module(
           />
         </template>
       );
-      await dSelect(".timezone-input").open();
+      await dSelect(".d-select-timezone").open();
 
       assert.dom(".d-select__panel").doesNotIncludeText("Workflow default");
     });

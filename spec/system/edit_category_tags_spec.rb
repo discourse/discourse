@@ -49,14 +49,14 @@ describe "Edit Category Tags" do
     with_select_controls(true)
 
     let(:allowed_tags_chooser) do
-      PageObjects::Components::UiKit::DSelect.at("#control-allowed_tags .tag-chooser")
+      PageObjects::Components::UiKit::DSelect.at("#control-allowed_tags .d-select-tag")
     end
     let(:allowed_tag_groups_chooser) do
       PageObjects::Components::UiKit::DSelect.at("#category-allowed-tag-groups")
     end
     let(:required_tag_group_chooser) do
       PageObjects::Components::UiKit::DSelect.at(
-        "[data-name='required_tag_groups.0.name'] .tag-group-chooser",
+        "[data-name='required_tag_groups.0.name'] .d-select-tag-group",
       )
     end
 
@@ -98,7 +98,7 @@ describe "Edit Category Tags" do
       visit "/new-topic?category_id=#{category.id}"
       composer.fill_title("Test topic with restricted tags")
 
-      tag_chooser = PageObjects::Components::UiKit::DSelect.at(".tags-input .mini-tag-chooser")
+      tag_chooser = PageObjects::Components::UiKit::DSelect.at(".tags-input .d-select-tag")
       tag_chooser.open
       expect(tag_chooser).to have_option_name("tag1")
       expect(tag_chooser).to have_option_name("tag2") # from tag group

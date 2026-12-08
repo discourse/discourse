@@ -256,7 +256,6 @@ export default class WhosPosting extends Component {
           {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
           {{#if this.siteSettings.enable_new_select_controls}}
             <DSelectCategory
-              class="multiple-categories-selector"
               @legacyKind="multiple-categories-selector"
               @maximum={{MAX_CATEGORIES}}
               @maxVisibleChips={{2}}

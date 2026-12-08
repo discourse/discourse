@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import { continueWith } from "discourse/lib/continue-with";
 import Category from "discourse/models/category";
 import type User from "discourse/models/user";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import DSelect, {
   type DSelectSignature,
 } from "discourse/ui-kit/select/d-select";
@@ -250,7 +251,10 @@ export default class DSelectCategoryFilter extends Component<DSelectCategoryFilt
 
   <template>
     <DSelect
-      class={{if this.filtering "category-drop --filtering" "category-drop"}}
+      class={{dConcatClass
+        "d-select-category-filter"
+        (if this.filtering "--filtering")
+      }}
       ...attributes
       @caretIcon={{hash closed="angle-right" open="angle-down"}}
       @extraOptions={{this.extraOptions}}

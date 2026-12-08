@@ -162,7 +162,6 @@ export default <template>
         {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
         {{#if @controller.siteSettings.enable_new_select_controls}}
           <DSelectCategory
-            class="category-chooser"
             @ariaLabelledBy="review-filter-category-label"
             @clearMode="button"
             @emit="ids"

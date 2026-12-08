@@ -203,7 +203,7 @@ acceptance("Admin - Watched Words", function (needs) {
     await dSelect(NEW_WORDS).search("poutine");
     await triggerKeyEvent("#watched-word", "keydown", "Enter");
 
-    const tags = dSelect(".watched-word-form .tag-chooser");
+    const tags = dSelect(".watched-word-form .d-select-tag");
     await tags.selectByName("monkey");
     await tags.close();
     let data;

@@ -46,7 +46,7 @@ module("Integration | Component | HouseAdForm", function (hooks) {
       </template>
     );
 
-    const groups = dSelect(".group-chooser");
+    const groups = dSelect(".d-select-group");
     await groups.selectByName("sales");
     await groups.close();
     await formKit().submit();

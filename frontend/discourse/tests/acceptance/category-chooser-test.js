@@ -43,7 +43,7 @@ acceptance("CategoryChooser - new select controls", function (needs) {
     await visit("/");
     Category.findById(1).permission = PermissionType.READONLY;
     await visit("/new-topic?category_id=1");
-    await dSelect(".category-chooser").open();
+    await dSelect("#reply-control .category-input .d-select-category").open();
 
     assert
       .dom(".d-select__option[data-value='1']")

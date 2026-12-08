@@ -44,11 +44,14 @@ module PageObjects
       private
 
       def d_select_tag_drop?
-        find("#{PANEL_SELECTOR} .tag-drop").matches_css?(".d-select", wait: 0)
+        find("#{PANEL_SELECTOR} .tag-drop, #{PANEL_SELECTOR} .d-select-tag-filter").matches_css?(
+          ".d-select",
+          wait: 0,
+        )
       end
 
       def d_select_tag_drop
-        PageObjects::Components::UiKit::DSelect.at("#{PANEL_SELECTOR} .tag-drop")
+        PageObjects::Components::UiKit::DSelect.at("#{PANEL_SELECTOR} .d-select-tag-filter")
       end
     end
   end

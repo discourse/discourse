@@ -74,7 +74,7 @@ describe "Admin Watched Words" do
       expect(ww_page).to have_word
 
       ww_page.visit(action: "tag")
-      expect(page).to have_css(".watched-word-input .tag-chooser.d-select")
+      expect(page).to have_css(".watched-word-input .d-select-tag")
       ww_page.add_word_with_tag("hello", "greeting")
 
       expect(ww_page).to have_word
@@ -87,7 +87,7 @@ describe "Admin Watched Words" do
     it "creates a watched word with a new tag with the new select controls" do
       ww_page.visit(action: "tag")
 
-      tag_chooser = PageObjects::Components::UiKit::DSelect.at(".watched-word-input .tag-chooser")
+      tag_chooser = PageObjects::Components::UiKit::DSelect.at(".watched-word-input .d-select-tag")
       ww_page.enter_word("hello")
 
       tag_chooser.search("brand-new")

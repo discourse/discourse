@@ -148,7 +148,7 @@ RSpec.describe "AI Post helper" do
           suggestion_menu.select_suggestion_by_value(0)
 
           expect(page).to have_css(
-            ".tag-chooser.d-select .d-select__chip[data-name='#{suggestion}']",
+            ".choose-topic-modal .d-select-tag .d-select__chip[data-name='#{suggestion}']",
           )
         end
       end

@@ -112,6 +112,7 @@ export default class DSelectLocale extends Component<DSelectLocaleSignature> {
 
   <template>
     <DSelect
+      class="d-select-locale"
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}

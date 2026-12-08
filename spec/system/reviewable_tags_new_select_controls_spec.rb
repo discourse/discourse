@@ -12,7 +12,7 @@ describe "Reviewable queued post tags" do
   let(:review_page) { PageObjects::Pages::Review.new }
   let(:tag_chooser) do
     PageObjects::Components::UiKit::DSelect.at(
-      ".review-item[data-reviewable-id='#{reviewable.id}'] .editable-field .mini-tag-chooser",
+      ".review-item[data-reviewable-id='#{reviewable.id}'] .editable-field .d-select-tag",
     )
   end
 

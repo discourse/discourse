@@ -318,7 +318,7 @@ module(
         );
       });
 
-      test("its kind is select-category and its legacy class follows the mode", async function (assert) {
+      test("its kind is select-category and its root carries the recipe block in every mode", async function (assert) {
         withPluginApi((api) =>
           api.registerValueTransformer("select-customizations", ({ value }) => {
             value.forKind("select-category", (spec) =>
@@ -341,14 +341,25 @@ module(
           </template>
         );
 
-        assert.dom(".single .d-select").hasClass("category-chooser");
+        assert
+          .dom(".single .d-select")
+          .hasClass("d-select-category")
+          .doesNotHaveClass("--multiple");
         assert
           .dom(".default .d-select")
-          .hasClass("category-chooser", "single unless asked, like DSelect");
-        assert.dom(".multiple .d-select").hasClass("category-selector");
+          .hasClass("d-select-category")
+          .doesNotHaveClass("--multiple", "single unless asked, like DSelect");
+        assert
+          .dom(".multiple .d-select")
+          .hasClass("d-select-category")
+          .hasClass("--multiple");
         assert
           .dom(".legacy .d-select")
-          .hasClass("multiple-categories-selector");
+          .hasClass("d-select-category")
+          .doesNotHaveClass(
+            "multiple-categories-selector",
+            "a legacy kind is not rendered"
+          );
 
         await select(".single").open();
         assert.true(

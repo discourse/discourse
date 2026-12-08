@@ -82,7 +82,7 @@ module(
     });
 
     module("trigger", function () {
-      test("its kind is select-category-filter and its legacy class is category-drop", async function (assert) {
+      test("its kind is select-category-filter and its root carries the recipe block", async function (assert) {
         withPluginApi((api) =>
           api.registerValueTransformer("select-customizations", ({ value }) => {
             value.forKind("select-category-filter", (spec) =>
@@ -95,7 +95,7 @@ module(
 
         await render(<template><DSelectCategoryFilter /></template>);
 
-        assert.dom(".d-select").hasClass("category-drop");
+        assert.dom(".d-select").hasClass("d-select-category-filter");
         await select().open();
         assert.true(
           find("[role='option']").classList.contains("x-category-filter")

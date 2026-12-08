@@ -9,7 +9,9 @@ RSpec.describe "Category suggestion selection authority" do
   fab!(:other_category, :category)
 
   let(:composer) { PageObjects::Components::Composer.new }
-  let(:chooser) { PageObjects::Components::UiKit::DSelect.at("#reply-control .category-chooser") }
+  let(:chooser) do
+    PageObjects::Components::UiKit::DSelect.at("#reply-control .category-input .d-select-category")
+  end
   let(:cdp) { PageObjects::CDP.new }
   let(:toasts) { PageObjects::Components::Toasts.new }
 
@@ -59,9 +61,11 @@ RSpec.describe "Category suggestion selection authority" do
     track_category_request_cancellation
     cdp.with_pending_requests("**/discourse-ai/ai-helper/suggest_category") do
       start_pending_suggestion
-      expect(page).to have_css("#reply-control .category-chooser[aria-busy='true']")
+      expect(page).to have_css(
+        "#reply-control .category-input .d-select-category[aria-busy='true']",
+      )
 
-      click_without_settling("#reply-control .category-chooser")
+      click_without_settling("#reply-control .category-input .d-select-category")
       click_without_settling("[role='option'][data-value='#{other_category.id}']")
 
       expect(chooser).to have_selected_name(other_category.name)

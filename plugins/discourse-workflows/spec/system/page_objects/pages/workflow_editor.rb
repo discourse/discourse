@@ -60,9 +60,12 @@ module PageObjects
         end
 
         def has_combined_topic_tag_fields?
-          page.has_css?("[data-name='add_tag_names'] .mini-tag-chooser") &&
-            page.has_css?("[data-name='remove_tag_names'] .mini-tag-chooser") &&
-            page.has_no_css?("[data-name='replace_tag_names']") &&
+          page.has_css?(
+            "[data-name='add_tag_names'] .mini-tag-chooser, [data-name='add_tag_names'] .d-select-tag",
+          ) &&
+            page.has_css?(
+              "[data-name='remove_tag_names'] .mini-tag-chooser, [data-name='remove_tag_names'] .d-select-tag",
+            ) && page.has_no_css?("[data-name='replace_tag_names']") &&
             page.has_no_css?("[data-name='operation']")
         end
 

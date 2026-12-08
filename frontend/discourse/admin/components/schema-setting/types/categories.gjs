@@ -38,7 +38,6 @@ export default class SchemaSettingTypeCategories extends SchemaSettingTypeModels
     {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
     {{#if this.siteSettings.enable_new_select_controls}}
       <DSelectCategory
-        class="category-selector"
         @maximum={{this.max}}
         @multiple={{true}}
         @onChange={{this.onInput}}

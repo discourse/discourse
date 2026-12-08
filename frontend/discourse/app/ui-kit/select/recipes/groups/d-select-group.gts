@@ -171,6 +171,7 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
   <template>
     {{! TODO (select-kit-replacement-cleanup): Retain the legacy family class during rollout. }}
     <DSelect
+      class="d-select-group"
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}

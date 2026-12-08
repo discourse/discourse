@@ -117,6 +117,7 @@ export default class DSelectTagGroup extends Component<DSelectTagGroupSignature>
   <template>
     {{! TODO (select-kit-replacement-cleanup): Retain the legacy family classes during rollout. }}
     <DSelect
+      class="d-select-tag-group"
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}

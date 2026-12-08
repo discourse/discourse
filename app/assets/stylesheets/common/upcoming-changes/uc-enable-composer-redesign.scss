@@ -182,8 +182,8 @@
 
     .select-kit.combo-box .select-kit-header,
     .select-kit.multi-select .multi-select-header,
-    .d-select.category-chooser,
-    .d-select.user-chooser {
+    .d-select.d-select-category,
+    .d-select.d-select-user {
       border: 0;
       padding: var(--space-3) var(--space-4);
       border-radius: 0;

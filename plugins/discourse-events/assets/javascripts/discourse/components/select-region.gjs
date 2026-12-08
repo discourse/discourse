@@ -20,7 +20,7 @@ export default class SelectRegion extends Component {
 
   <template>
     <DSelect
-      class="timezone-input region-input"
+      class="region-input"
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
       @clearMode={{@clearMode}}

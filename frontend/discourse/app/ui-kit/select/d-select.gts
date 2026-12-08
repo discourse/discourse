@@ -776,8 +776,7 @@ export default class DSelect extends Component<DSelectSignature> {
         this.presenter.isDesktopTypeahead
         (if this.engine.ariaRequired "true")
       }}
-      {{! TODO (select-kit-replacement-cleanup): Retain legacy root classes during rollout. }}
-      class={{dConcatClass "d-select" this.engine.legacyKinds}}
+      class="d-select"
       data-select-id={{this.listboxId}}
       data-selection-removal={{this.presenter.selectionRemovalSurface}}
       data-unresolved={{if this.presenter.hasUnresolvedSelection "true"}}

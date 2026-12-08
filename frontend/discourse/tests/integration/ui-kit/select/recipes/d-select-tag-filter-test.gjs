@@ -237,7 +237,7 @@ module(
             if (rule.cssRules) {
               collect(rule.cssRules);
             }
-            if (rule.selectorText?.includes("tag-drop")) {
+            if (rule.selectorText?.includes("d-select-tag-filter")) {
               selectors.push(...rule.selectorText.split(","));
             }
           }
@@ -249,7 +249,7 @@ module(
             // Cross-origin sheets cannot be read.
           }
         }
-        const trigger = find(".d-select.tag-drop");
+        const trigger = find(".d-select-tag-filter");
         const matching = (hover) =>
           selectors.filter(
             (selector) =>
@@ -342,7 +342,7 @@ module(
           await render(host);
           await click(".d-select__trigger");
 
-          const trigger = getComputedStyle(find(".d-select.tag-drop"));
+          const trigger = getComputedStyle(find(".d-select-tag-filter"));
           for (const [property, value] of Object.entries(expected())) {
             assert.strictEqual(
               trigger[property],
@@ -356,21 +356,6 @@ module(
       test("exports the shortcut values", function (assert) {
         assert.strictEqual(ALL_TAGS_ID, "all-tags");
         assert.strictEqual(NO_TAG_ID, "no-tags");
-      });
-
-      test("single mode keeps the legacy drop classes", async function (assert) {
-        const tag = { id: 1, name: "alpha", slug: "alpha" };
-
-        await render(
-          <template>
-            <div class="none"><DSelectTagFilter /></div>
-            <div class="tagged"><DSelectTagFilter @value={{tag}} /></div>
-          </template>
-        );
-
-        assert.dom(".none .d-select").hasClass("tag-drop");
-        assert.dom(".none .d-select").hasClass("tag_all");
-        assert.dom(".tagged .d-select").hasClass("tag-alpha");
       });
 
       test("shortcuts first, then top tags; picks emit rows and never navigate", async function (assert) {
@@ -429,7 +414,6 @@ module(
         assert
           .dom(".d-select")
           .hasAttribute("data-name", "alpha", "the model's name is read");
-        assert.dom(".d-select").hasClass("tag-alpha");
       });
 
       test("a tag named none reads as untagged", async function (assert) {
@@ -861,7 +845,7 @@ module(
         this.routeTo = sinon.stub(DiscourseURL, "routeTo");
       });
 
-      test("holds tags in order, by identity, with the intersection classes", async function (assert) {
+      test("holds tags in order, by identity", async function (assert) {
         stubSearch();
         const onChange = sinon.spy();
         const main = { id: 3, name: "zeta", slug: "zeta" };
@@ -876,10 +860,6 @@ module(
             />
           </template>
         );
-
-        assert.dom(".d-select").hasClass("tags-intersection-chooser");
-        assert.dom(".d-select").hasClass("mini-tag-chooser");
-        assert.dom(".d-select").doesNotHaveClass("tag-drop");
 
         await click(".d-select__trigger");
         assert.strictEqual(

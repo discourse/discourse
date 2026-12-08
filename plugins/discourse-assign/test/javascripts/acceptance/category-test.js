@@ -119,7 +119,7 @@ acceptance("Category assign settings - new select controls", function (needs) {
   test("the additional assign groups picker reports no legacy render", async function (assert) {
     await visit("/c/bug/edit/settings");
 
-    assert.dom(".d-select.group-chooser").exists();
+    assert.dom(".d-select-group").exists();
     assert.strictEqual(
       this.counter
         .getCalls()
@@ -134,14 +134,14 @@ acceptance("Category assign settings - new select controls", function (needs) {
   test("the globally allowed groups can't be removed", async function (assert) {
     await visit("/c/bug/edit/settings");
 
-    const chip = ".group-chooser .d-select__chip[data-value='3']";
+    const chip = ".d-select-group .d-select__chip[data-value='3']";
     assert.dom(chip).hasClass("--locked", "the global group is locked");
   });
 
   test("saves only the groups the category adds", async function (assert) {
     await visit("/c/bug/edit/settings");
 
-    const groups = dSelect(".group-chooser");
+    const groups = dSelect(".d-select-group");
     await groups.select("50");
     await groups.close();
     await click(".d-floating-control-bar .btn-primary");

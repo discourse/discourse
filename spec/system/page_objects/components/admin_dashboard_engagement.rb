@@ -4,8 +4,10 @@ module PageObjects
   module Components
     class AdminDashboardEngagement < PageObjects::Components::Base
       SECTION = "[data-section-id='engagement']"
-      ACTIVITY_CATEGORY_FILTER = "#{SECTION} .db-activity .multiple-categories-selector"
-      WHOS_POSTING_CATEGORY_FILTER = "#{SECTION} .db-whos-posting .multiple-categories-selector"
+      ACTIVITY_CATEGORY_FILTER =
+        "#{SECTION} .db-activity :is(.multiple-categories-selector, .d-select-category)"
+      WHOS_POSTING_CATEGORY_FILTER =
+        "#{SECTION} .db-whos-posting :is(.multiple-categories-selector, .d-select-category)"
       ACTIVITY_CATEGORY_CELL = "#{SECTION} .db-activity-table__cell-category"
       ADD_GROUP_BUTTON = "#{SECTION} .db-whos-posting__add-group"
       WHOS_POSTING_BAR_LABEL = "#{SECTION} .db-whos-posting__bar-label"

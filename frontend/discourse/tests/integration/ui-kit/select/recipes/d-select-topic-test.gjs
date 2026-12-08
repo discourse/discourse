@@ -341,12 +341,6 @@ module(
         .hasAttribute("placeholder", "Type a topic title, URL or ID");
     });
 
-    test("keeps the legacy family class", async function (assert) {
-      await render(<template><DSelectTopic /></template>);
-
-      assert.dom(".d-select").hasClass("topic-chooser");
-    });
-
     test("looks the held topics up together", async function (assert) {
       const lookups = stubTopicLookup();
 

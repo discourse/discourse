@@ -242,7 +242,7 @@ acceptance(
     test("writes the recurrence and the extra time zones into the markup", async function (assert) {
       await visit("/");
       await click("#create-topic");
-      await dSelect(".category-chooser").select(2);
+      await dSelect(".category-input .d-select-category").select(2);
       await click(".toolbar-menu__options-trigger");
       await click("[data-name='local-dates']");
       await click(".advanced-mode-btn");

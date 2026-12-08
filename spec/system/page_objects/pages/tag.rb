@@ -39,8 +39,8 @@ module PageObjects
       # A DSelect driver when the new select controls render the tag drop, a select-kit one
       # otherwise.
       def tags_dropdown
-        if has_css?(".tag-drop") && has_css?(".tag-drop.d-select", wait: 0)
-          PageObjects::Components::UiKit::DSelect.at(".tag-drop.d-select")
+        if has_css?(".tag-drop, .d-select-tag-filter") && has_css?(".d-select-tag-filter", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(".d-select-tag-filter")
         else
           PageObjects::Components::SelectKit.new(".select-kit.tag-drop")
         end

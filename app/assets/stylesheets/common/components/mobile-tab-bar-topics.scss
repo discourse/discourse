@@ -33,7 +33,7 @@ html.mobile-tab-bar-visible {
         min-width: 0;
       }
 
-      &:has(> .tag-drop, > .tags-intersection-chooser) {
+      &:has(> .tag-drop, > .tags-intersection-chooser, > .d-select-tag-filter) {
         flex: 0 1 auto;
       }
     }
@@ -47,11 +47,15 @@ html.mobile-tab-bar-visible {
     .category-breadcrumb {
       display: contents;
 
-      > li:has(> .category-drop) {
+      > li:has(> .category-drop, > .d-select-category-filter) {
         margin-bottom: var(--nav-space);
       }
 
-      > li:has(> .tag-drop, > .tags-intersection-chooser) {
+      > li:has(
+          > .tag-drop,
+          > .tags-intersection-chooser,
+          > .d-select-tag-filter
+        ) {
         flex: 1 1 auto;
         order: 2;
       }

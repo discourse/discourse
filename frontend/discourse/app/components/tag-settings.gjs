@@ -283,6 +283,7 @@ export default class TagSettings extends Component {
             {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
             {{#if this.siteSettings.enable_new_select_controls}}
               <DSelectTag
+                class="tag-settings-title__select"
                 @excludeSynonyms={{true}}
                 @ignoreRestrictions={{true}}
                 @legacyKind="tag-dropdown"

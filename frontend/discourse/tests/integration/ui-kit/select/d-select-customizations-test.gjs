@@ -1567,7 +1567,7 @@ module(
     ];
     const noop = () => {};
 
-    test("the root carries each legacy name as a class", async function (assert) {
+    test("the root renders no legacy name", async function (assert) {
       await render(
         <template>
           <div class="one">
@@ -1595,10 +1595,12 @@ module(
         </template>
       );
 
-      assert.dom(".one .d-select").hasClass("mini-tag-chooser");
-      assert.dom(".many .d-select").hasClass("tags-intersection-chooser");
-      assert.dom(".many .d-select").hasClass("mini-tag-chooser");
-      assert.dom(".list .d-select").hasClass("tag-chooser");
+      assert.dom(".one .d-select").doesNotHaveClass("mini-tag-chooser");
+      assert
+        .dom(".many .d-select")
+        .doesNotHaveClass("tags-intersection-chooser");
+      assert.dom(".many .d-select").doesNotHaveClass("mini-tag-chooser");
+      assert.dom(".list .d-select").doesNotHaveClass("tag-chooser");
     });
 
     test("forKind customizations match only the new kind", async function (assert) {

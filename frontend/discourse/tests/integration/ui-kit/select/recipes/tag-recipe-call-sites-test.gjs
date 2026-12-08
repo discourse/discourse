@@ -84,9 +84,7 @@ module(
             />
           </template>
         );
-        assert
-          .dom(".tag-notifications .d-select.select-tag")
-          .exists({ count: 4 });
+        assert.dom(".tag-notifications .d-select-tag").exists({ count: 4 });
         assert.dom(".tag-notifications .select-kit").doesNotExist();
 
         siteSettings.enable_new_select_controls = false;
@@ -148,7 +146,7 @@ module(
         );
 
         assert
-          .dom(".groups-notifications-form .d-select.select-tag")
+          .dom(".groups-notifications-form .d-select-tag")
           .exists({ count: 5 });
         assert.dom(".groups-notifications-form .select-kit").doesNotExist();
       });
@@ -291,7 +289,7 @@ module(
               />
             </template>
           );
-          await click(".tag-drop.d-select");
+          await click(".d-select-tag-filter");
           await click(optionNamed("alias"));
           assert.true(
             this.routeToUrl.calledOnceWithExactly(
@@ -314,13 +312,13 @@ module(
               />
             </template>
           );
-          await click(".tag-drop.d-select");
+          await click(".d-select-tag-filter");
           await click(optionNamed(i18n("tagging.selector_no_tags")));
           assert.true(
             this.routeToUrl.calledWithExactly("/tags/c/support/7/none/none"),
             "untagged stays in the selected category scope"
           );
-          await click(".tag-drop.d-select");
+          await click(".d-select-tag-filter");
           await click(optionNamed(i18n("tagging.selector_remove_filter")));
           assert.true(
             this.routeToUrl.calledWithExactly("/c/support/7/none"),
@@ -359,12 +357,12 @@ module(
           );
 
           assert
-            .dom(".single .tag-drop .d-select__placeholder")
+            .dom(".single .d-select-tag-filter .d-select__placeholder")
             .hasText("tag level");
           assert
-            .dom(".single .category-drop .d-select__placeholder")
+            .dom(".single .d-select-category-filter .d-select__placeholder")
             .doesNotHaveTextContaining("tag level", "not the category drop");
-          await click(".intersection .tags-intersection-chooser.d-select");
+          await click(".intersection .d-select-tag-filter");
           assert.dom("[role='option']").exists("the intersection drop is open");
           assert.true(
             findAll("[role='option']").every((row) =>
@@ -401,18 +399,16 @@ module(
             </template>
           );
 
-          await click(".intersection .tags-intersection-chooser.d-select");
+          await click(".intersection .d-select-tag-filter");
           const intersectionRows = findAll("[role='option']");
           assert.true(intersectionRows.length > 0, "the intersection is open");
           assert.true(
             intersectionRows.every((row) => row.classList.contains("x-filter")),
             "the intersection's rows"
           );
-          await new SelectDriver(
-            ".intersection .tags-intersection-chooser.d-select"
-          ).close();
+          await new SelectDriver(".intersection .d-select-tag-filter").close();
 
-          await click(".single .tag-drop.d-select");
+          await click(".single .d-select-tag-filter");
           const dropRows = findAll("[role='option']");
           assert.true(dropRows.length > 0, "the tag drop is open");
           assert.true(
@@ -433,9 +429,9 @@ module(
             </template>
           );
           assert
-            .dom(".tags-intersection-chooser")
+            .dom(".d-select-tag-filter")
             .hasAttribute("data-name", "ui,perf");
-          await click(".tags-intersection-chooser.d-select");
+          await click(".d-select-tag-filter");
           await click(optionNamed("alpha"));
           assert.true(
             this.routeTo.calledOnceWithExactly(
@@ -456,16 +452,12 @@ module(
               />
             </template>
           );
-          await new SelectDriver(".tags-intersection-chooser.d-select").remove(
-            "perf"
-          );
+          await new SelectDriver(".d-select-tag-filter").remove("perf");
           assert.true(
             this.routeTo.calledWithExactly("/tag/translated-ui/2"),
             "the main tag uses its slug and id"
           );
-          await new SelectDriver(".tags-intersection-chooser.d-select").remove(
-            "ui"
-          );
+          await new SelectDriver(".d-select-tag-filter").remove("ui");
           assert.true(
             this.routeTo.calledWithExactly("/tag/perf"),
             "a name-only additional tag uses the legacy name route"
@@ -481,9 +473,7 @@ module(
               />
             </template>
           );
-          await new SelectDriver(".tags-intersection-chooser.d-select").remove(
-            "perf"
-          );
+          await new SelectDriver(".d-select-tag-filter").remove("perf");
           assert.true(
             this.routeTo.calledOnceWithExactly("/tags"),
             "no tags means the tags index"
@@ -512,7 +502,7 @@ module(
             findAllTags.called,
             "the new branch does not fetch all tags"
           );
-          const select = new SelectDriver(".tag-dropdown.d-select");
+          const select = new SelectDriver(".tag-settings-title__select");
           await select.search("translated");
           await select.selectByName("translated");
           assert.true(

@@ -76,7 +76,7 @@ module("Integration | Component | DaTagsField", function (hooks) {
         </template>
       );
 
-      const tagChooser = dSelect(".tags-field .tag-chooser");
+      const tagChooser = dSelect(".tags-field .d-select-tag");
       await tagChooser.search("mon");
       await tagChooser.selectByName("monkey");
 

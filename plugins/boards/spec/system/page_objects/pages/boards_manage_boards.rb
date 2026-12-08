@@ -118,8 +118,9 @@ module PageObjects
       def select_modal_column_tag(tag_name)
         modal = column_settings_modal
         selector = "#{modal.full_body_selector} .mini-tag-chooser"
-        if find(selector).matches_css?(".d-select", wait: 0)
-          chooser = PageObjects::Components::UiKit::DSelect.at(selector)
+        new_selector = "#{modal.full_body_selector} .d-select-tag"
+        if find("#{selector}, #{new_selector}").matches_css?(".d-select", wait: 0)
+          chooser = PageObjects::Components::UiKit::DSelect.at(new_selector)
           chooser.search(tag_name)
           chooser.select_name(tag_name)
           chooser.close

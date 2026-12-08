@@ -37,13 +37,13 @@ RSpec.describe "User preferences tracking page" do
     with_select_controls(true)
 
     let(:watched_tags) do
-      PageObjects::Components::UiKit::DSelect.at(".tracking-controls__watched-tags .tag-chooser")
+      PageObjects::Components::UiKit::DSelect.at(".tracking-controls__watched-tags .d-select-tag")
     end
     let(:tracked_tags) do
-      PageObjects::Components::UiKit::DSelect.at(".tracking-controls__tracked-tags .tag-chooser")
+      PageObjects::Components::UiKit::DSelect.at(".tracking-controls__tracked-tags .d-select-tag")
     end
     let(:muted_tags) do
-      PageObjects::Components::UiKit::DSelect.at(".tracking-controls__muted-tags .tag-chooser")
+      PageObjects::Components::UiKit::DSelect.at(".tracking-controls__muted-tags .d-select-tag")
     end
 
     it "displays tag names instead of IDs with the new select controls" do

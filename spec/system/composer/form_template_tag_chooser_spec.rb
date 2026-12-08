@@ -53,7 +53,7 @@ describe "Composer Form Template" do
     with_select_controls(true)
 
     let(:composer_tag_chooser) do
-      PageObjects::Components::UiKit::DSelect.at(".tags-input .mini-tag-chooser")
+      PageObjects::Components::UiKit::DSelect.at(".tags-input .d-select-tag")
     end
 
     def open_composer_in_category

@@ -404,6 +404,7 @@ export default class DSelectCategory extends Component<DSelectCategorySignature>
 
   <template>
     <DSelect
+      class="d-select-category"
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}

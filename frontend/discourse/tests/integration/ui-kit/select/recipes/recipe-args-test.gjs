@@ -1,11 +1,19 @@
-import { click, render } from "@ember/test-helpers";
+import { click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
+import { registerDeprecationHandler } from "discourse/lib/deprecated";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
 import Site from "discourse/models/site";
+import { clearCallbacks } from "discourse/select-kit/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
+import DeprecationCounter from "discourse/tests/helpers/deprecation-counter";
+import {
+  disableRaiseOnDeprecation,
+  enableRaiseOnDeprecation,
+} from "discourse/tests/helpers/raise-on-deprecation";
 import {
   isCoreTextKey,
   RECIPE_TEXT_KEYS,
@@ -370,6 +378,34 @@ function removeButton(locked) {
   );
 }
 
+/** Every `modifySelectKit` notice fired in this module, recorded by one handler. */
+const notices = [];
+let noticeHandlerRegistered = false;
+
+/**
+ * Registers a legacy callback under the shared legacy kind and records its notices, so a probe
+ * can tell that a recipe passed `@legacyKind` on without the root rendering it.
+ */
+function watchLegacyKind() {
+  notices.length = 0;
+  if (!noticeHandlerRegistered) {
+    registerDeprecationHandler((message, options) => {
+      if (
+        options?.id?.startsWith("discourse.legacy-select.modify-select-kit")
+      ) {
+        notices.push(message);
+      }
+    });
+    noticeHandlerRegistered = true;
+  }
+  disableRaiseOnDeprecation();
+  sinon.stub(console, "warn");
+  sinon.stub(DeprecationCounter.prototype, "incrementCount");
+  withPluginApi((api) =>
+    api.modifySelectKit(LEGACY_KIND).appendContent(() => {})
+  );
+}
+
 /** Records the instance context of every config step for the shared identifier. */
 function watchIdentifier() {
   const seen = [];
@@ -396,8 +432,15 @@ const PROBES = {
       "customizations receive its instance context"
     );
   },
-  legacyKind(assert) {
-    assert.dom(".d-select").hasClass(LEGACY_KIND, "the root carries its kind");
+  async legacyKind(assert) {
+    await settled();
+    assert.true(
+      notices.some((message) => message.includes(`"${LEGACY_KIND}"`)),
+      "a legacy callback on its kind is reported"
+    );
+    assert
+      .dom(".d-select")
+      .doesNotHaveClass(LEGACY_KIND, "the root never renders it");
   },
   lockedValues(assert) {
     assert
@@ -421,6 +464,11 @@ module(
   "Integration | ui-kit | select | recipes | shared arguments",
   function (hooks) {
     setupRenderingTest(hooks);
+
+    hooks.afterEach(function () {
+      clearCallbacks();
+      enableRaiseOnDeprecation();
+    });
 
     hooks.beforeEach(function () {
       resetTagSourceCache();
@@ -588,6 +636,7 @@ module(
       // The render is the same whichever argument is probed, so one render checks them all.
       test(`${recipe.name} forwards the shared arguments`, async function (assert) {
         const seen = watchIdentifier();
+        watchLegacyKind();
         const value = recipe.single ? recipe.value() : recipe.values();
         const lockedValues = recipe.locked?.() ?? recipe.values?.().slice(0, 1);
         const data = recipe.data ?? {};
@@ -614,6 +663,13 @@ module(
         for (const key of keys) {
           await PROBES[key](assert, { seen });
         }
+
+        const block = recipe.name
+          .replace(/(?<=.)(?=[A-Z])/g, "-")
+          .toLowerCase();
+        assert
+          .dom(".d-select")
+          .hasClass(block, "the root carries the recipe's own block");
       });
     }
 

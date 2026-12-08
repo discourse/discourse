@@ -371,6 +371,7 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
 
   <template>
     <DSelect
+      class="d-select-timezone"
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}

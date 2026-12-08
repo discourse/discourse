@@ -236,7 +236,7 @@ acceptance("discourse-templates", function (needs) {
 });
 
 async function selectCategoryWithNewControls() {
-  await dSelect(".category-chooser").select(2);
+  await dSelect(".category-input .d-select-category").select(2);
 }
 
 async function openTemplatesPanel() {
@@ -265,10 +265,10 @@ acceptance("discourse-templates | new select controls", function (needs) {
     await openTemplatesPanel();
 
     assert
-      .dom(".templates-filter-bar .tag-drop.d-select")
+      .dom(".templates-filter-bar .d-select-tag-filter")
       .exists("renders the new tag drop");
 
-    const tagDrop = dSelect(".templates-filter-bar .tag-drop");
+    const tagDrop = dSelect(".templates-filter-bar .d-select-tag-filter");
     await tagDrop.search("cupcake");
     await tagDrop.selectByName("cupcakes");
     assert
@@ -292,7 +292,7 @@ acceptance("discourse-templates | new select controls", function (needs) {
     await selectCategoryWithNewControls();
     await openTemplatesPanel();
 
-    const tagDrop = dSelect(".templates-filter-bar .tag-drop");
+    const tagDrop = dSelect(".templates-filter-bar .d-select-tag-filter");
     await tagDrop.search("cupcake");
     await tagDrop.selectByName("cupcakes");
     assert.dom(".templates-list .template-item").exists({ count: 1 });
@@ -306,7 +306,7 @@ acceptance("discourse-templates | new select controls", function (needs) {
       .dom(".templates-list .template-item")
       .exists({ count: 1 }, "preserves selected tag across composer sessions");
     assert
-      .dom(".templates-filter-bar .tag-drop")
+      .dom(".templates-filter-bar .d-select-tag-filter")
       .hasAttribute("data-name", "cupcakes", "shows the remembered tag");
   });
 });

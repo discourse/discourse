@@ -11,6 +11,7 @@ import {
 } from "discourse/lib/tag-source";
 import type Site from "discourse/models/site";
 import type SiteSettingsService from "discourse/services/site-settings";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import DSelect, {
   type DSelectSignature,
 } from "discourse/ui-kit/select/d-select";
@@ -145,15 +146,11 @@ export default class DSelectTagFilter extends Component<DSelectTagFilterSignatur
       : "tag-drop";
   }
 
-  /** The legacy tag class, plus `--filtering` while the filter narrows the list. */
+  /** `--filtering` while a single filter narrows the list. */
   get rootClass() {
-    if (this.args.multiple) {
-      return undefined;
-    }
-    const tag = this.#tag;
-    const tagClass =
-      tag && "slug" in tag && tag.slug ? `tag-${tag.slug}` : "tag_all";
-    return this.heldId !== undefined ? `${tagClass} --filtering` : tagClass;
+    return !this.args.multiple && this.heldId !== undefined
+      ? "--filtering"
+      : undefined;
   }
 
   get #tag(): FilterTag | undefined {
@@ -370,9 +367,8 @@ export default class DSelectTagFilter extends Component<DSelectTagFilterSignatur
   }
 
   <template>
-    {{! TODO (select-kit-replacement-cleanup): Retain the legacy family and filter classes during rollout. }}
     <DSelect
-      class={{this.rootClass}}
+      class={{dConcatClass "d-select-tag-filter" this.rootClass}}
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
       @caretIcon={{this.caretIcon}}

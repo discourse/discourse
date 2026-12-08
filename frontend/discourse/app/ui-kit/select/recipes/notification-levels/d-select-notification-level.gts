@@ -74,6 +74,7 @@ export default class DSelectNotificationLevel extends Component<DSelectNotificat
 
   <template>
     <DSelect
+      class="d-select-notification-level"
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}

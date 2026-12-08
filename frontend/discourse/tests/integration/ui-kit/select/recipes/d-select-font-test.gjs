@@ -120,17 +120,5 @@ module(
         .dom(".d-select.named [role='combobox']")
         .hasAria("label", "Heading font");
     });
-
-    test("fonts: keeps the old picker's name for its customizations", async function (assert) {
-      const noop = () => {};
-
-      await render(
-        <template>
-          <DSelectFont @fonts={{FONTS}} @onChange={{noop}} @value="arial" />
-        </template>
-      );
-
-      assert.dom(".d-select").hasClass("font-selector");
-    });
   }
 );

@@ -13,7 +13,7 @@
   }
 
   .combo-box .combo-box-header,
-  .d-select.tag-drop {
+  .d-select-tag-filter:not(.--multiple) {
     background: var(--secondary);
     color: var(--primary);
     border: 1px solid var(--input-border-color);

@@ -246,7 +246,7 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
         />
       </template>
     );
-    const assignee = ".d-select.email-group-user-chooser";
+    const assignee = ".d-select-user";
     assert.dom(assignee).hasAttribute("data-value", "martin");
 
     const select = dSelect(assignee);

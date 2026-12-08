@@ -227,10 +227,10 @@ describe "Tag Groups" do
 
       tag_groups_page.visit_tag_group(ats)
 
-      expect(page).to have_css(".group-tags-list .tag-chooser.d-select .d-select__chip", count: 2)
+      expect(page).to have_css(".group-tags-list .d-select-tag .d-select__chip", count: 2)
       expect(tag_groups_page.tags_chooser.chip_labels).to contain_exactly("cats", "bats")
-      expect(page).to have_css(".parent-tag-section .tag-chooser.d-select[data-name='parent-tag']")
-      expect(page).to have_no_css(".parent-tag-section .tag-chooser.d-select .d-select__chip")
+      expect(page).to have_css(".parent-tag-section .d-select-tag[data-name='parent-tag']")
+      expect(page).to have_no_css(".parent-tag-section .d-select-tag .d-select__chip")
 
       tag_groups_page.visit
       tag_groups_page.click_new_tag_group
@@ -263,7 +263,7 @@ describe "Tag Groups" do
       expect(tag_groups_page).to have_tag_in_group("cats")
       expect(tag_groups_page).to have_tag_in_group("new-tag-one")
       expect(tag_groups_page).to have_tag_in_group("new-tag-two")
-      expect(page).to have_css(".parent-tag-section .tag-chooser", text: "parent-tag")
+      expect(page).to have_css(".parent-tag-section .d-select-tag", text: "parent-tag")
       expect(tag_groups_page).to have_visible_permission_checked
 
       created = TagGroup.find_by(name: "New Test Group")

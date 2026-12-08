@@ -29,7 +29,7 @@ describe "Category pickers with the new select controls" do
 
     composer.fill_title("Growing tomatoes on a small balcony")
     composer.fill_content("Which varieties do well in containers on a sunny balcony?")
-    picker("#reply-control .category-input .category-chooser").select_value(tomatoes.id)
+    picker("#reply-control .category-input .d-select-category").select_value(tomatoes.id)
     composer.submit
 
     expect(topic_page).to have_topic_title("Growing tomatoes on a small balcony")
@@ -39,7 +39,7 @@ describe "Category pickers with the new select controls" do
 
     topic_page.visit_topic(topic)
     page.find(".edit-topic", visible: false).click
-    picker(".edit-category__wrapper .category-chooser").select_value(gardening.id)
+    picker(".edit-category__wrapper .d-select-category").select_value(gardening.id)
     find("#topic-title .submit-edit").click
 
     expect(page).to have_no_css("#topic-title .submit-edit")

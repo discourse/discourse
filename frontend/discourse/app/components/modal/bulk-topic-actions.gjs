@@ -521,7 +521,6 @@ export default class BulkTopicActions extends Component {
                 {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
                 {{#if this.siteSettings.enable_new_select_controls}}
                   <DSelectCategory
-                    class="category-chooser"
                     @ariaLabelledBy={{if
                       @model.description
                       "bulk-topic-actions-description"

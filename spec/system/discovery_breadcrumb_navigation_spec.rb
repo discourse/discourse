@@ -104,7 +104,7 @@ describe "Navigating with breadcrumbs" do
 
       expect(discovery.tag_drop).to have_selected_value("")
       expect(page).to have_css(
-        ".category-breadcrumb .tag-drop .d-select__placeholder",
+        ".category-breadcrumb .d-select-tag-filter .d-select__placeholder",
         text: I18n.t("js.tagging.selector_tags"),
       )
       discovery.tag_drop.select_name(tag.name)

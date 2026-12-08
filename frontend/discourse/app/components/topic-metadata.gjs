@@ -22,7 +22,7 @@ export default class TopicMetadata extends Component {
           {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
           {{#if this.siteSettings.enable_new_select_controls}}
             <DSelectCategory
-              class="category-chooser small"
+              class="small"
               @emit="ids"
               @identifier="topic-edit-category"
               @instanceContext={{hash topic=@model buffered=@buffered}}

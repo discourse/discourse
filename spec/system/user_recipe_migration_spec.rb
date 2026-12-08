@@ -18,7 +18,7 @@ describe "User and group recipe migration" do
   it "sends a message to the picked user and group" do
     visit "/new-message"
 
-    recipients = PageObjects::Components::UiKit::DSelect.at("#reply-control .d-select.user-chooser")
+    recipients = PageObjects::Components::UiKit::DSelect.at("#reply-control .d-select-user")
     recipients.search(recipient.username)
     screenshot_marker(label: "d-select-user-rows", only: :desktop)
     recipients.select_value(recipient.username)
@@ -66,11 +66,11 @@ describe "User and group recipe migration" do
     config_area.visit
 
     section = ".admin-config-area-about__contact-information-section"
-    user = PageObjects::Components::UiKit::DSelect.at("#{section} .d-select.user-chooser")
+    user = PageObjects::Components::UiKit::DSelect.at("#{section} .d-select-user")
     user.search(recipient.username)
     user.select_value(recipient.username)
 
-    group = PageObjects::Components::UiKit::DSelect.at("#{section} .d-select.group-chooser")
+    group = PageObjects::Components::UiKit::DSelect.at("#{section} .d-select-group")
     group.search(team.name)
     group.select_value(team.id)
     screenshot_marker(label: "d-select-user-group-triggers", only: :desktop)

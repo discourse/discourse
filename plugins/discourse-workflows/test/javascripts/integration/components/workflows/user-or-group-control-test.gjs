@@ -35,7 +35,7 @@ module(
         </template>
       );
 
-      const select = dSelect(".d-select.email-group-user-chooser");
+      const select = dSelect(".d-select-user");
       await select.search("sup");
       await select.selectByName("support");
       assert.strictEqual(field.value, "support");

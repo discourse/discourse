@@ -135,6 +135,7 @@ export default class DSelectTopic extends Component<DSelectTopicSignature> {
   <template>
     {{! TODO (select-kit-replacement-cleanup): Retain the legacy family classes during rollout. }}
     <DSelect
+      class="d-select-topic"
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}

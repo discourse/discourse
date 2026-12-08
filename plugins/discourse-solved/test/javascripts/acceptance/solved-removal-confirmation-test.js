@@ -312,10 +312,10 @@ acceptance(
 
       assert
         .dom(
-          ".title-wrapper .mini-tag-chooser .d-select__chip[data-name='solved-tag']"
+          ".title-wrapper .d-select-tag .d-select__chip[data-name='solved-tag']"
         )
         .exists("holds the solved tag");
-      await dSelect(".title-wrapper .mini-tag-chooser").remove(1);
+      await dSelect(".title-wrapper .d-select-tag").remove(1);
 
       await click("#topic-title .submit-edit");
 

@@ -92,7 +92,10 @@ function sourceKey(source) {
  * `theme:<id>` or `unattributed`), for reporting each source once.
  *
  * @param {string|string[]} identifiers
- * @returns {{ content: Map<string, object|undefined>, onChange: Map<string, object|undefined> }}
+ * @returns {{
+ *   content: Map<string, {type: string, name?: string, id?: number}|undefined>,
+ *   onChange: Map<string, {type: string, name?: string, id?: number}|undefined>
+ * }}
  */
 export function pluginApiCallbackSources(identifiers) {
   const collect = (tables) => {

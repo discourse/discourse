@@ -25,7 +25,6 @@ export default class CategoriesField extends BaseField {
           {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
           {{#if this.siteSettings.enable_new_select_controls}}
             <DSelectCategory
-              class="category-selector"
               @clearMode="button"
               @disabled={{@field.isDisabled}}
               @multiple={{true}}

@@ -363,7 +363,7 @@ module(
         await render(
           <template><ReviewFilters @controller={{controller}} /></template>
         );
-        const pickers = findAll(".reviewable-filter .d-select.user-chooser");
+        const pickers = findAll(".reviewable-filter .d-select-user");
         assert.deepEqual(
           pickers.map((picker) =>
             accessibleName(picker.querySelector("[role='combobox']") ?? picker)

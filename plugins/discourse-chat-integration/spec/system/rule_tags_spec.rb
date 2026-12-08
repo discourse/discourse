@@ -62,7 +62,7 @@ RSpec.describe "Chat Integration Rule Tags" do
   context "with the new select controls" do
     with_select_controls(true)
 
-    let(:d_tag_chooser) { PageObjects::Components::UiKit::DSelect.at(".tag-chooser") }
+    let(:d_tag_chooser) { PageObjects::Components::UiKit::DSelect.at(".d-select-tag") }
 
     it "edits a rule's tags with the new select controls" do
       DiscourseChatIntegration::Rule.create!(
@@ -80,14 +80,14 @@ RSpec.describe "Chat Integration Rule Tags" do
       end
 
       expect(rule_modal).to be_open
-      expect(page).to have_css(".tag-chooser .d-select__chip[data-name='support']")
+      expect(page).to have_css(".d-select-tag .d-select__chip[data-name='support']")
 
       d_tag_chooser.search("bug")
       d_tag_chooser.select_name("bug")
       d_tag_chooser.close
 
-      expect(page).to have_css(".tag-chooser .d-select__chip[data-name='support']")
-      expect(page).to have_css(".tag-chooser .d-select__chip[data-name='bug']")
+      expect(page).to have_css(".d-select-tag .d-select__chip[data-name='support']")
+      expect(page).to have_css(".d-select-tag .d-select__chip[data-name='bug']")
 
       find("#save-rule").click
 

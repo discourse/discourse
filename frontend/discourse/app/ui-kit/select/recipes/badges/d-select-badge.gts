@@ -108,6 +108,7 @@ const BadgeGlyph: TemplateOnlyComponent<{ Args: { badge: SelectRecord } }> =
  */
 const DSelectBadge: TemplateOnlyComponent<DSelectBadgeSignature> = <template>
   <DSelect
+    class="d-select-badge"
     ...attributes
     @ariaLabelledBy={{@ariaLabelledBy}}
     @ariaRequired={{@ariaRequired}}

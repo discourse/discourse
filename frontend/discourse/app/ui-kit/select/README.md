@@ -903,7 +903,12 @@ one identifier, both fixed when it is created. `@identifier` is also the menu's 
 selects that share one cannot be open together, and an identifier equal to another menu's closes
 that menu when the select opens. Name kinds after the component and identifiers as
 `<surface>-<role>`. Until cleanup, `@legacyKind` carries the replaced select-kit name(s) for the
-legacy root classes and the `modifySelectKit` deprecation; it does not match `forKind`.
+`modifySelectKit` deprecation only; it is never rendered and does not match `forKind`.
+
+Each recipe's root carries its own block class, named after the recipe: `d-select-category`,
+`d-select-tag`, `d-select-tag-filter`, `d-select-user` and so on. Style a recipe through that
+block, and a single place through a class the call site adds. The old select-kit names
+(`.category-chooser`, `.mini-tag-chooser`, `.tag-drop`) are never on the new controls.
 
 ```js
 import { trackedObject } from "@ember/reactive/collections";
@@ -1197,8 +1202,9 @@ exception to the kit's domain-free primitives. A recipe:
   extends `SelectRecipeArgs` or `MultiSelectRecipeArgs` from `recipes/-internals/recipe-args.ts`,
   and the recipe test `recipe-args-test.gjs` checks that each of those arguments takes effect.
   The test lists every recipe and fails on one it doesn't list;
+- roots in its own `d-select-<recipe>` block;
 - takes `@legacyKind` only when its call sites replaced select-kit components, so old
-  customizations and CSS keep reaching them. It then sets the replaced kind as its default and
+  `modifySelectKit` callbacks are reported. It then sets the replaced kind as its default and
   declares the argument in its own signature. The test checks that every other recipe ignores it;
 - forwards the arguments a FormKit select field passes to its recipe, listed in
   `FORM_FIELD_ARGS`: the id, the label and description ids, the required, invalid and disabled

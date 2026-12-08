@@ -171,7 +171,7 @@ module(
         getOwner(this).lookup("service:site").set("can_create_tag", true);
       });
 
-      test("its kind is select-tag and its legacy class defaults to tag-chooser", async function (assert) {
+      test("its kind is select-tag", async function (assert) {
         stubSearch();
         withPluginApi((api) =>
           api.registerValueTransformer("select-customizations", ({ value }) => {
@@ -186,15 +186,9 @@ module(
         await render(
           <template>
             <div class="default"><SelectTagHost @multiple={{true}} /></div>
-            <div class="mini"><SelectTagHost
-                @legacyKind="mini-tag-chooser"
-                @multiple={{true}}
-              /></div>
           </template>
         );
 
-        assert.dom(".default .d-select").hasClass("tag-chooser");
-        assert.dom(".mini .d-select").hasClass("mini-tag-chooser");
         await click(".default .d-select__trigger");
         assert.true(optionNamed("bug").classList.contains("x-select-tag"));
       });

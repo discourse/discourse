@@ -84,13 +84,13 @@ describe "Solved with tags" do
 
         topic_page.click_topic_edit_title
 
-        tag_chooser = PageObjects::Components::UiKit::DSelect.at("#topic-title .mini-tag-chooser")
+        tag_chooser = PageObjects::Components::UiKit::DSelect.at("#topic-title .d-select-tag")
         expect(page).to have_css(
-          "#topic-title .mini-tag-chooser .d-select__chip[data-name='#{tag.name}']",
+          "#topic-title .d-select-tag .d-select__chip[data-name='#{tag.name}']",
         )
         tag_chooser.remove(tag.id)
         expect(page).to have_no_css(
-          "#topic-title .mini-tag-chooser .d-select__chip[data-name='#{tag.name}']",
+          "#topic-title .d-select-tag .d-select__chip[data-name='#{tag.name}']",
         )
 
         topic_page.click_topic_title_submit_edit

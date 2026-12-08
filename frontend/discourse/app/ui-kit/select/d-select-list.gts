@@ -247,8 +247,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
 
   <template>
     <div
-      {{! TODO (select-kit-replacement-cleanup): Retain legacy root classes during rollout. }}
-      class={{dConcatClass "d-select" "--list" this.engine.legacyKinds}}
+      class="d-select --list"
       data-select-id={{this.listboxId}}
       data-selection-removal={{if this.multiple "panel-chips"}}
       ...attributes

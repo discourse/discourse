@@ -88,7 +88,7 @@ module(
         );
       });
 
-      test("names in, names out, with the legacy classes", async function (assert) {
+      test("names in, names out", async function (assert) {
         const onChange = sinon.spy();
         const held = ["Area"];
 
@@ -102,8 +102,6 @@ module(
           </template>
         );
 
-        assert.dom(".d-select").hasClass("tag-group-chooser");
-        assert.dom(".d-select").hasClass("tag-chooser");
         await click(".d-select__trigger");
         await click(optionNamed("Kind"));
 

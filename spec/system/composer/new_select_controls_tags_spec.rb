@@ -12,10 +12,8 @@ describe "Composer tags with the new select controls" do
   let(:topic_page) { PageObjects::Pages::Topic.new }
   let(:toasts) { PageObjects::Components::Toasts.new }
   let(:drafts_menu) { PageObjects::Components::DraftsMenu.new }
-  let(:tag_chooser) { PageObjects::Components::UiKit::DSelect.at("#{chooser_selector}.d-select") }
-  let(:legacy_tag_chooser) do
-    PageObjects::Components::SelectKit.new("#{chooser_selector}.select-kit")
-  end
+  let(:tag_chooser) { PageObjects::Components::UiKit::DSelect.at(chooser_selector) }
+  let(:legacy_tag_chooser) { PageObjects::Components::SelectKit.new(legacy_chooser_selector) }
 
   before do
     SiteSetting.tagging_enabled = true
@@ -25,7 +23,11 @@ describe "Composer tags with the new select controls" do
   end
 
   def chooser_selector
-    "#reply-control .tags-input .mini-tag-chooser"
+    "#reply-control .tags-input .d-select-tag"
+  end
+
+  def legacy_chooser_selector
+    "#reply-control .tags-input .mini-tag-chooser.select-kit"
   end
 
   def open_new_topic(as:, title: "Topic created with the new tag chooser")
@@ -42,7 +44,7 @@ describe "Composer tags with the new select controls" do
   end
 
   def have_legacy_selection(*names)
-    have_css("#{chooser_selector}.select-kit .formatted-selection", exact_text: names.join(", "))
+    have_css("#{legacy_chooser_selector} .formatted-selection", exact_text: names.join(", "))
   end
 
   def type_new_tag(name)
@@ -241,15 +243,14 @@ describe "Composer tags with the new select controls" do
     Fabricate(:tag_group, name: "Workflow", tags: [todo_tag, ready_tag], one_per_topic: true)
     topic = Fabricate(:topic, user: admin, tags: [todo_tag])
     post = Fabricate(:post, topic:, user: admin)
-    edit_tag_chooser =
-      PageObjects::Components::UiKit::DSelect.at("#topic-title .mini-tag-chooser.d-select")
+    edit_tag_chooser = PageObjects::Components::UiKit::DSelect.at("#topic-title .d-select-tag")
 
     sign_in(admin)
     topic_page.visit_topic(topic)
     topic_page.click_topic_edit_title
 
     edit_tag_chooser.select_name(other_tag.name)
-    expect(page).to have_css("#topic-title .mini-tag-chooser .d-select__chip", text: other_tag.name)
+    expect(page).to have_css("#topic-title .d-select-tag .d-select__chip", text: other_tag.name)
     edit_tag_chooser.close
     topic_page.click_topic_title_submit_edit
 

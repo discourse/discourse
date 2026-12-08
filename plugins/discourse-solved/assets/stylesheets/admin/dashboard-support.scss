@@ -6,7 +6,7 @@ $db-bar-height: var(--space-2);
 
 .db-support__filter {
   .select-kit.multi-select.multiple-categories-selector,
-  .d-select.multiple-categories-selector {
+  .d-select.d-select-category {
     max-width: 220px;
   }
 }

@@ -59,7 +59,7 @@ module("Component | ChatToTopicSelector", function (hooks) {
       </template>
     );
 
-    const tagChooser = dSelect(".chat-to-topic-selector .tag-chooser");
+    const tagChooser = dSelect(".chat-to-topic-selector .d-select-tag");
     await tagChooser.search("mon");
     await tagChooser.selectByName("monkey");
 

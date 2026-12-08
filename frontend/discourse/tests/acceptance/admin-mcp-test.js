@@ -1529,7 +1529,7 @@ acceptance("Admin - MCP", function (needs) {
     this.siteSettings.enable_new_select_controls = true;
     await visit("/admin/config/mcp/access/new");
 
-    const groups = dSelect(".admin-mcp__access-form .d-select.group-chooser");
+    const groups = dSelect(".admin-mcp__access-form .d-select-group");
     await groups.open();
     assert
       .dom("[role='option'][data-value='1']")

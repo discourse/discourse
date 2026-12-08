@@ -22,7 +22,6 @@ export default class Category extends FilterComponent {
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       {{#if this.siteSettings.enable_new_select_controls}}
         <DSelectCategory
-          class="search-advanced-category-chooser category-chooser"
           @clearMode="button"
           @descriptions={{false}}
           @disabled={{@filter.disabled}}
