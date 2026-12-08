@@ -1196,7 +1196,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
       def create_category_call(index, name: "Category #{index}")
         DiscourseAi::Completions::ToolCall.new(
           id: "call_#{index}",
-          name: "create_category",
+          name: "discourse_create_category",
           parameters: {
             name:,
             reason: "Requested by the administrator",
