@@ -358,6 +358,7 @@ hu:
       removed: "Eltávolítva %{label}"
       move_up: "Mozgatás fel"
       move_down: "Mozgatás le"
+      move_to: "áthelyezés ide:"
       position: "%{position} / %{total}"
     emails_are_disabled: "Egy adminisztrátor letiltotta a kimenő e-maileket. Semmilyen értesítő e-mail nem lesz elküldve."
     emails_are_disabled_no_smtp: "Minden kimenő e-mail le van tiltva, mivel nincs beállítva SMTP-szerver. Semmiféle e-mailt nem lehet kiküldeni."

@@ -9,13 +9,7 @@ module PageObjects
       end
 
       def open_from_preferences_nav(user)
-        # The Chat link can be ready before unrelated assets finish loading.
-        page.driver.with_playwright_page do |browser_page|
-          browser_page.goto(
-            "#{page.server.base_url}/u/#{user.username}/preferences",
-            waitUntil: "domcontentloaded",
-          )
-        end
+        page.visit("/u/#{user.username}/preferences")
         find(".user-nav__preferences-chat a").click
         self
       end

@@ -431,6 +431,8 @@ sv:
       announcement: "Flyttade %{label} till plats %{position} av %{total}"
       announcement_cross_list: "Flyttade %{label} till %{list}, plats %{position} av %{total}"
       handle: "Ändra ordning på %{label}"
+      actions: "Åtgärder för %{label}"
+      actions_description: "Använd piltangenterna för att flytta mellan raderna. Tryck på Retur för att visa åtgärder."
       handle_description: "Använd piltangenterna för att flytta mellan raderna. Tryck på Retur för att visa flyttalternativ."
       handle_description_drag_only: "Dra för att flytta raden."
       remove: "Ta bort %{label}"
@@ -439,6 +441,7 @@ sv:
       move_down: "Flytta ned"
       move_to_top: "Flytta längst upp"
       move_to_bottom: "Flytta längst ned"
+      move_to: "flytta till"
       move_to_list: "Flytta till %{list}"
       position: "%{position} av %{total}"
       at_start: "%{label} ligger redan först"
@@ -610,6 +613,7 @@ sv:
       agent:
         tab: "Med en AI-agent"
         intro: "Klistra in den här instruktionen i din AI-agent. Den ansluter till webbplatsen, frågar vad du vill göra och visar en plan innan den ändrar något."
+        restart_note: "Vissa agenter läser bara in en ny anslutning efter en omstart. Om din agent inte hittar webbplatsens verktyg när du har loggat in kan du starta om den eller öppna en ny chatt och klistra in instruktionen igen."
         prompt: "Hjälp mig att konfigurera min Discourse-webbplats på %{site_url}. Anslut till dess MCP-server på %{mcp_url} (instruktioner: %{instructions_url}) och anropa discourse_get_setup_guide. Visa mig sedan en plan innan du ändrar något."
         copy_prompt: "Kopiera instruktionen"
         prompt_copied: "Instruktionen har kopierats"
@@ -1735,7 +1739,12 @@ sv:
         rate_limit_error: "Kontoarkiv kan laddas ner en gång per dag, försök igen imorgon."
       new_private_message: "Nytt meddelande"
       private_message: "Meddelande"
+      private_message_user: "Skicka ett personligt meddelande till %{username}"
       private_messages: "Meddelanden"
+      filter_posts_in_topic:
+        one: "Visa %{count} inlägg av %{username} i det här ämnet"
+        other: "Visa %{count} inlägg av %{username} i det här ämnet"
+      delete_user: "Radera %{username}"
       upcoming_changes:
         title: "Kommande ändringar"
         for_user:
@@ -1768,6 +1777,7 @@ sv:
         mute_option: "Tystad"
         mute_option_title: "Du får inga aviseringar, privata meddelanden eller direktmeddelanden i chatten från den här användaren."
         normal_option: "Normal"
+        notification_level_for_user: "Aviseringar från %{username}: %{level}"
         normal_option_title: "Du kommer att aviseras om denna användare svarar dig, citerar dig eller nämner dig."
       notification_schedule:
         title: "Aviseringsschema"
@@ -5552,6 +5562,7 @@ sv:
           other: "%{count} kvar"
     flagging_profile:
       action: "Flagga"
+      flag_user: "Flagga %{username}"
       anonymous_description: 'Om du vill anmäla olagligt innehåll i den här profilen skickar du e-post till <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>.'
       by_you:
         spam: "Du har flaggat den här profilen som skräppost. Moderatorerna har meddelats."
@@ -6434,6 +6445,7 @@ sv:
       select_template: "Välj formulärmallar"
     form_templates:
       upload_field:
+        type_and_extension_required: "Välj en fil av typen %{types} med något av följande filnamnstillägg: %{extensions}."
         upload: "Bild"
         uploading: "Laddar upp"
       errors:
@@ -8038,13 +8050,19 @@ sv:
         save: "Spara"
         cancel: "Avbryt"
         continue: "Fortsätt"
+        copy_key: "Kopiera API-nyckel"
         key_copied_to_clipboard: "API-nyckeln har kopierats till urklipp"
+        key_copy_failed: "Det gick inte att kopiera API-nyckeln"
         back: "Tillbaka till API-nycklar"
         revoke: "Upphäv"
         undo_revoke: "Återställ nyckeln"
         revoked: "Återkallad"
         delete: Radera permanent
         no_api_keys: "Du har inga API-nycklar än."
+        filtered_by_username: "Visar API-nycklar för %{username}"
+        show_all: "Visa alla nycklar"
+        no_keys_for_user: "Det finns inga API-nycklar för det här kontot."
+        load_more: "Läs in fler nycklar"
       api:
         generate_master: "Generera API-huvudnyckel"
         none: "Det finns inga aktiva API-nycklar just nu."
@@ -8074,6 +8092,7 @@ sv:
         user_placeholder: Ange användarnamn
         description_placeholder: Vad används denna nyckel till?
         save: Spara
+        new_key: Skapa ny nyckel
         revoked: Upphävd
         delete: Radera permanent
         not_shown_again: Denna nyckel kommer inte att visas igen. Försäkra dig om att du har tagit en kopia innan du fortsätter.
@@ -8111,6 +8130,8 @@ sv:
               delete: Ta bort ett inlägg.
               recover: Återställ ett inlägg.
               list: Lista över senaste inlägg och privata inlägg. RSS stöds också.
+            private_messages:
+              list: Lista personliga meddelanden i en användares listor för Inkorg, Skickat, Nya, Olästa och Arkiv. Nycklar som gäller alla användare måste begränsas till specifika användarnamn.
             revisions:
               read: "Hämta den senaste eller en viss inläggsversion."
               modify: "Dölja eller visa inläggsversioner, ta bort dem från listan, lägga tillbaka dem eller återställa dem."
@@ -9628,6 +9649,7 @@ sv:
           help: "Botar är användarkonton som inte kan logga in och som används för integrationer och automatiserade inlägg."
           interactive_bot: "Interaktiv"
           interactive_column: "Interaktiv?"
+          interactive_bot_description: "Meddela boten när någon omnämner den, svarar på den eller skickar ett personligt meddelande. Visa den i listan för direktmeddelanden i Chat."
           generate_api_key: "Generera API-nyckel"
           generate_api_key_description: "Det behövs bara för externa tjänster som agerar som den här boten. Discourse-insticksmoduler behöver ingen API-nyckel."
           scope_mode_description: "Nyckeln har bara den här botens behörigheter."
@@ -9732,6 +9754,7 @@ sv:
         admin: "Administratör?"
         suspended: "Avstängd?"
         staged: "Arrangerad?"
+        show_admin_profile_for_user: "Administrationssida för %{username}"
         manage_user: "Hantera användare"
         show_public_profile: "Visa offentlig profil"
         action_logs: "Åtgärdslogg"
@@ -9896,6 +9919,10 @@ sv:
         trust_level_3_requirements: "Krav för förtroendenivå 3"
         trust_level_locked: "Låst"
         trust_level_automatic: "Automatisk"
+        trust_level_locked_tip: "Automatisk höjning och sänkning av förtroendenivån är inaktiverad."
+        trust_level_unlocked_tip: "Discourse kan automatiskt höja eller sänka den här användarens förtroendenivå."
+        lock_trust_level: "Lås förtroendenivån"
+        unlock_trust_level: "Lås upp förtroendenivån"
         silenced_count: "Tystad"
         suspended_count: "Avstängd"
         last_six_months: "Senaste 6 månaderna"

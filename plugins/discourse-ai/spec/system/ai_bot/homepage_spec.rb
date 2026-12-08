@@ -176,7 +176,7 @@ RSpec.describe "AI Bot - Homepage" do
 
       ai_pm_homepage.input.fill_in(with: "Some message to send to AI with uploads")
 
-      cdp.with_slow_upload do
+      cdp.with_pending_requests(%r{/uploads\.json(?:\?|$)}) do
         attach_file("ai-bot-file-uploader", [file_path_1, file_path_2], make_visible: true)
         expect(page).to have_css(".ai-bot-upload--in-progress", count: 2)
 

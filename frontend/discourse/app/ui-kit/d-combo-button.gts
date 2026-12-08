@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import type { TOC } from "@ember/component/template-only";
-import { hash } from "@ember/helper";
 import type { WithBoundArgs } from "@glint/template";
 import curryComponent from "ember-curry-component";
 import DMenu, {

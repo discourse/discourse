@@ -629,6 +629,32 @@ module("Integration | Component | SiteSetting", function (hooks) {
     );
   });
 
+  test("a color list setting saves its colors in order", async function (assert) {
+    let body;
+    pretender.put("/admin/site_settings/test_colors", (request) => {
+      body = parsePostData(request.requestBody);
+      return response(200, {});
+    });
+
+    await renderSetting({
+      setting: "test_colors",
+      value: "FF0000|00FF00",
+      default: "",
+      type: "list",
+      list_type: "color",
+    });
+
+    await fillIn(".color-list__add .d-color-input__hex", "0000ff");
+    await click(".color-list__add-btn");
+    await click(".setting-controls__ok");
+
+    assert.strictEqual(
+      body.test_colors,
+      "ff0000|00ff00|0000ff",
+      "saved in lowercase"
+    );
+  });
+
   test("reorders, removes, and restores registered mobile footer tabs", async function (assert) {
     const settingName = "mobile_footer_navigation_tabs";
     const body = captureSave(settingName);
@@ -1199,6 +1225,33 @@ module(
         .dom(".setting-depends-on-notice__text")
         .includesText(
           "This setting only applies when Parent setting is set to a compatible value."
+        );
+    });
+
+    test("links upcoming change dependencies to the Upcoming Changes page", async function (assert) {
+      this.siteSettings.currentUserUpcomingChanges = { upcoming_parent: false };
+
+      await renderSetting({
+        setting: "dependent_setting",
+        value: "1",
+        type: "integer",
+        depends_on: ["upcoming_parent", "ordinary_parent"],
+        depends_on_humanized_names: ["Upcoming parent", "Ordinary parent"],
+      });
+
+      assert
+        .dom(".setting-depends-on-notice__text a:nth-of-type(1)")
+        .hasAttribute(
+          "href",
+          "/admin/config/upcoming-changes?changeNamesFilter=upcoming_parent",
+          "a disabled upcoming change links to its filtered listing"
+        );
+      assert
+        .dom(".setting-depends-on-notice__text a:nth-of-type(2)")
+        .hasAttribute(
+          "href",
+          "/admin/site_settings/category/all_results?filter=ordinary_parent",
+          "an ordinary dependency links to site settings"
         );
     });
 

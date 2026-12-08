@@ -1,4 +1,4 @@
-import { array, concat, fn, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";

@@ -102,11 +102,11 @@ export default class EditTopicTimer extends Component {
       });
     }
 
-    if (
-      (category && category.read_restricted) ||
-      isPrivateMessage ||
-      invisible
-    ) {
+    const canPublish = isPrivateMessage
+      ? this.args.model.topic.details.can_convert_topic
+      : (category && category.read_restricted) || invisible;
+
+    if (canPublish) {
       types.push({
         id: PUBLISH_TO_CATEGORY_STATUS_TYPE,
         name: i18n("topic.publish_to_category.title"),
