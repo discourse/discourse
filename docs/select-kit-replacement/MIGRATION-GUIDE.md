@@ -116,7 +116,7 @@ Shipped on this branch, behind `enable_new_select_controls`.
 Shipped on this branch. The deprecation fires whatever `enable_new_select_controls` says.
 
 - **Deprecation:** id `discourse.legacy-select.form-kit-option-yield`, since `2026.12`, reported when a
-  `@type="select"` control receives a block. It notifies admins in production. Yielded options
+  `@type="select"` control receives a block. It logs to the console; it doesn't notify admins yet. Yielded options
   keep rendering a native `<select>` until a later release removes them; no date is set.
 - **What changed:** a select field takes its options as data, with `@options` (or a curried
   recipe in `@recipe`), and stores each option's own value. With the flag on it renders
@@ -175,8 +175,8 @@ Shipped on this branch.
 
 - **Deprecation:** id `discourse.legacy-select.native-select`, since `2026.12.0`, reported once per
   plugin or theme after a `DNativeSelect` renders while `enable_new_select_controls` is on. It
-  notifies admins in production and logs in development. Core renders `DSelect` instead while the
-  flag is on, so the notice only reaches third-party code. It keeps working; no removal date is
+  logs to the console; it doesn't notify admins yet. Core renders `DSelect` instead while the
+  flag is on, so the warning only reaches third-party code. It keeps working; no removal date is
   set.
 - **Imports:** the `discourse/ui-kit-imports` lint rule already rewrites the older
   `discourse/ui-kit/d-select` and `discourse/components/d-select` paths to

@@ -15,7 +15,7 @@ Paths are relative to the repository root.
    runtime list of families. `body_class: true` comes when the first family needs CSS scoped to it.
 2. **The new components ignore `api.modifySelectKit`** (decided 2026-12-08, the compatibility bridge was removed). A select that replaces a targeted select-kit component reports a deprecation naming the `select-customizations` transformer. The known callers (discourse-ai, two customer plugins, one third-party theme) migrate or stay on the legacy path.
 3. **`api.modifyClass` on select-kit gets no fallback.** Known repos are ported. A deprecation
-   throws in development and notifies admins in production, for families that have joined.
+   throws in development and logs to the console in production, for families that have joined.
 4. **FormKit's `select` and `tag-chooser` controls and `DNativeSelect` are in scope.**
 5. **DMenu or DSelect is decided per consumer by the guideline below**, not by which select-kit
    class the consumer uses today.
@@ -149,12 +149,11 @@ Paths are relative to the repository root.
   the exact class counts: a third-party subclass keeps rendering select-kit, so a patch on it keeps
   working. The flag is read last, because a container lookup instantiates and caches the service,
   which would stop it being patched later. The patch is applied first, so it still reaches
-  third-party call sites. The deprecation throws in development and uses `notify-admin` in
-  production; in development a plugin's throw stops its initializer and boot
+  third-party call sites. The deprecation throws in development and only logs to the console in
+  production (decided 2026-12-08: every select replacement deprecation stays a console warning for now); in development a plugin's throw stops its initializer and boot
   (`frontend/discourse/app/app.js:363-364`), and a theme's is reported as a theme error. A family
   joins only after the known repos that patch it are ported, so the throw only stops boot for
-  unknown code. The console line names the plugin or theme from `api.source`; the admin notice
-  stays one per id, as for every deprecation, and names the first source. The migration guide's URL
+  unknown code. The console line names the plugin or theme from `api.source`. The migration guide's URL
   is added with the Meta topic when the flag leaves conceptual.
 - **Third-party notice, render-time, from wave 1.** When a legacy component of a migrated family
   renders while `enable_new_select_controls` is on, something that hasn't migrated rendered it;

@@ -8,7 +8,7 @@ import {
 } from "discourse/lib/source-identifier";
 import compatModules from "discourse/select-kit/compat-modules";
 
-/** The deprecation id; the workflow throws on it in development and notifies admins in production. */
+/** The deprecation id; the workflow throws on it in development and logs it in production. */
 export const SELECT_KIT_MODIFY_CLASS_DEPRECATION_ID =
   "discourse.legacy-select.modify-class";
 

@@ -451,121 +451,34 @@ module("Unit | deprecation-workflow", function (hooks) {
     );
   });
 
-  module("select-kit rollout modifyClass deprecation", function (nestedHooks) {
-    const ID = "discourse.legacy-select.modify-class";
-
-    nestedHooks.afterEach(function () {
-      DeprecationWorkflow.setEnvironment(environment);
-    });
-
-    test("throws in development", function (assert) {
-      DeprecationWorkflow.setEnvironment(makeEnv());
-
-      assert.true(DeprecationWorkflow.shouldThrow(ID));
-      assert.false(DeprecationWorkflow.shouldSilence(ID));
-    });
-
-    test("notifies admins in production, without throwing", function (assert) {
-      DeprecationWorkflow.setEnvironment(makeEnv({ production: true }));
-
-      assert.true(DeprecationWorkflow.shouldNotifyAdmin(ID));
-      assert.false(DeprecationWorkflow.shouldThrow(ID));
-      assert.false(DeprecationWorkflow.shouldSilence(ID));
-    });
-
-    test("neither throws nor notifies under test", function (assert) {
-      for (const env of [
-        makeEnv({ testing: true }),
-        makeEnv({ railsTesting: true }),
-      ]) {
-        DeprecationWorkflow.setEnvironment(env);
-
-        assert.false(DeprecationWorkflow.shouldThrow(ID));
-        assert.false(DeprecationWorkflow.shouldNotifyAdmin(ID));
-        assert.false(DeprecationWorkflow.shouldSilence(ID));
-      }
-    });
-  });
-
-  module("FormKit select yielded options deprecation", function (nestedHooks) {
-    const ID = "discourse.legacy-select.form-kit-option-yield";
-
-    nestedHooks.afterEach(function () {
-      DeprecationWorkflow.setEnvironment(environment);
-    });
-
-    test("notifies admins in production, without throwing", function (assert) {
-      DeprecationWorkflow.setEnvironment(makeEnv({ production: true }));
-
-      assert.true(DeprecationWorkflow.shouldNotifyAdmin(ID));
-      assert.false(DeprecationWorkflow.shouldThrow(ID));
-      assert.false(DeprecationWorkflow.shouldSilence(ID));
-    });
-  });
-
-  module("select-kit legacy render notice", function (nestedHooks) {
-    const ID = "discourse.legacy-select.select-kit-render";
-
-    nestedHooks.afterEach(function () {
-      DeprecationWorkflow.setEnvironment(environment);
-    });
-
-    test("logs in development without throwing", function (assert) {
-      DeprecationWorkflow.setEnvironment(makeEnv());
-
-      assert.true(DeprecationWorkflow.shouldLog(ID));
-      assert.false(DeprecationWorkflow.shouldThrow(ID));
-      assert.false(DeprecationWorkflow.shouldSilence(ID));
-    });
-
-    test("notifies admins in production", function (assert) {
-      DeprecationWorkflow.setEnvironment(makeEnv({ production: true }));
-
-      assert.true(DeprecationWorkflow.shouldNotifyAdmin(ID));
-      assert.false(DeprecationWorkflow.shouldThrow(ID));
-      assert.false(DeprecationWorkflow.shouldSilence(ID));
-    });
-  });
-
-  module("DNativeSelect render notice", function (nestedHooks) {
-    const ID = "discourse.legacy-select.native-select";
-
-    nestedHooks.afterEach(function () {
-      DeprecationWorkflow.setEnvironment(environment);
-    });
-
-    test("logs in development without throwing", function (assert) {
-      DeprecationWorkflow.setEnvironment(makeEnv());
-
-      assert.true(DeprecationWorkflow.shouldLog(ID));
-      assert.false(DeprecationWorkflow.shouldThrow(ID));
-      assert.false(DeprecationWorkflow.shouldSilence(ID));
-    });
-
-    test("notifies admins in production", function (assert) {
-      DeprecationWorkflow.setEnvironment(makeEnv({ production: true }));
-
-      assert.true(DeprecationWorkflow.shouldNotifyAdmin(ID));
-      assert.false(DeprecationWorkflow.shouldThrow(ID));
-      assert.false(DeprecationWorkflow.shouldSilence(ID));
-    });
-  });
-
-  module("modifySelectKit bridge deprecations", function (nestedHooks) {
+  module("select replacement deprecations", function (nestedHooks) {
     const IDS = [
+      "discourse.legacy-select.form-kit-option-yield",
+      "discourse.legacy-select.modify-class",
       "discourse.legacy-select.modify-select-kit-content",
       "discourse.legacy-select.modify-select-kit-on-change",
+      "discourse.legacy-select.native-select",
+      "discourse.legacy-select.select-kit-render",
     ];
 
     nestedHooks.afterEach(function () {
       DeprecationWorkflow.setEnvironment(environment);
     });
 
-    test("are reported in every environment, without notifying admins", function (assert) {
+    test("a patch on a retired select-kit class throws in development", function (assert) {
+      DeprecationWorkflow.setEnvironment(makeEnv());
+
+      assert.true(
+        DeprecationWorkflow.shouldThrow("discourse.legacy-select.modify-class")
+      );
+    });
+
+    test("are logged to the console in every environment, without notifying admins", function (assert) {
       for (const env of [
         makeEnv(),
         makeEnv({ production: true }),
         makeEnv({ testing: true }),
+        makeEnv({ railsTesting: true }),
       ]) {
         DeprecationWorkflow.setEnvironment(env);
 
@@ -573,10 +486,22 @@ module("Unit | deprecation-workflow", function (hooks) {
           assert.false(DeprecationWorkflow.shouldSilence(id), `${id} is heard`);
           assert.false(
             DeprecationWorkflow.shouldNotifyAdmin(id),
-            `${id} never notifies admins, since the callback still works`
+            `${id} does not notify admins yet`
           );
           assert.true(DeprecationWorkflow.shouldCount(id), `${id} is counted`);
         }
+      }
+
+      DeprecationWorkflow.setEnvironment(makeEnv({ production: true }));
+      for (const id of IDS) {
+        assert.true(
+          DeprecationWorkflow.shouldLog(id),
+          `${id} logs in production`
+        );
+        assert.false(
+          DeprecationWorkflow.shouldThrow(id),
+          `${id} never throws in production`
+        );
       }
     });
   });
