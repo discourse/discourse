@@ -192,6 +192,18 @@ te:
           list_status:
             disabled: "నిలిపివేయబడింది"
             active: "క్రియాశీల"
+        tool_groups:
+          moderation: "మోడరేషన్"
+          appearance: "స్వరూపం"
+          users: "సభ్యులు"
+        tool_summary:
+          more: "+%{count} మరిన్ని"
+          fewer: "తక్కువ చూపించండి"
+        tools_modal:
+          group: "సమూహం"
+          selected: "ఎంచుకున్నవి (%{count})"
+          all_groups: "అన్ని సమూహాలు"
+          group_count: "%{name} (%{count})"
         name: "పేరు"
         edit: "సవరించండి"
         export: "ఎగుమతి"

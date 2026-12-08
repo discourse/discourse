@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import Service from "@ember/service";
 import { render, settled, triggerKeyEvent } from "@ember/test-helpers";
 import { TextSelection } from "prosemirror-state";

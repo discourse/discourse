@@ -243,6 +243,21 @@ hu:
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          content: "Tartalom"
+          categories_tags: "Kategóriák és címkék"
+          moderation: "Moderálás"
+          site_settings: "Webhely beállítások"
+          appearance: "Megjelenés"
+          users: "Felhasználók"
+        tool_summary:
+          more: "+%{count} további"
+          fewer: "Kevesebb megjelenítése"
+        tools_modal:
+          group: "Csoport"
+          selected: "kiválasztva (%{count})"
+          all_groups: "Összes csoport"
+          group_count: "%{name} (%{count})"
         name: "Név"
         edit: "Szerkesztés"
         export: "Exportálás"

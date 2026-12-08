@@ -1799,7 +1799,6 @@ sk:
       queue_size: "Počet úloh v zásobníku je %{queue_size}, čo je dosť veľa. To môže byť príznakom problému s procesom (procesmi) Sidekiq, alebo by ste mali spustiť viac Sidekiq procesov."
       ram: "Váš server beží s menej než 1 GB pamäte. Odporúča sa minimálne 1GB. "
       s3_cdn: 'Server je nakonfigurovaný na odosielanie súborov do služby S3, ale nie je nakonfigurovaná CDN S3. To môže viesť k drahým nákladom na S3 a pomalšiemu výkonu webu. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Viac informácií nájdete v časti "Používanie objektového úložiska na nahrávanie"</a>.'
-      image_magick: 'Server je nakonfigurovaný na vytváranie miniatúr veľkých obrázkov, ale ImageMagick nie je nainštalovaný. Nainštalujte ImageMagick pomocou obľúbeného správcu balíkov alebo <a href="https://www.imagemagick.org/script/download.php" target="_blank">si stiahnite najnovšiu verziu</a>.'
       failing_emails: 'Existuje %{num_failed_jobs} e-mailových úloh, ktoré zlyhali. Skontrolujte súbor app.yml a uistite sa, že nastavenia poštového servera sú správne. <a href="%{base_path}/sidekiq/retries" target="_blank">Pozrite si neúspešné úlohy v Sidekiq</a>.'
       subfolder_ends_in_slash: "Vaše nastavenie podadresára je chybné, DISCOURSE_RELATIVE_URL_ROOT je ukončené lomítkom."
       translation_overrides: "Niektoré z vašich prekladov sú zastarané. Skontrolujte svoje <a href='%{base_path}/admin/customize/site_texts?outdated=true'>prispôsobenia textu</a>."
@@ -4217,7 +4216,6 @@ sk:
     file_missing: "Ľutujeme, ale musíte poskytnúť súbor na nahranie."
     empty: "Je nám ľúto, ale súbor, ktorý ste poskytli, je prázdny."
     failed: "Je nám ľúto, ale vaše nahrávanie sa nepodarilo. Skúste to prosím znova."
-    png_to_jpg_conversion_failure_message: "Pri prevode z PNG do JPG sa vyskytla chyba."
     optimize_failure_message: "Pri optimalizácii nahraného obrázka sa vyskytla chyba."
     download_failure: "Stiahnutie súboru od externého poskytovateľa zlyhalo."
     size_mismatch_failure: "Veľkosť súboru odoslaného do služby S3 nezodpovedala zamýšľanej veľkosti externého odosielania. %{additional_detail}"

@@ -2,9 +2,10 @@ import * as cmAutocomplete from "@codemirror/autocomplete";
 import * as cmLanguage from "@codemirror/language";
 import * as cmState from "@codemirror/state";
 import * as cmView from "@codemirror/view";
+import * as lezerCommon from "@lezer/common";
 import * as lezerHighlight from "@lezer/highlight";
+import * as lezerLr from "@lezer/lr";
 import type { CodeEditorParams } from "discourse/lib/code-editor-languages";
-import { expressionUtils } from "./expression-utils.js";
 
 export function buildCodeEditorParams(): CodeEditorParams {
   return {
@@ -12,7 +13,8 @@ export function buildCodeEditorParams(): CodeEditorParams {
     cmLanguage,
     cmState,
     cmView,
+    lezerCommon,
     lezerHighlight,
-    utils: expressionUtils,
+    lezerLr,
   };
 }

@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { array, hash } from "@ember/helper";
 import { fillIn, find, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";

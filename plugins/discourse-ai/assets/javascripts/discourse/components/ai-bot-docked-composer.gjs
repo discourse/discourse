@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
@@ -33,10 +32,12 @@ export default class AiBotDockedComposer extends Component {
   @service aiBotDockedSubmit;
   @service aiBotStreamingState;
   @service appEvents;
+  @service capabilities;
   @service currentUser;
   @service siteSettings;
   @service store;
 
+  @tracked keyboardOpen = false;
   @tracked showToolbar = false;
   @tracked hasContentBelow = false;
   @tracked editingPost = null;
@@ -44,7 +45,6 @@ export default class AiBotDockedComposer extends Component {
 
   #composerApi = null;
   #resizeObserver = null;
-  #keyboardOpen = false;
   #composerEl = null;
   #placeholderEl = null;
   #mutationObserver = null;
@@ -120,24 +120,50 @@ export default class AiBotDockedComposer extends Component {
     );
     this.#alignWithPost();
 
-    if (!window.visualViewport) {
+    const viewport = window.visualViewport;
+    if (!viewport) {
       return;
     }
-    const keyboardOffset = window.innerHeight - window.visualViewport.height;
-    if (keyboardOffset > 100) {
-      if (!this.#keyboardOpen) {
-        this.#keyboardOpen = true;
-        composerEl.classList.add("docked-composer--keyboard-open");
-      }
-      const top =
-        window.visualViewport.offsetTop +
-        window.visualViewport.height -
-        composerEl.offsetHeight;
-      composerEl.style.top = `${top}px`;
-    } else if (this.#keyboardOpen) {
-      this.#keyboardOpen = false;
-      composerEl.classList.remove("docked-composer--keyboard-open");
-      composerEl.style.top = "";
+
+    let visibleHeight = viewport.height;
+    if (
+      visibleHeight < 0 &&
+      screen.height > screen.width &&
+      window.matchMedia(
+        "(display-mode: standalone) and (orientation: landscape)"
+      ).matches
+    ) {
+      // When launched in landscape, iOS can subtract the portrait-to-landscape
+      // screen height difference a second time, in visual viewport coordinates.
+      visibleHeight += (screen.height - screen.width) / viewport.scale;
+    }
+
+    const keyboardOffset =
+      document.documentElement.clientHeight - visibleHeight;
+    const keyboardOpen = visibleHeight > 0 && keyboardOffset > 100;
+    if (this.keyboardOpen !== keyboardOpen) {
+      this.keyboardOpen = keyboardOpen;
+    }
+    if (this.keyboardOpen) {
+      // Resolve the inset against the fixed containing block. On iOS the
+      // keyboard can resize window.innerHeight while that block stays taller.
+      composerEl.style.left = `${viewport.offsetLeft}px`;
+      composerEl.style.width = `${viewport.width}px`;
+      composerEl.style.bottom = `calc(100% - ${viewport.offsetTop + visibleHeight}px)`;
+      composerEl.style.setProperty(
+        "--ai-composer-viewport-top",
+        `${viewport.offsetTop}px`
+      );
+      composerEl.style.setProperty(
+        "--ai-composer-viewport-height",
+        `${visibleHeight}px`
+      );
+    } else {
+      composerEl.style.removeProperty("bottom");
+      composerEl.style.removeProperty("left");
+      composerEl.style.removeProperty("width");
+      composerEl.style.removeProperty("--ai-composer-viewport-top");
+      composerEl.style.removeProperty("--ai-composer-viewport-height");
     }
   };
 
@@ -185,6 +211,9 @@ export default class AiBotDockedComposer extends Component {
 
   get composerClass() {
     const classes = ["ai-bot-docked-composer"];
+    if (this.keyboardOpen) {
+      classes.push("docked-composer--keyboard-open");
+    }
     if (!this.showToolbar) {
       classes.push("docked-composer--toolbar-hidden");
     }
@@ -368,7 +397,7 @@ export default class AiBotDockedComposer extends Component {
     this.#resizeObserver.observe(document.body);
     this.#resizeObserver.observe(element);
     this.#checkScroll();
-    this.#alignWithPost();
+    schedule("afterRender", this, this.#onViewportChange);
     window.visualViewport?.addEventListener("resize", this.#onViewportChange);
     window.visualViewport?.addEventListener("scroll", this.#onViewportChange);
     window.addEventListener("resize", this.#onViewportChange);
@@ -514,6 +543,7 @@ export default class AiBotDockedComposer extends Component {
       @onSubmit={{this.onSubmit}}
       @placeholder={{i18n "discourse_ai.ai_bot.conversations.placeholder"}}
       @show={{this.isBotPm}}
+      @submitOnEnter={{if this.capabilities.isMobileDevice false}}
       @submitTitle={{i18n "discourse_ai.ai_bot.conversations.header"}}
       @topicId={{this.topicId}}
       @uploaderId="ai-bot-docked-file-uploader"

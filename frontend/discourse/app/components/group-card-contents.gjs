@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import { action, computed, set } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";

@@ -72,7 +72,7 @@ describe "Simplified Category Creation" do
       expect(page).to have_no_current_path("/new-category/general")
       created_category = Category.find_by(name: "Test Category")
       expect(created_category).to be_present
-      expect(created_category.color).to eq("FF5733")
+      expect(created_category.color).to eq("ff5733")
     end
 
     it "rejects invalid color, saves the name and corrected color, then shows advanced tabs" do
@@ -99,7 +99,7 @@ describe "Simplified Category Creation" do
       category_page.save_settings
 
       expect(toasts).to have_success(I18n.t("js.saved"))
-      expect(category.reload.color).to eq("123ABC")
+      expect(category.reload.color).to eq("123abc")
 
       category_page.toggle_advanced_settings
       expect(page).to have_css(".edit-category-security")

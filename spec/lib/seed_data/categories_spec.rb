@@ -99,6 +99,23 @@ RSpec.describe SeedData::Categories do
       expect(SiteSetting.default_composer_category).to eq(Category.last.id)
     end
 
+    it "seeds General as the composer default without creating Uncategorized on a fresh site" do
+      Category.find(SiteSetting.uncategorized_category_id).destroy!
+      SiteSetting.allow_uncategorized_topics = false
+      SiteSetting.uncategorized_category_id = -1
+
+      seeder.create
+
+      expect(Category.pluck(:name)).to contain_exactly(
+        I18n.t("general_category_name"),
+        I18n.t("meta_category_name"),
+        I18n.t("staff_category_name"),
+      )
+      expect(SiteSetting.default_composer_category).to eq(SiteSetting.general_category_id)
+      expect(SiteSetting.uncategorized_category_id).to eq(-1)
+      expect { seeder.create }.not_to change { Category.count }
+    end
+
     it "adds emojis to seeded categories" do
       Category.destroy_all
 

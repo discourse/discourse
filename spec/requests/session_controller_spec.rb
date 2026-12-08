@@ -745,6 +745,29 @@ RSpec.describe SessionController do
       expect(response.body).to eq(existing_email_body)
     end
 
+    context "when signing up with an email from a disallowed domain" do
+      before do
+        user
+        SiteSetting.allowed_email_domains = "allowed.com"
+      end
+
+      it "returns the not allowed error without sending a code for any email" do
+        expect_not_enqueued_with(job: :send_email_login_code) do
+          post "/session/login-code.json", params: honeypot_magic(email: user.email, signup: true)
+          existing_email_response = response.parsed_body
+
+          post "/session/login-code.json",
+               params: honeypot_magic(email: "unknown@example.com", signup: true)
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to eq(existing_email_response)
+          expect(response.parsed_body["error"]).to eq(
+            User.new.errors.full_message(:email, I18n.t("user.email.not_allowed")),
+          )
+        end
+      end
+    end
+
     context "when the signup IP has reached the account limit" do
       let(:ip_address) { "192.0.2.1" }
 

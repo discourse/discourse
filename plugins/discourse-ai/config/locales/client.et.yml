@@ -188,6 +188,17 @@ et:
           list_status:
             disabled: "Välja lülitatud"
             active: "Aktiivne"
+        tool_groups:
+          moderation: "Modereerimine"
+          users: "Kasutajad"
+        tool_summary:
+          more: "+%{count} veel"
+          fewer: "Näita vähem"
+        tools_modal:
+          group: "Rühm"
+          selected: "valitud (%{count})"
+          all_groups: "Kõik rühmad"
+          group_count: "%{name} (%{count})"
         name: "Nimi"
         edit: "Muuda"
         export: "Ekspordi"

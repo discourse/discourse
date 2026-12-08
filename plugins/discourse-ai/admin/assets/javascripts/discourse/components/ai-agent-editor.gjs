@@ -1,7 +1,6 @@
 /* eslint-disable ember/no-side-effects */
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { LinkTo } from "@ember/routing";
@@ -433,9 +432,31 @@ export default class AgentEditor extends Component {
         id: toolId,
         name: tool?.name || toolId,
         native: tool?.native,
+        deferable: tool?.deferable === true,
         tokenCount: tool?.token_count || 0,
       };
     });
+  }
+
+  @action
+  toolDiscoveryCost(tools, forcedTools, system) {
+    const discovery = this.args.agents.resultSetMeta.settings.tool_discovery;
+    if (system || !discovery || tools.length < discovery.minimum_tools) {
+      return null;
+    }
+
+    const forced = new Set(forcedTools);
+    const eager = tools.filter(
+      (tool) => !tool.deferable || forced.has(tool.id)
+    );
+    if (eager.length === tools.length) {
+      return null;
+    }
+
+    return {
+      upfrontToolIds: eager.map((tool) => tool.id),
+      discoveryTokenCount: discovery.token_count,
+    };
   }
 
   @action
@@ -934,6 +955,7 @@ export default class AgentEditor extends Component {
             {{#if this.hasAutomaticImageTools}}
               <AiAutomaticImageTools @tools={{@model.automatic_image_tools}} />
               <AiAgentToolCost
+                @forcedTools={{data.forcedTools}}
                 @mcpServers={{selectedMcpServers}}
                 @subagentTool={{subagentTool}}
                 @tools={{selectedTools}}
@@ -968,8 +990,14 @@ export default class AgentEditor extends Component {
                   >
                     <:contextCost>
                       <AiAgentToolCost
+                        @forcedTools={{data.forcedTools}}
                         @mcpServers={{selectedMcpServers}}
                         @subagentTool={{subagentTool}}
+                        @toolDiscovery={{this.toolDiscoveryCost
+                          selectedTools
+                          data.forcedTools
+                          data.system
+                        }}
                         @tools={{selectedTools}}
                       />
                     </:contextCost>

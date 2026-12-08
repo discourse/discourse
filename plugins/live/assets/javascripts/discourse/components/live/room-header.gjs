@@ -4,7 +4,7 @@ import { service } from "@ember/service";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import ChatNavbar from "discourse/plugins/chat/discourse/components/chat/navbar" with {
+import ChatNavbar from "discourse/plugins/chat/api/chat-navbar" with {
   discourseImport: "optional",
 };
 import roomIcon, { roomBadge } from "../../lib/live/room-icon.js";

@@ -1,12 +1,39 @@
 import { tracked } from "@glimmer/tracking";
-import { trackedMap } from "@ember/reactive/collections";
+import { trackedArray, trackedMap } from "@ember/reactive/collections";
 import { cancel, next, type Timer } from "@ember/runloop";
 import Service from "@ember/service";
 import { isRailsTesting, isTesting } from "discourse/lib/environment";
 import discourseLater from "discourse/lib/later";
+import { i18n } from "discourse-i18n";
 
 /** Priority of an ARIA live-region announcement. */
 export type AnnouncementType = "polite" | "assertive";
+
+/**
+ * One write the service made to a live region on behalf of `announce`, with the calls it
+ * carried. Same-tick calls are combined into one write, so text alone cannot say which calls a
+ * delivery answers; this does.
+ */
+export interface AnnouncementRecord {
+  /** Increases with every record. */
+  id: number;
+  /** The live region written to. */
+  type: AnnouncementType;
+  /** Exactly what was written; "" for a clear. */
+  text: string;
+  /** Call ids whose message is in `text`, including identical calls merged into one. */
+  delivered: readonly number[];
+  /** Calls from the same tick that did not make it into `text`, and why. */
+  dropped: readonly {
+    /** The call id. */
+    call: number;
+    /** Left out because it restated the region, or discarded by a later empty announcement. */
+    reason: "restated" | "cleared";
+  }[];
+}
+
+/** How many records `announcementHistory` keeps; the oldest are dropped first. */
+const ANNOUNCEMENT_HISTORY_LIMIT = 50;
 
 let clearAnnouncements = true;
 
@@ -68,6 +95,22 @@ export default class A11y extends Service {
    * When this value changes, all relative dates consuming this value will be re-rendered.
    */
   @tracked autoUpdatingRelativeDateRef: Date = new Date();
+
+  /**
+   * Untracked map of announcements waiting to be composed by type
+   */
+  #pendingAnnouncements = new Map<
+    AnnouncementType,
+    { calls: { id: number; text: string }[]; clearDelay: number }
+  >();
+
+  #history: AnnouncementRecord[] = [];
+
+  #liveRegionOutlets = trackedArray<HTMLElement>();
+
+  #nextCallId = 1;
+
+  #nextRecordId = 1;
 
   #state = new (class {
     /**
@@ -183,6 +226,7 @@ export default class A11y extends Service {
    */
   willDestroy(): void {
     super.willDestroy();
+    this.#pendingAnnouncements.clear();
     this.#state.clearTimers();
   }
 
@@ -201,10 +245,37 @@ export default class A11y extends Service {
   }
 
   /**
-   * Announce a message to screen readers
+   * Where the live regions render: the outlet of the newest open modal dialog, or `undefined`
+   * for the page root. Browsers leave everything outside an open `aria-modal` dialog out of the
+   * accessibility tree, so regions left at the root go unread while one is open.
+   */
+  get liveRegionOutlet(): HTMLElement | undefined {
+    return this.#liveRegionOutlets.at(-1);
+  }
+
+  /**
+   * The newest writes made to the live regions, oldest first, as frozen copies.
+   */
+  get announcementHistory(): readonly AnnouncementRecord[] {
+    return Object.freeze(
+      this.#history.map((record) =>
+        Object.freeze({
+          ...record,
+          delivered: Object.freeze([...record.delivered]),
+          dropped: Object.freeze(
+            record.dropped.map((entry) => Object.freeze({ ...entry }))
+          ),
+        })
+      )
+    );
+  }
+
+  /**
+   * Announce a message to screen readers, composing same-type messages in one flush
    * @param message - The message to announce
    * @param type - The announcement type
    * @param clearDelay - Delay in ms before clearing the message
+   * @returns The call id, which `announcementHistory` records against this call
    * @throws TypeError - If message is not a string
    * @throws Error - If clearDelay is not positive or type is invalid
    */
@@ -212,7 +283,7 @@ export default class A11y extends Service {
     message: string,
     type: AnnouncementType = "polite",
     clearDelay: number = 2000
-  ): void {
+  ): number {
     if (typeof message !== "string") {
       throw new TypeError("The announced message must be a string");
     }
@@ -229,6 +300,43 @@ export default class A11y extends Service {
     }
 
     const trimmed = message.trim();
+    const callId = this.#nextCallId++;
+
+    if (trimmed === "") {
+      const discarded = this.#pendingAnnouncements.get(type)?.calls ?? [];
+      this.#pendingAnnouncements.delete(type);
+
+      next(() => {
+        if (this.isDestroying) {
+          return;
+        }
+
+        this.#record(
+          type,
+          "",
+          [callId],
+          discarded.map(({ id }) => ({ call: id, reason: "cleared" }))
+        );
+        this.#state.setMessage(type, "", clearDelay);
+      });
+      return callId;
+    }
+
+    const pendingAnnouncement = this.#pendingAnnouncements.get(type);
+    if (pendingAnnouncement) {
+      pendingAnnouncement.calls.push({ id: callId, text: trimmed });
+      pendingAnnouncement.clearDelay = Math.max(
+        pendingAnnouncement.clearDelay,
+        clearDelay
+      );
+      return callId;
+    }
+
+    const announcement = {
+      calls: [{ id: callId, text: trimmed }],
+      clearDelay,
+    };
+    this.#pendingAnnouncements.set(type, announcement);
 
     // Defer the tracked-state write out of the current render. `announce` is often
     // called from a render-driven data load (e.g. an async content resolution), and
@@ -237,12 +345,47 @@ export default class A11y extends Service {
     // awaited by `settled()`; a live region is polled asynchronously, so the one-tick
     // delay is imperceptible.
     next(() => {
+      if (this.#pendingAnnouncements.get(type) !== announcement) {
+        return;
+      }
+
+      this.#pendingAnnouncements.delete(type);
+
       if (this.isDestroying) {
         return;
       }
 
-      this.#state.setMessage(type, trimmed, clearDelay);
+      // Dedupe identical texts: repeating the same phrase in one atomic announcement
+      // conveys nothing to a screen reader. A `Set` preserves first-occurrence order.
+      let messages = [...new Set(announcement.calls.map(({ text }) => text))];
+
+      // A message that only restates what the region already says is news to nobody once the
+      // same flush carries something else, and composing it in reads the superseded value
+      // aloud first — a count that moved from one to two would be announced as both. Alone it
+      // is kept, so re-asserting an unchanged state still reaches the reader.
+      if (messages.length > 1) {
+        const current = this.#state.getMessage(type);
+        messages = messages.filter((text) => text !== current);
+      }
+
+      const kept = new Set(messages);
+      // Translated because the sentence break differs by script, spacing included.
+      const text = messages.join(i18n("a11y_announcement_separator"));
+
+      this.#record(
+        type,
+        text,
+        announcement.calls
+          .filter((call) => kept.has(call.text))
+          .map(({ id }) => id),
+        announcement.calls
+          .filter((call) => !kept.has(call.text))
+          .map(({ id }) => ({ call: id, reason: "restated" }))
+      );
+      this.#state.setMessage(type, text, announcement.clearDelay);
     });
+
+    return callId;
   }
 
   /**
@@ -254,5 +397,46 @@ export default class A11y extends Service {
    */
   liveRegionWriteCount(type: AnnouncementType): number {
     return this.#state.getWriteCount(type);
+  }
+
+  /**
+   * Renders the live regions inside `element` until it is unregistered. An open modal dialog
+   * registers its outlet, so the newest one holds them.
+   */
+  registerLiveRegionOutlet(element: HTMLElement): void {
+    this.#liveRegionOutlets.push(element);
+  }
+
+  unregisterLiveRegionOutlet(element: HTMLElement): void {
+    const index = this.#liveRegionOutlets.indexOf(element);
+    if (index !== -1) {
+      this.#liveRegionOutlets.splice(index, 1);
+    }
+  }
+
+  /**
+   * Appends a write to `announcementHistory`, dropping the oldest past the limit.
+   *
+   * @param type - The live region written to
+   * @param text - What is written
+   * @param delivered - Call ids whose message is in `text`
+   * @param dropped - Calls left out, and why
+   */
+  #record(
+    type: AnnouncementType,
+    text: string,
+    delivered: number[],
+    dropped: AnnouncementRecord["dropped"]
+  ): void {
+    this.#history.push({
+      id: this.#nextRecordId++,
+      type,
+      text,
+      delivered,
+      dropped,
+    });
+    if (this.#history.length > ANNOUNCEMENT_HISTORY_LIMIT) {
+      this.#history.shift();
+    }
   }
 }

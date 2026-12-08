@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { service } from "@ember/service";
 import valueEntered from "discourse/helpers/value-entered";
 import DInputTip from "discourse/ui-kit/d-input-tip";

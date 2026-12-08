@@ -365,7 +365,6 @@ es:
       agents:
         cannot_delete_system_agent: "Los agentes del sistema no se pueden eliminar, desactívalos en su lugar"
         cannot_edit_system_agent: "Los agentes del sistema solo se pueden renombrar, no puedes editar las herramientas ni el prompt del sistema, en su lugar deshabilita y haz una copia"
-        cannot_have_duplicate_tools: "No se pueden tener herramientas duplicadas"
         github_helper:
           name: "Asistente de GitHub"
           description: "Bot de IA especializado en ayudar con tareas y preguntas relacionadas con GitHub"

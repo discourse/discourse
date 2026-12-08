@@ -225,6 +225,8 @@ class TopicsController < ApplicationController
     end
 
     add_topic_noindex_header(@topic_view.topic)
+    # A single post page is thin content that search engines may index on its own
+    response.headers["X-Robots-Tag"] ||= noindex_header_value if @topic_view.single_post_request?
 
     canonical_url UrlHelper.absolute_without_cdn(@topic_view.canonical_path)
     # The canonical can be an embedding page, which has no translated versions.

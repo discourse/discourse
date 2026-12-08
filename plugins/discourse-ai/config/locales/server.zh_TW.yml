@@ -452,7 +452,6 @@ zh_TW:
         bot_user_unsupported: "內部功能正在使用此代理程式，因此不能為其設定機器人使用者"
         cannot_delete_system_agent: "無法刪除系統代理程式，請改為停用"
         cannot_edit_system_agent: "系統代理程式只能重新命名；你無法編輯工具或系統提示詞，請改為停用後建立副本"
-        cannot_have_duplicate_tools: "不能有重複的工具"
         native_tool_requires_forced_llm: "提供者原生工具需要啟用「強制使用預設 LLM」的預設 LLM"
         native_tool_unsupported_by_llm: "所選的預設 LLM 不支援其中一個已啟用的提供者原生工具"
         invalid_subagent_ids: "子代理程式 ID 必須是整數清單"

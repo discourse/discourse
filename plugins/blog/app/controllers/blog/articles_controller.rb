@@ -12,6 +12,7 @@ module ::Blog
     before_action :load_blog
     before_action :ensure_public_blog
     before_action :load_blog_theme, except: :highlight_js
+    after_action :cache_public_response, only: %i[index show about feed]
     layout "blog"
 
     # NOTE: Overrides ApplicationController's global not-found handling, which
@@ -149,6 +150,10 @@ module ::Blog
 
     private
 
+    def cache_public_response
+      discourse_expires_in 1.minute if AnonymousResponses.keyed_for?(request, @blog)
+    end
+
     # Lets a migration redirect old URLs that match no article or tag, like author pages.
     # Relative targets are community paths, so they resolve against the community host.
     def redirect_to_permalink
@@ -218,7 +223,7 @@ module ::Blog
       if !@blog.published? && !ThemePreview.for_blog?(params[:blog_theme_preview], @blog)
         hide_unpublished_blog
       end
-      # Revoked visibility must take effect on the next request, including feeds and previews.
+      # HTTP clients must not retain blog content; the internal anonymous cache has its own TTL.
       response.headers["Cache-Control"] = "private, no-store"
     end
   end

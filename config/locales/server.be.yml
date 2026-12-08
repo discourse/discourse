@@ -1985,7 +1985,6 @@ be:
     store_failure: "Failed to store upload #%{upload_id} for user #%{user_id}."
     file_missing: "На жаль, вы павінны даць файл для загрузкі."
     empty: "Выбачайце, але Прадстаўлены файл пусты."
-    png_to_jpg_conversion_failure_message: "Памылка пры пераўтварэнні з PNG ў JPG адбылося."
     attachments:
       too_large: "На жаль, файл, які вы ўкладаеце занадта вялікі (максімальны памер% {max_size_kb} КБ)."
     images:

@@ -19,7 +19,10 @@ class EmailLoginCode::Request
               }
   end
 
-  only_if(:signup?) { policy :can_register_from_ip }
+  only_if(:signup?) do
+    policy :can_register_from_ip
+    policy :email_domain_allowed
+  end
   model :user, optional: true
   only_if(:existing_account?) { step :trigger_before_email_login }
 
@@ -36,6 +39,10 @@ class EmailLoginCode::Request
 
   def can_register_from_ip(ip_address:)
     !SpamHandler.should_prevent_registration_from_ip?(ip_address)
+  end
+
+  def email_domain_allowed(params:)
+    EmailValidator.allowed?(params.email)
   end
 
   def fetch_user(params:)

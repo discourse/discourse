@@ -183,6 +183,18 @@ hy:
           list_status:
             disabled: "Անջատված"
             active: "Ակտիվ"
+        tool_groups:
+          moderation: "Մոդերացիա"
+          appearance: "Արտաքին տեսք"
+          users: "Օգտատերեր"
+        tool_summary:
+          more: "+%{count} ավելի"
+          fewer: "Ցուցադրել ավելի քիչ"
+        tools_modal:
+          group: "Խմբավորել"
+          selected: "ընտրված (%{count})"
+          all_groups: "Բոլոր խմբերը"
+          group_count: "%{name} (%{count})"
         name: "Անուն"
         edit: "Խմբագրել"
         export: "Արտահանել"

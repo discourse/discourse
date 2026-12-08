@@ -394,6 +394,7 @@ de:
       removed: "%{label} entfernt"
       move_up: "Nach oben"
       move_down: "Nach unten"
+      move_to: "verschieben"
       position: "%{position} von %{total}"
     emails_are_disabled: "Die ausgehende E-Mail-Kommunikation wurde von einem Administrator global deaktiviert. Es werden keinerlei Benachrichtigungen per E-Mail verschickt."
     emails_are_disabled_no_smtp: "Die ausgehende E-Mail-Kommunikation ist deaktiviert, weil kein SMTP-Server konfiguriert wurde. Es können keinerlei E-Mails verschickt werden."

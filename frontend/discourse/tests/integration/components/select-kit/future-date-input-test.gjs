@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import { fillIn, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";

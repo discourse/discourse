@@ -303,6 +303,71 @@ RSpec.describe TopicsController do
         SiteSetting.enable_category_group_moderation = true
       end
 
+      context "when the destination category requires approval" do
+        fab!(:approval_category, :category)
+        fab!(:approval_topic) { Fabricate(:topic, category: approval_category) }
+
+        it "refuses to split posts into a new topic when topics require approval" do
+          approval_category.category_setting.update!(topic_posting_review_mode: :everyone)
+
+          expect do
+            post "/t/#{topic.id}/move-posts.json",
+                 params: {
+                   title: "Logan is a good movie",
+                   post_ids: [p2.id],
+                   category_id: approval_category.id,
+                 }
+          end.not_to change { Topic.count }
+
+          expect(response).to be_forbidden
+        end
+
+        it "refuses to split several posts into a new topic when replies require approval" do
+          approval_category.category_setting.update!(reply_posting_review_mode: :everyone)
+          p3 = Fabricate(:post, user: user, topic: topic)
+
+          expect do
+            post "/t/#{topic.id}/move-posts.json",
+                 params: {
+                   title: "Logan is a good movie",
+                   post_ids: [p2.id, p3.id],
+                   category_id: approval_category.id,
+                 }
+          end.not_to change { Topic.count }
+
+          expect(response).to be_forbidden
+        end
+
+        it "refuses to move posts into an existing topic when replies require approval" do
+          approval_category.category_setting.update!(reply_posting_review_mode: :everyone)
+
+          post "/t/#{topic.id}/move-posts.json",
+               params: {
+                 post_ids: [p2.id],
+                 destination_topic_id: approval_topic.id,
+               }
+
+          expect(response).to be_forbidden
+          expect(p2.reload.topic_id).to eq(topic.id)
+        end
+
+        it "allows moving posts within the moderated category" do
+          category.category_setting.update!(
+            topic_posting_review_mode: :everyone,
+            reply_posting_review_mode: :everyone,
+          )
+
+          post "/t/#{topic.id}/move-posts.json",
+               params: {
+                 title: "Logan is a good movie",
+                 post_ids: [p2.id],
+                 category_id: category.id,
+               }
+
+          expect(response.status).to eq(200)
+        end
+      end
+
       context "with a new topic destination" do
         it "moves the posts" do
           expect do
@@ -4503,6 +4568,15 @@ RSpec.describe TopicsController do
 
     it "is included for unlisted topics" do
       get "/t/#{invisible_topic.slug}/#{invisible_topic.id}.json"
+
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex")
+    end
+
+    it "is included for single post URLs" do
+      Fabricate(:post, topic: topic)
+      Fabricate(:post, topic: topic)
+
+      get "/t/#{topic.slug}/#{topic.id}/2", headers: { "HTTP_USER_AGENT" => "Googlebot" }
 
       expect(response.headers["X-Robots-Tag"]).to eq("noindex")
     end

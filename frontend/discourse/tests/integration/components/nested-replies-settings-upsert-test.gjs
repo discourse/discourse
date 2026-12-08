@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import Service from "@ember/service";
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
