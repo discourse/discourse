@@ -721,10 +721,9 @@ export default class DiscoursePostEvent extends Component {
                         class="event-occurrences-picker__toggle btn-link"
                         @action={{this.toggleDates}}
                         @ariaExpanded={{this.datesExpanded}}
-                      >
-                        {{i18n "discourse_post_event.occurrences.future_dates"}}
-                        {{dIcon "chevron-right"}}
-                      </DButton>
+                        @label="discourse_post_event.occurrences.future_dates"
+                        @suffixIcon="chevron-right"
+                      />
                       <div
                         class="event-occurrences-picker__panel
                           {{if this.datesExpanded 'is-open'}}"

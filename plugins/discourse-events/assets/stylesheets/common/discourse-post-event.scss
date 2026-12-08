@@ -716,6 +716,7 @@ $show-interested: inherit;
 
 .event-occurrences-picker {
   &__toggle.btn {
+    gap: var(--space-1);
     margin-inline-start: var(--space-3);
     min-height: 2rem;
     font-size: var(--font-down-1);
