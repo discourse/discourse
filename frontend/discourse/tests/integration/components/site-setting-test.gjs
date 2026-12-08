@@ -629,6 +629,32 @@ module("Integration | Component | SiteSetting", function (hooks) {
     );
   });
 
+  test("a color list setting saves its colors in order", async function (assert) {
+    let body;
+    pretender.put("/admin/site_settings/test_colors", (request) => {
+      body = parsePostData(request.requestBody);
+      return response(200, {});
+    });
+
+    await renderSetting({
+      setting: "test_colors",
+      value: "FF0000|00FF00",
+      default: "",
+      type: "list",
+      list_type: "color",
+    });
+
+    await fillIn(".color-list__add .d-color-input__hex", "0000ff");
+    await click(".color-list__add-btn");
+    await click(".setting-controls__ok");
+
+    assert.strictEqual(
+      body.test_colors,
+      "ff0000|00ff00|0000ff",
+      "saved in lowercase"
+    );
+  });
+
   test("reorders, removes, and restores registered mobile footer tabs", async function (assert) {
     const settingName = "mobile_footer_navigation_tabs";
     const body = captureSave(settingName);
