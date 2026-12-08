@@ -104,12 +104,12 @@ You can see a real-world use case for list settings here: https://meta.discourse
 
 ```yaml
 brand_palette:
-  default: "BF1E2E|F1592A|F7941D"
+  default: "bf1e2e|f1592a|f7941d"
   type: list
   list_type: color
 ```
 
-With `list_type: color`, each value is a 6-digit hex color without `#`, such as `FF0000`, and an empty list is allowed. Site owners edit the colors in a reorderable list, typing a color or choosing one with a color picker, so the order you read in your theme is the order they chose. A default or a saved value holding anything else is refused.
+With `list_type: color`, each value is a 6-digit hex color without `#`, such as `ff0000`, and an empty list is allowed. Site owners edit the colors in a reorderable list, typing a color or choosing one with a color picker, so the order you read in your theme is the order they chose. A default or a saved value holding anything else is refused.
 
 > :loudspeaker: **Note**: Pay attention to indentation when working with YAML because YAML is very picky about spaces and will throw a syntax error if your code indentation is incorrect.
 
