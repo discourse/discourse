@@ -109,6 +109,27 @@ module("Integration | Component | LiveVoiceSettingsModal", function (hooks) {
       );
   });
 
+  test("a failed preview lists the devices as often as a working one", async function (assert) {
+    this.listing.resolve();
+    await render(
+      <template><LiveVoiceSettingsModal @inline={{true}} /></template>
+    );
+    await clearRender();
+    const listedWhenWorking = navigator.mediaDevices.enumerateDevices.callCount;
+
+    navigator.mediaDevices.enumerateDevices.resetHistory();
+    navigator.mediaDevices.getUserMedia.rejects(new Error("denied"));
+    await render(
+      <template><LiveVoiceSettingsModal @inline={{true}} /></template>
+    );
+
+    assert.strictEqual(
+      navigator.mediaDevices.enumerateDevices.callCount,
+      listedWhenWorking,
+      "the failure lists the devices once"
+    );
+  });
+
   test("refreshes the open list when a device is plugged in", async function (assert) {
     this.listing.resolve();
     await render(

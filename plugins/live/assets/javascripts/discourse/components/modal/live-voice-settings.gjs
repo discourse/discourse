@@ -162,7 +162,6 @@ export default class LiveVoiceSettingsModal extends Component {
         this.level = 0;
         await this.refreshDevices();
       }
-      await this.refreshDevices();
       return;
     }
 
