@@ -1,14 +1,66 @@
+import { get } from "@ember/object";
 import { ajax } from "discourse/lib/ajax";
+import { avatarUrl } from "discourse/lib/avatar-utils";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";
 import ChatChannel from "discourse/plugins/chat/discourse/models/chat-channel";
 
+function buildChatChannelPrefix(channel, { chatService, siteSettings } = {}) {
+  const emoji = siteSettings?.enable_emoji ? channel.emoji : null;
+
+  if (channel.isDirectMessageChannel) {
+    if (emoji) {
+      return { prefixType: "emoji", prefixValue: emoji };
+    }
+
+    const users = channel.chatable?.users || [];
+    if (channel.chatable?.group && users.length !== 1) {
+      return channel.membershipsCount != null
+        ? { prefixType: "text", prefixValue: String(channel.membershipsCount) }
+        : {};
+    }
+
+    const user = users[0];
+    const imageUrl = avatarUrl(user?.avatar_template, "tiny");
+    if (!imageUrl) {
+      return {};
+    }
+
+    const activeUsers = chatService?.presenceChannel?.users;
+    const isOnline =
+      Boolean(user) &&
+      Boolean(
+        activeUsers?.find(
+          (item) =>
+            (user.id != null && get(item, "id") === user.id) ||
+            (user.username && get(item, "username") === user.username)
+        )
+      );
+
+    return {
+      prefixType: "image",
+      prefixValue: imageUrl,
+      ...(isOnline ? { prefixActive: true } : {}),
+    };
+  }
+
+  const prefixColor = channel.chatable?.color || undefined;
+  const prefixBadge = channel.chatable?.read_restricted ? "lock" : undefined;
+
+  return {
+    prefixType: emoji ? "emoji" : "icon",
+    prefixValue: emoji || "d-chat",
+    ...(prefixColor ? { prefixColor } : {}),
+    ...(prefixBadge ? { prefixBadge } : {}),
+  };
+}
+
 function mapChatChannelToItem(
   channel,
   router,
   groupLabel,
-  prioritized = false
+  { prioritized = false, chatService, siteSettings } = {}
 ) {
   const title = channel.displayTitle || channel.unicodeTitle || channel.title;
   if (!title) {
@@ -33,11 +85,12 @@ function mapChatChannelToItem(
     subtitle: channel.isDirectMessageChannel
       ? i18n("chat.command_center.dm_subtitle")
       : channel.description || i18n("chat.command_center.channel_subtitle"),
-    icon: channel.isDirectMessageChannel ? "envelope" : "comments",
+    icon: "d-chat",
     url,
     group: "chat",
     groupLabel,
     modes: ["default"],
+    ...buildChatChannelPrefix(channel, { chatService, siteSettings }),
     ...(prioritized ? { prioritized: true } : {}),
     keywords: [
       title,
@@ -206,12 +259,11 @@ export default {
 
           if (!scope || scope === "default") {
             for (const channel of chatChannelsManager.allChannels || []) {
-              const item = mapChatChannelToItem(
-                channel,
-                router,
-                groupLabel,
-                prioritized
-              );
+              const item = mapChatChannelToItem(channel, router, groupLabel, {
+                prioritized,
+                chatService,
+                siteSettings,
+              });
               if (item) {
                 items.push(item);
               }
@@ -242,7 +294,7 @@ export default {
           items.push({
             id: "chat:toggle-drawer",
             label: i18n("chat.command_center.toggle_drawer"),
-            icon: "comments",
+            icon: "d-chat",
             shortcut: "-",
             group: "chat",
             groupLabel,
@@ -321,7 +373,11 @@ export default {
 
           for (const channel of chatChannelsManager.allChannels || []) {
             addMatchingItem(
-              mapChatChannelToItem(channel, router, groupLabel, prioritized)
+              mapChatChannelToItem(channel, router, groupLabel, {
+                prioritized,
+                chatService,
+                siteSettings,
+              })
             );
           }
 
@@ -364,7 +420,11 @@ export default {
                   ? model
                   : ChatChannel.create(model);
               addMatchingItem(
-                mapChatChannelToItem(channel, router, groupLabel, prioritized)
+                mapChatChannelToItem(channel, router, groupLabel, {
+                  prioritized,
+                  chatService,
+                  siteSettings,
+                })
               );
             }
           } catch {

@@ -367,4 +367,93 @@ module("Integration | Component | CommandCenter", function (hooks) {
       "announces empty async results after loading finishes"
     );
   });
+
+  test("renders colored icons with badges, active image avatars, text counters, and emojis", async function (assert) {
+    registerCommandCenterProvider({
+      id: "prefix-rendering",
+      modes: ["default"],
+      getItems() {
+        return [
+          {
+            id: "prefix:icon",
+            label: "Icon Item",
+            group: "actions",
+            modes: ["default"],
+            prefixType: "icon",
+            prefixValue: "comments",
+            prefixColor: "0088cc",
+            prefixBadge: "lock",
+            url: "/icon-item",
+          },
+          {
+            id: "prefix:image",
+            label: "Image Item",
+            group: "actions",
+            modes: ["default"],
+            prefixType: "image",
+            prefixValue: "/images/avatar.png",
+            prefixActive: true,
+            url: "/image-item",
+          },
+          {
+            id: "prefix:text",
+            label: "Text Item",
+            group: "actions",
+            modes: ["default"],
+            prefixType: "text",
+            prefixValue: "4",
+            url: "/text-item",
+          },
+          {
+            id: "prefix:emoji",
+            label: "Emoji Item",
+            group: "actions",
+            modes: ["default"],
+            prefixType: "emoji",
+            prefixValue: "heart",
+            url: "/emoji-item",
+          },
+        ];
+      },
+    });
+
+    await render(<template><CommandCenter /></template>);
+    await fillIn(".command-center__input", "Item");
+
+    assert
+      .dom('[data-command-id="prefix:icon"] .d-icon-comments')
+      .exists("renders custom prefix icon");
+    assert
+      .dom(
+        '[data-command-id="prefix:icon"] .command-center__item-badge.d-icon-lock'
+      )
+      .exists("renders prefix badge icon");
+    assert.strictEqual(
+      getComputedStyle(
+        find('[data-command-id="prefix:icon"] .command-center__item-icon')
+      ).color,
+      "rgb(0, 136, 204)",
+      "applies sanitized prefixColor to icon container"
+    );
+
+    assert
+      .dom(
+        '[data-command-id="prefix:image"] img.command-center__item-image.is-active'
+      )
+      .hasAttribute(
+        "src",
+        "/images/avatar.png",
+        "renders active image prefix with src"
+      );
+
+    assert
+      .dom('[data-command-id="prefix:text"] .command-center__item-text')
+      .hasText("4", "renders text prefix counter");
+
+    assert
+      .dom(
+        '[data-command-id="prefix:emoji"] .command-center__item-emoji .emoji[title="heart"]'
+      )
+      .exists("renders emoji prefix");
+  });
 });

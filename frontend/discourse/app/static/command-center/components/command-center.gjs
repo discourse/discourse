@@ -4,6 +4,7 @@ import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { cancel, next } from "@ember/runloop";
 import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import categoryColorVariable from "discourse/helpers/category-color-variable";
 import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
@@ -19,11 +20,13 @@ import {
   highlightSegments,
   scoreCommandItem,
 } from "discourse/static/command-center/fuzzy-match";
+import { sanitizeHexColor } from "discourse/static/command-center/url-utils";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DShortcut from "discourse/ui-kit/d-shortcut";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import dReplaceEmoji from "discourse/ui-kit/helpers/d-replace-emoji";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 import { i18n } from "discourse-i18n";
 
@@ -31,15 +34,47 @@ function splitShortcutSequence(shortcut) {
   return shortcut ? shortcut.split(/\s+/).filter(Boolean) : [];
 }
 
+function prefixColorStyle(prefixColor) {
+  const safeColor = sanitizeHexColor(prefixColor);
+  return safeColor ? trustHTML(`color: ${safeColor}`) : undefined;
+}
+
+function formatEmojiCode(value) {
+  return `:${value}:`;
+}
+
 const CommandCenterItemBody = <template>
-  <span class="command-center__item-icon">
-    {{#if @item.color}}
+  <span
+    class="command-center__item-icon"
+    style={{prefixColorStyle @item.prefixColor}}
+  >
+    {{#if (eq @item.prefixType "image")}}
+      <img
+        alt=""
+        class={{dConcatClass
+          "command-center__item-image"
+          (if @item.prefixActive "is-active")
+        }}
+        src={{@item.prefixValue}}
+      />
+    {{else if (eq @item.prefixType "text")}}
+      <span class="command-center__item-text">{{@item.prefixValue}}</span>
+    {{else if (eq @item.prefixType "emoji")}}
+      <span class="command-center__item-emoji">{{dReplaceEmoji
+          (formatEmojiCode @item.prefixValue)
+        }}</span>
+    {{else if (eq @item.prefixType "icon")}}
+      {{dIcon (or @item.prefixValue @item.icon "arrow-right")}}
+    {{else if @item.color}}
       <span
         class="command-center__item-swatch"
         style={{categoryColorVariable @item.color}}
       ></span>
     {{else}}
       {{dIcon (or @item.icon "arrow-right")}}
+    {{/if}}
+    {{#if @item.prefixBadge}}
+      {{dIcon @item.prefixBadge class="command-center__item-badge"}}
     {{/if}}
   </span>
   <span class="command-center__item-body">

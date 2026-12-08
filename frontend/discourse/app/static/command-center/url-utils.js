@@ -3,6 +3,7 @@ import getURL from "discourse/lib/get-url";
 // Reject ASCII C0 control characters and DEL so injected newlines/tabs cannot bypass scheme checks.
 
 const CONTROL_CHAR_REGEX = /[\u0000-\u001f\u007f]/;
+const HEX_COLOR_REGEX = /^#?([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/;
 
 /**
  * Validates and normalizes a command destination URL, permitting only safe site-relative
@@ -27,6 +28,59 @@ export function sanitizeCommandUrl(rawUrl) {
 
   try {
     const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return trimmed;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+/**
+ * Validates and normalizes a 3- or 6-digit hex color into `#RRGGBB` / `#RGB`.
+ *
+ * @param {unknown} rawColor
+ * @returns {string | null}
+ */
+export function sanitizeHexColor(rawColor) {
+  if (typeof rawColor !== "string") {
+    return null;
+  }
+
+  const match = rawColor.trim().match(HEX_COLOR_REGEX);
+  return match ? `#${match[1]}` : null;
+}
+
+/**
+ * Validates and normalizes an image URL, allowing safe command URLs and
+ * protocol-relative (`//`) CDN paths.
+ *
+ * @param {unknown} rawUrl
+ * @returns {string | null}
+ */
+export function sanitizeImageUrl(rawUrl) {
+  const commandUrl = sanitizeCommandUrl(rawUrl);
+  if (commandUrl) {
+    return commandUrl;
+  }
+
+  if (typeof rawUrl !== "string") {
+    return null;
+  }
+
+  const trimmed = rawUrl.trim();
+  if (
+    !trimmed.startsWith("//") ||
+    trimmed.startsWith("///") ||
+    CONTROL_CHAR_REGEX.test(trimmed)
+  ) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(trimmed, "https://example.invalid");
     if (parsed.protocol === "http:" || parsed.protocol === "https:") {
       return trimmed;
     }

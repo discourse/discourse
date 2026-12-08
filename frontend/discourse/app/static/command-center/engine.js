@@ -16,7 +16,11 @@ import {
 } from "discourse/static/command-center/providers/admin-provider";
 import { navigationProvider } from "discourse/static/command-center/providers/navigation-provider";
 import { searchProvider } from "discourse/static/command-center/providers/search-provider";
-import { sanitizeCommandUrl } from "discourse/static/command-center/url-utils";
+import {
+  sanitizeCommandUrl,
+  sanitizeHexColor,
+  sanitizeImageUrl,
+} from "discourse/static/command-center/url-utils";
 import { i18n } from "discourse-i18n";
 
 const RECENTS_STORE_KEY = "command-center-recents";
@@ -24,6 +28,7 @@ const MAX_RECENT_ITEMS = 8;
 const MAX_SYNC_RESULTS = 30;
 const MAX_PLUGIN_GROUP_ITEMS = 4;
 const MAX_PRIORITIZED_GROUP_ITEMS = 6;
+const VALID_PREFIX_TYPES = new Set(["icon", "emoji", "image", "text"]);
 
 const GROUP_ORDER = [
   "contextual",
@@ -111,6 +116,69 @@ function readRecentsStore(keyValueStore, currentUser) {
   return keyValueStore?.getObject(recentsStoreKey(currentUser)) || {};
 }
 
+function sanitizePrefixFields(item) {
+  if (
+    item.prefixType == null &&
+    item.prefixValue == null &&
+    item.prefixColor == null &&
+    item.prefixBadge == null &&
+    item.prefixActive == null
+  ) {
+    return item;
+  }
+
+  const safeColor = sanitizeHexColor(item.prefixColor) || undefined;
+  const safeBadge =
+    typeof item.prefixBadge === "string" && item.prefixBadge.trim()
+      ? item.prefixBadge.trim()
+      : undefined;
+  const safeActive = item.prefixActive ? true : undefined;
+
+  let safeValue = null;
+  if (VALID_PREFIX_TYPES.has(item.prefixType)) {
+    if (item.prefixType === "image") {
+      safeValue = sanitizeImageUrl(item.prefixValue);
+    } else if (item.prefixType === "text") {
+      if (
+        typeof item.prefixValue === "number" &&
+        Number.isFinite(item.prefixValue)
+      ) {
+        safeValue = String(item.prefixValue);
+      } else if (
+        typeof item.prefixValue === "string" &&
+        item.prefixValue.trim()
+      ) {
+        safeValue = item.prefixValue.trim();
+      }
+    } else if (
+      typeof item.prefixValue === "string" &&
+      item.prefixValue.trim()
+    ) {
+      safeValue = item.prefixValue.trim();
+    }
+  }
+
+  if (!safeValue) {
+    return {
+      ...item,
+      prefixType: undefined,
+      prefixValue: undefined,
+      prefixColor: undefined,
+      prefixBadge: undefined,
+      prefixActive: undefined,
+    };
+  }
+
+  return {
+    ...item,
+    prefixType: item.prefixType,
+    prefixValue: safeValue,
+    prefixColor: safeColor,
+    prefixBadge: safeBadge,
+    prefixActive: item.prefixType === "image" ? safeActive : undefined,
+  };
+}
+
 function sanitizeItem(item) {
   if (!item || typeof item !== "object") {
     return null;
@@ -135,36 +203,36 @@ function sanitizeItem(item) {
 
   if (item.url == null) {
     if (!hasChildrenArray) {
-      return item;
+      return sanitizePrefixFields(item);
     }
 
-    return {
+    return sanitizePrefixFields({
       ...item,
       children: hasValidChildren ? sanitizedChildren : undefined,
-    };
+    });
   }
 
   const safeUrl = sanitizeCommandUrl(item.url);
   if (!safeUrl) {
     if (hasPerform || hasValidChildren) {
-      return {
+      return sanitizePrefixFields({
         ...item,
         url: undefined,
         ...(hasChildrenArray
           ? { children: hasValidChildren ? sanitizedChildren : undefined }
           : {}),
-      };
+      });
     }
     return null;
   }
 
-  return {
+  return sanitizePrefixFields({
     ...item,
     url: safeUrl,
     ...(hasChildrenArray
       ? { children: hasValidChildren ? sanitizedChildren : undefined }
       : {}),
-  };
+  });
 }
 
 function frecencyBonus(itemId, counts) {

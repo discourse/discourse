@@ -503,3 +503,175 @@ acceptance("Chat | Command center prioritization", function (needs) {
     );
   });
 });
+
+acceptance("Chat | Command center prefixes", function (needs) {
+  needs.user({ has_chat_enabled: true });
+  needs.settings({
+    chat_enabled: true,
+    enable_command_center: true,
+    enable_emoji: true,
+  });
+
+  needs.pretender((server, helper) => {
+    server.get("/u/search/users", () =>
+      helper.response({ users: [], groups: [] })
+    );
+
+    server.get("/search/query", () =>
+      helper.response({
+        posts: [],
+        topics: [],
+        users: [],
+        categories: [],
+        tags: [],
+      })
+    );
+
+    server.get("/chat/api/chatables", () =>
+      helper.response({
+        users: [],
+        groups: [],
+        direct_message_channels: [],
+        category_channels: [],
+      })
+    );
+
+    server.get("/chat/api/me/channels", () =>
+      helper.response({
+        direct_message_channels: [
+          {
+            id: 75,
+            title: "@alice",
+            chatable_type: "DirectMessage",
+            chatable_id: 2,
+            meta: { message_bus_last_ids: {} },
+            current_user_membership: { following: true },
+            chatable: {
+              users: [
+                {
+                  id: 2,
+                  username: "alice",
+                  name: "Alice Example",
+                  avatar_template:
+                    "/letter_avatar_proxy/v4/letter/a/8c91f0/{size}.png",
+                },
+              ],
+              group: false,
+            },
+          },
+          {
+            id: 76,
+            title: "Team Room",
+            chatable_type: "DirectMessage",
+            chatable_id: 3,
+            memberships_count: 3,
+            meta: { message_bus_last_ids: {} },
+            current_user_membership: { following: true },
+            chatable: {
+              users: [
+                {
+                  id: 2,
+                  username: "alice",
+                  name: "Alice Example",
+                  avatar_template:
+                    "/letter_avatar_proxy/v4/letter/a/8c91f0/{size}.png",
+                },
+                {
+                  id: 3,
+                  username: "bob",
+                  name: "Bob Example",
+                  avatar_template:
+                    "/letter_avatar_proxy/v4/letter/b/8c91f0/{size}.png",
+                },
+              ],
+              group: true,
+            },
+          },
+        ],
+        public_channels: [
+          {
+            id: 11,
+            title: "Secret Channel",
+            slug: "secret-channel",
+            chatable_type: "Category",
+            chatable_id: 1,
+            meta: { message_bus_last_ids: {} },
+            current_user_membership: { following: true },
+            chatable: {
+              id: 1,
+              color: "0088CC",
+              name: "General",
+              read_restricted: true,
+            },
+          },
+          {
+            id: 12,
+            title: "Party Channel",
+            slug: "party-channel",
+            emoji: "tada",
+            chatable_type: "Category",
+            chatable_id: 1,
+            meta: { message_bus_last_ids: {} },
+            current_user_membership: { following: true },
+            chatable: { id: 1, color: "0088CC", name: "General" },
+          },
+        ],
+        meta: { message_bus_last_ids: {} },
+        tracking: {
+          channel_tracking: {
+            11: { unread_count: 0, mention_count: 0 },
+            12: { unread_count: 0, mention_count: 0 },
+            75: { unread_count: 0, mention_count: 0 },
+            76: { unread_count: 0, mention_count: 0 },
+          },
+          thread_tracking: {},
+        },
+      })
+    );
+  });
+
+  test("renders sidebar-matching icons, colors, badges, avatars, emojis, and counts for chat items", async function (assert) {
+    await visit("/latest");
+    await getOwner(this).lookup("service:chat").loadChannels();
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    await fillIn(".command-center__input", "secret");
+    assert
+      .dom('[data-command-id="chat:channel:11"] .d-icon-d-chat')
+      .exists("renders d-chat icon for public category channel");
+    assert
+      .dom(
+        '[data-command-id="chat:channel:11"] .command-center__item-badge.d-icon-lock'
+      )
+      .exists("renders lock badge for restricted category channel");
+    assert.strictEqual(
+      getComputedStyle(
+        find('[data-command-id="chat:channel:11"] .command-center__item-icon')
+      ).color,
+      "rgb(0, 136, 204)",
+      "applies category color to public channel icon"
+    );
+
+    await fillIn(".command-center__input", "party");
+    assert
+      .dom(
+        '[data-command-id="chat:channel:12"] .command-center__item-emoji .emoji[title="tada"]'
+      )
+      .exists("renders channel emoji when present and emoji is enabled");
+
+    await fillIn(".command-center__input", "alice");
+    assert
+      .dom('[data-command-id="chat:channel:75"] img.command-center__item-image')
+      .exists("renders user avatar image for 1:1 DM channel");
+
+    await fillIn(".command-center__input", "team room");
+    assert
+      .dom('[data-command-id="chat:channel:76"] .command-center__item-text')
+      .hasText("3", "renders member count badge for group DM channel");
+
+    await fillIn(".command-center__input", "toggle chat");
+    assert
+      .dom('[data-command-id="chat:toggle-drawer"] .d-icon-d-chat')
+      .exists("renders d-chat icon for toggle drawer action");
+  });
+});

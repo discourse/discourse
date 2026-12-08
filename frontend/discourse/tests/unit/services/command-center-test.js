@@ -22,6 +22,8 @@ import { resetAdminProviderCache } from "discourse/static/command-center/provide
 import {
   buildTagUrl,
   sanitizeCommandUrl,
+  sanitizeHexColor,
+  sanitizeImageUrl,
 } from "discourse/static/command-center/url-utils";
 import adminSearchFixtures from "discourse/tests/fixtures/admin-search-fixtures";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -1158,6 +1160,178 @@ module("Unit | Service | command-center", function (hooks) {
     assert.true(
       asyncResults.some((item) => item.id === "healthy:async-item"),
       "keeps healthy async provider results when another throws synchronously"
+    );
+  });
+
+  test("sanitizes item prefix fields including hex colors and image URLs", function (assert) {
+    const scriptUrl = ["javascript", "alert(1)"].join(":");
+
+    assert.strictEqual(
+      sanitizeHexColor("0088cc"),
+      "#0088cc",
+      "normalizes 6-digit hex colors with leading hash"
+    );
+    assert.strictEqual(
+      sanitizeHexColor(" #fff "),
+      "#fff",
+      "normalizes trimmed 3-digit hex colors"
+    );
+    assert.strictEqual(
+      sanitizeHexColor("red"),
+      null,
+      "rejects non-hex color names"
+    );
+    assert.strictEqual(
+      sanitizeImageUrl("/uploads/avatar.png"),
+      "/uploads/avatar.png",
+      "allows relative image URLs"
+    );
+    assert.strictEqual(
+      sanitizeImageUrl("https://cdn.example.com/a.png"),
+      "https://cdn.example.com/a.png",
+      "allows https image URLs"
+    );
+    assert.strictEqual(
+      sanitizeImageUrl("//cdn.example.com/a.png"),
+      "//cdn.example.com/a.png",
+      "allows protocol-relative CDN image URLs"
+    );
+    assert.strictEqual(
+      sanitizeImageUrl(scriptUrl),
+      null,
+      "rejects script image URLs"
+    );
+    assert.strictEqual(
+      sanitizeImageUrl("data:image/svg+xml,<svg>"),
+      null,
+      "rejects data image URLs"
+    );
+
+    registerCommandCenterProvider({
+      id: "prefix-sanitization",
+      modes: ["default"],
+      getItems() {
+        return [
+          {
+            id: "prefix:valid-icon",
+            label: "Prefix Valid Icon",
+            url: "/valid-icon",
+            group: "plugin-prefix",
+            prefixType: "icon",
+            prefixValue: "comments",
+            prefixColor: "0088cc",
+            prefixBadge: "lock",
+            prefixActive: true,
+          },
+          {
+            id: "prefix:bad-color",
+            label: "Prefix Bad Color",
+            url: "/bad-color",
+            group: "plugin-prefix",
+            prefixType: "icon",
+            prefixValue: "comments",
+            prefixColor: "rgb(1, 2, 3)",
+          },
+          {
+            id: "prefix:valid-image",
+            label: "Prefix Valid Image",
+            url: "/valid-image",
+            group: "plugin-prefix",
+            prefixType: "image",
+            prefixValue: "//cdn.example.com/avatar.png",
+            prefixActive: true,
+          },
+          {
+            id: "prefix:unsafe-image",
+            label: "Prefix Unsafe Image",
+            url: "/unsafe-image",
+            group: "plugin-prefix",
+            icon: "user",
+            prefixType: "image",
+            prefixValue: "data:text/html,<script>",
+            prefixBadge: "lock",
+            prefixActive: true,
+          },
+          {
+            id: "prefix:unknown-type",
+            label: "Prefix Unknown Type",
+            url: "/unknown-type",
+            group: "plugin-prefix",
+            prefixType: "script",
+            prefixValue: "evil",
+            prefixColor: "0088cc",
+          },
+        ];
+      },
+    });
+
+    const items = getSyncItems({
+      query: "prefix",
+      context: buildContext(this.owner),
+    });
+
+    const validIcon = items.find((item) => item.id === "prefix:valid-icon");
+    assert.strictEqual(
+      validIcon.prefixColor,
+      "#0088cc",
+      "normalizes hex prefixColor on icon items"
+    );
+    assert.strictEqual(
+      validIcon.prefixBadge,
+      "lock",
+      "preserves prefixBadge on valid prefix items"
+    );
+    assert.strictEqual(
+      validIcon.prefixActive,
+      undefined,
+      "ignores prefixActive on non-image prefix items"
+    );
+
+    const badColor = items.find((item) => item.id === "prefix:bad-color");
+    assert.strictEqual(
+      badColor.prefixColor,
+      undefined,
+      "strips invalid prefixColor values"
+    );
+
+    const validImage = items.find((item) => item.id === "prefix:valid-image");
+    assert.strictEqual(
+      validImage.prefixValue,
+      "//cdn.example.com/avatar.png",
+      "preserves safe protocol-relative image URL"
+    );
+    assert.true(
+      validImage.prefixActive,
+      "preserves prefixActive on image prefix items"
+    );
+
+    const unsafeImage = items.find((item) => item.id === "prefix:unsafe-image");
+    assert.strictEqual(
+      unsafeImage.prefixType,
+      undefined,
+      "strips prefixType when image URL is unsafe"
+    );
+    assert.strictEqual(
+      unsafeImage.prefixValue,
+      undefined,
+      "strips unsafe image URL value"
+    );
+    assert.strictEqual(
+      unsafeImage.icon,
+      "user",
+      "preserves fallback icon when prefix fields are stripped"
+    );
+
+    const unknownType = items.find((item) => item.id === "prefix:unknown-type");
+    assert.strictEqual(
+      unknownType.prefixType,
+      undefined,
+      "strips unknown prefixType values"
+    );
+    assert.strictEqual(
+      unknownType.prefixColor,
+      undefined,
+      "strips prefixColor when prefixType is invalid"
     );
   });
 });
