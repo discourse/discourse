@@ -1,9 +1,27 @@
 import KeyboardShortcutsHelp from "discourse/components/modal/keyboard-shortcuts-help";
 import getURL from "discourse/lib/get-url";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import { clipboardCopy } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
 import Composer from "discourse/models/composer";
 import { i18n } from "discourse-i18n";
+
+function canCreateTopicInCategory(context) {
+  const { category, currentUser, tag } = context;
+  if (!category) {
+    return Boolean(currentUser?.can_create_topic);
+  }
+
+  const canCreate = Boolean(
+    currentUser?.can_create_topic && category.canCreateTopic
+  );
+
+  return applyValueTransformer("can-create-topic-button", canCreate, {
+    category,
+    tag: tag || null,
+    createTopicDisabled: !canCreate,
+  });
+}
 
 function buildTopicActions(context) {
   const { a11y, currentUser, owner, router, topic } = context;
@@ -267,14 +285,14 @@ function buildTopicActions(context) {
 }
 
 function buildCategoryActions(context) {
-  const { category, composer, currentUser } = context;
+  const { category, composer } = context;
   if (!category) {
     return [];
   }
 
   const items = [];
 
-  if (currentUser?.can_create_topic) {
+  if (canCreateTopicInCategory(context)) {
     items.push({
       id: `category:new-topic:${category.id}`,
       label: i18n("command_center.actions.new_topic_in_category", {
@@ -289,7 +307,7 @@ function buildCategoryActions(context) {
     });
   }
 
-  if (currentUser?.admin || category.can_edit) {
+  if (context.currentUser?.admin || category.can_edit) {
     const url = getURL(`/c/${Category.slugFor(category)}/edit`);
     items.push({
       id: `category:edit:${category.id}`,
@@ -316,6 +334,7 @@ function buildUserActions(context) {
   if (
     currentUser?.can_send_private_messages &&
     currentUser.id !== user.id &&
+    user.can_send_private_message_to_user &&
     user.username
   ) {
     items.push({
@@ -376,7 +395,11 @@ function buildGlobalActions(context) {
       group: "actions",
       modes: ["default", "commands"],
       keywords: ["compose", "create", "new", "topic", "post"],
-      perform: () => composer.openNewTopic({ category }),
+      perform: () =>
+        composer.openNewTopic({
+          category:
+            category && canCreateTopicInCategory(context) ? category : null,
+        }),
     });
   }
 

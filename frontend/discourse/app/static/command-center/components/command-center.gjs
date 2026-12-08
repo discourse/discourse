@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
@@ -91,10 +91,12 @@ export default class CommandCenter extends Component {
   context;
   #searchAbortController = null;
   #searchTimer = null;
+  #selectedItemId = null;
 
   constructor() {
     super(...arguments);
     this.context = buildContext(getOwner(this));
+    this.args.registerBeforeClose?.(() => this.#handleEscapeBeforeClose());
 
     if (this.scope === "admin" || this.query.trim()) {
       this.#runAsyncSearch();
@@ -103,6 +105,7 @@ export default class CommandCenter extends Component {
 
   willDestroy() {
     super.willDestroy(...arguments);
+    this.args.registerBeforeClose?.(null);
     this.#cancelAsyncSearch();
   }
 
@@ -132,6 +135,7 @@ export default class CommandCenter extends Component {
     return i18n(`command_center.scopes.${this.scope}`);
   }
 
+  @cached
   get syncItems() {
     if (this.activeSubMenu) {
       const trimmed = this.query.trim();
@@ -170,6 +174,7 @@ export default class CommandCenter extends Component {
     });
   }
 
+  @cached
   get displayData() {
     const combined = this.activeSubMenu
       ? this.syncItems
@@ -192,10 +197,12 @@ export default class CommandCenter extends Component {
     return { groups: indexedGroups, flatItems };
   }
 
+  @cached
   get groupedResults() {
     return this.displayData.groups;
   }
 
+  @cached
   get flatItems() {
     return this.displayData.flatItems;
   }
@@ -231,7 +238,9 @@ export default class CommandCenter extends Component {
   @action
   onInput(event) {
     this.query = event.target.value;
+    this.asyncItems = [];
     this.activeIndex = 0;
+    this.#selectedItemId = null;
 
     if (this.activeSubMenu) {
       this.#announceResults();
@@ -240,7 +249,6 @@ export default class CommandCenter extends Component {
 
     if (!this.query.trim() && this.scope !== "admin") {
       this.#cancelAsyncSearch();
-      this.asyncItems = [];
       return;
     }
 
@@ -249,6 +257,10 @@ export default class CommandCenter extends Component {
 
   @action
   onKeyDown(event) {
+    if (event.isComposing || event.keyCode === 229) {
+      return;
+    }
+
     const items = this.flatItems;
 
     if (event.key === "ArrowDown") {
@@ -256,6 +268,7 @@ export default class CommandCenter extends Component {
       event.stopPropagation();
       if (items.length > 0) {
         this.activeIndex = (this.clampedActiveIndex + 1) % items.length;
+        this.#selectedItemId = items[this.activeIndex]?.id || null;
         this.#scrollActiveItemIntoView();
       }
       return;
@@ -267,6 +280,7 @@ export default class CommandCenter extends Component {
       if (items.length > 0) {
         this.activeIndex =
           (this.clampedActiveIndex - 1 + items.length) % items.length;
+        this.#selectedItemId = items[this.activeIndex]?.id || null;
         this.#scrollActiveItemIntoView();
       }
       return;
@@ -307,6 +321,7 @@ export default class CommandCenter extends Component {
 
     if (item.children?.length) {
       event?.preventDefault?.();
+      this.#cancelAsyncSearch();
       this.subMenuStack = [
         ...this.subMenuStack,
         { id: item.id, label: item.label, children: item.children },
@@ -314,6 +329,7 @@ export default class CommandCenter extends Component {
       this.query = "";
       this.asyncItems = [];
       this.activeIndex = 0;
+      this.#selectedItemId = null;
       this.#focusInput();
       return;
     }
@@ -327,7 +343,7 @@ export default class CommandCenter extends Component {
       item.url &&
       (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1)
     ) {
-      recordSelection(item, this.keyValueStore);
+      recordSelection(item, this.keyValueStore, this.context?.currentUser);
       this.args.closeModal?.();
       return;
     }
@@ -344,6 +360,7 @@ export default class CommandCenter extends Component {
   @action
   onHoverItem(index) {
     this.activeIndex = index;
+    this.#selectedItemId = this.flatItems[index]?.id || null;
   }
 
   @action
@@ -351,6 +368,7 @@ export default class CommandCenter extends Component {
     this.scope = null;
     this.asyncItems = [];
     this.activeIndex = 0;
+    this.#selectedItemId = null;
 
     if (this.query.trim()) {
       this.#scheduleAsyncSearch();
@@ -363,10 +381,17 @@ export default class CommandCenter extends Component {
 
   @action
   popSubMenu() {
+    this.#cancelAsyncSearch();
     this.subMenuStack = this.subMenuStack.slice(0, -1);
     this.query = "";
     this.asyncItems = [];
     this.activeIndex = 0;
+    this.#selectedItemId = null;
+
+    if (this.scope === "admin" && !this.activeSubMenu) {
+      this.#runAsyncSearch();
+    }
+
     this.#focusInput();
   }
 
@@ -375,6 +400,7 @@ export default class CommandCenter extends Component {
     this.query = "";
     this.asyncItems = [];
     this.activeIndex = 0;
+    this.#selectedItemId = null;
     this.#cancelAsyncSearch();
 
     if (this.scope === "admin" && !this.activeSubMenu) {
@@ -417,13 +443,38 @@ export default class CommandCenter extends Component {
       }
 
       this.asyncItems = results;
-      this.activeIndex = 0;
+      if (this.#selectedItemId) {
+        const preservedIndex = this.flatItems.findIndex(
+          (item) => item.id === this.#selectedItemId
+        );
+        if (preservedIndex !== -1) {
+          this.activeIndex = preservedIndex;
+        } else {
+          this.activeIndex = 0;
+          this.#selectedItemId = null;
+        }
+      } else {
+        this.activeIndex = 0;
+      }
+
+      if (this.#searchAbortController === controller) {
+        this.isLoading = false;
+      }
       this.#announceResults();
     } finally {
       if (this.#searchAbortController === controller) {
         this.isLoading = false;
       }
     }
+  }
+
+  #handleEscapeBeforeClose() {
+    if (this.subMenuStack.length > 0) {
+      this.popSubMenu();
+      return false;
+    }
+
+    return true;
   }
 
   #cancelAsyncSearch() {
@@ -509,6 +560,7 @@ export default class CommandCenter extends Component {
           aria-autocomplete="list"
           aria-controls="command-center-listbox"
           aria-expanded="true"
+          aria-label={{this.placeholderText}}
           class="command-center__input"
           placeholder={{this.placeholderText}}
           role="combobox"
@@ -530,6 +582,7 @@ export default class CommandCenter extends Component {
       </div>
 
       <div
+        aria-label={{i18n "command_center.modal_title"}}
         class="command-center__results"
         id="command-center-listbox"
         role="listbox"

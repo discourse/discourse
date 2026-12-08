@@ -185,6 +185,168 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
     );
   });
 
+  test("indexes admin page tabs across tabbed config screens and keeps top-level screens first on empty queries", function (assert) {
+    const site = this.owner.lookup("service:site");
+    site.set("category_types", [
+      { id: "discussion", name: "Discussion" },
+      { id: "support", name: "Support" },
+    ]);
+
+    const context = buildContext(this.owner);
+    const emptyScopeResults = getSyncItems({
+      query: "",
+      scope: "admin",
+      context,
+    });
+    assert.deepEqual(
+      emptyScopeResults.slice(0, 4).map((item) => item.id),
+      [
+        "admin:page:admin_home",
+        "admin:page:admin_users",
+        "admin:page:admin_groups",
+        "admin:page:admin_all_site_settings",
+      ],
+      "keeps root sidebar screens ahead of 3rd-level page tabs on empty queries"
+    );
+
+    const findByQuery = (query, id) =>
+      getSyncItems({ query, context }).find((item) => item.id === id);
+
+    assert.false(
+      emptyScopeResults.some(
+        (item) => item.id === "admin:page:admin_users_active"
+      ),
+      "does not crowd top-level screens with sub-tabs in empty admin slice"
+    );
+
+    assert.strictEqual(
+      findByQuery(
+        "categories tags",
+        "admin:page:admin_content_categories_and_tags"
+      )?.label,
+      "Community › Content › Categories & tags"
+    );
+    assert.strictEqual(
+      findByQuery(
+        "categories tags",
+        "admin:page:admin_content_categories_and_tags"
+      )?.url,
+      "/admin/config/content"
+    );
+    assert.strictEqual(
+      findByQuery("sharing", "admin:page:admin_content_sharing")?.label,
+      "Community › Content › Sharing"
+    );
+    assert.strictEqual(
+      findByQuery("sharing", "admin:page:admin_content_sharing")?.url,
+      "/admin/config/content/sharing"
+    );
+    assert.strictEqual(
+      findByQuery("posts topics", "admin:page:admin_content_posts_and_topics")
+        ?.url,
+      "/admin/config/content/posts-and-topics"
+    );
+    assert.strictEqual(
+      findByQuery(
+        "stats thresholds",
+        "admin:page:admin_content_stats_and_thresholds"
+      )?.url,
+      "/admin/config/content/stats-and-thresholds"
+    );
+    assert.strictEqual(
+      findByQuery("components", "admin:page:admin_components")?.label,
+      "Appearance › Themes & components › Components"
+    );
+    assert.strictEqual(
+      findByQuery("components", "admin:page:admin_components")?.url,
+      "/admin/config/customize/components"
+    );
+    assert.strictEqual(
+      findByQuery(
+        "category management settings",
+        "admin:page:admin_category_management_settings"
+      )?.url,
+      "/admin/config/category-management/settings"
+    );
+    assert.strictEqual(
+      findByQuery("all categories", "admin:page:admin_category_management_all")
+        ?.url,
+      "/admin/config/category-management/all"
+    );
+    assert.strictEqual(
+      findByQuery(
+        "support",
+        "admin:page:admin_category_management_type_support"
+      )?.label,
+      "Community › Category management › Support"
+    );
+    assert.strictEqual(
+      findByQuery(
+        "support",
+        "admin:page:admin_category_management_type_support"
+      )?.url,
+      "/admin/config/category-management/support"
+    );
+    assert.strictEqual(
+      findByQuery("users settings", "admin:page:admin_users_settings")?.url,
+      "/admin/users/settings"
+    );
+    assert.strictEqual(
+      findByQuery("suspended", "admin:page:admin_users_suspended")?.url,
+      "/admin/users/list/suspended"
+    );
+    assert.strictEqual(
+      findByQuery("groups settings", "admin:page:admin_groups_settings")?.url,
+      "/admin/groups/settings"
+    );
+    assert.strictEqual(
+      findByQuery("discourse id", "admin:page:admin_login_discourse_id")?.url,
+      "/admin/config/login-and-authentication/discourse-id"
+    );
+    assert.strictEqual(
+      findByQuery("moderation flags", "admin:page:admin_moderation_flags_list")
+        ?.url,
+      "/admin/config/flags"
+    );
+    assert.strictEqual(
+      findByQuery(
+        "moderation settings",
+        "admin:page:admin_moderation_flags_settings"
+      )?.url,
+      "/admin/config/flags/settings"
+    );
+    assert.strictEqual(
+      findByQuery("server settings", "admin:page:admin_email_server_settings")
+        ?.url,
+      "/admin/email/server-settings"
+    );
+    assert.strictEqual(
+      findByQuery("email html", "admin:page:admin_email_appearance_html")?.url,
+      "/admin/customize/email_style/html"
+    );
+    assert.strictEqual(
+      findByQuery("email css", "admin:page:admin_email_appearance_css")?.url,
+      "/admin/customize/email_style/css"
+    );
+    assert.strictEqual(
+      findByQuery("backups settings", "admin:page:admin_backups_settings")?.url,
+      "/admin/backups/settings"
+    );
+    assert.strictEqual(
+      findByQuery("crawlers", "admin:page:admin_embedding_crawlers")?.url,
+      "/admin/customize/embedding/crawlers"
+    );
+    assert.strictEqual(
+      findByQuery("error logs", "admin:page:admin_logs_error_logs")?.url,
+      "/logs"
+    );
+    assert.strictEqual(
+      findByQuery("users active", "admin:page:admin_users_active")?.url,
+      "/admin/users/list/active",
+      "includes sub-tabs in full searchable page index"
+    );
+  });
+
   test("includes dynamic, conditional, plugin, and custom admin sidebar screens", function (assert) {
     PreloadStore.store("visiblePlugins", fabricateVisiblePlugins());
     registerAdminPluginConfigNav("discourse-new-features-feeds", [
@@ -352,6 +514,30 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
             category: "security",
           },
           {
+            setting: "share_quote_visibility",
+            humanized_name: "Share quote setting",
+            description: "Sharing visibility.",
+            primary_area: "sharing",
+          },
+          {
+            setting: "default_topics_per_page",
+            humanized_name: "Topics setting",
+            description: "Posts and topics configuration.",
+            primary_area: "posts_and_topics",
+          },
+          {
+            setting: "max_similar_results",
+            humanized_name: "Thresholds setting",
+            description: "Stats and thresholds setting.",
+            primary_area: "stats_and_thresholds",
+          },
+          {
+            setting: "embed_post_limit",
+            humanized_name: "Embed limit setting",
+            description: "Embedding setting.",
+            primary_area: "embedding",
+          },
+          {
             setting: "unmapped_setting",
             humanized_name: "Unmapped setting",
             description: "Fallback setting.",
@@ -407,6 +593,26 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
       byId["admin:setting:min_post_length"]?.url,
       "/admin/config/security?filter=min_post_length",
       "routes category-only setting to category config page"
+    );
+    assert.strictEqual(
+      byId["admin:setting:share_quote_visibility"]?.url,
+      "/admin/config/content/sharing?filter=share_quote_visibility",
+      "routes sharing area setting directly to Content > Sharing tab"
+    );
+    assert.strictEqual(
+      byId["admin:setting:default_topics_per_page"]?.url,
+      "/admin/config/content/posts-and-topics?filter=default_topics_per_page",
+      "routes posts_and_topics setting directly to Content > Posts & topics tab"
+    );
+    assert.strictEqual(
+      byId["admin:setting:max_similar_results"]?.url,
+      "/admin/config/content/stats-and-thresholds?filter=max_similar_results",
+      "routes stats_and_thresholds setting directly to Content > Stats & thresholds tab"
+    );
+    assert.strictEqual(
+      byId["admin:setting:embed_post_limit"]?.url,
+      "/admin/customize/embedding/settings?filter=embed_post_limit",
+      "routes embedding setting directly to Embedding > Settings tab"
     );
     assert.strictEqual(
       byId["admin:setting:unmapped_setting"]?.url,
@@ -516,6 +722,30 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
       ),
       "includes staff-accessible log sub-pages for moderators"
     );
+    assert.true(
+      getSyncItems({ query: "suspended", context }).some(
+        (item) => item.id === "admin:page:admin_users_suspended"
+      ),
+      "includes moderator-accessible user list tabs"
+    );
+    assert.false(
+      getSyncItems({ query: "users settings", context }).some(
+        (item) => item.id === "admin:page:admin_users_settings"
+      ),
+      "excludes admin-only Users settings tab for moderators"
+    );
+    assert.false(
+      getSyncItems({ query: "groups settings", context }).some(
+        (item) => item.id === "admin:page:admin_groups_settings"
+      ),
+      "excludes admin-only Groups settings tab for moderators"
+    );
+    assert.false(
+      getSyncItems({ query: "error logs", context }).some(
+        (item) => item.id === "admin:page:admin_logs_error_logs"
+      ),
+      "excludes admin-only error logs tab for moderators"
+    );
     assert.false(
       getSyncItems({ query: "backups", context }).some(
         (item) => item.id === "admin:page:admin_backups"
@@ -527,6 +757,28 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
         (item) => item.id === "admin:page:admin_reports_settings"
       ),
       "excludes admin-only settings sub-pages for moderators"
+    );
+
+    updateCurrentUser({
+      id: 2,
+      admin: false,
+      moderator: true,
+      can_see_emails: false,
+      can_see_ip: false,
+    });
+    const restrictedContext = buildContext(this.owner);
+    assert.false(
+      getSyncItems({
+        query: "screened emails",
+        context: restrictedContext,
+      }).some((item) => item.id === "admin:page:admin_logs_screened_emails"),
+      "hides screened emails tab when moderator lacks can_see_emails"
+    );
+    assert.false(
+      getSyncItems({ query: "screened ips", context: restrictedContext }).some(
+        (item) => item.id === "admin:page:admin_logs_screened_ip_addresses"
+      ),
+      "hides screened IPs tab when moderator lacks can_see_ip"
     );
 
     const asyncResults = await getAsyncItems({ query: "logins", context });
@@ -586,6 +838,66 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
     assert.false(
       asyncMcp.some((item) => item.id === "admin:report:user_to_user_messages"),
       "does not false-match report descriptions on scattered m-c-p letters"
+    );
+  });
+
+  test("scopes admin search cache per palette open so updated catalog items appear on reopen", async function (assert) {
+    let requestCount = 0;
+    pretender.get("/admin/search/all.json", () => {
+      requestCount++;
+      return response({
+        settings: [],
+        themes_and_components: [
+          {
+            id: requestCount,
+            name: requestCount === 1 ? "Initial Theme" : "Fresh Theme",
+            description: "Theme description",
+            component: false,
+          },
+        ],
+        reports: [],
+        upcoming_changes: [],
+      });
+    });
+
+    const firstOpenContext = buildContext(this.owner);
+    const firstQueryA = await getAsyncItems({
+      query: "initial theme",
+      context: firstOpenContext,
+    });
+    const firstQueryB = await getAsyncItems({
+      query: "theme",
+      context: firstOpenContext,
+    });
+
+    assert.strictEqual(
+      requestCount,
+      1,
+      "reuses admin search response across queries within a single open"
+    );
+    assert.true(
+      firstQueryA.some((item) => item.label === "Initial Theme"),
+      "serves first-open catalog for first query"
+    );
+    assert.true(
+      firstQueryB.some((item) => item.label === "Initial Theme"),
+      "serves first-open catalog consistently across repeat queries"
+    );
+
+    const secondOpenContext = buildContext(this.owner);
+    const reopenedResults = await getAsyncItems({
+      query: "fresh theme",
+      context: secondOpenContext,
+    });
+
+    assert.strictEqual(
+      requestCount,
+      2,
+      "fetches fresh admin search catalog when palette reopens"
+    );
+    assert.true(
+      reopenedResults.some((item) => item.label === "Fresh Theme"),
+      "surfaces newly added themes on next palette open"
     );
   });
 });

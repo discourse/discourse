@@ -1,5 +1,6 @@
 import { fillIn, triggerKeyEvent, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import searchFixtures from "discourse/tests/fixtures/search-fixtures";
 import {
   acceptance,
   metaModifier,
@@ -164,3 +165,95 @@ acceptance("Chat | Command center (anonymous)", function (needs) {
       .doesNotExist("omits new-message command for anonymous visitor");
   });
 });
+
+acceptance(
+  "Chat | Command center preload failure and capabilities",
+  function (needs) {
+    needs.user({
+      has_chat_enabled: true,
+      staff: false,
+      admin: false,
+      moderator: false,
+      can_direct_message: false,
+    });
+    needs.settings({
+      chat_enabled: true,
+      enable_public_channels: false,
+      enable_command_center: true,
+    });
+
+    let channelsRequests = 0;
+
+    needs.pretender((server, helper) => {
+      server.get("/u/search/users", () =>
+        helper.response({ users: [], groups: [] })
+      );
+
+      server.get("/search/query", () =>
+        helper.response(searchFixtures["search/query"])
+      );
+
+      server.get("/chat/api/chatables", () =>
+        helper.response({
+          users: [],
+          groups: [],
+          direct_message_channels: [],
+          category_channels: [],
+        })
+      );
+
+      server.get("/chat/api/me/channels", () => {
+        channelsRequests++;
+        if (channelsRequests === 1) {
+          return helper.response(500, {});
+        }
+        return helper.response({
+          direct_message_channels: [],
+          public_channels: [
+            {
+              id: 33,
+              title: "Recovered Channel",
+              slug: "recovered-channel",
+              chatable_type: "Category",
+              chatable_id: 1,
+              meta: { message_bus_last_ids: {} },
+              current_user_membership: { following: true },
+              chatable: { id: 1, color: "0088CC", name: "General" },
+            },
+          ],
+          meta: { message_bus_last_ids: {} },
+          tracking: {
+            channel_tracking: { 33: { unread_count: 0, mention_count: 0 } },
+            thread_tracking: {},
+          },
+        });
+      });
+    });
+
+    test("does not stall core results when channel preload fails and hides new-message when disallowed", async function (assert) {
+      channelsRequests = 0;
+      await visit("/latest");
+      await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+      assert
+        .dom('[data-group="chat"] [data-command-id="chat:new-message"]')
+        .doesNotExist(
+          "hides new-message command when public channels and direct messages are both unavailable"
+        );
+
+      await fillIn(".command-center__input", "vagrant");
+      assert
+        .dom('[data-group="topics"] .command-center__item')
+        .exists(
+          "still surfaces core search results even when chat preload fails"
+        );
+
+      await fillIn(".command-center__input", "recovered");
+      assert
+        .dom('[data-group="chat"] [data-command-id="chat:channel:33"]')
+        .exists(
+          "retries chat channel preload on subsequent search after failure"
+        );
+    });
+  }
+);

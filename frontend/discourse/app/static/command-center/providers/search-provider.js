@@ -3,6 +3,7 @@ import getURL from "discourse/lib/get-url";
 import { isValidSearchTerm, searchForTerm } from "discourse/lib/search";
 import userSearch from "discourse/lib/user-search";
 import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
+import { buildTagUrl } from "discourse/static/command-center/url-utils";
 import { CANCELLED_STATUS } from "discourse/ui-kit/modifiers/d-autocomplete";
 import { i18n } from "discourse-i18n";
 
@@ -75,10 +76,10 @@ async function fetchMatchingTags(term, siteSettings, signal) {
         label: name,
         subtitle: i18n("command_center.subtitles.tag"),
         icon: "tag",
-        url: getURL(`/tag/${encodeURIComponent(slug)}`),
+        url: buildTagUrl({ id: entry.id, name, slug: entry.slug }),
         group: "tags",
         modes: ["default", "entities"],
-        keywords: [name, "tag"],
+        keywords: [name, slug, "tag"].filter(Boolean),
       };
 
       if (scoreCommandItem(item, term)) {

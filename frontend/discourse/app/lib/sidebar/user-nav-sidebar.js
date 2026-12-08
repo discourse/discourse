@@ -813,7 +813,7 @@ export function getUserNavLinksForUser(owner, user = null) {
       }
 
       const resolved = resolveLink(rawLink, context);
-      let url = resolved.href;
+      let url = resolved.href ? getURL(resolved.href) : null;
 
       if (!url && resolved.route) {
         try {

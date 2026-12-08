@@ -1,4 +1,10 @@
-import { fillIn, render, triggerKeyEvent } from "@ember/test-helpers";
+import {
+  fillIn,
+  find,
+  render,
+  settled,
+  triggerKeyEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import {
@@ -8,6 +14,7 @@ import {
 import CommandCenter from "discourse/static/command-center/components/command-center";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { i18n } from "discourse-i18n";
 
 module("Integration | Component | CommandCenter", function (hooks) {
   setupRenderingTest(hooks);
@@ -178,5 +185,186 @@ module("Integration | Component | CommandCenter", function (hooks) {
 
     assert.true(childSpy.calledOnce, "executes selected sub-menu command");
     assert.true(closeSpy.calledOnce, "closes palette after executing command");
+  });
+
+  test("caches sync evaluation across selection changes and cancels stale async rows cleanly", async function (assert) {
+    const syncSpy = sinon.spy();
+    let resolveDelayedAsync;
+
+    registerCommandCenterProvider({
+      id: "sync-spy",
+      modes: ["default"],
+      getItems() {
+        syncSpy();
+        return [
+          {
+            id: "sync:alpha",
+            label: "Sync Alpha",
+            group: "actions",
+            perform: () => {},
+          },
+          {
+            id: "sync:beta",
+            label: "Sync Alpha Two",
+            group: "actions",
+            perform: () => {},
+          },
+          {
+            id: "sync:submenu",
+            label: "Sync Zeta Submenu",
+            group: "actions",
+            children: [
+              {
+                id: "sync:subchild",
+                label: "Sub Child",
+                perform: () => {},
+              },
+            ],
+          },
+        ];
+      },
+    });
+
+    registerCommandCenterProvider({
+      id: "delayed-async",
+      async: true,
+      modes: ["default"],
+      getItems(query) {
+        if (query === "first") {
+          return Promise.resolve([
+            {
+              id: "async:first",
+              label: "First Remote Result",
+              group: "topics",
+              url: "/t/first/1",
+            },
+          ]);
+        }
+
+        if (query === "sync") {
+          return new Promise((resolve) => {
+            resolveDelayedAsync = () =>
+              resolve([
+                {
+                  id: "async:late",
+                  label: "Sync Late Contextual",
+                  group: "contextual",
+                  url: "/t/late/2",
+                },
+              ]);
+          });
+        }
+
+        return Promise.resolve([]);
+      },
+    });
+
+    await render(<template><CommandCenter /></template>);
+
+    await fillIn(".command-center__input", "first");
+    assert
+      .dom('[data-command-id="async:first"]')
+      .exists("renders initial async result");
+
+    const callsBeforeMove = syncSpy.callCount;
+    await fillIn(".command-center__input", "sync");
+
+    assert
+      .dom('[data-command-id="async:first"]')
+      .doesNotExist("clears previous query async results immediately on input");
+
+    const callsAfterQuery = syncSpy.callCount;
+    assert.strictEqual(
+      callsAfterQuery,
+      callsBeforeMove + 1,
+      "evaluates sync providers once for the new query"
+    );
+
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowDown");
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowUp");
+    assert.strictEqual(
+      syncSpy.callCount,
+      callsAfterQuery,
+      "caches sync evaluation across selection changes without re-running providers"
+    );
+
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowDown");
+    assert
+      .dom('[data-command-id="sync:beta"]')
+      .hasClass(
+        "is-selected",
+        "selects second sync item before async resolves"
+      );
+
+    resolveDelayedAsync();
+    await settled();
+
+    assert
+      .dom('[data-command-id="sync:beta"]')
+      .hasClass(
+        "is-selected",
+        "preserves selected item by id when delayed async results merge"
+      );
+    assert
+      .dom('[data-command-id="async:late"]')
+      .exists("renders delayed async item");
+
+    await fillIn(".command-center__input", "sync");
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowDown");
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowDown");
+    await triggerKeyEvent(".command-center__input", "keydown", "Enter");
+    resolveDelayedAsync();
+    await settled();
+    assert
+      .dom('[data-command-id="sync:subchild"]')
+      .exists("stays cleanly inside sub-menu and cancels pending async search");
+    assert
+      .dom('[data-command-id="async:late"]')
+      .doesNotExist("does not merge cancelled async result into sub-menu");
+  });
+
+  test("ignores IME composition keydown events and announces empty async results with accessible labels", async function (assert) {
+    const performSpy = sinon.spy();
+    const a11y = this.owner.lookup("service:a11y");
+    const announceSpy = sinon.spy(a11y, "announce");
+
+    pretender.get("/tags/filter/search", () => response({ results: [] }));
+
+    registerCommandCenterAction({
+      id: "test:ime-action",
+      label: "Compose Target",
+      perform: performSpy,
+    });
+
+    await render(<template><CommandCenter /></template>);
+    assert
+      .dom(".command-center__input")
+      .hasAria("label", i18n("command_center.placeholder"));
+    assert
+      .dom("#command-center-listbox")
+      .hasAria("label", i18n("command_center.modal_title"));
+
+    await fillIn(".command-center__input", "Compose Target");
+
+    const input = find(".command-center__input");
+    const composingEnter = new KeyboardEvent("keydown", {
+      key: "Enter",
+      keyCode: 229,
+      bubbles: true,
+    });
+    input.dispatchEvent(composingEnter);
+    assert.true(
+      performSpy.notCalled,
+      "does not execute command during IME composition"
+    );
+
+    await fillIn(".command-center__input", "#zzznoresults");
+    assert.true(
+      announceSpy.calledWith(
+        i18n("command_center.no_results", { query: "#zzznoresults" }),
+        "polite"
+      ),
+      "announces empty async results after loading finishes"
+    );
   });
 });

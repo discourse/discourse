@@ -5,7 +5,10 @@ import {
   registerCommandCenterAction,
   registerCommandCenterProvider,
 } from "discourse/lib/command-center/registry";
+import { restoreBaseUri, setPrefix } from "discourse/lib/get-url";
+import { addUserNavSidebarLink } from "discourse/lib/sidebar/user-nav-sidebar";
 import DiscourseURL from "discourse/lib/url";
+import Category from "discourse/models/category";
 import { addNavItem, clearNavItems } from "discourse/models/nav-item";
 import {
   buildContext,
@@ -16,6 +19,10 @@ import {
   groupItems,
 } from "discourse/static/command-center/engine";
 import { resetAdminProviderCache } from "discourse/static/command-center/providers/admin-provider";
+import {
+  buildTagUrl,
+  sanitizeCommandUrl,
+} from "discourse/static/command-center/url-utils";
 import adminSearchFixtures from "discourse/tests/fixtures/admin-search-fixtures";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import {
@@ -31,7 +38,7 @@ module("Unit | Service | command-center", function (hooks) {
 
     this.owner
       .lookup("service:key-value-store")
-      .remove("command-center-recents");
+      .removeKeys((key) => key.includes("command-center-recents"));
 
     const router = this.owner.lookup("service:router");
     sinon.stub(router, "urlFor").callsFake((route, ...models) => {
@@ -51,7 +58,7 @@ module("Unit | Service | command-center", function (hooks) {
     clearNavItems();
     this.owner
       .lookup("service:key-value-store")
-      .remove("command-center-recents");
+      .removeKeys((key) => key.includes("command-center-recents"));
   });
 
   test("lazily loads runtime bundle via service", async function (assert) {
@@ -287,7 +294,10 @@ module("Unit | Service | command-center", function (hooks) {
       "navigates to URL item via DiscourseURL"
     );
 
-    const recents = getRecentItems(keyValueStore);
+    const recents = getRecentItems(
+      keyValueStore,
+      this.owner.lookup("service:current-user")
+    );
     assert.strictEqual(
       recents[0]?.id,
       "nav:categories",
@@ -468,6 +478,442 @@ module("Unit | Service | command-center", function (hooks) {
     assert.true(
       matchesFor("hot", anonContext).some((item) => item.id === "nav:hot"),
       "keeps anonymous-allowed top menu items for visitors"
+    );
+  });
+
+  test("rejects unsafe URL schemes across providers, recents, and execution", async function (assert) {
+    const scriptUrl = ["javascript", "alert(1)"].join(":");
+
+    assert.strictEqual(
+      sanitizeCommandUrl(scriptUrl),
+      null,
+      "rejects script URLs"
+    );
+    assert.strictEqual(
+      sanitizeCommandUrl("data:text/html,<script>"),
+      null,
+      "rejects data: URLs"
+    );
+    assert.strictEqual(
+      sanitizeCommandUrl("//evil.example/path"),
+      null,
+      "rejects protocol-relative URLs"
+    );
+    assert.strictEqual(
+      sanitizeCommandUrl("/\\evil.example/path"),
+      null,
+      "rejects backslash-prefixed paths"
+    );
+    assert.strictEqual(
+      sanitizeCommandUrl("https://example.com/path"),
+      "https://example.com/path",
+      "allows https URLs"
+    );
+    assert.strictEqual(
+      sanitizeCommandUrl("/latest"),
+      "/latest",
+      "allows site-relative paths"
+    );
+
+    const site = this.owner.lookup("service:site");
+    const currentUser = this.owner.lookup("service:current-user");
+    currentUser.set("sidebarSections", [
+      {
+        title: "Custom",
+        links: [
+          { name: "Unsafe JS", value: scriptUrl },
+          { name: "Safe Path", value: "/top" },
+        ],
+      },
+    ]);
+    site.set("categories", []);
+
+    registerCommandCenterProvider({
+      id: "unsafe-submenu",
+      async: false,
+      modes: ["default"],
+      getItems() {
+        return [
+          {
+            id: "submenu:mixed",
+            label: "Unsafe Mixed Menu",
+            group: "actions",
+            children: [
+              { id: "child:bad", label: "Bad Child", url: scriptUrl },
+              { id: "child:good", label: "Good Child", url: "/latest" },
+            ],
+          },
+          {
+            id: "submenu:all-bad",
+            label: "Unsafe Empty Menu",
+            group: "actions",
+            children: [
+              { id: "child:only-bad", label: "Only Bad", url: scriptUrl },
+            ],
+          },
+        ];
+      },
+    });
+
+    const syncItems = getSyncItems({
+      query: "unsafe",
+      context: buildContext(this.owner),
+    });
+    assert.false(
+      syncItems.some((item) => item.label === "Unsafe JS"),
+      "drops sidebar link with unsafe URL"
+    );
+    const mixedSubmenu = syncItems.find((item) => item.id === "submenu:mixed");
+    assert.strictEqual(
+      mixedSubmenu?.children.length,
+      1,
+      "retains only safe child entries inside submenu items"
+    );
+    assert.strictEqual(
+      mixedSubmenu?.children[0]?.id,
+      "child:good",
+      "preserves the safe submenu child"
+    );
+    assert.false(
+      syncItems.some((item) => item.id === "submenu:all-bad"),
+      "drops submenu items when all children have unsafe URLs"
+    );
+
+    registerCommandCenterProvider({
+      id: "unsafe-async",
+      async: true,
+      modes: ["default"],
+      getItems() {
+        return [
+          {
+            id: "unsafe:data",
+            label: "Unsafe Data",
+            url: "data:text/html,hi",
+            group: "topics",
+          },
+        ];
+      },
+    });
+    const asyncItems = await getAsyncItems({
+      query: "unsafe",
+      context: buildContext(this.owner),
+    });
+    assert.false(
+      asyncItems.some((item) => item.id === "unsafe:data"),
+      "drops async item with unsafe data: URL"
+    );
+
+    const routeStub = sinon.stub(DiscourseURL, "routeTo");
+    const openStub = sinon.stub(window, "open");
+    try {
+      await executeItem(
+        {
+          id: "unsafe:exec",
+          label: "Evil",
+          url: scriptUrl,
+          group: "navigation",
+        },
+        { owner: this.owner }
+      );
+      await executeItem(
+        {
+          id: "unsafe:tab",
+          label: "Evil Tab",
+          url: scriptUrl,
+          group: "navigation",
+        },
+        { owner: this.owner, newTab: true }
+      );
+      assert.false(
+        routeStub.called,
+        "never routes to an unsafe destination URL"
+      );
+      assert.false(
+        openStub.called,
+        "never opens a new tab with an unsafe destination URL"
+      );
+    } finally {
+      openStub.restore();
+    }
+  });
+
+  test("namespaces recents per identity and drops unauthorized or private metadata", async function (assert) {
+    sinon.stub(DiscourseURL, "routeTo");
+    const site = this.owner.lookup("service:site");
+    site.set("categories", [
+      { id: 42, name: "Secret Crew", slug: "secret-crew", color: "AA0000" },
+    ]);
+
+    updateCurrentUser({ id: 101, admin: true, staff: true });
+    await executeItem(
+      {
+        id: "admin:page:admin_backups",
+        label: "Secret Backups Title",
+        subtitle: "Private subtitle",
+        url: "/admin/backups",
+        group: "admin",
+      },
+      { owner: this.owner }
+    );
+    await executeItem(
+      {
+        id: "category:42",
+        label: "Secret Crew",
+        url: "/c/secret-crew/42",
+        group: "categories",
+      },
+      { owner: this.owner }
+    );
+
+    const rawStored = JSON.stringify(
+      Object.keys(localStorage)
+        .filter((key) => key.includes("command-center-recents"))
+        .map((key) => localStorage.getItem(key))
+    );
+    assert.false(
+      rawStored.includes("Secret Backups Title"),
+      "does not persist private item labels in browser storage"
+    );
+
+    const user101Recents = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    }).filter((item) => item.group === "recent");
+    assert.true(
+      user101Recents.some((item) => item.id === "admin:page:admin_backups"),
+      "resolves authorized recent item for user 101"
+    );
+
+    // Simulate switching account (e.g., impersonation without logout).
+    updateCurrentUser({ id: 202, admin: true, staff: true });
+    const user202Recents = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    }).filter((item) => item.group === "recent");
+    assert.strictEqual(
+      user202Recents.length,
+      0,
+      "isolates recent history across distinct user identities"
+    );
+
+    // Same user loses admin privileges and category visibility.
+    updateCurrentUser({ id: 101, admin: false, staff: false });
+    site.set("categories", []);
+    const downgradedRecents = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    }).filter((item) => item.group === "recent");
+    assert.false(
+      downgradedRecents.some((item) => item.id === "admin:page:admin_backups"),
+      "drops recent admin item when current user loses permission"
+    );
+    assert.false(
+      downgradedRecents.some((item) => item.id === "category:42"),
+      "drops recent category item when category is no longer accessible"
+    );
+  });
+
+  test("builds canonical tag URLs and honors active category and subfolder prefixes", async function (assert) {
+    assert.strictEqual(
+      buildTagUrl({ id: 7, name: "C++", slug: "cpp" }),
+      "/tag/cpp/7",
+      "builds canonical /tag/<slug>/<id> URL when id is available"
+    );
+    assert.strictEqual(
+      buildTagUrl({ name: "C++", slug: "cpp" }),
+      "/tag/C%2B%2B",
+      "falls back to tag name instead of slug when id is absent"
+    );
+
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.tagging_enabled = true;
+    const site = this.owner.lookup("service:site");
+    site.set("top_tags", [{ id: 99, name: "DiffName", slug: "99-tag" }]);
+
+    const tagMatches = getSyncItems({
+      query: "diffname",
+      context: buildContext(this.owner),
+    });
+    assert.strictEqual(
+      tagMatches.find((item) => item.id === "tag:DiffName")?.url,
+      "/tag/99-tag/99",
+      "uses canonical tag URL for object sidebar/top tags"
+    );
+
+    addNavItem({
+      name: "votes",
+      displayName: "Votes",
+      customFilter: (category) => category?.id === 5,
+      customHref: (category) => `/c/${category.slug}/${category.id}/l/votes`,
+    });
+    addUserNavSidebarLink("preferences", {
+      name: "custom-pref",
+      text: "Custom Pref",
+      href: "/my/preferences/custom",
+    });
+
+    try {
+      setPrefix("/forum");
+      const baseContext = buildContext(this.owner);
+      const supportCategory = Category.create({
+        id: 5,
+        name: "Support",
+        slug: "support",
+        permission: 1,
+      });
+
+      const globalNav = getSyncItems({ query: "votes", context: baseContext });
+      assert.false(
+        globalNav.some((item) => item.id === "nav:extra:votes"),
+        "omits category-specific extra nav items outside that category"
+      );
+
+      const categoryNav = getSyncItems({
+        query: "votes",
+        context: { ...baseContext, category: supportCategory },
+      });
+      assert.strictEqual(
+        categoryNav.find((item) => item.id === "nav:extra:votes")?.url,
+        "/forum/c/support/5/l/votes",
+        "includes active category extra nav item with subfolder prefix"
+      );
+
+      const userPrefMatches = getSyncItems({
+        query: "Custom Pref",
+        context: buildContext(this.owner),
+      });
+      assert.strictEqual(
+        userPrefMatches.find((item) => item.label.includes("Custom Pref"))?.url,
+        "/forum/my/preferences/custom",
+        "prefixes user-nav href links with subfolder base URI"
+      );
+    } finally {
+      setPrefix("");
+      restoreBaseUri();
+    }
+  });
+
+  test("checks category write and target PM permissions on contextual actions", function (assert) {
+    updateCurrentUser({
+      id: 19,
+      can_create_topic: true,
+      can_send_private_messages: true,
+    });
+    const baseContext = buildContext(this.owner);
+
+    const readOnlyCategory = Category.create({
+      id: 10,
+      name: "Announcements",
+      slug: "announcements",
+      permission: 2,
+    });
+    const writableCategory = Category.create({
+      id: 11,
+      name: "Discussion",
+      slug: "discussion",
+      permission: 1,
+    });
+
+    assert.false(
+      getSyncItems({
+        query: "new topic",
+        context: { ...baseContext, category: readOnlyCategory },
+      }).some((item) => item.id === "category:new-topic:10"),
+      "hides New topic in category when user cannot create topics in that category"
+    );
+    assert.true(
+      getSyncItems({
+        query: "new topic",
+        context: { ...baseContext, category: writableCategory },
+      }).some((item) => item.id === "category:new-topic:11"),
+      "shows New topic in category when category allows topic creation"
+    );
+
+    assert.false(
+      getSyncItems({
+        query: "message",
+        context: {
+          ...baseContext,
+          user: {
+            id: 50,
+            username: "lockeduser",
+            can_send_private_message_to_user: false,
+          },
+        },
+      }).some((item) => item.id === "user:message:lockeduser"),
+      "hides Message user action when target blocks PMs"
+    );
+    assert.true(
+      getSyncItems({
+        query: "message",
+        context: {
+          ...baseContext,
+          user: {
+            id: 51,
+            username: "openuser",
+            can_send_private_message_to_user: true,
+          },
+        },
+      }).some((item) => item.id === "user:message:openuser"),
+      "shows Message user action when target allows PMs"
+    );
+  });
+
+  test("isolates throwing external actions and synchronous async provider errors", async function (assert) {
+    registerCommandCenterAction({
+      id: "broken:action",
+      label: "Broken Sync Action",
+      condition() {
+        throw new Error("boom in condition");
+      },
+      perform: () => {},
+    });
+    registerCommandCenterAction({
+      id: "healthy:action",
+      label: "Healthy Sync Action",
+      perform: () => {},
+    });
+
+    const syncResults = getSyncItems({
+      query: "healthy sync",
+      context: buildContext(this.owner),
+    });
+    assert.true(
+      syncResults.some((item) => item.id === "healthy:action"),
+      "keeps healthy external actions when a sibling condition throws"
+    );
+
+    registerCommandCenterProvider({
+      id: "broken-async-sync-throw",
+      async: true,
+      modes: ["default"],
+      getItems() {
+        throw new Error("synchronous throw in async provider");
+      },
+    });
+    registerCommandCenterProvider({
+      id: "healthy-async",
+      async: true,
+      modes: ["default"],
+      async getItems() {
+        return [
+          {
+            id: "healthy:async-item",
+            label: "Healthy Async Item",
+            url: "/healthy",
+            group: "topics",
+          },
+        ];
+      },
+    });
+
+    const asyncResults = await getAsyncItems({
+      query: "healthy",
+      context: buildContext(this.owner),
+    });
+    assert.true(
+      asyncResults.some((item) => item.id === "healthy:async-item"),
+      "keeps healthy async provider results when another throws synchronously"
     );
   });
 });

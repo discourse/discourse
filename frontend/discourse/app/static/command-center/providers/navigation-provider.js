@@ -5,7 +5,11 @@ import { ADMIN_PANEL, USER_NAV_PANEL } from "discourse/lib/sidebar/panels";
 import AdminCommunitySection from "discourse/lib/sidebar/user/community-section/admin-section";
 import { getUserNavLinksForUser } from "discourse/lib/sidebar/user-nav-sidebar";
 import { defaultHomepage } from "discourse/lib/utilities";
-import NavItem from "discourse/models/nav-item";
+import NavItem, { ExtraNavItem } from "discourse/models/nav-item";
+import {
+  buildTagUrl,
+  sanitizeCommandUrl,
+} from "discourse/static/command-center/url-utils";
 import I18n, { i18n } from "discourse-i18n";
 
 const TOP_MENU_ICONS = {
@@ -35,31 +39,22 @@ function normalizeUrl(url) {
 }
 
 function resolveLinkUrl(link, router) {
+  let rawUrl = null;
   if (link.href) {
-    if (link.href === "#" || link.href.startsWith("#")) {
-      return null;
-    }
-    return link.href.startsWith("/") ? getURL(link.href) : link.href;
-  }
-
-  if (link.value) {
-    if (link.value === "#" || link.value.startsWith("#")) {
-      return null;
-    }
-    return link.value.startsWith("/") ? getURL(link.value) : link.value;
-  }
-
-  if (link.route) {
+    rawUrl = link.href;
+  } else if (link.value) {
+    rawUrl = link.value;
+  } else if (link.route) {
     try {
       const models = link.models ?? (link.model != null ? [link.model] : []);
       const options = link.query ? [{ queryParams: link.query }] : [];
-      return router.urlFor(link.route, ...models, ...options);
+      rawUrl = router.urlFor(link.route, ...models, ...options);
     } catch {
       return null;
     }
   }
 
-  return null;
+  return sanitizeCommandUrl(rawUrl);
 }
 
 function collectPanelSectionItems(
@@ -233,41 +228,109 @@ function collectCoreDiscoveryItems(context) {
     });
   }
 
-  for (const descriptor of NavItem.extraNavItemDescriptors || []) {
-    try {
-      if (
-        descriptor.customFilter &&
-        !descriptor.customFilter(null, { siteSettings })
-      ) {
+  const extraNavArgs = {
+    siteSettings: siteSettings?.top_menu
+      ? siteSettings
+      : {
+          ...(siteSettings || {}),
+          top_menu: topMenuSetting,
+        },
+    category: context.category || undefined,
+    tag: context.tag || undefined,
+    tagId: context.tag?.id,
+    noSubcategories: context.noSubcategories,
+  };
+
+  try {
+    const builtNavItems = NavItem.buildList(
+      context.category || undefined,
+      extraNavArgs
+    );
+
+    for (const navItem of builtNavItems) {
+      const url = sanitizeCommandUrl(navItem.href);
+      if (!url) {
         continue;
       }
 
-      const url = descriptor.customHref
-        ? descriptor.customHref(null, { siteSettings })
-        : descriptor.href
-          ? getURL(descriptor.href)
-          : null;
-      const rawLabel =
-        descriptor.displayName ||
-        (descriptor.name
-          ? I18n.lookup(`filters.${descriptor.name.replace("/", ".")}.title`)
-          : null);
-
-      if (url && typeof rawLabel === "string" && rawLabel.trim()) {
-        const label = rawLabel.trim();
-        items.push({
-          id: `nav:extra:${descriptor.name || url}`,
-          label,
-          subtitle: discoverySubtitle,
-          icon: "arrow-right",
-          url,
-          group: "navigation",
-          modes: ["default"],
-          keywords: [descriptor.name, label, descriptor.title].filter(Boolean),
-        });
+      if (navItem instanceof ExtraNavItem) {
+        const rawLabel =
+          navItem.displayName ||
+          (navItem.name
+            ? I18n.lookup(`filters.${navItem.name.replace("/", ".")}.title`)
+            : null);
+        if (typeof rawLabel === "string" && rawLabel.trim()) {
+          const label = rawLabel.trim();
+          items.push({
+            id: `nav:extra:${navItem.name || url}`,
+            label,
+            subtitle: context.category
+              ? `${discoverySubtitle} · ${context.category.name}`
+              : discoverySubtitle,
+            icon: "arrow-right",
+            url,
+            group: "navigation",
+            modes: ["default"],
+            keywords: [
+              navItem.name,
+              label,
+              navItem.title,
+              context.category?.name,
+            ].filter(Boolean),
+          });
+        }
+      } else if (!context.category && !context.tag && navItem.name) {
+        const existingCoreItem = items.find(
+          (entry) => entry.id === `nav:${navItem.name}`
+        );
+        if (existingCoreItem) {
+          existingCoreItem.url = url;
+        }
       }
-    } catch {
-      // Ignore extension descriptors that require active route context.
+    }
+  } catch {
+    for (const descriptor of NavItem.extraNavItemDescriptors || []) {
+      try {
+        if (
+          descriptor.customFilter &&
+          !descriptor.customFilter(context.category || null, extraNavArgs)
+        ) {
+          continue;
+        }
+
+        const rawHref = descriptor.customHref
+          ? descriptor.customHref(context.category || null, extraNavArgs)
+          : descriptor.href;
+        const url = sanitizeCommandUrl(rawHref);
+        const rawLabel =
+          descriptor.displayName ||
+          (descriptor.name
+            ? I18n.lookup(`filters.${descriptor.name.replace("/", ".")}.title`)
+            : null);
+
+        if (url && typeof rawLabel === "string" && rawLabel.trim()) {
+          const label = rawLabel.trim();
+          items.push({
+            id: `nav:extra:${descriptor.name || url}`,
+            label,
+            subtitle: context.category
+              ? `${discoverySubtitle} · ${context.category.name}`
+              : discoverySubtitle,
+            icon: "arrow-right",
+            url,
+            group: "navigation",
+            modes: ["default"],
+            keywords: [
+              descriptor.name,
+              label,
+              descriptor.title,
+              context.category?.name,
+            ].filter(Boolean),
+          });
+        }
+      } catch {
+        // Ignore extension descriptors that require active route context.
+      }
     }
   }
 
@@ -377,7 +440,9 @@ function collectCategoryItems(context) {
       i18n("command_center.subtitles.category"),
     icon: "hashtag",
     color: category.color,
-    url: category.url || getURL(`/c/${category.slug}/${category.id}`),
+    url:
+      sanitizeCommandUrl(category.url) ||
+      getURL(`/c/${category.slug}/${category.id}`),
     group: "categories",
     modes: ["default", "entities"],
     keywords: [category.slug, category.parentCategory?.name, "category"].filter(
@@ -400,8 +465,10 @@ function collectTagItems(context) {
   const items = [];
 
   for (const rawTag of rawTags) {
-    const name = typeof rawTag === "string" ? rawTag : rawTag?.name;
-    const slug = typeof rawTag === "string" ? rawTag : rawTag?.slug || name;
+    const isObject = typeof rawTag === "object" && rawTag !== null;
+    const id = isObject ? rawTag.id : null;
+    const name = isObject ? rawTag.name : rawTag;
+    const slug = isObject ? rawTag.slug || name : rawTag;
     if (!name || seen.has(name)) {
       continue;
     }
@@ -412,10 +479,10 @@ function collectTagItems(context) {
       label: name,
       subtitle: i18n("command_center.subtitles.tag"),
       icon: "tag",
-      url: getURL(`/tag/${encodeURIComponent(slug)}`),
+      url: buildTagUrl({ id, name, slug }),
       group: "tags",
       modes: ["default", "entities"],
-      keywords: [name, "tag"],
+      keywords: [name, slug, "tag"].filter(Boolean),
     });
   }
 
@@ -432,7 +499,8 @@ export const navigationProvider = {
     const itemsByUrl = new Map();
 
     const addUniqueNav = (item) => {
-      const normalized = normalizeUrl(item.url);
+      const safeUrl = sanitizeCommandUrl(item.url);
+      const normalized = normalizeUrl(safeUrl);
       if (!normalized) {
         return;
       }
@@ -441,7 +509,11 @@ export const navigationProvider = {
       if (existing) {
         const extraKeywords = [
           item.label,
-          ...(Array.isArray(item.keywords) ? item.keywords : []),
+          ...(Array.isArray(item.keywords)
+            ? item.keywords
+            : item.keywords
+              ? [item.keywords]
+              : []),
         ].filter(Boolean);
         if (extraKeywords.length) {
           existing.keywords = Array.from(
@@ -453,7 +525,12 @@ export const navigationProvider = {
 
       const entry = {
         ...item,
-        keywords: item.keywords ? [...item.keywords] : [],
+        url: safeUrl,
+        keywords: Array.isArray(item.keywords)
+          ? [...item.keywords]
+          : item.keywords
+            ? [item.keywords]
+            : [],
       };
       itemsByUrl.set(normalized, entry);
       navItems.push(entry);

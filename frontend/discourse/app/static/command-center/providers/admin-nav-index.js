@@ -267,6 +267,21 @@ function buildFullNavMap(context, pluginsMap, safeMode) {
     }
   }
 
+  if (site?.category_types?.length) {
+    appendToSubSection(
+      "admin_category_management",
+      site.category_types
+        .filter((categoryType) => categoryType?.id && categoryType?.name)
+        .map((categoryType) => ({
+          name: `admin_category_management_type_${categoryType.id}`,
+          route: "adminConfig.categoryManagement.type",
+          routeModels: [categoryType.id],
+          text: categoryType.name,
+          icon: "folder",
+        }))
+    );
+  }
+
   for (const [sectionName, extraLinks] of Object.entries(
     getAdditionalAdminSidebarSectionLinks()
   )) {
@@ -290,11 +305,27 @@ function buildFullNavMap(context, pluginsMap, safeMode) {
             }
             return {
               ...link,
-              links: link.links.filter(
-                (subLink) =>
+              links: link.links.filter((subLink) => {
+                if (subLink.moderator === false) {
+                  return false;
+                }
+                if (
+                  subLink.name === "admin_logs_screened_emails" &&
+                  currentUser.can_see_emails === false
+                ) {
+                  return false;
+                }
+                if (
+                  subLink.name === "admin_logs_screened_ip_addresses" &&
+                  currentUser.can_see_ip === false
+                ) {
+                  return false;
+                }
+                return (
                   subLink.moderator ||
                   (!subLink.settings_area && !subLink.settings_category)
-              ),
+                );
+              }),
             };
           }),
       }))
@@ -324,7 +355,8 @@ export function buildAdminNavIndex(context) {
     : {};
   const navMap = buildFullNavMap(context, pluginsMap, safeMode);
 
-  const pages = [];
+  const topPages = [];
+  const subPages = [];
   const settingPageMap = { areas: {}, categories: {} };
   const seenIds = new Set();
 
@@ -345,15 +377,10 @@ export function buildAdminNavIndex(context) {
     }
   };
 
-  const addPageItem = ({
-    navLink,
-    url,
-    label,
-    linkLabel,
-    parentLabel,
-    parentIcon,
-    sectionLabel,
-  }) => {
+  const addPageItem = (
+    { navLink, url, label, linkLabel, parentLabel, parentIcon, sectionLabel },
+    targetPages
+  ) => {
     const id = `admin:page:${navLink.name || url}`;
     if (seenIds.has(id)) {
       return;
@@ -362,7 +389,7 @@ export function buildAdminNavIndex(context) {
 
     const description = resolveDescription(navLink.description);
 
-    pages.push({
+    targetPages.push({
       id,
       label,
       subtitle: description || i18n("command_center.subtitles.admin_page"),
@@ -408,14 +435,17 @@ export function buildAdminNavIndex(context) {
           ? `${sectionLabel} › ${linkLabel}`
           : linkLabel;
 
-      addPageItem({
-        navLink: link,
-        url,
-        label: parentLabel,
-        linkLabel,
-        parentIcon: link.icon,
-        sectionLabel,
-      });
+      addPageItem(
+        {
+          navLink: link,
+          url,
+          label: parentLabel,
+          linkLabel,
+          parentIcon: link.icon,
+          sectionLabel,
+        },
+        topPages
+      );
 
       for (const subLink of link.links || []) {
         const subUrl = resolveLinkUrl(
@@ -434,19 +464,23 @@ export function buildAdminNavIndex(context) {
           continue;
         }
 
-        addPageItem({
-          navLink: subLink,
-          url: subUrl,
-          label: `${parentLabel} › ${subLabel}`,
-          linkLabel: subLabel,
-          parentLabel,
-          parentIcon: link.icon,
-          sectionLabel,
-        });
+        addPageItem(
+          {
+            navLink: subLink,
+            url: subUrl,
+            label: `${parentLabel} › ${subLabel}`,
+            linkLabel: subLabel,
+            parentLabel,
+            parentIcon: link.icon,
+            sectionLabel,
+          },
+          subPages
+        );
       }
     }
   }
 
+  const pages = [...topPages, ...subPages];
   const result = { pages, settingPageMap, pluginsMap };
   context?.sessionCache?.set("adminNavIndex", result);
   return result;

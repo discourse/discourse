@@ -1,0 +1,57 @@
+import getURL from "discourse/lib/get-url";
+
+// Reject ASCII C0 control characters and DEL so injected newlines/tabs cannot bypass scheme checks.
+
+const CONTROL_CHAR_REGEX = /[\u0000-\u001f\u007f]/;
+
+/**
+ * Validates and normalizes a command destination URL, permitting only safe site-relative
+ * paths and HTTP(S) URLs.
+ *
+ * @param {unknown} rawUrl
+ * @returns {string | null}
+ */
+export function sanitizeCommandUrl(rawUrl) {
+  if (typeof rawUrl !== "string") {
+    return null;
+  }
+
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.startsWith("#") || CONTROL_CHAR_REGEX.test(trimmed)) {
+    return null;
+  }
+
+  if (trimmed === "/" || /^\/[^/\\]/.test(trimmed)) {
+    return getURL(trimmed);
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return trimmed;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+/**
+ * Builds a canonical tag route URL when an ID is available, falling back to the
+ * legacy tag-by-name route when only a string/name is known.
+ *
+ * @param {{ id?: number | string | null, name?: string | null, slug?: string | null }} tag
+ * @returns {string}
+ */
+export function buildTagUrl({ id, name, slug }) {
+  if (id != null && slug) {
+    return getURL(`/tag/${encodeURIComponent(slug)}/${id}`);
+  }
+
+  if (id != null && name) {
+    return getURL(`/tag/${encodeURIComponent(name)}/${id}`);
+  }
+
+  return getURL(`/tag/${encodeURIComponent(name || slug || "")}`);
+}

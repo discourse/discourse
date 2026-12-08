@@ -2,6 +2,7 @@ import {
   getExternalActions,
   getExternalProviders,
 } from "discourse/lib/command-center/registry";
+import getURL from "discourse/lib/get-url";
 import { isUserRoute } from "discourse/lib/sidebar/user-nav-sidebar";
 import DiscourseURL from "discourse/lib/url";
 import {
@@ -15,6 +16,7 @@ import {
 } from "discourse/static/command-center/providers/admin-provider";
 import { navigationProvider } from "discourse/static/command-center/providers/navigation-provider";
 import { searchProvider } from "discourse/static/command-center/providers/search-provider";
+import { sanitizeCommandUrl } from "discourse/static/command-center/url-utils";
 import { i18n } from "discourse-i18n";
 
 const RECENTS_STORE_KEY = "command-center-recents";
@@ -97,8 +99,70 @@ function normalizeUrl(url) {
   return trimmed.replace(/\/+$/, "");
 }
 
-function readRecentsStore(keyValueStore) {
-  return keyValueStore?.getObject(RECENTS_STORE_KEY) || {};
+function recentsStoreKey(currentUser) {
+  const siteScope = getURL("/") || "/";
+  const userScope = currentUser?.id ? `u:${currentUser.id}` : "anon";
+  return `${RECENTS_STORE_KEY}:${siteScope}:${userScope}`;
+}
+
+function readRecentsStore(keyValueStore, currentUser) {
+  return keyValueStore?.getObject(recentsStoreKey(currentUser)) || {};
+}
+
+function sanitizeItem(item) {
+  if (!item || typeof item !== "object") {
+    return null;
+  }
+
+  const hasChildrenArray = Array.isArray(item.children);
+  const sanitizedChildren = hasChildrenArray
+    ? item.children.map(sanitizeItem).filter(Boolean)
+    : item.children;
+
+  if (
+    hasChildrenArray &&
+    sanitizedChildren.length === 0 &&
+    item.url == null &&
+    typeof item.perform !== "function"
+  ) {
+    return null;
+  }
+
+  const hasValidChildren = hasChildrenArray && sanitizedChildren.length > 0;
+  const hasPerform = typeof item.perform === "function";
+
+  if (item.url == null) {
+    if (!hasChildrenArray) {
+      return item;
+    }
+
+    return {
+      ...item,
+      children: hasValidChildren ? sanitizedChildren : undefined,
+    };
+  }
+
+  const safeUrl = sanitizeCommandUrl(item.url);
+  if (!safeUrl) {
+    if (hasPerform || hasValidChildren) {
+      return {
+        ...item,
+        url: undefined,
+        ...(hasChildrenArray
+          ? { children: hasValidChildren ? sanitizedChildren : undefined }
+          : {}),
+      };
+    }
+    return null;
+  }
+
+  return {
+    ...item,
+    url: safeUrl,
+    ...(hasChildrenArray
+      ? { children: hasValidChildren ? sanitizedChildren : undefined }
+      : {}),
+  };
 }
 
 function frecencyBonus(itemId, counts) {
@@ -152,12 +216,41 @@ function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
     return [];
   }
 
-  const recentItems = (store.recents || []).slice(0, 4).map((recent) => ({
-    ...recent,
-    group: "recent",
-    modes: ["default"],
-    labelSegments: [{ text: recent.label || "", match: false }],
-  }));
+  const scopedById = new Map();
+  const scopedByUrl = new Map();
+  for (const item of scopedItems) {
+    if (item.id && !scopedById.has(item.id)) {
+      scopedById.set(item.id, item);
+    }
+    const normalized = normalizeUrl(item.url);
+    if (normalized && !scopedByUrl.has(normalized)) {
+      scopedByUrl.set(normalized, item);
+    }
+  }
+
+  const recentItems = [];
+  for (const recent of (store.recents || []).slice(0, MAX_RECENT_ITEMS)) {
+    const safeUrl = sanitizeCommandUrl(recent.url);
+    if (!safeUrl) {
+      continue;
+    }
+
+    const liveItem =
+      scopedById.get(recent.id) || scopedByUrl.get(normalizeUrl(safeUrl));
+    if (!liveItem) {
+      continue;
+    }
+
+    recentItems.push({
+      ...liveItem,
+      group: "recent",
+      modes: ["default"],
+      labelSegments: [{ text: liveItem.label || "", match: false }],
+    });
+    if (recentItems.length >= 4) {
+      break;
+    }
+  }
 
   const contextual = [];
   const admin = [];
@@ -242,6 +335,8 @@ export function buildContext(owner) {
     : null;
 
   const category = discovery?.category || null;
+  const tag = discovery?.tag || null;
+  const noSubcategories = Boolean(discovery?.noSubcategories);
 
   const user =
     router?.currentRoute && isUserRoute(router.currentRoute)
@@ -255,6 +350,8 @@ export function buildContext(owner) {
     isAdmin,
     topic,
     category,
+    tag,
+    noSubcategories,
     user,
     scope: null,
     a11y: owner?.lookup("service:a11y"),
@@ -318,23 +415,32 @@ export function getSyncItems({
   }
 
   for (const action of getExternalActions()) {
-    const modes = action.modes || ["default", "commands"];
-    if (!modes.includes(activeMode)) {
-      continue;
+    try {
+      const modes = action.modes || ["default", "commands"];
+      if (!modes.includes(activeMode)) {
+        continue;
+      }
+      if (action.condition && !action.condition(effectiveContext)) {
+        continue;
+      }
+      rawItems.push({
+        group: "actions",
+        ...action,
+        modes,
+      });
+    } catch {
+      // Keep the palette resilient if an extension action throws.
     }
-    if (action.condition && !action.condition(effectiveContext)) {
-      continue;
-    }
-    rawItems.push({
-      group: "actions",
-      ...action,
-      modes,
-    });
   }
 
-  const scopedItems = rawItems.filter((item) => matchesScope(item, scope));
+  const scopedItems = rawItems
+    .map(sanitizeItem)
+    .filter((item) => item && matchesScope(item, scope));
   const trimmed = query.trim();
-  const store = readRecentsStore(effectiveContext.keyValueStore);
+  const store = readRecentsStore(
+    effectiveContext.keyValueStore,
+    effectiveContext.currentUser
+  );
 
   if (!trimmed) {
     return emptyQueryItems(scopedItems, scope, store, {
@@ -424,7 +530,9 @@ export async function getAsyncItems({
 
   const settled = await Promise.allSettled(
     matchingProviders.map((provider) =>
-      Promise.resolve(provider.getItems(query, effectiveContext, signal))
+      Promise.resolve().then(() =>
+        provider.getItems(query, effectiveContext, signal)
+      )
     )
   );
 
@@ -434,7 +542,10 @@ export async function getAsyncItems({
 
   const trimmed = query.trim();
   const matchQuery = stripQueryPrefix(trimmed);
-  const store = readRecentsStore(effectiveContext.keyValueStore);
+  const store = readRecentsStore(
+    effectiveContext.keyValueStore,
+    effectiveContext.currentUser
+  );
   const items = [];
 
   for (const entry of settled) {
@@ -442,8 +553,9 @@ export async function getAsyncItems({
       continue;
     }
 
-    for (const item of entry.value) {
-      if (!matchesScope(item, scope)) {
+    for (const rawItem of entry.value) {
+      const item = sanitizeItem(rawItem);
+      if (!item || !matchesScope(item, scope)) {
         continue;
       }
 
@@ -529,12 +641,12 @@ export function groupItems(items, { isAdmin = false } = {}) {
   );
 }
 
-export function recordSelection(item, keyValueStore) {
+export function recordSelection(item, keyValueStore, currentUser = null) {
   if (!item?.id || !keyValueStore) {
     return;
   }
 
-  const store = readRecentsStore(keyValueStore);
+  const store = readRecentsStore(keyValueStore, currentUser);
   const counts = store.counts || {};
   const prev = counts[item.id]?.count || 0;
   const now = Date.now();
@@ -545,39 +657,44 @@ export function recordSelection(item, keyValueStore) {
   };
 
   let recents = store.recents || [];
-  if (item.url && item.group !== "search") {
+  const safeUrl = sanitizeCommandUrl(item.url);
+  if (safeUrl && item.group !== "search") {
     recents = [
       {
         id: item.id,
-        label: item.label,
-        subtitle: item.subtitle,
-        icon: item.icon,
-        color: item.color,
-        url: item.url,
+        url: safeUrl,
         lastUsedAt: now,
       },
       ...recents.filter(
         (recent) =>
           recent.id !== item.id &&
-          normalizeUrl(recent.url) !== normalizeUrl(item.url)
+          normalizeUrl(recent.url) !== normalizeUrl(safeUrl)
       ),
     ].slice(0, MAX_RECENT_ITEMS);
   }
 
   keyValueStore.setObject({
-    key: RECENTS_STORE_KEY,
+    key: recentsStoreKey(currentUser),
     value: { counts, recents },
   });
 }
 
-export function getRecentItems(keyValueStore) {
-  const store = readRecentsStore(keyValueStore);
-  return (store.recents || []).map((recent) => ({
-    ...recent,
-    group: "recent",
-    modes: ["default"],
-    labelSegments: [{ text: recent.label || "", match: false }],
-  }));
+export function getRecentItems(keyValueStore, currentUser = null) {
+  const store = readRecentsStore(keyValueStore, currentUser);
+  return (store.recents || [])
+    .map((recent) => {
+      const safeUrl = sanitizeCommandUrl(recent.url);
+      if (!safeUrl) {
+        return null;
+      }
+      return {
+        ...recent,
+        url: safeUrl,
+        group: "recent",
+        modes: ["default"],
+      };
+    })
+    .filter(Boolean);
 }
 
 export async function executeItem(
@@ -589,15 +706,21 @@ export async function executeItem(
   }
 
   const effectiveContext = context || (owner ? buildContext(owner) : null);
+  const safeUrl = sanitizeCommandUrl(item.url);
+  const safeItem = safeUrl
+    ? { ...item, url: safeUrl }
+    : { ...item, url: undefined };
+
   recordSelection(
-    item,
-    effectiveContext?.keyValueStore || owner?.lookup("service:key-value-store")
+    safeItem,
+    effectiveContext?.keyValueStore || owner?.lookup("service:key-value-store"),
+    effectiveContext?.currentUser || owner?.lookup("service:current-user")
   );
   const closePalette =
     onClose || (() => owner?.lookup("service:modal")?.close());
 
-  if (newTab && item.url) {
-    window.open(item.url, "_blank", "noopener");
+  if (newTab && safeUrl) {
+    window.open(safeUrl, "_blank", "noopener");
     closePalette();
     return;
   }
@@ -609,8 +732,8 @@ export async function executeItem(
     return;
   }
 
-  if (item.url) {
+  if (safeUrl) {
     closePalette();
-    DiscourseURL.routeTo(item.url);
+    DiscourseURL.routeTo(safeUrl);
   }
 }

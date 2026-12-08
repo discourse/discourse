@@ -8,14 +8,12 @@ import {
   formatAdminUpcomingChangeItem,
 } from "discourse/static/command-center/providers/admin-nav-index";
 
-let cachedAdminData = null;
-let cachedAdminUserId = null;
 let pendingAdminRequest = null;
+let pendingAdminUserId = null;
 
 export function resetAdminProviderCache() {
-  cachedAdminData = null;
-  cachedAdminUserId = null;
   pendingAdminRequest = null;
+  pendingAdminUserId = null;
 }
 
 function filterAndRank(items, query, limit) {
@@ -35,37 +33,32 @@ function filterAndRank(items, query, limit) {
   return matched.slice(0, limit).map((entry) => entry.item);
 }
 
-async function loadAdminSearchData(userId) {
-  if (cachedAdminUserId !== userId) {
-    cachedAdminData = null;
-    cachedAdminUserId = userId;
-    pendingAdminRequest = null;
+async function loadAdminSearchData(userId, sessionCache) {
+  if (sessionCache?.has("adminSearchData")) {
+    return sessionCache.get("adminSearchData");
   }
 
-  if (cachedAdminData) {
-    return cachedAdminData;
+  let request;
+  if (pendingAdminRequest && pendingAdminUserId === userId) {
+    request = pendingAdminRequest;
+  } else {
+    pendingAdminUserId = userId;
+    request = ajax("/admin/search/all.json")
+      .catch(() => null)
+      .finally(() => {
+        if (pendingAdminRequest === request) {
+          pendingAdminRequest = null;
+          pendingAdminUserId = null;
+        }
+      });
+    pendingAdminRequest = request;
   }
 
-  if (pendingAdminRequest) {
-    return pendingAdminRequest;
+  const data = await request;
+  if (data) {
+    sessionCache?.set("adminSearchData", data);
   }
-
-  const request = ajax("/admin/search/all.json")
-    .then((data) => {
-      if (cachedAdminUserId === userId) {
-        cachedAdminData = data;
-      }
-      return data;
-    })
-    .catch(() => null)
-    .finally(() => {
-      if (pendingAdminRequest === request) {
-        pendingAdminRequest = null;
-      }
-    });
-
-  pendingAdminRequest = request;
-  return request;
+  return data;
 }
 
 function getAsyncCatalog(data, context) {
@@ -136,7 +129,10 @@ export const adminProvider = {
       return [];
     }
 
-    const data = await loadAdminSearchData(currentUser.id);
+    const data = await loadAdminSearchData(
+      currentUser.id,
+      context.sessionCache
+    );
     if (signal?.aborted || !data) {
       return [];
     }

@@ -200,7 +200,11 @@ export default {
             }
           }
 
-          if (chatService.userCanChat) {
+          if (
+            chatService.userCanChat &&
+            (siteSettings.enable_public_channels ||
+              chatService.userCanDirectMessage)
+          ) {
             items.push({
               id: "chat:new-message",
               label: i18n("chat.command_center.new_message"),
@@ -243,12 +247,37 @@ export default {
           const groupLabel = i18n("chat.command_center.group");
 
           if (!chatStateManager.hasPreloadedChannels) {
+            let abortListener;
             try {
-              await chatService.loadChannels({
-                subscribe: chatService.userCanChat,
-              });
+              const loadPromise = chatService
+                .loadChannels({
+                  subscribe: chatService.userCanChat,
+                  silent: true,
+                })
+                .catch(() => {});
+              if (signal) {
+                await Promise.race([
+                  loadPromise,
+                  new Promise((resolve) => {
+                    if (signal.aborted) {
+                      resolve();
+                    } else {
+                      abortListener = resolve;
+                      signal.addEventListener("abort", abortListener, {
+                        once: true,
+                      });
+                    }
+                  }),
+                ]);
+              } else {
+                await loadPromise;
+              }
             } catch {
               // Ignore preload failure and continue with channel search if available.
+            } finally {
+              if (abortListener) {
+                signal?.removeEventListener("abort", abortListener);
+              }
             }
           }
 

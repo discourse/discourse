@@ -170,6 +170,13 @@ acceptance("Command Center - Enabled", function (needs) {
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
 
     assert
+      .dom(".command-center-modal")
+      .hasAttribute(
+        "aria-label",
+        "Command center",
+        "exposes accessible dialog label even when modal header is hidden"
+      );
+    assert
       .dom('[data-group="contextual"] [data-command-id="topic:reply"]')
       .exists("includes contextual reply action on topic page");
     assert
@@ -181,6 +188,21 @@ acceptance("Command Center - Enabled", function (needs) {
       .dom('[data-command-id="topic:notify-watching"]')
       .exists("opens topic notification level sub-menu");
 
+    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
+    assert
+      .dom(".command-center-modal")
+      .exists("keeps real modal open when pressing Escape inside a sub-menu");
+    assert
+      .dom(".command-center__scope-label")
+      .doesNotExist("returns from sub-menu to root palette on Escape");
+
+    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("closes modal on second Escape from root palette");
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await click('[data-command-id="topic:notifications"]');
     await click('[data-command-id="topic:notify-watching"]');
     assert
       .dom(".command-center-modal")
@@ -260,6 +282,30 @@ acceptance("Command Center - Admin Support", function (needs) {
         "href",
         "/admin/backups/logs",
         "links directly to backups logs URL"
+      );
+
+    await fillIn(".command-center__input", "sharing");
+    assert
+      .dom(
+        '[data-group="admin"] [data-command-id="admin:page:admin_content_sharing"]'
+      )
+      .exists("shows Community > Content > Sharing tab for admins")
+      .hasAttribute(
+        "href",
+        "/admin/config/content/sharing",
+        "links directly to Content > Sharing URL"
+      );
+
+    await fillIn(".command-center__input", "components");
+    assert
+      .dom(
+        '[data-group="admin"] [data-command-id="admin:page:admin_components"]'
+      )
+      .exists("shows Appearance > Themes & components > Components tab")
+      .hasAttribute(
+        "href",
+        "/admin/config/customize/components",
+        "links directly to Customize > Components URL"
       );
 
     await fillIn(".command-center__input", "logins");
