@@ -85,6 +85,7 @@ it:
   redirect_warning: "Non è stato possibile verificare che il collegamento che hai selezionato sia stato effettivamente pubblicato sul forum. Se desideri procedere comunque, seleziona il collegamento qui sotto."
   on_another_topic: "Su un altro argomento"
   topic_category_changed: "Da %{from} a %{to}"
+  topic_category_changed_from: "Da %{from}"
   topic_tag_changed:
     added_and_removed: "Aggiunto %{added} e rimosso %{removed}"
     added: "Aggiunto %{added}"
@@ -1648,7 +1649,6 @@ it:
       queue_size: "Il numero di job in coda è %{queue_size}, molto elevato. Ciò potrebbe indicare un problema con i processi Sidekiq, oppure devi aggiungere altri worker Sidekiq."
       ram: "Il tuo server sta funzionando con meno di 1 GB di memoria. Si consiglia almeno 1 GB di memoria."
       s3_cdn: 'Il server è configurato per caricare file su S3, ma non è configurato nessun CDN S3. Questo può portare a costi S3 onerosi e a prestazioni del sito più lente. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Consulta la sezione "Uso di un archivio oggetti per i caricamenti" per approfondimenti</a>.'
-      image_magick: 'Il server è configurato per creare miniature di immagini di grandi dimensioni, ma ImageMagick non è installato. Installa ImageMagick usando un''utilità di gestione pacchetti a tua scelta o <a href="https://www.imagemagick.org/script/download.php" target="_blank">scarica l''ultima versione</a>.'
       failing_emails: 'Sono presenti %{num_failed_jobs} processi di posta elettronica non riusciti. Controlla che le impostazioni del server di posta sul tuo app.yml siano corrette. <a href="%{base_path}/sidekiq/retries" target="_blank">Visualizza i processi non riusciti in Sidekiq</a>.'
       subfolder_ends_in_slash: "L'impostazione della sottocartella è errata; DISCOURSE_RELATIVE_URL_ROOT finisce con uno slash."
       translation_overrides: "Alcune delle tue modifiche alla traduzione non sono aggiornate. Controlla le <a href='%{base_path}/admin/customize/site_texts?outdated=true'>personalizzazioni del testo</a>."
@@ -3869,7 +3869,6 @@ it:
     file_missing: "Spiacenti, devi fornire un file da caricare."
     empty: "Spiacenti, ma il file che hai fornito è vuoto."
     failed: "Purtroppo, il tuo caricamento non è riuscito. Riprova."
-    png_to_jpg_conversion_failure_message: "Si è verificato un errore durante la conversione da PNG a JPG."
     optimize_failure_message: "Si è verificato un errore nell'ottimizzare l'immagine caricata."
     download_failure: "Il download del file dal provider esterno non è riuscito."
     size_mismatch_failure: "La dimensione del file caricato su S3 non corrispondeva alla dimensione prevista per il caricamento esterno. %{additional_detail}"

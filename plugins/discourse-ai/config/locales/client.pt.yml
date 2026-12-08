@@ -291,6 +291,19 @@ pt:
           list_status:
             disabled: "Desativado"
             active: "Ativo"
+        tool_groups:
+          moderation: "Moderação"
+          appearance: "Aparência"
+          users: "Utilizadores"
+        tool_summary:
+          more: "+%{count} mais"
+          fewer: "Mostrar menos"
+        tools_modal:
+          configured_status: "Configurada"
+          group: "Grupo"
+          selected: "(%{count}) selecionados"
+          all_groups: "Todos os grupos"
+          group_count: "%{name} (%{count})"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"

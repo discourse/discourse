@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import Form from "discourse/components/form";
 import UserChooser from "discourse/select-kit/components/user-chooser";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";

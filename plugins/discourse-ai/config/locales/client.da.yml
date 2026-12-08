@@ -225,6 +225,18 @@ da:
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          moderation: "Moderation"
+          appearance: "Udseende"
+          users: "Brugere"
+        tool_summary:
+          more: "+%{count} mere"
+          fewer: "Vis færre"
+        tools_modal:
+          group: "Gruppe"
+          selected: "valgt (%{count})"
+          all_groups: "Alle grupper"
+          group_count: "%{name} (%{count})"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"

@@ -1,5 +1,4 @@
 import type { TOC } from "@ember/component/template-only";
-import { hash } from "@ember/helper";
 
 interface DropdownItemSignature {
   Element: HTMLLIElement;

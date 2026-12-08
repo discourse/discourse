@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import { render } from "@ember/test-helpers";
 import { EditorState, TextSelection } from "prosemirror-state";
 import { module, test } from "qunit";

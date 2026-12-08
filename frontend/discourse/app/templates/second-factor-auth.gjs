@@ -1,5 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import hideApplicationSidebar from "discourse/helpers/hide-application-sidebar";
 import DButton from "discourse/ui-kit/d-button";
 import DSecondFactorInput from "discourse/ui-kit/d-second-factor-input";

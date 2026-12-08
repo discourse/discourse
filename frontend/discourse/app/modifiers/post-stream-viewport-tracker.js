@@ -564,6 +564,7 @@ export default class PostStreamViewportTracker {
 
   /**
    * Returns the cloaking state of a post, with the style that preserves its size when cloaked.
+   * The style is kept for one more frame after the post is uncloaked.
    * The value is tracked per post: it only changes when that post is cloaked or uncloaked.
    *
    * @param {import("discourse/models/post").default | null | undefined} post - The post model
@@ -1036,6 +1037,16 @@ export default class PostStreamViewportTracker {
 
     // requesting an animation frame to update the cloaking states prevents Chrome from logging
     // [Violation] 'setTimeout' handler took <N>ms when scrolling fast
+    this.#scheduleCloakingStatesUpdate();
+  }
+
+  /**
+   * Schedules an update of the cloaking states for the next animation frame
+   *
+   * @private
+   * @returns {void}
+   */
+  #scheduleCloakingStatesUpdate() {
     this.#cloakingFrame ??= requestAnimationFrame(() => {
       this.#cloakingFrame = null;
       this.#updateCloakingStates();
@@ -1058,7 +1069,16 @@ export default class PostStreamViewportTracker {
       }
 
       const data = this.#computeCloakingData(post);
-      if (state.data !== data) {
+      if (state.data === data) {
+        continue;
+      }
+
+      if (state.data.active && !data.active) {
+        // Safari can lay out the restored contents at a smaller size first, and its scroll anchoring
+        // then moves the page when they grow. Keeping the size until the next update hides that.
+        state.data = Object.freeze({ active: false, style: state.data.style });
+        this.#scheduleCloakingStatesUpdate();
+      } else {
         state.data = data;
       }
     }

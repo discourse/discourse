@@ -4,6 +4,13 @@ en:
       llm_model:
         name: "Model ID"
         max_prompt_tokens: "Context window"
+    errors:
+      models:
+        ai_agent:
+          attributes:
+            tools:
+              duplicate_tool: "include %{tool} more than once. Select it only once."
+              conflicting_tool_names: "include %{builtin_tool} and %{custom_tool}. Both use the tool name %{tool_name}. Select one."
   dashboard:
     problem:
       ai_spam_scan_errors: "AI spam detection could not scan posts because its AI model failed to respond. Check for model configuration, provider availability, or credit issues. <a href='%{base_path}/admin/plugins/discourse-ai/ai-spam'>Review spam detection settings</a>."
@@ -405,6 +412,8 @@ en:
         errors:
           decision_model_not_found: "Decision model with id %{id} not found"
           classify_failed: "Decision model '%{decision_model}' could not answer: %{error}"
+          invalid_question_name: "\"%{name}\" can't be used as a question name because later steps use it to refer to the answer. Use only letters, numbers and underscores, starting with a letter."
+          invalid_question_name_with_suggestion: "\"%{name}\" can't be used as a question name because later steps use it to refer to the answer. Use only letters, numbers and underscores, like \"%{suggestion}\"."
       uploads:
         not_found: "Upload %{upload_id} was not found"
         not_visible: "%{username} cannot see upload %{upload_id}"
@@ -416,6 +425,19 @@ en:
 
     tools:
       custom_name: "%{name} (custom)"
+      catalog_names:
+        change_topic_category: "Change topic category"
+        change_topic_tags: "Change topic tags"
+        create_category: "Create category"
+        create_tag: "Create tag"
+        delete_category: "Delete category"
+        edit_category: "Update category"
+        edit_tag: "Update tag"
+        find_category: "Find categories"
+        get_category: "Get category settings"
+        list_categories: "List categories"
+        list_tags: "List tags"
+        set_category_permissions: "Set category permissions"
       presets:
         browse_web_jina:
           name: "Browse web (jina.ai)"
@@ -648,6 +670,7 @@ en:
         no_user_for_agent: "The selected AI agent has no conversation user"
         target_unavailable: "You can no longer reply in this conversation"
       reply_error: "Sorry, it looks like our system encountered an unexpected issue while trying to reply.\n\n[details='Error details']\n%{details}\n[/details]"
+      tool_discovery_failed: "I couldn’t complete this reply with the available tools. Please try again."
       context_preparation_error: "I could not safely prepare this conversation without losing history (%{reason}). Please retry. If this persists, start a new conversation with the needed context, reduce the latest request or tool output, or use a model with a larger context window."
       default_pm_prefix: "[Untitled AI bot PM]"
       thinking: "Thinking"
@@ -801,7 +824,6 @@ en:
         bot_user_unsupported: "This agent is used internally by a feature and cannot have a bot user"
         cannot_delete_system_agent: "System agents cannot be deleted, please disable it instead"
         cannot_edit_system_agent: "System agents can only be renamed, you may not edit tools or system prompt, instead disable and make a copy"
-        cannot_have_duplicate_tools: "Can not have duplicate tools"
         native_tool_requires_forced_llm: "Provider-native tools require a default LLM with \"Force default LLM\" enabled"
         native_tool_unsupported_by_llm: "The selected default LLM does not support one of the enabled provider-native tools"
         invalid_subagent_ids: "Subagent IDs must be a list of integers"
@@ -1027,6 +1049,7 @@ en:
           help: "Lets the model write and run Python code in the provider's sandbox, when the agent is forced to a supported Gemini LLM."
       tool_summary:
         load_admin_tools: "Load administration tools"
+        tool_discovery: "Find and load tools"
         theme_app_handoff: "Checking how to build themes with an AI app"
         install_popular_theme: "Install theme"
         enable_mcp_theme_access: "Let AI apps build themes"
@@ -1044,6 +1067,7 @@ en:
         random_picker: "Random Picker"
         categories: "List categories"
         find_category: "Find category"
+        get_category: "Get category"
         users: "List users"
         flag_post: "Flag post"
         close_topic: "Close topic"
@@ -1101,6 +1125,7 @@ en:
         researcher_dry_run: "Preparing research"
       tool_help:
         load_admin_tools: "Load the administration tools needed for a request."
+        tool_discovery: "Find and load selected tools for the current reply."
         theme_app_handoff: "Explain how to build themes with an AI app through the MCP server"
         install_popular_theme: "Install a ready-made theme maintained by Discourse without making it live"
         enable_mcp_theme_access: "Let AI apps build themes through the MCP server"
@@ -1118,6 +1143,7 @@ en:
         random_picker: "Pick a random number or a random element of a list"
         categories: "List all publicly visible categories on the forum"
         find_category: "Find a category by name, including private categories, with its permissions"
+        get_category: "Read the settings of a category you manage by ID"
         users: "List users on the forum"
         flag_post: "Flag the current post for staff review"
         close_topic: "Close or open a topic"
@@ -1174,6 +1200,7 @@ en:
         researcher: "Research forum information using the AI Bot"
       tool_description:
         load_admin_tools: "Loading administration tools"
+        tool_discovery: "Finding and loading tools for this reply"
         load_discourse_website_page: "Loaded the %{page_name} page from the official Discourse website"
         read_artifact: "Read a web artifact using the AI Bot"
         view_image: "Inspected an image available during this task"
@@ -1228,6 +1255,7 @@ en:
         find_category:
           one: "Found %{count} category matching '%{query}'"
           other: "Found %{count} categories matching '%{query}'"
+        get_category: "Read category settings"
         users:
           one: "Found %{count} user"
           other: "Found %{count} users"
@@ -1397,6 +1425,12 @@ en:
         errors:
           no_query: "A category name or slug is required."
           not_allowed: "Category lookup is only available to people who manage categories, in private conversations."
+
+      get_category:
+        errors:
+          invalid_id: "A positive category ID is required."
+          not_allowed: "Category settings are only available to people who manage categories, in a private conversation with the AI agent."
+          not_found: "Category not found."
 
       set_category_permissions:
         errors:

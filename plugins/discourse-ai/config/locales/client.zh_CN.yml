@@ -967,6 +967,25 @@ zh_CN:
           label: "AI 智能体"
           description: "创建机器人及其语言模型、提示、工具和权限。"
         ai_tools: "工具"
+        tool_groups:
+          content: "内容"
+          categories_tags: "类别与标签"
+          moderation: "审核"
+          site_settings: "站点设置"
+          appearance: "外观"
+          users: "用户"
+        tool_summary:
+          more: "+%{count}"
+          fewer: "显示部分"
+        tools_modal:
+          configured_status: "已配置"
+          group: "群组"
+          tool: "工具"
+          selected: "已选择 (%{count})"
+          all_groups: "所有群组"
+          group_count: "%{name} (%{count})"
+          configure: "配置"
+          back: "返回工具"
         native_tools_help: "启用“始终使用默认语言模型”且所选默认语言模型支持提供商原生工具时，这些工具（例如网络搜索或页面获取）将显示。"
         mcp_servers: "MCP 服务器"
         subagents: "子代理"
@@ -1007,8 +1026,6 @@ zh_CN:
         use_parent_llm: "使用智能体的语言模型"
         max_turn_tokens: "每次回复工作额度"
         max_turn_tokens_help: "限制每次回复中新增的输出和工具结果数量，并会与子代理共享。之前的对话不计入在内。这不是消费限额。留空则使用 500,000 个代币。"
-        compression_threshold: "压缩阈值"
-        compression_threshold_help: "上下文使用百分比（20-99%），超过该百分比时自动压缩开始生效。数值越低，压缩触发越早，从而保留更多空间。"
         vision_enabled: 包含图片上传
         vision_enabled_help: 如果启用，当所选模型使用原生图像输入或将图像处理委托给另一个模型时，此代理可以包含帖子和聊天中的图像。
         vision_max_pixels: 最大图片尺寸
@@ -1042,13 +1059,8 @@ zh_CN:
         saved: "智能体已保存"
         enabled: "已启用？"
         tools: "启用的工具"
-        tokens: "token"
-        context_cost: "上下文成本"
-        token_usage: "Token 使用情况"
-        tool_count: "工具计数"
         tool_count_value:
           other: "%{count} 个工具"
-        tool_tokens_total: "~%{tokens} Token"
         mcp_server_cost_name: "%{name}（MCP 服务器）"
         mcp_server_cost_value:
           other: "~%{tokens} token，%{count} 个工具"

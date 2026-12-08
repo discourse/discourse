@@ -171,6 +171,12 @@ be:
           list_status:
             disabled: "Адключаныя"
             active: "Актыўныя"
+        tool_groups:
+          moderation: "Мадэрацыя"
+          users: "карыстальнікаў"
+        tools_modal:
+          group: "Група"
+          all_groups: "Усе групы"
         name: "Назва"
         edit: "Рэдагаваць"
         export: "Экспарт"
