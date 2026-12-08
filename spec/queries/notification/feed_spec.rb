@@ -38,6 +38,28 @@ RSpec.describe Notification::Feed do
         )
       end
     end
+
+    it "excludes already-counted types when falling back to every_type" do
+      stub_const(described_class, :MAX_COUNTED, 1) do
+        feed = described_class.new(user)
+        seen_types = feed.counts.seen_types
+        expect(seen_types).to eq([Notification.types[:edited]])
+
+        queries =
+          track_sql_queries do
+            expect(feed.types).to contain_exactly(
+              Notification.types[:edited],
+              Notification.types[:liked],
+            )
+          end
+
+        fallback_query = queries.find { |sql| sql.include?("ARRAY_AGG(id)") }
+        expect(fallback_query).to be_present
+        expect(fallback_query).to include(
+          "\"notifications\".\"notification_type\" != #{Notification.types[:edited]}",
+        )
+      end
+    end
   end
 
   describe "#notifications" do
