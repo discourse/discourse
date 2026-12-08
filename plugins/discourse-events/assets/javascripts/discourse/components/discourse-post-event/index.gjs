@@ -39,7 +39,7 @@ const StatusSeparator = <template>
 </template>;
 
 const InfoSection = <template>
-  <section class="event__section" ...attributes>
+  <section class={{dConcatClass "event__section" @class}} ...attributes>
     {{#if @icon}}
       {{dIcon @icon}}
     {{/if}}
@@ -48,21 +48,13 @@ const InfoSection = <template>
   </section>
 </template>;
 
-const RecurrenceLabel = <template>
-  <InfoSection class="event-recurrence" @icon="arrows-rotate">
-    {{@label}}
-  </InfoSection>
-</template>;
-
-const OccurrenceDate = <template>
-  <InfoSection class="event-dates --occurrence" @icon="calendar-day">
-    <time datetime={{@startsAt}}>{{@label}}</time>
-  </InfoSection>
-</template>;
-
 const OccurrenceDates = <template>
-  <OccurrenceDate @label={{@label}} @startsAt={{@occurrence.starts_at}} />
-  <Dates @event={{@event}} @occurrence={{@occurrence}} />
+  <InfoSection class="event-dates --occurrence" @icon="calendar-day">
+    <time datetime={{@occurrence.starts_at}}>{{@label}}</time>
+  </InfoSection>
+  {{#each (array @occurrence) key="starts_at" as |date|}}
+    <Dates @event={{@event}} @occurrence={{date}} />
+  {{/each}}
 </template>;
 
 const CreatorPlaceholder = <template>
@@ -241,19 +233,25 @@ export default class DiscoursePostEvent extends Component {
     );
   }
 
+  get futureOccurrences() {
+    return this.occurrences.filter((date) => !date.started && !date.ended);
+  }
+
   get hasFutureDates() {
-    return this.occurrences.some(
-      (date) => !date.started && !date.ended && date !== this.selectedOccurrence
+    return this.futureOccurrences.some(
+      (date) => date !== this.selectedOccurrence
     );
+  }
+
+  get displayTimezone() {
+    return this.event.showLocalTime
+      ? this.event.timezone || "UTC"
+      : this.currentUser?.user_option?.timezone || moment.tz.guess();
   }
 
   get occurrenceDates() {
     const locale = getCurrentBcp47Locale();
-    const timeZone = this.event.allDay
-      ? "UTC"
-      : this.event.showLocalTime
-        ? this.event.timezone || "UTC"
-        : this.currentUser?.user_option?.timezone || moment.tz.guess();
+    const timeZone = this.event.allDay ? "UTC" : this.displayTimezone;
     const weekday = new Intl.DateTimeFormat(locale, {
       weekday: "long",
       timeZone,
@@ -263,17 +261,15 @@ export default class DiscoursePostEvent extends Component {
       month: "short",
       timeZone,
     });
-    return this.occurrences
-      .filter((item) => !item.started && !item.ended)
-      .map(({ starts_at, occurrence_key }) => {
-        const start = new Date(starts_at);
-        return {
-          starts_at,
-          reference: occurrence_key ?? starts_at,
-          weekday: weekday.format(start),
-          dateLabel: date.format(start),
-        };
-      });
+    return this.futureOccurrences.map(({ starts_at, occurrence_key }) => {
+      const start = new Date(starts_at);
+      return {
+        starts_at,
+        reference: occurrence_key ?? starts_at,
+        weekday: weekday.format(start),
+        dateLabel: date.format(start),
+      };
+    });
   }
 
   get selectedDateLabel() {
@@ -282,10 +278,6 @@ export default class DiscoursePostEvent extends Component {
         "LL"
       );
     }
-  }
-
-  get selectedDates() {
-    return this.selectedOccurrence ? [this.selectedOccurrence] : [];
   }
 
   get showOccurrenceStats() {
@@ -297,16 +289,12 @@ export default class DiscoursePostEvent extends Component {
   }
 
   get startsAtMonth() {
-    const displayTime = this.getDisplayTime(
-      this.selectedOccurrence?.starts_at ?? this.event.startsAt
-    );
+    const displayTime = this.getDisplayTime(this.event.startsAt);
     return displayTime.format("MMM");
   }
 
   get startsAtDay() {
-    const displayTime = this.getDisplayTime(
-      this.selectedOccurrence?.starts_at ?? this.event.startsAt
-    );
+    const displayTime = this.getDisplayTime(this.event.startsAt);
     return displayTime.format("D");
   }
 
@@ -328,9 +316,6 @@ export default class DiscoursePostEvent extends Component {
   }
 
   get showStatus() {
-    if (this.selectedOccurrence?.ended) {
-      return false;
-    }
     if (this.currentUser) {
       return this.event.canUpdateAttendance;
     }
@@ -369,25 +354,17 @@ export default class DiscoursePostEvent extends Component {
   getDisplayTime(time) {
     if (this.event.allDay) {
       return moment(time, "YYYY-MM-DD");
-    } else if (this.event.showLocalTime) {
-      return moment.tz(time, this.event.timezone || "UTC");
-    } else {
-      return moment
-        .utc(time)
-        .tz(this.currentUser?.user_option?.timezone || moment.tz.guess());
     }
+    return this.event.showLocalTime
+      ? moment.tz(time, this.displayTimezone)
+      : moment.utc(time).tz(this.displayTimezone);
   }
 
   @action
   async loadOccurrences() {
     const request = ++this.#occurrenceRequest;
-    const linked = this.linkedDate;
-    const occurrenceKey =
-      linked?.occurrenceKey ??
-      (!linked && this.isPartialEvent ? this.args.event.occurrenceKey : null);
-    const start =
-      linked?.startsAt ??
-      (this.isPartialEvent ? this.args.event.startsAt : null);
+    const { startsAt: start, occurrenceKey } =
+      this.linkedDate ?? (this.isPartialEvent ? this.args.event : {});
     const initialStart =
       !occurrenceKey &&
       start &&
@@ -646,35 +623,32 @@ export default class DiscoursePostEvent extends Component {
                 )
                 recurrenceLabel=this.recurrenceLabel
                 Invitees=(if
-                  this.usesOccurrences
-                  (if
-                    this.showOccurrenceStats
-                    (component
-                      Invitees
-                      event=event
-                      occurrence=this.selectedOccurrence
-                      dateLabel=this.selectedDateLabel
-                    )
+                  (or (not this.usesOccurrences) this.showOccurrenceStats)
+                  (component
+                    Invitees
+                    event=event
+                    occurrence=this.selectedOccurrence
+                    dateLabel=this.selectedDateLabel
                   )
-                  (component Invitees event=event)
                 )
                 Status=(if
-                  this.usesOccurrences
-                  (if
+                  (or
+                    (not this.usesOccurrences)
                     (and
                       this.selectedOccurrence
                       (not this.selectedOccurrence.ended)
                     )
-                    (component
-                      Status
-                      event=event
-                      occurrence=this.selectedOccurrence
-                      onRespond=this.respondToOccurrence
-                      onSeriesChange=this.loadOccurrences
-                      saving=this.savingAttendance
-                    )
                   )
-                  (component Status event=event)
+                  (component
+                    Status
+                    event=event
+                    occurrence=this.selectedOccurrence
+                    onRespond=this.respondToOccurrence
+                    onSeriesChange=(if
+                      this.usesOccurrences this.loadOccurrences
+                    )
+                    saving=this.savingAttendance
+                  )
                 )
                 ChatChannel=(component ChatChannel event=event)
                 Recording=(component Recording event=event post=@post)
@@ -705,16 +679,10 @@ export default class DiscoursePostEvent extends Component {
                     (or (not this.selectedOccurrence) (not this.hasFutureDates))
                   )
                 }}
-                  <RecurrenceLabel @label={{this.recurrenceLabel}} />
+                  <info.Recurrence>{{info.recurrenceLabel}}</info.Recurrence>
                 {{/if}}
                 {{#if this.selectedOccurrence}}
-                  <OccurrenceDate
-                    @label={{this.selectedDateLabel}}
-                    @startsAt={{this.selectedOccurrence.starts_at}}
-                  />
-                  {{#each this.selectedDates key="starts_at" as |date|}}
-                    <Dates @event={{event}} @occurrence={{date}} />
-                  {{/each}}
+                  <info.Dates />
                   {{#if this.hasFutureDates}}
                     <div class="event-occurrences-picker">
                       <DButton
@@ -761,13 +729,17 @@ export default class DiscoursePostEvent extends Component {
                               </DButton>
                             {{/each}}
                           </div>
-                          <RecurrenceLabel @label={{this.recurrenceLabel}} />
+                          <info.Recurrence
+                          >{{info.recurrenceLabel}}</info.Recurrence>
                         </div>
                       </div>
                     </div>
                   {{/if}}
-                  {{#each this.selectedDates key="starts_at" as |date|}}
-                    {{#if this.showStatus}}
+                  {{#each
+                    (array this.selectedOccurrence) key="starts_at"
+                    as |date|
+                  }}
+                    {{#if (and this.showStatus info.Status)}}
                       <info.Status
                         @attendanceLabel={{i18n
                           "discourse_post_event.occurrences.attendance"
