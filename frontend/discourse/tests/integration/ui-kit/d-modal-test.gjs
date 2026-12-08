@@ -3,6 +3,7 @@ import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import {
   click,
+  fillIn,
   find,
   focus,
   render,
@@ -897,6 +898,73 @@ module("Integration | ui-kit | DModal", function (hooks) {
     });
   });
 
+  module("Escape in the modal's own list search", function (innerHooks) {
+    innerHooks.beforeEach(function () {
+      this.closed = 0;
+      this.closeModal = () => this.closed++;
+    });
+
+    test("a search field driving a listbox keeps the modal open while it holds text", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body>
+              <input
+                aria-autocomplete="list"
+                aria-controls="own-options"
+                class="own-search"
+                type="search"
+              />
+              <ul id="own-options" role="listbox"></ul>
+            </:body>
+          </DModal>
+        </template>
+      );
+
+      await fillIn(".own-search", "app");
+      await triggerKeyEvent(".own-search", "keydown", "Escape");
+      assert.strictEqual(this.closed, 0, "the field's list keeps the key");
+
+      await fillIn(".own-search", "");
+      await triggerKeyEvent(".own-search", "keydown", "Escape");
+      assert.strictEqual(this.closed, 1, "an empty field closes the modal");
+    });
+
+    test("a plain search field with text does not hold Escape", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body><input class="plain-search" type="search" /></:body>
+          </DModal>
+        </template>
+      );
+
+      await fillIn(".plain-search", "app");
+      await triggerKeyEvent(".plain-search", "keydown", "Escape");
+
+      assert.strictEqual(
+        this.closed,
+        1,
+        "browsers differ on clearing it, so the modal closes as before"
+      );
+    });
+
+    test("a plain text field with text does not hold Escape", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body><input class="plain" type="text" /></:body>
+          </DModal>
+        </template>
+      );
+
+      await fillIn(".plain", "draft");
+      await triggerKeyEvent(".plain", "keydown", "Escape");
+
+      assert.strictEqual(this.closed, 1);
+    });
+  });
+
   test("does not swallow keystrokes aimed at a modal stacked above it", async function (assert) {
     await render(
       <template>
@@ -1168,6 +1236,41 @@ module("Integration | ui-kit | DModal", function (hooks) {
 
       assert.strictEqual(this.closed.upper, 1, "the shown modal closes");
       assert.strictEqual(this.closed.lower, 1, "the one below stays open");
+    });
+
+    test("Escape closes a top modal while a list search below it holds text", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeLower}} @inline={{true}}>
+            <:body>
+              <input
+                aria-autocomplete="list"
+                aria-controls="lower-options"
+                class="lower-search"
+                type="search"
+              />
+              <ul id="lower-options" role="listbox"></ul>
+            </:body>
+          </DModal>
+          {{#if this.upperOpen.value}}
+            <DModal
+              @autofocus={{false}}
+              @closeModal={{this.closeUpper}}
+              @inline={{true}}
+            />
+          {{/if}}
+        </template>
+      );
+      await fillIn(".lower-search", "app");
+      this.upperOpen.value = true;
+      await settled();
+
+      assert.dom(".lower-search").isFocused("focus stays in the field below");
+
+      await triggerKeyEvent(".lower-search", "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 1, "the top modal closes");
+      assert.strictEqual(this.closed.lower, 0, "the modal below stays open");
     });
   });
 
