@@ -958,7 +958,7 @@
 // container, so anything scoped to a group vanishes the moment you switch away from it.
 .select-aria-probe {
   position: fixed;
-  right: 1em;
+  inset-inline-end: 1em;
   bottom: 1em;
   z-index: 100;
   max-width: 28em;

@@ -176,6 +176,8 @@
     }
   }
 
+  // TODO (select-kit-replacement-cleanup): Drop the id with select-kit. The new select
+  // control puts it on its query input, which this sizing must not reach.
   #staff-action-logs-action-filter.select-kit,
   .d-select.staff-action-logs-action-filter {
     // unset the global width of .admin-container .select-kit, so we can shrink it by flex
