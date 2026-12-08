@@ -1771,6 +1771,7 @@ Discourse::Application.routes.draw do
     get "/posts/:id/expand-embed" => "posts#expand_embed"
     get "/posts/:id/raw" => "posts#markdown_id"
     get "/posts/:id/raw-email" => "posts#raw_email"
+    get "/posts/:id/raw-email/preview" => "posts#raw_email_preview"
     get "raw/:topic_id(/:post_number)" => "posts#markdown_num"
 
     resources :invites, only: %i[create update destroy]

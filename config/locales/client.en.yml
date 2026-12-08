@@ -5970,7 +5970,11 @@ en:
     history: "History"
 
     raw_email:
-      title: "Incoming Email"
+      title: "Incoming email"
+      view: "View incoming email"
+      formats: "Email format"
+      download: "Download (.eml)"
+      open_html: "Open HTML"
       not_available: "Not available!"
 
     categories_list: "Categories List"

@@ -67,8 +67,10 @@ export default class DTrapTabModifier extends Modifier<DTrapTabSignature> {
   @service declare capabilities: CapabilitiesService;
 
   #element: HTMLElement | null = null;
+  #endGuard: HTMLElement | null = null;
   #originalElement?: HTMLElement;
   #preventScroll = true;
+  #wrappingBackwards = false;
 
   constructor(owner: Owner, args: ArgsFor<DTrapTabSignature>) {
     super(owner, args);
@@ -92,6 +94,10 @@ export default class DTrapTabModifier extends Modifier<DTrapTabSignature> {
     this.#originalElement = element;
     this.#element =
       element.querySelector<HTMLElement>(".d-modal__container") || element;
+    this.#endGuard = this.#element.querySelector<HTMLElement>(
+      ":scope > .d-modal__focus-end"
+    );
+    this.#endGuard?.addEventListener("focus", this._wrapFromEnd);
     this.#originalElement.addEventListener("keydown", this.trapTab);
 
     // on first trap we don't allow to focus modal-close
@@ -139,21 +145,23 @@ export default class DTrapTabModifier extends Modifier<DTrapTabSignature> {
     const trapElement = this.#element;
     assert("dTrapTab: Tab was trapped before `modify`", trapElement);
 
-    const focusableElements = FOCUSABLE_ELEMENTS + ", button:enabled";
-
-    const filteredFocusableElements = Array.from(
-      trapElement.querySelectorAll<HTMLElement>(focusableElements)
-    ).filter((element) => {
-      const tabindex = element.getAttribute("tabindex");
-      return tabindex !== "-1" && canHoldFocus(element);
-    });
-
+    const filteredFocusableElements = this.#tabStops(trapElement);
     const firstFocusableElement = filteredFocusableElements[0];
     const lastFocusableElement =
       filteredFocusableElements[filteredFocusableElements.length - 1];
 
     if (event.shiftKey) {
       if (document.activeElement === firstFocusableElement) {
+        if (
+          lastFocusableElement instanceof HTMLIFrameElement &&
+          this.#endGuard
+        ) {
+          // Let the browser enter the frame at its last tab stop, even across origins.
+          this.#wrappingBackwards = true;
+          this.#endGuard.focus({ preventScroll: true });
+          this.#wrappingBackwards = false;
+          return;
+        }
         lastFocusableElement?.focus();
         event.preventDefault();
       }
@@ -169,6 +177,31 @@ export default class DTrapTabModifier extends Modifier<DTrapTabSignature> {
   }
 
   #cleanup() {
+    this.#endGuard?.removeEventListener("focus", this._wrapFromEnd);
     this.#originalElement?.removeEventListener("keydown", this.trapTab);
+  }
+
+  #tabStops(element: HTMLElement) {
+    let selector = FOCUSABLE_ELEMENTS + ", button:enabled";
+    if (this.#endGuard) {
+      selector += ", iframe, [tabindex]";
+    }
+    return Array.from(element.querySelectorAll<HTMLElement>(selector)).filter(
+      (candidate) =>
+        candidate !== this.#endGuard &&
+        candidate.tabIndex >= 0 &&
+        canHoldFocus(candidate)
+    );
+  }
+
+  @bind
+  _wrapFromEnd() {
+    // Key events inside a frame never reach the surrounding dialog.
+    if (this.#element && !this.#wrappingBackwards) {
+      const target =
+        this.#tabStops(this.#element)[0] ??
+        this.#element.querySelector<HTMLElement>(".d-modal__body");
+      target?.focus({ preventScroll: this.#preventScroll });
+    }
   }
 }
