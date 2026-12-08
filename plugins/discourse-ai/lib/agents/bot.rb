@@ -208,7 +208,9 @@ module DiscourseAi
 
         final_answer_requested = false
         tool_invocation_budget_exhausted = false
-        retried_tool_discovery = false
+        recovering_tool_discovery = false
+        tool_discovery_correction_used = false
+        tool_discovery_failed = false
 
         while ongoing_chain
           if final_answer_requested
@@ -240,6 +242,12 @@ module DiscourseAi
           end
           if !final_answer_requested && budget_exhausted
             self.class.inject_token_budget_final_answer_hint(prompt)
+            prompt.tool_choice = :none
+            final_answer_requested = true
+          end
+
+          if tool_discovery_failed && !final_answer_requested
+            prompt.push(type: :user, content: TOOL_DISCOVERY_FINAL_ANSWER_HINT)
             prompt.tool_choice = :none
             final_answer_requested = true
           end
@@ -333,7 +341,7 @@ module DiscourseAi
             )
           break if !reservation
           tool_batch_count = 0
-          unloaded_tool_requested = false
+          unavailable_tool_names = Set.new
           batch_start = prompt.messages.length
           raw_batch_start = raw_context.length
           batch_evidence = []
@@ -411,8 +419,9 @@ module DiscourseAi
                   next if tool_halted
                   needs_newlines = true
                   if partial.is_a?(DiscourseAi::Completions::ToolCall)
-                    unloaded_tool_requested ||=
-                      !partial.partial? && context.tool_discovery&.unloaded_tool?(partial.name)
+                    if context.tool_discovery && !partial.partial?
+                      unavailable_tool_names << partial.name
+                    end
                     Rails.logger.warn("DiscourseAi: Tool not found: #{partial.name}")
                   else
                     if partial.is_a?(DiscourseAi::Completions::Thinking)
@@ -466,23 +475,58 @@ module DiscourseAi
             end
           end
 
+          if !tool_found && defer_forced_tool && !fallback_force_required && !final_answer_requested
+            fallback_force_required = true
+            prompt.tool_choice = nil
+            ongoing_chain = true
+            next
+          end
+
+          discovery_retry_hint =
+            if ongoing_chain && !final_answer_requested && prompt.tool_choice.nil? &&
+                 unavailable_tool_names.present?
+              if context.tool_discovery.load_requested_tools(unavailable_tool_names)
+                TOOL_DISCOVERY_LOADED_RETRY_HINT
+              elsif !tool_found && !tool_discovery_correction_used
+                tool_discovery_correction_used = true
+                TOOL_DISCOVERY_CORRECTION_HINT
+              end
+            end
+          text = DiscourseAi::Completions::Llm.text_from_response(result) if !tool_found
+          if discovery_retry_hint
+            recovering_tool_discovery = true
+          elsif tool_found
+            recovering_tool_discovery = false unless final_answer_requested
+          elsif !final_answer_requested &&
+                (unavailable_tool_names.present? || (recovering_tool_discovery && text.blank?))
+            tool_discovery_failed = true
+          else
+            ongoing_chain = false
+          end
+
           if !tool_found
-            if defer_forced_tool && !fallback_force_required && !final_answer_requested
-              fallback_force_required = true
-              prompt.tool_choice = nil
-              ongoing_chain = true
-            elsif unloaded_tool_requested && !retried_tool_discovery && !final_answer_requested &&
-                  prompt.tool_choice.nil?
-              retried_tool_discovery = true
+            if ongoing_chain
               raw_context.slice!(raw_batch_start..)
-              prompt.push(type: :user, content: TOOL_DISCOVERY_RETRY_HINT)
-            else
-              ongoing_chain = false
-              # we must strip out thinking and other types of blocks
-              text = DiscourseAi::Completions::Llm.text_from_response(result)
+              if text.present?
+                prompt.push(type: :model, content: text)
+                update_blk.call("\n\n")
+                needs_newlines = false
+              end
+            end
+            if text.present? || !(tool_discovery_failed || recovering_tool_discovery)
               raw_context << [text, bot_user&.username]
             end
           end
+
+          prompt.push(type: :user, content: discovery_retry_hint) if discovery_retry_hint
+        end
+
+        if (tool_discovery_failed || recovering_tool_discovery) &&
+             !context.cancel_manager.cancelled? &&
+             DiscourseAi::Completions::Llm.text_from_response(result).blank?
+          text = I18n.t("discourse_ai.ai_bot.tool_discovery_failed")
+          update_blk.call(text)
+          raw_context << [text, bot_user&.username]
         end
 
         result = embed_thinking(raw_context)
