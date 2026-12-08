@@ -1,4 +1,3 @@
-import { array, hash } from "@ember/helper";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ProsemirrorEditor from "discourse/static/prosemirror/components/prosemirror-editor";
