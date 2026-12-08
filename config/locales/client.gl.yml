@@ -184,6 +184,7 @@ gl:
     topic_admin_menu: "accións do tema"
     reorder:
       removed: "Retirou ao %{label} o"
+      move_to: "mover a"
       position: "%{position} de %{total}"
     emails_are_disabled: "Todos as mensaxes de correo saíntes foron desactivadas globalmente por un administrador. Non se enviará ningún tipo de notificación por correo electrónico."
     software_update_prompt:

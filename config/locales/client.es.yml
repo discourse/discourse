@@ -359,6 +359,7 @@ es:
       removed: "Eliminado %{label}"
       move_up: "Mover arriba"
       move_down: "Mover abajo"
+      move_to: "mover a"
       position: "%{position} de %{total}"
     emails_are_disabled: "Todos los correos electrónicos salientes han sido desactivados globalmente por un administrador. No se enviarán notificaciones por correo electrónico de ningún tipo."
     emails_are_disabled_no_smtp: "Todos los correos electrónicos salientes están deshabilitados porque no se ha configurado ningún servidor SMTP. No se pueden enviar correos electrónicos de ningún tipo."

@@ -25,15 +25,17 @@ class SystemMessage
 
     params = defaults.merge(params)
 
-    if I18n.exists?("system_messages.#{type}.preview", @recipient.effective_locale)
-      params[:email_preview] = I18n.t("system_messages.#{type}.preview", params)
+    locale = @recipient.effective_locale
+
+    if I18n.exists?("system_messages.#{type}.preview", locale)
+      params[:email_preview] = I18n.with_locale(locale) do
+        I18n.t("system_messages.#{type}.preview", params)
+      end
     end
 
     title =
       params[:message_title] ||
-        I18n.with_locale(@recipient.effective_locale) do
-          I18n.t("system_messages.#{type}.subject_template", params)
-        end
+        I18n.with_locale(locale) { I18n.t("system_messages.#{type}.subject_template", params) }
 
     body_params = params.dup
     markdown_escape_keys.each do |key|
@@ -42,12 +44,12 @@ class SystemMessage
 
     raw =
       params[:message_raw] ||
-        I18n.with_locale(@recipient.effective_locale) do
+        I18n.with_locale(locale) do
           I18n.t("system_messages.#{type}.text_body_template", body_params)
         end
 
     if key = params[:body_suffix_key]
-      paragraph = I18n.with_locale(@recipient.effective_locale) { I18n.t(key, body_params) }
+      paragraph = I18n.with_locale(locale) { I18n.t(key, body_params) }
       raw = "#{raw.rstrip}\n\n#{paragraph}"
     end
 
@@ -80,7 +82,7 @@ class SystemMessage
 
     creator = PostCreator.new(*post_creator_args)
 
-    post = I18n.with_locale(@recipient.effective_locale) { creator.create }
+    post = I18n.with_locale(locale) { creator.create }
 
     DiscourseEvent.trigger(
       :system_message_sent,

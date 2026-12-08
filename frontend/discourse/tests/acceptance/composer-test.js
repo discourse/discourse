@@ -414,14 +414,14 @@ acceptance(`Composer`, function (needs) {
 
     await visit("/");
     const replyControl = find("#reply-control");
-    const headerHeight = headerOffset();
-    replyControl.style.maxHeight = `${initialWindowHeight - headerHeight}px`;
+    replyControl.style.transition = "none";
+    replyControl.style.maxHeight = "none";
     await click("#create-topic");
 
     const initialComposerHeight = replyControl.offsetHeight;
+    const headerHeight = headerOffset();
 
     innerHeightStub.value(expandedWindowHeight);
-    replyControl.style.maxHeight = `${expandedWindowHeight - headerHeight}px`;
     window.dispatchEvent(new Event("resize"));
     await settled();
 

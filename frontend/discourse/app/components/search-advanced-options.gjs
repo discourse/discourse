@@ -1,14 +1,13 @@
 /* eslint-disable ember/no-classic-components */
 import { tracked } from "@glimmer/tracking";
 import Component, { Input } from "@ember/component";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { service } from "@ember/service";
 import { tagName } from "@ember-decorators/component";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import withEventValue from "discourse/helpers/with-event-value";
+import { isInvalidRange } from "discourse/lib/search";
 import { escapeExpression } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
 import ComboBox from "discourse/select-kit/components/combo-box";
@@ -18,6 +17,7 @@ import TagChooser from "discourse/select-kit/components/tag-chooser";
 import UserChooser from "discourse/select-kit/components/user-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DDateInput from "discourse/ui-kit/d-date-input";
+import DInputTip from "discourse/ui-kit/d-input-tip";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -205,6 +205,22 @@ export default class SearchAdvancedOptions extends Component {
       t.max_views,
       t.time?.days,
     ].filter(Boolean).length;
+  }
+
+  @computed("searchedTerms.min_posts", "searchedTerms.max_posts")
+  get invalidPostsRange() {
+    return isInvalidRange(
+      this.searchedTerms?.min_posts,
+      this.searchedTerms?.max_posts
+    );
+  }
+
+  @computed("searchedTerms.min_views", "searchedTerms.max_views")
+  get invalidViewsRange() {
+    return isInvalidRange(
+      this.searchedTerms?.min_views,
+      this.searchedTerms?.max_views
+    );
   }
 
   didReceiveAttrs() {
@@ -530,11 +546,13 @@ export default class SearchAdvancedOptions extends Component {
   @action
   toggleFilters() {
     this.isExpanded = !this.isExpanded;
+    this.onToggleFilters?.(this.isExpanded);
   }
 
   @action
   _collapseFilters() {
     this.isExpanded = false;
+    this.onToggleFilters?.(false);
   }
 
   _updateSearchTermForTags() {
@@ -844,6 +862,7 @@ export default class SearchAdvancedOptions extends Component {
               @connectorTagName="div"
               @name="advanced-search-options-above"
               @outletArgs={{lazyHash
+                searchTerm=this.searchTerm
                 searchedTerms=this.searchedTerms
                 onChangeSearchedTermField=this.onChangeSearchedTermField
               }}
@@ -977,15 +996,26 @@ export default class SearchAdvancedOptions extends Component {
               </div>
             </div>
 
-            <div class="count-group control-group">
+            <div
+              class={{dConcatClass
+                "count-group control-group"
+                (if this.invalidPostsRange "--invalid")
+              }}
+            >
               <label class="control-label">
                 {{i18n "search.advanced.post.count.label"}}
               </label>
               <div class="controls">
                 <Input
+                  aria-describedby={{if
+                    this.invalidPostsRange
+                    "search-post-count-error"
+                  }}
+                  aria-invalid={{if this.invalidPostsRange "true"}}
                   aria-label={{i18n "search.advanced.post.min.aria_label"}}
                   class="input-small"
                   id="search-min-post-count"
+                  min="0"
                   placeholder={{i18n "search.advanced.post.min.placeholder"}}
                   @type="number"
                   @value={{readonly this.searchedTerms.min_posts}}
@@ -996,9 +1026,15 @@ export default class SearchAdvancedOptions extends Component {
                 />
                 {{dIcon "left-right"}}
                 <Input
+                  aria-describedby={{if
+                    this.invalidPostsRange
+                    "search-post-count-error"
+                  }}
+                  aria-invalid={{if this.invalidPostsRange "true"}}
                   aria-label={{i18n "search.advanced.post.max.aria_label"}}
                   class="input-small"
                   id="search-max-post-count"
+                  min="0"
                   placeholder={{i18n "search.advanced.post.max.placeholder"}}
                   @type="number"
                   @value={{readonly this.searchedTerms.max_posts}}
@@ -1008,17 +1044,38 @@ export default class SearchAdvancedOptions extends Component {
                   }}
                 />
               </div>
+              {{#if this.invalidPostsRange}}
+                <DInputTip
+                  class="count-group__error"
+                  @id="search-post-count-error"
+                  @validation={{hash
+                    failed=true
+                    reason=(i18n "search.advanced.post.count.invalid_range")
+                  }}
+                />
+              {{/if}}
             </div>
 
-            <div class="count-group control-group">
+            <div
+              class={{dConcatClass
+                "count-group control-group"
+                (if this.invalidViewsRange "--invalid")
+              }}
+            >
               <label class="control-label">
                 {{i18n "search.advanced.views.label"}}
               </label>
               <div class="controls">
                 <Input
+                  aria-describedby={{if
+                    this.invalidViewsRange
+                    "search-views-error"
+                  }}
+                  aria-invalid={{if this.invalidViewsRange "true"}}
                   aria-label={{i18n "search.advanced.min_views.aria_label"}}
                   class="input-small"
                   id="search-min-views"
+                  min="0"
                   placeholder={{i18n "search.advanced.min_views.placeholder"}}
                   @type="number"
                   @value={{readonly this.searchedTerms.min_views}}
@@ -1029,9 +1086,15 @@ export default class SearchAdvancedOptions extends Component {
                 />
                 {{dIcon "left-right"}}
                 <Input
+                  aria-describedby={{if
+                    this.invalidViewsRange
+                    "search-views-error"
+                  }}
+                  aria-invalid={{if this.invalidViewsRange "true"}}
                   aria-label={{i18n "search.advanced.max_views.aria_label"}}
                   class="input-small"
                   id="search-max-views"
+                  min="0"
                   placeholder={{i18n "search.advanced.max_views.placeholder"}}
                   @type="number"
                   @value={{readonly this.searchedTerms.max_views}}
@@ -1041,12 +1104,23 @@ export default class SearchAdvancedOptions extends Component {
                   }}
                 />
               </div>
+              {{#if this.invalidViewsRange}}
+                <DInputTip
+                  class="count-group__error"
+                  @id="search-views-error"
+                  @validation={{hash
+                    failed=true
+                    reason=(i18n "search.advanced.views.invalid_range")
+                  }}
+                />
+              {{/if}}
             </div>
 
             <PluginOutlet
               @connectorTagName="div"
               @name="advanced-search-options-below"
               @outletArgs={{lazyHash
+                searchTerm=this.searchTerm
                 searchedTerms=this.searchedTerms
                 onChangeSearchedTermField=this.onChangeSearchedTermField
               }}

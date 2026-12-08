@@ -92,6 +92,7 @@ tr_TR:
   redirect_warning: "Seçtiğiniz bağlantının gerçekten foruma gönderildiğini doğrulayamadık. Yine de devam etmek istiyorsanız aşağıdaki bağlantıyı seçin."
   on_another_topic: "Başka bir konuda"
   topic_category_changed: "%{from} iken %{to} oldu"
+  topic_category_changed_from: "Şuradan: %{from}"
   topic_tag_changed:
     added_and_removed: "%{added} eklendi ve %{removed} kaldırıldı"
     added: "%{added} eklendi"
@@ -1708,7 +1709,6 @@ tr_TR:
       queue_size: "Sıraya alınan işlerin sayısı %{queue_size} ve bu, yüksek bir değer. Bu, Sidekiq işlem(ler)inde bir sorun olduğunu gösterebilir veya daha fazla Sidekiq çalışanı eklemeniz gerekebilir."
       ram: "Sunucunuz 1 GB'den az toplam bellekle çalışıyor. En az 1 GB bellek önerilir."
       s3_cdn: 'Sunucu, dosyaları S3''e yükleyecek şekilde yapılandırılmış ancak yapılandırılmış bir S3 İTA''sı yok. Bu, yüksek S3 maliyetlerine ve site performansının daha yavaş olmasına yol açabilir. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Daha fazla bilgi edinmek için "Yüklemeler için Nesne Depolamayı Kullanma" bölümüne bakın</a>.'
-      image_magick: 'Sunucu büyük resimlerin küçük resimlerini oluşturacak şekilde yapılandırılmış ancak ImageMagick yüklü değil. ImageMagick''i favori paket yöneticinizi kullanarak yükleyin veya <a href="https://www.imagemagick.org/script/download.php" target="_blank">en son sürümü indirin</a>.'
       failing_emails: 'Başarısız olan %{num_failed_jobs} e-posta işi var. App.yml dosyanızı kontrol edin ve posta sunucusu ayarlarının doğru olduğundan emin olun. <a href="%{base_path}/sidekiq/retries" target="_blank">Sidekiq''teki başarısız işlere bakın</a>.'
       subfolder_ends_in_slash: "Alt klasör kurulumunuz yanlış; DISCOURSE_RELATIVE_URL_ROOT bir eğik çizgi ile bitiyor."
       translation_overrides: "Çeviri geçersiz kılma işlemlerinizden bazıları güncel değil. Lütfen <a href='%{base_path}/admin/customize/site_texts?outdated=true'>metin özelleştirmelerinizi</a> kontrol edin."
@@ -4310,7 +4310,6 @@ tr_TR:
     file_missing: "Üzgünüz, yüklenecek bir dosya sağlamalısınız."
     empty: "Üzgünüz, ancak sağladığınız dosya boş."
     failed: "Üzgünüz, ancak yüklemeniz başarısız oldu. Lütfen tekrar deneyin."
-    png_to_jpg_conversion_failure_message: "PNG'den JPG'ye dönüştürme sırasında bir hata oluştu."
     optimize_failure_message: "Yüklenen görüntü optimize edilirken bir hata oluştu."
     download_failure: "Dosyanın harici sağlayıcıdan indirilmesi başarısız oldu."
     size_mismatch_failure: "S3'e yüklenen dosyanın boyutu, harici yüklemenin amaçlanan boyutuyla eşleşmedi. %{additional_detail}"

@@ -2,32 +2,22 @@
 
 # Captures browser console messages and page errors during system specs
 # and dumps them into the failure output.
-class PlaywrightLogger
+class SystemBrowserLogger
   attr_reader :logs
 
-  def self.for_example(page)
-    return new(page) unless PlaywrightPageReuse.enabled? && page.system_spec_landing_url
-
-    logger = page.system_spec_logger ||= new(page, reusable: true)
-    logger.logs.clear
-    logger
-  end
-
-  def initialize(page, reusable: false)
+  def initialize(page)
     @logs = []
-    listener_options = reusable ? { system_spec_internal: true } : {}
 
     page.on(
       "console",
       ->(msg) do
         @logs << {
-          level: msg.type,
+          level: msg.type == "warning" ? "warn" : msg.type,
           message: msg.text,
           timestamp: Time.now.to_i * 1000,
           source: "console-api",
         }
       end,
-      **listener_options,
     )
 
     page.on(
@@ -41,13 +31,12 @@ class PlaywrightLogger
           source: "pageerror-api",
         }
       end,
-      **listener_options,
     )
   end
 
   # Appends the captured console/page-error messages to a failure-output buffer,
   # skipping image/favicon load noise that's expected in system specs.
-  def append_failure_logs(lines)
+  def append_failure_logs(lines, logs: self.logs)
     lines << "~~~~~~~ JS LOGS ~~~~~~~"
 
     if logs.empty?

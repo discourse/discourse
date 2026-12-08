@@ -7,85 +7,57 @@ RSpec.describe UploadCreator do
   fab!(:admin)
 
   describe "#create_for" do
-    shared_examples "animated upload preservation" do
-      it "preserves animated GIF uploads" do
-        FastImage.stubs(:animated?).returns(nil)
-        file = file_from_fixtures("tiny_animated.gif")
-        original = File.binread(file.path)
+    it "preserves animated GIF uploads" do
+      FastImage.stubs(:animated?).returns(nil)
+      file = file_from_fixtures("tiny_animated.gif")
+      original = File.binread(file.path)
 
-        upload = described_class.new(file, "tiny_animated.gif").create_for(user.id)
+      upload = described_class.new(file, "tiny_animated.gif").create_for(user.id)
 
-        expect(upload).to be_persisted
-        expect(upload.animated).to eq(true)
-        expect(File.binread(Discourse.store.path_for(upload))).to eq(original)
-      end
+      expect(upload).to be_persisted
+      expect(upload.animated).to eq(true)
+      expect(File.binread(Discourse.store.path_for(upload))).to eq(original)
     end
 
-    context "when animation detection uses ImageMagick" do
-      before { global_setting :enable_vips_image_processing, false }
+    it "resizes PNG data with a .bin extension and stores it as a PNG" do
+      file = Tempfile.new(%w[upload .bin])
+      FileUtils.copy_file(file_from_fixtures("logo.png").path, file.path)
 
-      include_examples "animated upload preservation"
+      upload =
+        described_class.new(
+          file,
+          "wrong_upload.bin",
+          type: "avatar",
+          force_optimize: true,
+        ).create_for(user.id)
+
+      expect(upload).to be_persisted
+      expect(upload.original_filename).to eq("wrong_upload.png")
+      expect(upload.extension).to eq("png")
+      expect(upload).to have_attributes(
+        width: Discourse.avatar_sizes.max,
+        height: Discourse.avatar_sizes.max,
+      )
+      expect(FastImage.type(Discourse.store.path_for(upload))).to eq(:png)
+      expect(FastImage.size(Discourse.store.path_for(upload))).to eq(
+        [Discourse.avatar_sizes.max, Discourse.avatar_sizes.max],
+      )
+    ensure
+      file&.close!
     end
 
-    context "when animation detection uses libvips" do
-      before { global_setting :enable_vips_image_processing, true }
+    it "accepts JPEG uploads after downsizing them below the size limit" do
+      file = file_from_fixtures("logo.jpg")
+      SiteSetting.max_image_size_kb = 16
+      expect(File.size(file.path)).to be > SiteSetting.max_image_size_kb.kilobytes
 
-      include_examples "animated upload preservation"
-    end
+      upload = described_class.new(file, "large.jpg", force_optimize: true).create_for(user.id)
 
-    shared_examples "image extension correction" do
-      it "resizes PNG data with a .bin extension and stores it as a PNG" do
-        file = Tempfile.new(%w[upload .bin])
-        FileUtils.copy_file(file_from_fixtures("logo.png").path, file.path)
-
-        upload =
-          described_class.new(
-            file,
-            "wrong_upload.bin",
-            type: "avatar",
-            force_optimize: true,
-          ).create_for(user.id)
-
-        expect(upload).to be_persisted
-        expect(upload.original_filename).to eq("wrong_upload.png")
-        expect(upload.extension).to eq("png")
-        expect(upload).to have_attributes(
-          width: Discourse.avatar_sizes.max,
-          height: Discourse.avatar_sizes.max,
-        )
-        expect(FastImage.type(Discourse.store.path_for(upload))).to eq(:png)
-        expect(FastImage.size(Discourse.store.path_for(upload))).to eq(
-          [Discourse.avatar_sizes.max, Discourse.avatar_sizes.max],
-        )
-      ensure
-        file&.close!
-      end
-    end
-
-    context "when processing images with ImageMagick" do
-      before { global_setting :enable_vips_image_processing, false }
-
-      include_examples "image extension correction"
-    end
-
-    context "when processing images with libvips" do
-      before { global_setting :enable_vips_image_processing, true }
-
-      include_examples "image extension correction"
-
-      it "accepts JPEG uploads after downsizing them below the size limit" do
-        file = file_from_fixtures("logo.jpg")
-        SiteSetting.max_image_size_kb = 16
-        expect(File.size(file.path)).to be > SiteSetting.max_image_size_kb.kilobytes
-
-        upload = described_class.new(file, "large.jpg", force_optimize: true).create_for(user.id)
-
-        expect(upload).to be_persisted
-        stored_path = Discourse.store.path_for(upload)
-        width, height = FastImage.size(stored_path)
-        expect(upload).to have_attributes(width:, height:, filesize: File.size(stored_path))
-        expect(upload.filesize).to be < SiteSetting.max_image_size_kb.kilobytes
-      end
+      expect(upload).to be_persisted
+      stored_path = Discourse.store.path_for(upload)
+      width, height = FastImage.size(stored_path)
+      expect(upload).to have_attributes(width:, height:, filesize: File.size(stored_path))
+      expect(upload.filesize).to be < SiteSetting.max_image_size_kb.kilobytes
     end
 
     context "when the upload is an SVG" do
@@ -276,8 +248,6 @@ RSpec.describe UploadCreator do
     end
 
     context "when checking GIF dimensions with libvips" do
-      before { global_setting :enable_vips_image_processing, true }
-
       it "stores decoded dimensions for a GIF within the megapixel limit" do
         filename = "gif_frame_larger_than_logical_screen.gif"
         SiteSetting.max_image_megapixels = 10
@@ -439,8 +409,7 @@ RSpec.describe UploadCreator do
         end
       end
 
-      it "stores upright JPEGs at the configured quality with libvips enabled" do
-        global_setting :enable_vips_image_processing, true
+      it "stores upright JPEGs at the configured quality" do
         uploads = []
 
         [50, 95].each do |quality|
@@ -468,8 +437,7 @@ RSpec.describe UploadCreator do
       # ruby -rzlib -e 'ihdr = [1, 1, 8, 6, 0, 0, 0].pack("NNCCCCC"); chunk = [ihdr.bytesize].pack("N") + "IHDR" + ihdr + [Zlib.crc32("IHDR" + ihdr)].pack("N"); File.binwrite("spec/fixtures/images/broken.png", "\x89PNG\r\n\x1A\n".b + chunk + ("\0".b * 80_000))'
       let(:broken_png_file) { file_from_fixtures("broken.png") }
 
-      it "does not persist the upload when ImageMagick cannot decode it" do
-        global_setting :enable_vips_image_processing, false
+      it "does not persist the upload when the image cannot be decoded" do
         SiteSetting.png_to_jpg_quality = 1
 
         expect do
@@ -480,7 +448,7 @@ RSpec.describe UploadCreator do
               pasted: true,
               force_optimize: true,
             ).create_for(user.id)
-          end.to raise_error(Discourse::Utils::CommandError)
+          end.to raise_error(DiscourseVips::InvalidImage)
         end.not_to change(Upload, :count)
       end
     end
@@ -503,12 +471,7 @@ RSpec.describe UploadCreator do
       end
     end
 
-    shared_examples "JPEG upload conversion" do |enable_vips|
-      def image_quality(path)
-        local_path = File.join(Rails.root, "public", path)
-        Discourse::Utils.execute_command("identify", "-ping", "-format", "%Q", local_path).to_i
-      end
-
+    context "when converting uploads to JPEG" do
       let(:filename) { "should_be_jpeg.png" }
       let(:file) { file_from_fixtures(filename) }
 
@@ -596,60 +559,6 @@ RSpec.describe UploadCreator do
           SiteSetting.image_preview_jpg_quality = 10
         end
 
-        it "stores the JPEG at the configured recompression quality when libvips processing is disabled" do
-          global_setting :enable_vips_image_processing, false
-          jpeg_file = file_from_fixtures("logo.jpg")
-          File.truncate(
-            jpeg_file.path,
-            UploadCreator::MIN_CONVERT_TO_JPEG_BYTES_SAVED + jpeg_file.size,
-          )
-
-          upload =
-            UploadCreator.new(jpeg_file, "logo.jpg", force_optimize: true).create_for(user.id)
-
-          output_path = Discourse.store.path_for(upload)
-          expect(FastImage.type(output_path)).to eq(:jpeg)
-          expect(FastImage.size(output_path)).to eq(FastImage.size(jpeg_file.path))
-
-          if enable_vips
-            SiteSetting.recompress_original_jpg_quality = 70
-            higher_quality_file = file_from_fixtures("logo.jpg")
-            File.truncate(
-              higher_quality_file.path,
-              UploadCreator::MIN_CONVERT_TO_JPEG_BYTES_SAVED + higher_quality_file.size,
-            )
-            higher_quality_upload =
-              UploadCreator.new(higher_quality_file, "logo.jpg", force_optimize: true).create_for(
-                user.id,
-              )
-
-            expect(higher_quality_upload).to be_persisted
-            expect(FastImage.type(Discourse.store.path_for(higher_quality_upload))).to eq(:jpeg)
-            expect(upload.filesize).to be < higher_quality_upload.filesize
-          else
-            expect(image_quality(upload.url)).to eq(SiteSetting.recompress_original_jpg_quality)
-          end
-
-          upload.create_thumbnail!(100, 100)
-          upload.reload
-
-          if enable_vips
-            preview = upload.optimized_images.first
-            lower_quality_filesize = preview.filesize
-            preview.destroy!
-            SiteSetting.image_preview_jpg_quality = 90
-
-            upload.create_thumbnail!(100, 100)
-            upload.reload
-
-            expect(upload.optimized_images.first.filesize).to be > lower_quality_filesize
-          else
-            expect(image_quality(upload.optimized_images.first.url)).to eq(
-              SiteSetting.image_preview_jpg_quality,
-            )
-          end
-        end
-
         it "does not convert animated images" do
           expect do
             UploadCreator.new(animated_file, animated_filename, force_optimize: true).create_for(
@@ -725,18 +634,6 @@ RSpec.describe UploadCreator do
           expect(FastImage.type(Discourse.store.path_for(upload))).to eq(:gif)
         end
       end
-    end
-
-    context "with libvips disabled" do
-      before { global_setting :enable_vips_image_processing, false }
-
-      include_examples "JPEG upload conversion", false
-    end
-
-    context "with libvips enabled" do
-      before { global_setting :enable_vips_image_processing, true }
-
-      include_examples "JPEG upload conversion", true
     end
 
     describe "HEIF uploads" do
@@ -1042,16 +939,142 @@ RSpec.describe UploadCreator do
       let(:animated_filename) { "animated.gif" }
       let(:animated_file) { file_from_fixtures(animated_filename) }
 
-      it "does not crop animated images" do
+      def create_emoji_upload(filename, opts = {})
+        UploadCreator.new(
+          file_from_fixtures(filename),
+          filename,
+          force_optimize: true,
+          type: "custom_emoji",
+          **opts,
+        ).create_for(user.id)
+      end
+
+      it "converts animated GIFs to a resized animated WebP when meaningfully smaller" do
+        upload = create_emoji_upload(animated_filename)
+
+        expect(upload.errors.full_messages).to be_empty
+        expect(upload.extension).to eq("webp")
+        expect(upload.original_filename).to eq("animated.webp")
+        expect(upload.animated).to eq(true)
+        # 320x320 source fits down into the 128x128 cap
+        expect(upload).to have_attributes(width: 128, height: 128)
+        expect(FastImage.animated?(File.open(Discourse.store.path_for(upload)))).to eq(true)
+      end
+
+      it "keeps the original GIF when the conversion is not meaningfully smaller" do
+        upload = create_emoji_upload("animated-timing.gif")
+
+        expect(upload.extension).to eq("gif")
+        expect(upload.animated).to eq(true)
+        expect(upload).to have_attributes(width: 200, height: 100)
+      end
+
+      it "keeps the original GIF when the conversion fails" do
+        DiscourseVips.stubs(:thumbnail).raises(DiscourseVips::OperationTimeout)
+
+        upload = create_emoji_upload(animated_filename)
+
+        expect(upload).to be_persisted
+        expect(upload.errors.full_messages).to be_empty
+        expect(upload.extension).to eq("gif")
+        expect(upload).to have_attributes(width: 320, height: 320)
+      end
+
+      it "re-encodes oversized animated WebP, fitting each frame in the cap and preserving the aspect ratio" do
+        oversized = Tempfile.new(%w[oversized .webp])
+        DiscourseVips.thumbnail(
+          input_path: animated_file.path,
+          output_path: oversized.path,
+          width: 240,
+          height: 60,
+          size: :force,
+          animated: true,
+          output_format: "webp",
+          operation: :upload_animated_emoji_conversion,
+          timeout: 20,
+        )
+
         upload =
           UploadCreator.new(
-            animated_file,
-            animated_filename,
+            File.open(oversized.path),
+            "flourish.webp",
             force_optimize: true,
             type: "custom_emoji",
           ).create_for(user.id)
 
+        expect(upload.errors.full_messages).to be_empty
         expect(upload.animated).to eq(true)
+        # 4:1 source is fitted into the 128x128 box without stretching
+        expect(upload).to have_attributes(width: 128, height: 32)
+      end
+
+      it "does not convert animated WebP already within the size cap" do
+        within_cap = Tempfile.new(%w[within-cap .webp])
+        DiscourseVips.thumbnail(
+          input_path: animated_file.path,
+          output_path: within_cap.path,
+          width: 100,
+          height: 40,
+          size: :force,
+          animated: true,
+          output_format: "webp",
+          operation: :upload_animated_emoji_conversion,
+          timeout: 20,
+        )
+
+        DiscourseVips.expects(:thumbnail).never
+
+        upload =
+          UploadCreator.new(
+            File.open(within_cap.path),
+            "tiny.webp",
+            force_optimize: true,
+            type: "custom_emoji",
+          ).create_for(user.id)
+
+        expect(upload.extension).to eq("webp")
+        expect(upload).to have_attributes(width: 100, height: 40)
+        expect(File.binread(Discourse.store.path_for(upload))).to eq(File.binread(within_cap.path))
+      end
+
+      it "resizes within GIF when the site does not authorize webp" do
+        SiteSetting.authorized_extensions = "jpg|png|gif"
+
+        upload = create_emoji_upload(animated_filename)
+
+        expect(upload.errors.full_messages).to be_empty
+        expect(upload.extension).to eq("gif")
+        expect(upload.animated).to eq(true)
+        # 320x320 source still gets the 128x128 cap, just without the codec switch
+        expect(upload).to have_attributes(width: 128, height: 128)
+      end
+
+      it "adopts webp when authorized_extensions_for_staff adds it for the uploader" do
+        SiteSetting.authorized_extensions = "jpg|png|gif"
+        SiteSetting.authorized_extensions_for_staff = "webp"
+
+        upload =
+          UploadCreator.new(
+            file_from_fixtures(animated_filename),
+            animated_filename,
+            force_optimize: true,
+            type: "custom_emoji",
+          ).create_for(Fabricate(:admin).id)
+
+        expect(upload.errors.full_messages).to be_empty
+        expect(upload.extension).to eq("webp")
+      end
+
+      it "leaves animated images alone for other upload types" do
+        upload =
+          UploadCreator.new(
+            file_from_fixtures(animated_filename),
+            animated_filename,
+            force_optimize: true,
+          ).create_for(user.id)
+
+        expect(upload.animated).to eq(true)
+        expect(upload.extension).to eq("gif")
         expect(FastImage.size(Discourse.store.path_for(upload))).to eq([320, 320])
       end
     end
@@ -1103,83 +1126,69 @@ RSpec.describe UploadCreator do
     end
 
     context "when reading SVG upload dimensions" do
-      shared_examples "SVG upload dimensions" do |expected_zero_dimensions|
-        let(:tiny_svg_filename) { "tiny.svg" }
-        let(:tiny_svg_file) { file_from_fixtures(tiny_svg_filename) }
+      let(:tiny_svg_filename) { "tiny.svg" }
+      let(:tiny_svg_file) { file_from_fixtures(tiny_svg_filename) }
 
-        let(:massive_svg_filename) { "massive.svg" }
-        let(:massive_svg_file) { file_from_fixtures(massive_svg_filename) }
+      let(:massive_svg_filename) { "massive.svg" }
+      let(:massive_svg_file) { file_from_fixtures(massive_svg_filename) }
 
-        let(:zero_sized_svg_filename) { "zero_sized.svg" }
-        let(:zero_sized_svg_file) { file_from_fixtures(zero_sized_svg_filename) }
+      let(:zero_sized_svg_filename) { "zero_sized.svg" }
+      let(:zero_sized_svg_file) { file_from_fixtures(zero_sized_svg_filename) }
 
-        it "remains viewable when a dimension is fractional" do
-          upload =
-            UploadCreator.new(tiny_svg_file, tiny_svg_filename, force_optimize: true).create_for(
-              user.id,
-            )
+      it "remains viewable when a dimension is fractional" do
+        upload =
+          UploadCreator.new(tiny_svg_file, tiny_svg_filename, force_optimize: true).create_for(
+            user.id,
+          )
 
-          expect(upload.width).to be > 50
-          expect(upload.height).to be > 50
+        expect(upload.width).to be > 50
+        expect(upload.height).to be > 50
 
-          expect(upload.thumbnail_width).to be <= SiteSetting.max_image_width
-          expect(upload.thumbnail_height).to be <= SiteSetting.max_image_height
-        end
-
-        it "does not exceed the maximum thumbnail size" do
-          upload =
-            UploadCreator.new(
-              massive_svg_file,
-              massive_svg_filename,
-              force_optimize: true,
-            ).create_for(user.id)
-
-          expect(upload.width).to be > 50
-          expect(upload.height).to be > 50
-
-          expect(upload.thumbnail_width).to be <= SiteSetting.max_image_width
-          expect(upload.thumbnail_height).to be <= SiteSetting.max_image_height
-        end
-
-        it "stores the detected dimensions for a zero-sized SVG" do
-          upload =
-            UploadCreator.new(
-              zero_sized_svg_file,
-              zero_sized_svg_filename,
-              force_optimize: true,
-            ).create_for(user.id)
-
-          expect(upload).to be_persisted
-          expect([upload.width, upload.height]).to eq(expected_zero_dimensions)
-
-          expect([upload.thumbnail_width, upload.thumbnail_height]).to eq(expected_zero_dimensions)
-        end
-
-        it "stores zero dimensions when the SVG has no usable dimensions" do
-          file =
-            file_from_contents(
-              '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"/>',
-              "zero.svg",
-            )
-
-          upload = described_class.new(file, "zero.svg").create_for(user.id)
-
-          expect(upload).to be_persisted
-          expect([upload.width, upload.height]).to eq([0, 0])
-          expect([upload.thumbnail_width, upload.thumbnail_height]).to eq([0, 0])
-        end
+        expect(upload.thumbnail_width).to be <= SiteSetting.max_image_width
+        expect(upload.thumbnail_height).to be <= SiteSetting.max_image_height
       end
 
-      context "with libvips disabled" do
-        before { global_setting :enable_vips_image_processing, false }
+      it "does not exceed the maximum thumbnail size" do
+        upload =
+          UploadCreator.new(
+            massive_svg_file,
+            massive_svg_filename,
+            force_optimize: true,
+          ).create_for(user.id)
 
-        include_examples "SVG upload dimensions", [120, 90]
+        expect(upload.width).to be > 50
+        expect(upload.height).to be > 50
+
+        expect(upload.thumbnail_width).to be <= SiteSetting.max_image_width
+        expect(upload.thumbnail_height).to be <= SiteSetting.max_image_height
       end
 
-      context "with libvips enabled" do
-        before { global_setting :enable_vips_image_processing, true }
+      it "stores the detected dimensions for a zero-sized SVG" do
+        upload =
+          UploadCreator.new(
+            zero_sized_svg_file,
+            zero_sized_svg_filename,
+            force_optimize: true,
+          ).create_for(user.id)
 
-        include_examples "SVG upload dimensions", [0, 0]
+        expect(upload).to be_persisted
+        expect([upload.width, upload.height]).to eq([0, 0])
+
+        expect([upload.thumbnail_width, upload.thumbnail_height]).to eq([0, 0])
+      end
+
+      it "stores zero dimensions when the SVG has no usable dimensions" do
+        file =
+          file_from_contents(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"/>',
+            "zero.svg",
+          )
+
+        upload = described_class.new(file, "zero.svg").create_for(user.id)
+
+        expect(upload).to be_persisted
+        expect([upload.width, upload.height]).to eq([0, 0])
+        expect([upload.thumbnail_width, upload.thumbnail_height]).to eq([0, 0])
       end
     end
   end

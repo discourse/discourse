@@ -3,15 +3,19 @@
 module JsonApiKit
   class Request
     class Inputs
-      def self.for(request, resource:)
-        case request.request_method
-        when "PATCH"
-          Update
-        when "DELETE"
-          Delete
-        else
+      def self.for(action)
+        case action.kind
+        when :read, :create
           self
-        end.new(request, resource:)
+        when :update
+          Update
+        when :delete
+          Delete
+        when :transition
+          Transition
+        else
+          raise ArgumentError, "Unknown action kind: #{action.kind.inspect}."
+        end.new(action.request, resource: action.resource)
       end
 
       delegate :query_parameters, :raw_post, to: :request, private: true
