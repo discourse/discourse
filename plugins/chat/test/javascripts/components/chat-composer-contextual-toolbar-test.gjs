@@ -28,7 +28,8 @@ module("Component | ChatComposer | ContextualToolbar", function (hooks) {
     this.site.hashtag_configurations = { "chat-composer": [] };
   });
 
-  test("offers link controls on narrow screens and removes the link", async function (assert) {
+  test("temporarily replaces the formatting bar with link controls on narrow screens", async function (assert) {
+    this.owner.lookup("service:chat-formatting-bar").shown = true;
     await render(
       <template>
         <ChatComposerPendingThread
@@ -39,8 +40,7 @@ module("Component | ChatComposer | ContextualToolbar", function (hooks) {
       </template>
     );
     await waitFor(".chat-composer__input.ProseMirror");
-    const { view } = this.owner.lookup("service:chat-thread-composer").editor
-      .textManipulation;
+    const { view } = this.owner.lookup("service:chat-thread-composer").editor;
     view.dispatch(
       view.state.tr.setSelection(
         view.state.selection.constructor.create(view.state.doc, 3)
@@ -50,7 +50,10 @@ module("Component | ChatComposer | ContextualToolbar", function (hooks) {
 
     assert
       .dom(".chat-composer__contextual-toolbar .composer-link-toolbar__edit")
-      .exists("link editing is available without a formatting bar");
+      .exists("link editing is available on narrow screens");
+    assert
+      .dom(".chat-composer__formatting-bar")
+      .doesNotExist("contextual controls take precedence");
     await click(
       ".chat-composer__contextual-toolbar .composer-link-toolbar__unlink"
     );
@@ -61,6 +64,9 @@ module("Component | ChatComposer | ContextualToolbar", function (hooks) {
     assert
       .dom(".chat-composer__contextual-toolbar")
       .doesNotExist("the contextual controls close when the link is removed");
+    assert
+      .dom(".chat-composer__formatting-bar")
+      .exists("the preferred formatting bar is restored");
     assert.strictEqual(
       this.draft.message,
       "example after",

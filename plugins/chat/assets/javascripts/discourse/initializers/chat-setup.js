@@ -156,16 +156,30 @@ class ChatSetupInit {
 
       api.registerChatComposerButton({
         id: "toggle-editor",
-        icon() {
-          return this.useRichEditor ? "fab-markdown" : "a";
-        },
-        label() {
-          return this.useRichEditor
-            ? "chat.composer.switch_to_markdown"
-            : "chat.composer.switch_to_rich_text";
-        },
+        label: "chat.composer.rich_text",
         position: "dropdown",
-        action: "toggleEditor",
+        shortcut: "ctrl+m",
+        toggled() {
+          return this.useRichEditor;
+        },
+        // the menu stays open, so focus stays on the switch
+        action() {
+          this.toggleEditor({ refocus: false });
+        },
+        displayed() {
+          return !!this.currentUser && this.canUseRichEditor;
+        },
+      });
+
+      api.registerChatComposerButton({
+        id: "toggle-formatting",
+        label: "chat.composer.formatting_bar",
+        position: "dropdown",
+        shortcut: "mod+shift+f",
+        toggled() {
+          return this.showFormattingBar;
+        },
+        action: "toggleFormattingBar",
         displayed() {
           return !!this.currentUser && this.canUseRichEditor;
         },
