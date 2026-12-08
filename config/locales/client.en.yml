@@ -6036,7 +6036,9 @@ en:
     history: "History"
 
     raw_email:
-      title: "Incoming Email"
+      title: "Incoming email"
+      download: "Download email (.eml)"
+      open_html: "Open HTML in new tab"
       not_available: "Not available!"
 
     categories_list: "Categories List"

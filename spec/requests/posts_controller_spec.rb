@@ -5611,6 +5611,58 @@ RSpec.describe PostsController do
     end
   end
 
+  describe "#raw_email_preview" do
+    let(:html) { "<p>Received by email.</p>" }
+    let(:raw) { "Content-Type: text/html; charset=UTF-8\r\n\r\n#{html}" }
+
+    it "serves the decoded HTML as an isolated printable document" do
+      post = Fabricate(:post, raw_email: raw)
+      sign_in(moderator)
+
+      get "/posts/#{post.id}/raw-email/preview"
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("text/html")
+      expect(response.body).to eq(html)
+      expect(response.headers["Content-Security-Policy"].split("; ")).to include(
+        "sandbox allow-modals",
+        "default-src 'none'",
+      )
+      expect(response.headers["Cache-Control"]).to include("no-store")
+      expect(response.headers["Referrer-Policy"]).to eq("no-referrer")
+    end
+
+    it "returns 404 for an email without an HTML part" do
+      post = Fabricate(:post, raw_email: "Content-Type: text/plain\r\n\r\nPlain text only")
+      sign_in(moderator)
+
+      get "/posts/#{post.id}/raw-email/preview"
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "requires permission to view raw email" do
+      post = Fabricate(:post, raw_email: raw)
+      sign_in(user)
+
+      get "/posts/#{post.id}/raw-email/preview"
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).not_to include(html)
+    end
+
+    it "requires access to the post even when the viewer can read raw emails" do
+      post =
+        Fabricate(:private_message_post, user: user, recipient: Fabricate(:user), raw_email: raw)
+      sign_in(moderator)
+
+      get "/posts/#{post.id}/raw-email/preview"
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).not_to include(html)
+    end
+  end
+
   describe "#locked" do
     before { sign_in(moderator) }
 
