@@ -3,7 +3,7 @@ import { destroy } from "@ember/destroyable";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import { withPluginApi } from "discourse/lib/plugin-api";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
@@ -38,11 +38,9 @@ module(
     }
 
     function appendContent(callback) {
-      withPluginApi((api) => {
-        api.registerValueTransformer("select-customizations", ({ value }) =>
-          value.forAll((spec) => spec.content(callback))
-        );
-      });
+      customizeSelects((value) =>
+        value.forAll((spec) => spec.content(callback))
+      );
     }
 
     async function build(engine) {

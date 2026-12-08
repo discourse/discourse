@@ -206,7 +206,7 @@ module(
       assert.deepEqual(onChange.lastCall.args[0], [10, 12]);
     });
 
-    test("holds and emits names with @emit set to names", async function (assert) {
+    test("holds and emits names with @emit set to names, matching held names in any case", async function (assert) {
       const onChange = sinon.spy();
 
       await render(
@@ -228,17 +228,14 @@ module(
       await click(optionNamed("sales"));
 
       assert.deepEqual(onChange.lastCall.args[0], ["support", "sales"]);
-    });
 
-    test("matches held names to groups in any case", async function (assert) {
-      const onChange = sinon.spy();
-
+      const cased = sinon.spy();
       await render(
         <template>
           <DSelectGroup
             @emit="names"
             @multiple={{true}}
-            @onChange={{onChange}}
+            @onChange={{cased}}
             @value={{array "Support" "sales"}}
           />
         </template>
@@ -247,15 +244,14 @@ module(
         .dom(".d-select__chip")
         .exists({ count: 2 }, "a held name resolves to its group");
 
-      const select = new DSelect();
-      await select.open();
+      await new DSelect().open();
       assert
         .dom(optionNamed("Support crew"))
         .hasAttribute("aria-selected", "true", "the group's row is selected");
 
       await click(optionNamed("Support crew"));
       assert.deepEqual(
-        onChange.lastCall.args[0],
+        cased.lastCall.args[0],
         ["sales"],
         "picking the row removes the held name instead of adding a second one"
       );

@@ -15,7 +15,6 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
@@ -23,11 +22,18 @@ import {
   MultiLimitsHost,
   optionWithText,
 } from "discourse/tests/helpers/d-select-hosts";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import DSelect from "discourse/ui-kit/select/d-select";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
+
+const FIVE_ITEMS = [
+  ...ITEMS,
+  { id: 4, name: "Date" },
+  { id: 5, name: "Elderberry" },
+];
 
 class MultiLimitsStaticHost extends Component {
   @tracked value = this.args.value ?? [];
@@ -248,10 +254,7 @@ module(
 
     test("the create-on-the-fly row is not offered at @maximum", async function (assert) {
       const onChange = sinon.spy();
-      const createOption = (filter) => ({
-        id: filter,
-        name: filter,
-      });
+      const createOption = (filter) => ({ id: filter, name: filter });
       await render(
         <template>
           <MultiLimitsHost
@@ -368,12 +371,13 @@ module(
         .exists({ count: 2 }, "running the action leaves the chips unchanged");
     });
 
-    test("an over-maximum controlled value is preserved without a mount change", async function (assert) {
+    test("an over-maximum controlled value is preserved without a mount change, and removing from it does not reopen additions", async function (assert) {
       const onChange = sinon.spy();
       const items = [
         ...ITEMS,
         { id: 4, name: "Date" },
         { id: 5, name: "Elderberry" },
+        { id: 6, name: "Fig" },
       ];
       await render(
         <template>
@@ -397,26 +401,7 @@ module(
         0,
         "mounting an over-maximum value neither trims nor emits it"
       );
-    });
 
-    test("removing from an over-maximum value works but does not reopen additions", async function (assert) {
-      const onChange = sinon.spy();
-      const items = [
-        ...ITEMS,
-        { id: 4, name: "Date" },
-        { id: 5, name: "Elderberry" },
-        { id: 6, name: "Fig" },
-      ];
-      await render(
-        <template>
-          <MultiLimitsHost
-            @maximum={{3}}
-            @onChange={{onChange}}
-            @options={{items}}
-            @value={{array 1 2 3 4 5}}
-          />
-        </template>
-      );
       await click(".d-select__input");
       await click(optionWithText("Apple"));
 
@@ -440,8 +425,8 @@ module(
       );
     });
 
-    test("chip removal remains enabled at @maximum", async function (assert) {
-      for (const { name, remove } of [
+    test("chip removal and Backspace on an empty query remain enabled at @maximum", async function (assert) {
+      for (const { name, remove, kept = [2] } of [
         {
           name: "the chip remove button",
           remove: () => click(".d-select__chip .d-select__chip-remove"),
@@ -455,6 +440,12 @@ module(
               key
             ),
         })),
+        {
+          name: "empty-query Backspace",
+          remove: () =>
+            triggerKeyEvent("[role='combobox']", "keydown", "Backspace"),
+          kept: [1],
+        },
       ]) {
         const onChange = sinon.spy();
         await render(
@@ -470,33 +461,13 @@ module(
 
         assert.deepEqual(
           onChange.firstCall.args[0],
-          [2],
+          kept,
           `${name} emits the value without the removed item`
         );
         assert
           .dom(".d-select__chip")
           .exists({ count: 1 }, `${name} removes one chip at the cap`);
       }
-    });
-
-    test("Backspace on an empty query remains enabled at @maximum", async function (assert) {
-      const onChange = sinon.spy();
-      await render(
-        <template>
-          <MultiLimitsHost
-            @maximum={{2}}
-            @onChange={{onChange}}
-            @value={{array 1 2}}
-          />
-        </template>
-      );
-      await triggerKeyEvent("[role='combobox']", "keydown", "Backspace");
-
-      assert.deepEqual(
-        onChange.firstCall.args[0],
-        [1],
-        "empty-query Backspace removes the last selected value at the cap"
-      );
     });
 
     test("clear-all remains enabled at @maximum and below @minimum", async function (assert) {
@@ -849,11 +820,7 @@ module(
     });
 
     test("arrow navigation reaches every option at @maximum", async function (assert) {
-      const items = [
-        ...ITEMS,
-        { id: 4, name: "Date" },
-        { id: 5, name: "Elderberry" },
-      ];
+      const items = FIVE_ITEMS;
       await render(
         <template>
           <MultiLimitsStaticHost
@@ -943,11 +910,7 @@ module(
     });
 
     test("changing @maximum updates disabled rows and navigation without reopening", async function (assert) {
-      const items = [
-        ...ITEMS,
-        { id: 4, name: "Date" },
-        { id: 5, name: "Elderberry" },
-      ];
+      const items = FIVE_ITEMS;
       await render(
         <template><ReactiveMaximumHost @options={{items}} /></template>
       );
@@ -1501,17 +1464,13 @@ module(
     });
 
     test("synchronous change middleware can supersede paste cleanup", async function (assert) {
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.change((next, context) => {
-                context.control.clear();
-              })
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.change((next, context) => {
+            context.control.clear();
+          })
+        )
+      );
       const onChange = sinon.spy();
       const parsePaste = () => [ITEMS[0]];
       await render(

@@ -11,7 +11,6 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import DiscourseURL from "discourse/lib/url";
 import Category from "discourse/models/category";
 import Site from "discourse/models/site";
@@ -19,6 +18,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -83,15 +83,13 @@ module(
 
     module("trigger", function () {
       test("its kind is select-category-filter and its root carries the recipe block", async function (assert) {
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) => {
-            value.forKind("select-category-filter", (spec) =>
-              spec.optionAttributes((attributes) =>
-                attributes.classes.push("x-category-filter")
-              )
-            );
-          })
-        );
+        customizeSelects((selects) => {
+          selects.forKind("select-category-filter", (spec) =>
+            spec.optionAttributes((attributes) =>
+              attributes.classes.push("x-category-filter")
+            )
+          );
+        });
 
         await render(<template><DSelectCategoryFilter /></template>);
 
@@ -131,15 +129,13 @@ module(
       });
 
       test("a customization can replace the caret", async function (assert) {
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) => {
-            value.forKind("select-category-filter", (spec) =>
-              spec.config(() => ({
-                caretIcon: { open: "chevron-up", closed: "chevron-right" },
-              }))
-            );
-          })
-        );
+        customizeSelects((selects) => {
+          selects.forKind("select-category-filter", (spec) =>
+            spec.config(() => ({
+              caretIcon: { open: "chevron-up", closed: "chevron-right" },
+            }))
+          );
+        });
 
         await render(<template><DSelectCategoryFilter /></template>);
 
@@ -217,17 +213,15 @@ module(
       });
 
       test("a call site or a customization can replace the empty level's text", async function (assert) {
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) => {
-            value.forKind("select-category-filter", (spec) =>
-              spec.config((previous, { kindContext }) =>
-                kindContext.parentCategory?.id === 2
-                  ? { texts: { placeholder: "pick a child" } }
-                  : undefined
-              )
-            );
-          })
-        );
+        customizeSelects((selects) => {
+          selects.forKind("select-category-filter", (spec) =>
+            spec.config((previous, { kindContext }) =>
+              kindContext.parentCategory?.id === 2
+                ? { texts: { placeholder: "pick a child" } }
+                : undefined
+            )
+          );
+        });
         const parent = Category.findById(2);
 
         await render(
@@ -321,16 +315,14 @@ module(
       });
 
       test("a customization renames both shortcuts, held or listed", async function (assert) {
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) =>
-            value.forKind("select-category-filter", (spec) =>
-              spec.config(() => ({
-                texts: {
-                  removeFilter: "Show everything",
-                  noSubcategories: "Top level only",
-                },
-              }))
-            )
+        customizeSelects((selects) =>
+          selects.forKind("select-category-filter", (spec) =>
+            spec.config(() => ({
+              texts: {
+                removeFilter: "Show everything",
+                noSubcategories: "Top level only",
+              },
+            }))
           )
         );
         const parent = Category.findById(2);
@@ -992,13 +984,11 @@ module(
       });
 
       test("a picked row the site does not know is listed but emits nothing and warns", async function (assert) {
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) => {
-            value.forKind("select-category-filter", (spec) =>
-              spec.load(() => () => [{ id: 99001, name: "Custom category" }])
-            );
-          })
-        );
+        customizeSelects((selects) => {
+          selects.forKind("select-category-filter", (spec) =>
+            spec.load(() => () => [{ id: 99001, name: "Custom category" }])
+          );
+        });
         const onChange = sinon.spy();
         const warn = sinon.stub(console, "warn");
         await render(

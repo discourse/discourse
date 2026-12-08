@@ -17,7 +17,6 @@ import SettingDefinitionField from "discourse/components/setting-definition-fiel
 import UserPreferencesCategories from "discourse/components/user-preferences/categories";
 import Form from "discourse/form-kit/components/fk/form";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import { MIGRATED_SELECT_KIT_MODULES } from "discourse/lib/select-kit-modify-class-deprecation";
 import DiscourseURL from "discourse/lib/url";
 import Category from "discourse/models/category";
@@ -26,6 +25,7 @@ import GroupManageCategories from "discourse/templates/group/manage/categories";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { DSelect as SelectDriver } from "discourse/tests/helpers/d-select-helper";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import {
   ALL_CATEGORIES_ID,
   NO_CATEGORIES_ID,
@@ -223,15 +223,13 @@ module(
       });
 
       test("customizations reach the breadcrumbs' category drops by identifier", async function (assert) {
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) => {
-            value.forIdentifier("breadcrumb-category", (spec) =>
-              spec.config(() => ({
-                texts: { placeholder: "breadcrumb level" },
-              }))
-            );
-          })
-        );
+        customizeSelects((selects) => {
+          selects.forIdentifier("breadcrumb-category", (spec) =>
+            spec.config(() => ({
+              texts: { placeholder: "breadcrumb level" },
+            }))
+          );
+        });
         await render(
           <template><BreadCrumbs @categories={{this.categories}} /></template>
         );

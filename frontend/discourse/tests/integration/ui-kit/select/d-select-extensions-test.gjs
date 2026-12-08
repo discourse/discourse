@@ -16,7 +16,6 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import A11yLiveRegions from "discourse/components/a11y/live-regions";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
@@ -27,6 +26,10 @@ import {
   optionWithText,
   probedEngine,
 } from "discourse/tests/helpers/d-select-hosts";
+import {
+  customizeSelects,
+  holdChanges,
+} from "discourse/tests/helpers/select-customization-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -50,18 +53,14 @@ module(
 
     test("content receives the names, the context data and the control", async function (assert) {
       let seen;
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.content((items, context) => {
-                seen = context;
-                return items;
-              })
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.content((items, context) => {
+            seen = context;
+            return items;
+          })
+        )
+      );
       const kind = { scope: "recipe" };
       const instance = { topicId: 7 };
 
@@ -106,18 +105,14 @@ module(
 
     test("names default to undefined and context data to frozen empty objects", async function (assert) {
       let seen;
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.content((items, context) => {
-                seen = context;
-                return items;
-              })
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.content((items, context) => {
+            seen = context;
+            return items;
+          })
+        )
+      );
 
       await render(<template><DSelect @options={{ITEMS}} /></template>);
       await click("[role='combobox']");
@@ -142,21 +137,17 @@ module(
 
     test("a new @instanceContext re-runs content customizations", async function (assert) {
       const state = contextState();
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.content((items, context) => [
-                ...items,
-                {
-                  id: "from-instance",
-                  name: `Row ${context.instanceContext.label}`,
-                },
-              ])
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.content((items, context) => [
+            ...items,
+            {
+              id: "from-instance",
+              name: `Row ${context.instanceContext.label}`,
+            },
+          ])
+        )
+      );
 
       await render(
         <template>
@@ -176,18 +167,14 @@ module(
 
     test("a content customization that reads tracked state re-runs when it changes", async function (assert) {
       const state = contextState();
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.content((items) => [
-                ...items,
-                { id: "tracked", name: `Row ${state.label}` },
-              ])
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.content((items) => [
+            ...items,
+            { id: "tracked", name: `Row ${state.label}` },
+          ])
+        )
+      );
 
       await render(<template><DSelect @options={{ITEMS}} /></template>);
       await click("[role='combobox']");
@@ -203,18 +190,14 @@ module(
 
     test("change receives the names and the context data", async function (assert) {
       let seen;
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.change((next, context) => {
-                seen = context;
-                next();
-              })
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.change((next, context) => {
+            seen = context;
+            next();
+          })
+        )
+      );
       const kind = { scope: "recipe" };
       const instance = { topicId: 7 };
       const onChange = () => {};
@@ -260,18 +243,14 @@ module(
 
     test("the control is one frozen object for the life of the select", async function (assert) {
       const controls = [];
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.content((items, context) => {
-                controls.push(context.control);
-                return items;
-              })
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.content((items, context) => {
+            controls.push(context.control);
+            return items;
+          })
+        )
+      );
 
       await render(
         <template><DSelect @options={{ITEMS}} @variant="button" /></template>
@@ -394,11 +373,6 @@ function updateRow(name, work, { close = true } = {}) {
 }
 
 /**
- * Waits for the pending state, runs `whilePending`, then releases the work and the click. The
- * release runs even when an assertion throws, so a failure stays in its own test instead of
- * holding settledness until the suite times out.
- */
-/**
  * The option with `text`, or a synchronous throw. An unawaited `click(undefined)` rejects outside
  * the test and aborts the whole run, so a click that is not awaited at once goes through here.
  */
@@ -410,6 +384,11 @@ function requireOption(text) {
   return option;
 }
 
+/**
+ * Waits for the pending state, runs `whilePending`, then releases the work and the click. The
+ * release runs even when an assertion throws, so a failure stays in its own test instead of
+ * holding settledness until the suite times out.
+ */
 async function duringUpdate(gate, clicking, whilePending) {
   try {
     await waitFor(".d-select__pending-icon", { timeout: 2000 });
@@ -446,6 +425,14 @@ class AsyncUpdateHost extends Component {
       @variant={{@variant}}
     />
   </template>
+}
+
+/** Renders an AsyncUpdateHost over `options` holding Apple, and opens it. */
+async function openApple(options) {
+  await render(
+    <template><AsyncUpdateHost @options={{options}} @value={{1}} /></template>
+  );
+  await click("[role='combobox']");
 }
 
 class AsyncUpdateSelectionHost extends Component {
@@ -494,10 +481,7 @@ module(
       const gate = deferred();
       const items = suggestItems(gate, ITEMS[1]);
 
-      await render(
-        <template><AsyncUpdateHost @options={{items}} @value={{1}} /></template>
-      );
-      await click("[role='combobox']");
+      await openApple(items);
       await duringUpdate(gate, click(optionWithText("Suggest")), () => {
         assert.true(
           find(".d-select__trigger").lastElementChild.classList.contains(
@@ -773,10 +757,7 @@ module(
       const gate = deferred();
       const items = suggestItems(gate, ITEMS[1]);
 
-      await render(
-        <template><AsyncUpdateHost @options={{items}} @value={{1}} /></template>
-      );
-      await click("[role='combobox']");
+      await openApple(items);
       const pending = [];
       await duringUpdate(gate, click(optionWithText("Suggest")), async () => {
         await waitUntil(() => !find("[role='listbox']"));
@@ -856,10 +837,7 @@ module(
       const gate = deferred();
       const items = suggestItems(gate, ITEMS[1]);
 
-      await render(
-        <template><AsyncUpdateHost @options={{items}} @value={{1}} /></template>
-      );
-      await click("[role='combobox']");
+      await openApple(items);
       await duringUpdate(gate, click(optionWithText("Suggest")), async () => {
         await waitUntil(() => politeText().includes("Updating selection"), {
           timeout: 2000,
@@ -883,10 +861,7 @@ module(
         updateRow("Repick", (scope) => scope.select(ITEMS[1])),
       ];
 
-      await render(
-        <template><AsyncUpdateHost @options={{items}} @value={{1}} /></template>
-      );
-      await click("[role='combobox']");
+      await openApple(items);
       await click(optionWithText("Set"));
 
       assert.true(
@@ -908,23 +883,9 @@ module(
     });
 
     test("an async update leaves hand picks unannounced, even when deferred", async function (assert) {
-      const queued = [];
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.change((next) => {
-                queued.push(next);
-              })
-            )
-        );
-      });
+      const queued = holdChanges();
 
-      await render(
-        <template><AsyncUpdateHost @options={{ITEMS}} @value={{1}} /></template>
-      );
-      await click("[role='combobox']");
+      await openApple(ITEMS);
       await click(optionWithText("Banana"));
       queued.shift()();
       await settled();
@@ -970,10 +931,7 @@ module(
     test("an async update that changes nothing announces no outcome", async function (assert) {
       const items = [...ITEMS, updateRow("Check", async () => {})];
 
-      await render(
-        <template><AsyncUpdateHost @options={{items}} @value={{1}} /></template>
-      );
-      await click("[role='combobox']");
+      await openApple(items);
       await click(optionWithText("Check"));
 
       assert.false(politeText().includes("Selected"), "nothing was selected");
@@ -986,29 +944,22 @@ module(
 
     test("an async update re-runs a content customization that reads pending", async function (assert) {
       const gate = deferred();
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.content((items, context) => [
-                ...items,
-                updateRow(
-                  context.control.pending ? "Loading suggestion" : "Suggest",
-                  async () => {
-                    await gate.promise;
-                  },
-                  { close: false }
-                ),
-              ])
-            )
-        );
-      });
-
-      await render(
-        <template><AsyncUpdateHost @options={{ITEMS}} @value={{1}} /></template>
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.content((items, context) => [
+            ...items,
+            updateRow(
+              context.control.pending ? "Loading suggestion" : "Suggest",
+              async () => {
+                await gate.promise;
+              },
+              { close: false }
+            ),
+          ])
+        )
       );
-      await click("[role='combobox']");
+
+      await openApple(ITEMS);
       await duringUpdate(gate, click(requireOption("Suggest")), async () => {
         await waitUntil(() => optionWithText("Loading suggestion"), {
           timeout: 2000,
@@ -1050,26 +1001,28 @@ module(
   }
 );
 
+/** Adds the `x-row` class to every row of every select. */
+function addRowClass() {
+  customizeSelects((selects) =>
+    selects.forAll((spec) =>
+      spec.optionAttributes((attributes) => attributes.classes.push("x-row"))
+    )
+  );
+}
+
 module(
   "Integration | ui-kit | select | DSelect item classes",
   function (hooks) {
     setupRenderingTest(hooks);
 
     test("item classes are added to option rows without replacing core classes", async function (assert) {
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forIdentifier("test-select", (spec) =>
-              spec.optionAttributes((attributes, context) => {
-                attributes.classes.push(
-                  "x-extra",
-                  `x-item-${context.record.id}`
-                );
-              })
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forIdentifier("test-select", (spec) =>
+          spec.optionAttributes((attributes, context) => {
+            attributes.classes.push("x-extra", `x-item-${context.record.id}`);
+          })
+        )
+      );
 
       await render(<template><Host @value={{2}} /></template>);
       await click("[role='combobox']");
@@ -1086,17 +1039,13 @@ module(
 
     test("row customizations receive the item, the names and the context data, without the control", async function (assert) {
       const seen = [];
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.optionAttributes((attributes, context) => {
-                seen.push(context);
-              })
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.optionAttributes((attributes, context) => {
+            seen.push(context);
+          })
+        )
+      );
       const items = [
         { id: 1, name: "Apple" },
         { id: 2, name: "Banana" },
@@ -1149,19 +1098,15 @@ module(
     });
 
     test("item classes follow the selection as it changes", async function (assert) {
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.optionAttributes((attributes, context) => {
-                if (context.selected) {
-                  attributes.classes.push("is-held");
-                }
-              })
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.optionAttributes((attributes, context) => {
+            if (context.selected) {
+              attributes.classes.push("is-held");
+            }
+          })
+        )
+      );
       const empty = [];
 
       await render(<template><MultiLimitsHost @value={{empty}} /></template>);
@@ -1185,20 +1130,16 @@ module(
 
     test("item classes see rows disabled by the selection cap", async function (assert) {
       const disabledById = {};
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.optionAttributes((attributes, context) => {
-                disabledById[context.record.id] = context.disabled;
-                if (context.disabled) {
-                  attributes.classes.push("is-capped");
-                }
-              })
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.optionAttributes((attributes, context) => {
+            disabledById[context.record.id] = context.disabled;
+            if (context.disabled) {
+              attributes.classes.push("is-capped");
+            }
+          })
+        )
+      );
       const held = [1];
 
       await render(
@@ -1217,17 +1158,7 @@ module(
     });
 
     test("item classes skip group headers and dividers", async function (assert) {
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.optionAttributes((attributes) =>
-                attributes.classes.push("x-row")
-              )
-            )
-        );
-      });
+      addRowClass();
       const sectioned = [
         { id: 1, name: "Apple", section: "fruit" },
         { id: 2, name: "Apricot", section: "fruit" },
@@ -1266,17 +1197,7 @@ module(
     });
 
     test("item classes apply to the none row and the create row", async function (assert) {
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.optionAttributes((attributes) =>
-                attributes.classes.push("x-row")
-              )
-            )
-        );
-      });
+      addRowClass();
       const createOption = (filter) => ({
         id: filter,
         name: filter,
@@ -1308,22 +1229,18 @@ module(
 
     test("item classes start from a fresh row for every row and render", async function (assert) {
       const inputs = [];
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.optionAttributes((attributes, context) => {
-                inputs.push({
-                  attributes,
-                  classes: attributes.classes,
-                  length: attributes.classes.length,
-                });
-                attributes.classes.push(`x-item-${context.record.id}`);
-              })
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.optionAttributes((attributes, context) => {
+            inputs.push({
+              attributes,
+              classes: attributes.classes,
+              length: attributes.classes.length,
+            });
+            attributes.classes.push(`x-item-${context.record.id}`);
+          })
+        )
+      );
 
       await render(<template><DSelect @options={{ITEMS}} /></template>);
       await click("[role='combobox']");
@@ -1364,17 +1281,7 @@ module(
         selectOption({ id: "action", name: "Action" }, { onSelect() {} }),
       ];
       const held = [1];
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.optionAttributes((attributes) =>
-                attributes.classes.push("x-row")
-              )
-            )
-        );
-      });
+      addRowClass();
 
       await render(
         <template>
@@ -1396,19 +1303,15 @@ module(
     });
 
     test("item classes ignore empty and falsy entries", async function (assert) {
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.optionAttributes((attributes, context) => {
-                if (context.record.id === 3) {
-                  attributes.classes.push(null, "", false);
-                }
-              })
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.optionAttributes((attributes, context) => {
+            if (context.record.id === 3) {
+              attributes.classes.push(null, "", false);
+            }
+          })
+        )
+      );
 
       await render(<template><Host /></template>);
       await click("[role='combobox']");
@@ -1458,13 +1361,9 @@ module(
     test("a client list is sized by the rows a transformer keeps or adds", async function (assert) {
       const announce = spyAnnounce(this);
       let transform;
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) => spec.content((items) => transform(items)))
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) => spec.content((items) => transform(items)))
+      );
 
       for (const { name, change, items, sizes, count, silent } of [
         {
@@ -1514,13 +1413,9 @@ module(
 
     test("a grouped client list is counted from its options, not its headers", async function (assert) {
       const announce = spyAnnounce(this);
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) => spec.content((items) => items.slice(0, 2)))
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) => spec.content((items) => items.slice(0, 2)))
+      );
       const items = numbered(5);
       const groupHeader = (key) => (key === "even" ? "Even" : "Odd");
 
@@ -1604,17 +1499,13 @@ module(
 
     test("a paged set is the declared total plus the transformer's net change, and paging does not re-announce an estimate that moved", async function (assert) {
       const announce = spyAnnounce(this);
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.content((options) =>
-                options.filter(({ record }) => record.id % 4 !== 0)
-              )
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.content((options) =>
+            options.filter(({ record }) => record.id % 4 !== 0)
+          )
+        )
+      );
       const load = (_filter, { offset = 0 }) => ({
         options: numbered(20, offset),
         total: 100,
@@ -1689,17 +1580,13 @@ module(
                   hasMore: true,
                 });
             });
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.content((options) =>
-                options.filter(({ record }) => record.id % 2 === 1)
-              )
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.content((options) =>
+            options.filter(({ record }) => record.id % 2 === 1)
+          )
+        )
+      );
       await render(
         <template>
           <EngineProbe @debounce={{false}} @load={{load}} @variant="button" />
@@ -1774,49 +1661,45 @@ function registerSuggester({ suggest } = {}) {
     return suggest ? suggest() : { options: SUGGESTED_ROWS, hasMore: false };
   };
 
-  withPluginApi((api) => {
-    api.registerValueTransformer(
-      "select-customizations",
-      ({ value: selects }) =>
-        selects.forIdentifier("suggester", (spec) => {
-          let suggesting = false;
+  customizeSelects((selects) =>
+    selects.forIdentifier("suggester", (spec) => {
+      let suggesting = false;
 
-          spec.content((options) => {
-            const toggle = suggesting
-              ? selectOption(
-                  { id: "back", name: "Back to results" },
-                  {
-                    onSelect: (control) => {
-                      suggesting = false;
-                      control.reload();
-                    },
-                  }
-                )
-              : selectOption(
-                  { id: "suggest", name: "Suggest tags" },
-                  {
-                    onSelect: (control) => {
-                      suggesting = true;
-                      control.reload();
-                    },
-                  }
-                );
-            return [toggle, ...options];
-          });
+      spec.content((options) => {
+        const toggle = suggesting
+          ? selectOption(
+              { id: "back", name: "Back to results" },
+              {
+                onSelect: (control) => {
+                  suggesting = false;
+                  control.reload();
+                },
+              }
+            )
+          : selectOption(
+              { id: "suggest", name: "Suggest tags" },
+              {
+                onSelect: (control) => {
+                  suggesting = true;
+                  control.reload();
+                },
+              }
+            );
+        return [toggle, ...options];
+      });
 
-          spec.load((load, context) => {
-            if (!suggesting) {
-              return load;
-            }
-            if (context.filter) {
-              suggesting = false;
-              return load;
-            }
-            return suggestLoad;
-          });
-        })
-    );
-  });
+      spec.load((load, context) => {
+        if (!suggesting) {
+          return load;
+        }
+        if (context.filter) {
+          suggesting = false;
+          return load;
+        }
+        return suggestLoad;
+      });
+    })
+  );
 
   return { original, calls };
 }
@@ -2051,18 +1934,14 @@ module(
         getOwner(this).lookup("service:a11y"),
         "announce"
       );
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.load((load) => {
-                calls.value++;
-                return load;
-              })
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.load((load) => {
+            calls.value++;
+            return load;
+          })
+        )
+      );
       const load = () => [];
       await render(
         <template>

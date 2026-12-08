@@ -38,6 +38,66 @@ async function openSelect() {
   await click("[role='combobox']");
 }
 
+/** Fifty rows of `items` from `offset`, with the whole list's length as the total. */
+function pageOf(items, offset) {
+  return { options: items.slice(offset, offset + 50), total: items.length };
+}
+
+const ALL_ITEMS = buildItems(500);
+
+/** Pages through `ALL_ITEMS` fifty rows at a time. */
+const pagedLoad = (_filter, { offset = 0 }) => pageOf(ALL_ITEMS, offset);
+
+/**
+ * A source over `ALL_ITEMS` whose first page answers at once and whose next page waits for
+ * `release()`. `requested()` says whether that page has been asked for.
+ */
+function heldRevealLoad({ asyncFirstPage = false } = {}) {
+  let release;
+  let requested = false;
+  const held = new Promise((resolve) => (release = resolve));
+  const load = (_filter, { offset = 0 }) => {
+    if (offset === 0) {
+      const first = pageOf(ALL_ITEMS, 0);
+      return asyncFirstPage ? Promise.resolve(first) : first;
+    }
+    requested = true;
+    return held;
+  };
+  return {
+    load,
+    release: () => release(pageOf(ALL_ITEMS, 50)),
+    requested: () => requested,
+  };
+}
+
+/** A source that answers `first` once and holds every later request until `release(page)`. */
+function heldQueryLoad(first) {
+  let release;
+  let calls = 0;
+  const load = () => {
+    calls++;
+    if (calls === 1) {
+      return first;
+    }
+    return new Promise((resolve) => (release = resolve));
+  };
+  return {
+    load,
+    release: (page) => release(page),
+    asked: () => Boolean(release),
+  };
+}
+
+/** Renders an `EngineProbe` over `load` without a debounce, opens it and returns its engine. */
+async function openProbe(load) {
+  await render(
+    <template><EngineProbe @debounce={{false}} @load={{load}} /></template>
+  );
+  await openSelect();
+  return probedEngine();
+}
+
 module(
   "Integration | ui-kit | select | DSelect reveal and set metadata",
   function (hooks) {
@@ -97,24 +157,21 @@ module(
     // grows within one session. Closing resets the query to "", so without a reset on close the
     // key still matches on the next open and the hint is silent for the rest of the page's life.
     test("a capped server list shows and announces the keep-filtering hint on every open", async function (assert) {
-      let engine;
       const announce = sinon.spy(
         getOwner(this).lookup("service:a11y"),
         "announce"
       );
-      const allItems = buildItems(500);
-      const load = (_filter, { offset = 0 }) => ({
-        options: allItems.slice(offset, offset + 50),
-        total: allItems.length,
-      });
-
       await render(
         <template>
-          <EngineProbe @debounce={{false}} @load={{load}} @maxLoaded={{200}} />
+          <EngineProbe
+            @debounce={{false}}
+            @load={{pagedLoad}}
+            @maxLoaded={{200}}
+          />
         </template>
       );
       await openSelect();
-      engine = probedEngine();
+      const engine = probedEngine();
 
       for (let index = 0; index < 6; index++) {
         engine.revealMore();
@@ -166,38 +223,18 @@ module(
     // panel abandons that reveal, so without a reset on close the debt survives and the next
     // open's first pending→settled transition pays it — a completion for a load nobody started.
     test("closing during a reveal does not pay its completion on the next open", async function (assert) {
-      let engine;
-      let releaseReveal;
-      let revealRequested = false;
       const announce = sinon.spy(
         getOwner(this).lookup("service:a11y"),
         "announce"
       );
-      const allItems = buildItems(500);
-      const revealPromise = new Promise((resolve) => (releaseReveal = resolve));
       // Async even for page one, so a later re-query gives an observable pending→settled
       // transition with the previous rows retained — the only shape in which the reveal
       // modifier's `didUpdate` fires at all.
-      const load = (_filter, { offset = 0 }) => {
-        if (offset === 0) {
-          return Promise.resolve({
-            options: allItems.slice(0, 50),
-            total: allItems.length,
-          });
-        }
-
-        revealRequested = true;
-        return revealPromise;
-      };
-
-      await render(
-        <template><EngineProbe @debounce={{false}} @load={{load}} /></template>
-      );
-      await openSelect();
-      engine = probedEngine();
+      const reveal = heldRevealLoad({ asyncFirstPage: true });
+      const engine = await openProbe(reveal.load);
 
       engine.revealMore();
-      await waitUntil(() => revealRequested);
+      await waitUntil(reveal.requested);
       // The announcement waits out the loading-feedback delay, so only a held page speaks.
       await waitUntil(() =>
         announce
@@ -218,10 +255,7 @@ module(
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
       );
 
-      releaseReveal({
-        options: allItems.slice(50, 100),
-        total: allItems.length,
-      });
+      reveal.release();
       await settled();
 
       await openSelect();
@@ -319,14 +353,8 @@ module(
     });
 
     test("a partially-loaded server response reports the declared total as its set size", async function (assert) {
-      const allItems = buildItems(500);
-      const load = (_filter, { offset = 0 }) => ({
-        options: allItems.slice(offset, offset + 50),
-        total: allItems.length,
-      });
-
       await render(
-        <template><DSelect @debounce={{false}} @load={{load}} /></template>
+        <template><DSelect @debounce={{false}} @load={{pagedLoad}} /></template>
       );
       await openSelect();
 
@@ -350,7 +378,6 @@ module(
     // not merely the getter: a value already read in a render has to be invalidated to reach the
     // DOM. Completing also announces the real count, not the loaded count.
     test("a cursor source sizes its set by what has loaded until it declares completeness", async function (assert) {
-      let engine;
       const announce = sinon.spy(
         getOwner(this).lookup("service:a11y"),
         "announce"
@@ -361,10 +388,7 @@ module(
           ? { options: allItems.slice(0, 3), hasMore: true }
           : { options: allItems.slice(3, 5), hasMore: false };
 
-      await render(
-        <template><EngineProbe @debounce={{false}} @load={{load}} /></template>
-      );
-      await openSelect();
+      const engine = await openProbe(load);
 
       assert
         .dom(findAll(OPTION_SELECTOR)[0])
@@ -383,8 +407,6 @@ module(
           "3",
           "the seeded row is sized by the rows loaded so far"
         );
-
-      engine = probedEngine();
 
       assert.strictEqual(
         announce.withArgs(
@@ -422,18 +444,7 @@ module(
     });
 
     test("an uncapped server list pages past 200 rows with no narrow hint", async function (assert) {
-      let engine;
-      const allItems = buildItems(500);
-      const load = (_filter, { offset = 0 }) => ({
-        options: allItems.slice(offset, offset + 50),
-        total: allItems.length,
-      });
-
-      await render(
-        <template><EngineProbe @debounce={{false}} @load={{load}} /></template>
-      );
-      await openSelect();
-      engine = probedEngine();
+      const engine = await openProbe(pagedLoad);
 
       for (let index = 0; index < 6; index++) {
         engine.revealMore();
@@ -449,22 +460,11 @@ module(
     });
 
     test("a reveal that settles quickly announces nothing", async function (assert) {
-      let engine;
       const announce = sinon.spy(
         getOwner(this).lookup("service:a11y"),
         "announce"
       );
-      const allItems = buildItems(500);
-      const load = (_filter, { offset = 0 }) => ({
-        options: allItems.slice(offset, offset + 50),
-        total: allItems.length,
-      });
-
-      await render(
-        <template><EngineProbe @debounce={{false}} @load={{load}} /></template>
-      );
-      await openSelect();
-      engine = probedEngine();
+      const engine = await openProbe(pagedLoad);
       const before = announce.callCount;
 
       engine.revealMore();
@@ -487,31 +487,14 @@ module(
     });
 
     test("a held server reveal makes the retained listbox busy and announces its transitions", async function (assert) {
-      let engine;
-      let releaseReveal;
-      let revealRequested = false;
       const a11y = getOwner(this).lookup("service:a11y");
       const announce = sinon.spy(a11y, "announce");
-      const allItems = buildItems(500);
-      const revealPromise = new Promise((resolve) => (releaseReveal = resolve));
-      const load = (_filter, { offset = 0 }) => {
-        if (offset === 0) {
-          return { options: allItems.slice(0, 50), total: allItems.length };
-        }
-
-        revealRequested = true;
-        return revealPromise;
-      };
-
-      await render(
-        <template><EngineProbe @debounce={{false}} @load={{load}} /></template>
-      );
-      await openSelect();
-      engine = probedEngine();
+      const reveal = heldRevealLoad();
+      const engine = await openProbe(reveal.load);
 
       const initialAnnouncements = announce.callCount;
       engine.revealMore();
-      await waitUntil(() => revealRequested);
+      await waitUntil(reveal.requested);
       // The announcement waits out the loading-feedback delay, so only a held page speaks.
       await waitUntil(() =>
         announce
@@ -540,10 +523,7 @@ module(
         "server reveal announces loading more through the a11y service"
       );
 
-      releaseReveal({
-        options: allItems.slice(50, 100),
-        total: allItems.length,
-      });
+      reveal.release();
       await settled();
 
       const busy = find("ul[role='listbox']").getAttribute("aria-busy");
@@ -565,9 +545,6 @@ module(
     });
 
     test("a held reveal is announced in the render that draws its placeholder rows", async function (assert) {
-      let engine;
-      let releaseReveal;
-      let revealRequested = false;
       const skeletonsWhenSpoken = [];
       const a11y = getOwner(this).lookup("service:a11y");
       const announce = a11y.announce.bind(a11y);
@@ -579,24 +556,11 @@ module(
         }
         return announce(message, ...rest);
       });
-      const allItems = buildItems(500);
-      const revealPromise = new Promise((resolve) => (releaseReveal = resolve));
-      const load = (_filter, { offset = 0 }) => {
-        if (offset === 0) {
-          return { options: allItems.slice(0, 50), total: allItems.length };
-        }
-        revealRequested = true;
-        return revealPromise;
-      };
-
-      await render(
-        <template><EngineProbe @debounce={{false}} @load={{load}} /></template>
-      );
-      await openSelect();
-      engine = probedEngine();
+      const reveal = heldRevealLoad();
+      const engine = await openProbe(reveal.load);
 
       engine.revealMore();
-      await waitUntil(() => revealRequested);
+      await waitUntil(reveal.requested);
       try {
         await waitUntil(() =>
           document.querySelector("ul[role='listbox'] .d-select__skeleton")
@@ -611,10 +575,7 @@ module(
           "the announcement never runs ahead of the placeholders"
         );
       } finally {
-        releaseReveal({
-          options: allItems.slice(50, 100),
-          total: allItems.length,
-        });
+        reveal.release();
         await settled();
       }
     });
@@ -725,30 +686,14 @@ module(
     });
 
     test("a held server reveal shows skeleton rows below the mounted options", async function (assert) {
-      let engine;
-      let releaseReveal;
-      let revealRequested = false;
-      const allItems = buildItems(500);
-      const revealPromise = new Promise((resolve) => (releaseReveal = resolve));
-      const load = (_filter, { offset = 0 }) => {
-        if (offset === 0) {
-          return { options: allItems.slice(0, 50), total: allItems.length };
-        }
-        revealRequested = true;
-        return revealPromise;
-      };
-
-      await render(
-        <template><EngineProbe @debounce={{false}} @load={{load}} /></template>
-      );
-      await openSelect();
-      engine = probedEngine();
+      const reveal = heldRevealLoad();
+      const engine = await openProbe(reveal.load);
       assert
         .dom("ul[role='listbox'] .d-select__skeleton")
         .doesNotExist("a settled list shows no placeholder rows");
 
       engine.revealMore();
-      await waitUntil(() => revealRequested);
+      await waitUntil(reveal.requested);
 
       // Released in `finally`: a throwing assertion would otherwise leave the load pending,
       // hanging teardown until the qunit timeout and poisoning the next test.
@@ -792,10 +737,7 @@ module(
           "placeholders never enter the roving-focus option set"
         );
       } finally {
-        releaseReveal({
-          options: allItems.slice(50, 100),
-          total: allItems.length,
-        });
+        reveal.release();
         await settled();
       }
 
@@ -841,21 +783,14 @@ module(
     });
 
     test("a new query is not announced as loading more results", async function (assert) {
-      let releaseQuery;
       const a11y = getOwner(this).lookup("service:a11y");
       const announce = sinon.spy(a11y, "announce");
-      const allItems = buildItems(500);
-      let calls = 0;
-      const load = () => {
-        calls++;
-        if (calls === 1) {
-          return { options: allItems.slice(0, 50), total: allItems.length };
-        }
-        return new Promise((resolve) => (releaseQuery = resolve));
-      };
+      const query = heldQueryLoad(pageOf(ALL_ITEMS, 0));
 
       await render(
-        <template><DSelect @debounce={{false}} @load={{load}} /></template>
+        <template>
+          <DSelect @debounce={{false}} @load={{query.load}} />
+        </template>
       );
       await openSelect();
 
@@ -863,7 +798,7 @@ module(
       // Deliberately un-awaited: `fillIn` settles the runloop, which would block on the
       // held promise. The point is to observe the mid-flight state.
       const querying = fillIn("[role='combobox']", "Item 4");
-      await waitUntil(() => Boolean(releaseQuery));
+      await waitUntil(query.asked);
 
       const during = announce.getCalls().slice(before);
       // A re-query also holds the old rows and also reads as pending, but it is a
@@ -877,7 +812,7 @@ module(
         "the retained previous rows are never announced as the new count"
       );
 
-      releaseQuery({ options: allItems.slice(0, 7), total: 7 });
+      query.release({ options: ALL_ITEMS.slice(0, 7), total: 7 });
       await querying;
       await settled();
 
@@ -903,18 +838,15 @@ module(
       ];
 
       for (const { name, outgoing, skeletons } of cases) {
-        let releaseQuery;
-        let calls = 0;
-        const load = () => {
-          calls++;
-          if (calls === 1) {
-            return { options: buildItems(outgoing), total: outgoing };
-          }
-          return new Promise((resolve) => (releaseQuery = resolve));
-        };
+        const query = heldQueryLoad({
+          options: buildItems(outgoing),
+          total: outgoing,
+        });
 
         await render(
-          <template><DSelect @debounce={{false}} @load={{load}} /></template>
+          <template>
+            <DSelect @debounce={{false}} @load={{query.load}} />
+          </template>
         );
         await openSelect();
         assert
@@ -925,7 +857,7 @@ module(
           );
 
         const querying = fillIn("[role='combobox']", "Item 4");
-        await waitUntil(() => Boolean(releaseQuery));
+        await waitUntil(query.asked);
         await waitUntil(() => find(".d-select__skeleton"));
 
         assert
@@ -935,26 +867,19 @@ module(
             `${name}: the skeleton matches the outgoing row count, with a floor of one`
           );
 
-        releaseQuery({ options: buildItems(2), total: 2 });
+        query.release({ options: buildItems(2), total: 2 });
         await querying;
         await settled();
       }
     });
 
     test("a slow re-query replaces the superseded rows with the skeleton", async function (assert) {
-      let releaseQuery;
-      const allItems = buildItems(500);
-      let calls = 0;
-      const load = () => {
-        calls++;
-        if (calls === 1) {
-          return { options: allItems.slice(0, 50), total: allItems.length };
-        }
-        return new Promise((resolve) => (releaseQuery = resolve));
-      };
+      const query = heldQueryLoad(pageOf(ALL_ITEMS, 0));
 
       await render(
-        <template><DSelect @debounce={{false}} @load={{load}} /></template>
+        <template>
+          <DSelect @debounce={{false}} @load={{query.load}} />
+        </template>
       );
       await openSelect();
 
@@ -963,7 +888,7 @@ module(
       // Un-awaited: settling would block on the held promise, and the whole point is the
       // mid-flight state.
       const querying = fillIn("[role='combobox']", "Item 4");
-      await waitUntil(() => Boolean(releaseQuery));
+      await waitUntil(query.asked);
 
       // Retention still absorbs the first moments, so a source that answers quickly never
       // flickers; only a wait long enough to read as stuck gives the rows up.
@@ -979,7 +904,7 @@ module(
           "past the threshold no superseded row is left to click or arrow onto"
         );
 
-      releaseQuery({ options: allItems.slice(0, 7), total: 7 });
+      query.release({ options: ALL_ITEMS.slice(0, 7), total: 7 });
       await querying;
       await settled();
 
@@ -996,10 +921,6 @@ function loaderState() {
     calls: 0,
     scope: "a",
   });
-}
-
-function pageOf(items, offset) {
-  return { options: items.slice(offset, offset + 50), total: items.length };
 }
 
 module("Integration | ui-kit | select | DSelect load timing", function (hooks) {
@@ -1029,7 +950,6 @@ module("Integration | ui-kit | select | DSelect load timing", function (hooks) {
   });
 
   test("state a loader reads does not restart its request", async function (assert) {
-    let engine;
     const releases = [];
     const signals = [];
     const scopes = [];
@@ -1046,11 +966,7 @@ module("Integration | ui-kit | select | DSelect load timing", function (hooks) {
       });
     };
 
-    await render(
-      <template><EngineProbe @debounce={{false}} @load={{load}} /></template>
-    );
-    await openSelect();
-    engine = probedEngine();
+    const engine = await openProbe(load);
 
     engine.revealMore();
     await rerender();

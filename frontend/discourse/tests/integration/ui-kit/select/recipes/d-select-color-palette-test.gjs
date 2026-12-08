@@ -112,7 +112,7 @@ module(
         .doesNotExist("the held palette isn't marked for being held");
     });
 
-    test("color palettes: the closed field shows the held palette's colors and name", async function (assert) {
+    test("color palettes: the closed field shows the held palette's colors, name and strip", async function (assert) {
       const palettes = [SOLARIZED_LIGHT, DRACULA];
 
       await render(
@@ -125,6 +125,14 @@ module(
         .dom(".d-select .d-select-color-palette__preview")
         .hasAttribute("style", /--tertiary--preview: #bd93f9/);
       assert.dSelect().hasName("Dracula");
+
+      const full = [fullPalette(7, "Solarized Light")];
+      await render(
+        <template>
+          <DSelectColorPalette @palettes={{full}} @value={{7}} />
+        </template>
+      );
+      assert.strictEqual(swatchColors(".d-select[data-trigger]").length, 4);
     });
 
     test("color palettes: a list mixing light and dark ones is grouped, light first, and a list of one kind has no headings", async function (assert) {
@@ -284,18 +292,6 @@ module(
       assert
         .dom(`${row(-1)} .d-select-color-palette__swatches`)
         .doesNotExist("a palette without colors has no strip");
-    });
-
-    test("color palettes: the closed field shows the held palette's strip", async function (assert) {
-      const palettes = [fullPalette(7, "Solarized Light")];
-
-      await render(
-        <template>
-          <DSelectColorPalette @palettes={{palettes}} @value={{7}} />
-        </template>
-      );
-
-      assert.strictEqual(swatchColors(".d-select[data-trigger]").length, 4);
     });
 
     test("color palettes: a narrow field's list is wide enough to show whole names", async function (assert) {

@@ -12,7 +12,6 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   EngineProbe,
@@ -20,19 +19,11 @@ import {
   optionWithText,
   probedEngine,
 } from "discourse/tests/helpers/d-select-hosts";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import { isSelectOption } from "discourse/ui-kit/select/-internals/engine/select-option";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
-
-/** Registers one `select-customizations` callback that receives the registry. */
-function customize(register) {
-  withPluginApi((api) =>
-    api.registerValueTransformer("select-customizations", ({ value }) => {
-      register(value);
-    })
-  );
-}
 
 module(
   "Integration | ui-kit | select | DSelect select-customizations",
@@ -40,7 +31,7 @@ module(
     setupRenderingTest(hooks);
 
     test("a load customization that wraps the source keeps the paging cursor", async function (assert) {
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forKind("paged-recipe", (spec) =>
           spec.load((load) => (query, opts) => load(query, opts))
         )
@@ -83,7 +74,7 @@ module(
     });
 
     test("row classes compose general to specific", async function (assert) {
-      customize((selects) => {
+      customizeSelects((selects) => {
         selects.forIdentifier("composer-tags", (spec) =>
           spec.optionAttributes((attributes) =>
             attributes.classes.push("x-identifier")
@@ -121,7 +112,7 @@ module(
     });
 
     test("setup state is per rendered select and drives re-renders", async function (assert) {
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forKind("toggler", (spec) => {
           const state = trackedObject({ on: false });
           spec.content((options) => [
@@ -168,7 +159,7 @@ module(
     test("names are fixed for the select's life", async function (assert) {
       const kind = tracked("first-kind");
       let setups = 0;
-      customize((selects) => {
+      customizeSelects((selects) => {
         selects.forKind("first-kind", (spec) => {
           setups++;
           spec.optionAttributes((attributes) =>
@@ -225,13 +216,38 @@ module(
 
 /** Registers one `spec.config` callback for every select. */
 function overrideOptions(callback) {
-  customize((selects) => selects.forAll((spec) => spec.config(callback)));
+  customizeSelects((selects) =>
+    selects.forAll((spec) => spec.config(callback))
+  );
 }
 
 const MANY = Array.from({ length: 30 }, (_, i) => ({
   id: i + 1,
   name: `Row ${i + 1}`,
 }));
+
+/** Renders a static select holding Apple. */
+function renderStatic() {
+  return render(
+    <template>
+      <DSelect @options={{ITEMS}} @value={{1}} @variant="static" />
+    </template>
+  );
+}
+
+/** A `recipe` select whose option rows show the resolved `prefix` before the name. */
+const PrefixSelect = <template>
+  <DSelect
+    @identifier={{@identifier}}
+    @kind="recipe"
+    @kindConfig={{hash prefix=@prefix}}
+    @options={{ITEMS}}
+  >
+    <:option as |option options|>
+      {{~concat options.prefix " " option.record.name~}}
+    </:option>
+  </DSelect>
+</template>;
 
 module(
   "Integration | ui-kit | select | DSelect select-customizations | options and rows",
@@ -243,11 +259,7 @@ module(
         caretIcon: { open: "chevron-up", closed: "chevron-right" },
       }));
 
-      await render(
-        <template>
-          <DSelect @options={{ITEMS}} @value={{1}} @variant="static" />
-        </template>
-      );
+      await renderStatic();
       assert.dom(".d-select__caret").hasClass("d-icon-chevron-right");
 
       await click("[role='combobox']");
@@ -274,11 +286,7 @@ module(
     test("showCaret hides the caret", async function (assert) {
       overrideOptions(() => ({ showCaret: false }));
 
-      await render(
-        <template>
-          <DSelect @options={{ITEMS}} @value={{1}} @variant="static" />
-        </template>
-      );
+      await renderStatic();
 
       assert.dom(".d-select__caret").doesNotExist();
     });
@@ -286,11 +294,7 @@ module(
     test("icon renders a leading icon", async function (assert) {
       overrideOptions(() => ({ icon: "gear" }));
 
-      await render(
-        <template>
-          <DSelect @options={{ITEMS}} @value={{1}} @variant="static" />
-        </template>
-      );
+      await renderStatic();
 
       assert.dom(".d-select__leading-icon").hasClass("d-icon-gear");
     });
@@ -298,11 +302,7 @@ module(
     test(`clearMode "button" offers the clear control`, async function (assert) {
       overrideOptions(() => ({ clearMode: "button" }));
 
-      await render(
-        <template>
-          <DSelect @options={{ITEMS}} @value={{1}} @variant="static" />
-        </template>
-      );
+      await renderStatic();
 
       assert.dom(".d-select__clear").exists();
     });
@@ -359,11 +359,7 @@ module(
     test("ariaRequired from an extension says the field is required", async function (assert) {
       overrideOptions(() => ({ ariaRequired: true }));
 
-      await render(
-        <template>
-          <DSelect @options={{ITEMS}} @value={{1}} @variant="static" />
-        </template>
-      );
+      await renderStatic();
 
       assert.dom(".d-select").hasAria("required", "true");
     });
@@ -573,11 +569,7 @@ module(
         disabled: context.value === 1 && !context.control.pending,
       }));
 
-      await render(
-        <template>
-          <DSelect @options={{ITEMS}} @value={{1}} @variant="static" />
-        </template>
-      );
+      await renderStatic();
 
       assert.dom("[role='combobox']").hasAria("disabled", "true");
     });
@@ -626,7 +618,7 @@ module(
 
     test("tiers resolve last-wins from the call site's values", async function (assert) {
       const seen = [];
-      customize((selects) => {
+      customizeSelects((selects) => {
         selects.forIdentifier("fruit", (spec) =>
           spec.config((current) => {
             seen.push(["identifier", current.texts.ariaLabel]);
@@ -674,7 +666,7 @@ module(
     });
 
     test("options follow tracked setup state", async function (assert) {
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forAll((spec) => {
           const state = trackedObject({ suggesting: false });
           spec.config(() => (state.suggesting ? { caretIcon: "spinner" } : {}));
@@ -744,7 +736,7 @@ module(
       let seen;
       const kindContext = { scope: "recipe" };
       const instanceContext = { topicId: 7 };
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forKind("picker", (spec) =>
           spec.config((current, context) => {
             seen = context;
@@ -777,7 +769,7 @@ module(
 
     test("a non-object result is skipped and an unknown key warns", async function (assert) {
       const warn = sinon.stub(console, "warn");
-      customize((selects) => {
+      customizeSelects((selects) => {
         selects.forAll((spec) => spec.config(() => undefined));
         selects.forAll((spec) => spec.config(() => "label"));
         selects.forAll((spec) =>
@@ -805,7 +797,7 @@ module(
         { id: 1, name: "Apple", title: "A raw title field" },
         { id: 2, name: "Banana" },
       ];
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forKind("titled", (spec) =>
           spec.optionAttributes((attributes, context) => {
             if (context.record.id === 2) {
@@ -850,7 +842,7 @@ module(
 
     test("a row customization runs once per rendered row", async function (assert) {
       const runs = new Map();
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forAll((spec) =>
           spec.optionAttributes((attributes, context) => {
             runs.set(context.record.id, (runs.get(context.record.id) ?? 0) + 1);
@@ -875,7 +867,7 @@ module(
 
 /** Every tier appends to the recipe's `prefix`, so a delivered value proves it was resolved. */
 function customizeRecipe() {
-  customize((selects) =>
+  customizeSelects((selects) =>
     selects.forKind("recipe", (spec) =>
       spec.config((current) => ({ prefix: `${current.prefix}+kind` }))
     )
@@ -889,7 +881,7 @@ module(
 
     test("a recipe key resolves from the call site through every tier", async function (assert) {
       const seen = [];
-      customize((selects) => {
+      customizeSelects((selects) => {
         selects.forIdentifier("crumb", (spec) =>
           spec.config((current) => {
             seen.push(current.prefix);
@@ -911,18 +903,7 @@ module(
       });
 
       await render(
-        <template>
-          <DSelect
-            @identifier="crumb"
-            @kind="recipe"
-            @kindConfig={{hash prefix="base"}}
-            @options={{ITEMS}}
-          >
-            <:option as |option options|>
-              {{~concat options.prefix " " option.record.name~}}
-            </:option>
-          </DSelect>
-        </template>
+        <template><PrefixSelect @identifier="crumb" @prefix="base" /></template>
       );
       await click("[role='combobox']");
 
@@ -1186,7 +1167,7 @@ module(
       const itemsFor = (options) => [
         { id: 1, name: options?.texts?.ariaLabel },
       ];
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forKind("recipe", (spec) =>
           spec.config(() => ({ texts: { ariaLabel: "From extension" } }))
         )
@@ -1212,17 +1193,7 @@ module(
       const prefix = tracked("first");
 
       await render(
-        <template>
-          <DSelect
-            @kind="recipe"
-            @kindConfig={{hash prefix=prefix.value}}
-            @options={{ITEMS}}
-          >
-            <:option as |option options|>
-              {{~concat options.prefix " " option.record.name~}}
-            </:option>
-          </DSelect>
-        </template>
+        <template><PrefixSelect @prefix={{prefix.value}} /></template>
       );
       await click("[role='combobox']");
       assert.dom(optionWithText("first+kind Apple")).exists();
@@ -1235,7 +1206,7 @@ module(
     test("null in the hash counts as absent, but the key stays declared", async function (assert) {
       const warn = sinon.stub(console, "warn");
       let seen;
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forKind("recipe", (spec) =>
           spec.config((current) => {
             seen = current;
@@ -1245,19 +1216,7 @@ module(
       );
 
       try {
-        await render(
-          <template>
-            <DSelect
-              @kind="recipe"
-              @kindConfig={{hash prefix=null}}
-              @options={{ITEMS}}
-            >
-              <:option as |option options|>
-                {{~concat options.prefix " " option.record.name~}}
-              </:option>
-            </DSelect>
-          </template>
-        );
+        await render(<template><PrefixSelect @prefix={{null}} /></template>);
         await click("[role='combobox']");
 
         assert.true("prefix" in seen, "the key is declared");
@@ -1271,7 +1230,7 @@ module(
 
     test("only keys that are neither core nor declared warn", async function (assert) {
       const warn = sinon.stub(console, "warn");
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forKind("recipe", (spec) =>
           spec.config(() => ({
             prefix: "ok",
@@ -1344,7 +1303,7 @@ module(
     test("every point's context carries the resolved config", async function (assert) {
       customizeRecipe();
       const seen = {};
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forKind("recipe", (spec) => {
           spec.content((items, context) => {
             seen.content = context.config;
@@ -1391,7 +1350,7 @@ module(
     test("a change middleware and the emit it lets through share one snapshot", async function (assert) {
       customizeRecipe();
       let middlewareConfig;
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forKind("recipe", (spec) =>
           spec.change((next, context) => {
             middlewareConfig = context.config;
@@ -1421,7 +1380,7 @@ module(
       let contentControl;
       let changeControl;
       let reloadedAfterEmit = false;
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forAll((spec) => {
           spec.content((items, context) => {
             contentControl = context.control;
@@ -1448,7 +1407,7 @@ module(
     });
 
     test("one options callback drives a core and a recipe key from tracked setup state", async function (assert) {
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forKind("recipe", (spec) => {
           const state = trackedObject({ suggesting: false });
           spec.config(() =>
@@ -1470,19 +1429,7 @@ module(
         })
       );
 
-      await render(
-        <template>
-          <DSelect
-            @kind="recipe"
-            @kindConfig={{hash prefix="base"}}
-            @options={{ITEMS}}
-          >
-            <:option as |option options|>
-              {{~concat options.prefix " " option.record.name~}}
-            </:option>
-          </DSelect>
-        </template>
-      );
+      await render(<template><PrefixSelect @prefix="base" /></template>);
       await click("[role='combobox']");
       assert.dom("[role='combobox']").hasAttribute("placeholder", "Browsing");
       assert.dom(optionWithText("browse Apple")).exists();
@@ -1525,7 +1472,7 @@ module(
 
     test("spec.load sees the load context", async function (assert) {
       const seen = [];
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forKind("recipe", (spec) =>
           spec.load((load, context) => {
             seen.push(context.loadContext);
@@ -1604,7 +1551,7 @@ module(
     });
 
     test("forKind customizations match only the new kind", async function (assert) {
-      customize((selects) => {
+      customizeSelects((selects) => {
         selects.forKind("select-tag", (spec) =>
           spec.optionAttributes((attributes) =>
             attributes.classes.push("x-new-kind")
@@ -1650,7 +1597,7 @@ module(
         selectOption(disabled, { disabled: true }),
       ];
       const contexts = [];
-      customize((selects) => {
+      customizeSelects((selects) => {
         selects.forAll((spec) => {
           spec.optionAttributes((attributes, context) => {
             contexts.push(context);
@@ -1743,7 +1690,7 @@ module(
       const original = selectOption(record, settings);
       const options = tracked([original]);
       let calls = 0;
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forAll((spec) =>
           spec.optionAttributes((attributes) => {
             calls++;
@@ -1782,7 +1729,7 @@ module(
 
     test("the attributes cache invalidates a changed description or position with the same record", async function (assert) {
       let calls = 0;
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forAll((spec) =>
           spec.optionAttributes((attributes, context) => {
             calls++;
@@ -1849,7 +1796,7 @@ module(
       const errors = [];
       const seen = [];
       setupOnerror((error) => errors.push(error.message));
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forAll((spec) =>
           spec.content((options) => {
             seen.push(options);
@@ -1917,7 +1864,7 @@ module(
         description: "Explicit description",
         onSelect: (control, record) => calls.push(record),
       });
-      customize((selects) =>
+      customizeSelects((selects) =>
         selects.forAll((spec) => spec.content(() => [bare, action]))
       );
       const onChange = (value, record) => calls.push([value, record]);

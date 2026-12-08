@@ -31,6 +31,16 @@ function row(id) {
   return find(`[role='option'][data-value='${id}']`);
 }
 
+/** Renders a badge select that shows descriptions, and opens it. */
+async function openWithDescriptions(options) {
+  await render(
+    <template>
+      <DSelectBadge @descriptions={{true}} @options={{options}} />
+    </template>
+  );
+  await new DSelect().open();
+}
+
 module(
   "Integration | ui-kit | select | recipes | DSelectBadge",
   function (hooks) {
@@ -171,7 +181,7 @@ module(
       );
     });
 
-    test("@descriptions shows each badge's description as plain text", async function (assert) {
+    test("@descriptions shows each badge's description as plain text, and nothing without it", async function (assert) {
       const options = [
         Badge.create({
           id: 1,
@@ -183,12 +193,7 @@ module(
         Badge.create({ id: 2, name: "Gardener", icon: "seedling" }),
       ];
 
-      await render(
-        <template>
-          <DSelectBadge @descriptions={{true}} @options={{options}} />
-        </template>
-      );
-      await new DSelect().open();
+      await openWithDescriptions(options);
 
       assert
         .dom(".d-select__option-description", row(1))
@@ -202,17 +207,12 @@ module(
       assert
         .dom(".d-select__option-description", row(2))
         .doesNotExist("a badge without a description shows none");
-    });
-
-    test("descriptions are hidden unless asked for", async function (assert) {
-      const options = [
-        Badge.create({ id: 1, name: "Spark", description: "Bright ideas" }),
-      ];
 
       await render(<template><DSelectBadge @options={{options}} /></template>);
       await new DSelect().open();
-
-      assert.dom(".d-select__option-description", row(1)).doesNotExist();
+      assert
+        .dom(".d-select__option-description", row(1))
+        .doesNotExist("descriptions are hidden unless asked for");
     });
 
     test("@descriptions cuts a long description short, ending on a word, not a space", async function (assert) {
@@ -232,12 +232,7 @@ module(
       for (const { name, description, expected } of cases) {
         const options = [Badge.create({ id: 1, name: "Spark", description })];
 
-        await render(
-          <template>
-            <DSelectBadge @descriptions={{true}} @options={{options}} />
-          </template>
-        );
-        await new DSelect().open();
+        await openWithDescriptions(options);
 
         assert
           .dom(".d-select__option-description", row(1))
@@ -262,12 +257,7 @@ module(
         Badge.create({ id: 3, name: "Lighthouse", icon: "bolt" }),
       ];
 
-      await render(
-        <template>
-          <DSelectBadge @descriptions={{true}} @options={{options}} />
-        </template>
-      );
-      await new DSelect().open();
+      await openWithDescriptions(options);
 
       const nameStart = (id) => {
         const label = row(id).querySelector(".d-select__glyph").parentElement;
@@ -307,12 +297,7 @@ module(
         }),
       ];
 
-      await render(
-        <template>
-          <DSelectBadge @descriptions={{true}} @options={{options}} />
-        </template>
-      );
-      await new DSelect().open();
+      await openWithDescriptions(options);
 
       // An image requested while parsing has finished loading by the time one requested after it has.
       await new Promise((resolve) => {

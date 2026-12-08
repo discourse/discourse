@@ -23,6 +23,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -319,15 +320,13 @@ module(
       });
 
       test("its kind is select-category and its root carries the recipe block in every mode", async function (assert) {
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) => {
-            value.forKind("select-category", (spec) =>
-              spec.optionAttributes((attributes) =>
-                attributes.classes.push("x-select-category")
-              )
-            );
-          })
-        );
+        customizeSelects((selects) => {
+          selects.forKind("select-category", (spec) =>
+            spec.optionAttributes((attributes) =>
+              attributes.classes.push("x-select-category")
+            )
+          );
+        });
 
         await render(
           <template>
@@ -712,15 +711,13 @@ module(
       });
 
       test("a category disabled for another reason is not presented as read-only", async function (assert) {
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) =>
-            value.forAll((spec) =>
-              spec.content((options) =>
-                options.map((option) =>
-                  option.record.id === 2
-                    ? option.with({ disabled: true })
-                    : option
-                )
+        customizeSelects((selects) =>
+          selects.forAll((spec) =>
+            spec.content((options) =>
+              options.map((option) =>
+                option.record.id === 2
+                  ? option.with({ disabled: true })
+                  : option
               )
             )
           )
@@ -839,13 +836,11 @@ module(
         Site.current().updateCategories([
           { id: 9600, name: "Announcements", slug: "news", permission: null },
         ]);
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) =>
-            value.forKind("select-category", (spec) =>
-              spec.config(() => ({
-                texts: { readOnlyDescription: "Locked here" },
-              }))
-            )
+        customizeSelects((selects) =>
+          selects.forKind("select-category", (spec) =>
+            spec.config(() => ({
+              texts: { readOnlyDescription: "Locked here" },
+            }))
           )
         );
 
@@ -886,18 +881,16 @@ module(
       test("a customization rewords the family footer, given the category and its count", async function (assert) {
         const accessibleName = await loadAccessibleName();
         const seen = [];
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) =>
-            value.forKind("select-category", (spec) =>
-              spec.config(() => ({
-                texts: {
-                  familyFooter: (values) => {
-                    seen.push(values);
-                    return `Everything in ${values.category}`;
-                  },
+        customizeSelects((selects) =>
+          selects.forKind("select-category", (spec) =>
+            spec.config(() => ({
+              texts: {
+                familyFooter: (values) => {
+                  seen.push(values);
+                  return `Everything in ${values.category}`;
                 },
-              }))
-            )
+              },
+            }))
           )
         );
 
@@ -1139,23 +1132,21 @@ module(
       });
 
       test("an action row draws its icon before its label", async function (assert) {
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) => {
-            value.forKind("select-category", (spec) =>
-              spec.content((options) => [
-                selectOption(
-                  { id: "suggest", name: "Suggest a category" },
-                  {
-                    icon: "discourse-sparkles",
-                    position: "sticky",
-                    onSelect() {},
-                  }
-                ),
-                ...options,
-              ])
-            );
-          })
-        );
+        customizeSelects((selects) => {
+          selects.forKind("select-category", (spec) =>
+            spec.content((options) => [
+              selectOption(
+                { id: "suggest", name: "Suggest a category" },
+                {
+                  icon: "discourse-sparkles",
+                  position: "sticky",
+                  onSelect() {},
+                }
+              ),
+              ...options,
+            ])
+          );
+        });
 
         await render(<template><Host @multiple={{false}} /></template>);
         await select().open();
@@ -1176,23 +1167,21 @@ module(
       });
 
       test("an action row's record field named icon is data and draws nothing", async function (assert) {
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) => {
-            value.forKind("select-category", (spec) =>
-              spec.content((options) => [
-                selectOption(
-                  {
-                    id: "suggest",
-                    name: "Suggest a category",
-                    icon: "discourse-sparkles",
-                  },
-                  { position: "sticky", onSelect() {} }
-                ),
-                ...options,
-              ])
-            );
-          })
-        );
+        customizeSelects((selects) => {
+          selects.forKind("select-category", (spec) =>
+            spec.content((options) => [
+              selectOption(
+                {
+                  id: "suggest",
+                  name: "Suggest a category",
+                  icon: "discourse-sparkles",
+                },
+                { position: "sticky", onSelect() {} }
+              ),
+              ...options,
+            ])
+          );
+        });
 
         await render(<template><Host @multiple={{false}} /></template>);
         await select().open();
@@ -1698,17 +1687,15 @@ module(
 
         // A loader that answers with a promise gets the input delay and the loading rows.
         const answers = [];
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) => {
-            value.forKind("select-category", (spec) =>
-              spec.load((load) => (query, opts) => {
-                const answer = load(query, opts);
-                answers.push(typeof answer?.then === "function");
-                return answer;
-              })
-            );
-          })
-        );
+        customizeSelects((selects) => {
+          selects.forKind("select-category", (spec) =>
+            spec.load((load) => (query, opts) => {
+              const answer = load(query, opts);
+              answers.push(typeof answer?.then === "function");
+              return answer;
+            })
+          );
+        });
 
         await render(<template><Host @multiple={{true}} /></template>);
         await select().open();
@@ -2695,13 +2682,11 @@ module(
           });
         });
         let control;
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) =>
-            value.forAll((spec) =>
-              spec.config((_config, context) => {
-                control = context.control;
-              })
-            )
+        customizeSelects((selects) =>
+          selects.forAll((spec) =>
+            spec.config((_config, context) => {
+              control = context.control;
+            })
           )
         );
         const initial = multiple ? [loaded.id] : loaded.id;
@@ -2838,13 +2823,11 @@ module(
       Site.current().set("categories", [enabled]);
       Site.current().set("loadedCategoryIds", new Set([enabled.id]));
       let control;
-      withPluginApi((api) =>
-        api.registerValueTransformer("select-customizations", ({ value }) =>
-          value.forAll((spec) =>
-            spec.config((_config, context) => {
-              control = context.control;
-            })
-          )
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.config((_config, context) => {
+            control = context.control;
+          })
         )
       );
       const state = trackedObject({ value: [] });

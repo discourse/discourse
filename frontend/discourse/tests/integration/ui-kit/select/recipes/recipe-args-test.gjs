@@ -14,6 +14,7 @@ import {
   disableRaiseOnDeprecation,
   enableRaiseOnDeprecation,
 } from "discourse/tests/helpers/raise-on-deprecation";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import {
   isCoreTextKey,
   RECIPE_TEXT_KEYS,
@@ -431,16 +432,14 @@ function watchLegacyKind() {
  */
 function watchIdentifier() {
   const watched = { seen: [], textKeys: new Set() };
-  withPluginApi((api) =>
-    api.registerValueTransformer("select-customizations", ({ value }) =>
-      value.forIdentifier(IDENTIFIER, (spec) =>
-        spec.config((current, context) => {
-          watched.seen.push(context.instanceContext);
-          Object.keys(current.texts ?? {}).forEach((k) =>
-            watched.textKeys.add(k)
-          );
-        })
-      )
+  customizeSelects((selects) =>
+    selects.forIdentifier(IDENTIFIER, (spec) =>
+      spec.config((current, context) => {
+        watched.seen.push(context.instanceContext);
+        Object.keys(current.texts ?? {}).forEach((k) =>
+          watched.textKeys.add(k)
+        );
+      })
     )
   );
   return watched;

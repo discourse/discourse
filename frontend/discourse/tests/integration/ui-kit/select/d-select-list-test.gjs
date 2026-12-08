@@ -141,6 +141,31 @@ async function type(text, scope) {
 }
 
 /**
+ * Renders a DSelectList named "Fruit" whose value lives in `held`. `opts` carries the source
+ * and whatever else a test varies.
+ */
+async function renderList(held, opts = {}) {
+  const setHeld = (next) => (held.value = next);
+  await render(
+    <template>
+      <DSelectList
+        @hideSelected={{opts.hideSelected}}
+        @kind={{opts.kind}}
+        @load={{opts.load}}
+        @maximum={{opts.maximum}}
+        @multiple={{opts.multiple}}
+        @onChange={{setHeld}}
+        @options={{opts.options}}
+        @resolveValue={{opts.resolveValue}}
+        @searchIcon={{opts.searchIcon}}
+        @texts={{hash ariaLabel="Fruit"}}
+        @value={{held.value}}
+      />
+    </template>
+  );
+}
+
+/**
  * Records every distinct "query|pending|skeleton" state the header renders. Polling cannot see
  * the pending-only state, because test timers shorten the skeleton delay to a single tick.
  */
@@ -180,18 +205,8 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
   module("structure", function () {
     test("DSelectList renders in place with no trigger and no popup", async function (assert) {
       const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
       const load = fruitLoader();
-      await render(
-        <template>
-          <DSelectList
-            @load={{load}}
-            @onChange={{setHeld}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, { load });
 
       assert.dom(".d-select.--list").exists("the list root renders");
       assert.dom(".d-select__trigger").doesNotExist("there is no trigger");
@@ -234,18 +249,8 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
     test("DSelectList ties aria-controls to a rendered listbox without disclosure semantics", async function (assert) {
       const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
       const load = fruitLoader();
-      await render(
-        <template>
-          <DSelectList
-            @load={{load}}
-            @onChange={{setHeld}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, { load });
 
       assert
         .dom(input())
@@ -268,18 +273,8 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
     test("DSelectList stays in place when the mobile modal would apply", async function (assert) {
       forceMobile();
       const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
       const load = fruitLoader();
-      await render(
-        <template>
-          <DSelectList
-            @load={{load}}
-            @onChange={{setHeld}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, { load });
 
       assert.dom(".d-modal").doesNotExist("no modal");
       assert.dom(".d-select.--list [role='listbox']").exists("list in place");
@@ -358,17 +353,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
     test("DSelectList shows held values on the root", async function (assert) {
       const held = tracked([1, 3]);
-      const setHeld = (next) => (held.value = next);
-      await render(
-        <template>
-          <DSelectList
-            @onChange={{setHeld}}
-            @options={{FRUIT}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, { options: FRUIT });
 
       assert.dom(root()).hasAttribute("data-value", "1,3");
       assert.dom(root()).hasAttribute("data-name", "Apple,Cherry");
@@ -378,18 +363,8 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
   module("keyboard and selection", function () {
     test("a multi DSelectList activates a row only with focus and a query", async function (assert) {
       const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
       const load = fruitLoader();
-      await render(
-        <template>
-          <DSelectList
-            @load={{load}}
-            @onChange={{setHeld}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, { load });
 
       assert.strictEqual(activeRow(), null, "nothing active at rest");
       await focus(input());
@@ -403,18 +378,8 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
     test("DSelectList selects with the arrow keys and Enter, and clears the query", async function (assert) {
       const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
       const load = fruitLoader();
-      await render(
-        <template>
-          <DSelectList
-            @load={{load}}
-            @onChange={{setHeld}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, { load });
 
       await focus(input());
       await type("a");
@@ -954,20 +919,9 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
     test("panel field: held values resolve one at a time through @resolveValue", async function (assert) {
       const held = tracked([2, 4]);
-      const setHeld = (next) => (held.value = next);
       const load = fruitLoader();
       const resolveValue = async (id) => FRUIT.find((item) => item.id === id);
-      await render(
-        <template>
-          <DSelectList
-            @load={{load}}
-            @onChange={{setHeld}}
-            @resolveValue={{resolveValue}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, { load, resolveValue });
 
       assert.deepEqual(
         chips().map((chip) => chip.dataset.name),
@@ -1046,20 +1000,9 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
   module("hideSelected and listHeader", function () {
     test("DSelectList hideSelected moves picked rows out of the list without a reload", async function (assert) {
       const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
       const calls = [];
       const load = fruitLoader(calls);
-      await render(
-        <template>
-          <DSelectList
-            @hideSelected={{true}}
-            @load={{load}}
-            @onChange={{setHeld}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, { hideSelected: true, load });
 
       const requests = calls.length;
       await click(rows().find((row) => row.textContent.includes("Banana")));
@@ -1076,18 +1019,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
     test("DSelectList hideSelected drops the per-row selection marker", async function (assert) {
       const held = tracked([1]);
-      const setHeld = (next) => (held.value = next);
-      await render(
-        <template>
-          <DSelectList
-            @hideSelected={{true}}
-            @onChange={{setHeld}}
-            @options={{FRUIT}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, { hideSelected: true, options: FRUIT });
 
       assert.strictEqual(rows().length, 3, "the held row is left out");
       assert
@@ -1230,18 +1162,8 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
   module("pointer", function () {
     test("DSelectList keeps focus in its search when a row is pressed", async function (assert) {
       const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
       const load = fruitLoader();
-      await render(
-        <template>
-          <DSelectList
-            @load={{load}}
-            @onChange={{setHeld}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, { load });
 
       await focus(input());
       await type("a");
@@ -1370,18 +1292,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
     test("DSelectList clears its cursor when an outside change reaches the cap", async function (assert) {
       const held = tracked([1]);
-      const setHeld = (next) => (held.value = next);
-      await render(
-        <template>
-          <DSelectList
-            @maximum={{2}}
-            @onChange={{setHeld}}
-            @options={{FRUIT}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, { maximum: 2, options: FRUIT });
 
       await focus(input());
       await type("e");
@@ -1394,17 +1305,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
     test("DSelectList keeps focus ownership when a middle chip is removed", async function (assert) {
       const held = tracked([1, 2, 3]);
-      const setHeld = (next) => (held.value = next);
-      await render(
-        <template>
-          <DSelectList
-            @onChange={{setHeld}}
-            @options={{FRUIT}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, { options: FRUIT });
 
       await focus(input());
       await type("e");
@@ -1503,17 +1404,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
     test("DSelectList always speaks an add, even while unfocused", async function (assert) {
       const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
-      await render(
-        <template>
-          <DSelectList
-            @onChange={{setHeld}}
-            @options={{FRUIT}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, { options: FRUIT });
 
       this.announce.resetHistory();
       await click(rows()[0]);
@@ -1527,18 +1418,8 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
     test("DSelectList renders and speaks nothing for an empty query with no rows", async function (assert) {
       const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
       const load = async () => [];
-      await render(
-        <template>
-          <DSelectList
-            @load={{load}}
-            @onChange={{setHeld}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, { load });
 
       await focus(input());
 
@@ -1555,13 +1436,13 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
   module("lifecycle and reload", function () {
     test("DSelectList reloads when its load context changes, focused or not", async function (assert) {
       const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
       const context = tracked({ scope: "a" });
       const calls = [];
       const load = async (filter, { context: requestContext }) => {
         calls.push(requestContext?.scope);
         return FRUIT;
       };
+      const setHeld = (next) => (held.value = next);
       await render(
         <template>
           <DSelectList
@@ -1612,18 +1493,10 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
     test("DSelectList searchIcon trails its search field", async function (assert) {
       const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
-      await render(
-        <template>
-          <DSelectList
-            @onChange={{setHeld}}
-            @options={{FRUIT}}
-            @searchIcon="magnifying-glass"
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, {
+        options: FRUIT,
+        searchIcon: "magnifying-glass",
+      });
 
       const filter = find(".d-select__filter");
       const icon = find(".d-icon-magnifying-glass");
@@ -1696,18 +1569,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       for (const multiple of [true, false]) {
         const name = multiple ? "multi" : "single";
         const held = tracked([]);
-        const setHeld = (next) => (held.value = next);
-        await render(
-          <template>
-            <DSelectList
-              @multiple={{multiple}}
-              @onChange={{setHeld}}
-              @options={{FRUIT}}
-              @texts={{hash ariaLabel="Fruit"}}
-              @value={{held.value}}
-            />
-          </template>
-        );
+        await renderList(held, { multiple, options: FRUIT });
 
         await focus(input());
         await type("ap");
@@ -2079,18 +1941,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         );
       });
       const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
-      await render(
-        <template>
-          <DSelectList
-            @kind="test-list"
-            @onChange={{setHeld}}
-            @options={{FRUIT}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+      await renderList(held, { kind: "test-list", options: FRUIT });
 
       assert.true(rowNames().includes("Extra"), "the customization applied");
     });

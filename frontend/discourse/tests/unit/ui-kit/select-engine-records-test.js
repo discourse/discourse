@@ -3,10 +3,20 @@ import { trackedArray, trackedObject } from "@ember/reactive/collections";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import {
+  controlledEngine,
+  customizeSelects,
+  holdChanges,
+} from "discourse/tests/helpers/select-customization-helpers";
 import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
+
+/** Registers a `forAll` setup for every select created in the rest of the test. */
+function customize(setup) {
+  customizeSelects((selects) => selects.forAll(setup));
+}
 
 function deferred() {
   let resolve;
@@ -235,21 +245,14 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
     const duplicate = { id: first.id, name: "Dropped duplicate" };
     const fresh = { id: first.id, name: "New query page" };
     const other = { id: "other", name: "Unique second-page row" };
-    const state = trackedObject({ value: null });
-    const engine = new SelectEngine(
-      {
-        get value() {
-          return state.value;
-        },
-        load: (filter, { page }) => ({
-          options: filter ? [fresh] : [first],
-          hasMore: page === 1,
-          ...(page === 2 && { options: [duplicate, other] }),
-        }),
-        resolveValue: () => undefined,
-      },
-      { onChange: (value) => (state.value = value) }
-    );
+    const { engine } = controlledEngine({
+      load: (filter, { page }) => ({
+        options: filter ? [fresh] : [first],
+        hasMore: page === 1,
+        ...(page === 2 && { options: [duplicate, other] }),
+      }),
+      resolveValue: () => undefined,
+    });
     await engine.loadOptions(engine.loadContext);
     engine.select(pick);
     assertRecord(assert, engine, pick, first);
@@ -1100,21 +1103,6 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
 module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
   setupTest(hooks);
 
-  let withPluginApi;
-
-  hooks.before(async function () {
-    ({ withPluginApi } = await import("discourse/lib/plugin-api"));
-  });
-
-  function customize(setup) {
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) => selects.forAll(setup)
-      );
-    });
-  }
-
   function assertHeldPick(assert, engine, record, description) {
     assert.strictEqual(
       engine.resolveSingleSync(record.id),
@@ -1412,10 +1400,9 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
     const stale = { id: "stale", name: "Superseded" };
     const current = { id: "current", name: "Accepted" };
     const state = trackedObject({ value: null });
-    const queued = [];
+    const queued = holdChanges();
     const changes = [];
     const gate = deferred();
-    customize((spec) => spec.change((next) => queued.push(next)));
     const engine = new SelectEngine(
       {
         options: [],
@@ -1457,9 +1444,8 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
         name: "Second record",
       };
       const state = trackedObject({ value: null });
-      const queued = [];
+      const queued = holdChanges();
       const changes = [];
-      customize((spec) => spec.change((next) => queued.push(next)));
       const engine = new SelectEngine(
         {
           options: [],
@@ -1606,16 +1592,7 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
 
   test("real record replaces a cached unresolved fallback", async function (assert) {
     const record = { id: "key", name: "Real record" };
-    const state = trackedObject({ value: null });
-    const engine = new SelectEngine(
-      {
-        options: [],
-        get value() {
-          return state.value;
-        },
-      },
-      { onChange: (value) => (state.value = value) }
-    );
+    const { engine } = controlledEngine({ options: [] });
     const fallback = await engine.resolveSelection(record.id);
     assert.true(
       engine.isUnresolvedRecord(fallback),
@@ -1637,21 +1614,12 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
 
   test("record and settings drop on a held-to-unheld transition", async function (assert) {
     const record = { id: "key", name: "Accepted pick" };
-    const state = trackedObject({ value: null });
-    const engine = new SelectEngine(
-      {
-        options: [],
-        get value() {
-          return state.value;
-        },
-      },
-      { onChange: (value) => (state.value = value) }
-    );
+    const { engine, setValue } = controlledEngine({ options: [] });
     engine.select(selectOption(record, { description: "Old pick settings" }));
     assertHeldPick(assert, engine, record, "Old pick settings");
-    state.value = null;
+    setValue(null);
     await assertNoPick(assert, engine, record);
-    state.value = record.id;
+    setValue(record.id);
     await assertNoPick(assert, engine, record);
     engine.setFilter("reset");
     engine.reload();
@@ -2054,19 +2022,6 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
 
 module("Unit | ui-kit | SelectEngine | list view", function (hooks) {
   setupTest(hooks);
-
-  let withPluginApi;
-  hooks.before(async function () {
-    ({ withPluginApi } = await import("discourse/lib/plugin-api"));
-  });
-
-  function customize(setup) {
-    withPluginApi((api) =>
-      api.registerValueTransformer("select-customizations", ({ value }) =>
-        value.forAll(setup)
-      )
-    );
-  }
 
   for (const tier of ["valueRecords", "local", "extra", "sighting", "view"]) {
     test(`rows use the ${tier} record and the row input's presentation`, async function (assert) {
@@ -3329,19 +3284,6 @@ module("Unit | ui-kit | SelectEngine | local inputs", function (hooks) {
 module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
   setupTest(hooks);
 
-  let withPluginApi;
-  hooks.before(async function () {
-    ({ withPluginApi } = await import("discourse/lib/plugin-api"));
-  });
-
-  function customize(setup) {
-    withPluginApi((api) =>
-      api.registerValueTransformer("select-customizations", ({ value }) =>
-        value.forAll(setup)
-      )
-    );
-  }
-
   test("merges complementary sources and derives precedence afresh", async function (assert) {
     const record = { id: "a", name: "Record" };
     const state = trackedObject({
@@ -3727,17 +3669,10 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
         )
       )
     );
-    const state = trackedObject({ value: null });
     // Only a search finds the record, so at rest the chip has nothing but the pick to go on.
-    const engine = new SelectEngine(
-      {
-        load: async (filter) => (filter ? [input] : []),
-        get value() {
-          return state.value;
-        },
-      },
-      { onChange: (value) => (state.value = value) }
-    );
+    const { engine } = controlledEngine({
+      load: async (filter) => (filter ? [input] : []),
+    });
 
     engine.setFilter("q");
     const [row] = engine.buildRows(
@@ -4179,11 +4114,6 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
 
 module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
   setupTest(hooks);
-
-  let withPluginApi;
-  hooks.before(async function () {
-    ({ withPluginApi } = await import("discourse/lib/plugin-api"));
-  });
 
   const paths = {
     "engine.select": (engine, input) => engine.select(input),
@@ -4683,27 +4613,21 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
     );
   });
 
-  function customizeContent(step) {
-    withPluginApi((api) =>
-      api.registerValueTransformer("select-customizations", ({ value }) =>
-        value.forAll((spec) => spec.content(step))
-      )
-    );
-  }
-
   for (const mode of ["disables a listed row", "adds a disabled row"]) {
     test(`control.select refuses a row a content step ${mode}`, function (assert) {
       const blocked = { id: "blocked", name: "Blocked" };
       const enabled = { id: "enabled", name: "Enabled" };
       const disables = mode === "disables a listed row";
-      customizeContent((options) =>
-        disables
-          ? options.map((option) =>
-              option.record.id === blocked.id
-                ? option.with({ disabled: true })
-                : option
-            )
-          : [...options, selectOption(blocked, { disabled: true })]
+      customize((spec) =>
+        spec.content((options) =>
+          disables
+            ? options.map((option) =>
+                option.record.id === blocked.id
+                  ? option.with({ disabled: true })
+                  : option
+              )
+            : [...options, selectOption(blocked, { disabled: true })]
+        )
       );
 
       const state = trackedObject({ value: null });

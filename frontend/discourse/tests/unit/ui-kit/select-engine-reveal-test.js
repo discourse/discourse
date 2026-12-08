@@ -1,7 +1,7 @@
 import { trackedArray, trackedObject } from "@ember/reactive/collections";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import { withPluginApi } from "discourse/lib/plugin-api";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
@@ -11,11 +11,16 @@ import SelectEngine, {
 // the render window.
 const MAX_RENDERED = 200;
 
-function clientItems(count) {
-  return Array.from({ length: count }, (_, i) => ({
-    id: i + 1,
-    name: `Item ${i + 1}`,
+/** `length` rows named after their ids, which start after `offset`. */
+function pageOf(offset, length) {
+  return Array.from({ length }, (_, i) => ({
+    id: offset + i + 1,
+    name: `Item ${offset + i + 1}`,
   }));
+}
+
+function clientItems(count) {
+  return pageOf(0, count);
 }
 
 /**
@@ -275,10 +280,7 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
 
     test("appends across reveals instead of replacing", async function (assert) {
       const { load } = recordingLoad((offset) => ({
-        options: Array.from({ length: 10 }, (_, i) => ({
-          id: offset + i + 1,
-          name: `Item ${offset + i + 1}`,
-        })),
+        options: pageOf(offset, 10),
         hasMore: true,
       }));
       const engine = new SelectEngine({ load });
@@ -304,10 +306,7 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       // 60-row pages: the accumulator reaches 180 (under the cap, so another page is
       // fetched) and that page would take it to 240.
       const { load } = recordingLoad((offset) => ({
-        options: Array.from({ length: 60 }, (_, i) => ({
-          id: offset + i + 1,
-          name: `Item ${offset + i + 1}`,
-        })),
+        options: pageOf(offset, 60),
         hasMore: true,
       }));
       const engine = new SelectEngine({ load, maxLoaded: MAX_RENDERED });
@@ -329,10 +328,7 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       // Pinned at the cap AND the total says that is everything: no more exist, so the
       // "narrow your search" hint would be a lie.
       const { load } = recordingLoad((offset) => ({
-        options: Array.from({ length: 50 }, (_, i) => ({
-          id: offset + i + 1,
-          name: `Item ${offset + i + 1}`,
-        })),
+        options: pageOf(offset, 50),
         total: MAX_RENDERED,
       }));
       const engine = new SelectEngine({ load, maxLoaded: MAX_RENDERED });
@@ -353,10 +349,7 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       // a flag raised synchronously inside loadItems (which runs during render and so
       // could never invalidate a consumer that already read it).
       const { load } = recordingLoad((offset) => ({
-        options: Array.from({ length: 10 }, (_, i) => ({
-          id: offset + i + 1,
-          name: `Item ${offset + i + 1}`,
-        })),
+        options: pageOf(offset, 10),
         hasMore: true,
       }));
       const engine = new SelectEngine({ load });
@@ -384,10 +377,7 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       // Page shape says nothing: the second page here is the same length as the first, which
       // under the old contract left the source revealable. Only the declaration ends it.
       const { load } = recordingLoad((offset) => ({
-        options: Array.from({ length: 10 }, (_, i) => ({
-          id: offset + i + 1,
-          name: `Item ${offset + i + 1}`,
-        })),
+        options: pageOf(offset, 10),
         hasMore: offset === 0,
       }));
       const engine = new SelectEngine({ load });
@@ -402,10 +392,7 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
 
     test("reaching the reported total marks the source exhausted", async function (assert) {
       const { load } = recordingLoad((offset) => ({
-        options: Array.from({ length: 10 }, (_, i) => ({
-          id: offset + i + 1,
-          name: `Item ${offset + i + 1}`,
-        })),
+        options: pageOf(offset, 10),
         total: 20,
       }));
       const engine = new SelectEngine({ load });
@@ -419,10 +406,7 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
 
     test("a total reported once still holds for pages that leave it out", async function (assert) {
       const { load, calls } = recordingLoad((offset) => ({
-        options: Array.from({ length: 10 }, (_, i) => ({
-          id: offset + i + 1,
-          name: `Item ${offset + i + 1}`,
-        })),
+        options: pageOf(offset, 10),
         ...(offset === 0 ? { total: 30 } : {}),
       }));
       const engine = new SelectEngine({ load });
@@ -445,10 +429,7 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
         ["a reload", (engine) => engine.reload()],
       ]) {
         const { load, calls } = recordingLoad((offset) => ({
-          options: Array.from({ length: 10 }, (_, i) => ({
-            id: offset + i + 1,
-            name: `Item ${offset + i + 1}`,
-          })),
+          options: pageOf(offset, 10),
           hasMore: true,
         }));
         const engine = new SelectEngine({ load });
@@ -485,10 +466,7 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
           controller.abort();
         }
         return {
-          options: Array.from({ length: 10 }, (_, i) => ({
-            id: offset + i + 1,
-            name: `Item ${offset + i + 1}`,
-          })),
+          options: pageOf(offset, 10),
           hasMore: true,
         };
       });
@@ -722,13 +700,6 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
   });
 
   module("hasMore vs total", function () {
-    function uniquePage(offset, length) {
-      return Array.from({ length }, (_, i) => ({
-        id: offset + i + 1,
-        name: `Item ${offset + i + 1}`,
-      }));
-    }
-
     test("a source that declares completeness is fetched once and sized by its rows", async function (assert) {
       // A source that cannot say whether more exists is not a paginated source, so the engine
       // takes it at its word rather than probing, and its count is a truthful
@@ -740,7 +711,7 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
         ["silence", () => clientItems(10), 10],
         [
           "an explicit hasMore:false",
-          (offset) => ({ options: uniquePage(offset, 50), hasMore: false }),
+          (offset) => ({ options: pageOf(offset, 50), hasMore: false }),
           50,
         ],
         [
@@ -783,8 +754,8 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       // not exhausted, but page shape alone cannot tell that from a genuine last page.
       const { load } = recordingLoad((offset) =>
         offset === 0
-          ? { options: uniquePage(0, 20), hasMore: true }
-          : { options: uniquePage(offset, 18), hasMore: true }
+          ? { options: pageOf(0, 20), hasMore: true }
+          : { options: pageOf(offset, 18), hasMore: true }
       );
       const engine = new SelectEngine({ load });
 
@@ -838,7 +809,7 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
     test("hasMore:true never pages past a reported total", async function (assert) {
       // The other safety clause: a source cannot claim more rows than it said exist.
       const { load, calls } = recordingLoad((offset) => ({
-        options: uniquePage(offset, 10),
+        options: pageOf(offset, 10),
         total: 20,
         hasMore: true,
       }));
@@ -864,11 +835,8 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       // dropped, so the count is NOT a truthful set size and the user must be told the list
       // is clipped rather than get exactly 200 rows with no hint, no total and no sentinel.
       for (const [name, response] of [
-        [
-          "hasMore:false",
-          () => ({ options: uniquePage(0, 300), hasMore: false }),
-        ],
-        ["a bare array", () => uniquePage(0, 250)],
+        ["hasMore:false", () => ({ options: pageOf(0, 300), hasMore: false })],
+        ["a bare array", () => pageOf(0, 250)],
       ]) {
         const { load } = recordingLoad(response);
         const engine = new SelectEngine({ load, maxLoaded: MAX_RENDERED });
@@ -900,7 +868,7 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       // "99 matched, you may see 5, no more pages" is a legitimate permission-filtered
       // shape. Letting the reported total win claims a sixth option that does not exist.
       const { load } = recordingLoad(() => ({
-        options: uniquePage(0, 5),
+        options: pageOf(0, 5),
         total: 99,
         hasMore: false,
       }));
@@ -923,14 +891,14 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       for (const [name, response] of [
         [
           "a bare page landing exactly on the cap",
-          () => uniquePage(0, MAX_RENDERED),
+          () => pageOf(0, MAX_RENDERED),
         ],
         [
           "an overflow tail of duplicates",
           () => ({
             options: [
-              ...uniquePage(0, MAX_RENDERED),
-              ...uniquePage(0, 50).map((item) => ({ ...item })),
+              ...pageOf(0, MAX_RENDERED),
+              ...pageOf(0, 50).map((item) => ({ ...item })),
             ],
             hasMore: false,
           }),
@@ -993,7 +961,7 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
 
     test("a new query drops the previous query's declared completeness", async function (assert) {
       const { load } = recordingLoad((offset) => ({
-        options: uniquePage(offset, 6),
+        options: pageOf(offset, 6),
         hasMore: false,
       }));
       const engine = new SelectEngine({ load });
@@ -1026,25 +994,25 @@ module(
   function (hooks) {
     setupTest(hooks);
 
-    function page(offset, length) {
-      return Array.from({ length }, (_, i) => ({
-        id: offset + i + 1,
-        name: `Item ${offset + i + 1}`,
-      }));
+    function hideRows(predicate) {
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.content((options) =>
+            options.filter(({ record }) => !predicate(record))
+          )
+        )
+      );
     }
 
-    function hideRows(predicate) {
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.content((options) =>
-                options.filter(({ record }) => !predicate(record))
-              )
-            )
-        );
-      });
+    /** A ten-row paging source whose rows past the first page are all hidden. */
+    function barrenSource(extra = {}) {
+      const { load, calls } = recordingLoad((offset) => ({
+        options: pageOf(offset, 10),
+        hasMore: true,
+        ...extra,
+      }));
+      hideRows((item) => item.id > 10);
+      return { engine: new SelectEngine({ load }), calls };
     }
 
     /** Pages until a reveal is refused; false when six reveals all went through. */
@@ -1066,12 +1034,7 @@ module(
     }
 
     test("two reveals with no visible growth stop paging", async function (assert) {
-      const { load, calls } = recordingLoad((offset) => ({
-        options: page(offset, 10),
-        hasMore: true,
-      }));
-      hideRows((item) => item.id > 10);
-      const engine = new SelectEngine({ load });
+      const { engine, calls } = barrenSource();
 
       const results = [];
       for (let i = 0; i < 6; i++) {
@@ -1093,7 +1056,7 @@ module(
 
     test("a single barren reveal is tolerated and growth keeps paging", async function (assert) {
       const { load, calls } = recordingLoad((offset) => ({
-        options: page(offset, 10),
+        options: pageOf(offset, 10),
         hasMore: offset < 40,
       }));
       // Every page keeps half its rows, except the second, which loses all of them.
@@ -1115,12 +1078,7 @@ module(
     });
 
     test("a new filter or a reload pages again after the brake trips", async function (assert) {
-      const { load, calls } = recordingLoad((offset) => ({
-        options: page(offset, 10),
-        hasMore: true,
-      }));
-      hideRows((item) => item.id > 10);
-      const engine = new SelectEngine({ load });
+      const { engine, calls } = barrenSource();
 
       assert.true(await pageUntilRefused(engine), "the brake tripped");
 
@@ -1144,20 +1102,9 @@ module(
     });
 
     test("a tripped brake sizes the set by the rows shown", async function (assert) {
-      const { load } = recordingLoad((offset) => ({
-        options: page(offset, 10),
-        total: 100,
-        hasMore: true,
-      }));
-      hideRows((item) => item.id > 10);
-      const engine = new SelectEngine({ load });
+      const { engine } = barrenSource({ total: 100 });
 
-      for (let i = 0; i < 6; i++) {
-        const { revealed } = await settleBuildAndReveal(engine);
-        if (!revealed) {
-          break;
-        }
-      }
+      await pageUntilRefused(engine);
       const descriptors = engine.buildRows(
         await engine.loadOptions(engine.loadContext)
       );
@@ -1175,12 +1122,7 @@ module(
     });
 
     test("reveals without a build in between never trip the brake", async function (assert) {
-      const { load, calls } = recordingLoad((offset) => ({
-        options: page(offset, 10),
-        hasMore: true,
-      }));
-      hideRows((item) => item.id > 10);
-      const engine = new SelectEngine({ load });
+      const { engine, calls } = barrenSource();
 
       for (let i = 0; i < 5; i++) {
         await engine.loadOptions(engine.loadContext);
@@ -1195,7 +1137,7 @@ module(
 
     test("a render of the rows from before a reveal settled is not a measurement", async function (assert) {
       const { load, calls } = recordingLoad((offset) => ({
-        options: page(offset, 10),
+        options: pageOf(offset, 10),
         hasMore: true,
       }));
       const engine = new SelectEngine({ load });
@@ -1225,13 +1167,9 @@ module(
         { id: 2, name: "Apple green" },
         { id: 3, name: "Cherry" },
       ];
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) => spec.content((rows) => rows.slice(0, 1)))
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) => spec.content((rows) => rows.slice(0, 1)))
+      );
       const engine = new SelectEngine({ options: items });
       engine.setFilter("Apple");
       const retained = await engine.loadOptions(engine.loadContext);
@@ -1250,19 +1188,13 @@ module(
     });
 
     test("visible growth clears a barren streak", async function (assert) {
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.content((options) =>
-                options.filter(
-                  ({ record }) => record.id === 1 || record.id === 3
-                )
-              )
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.content((options) =>
+            options.filter(({ record }) => record.id === 1 || record.id === 3)
+          )
+        )
+      );
       const engine = new SelectEngine({
         load: (_filter, { offset }) => ({
           options: [{ id: offset + 1, name: `Item ${offset + 1}` }],
@@ -1355,16 +1287,9 @@ module(
   function (hooks) {
     setupTest(hooks);
 
-    function page(offset, length) {
-      return Array.from({ length }, (_, i) => ({
-        id: offset + i + 1,
-        name: `Item ${offset + i + 1}`,
-      }));
-    }
-
     test("keeps paging past 200 rows when no maxLoaded is set", async function (assert) {
       const { load } = recordingLoad((offset) => ({
-        options: page(offset, 60),
+        options: pageOf(offset, 60),
         hasMore: true,
       }));
       const engine = new SelectEngine({ load });
@@ -1390,7 +1315,7 @@ module(
     });
 
     test("keeps every row of a single response over 200 rows", async function (assert) {
-      const { load } = recordingLoad(() => page(0, 250));
+      const { load } = recordingLoad(() => pageOf(0, 250));
       const engine = new SelectEngine({ load });
 
       const result = await engine.loadOptions(engine.loadContext);
@@ -1402,7 +1327,7 @@ module(
 
     test("maxLoaded restores the cap and the narrow hint", async function (assert) {
       const { load } = recordingLoad((offset) => ({
-        options: page(offset, 60),
+        options: pageOf(offset, 60),
         hasMore: true,
       }));
       const engine = new SelectEngine({ load, maxLoaded: 120 });
@@ -1424,7 +1349,7 @@ module(
         cursors.push(opts.cursor);
         const index = cursors.length;
         return Promise.resolve({
-          options: page((index - 1) * 10, 10),
+          options: pageOf((index - 1) * 10, 10),
           hasMore: true,
           cursor: `after-${index}`,
         });
@@ -1451,7 +1376,7 @@ module(
         cursors.push(opts.cursor);
         pages.push(opts.page);
         return Promise.resolve({
-          options: page(cursors.length * 10, 10),
+          options: pageOf(cursors.length * 10, 10),
           hasMore: true,
           cursor: `after-${cursors.length}`,
         });
@@ -1486,7 +1411,7 @@ module(
           return Promise.reject(new Error("offline"));
         }
         return Promise.resolve({
-          options: page(cursors.length * 10, 10),
+          options: pageOf(cursors.length * 10, 10),
           hasMore: true,
           cursor: `after-${cursors.length}`,
         });
@@ -1514,7 +1439,7 @@ module(
         pages.push(opts.page);
         // The second page repeats the first, so it adds nothing but still settles.
         const offset = pages.length === 2 ? 0 : (pages.length - 1) * 10;
-        return Promise.resolve({ options: page(offset, 10), hasMore: true });
+        return Promise.resolve({ options: pageOf(offset, 10), hasMore: true });
       };
       const engine = new SelectEngine({ load });
 
@@ -1536,7 +1461,7 @@ module(
           return new Promise((resolve) => (release = resolve));
         }
         return Promise.resolve({
-          options: page(pages.length * 10, 10),
+          options: pageOf(pages.length * 10, 10),
           hasMore: true,
         });
       };
@@ -1552,7 +1477,7 @@ module(
       await Promise.resolve();
       controller.abort();
       await engine.loadOptions(engine.loadContext);
-      release({ options: page(10, 10), hasMore: true });
+      release({ options: pageOf(10, 10), hasMore: true });
       await aborted;
       engine.revealMore();
       await engine.loadOptions(engine.loadContext);
@@ -1573,7 +1498,7 @@ module(
           return new Promise((resolve) => (release = resolve));
         }
         return Promise.resolve({
-          options: page(pages.length * 10, 10),
+          options: pageOf(pages.length * 10, 10),
           hasMore: true,
         });
       };
@@ -1584,7 +1509,7 @@ module(
       await Promise.resolve();
       engine.setFilter("current");
       await engine.loadOptions(engine.loadContext);
-      release({ options: page(0, 10), hasMore: true });
+      release({ options: pageOf(0, 10), hasMore: true });
       await stale;
       engine.revealMore();
       await engine.loadOptions(engine.loadContext);
@@ -1606,7 +1531,7 @@ module(
       const load = (_filter, opts = {}) => {
         pages.push(opts.page);
         const response = {
-          options: page((opts.page - 1) * 10, 10),
+          options: pageOf((opts.page - 1) * 10, 10),
           hasMore: true,
         };
         if (pages.length === held) {

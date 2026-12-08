@@ -11,11 +11,11 @@ import sinon from "sinon";
 import SettingDefinitionField from "discourse/components/setting-definition-field";
 import Form from "discourse/form-kit/components/fk/form";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { DSelect } from "discourse/tests/helpers/d-select-helper";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import DSelectTagGroup from "discourse/ui-kit/select/recipes/tags/d-select-tag-group";
 import { i18n } from "discourse-i18n";
 
@@ -263,11 +263,9 @@ module(
     module("texts", function () {
       test("the placeholder defaults to the select's own, and @texts or a customization replaces it", async function (assert) {
         stubGroupSearch();
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) =>
-            value.forIdentifier("custom-groups", (spec) =>
-              spec.config(() => ({ texts: { placeholder: "Any group" } }))
-            )
+        customizeSelects((value) =>
+          value.forIdentifier("custom-groups", (spec) =>
+            spec.config(() => ({ texts: { placeholder: "Any group" } }))
           )
         );
 
@@ -396,15 +394,13 @@ module(
       test("picking a group reports pipe-joined names", async function (assert) {
         this.siteSettings.enable_new_select_controls = true;
         stubGroupSearch();
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) => {
-            value.forKind("select-tag-group", (spec) =>
-              spec.optionAttributes((attributes) =>
-                attributes.classes.push("x-select-tag-group")
-              )
-            );
-          })
-        );
+        customizeSelects((value) => {
+          value.forKind("select-tag-group", (spec) =>
+            spec.optionAttributes((attributes) =>
+              attributes.classes.push("x-select-tag-group")
+            )
+          );
+        });
         const definition = {
           key: "groups",
           label: "Groups",

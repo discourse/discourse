@@ -13,7 +13,6 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
 import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -21,6 +20,7 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect, {
   DSelect as SelectDriver,
 } from "discourse/tests/helpers/d-select-helper";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import DSelectTagFilter, {
   ALL_TAGS_ID,
   NO_TAG_ID,
@@ -471,13 +471,11 @@ module(
       });
 
       test("a customization renames the shortcuts, held or listed", async function (assert) {
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) =>
-            value.forKind("select-tag-filter", (spec) =>
-              spec.config(() => ({
-                texts: { removeFilter: "Show everything", noTags: "Untagged" },
-              }))
-            )
+        customizeSelects((value) =>
+          value.forKind("select-tag-filter", (spec) =>
+            spec.config(() => ({
+              texts: { removeFilter: "Show everything", noTags: "Untagged" },
+            }))
           )
         );
         const tag = { id: 1, name: "alpha", slug: "alpha" };
@@ -501,13 +499,11 @@ module(
 
       test("a customization rewords the hint for more tags", async function (assert) {
         this.siteSettings.max_tags_in_filter_list = 1;
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) =>
-            value.forKind("select-tag-filter", (spec) =>
-              spec.config(() => ({
-                texts: { maxLoaded: "Type to find more" },
-              }))
-            )
+        customizeSelects((value) =>
+          value.forKind("select-tag-filter", (spec) =>
+            spec.config(() => ({
+              texts: { maxLoaded: "Type to find more" },
+            }))
           )
         );
 
@@ -519,13 +515,11 @@ module(
 
       test("a kind customization reaches the tag counts", async function (assert) {
         stubSearch();
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) =>
-            value.forKind("select-tag-filter", (spec) =>
-              spec.config(() => ({
-                texts: { tagCount: ({ count }) => `${count} uses` },
-              }))
-            )
+        customizeSelects((value) =>
+          value.forKind("select-tag-filter", (spec) =>
+            spec.config(() => ({
+              texts: { tagCount: ({ count }) => `${count} uses` },
+            }))
           )
         );
         await render(<template><DSelectTagFilter /></template>);
@@ -608,13 +602,11 @@ module(
       });
 
       test("a call site or a customization can replace the empty text", async function (assert) {
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) => {
-            value.forIdentifier("custom-tags", (spec) =>
-              spec.config(() => ({ texts: { placeholder: "any label" } }))
-            );
-          })
-        );
+        customizeSelects((value) => {
+          value.forIdentifier("custom-tags", (spec) =>
+            spec.config(() => ({ texts: { placeholder: "any label" } }))
+          );
+        });
 
         await render(
           <template>
@@ -637,21 +629,16 @@ module(
           {
             name: "customized",
             customize: () =>
-              withPluginApi((api) =>
-                api.registerValueTransformer(
-                  "select-customizations",
-                  ({ value }) => {
-                    value.forKind("select-tag-filter", (spec) =>
-                      spec.config(() => ({
-                        caretIcon: {
-                          open: "chevron-up",
-                          closed: "chevron-right",
-                        },
-                      }))
-                    );
-                  }
-                )
-              ),
+              customizeSelects((value) => {
+                value.forKind("select-tag-filter", (spec) =>
+                  spec.config(() => ({
+                    caretIcon: {
+                      open: "chevron-up",
+                      closed: "chevron-right",
+                    },
+                  }))
+                );
+              }),
             closed: "chevron-right",
             open: "chevron-up",
           },
@@ -1108,16 +1095,14 @@ module(
       });
 
       test("a kind customization reaches it as it reaches the single filter", async function (assert) {
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) =>
-            value.forKind("select-tag-filter", (spec) =>
-              spec.config(() => ({
-                texts: {
-                  placeholder: "more tags",
-                  tagCount: ({ count }) => `${count} uses`,
-                },
-              }))
-            )
+        customizeSelects((value) =>
+          value.forKind("select-tag-filter", (spec) =>
+            spec.config(() => ({
+              texts: {
+                placeholder: "more tags",
+                tagCount: ({ count }) => `${count} uses`,
+              },
+            }))
           )
         );
         const held = [];

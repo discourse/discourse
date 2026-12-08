@@ -1910,20 +1910,30 @@ const serverLoad = () => ITEMS;
 const serverResolve = (values) =>
   ITEMS.filter((item) => values.includes(item.id));
 
-/** A controlled multi host for compact and overflow tests. */
+/**
+ * A controlled multi host for compact and overflow tests. `@server` loads from the server, and
+ * `@resolver` does too while resolving held ids through its `resolveValues`.
+ */
 class CompactHost extends Component {
   @tracked value = this.args.value ?? [];
 
+  get serverBacked() {
+    return this.args.server || this.args.resolver;
+  }
+
   get items() {
-    return this.args.server ? undefined : ITEMS;
+    return this.serverBacked ? undefined : ITEMS;
   }
 
   get load() {
-    return this.args.server ? serverLoad : undefined;
+    return this.serverBacked ? serverLoad : undefined;
   }
 
   get resolveValues() {
-    return this.args.server ? serverResolve : undefined;
+    return (
+      this.args.resolver?.resolveValues ??
+      (this.args.server ? serverResolve : undefined)
+    );
   }
 
   @action
@@ -2058,29 +2068,6 @@ function delayedResolver(ms) {
 }
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** A controlled server-backed multi whose held ids resolve through `@resolver`. */
-class ResolvingHost extends Component {
-  @tracked value = this.args.value ?? [];
-
-  @action
-  onChange(value) {
-    this.value = value;
-  }
-
-  <template>
-    <DSelect
-      @load={{serverLoad}}
-      @maxVisibleChips={{@maxVisibleChips}}
-      @multiple={{true}}
-      @onChange={{this.onChange}}
-      @resolveValues={{@resolver.resolveValues}}
-      @texts={{hash ariaLabel="Fruit"}}
-      @value={{this.value}}
-      @variant={{@variant}}
-    />
-  </template>
-}
 
 /** A controlled multi host exposing `@hideSelected`, `:listHeader` and the footer state. */
 class PanelBlocksHost extends Component {
@@ -2330,7 +2317,7 @@ module(
 
         await render(
           <template>
-            <ResolvingHost
+            <CompactHost
               @resolver={{resolver}}
               @value={{array 1 2 999}}
               @variant={{variant}}
@@ -2367,7 +2354,7 @@ module(
 
       await render(
         <template>
-          <ResolvingHost
+          <CompactHost
             @maxVisibleChips={{1}}
             @resolver={{resolver}}
             @value={{array 1 2 3}}
@@ -2394,7 +2381,7 @@ module(
 
       const rendering = render(
         <template>
-          <ResolvingHost
+          <CompactHost
             @resolver={{resolver}}
             @value={{array 1 2}}
             @variant="button"
@@ -2444,7 +2431,7 @@ module(
       const resolver = delayedResolver(0);
       await render(
         <template>
-          <ResolvingHost
+          <CompactHost
             @resolver={{resolver}}
             @value={{array 1 2}}
             @variant="button"
@@ -2496,7 +2483,7 @@ module(
       const resolver = delayedResolver(0);
       await render(
         <template>
-          <ResolvingHost
+          <CompactHost
             @resolver={{resolver}}
             @value={{array 1}}
             @variant="button"
@@ -2520,7 +2507,7 @@ module(
       const resolver = delayedResolver(0);
       await render(
         <template>
-          <ResolvingHost
+          <CompactHost
             @resolver={{resolver}}
             @value={{array 1}}
             @variant="button"
@@ -2714,7 +2701,7 @@ module(
       const resolver = delayedResolver(0);
       await render(
         <template>
-          <ResolvingHost
+          <CompactHost
             @resolver={{resolver}}
             @value={{array 1}}
             @variant="button"
@@ -2733,7 +2720,7 @@ module(
       const resolver = delayedResolver(0);
       await render(
         <template>
-          <ResolvingHost @resolver={{resolver}} @value={{array 1 2}} />
+          <CompactHost @resolver={{resolver}} @value={{array 1 2}} />
         </template>
       );
       await click(".d-select");

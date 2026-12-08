@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
-import { trackedObject as trackedState } from "@ember/reactive/collections";
+import { trackedObject } from "@ember/reactive/collections";
 import {
   click,
   fillIn,
@@ -17,15 +17,17 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import SelectLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
-import { withPluginApi as withSelectPluginApi } from "discourse/lib/plugin-api";
 import { disableClearA11yAnnouncementsInTests as retainA11yAnnouncements } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/d-select-helper";
 import {
+  EngineProbe,
   ITEMS,
   MultiLimitsHost,
   optionWithText,
+  probedEngine,
 } from "discourse/tests/helpers/d-select-hosts";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -33,32 +35,17 @@ import {
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
-import { selectOption } from "discourse/ui-kit/select/select-engine";
+import { recordOf, selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
-class NoneRowHost extends Component {
-  @tracked value = this.args.value ?? null;
-
-  @action
-  onChange(value, payload) {
-    this.args.onChange?.(value, payload);
-    this.value = value;
-  }
-
-  <template>
-    <DSelect
-      @noneOption={{true}}
-      @onChange={{this.onChange}}
-      @options={{ITEMS}}
-      @texts={{hash noneLabel="None" placeholder="Pick one"}}
-      @value={{this.value}}
-      @variant={{@variant}}
-    />
-  </template>
+/** Registers a `forAll` setup for every select rendered in the rest of the test. */
+function customize(setup) {
+  customizeSelects((selects) => selects.forAll(setup));
 }
 
-class NoneRowMultiHost extends Component {
-  @tracked value = this.args.value ?? [];
+/** A controlled select with a none row; `@multiple` makes it a multi-select. */
+class NoneRowHost extends Component {
+  @tracked value = this.args.value ?? (this.args.multiple ? [] : null);
 
   @action
   onChange(value, payload) {
@@ -68,12 +55,16 @@ class NoneRowMultiHost extends Component {
 
   <template>
     <DSelect
-      @multiple={{true}}
+      @multiple={{@multiple}}
       @noneOption={{true}}
       @onChange={{this.onChange}}
       @options={{ITEMS}}
-      @texts={{hash noneLabel="None" placeholder="Pick some"}}
+      @texts={{hash
+        noneLabel="None"
+        placeholder=(if @multiple "Pick some" "Pick one")
+      }}
       @value={{this.value}}
+      @variant={{@variant}}
     />
   </template>
 }
@@ -330,7 +321,7 @@ module("Integration | ui-kit | DSelect (none row)", function (hooks) {
     await render(
       <template>
         <NoneRowHost />
-        <NoneRowMultiHost @onChange={{onChange}} />
+        <NoneRowHost @multiple={{true}} @onChange={{onChange}} />
       </template>
     );
 
@@ -569,7 +560,7 @@ module(
       { id: 3, name: "Beet", section: "vegetable" },
     ];
 
-    test("an unlabeled group boundary draws a splitter that is never an option", async function (assert) {
+    test("an unlabeled group boundary draws a splitter that is never an option and leaves with its group", async function (assert) {
       await render(
         <template>
           <DSelect
@@ -601,18 +592,7 @@ module(
         ["0", "1", "2"],
         "navigation indices stay contiguous across the splitter"
       );
-    });
 
-    test("a splitter disappears when the query leaves a single group", async function (assert) {
-      await render(
-        <template>
-          <DSelect
-            @groupBy="section"
-            @identifier="test-select"
-            @options={{SECTIONED}}
-          />
-        </template>
-      );
       await fillIn("[role='combobox']", "ap");
 
       assert
@@ -1452,23 +1432,6 @@ module(
 module("Integration | ui-kit | select | DSelect list view", function (hooks) {
   setupRenderingTest(hooks);
 
-  let trackedObject;
-  let withPluginApi;
-  let EngineProbe;
-  hooks.before(async function () {
-    ({ trackedObject } = await import("@ember/reactive/collections"));
-    ({ withPluginApi } = await import("discourse/lib/plugin-api"));
-    ({ EngineProbe } = await import("discourse/tests/helpers/d-select-hosts"));
-  });
-
-  function customize(setup) {
-    withPluginApi((api) =>
-      api.registerValueTransformer("select-customizations", ({ value }) =>
-        value.forAll(setup)
-      )
-    );
-  }
-
   /** Action accessors need a standalone spy on their bound callback. */
   function spyOnHostCallback(host, name) {
     const spy = sinon.spy(host[name]);
@@ -2144,18 +2107,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    let trackedObject;
-    let withPluginApi;
-    let recordOf;
-    hooks.before(async function () {
-      ({ trackedObject } = await import("@ember/reactive/collections"));
-      ({ withPluginApi } = await import("discourse/lib/plugin-api"));
-      ({ recordOf } = await import("discourse/ui-kit/select/select-engine"));
-    });
-
     test("chips and the trigger share one record with list blocks and refresh together", async function (assert) {
-      // The loop's callbacks read a stable copy of the lazily imported helper.
-      const toRecord = recordOf;
       for (const multiple of [false, true]) {
         const surface = multiple ? "chips" : "the trigger";
         const state = trackedObject({ label: "Before" });
@@ -2168,12 +2120,12 @@ module(
         const selections = new Map();
         const listed = new Map();
         const showSelection = (input) => {
-          const record = toRecord(input);
+          const record = recordOf(input);
           selections.set(record.id, record);
           return record.name;
         };
         const showOption = (input) => {
-          const record = toRecord(input);
+          const record = recordOf(input);
           listed.set(record.id, record);
           return record.name;
         };
@@ -2298,11 +2250,7 @@ module(
       const attributes = sinon.spy((attrs, { record }) => {
         attrs.title = record.name;
       });
-      withPluginApi((api) =>
-        api.registerValueTransformer("select-customizations", ({ value }) =>
-          value.forAll((spec) => spec.optionAttributes(attributes))
-        )
-      );
+      customize((spec) => spec.optionAttributes(attributes));
       await render(
         <template>
           <DSelect
@@ -2392,31 +2340,6 @@ module(
 
 module("Integration | ui-kit | select | DSelect held view", function (hooks) {
   setupRenderingTest(hooks);
-
-  let trackedObject;
-  let withPluginApi;
-  let EngineProbe;
-  let probedEngine;
-  let A11yLiveRegions;
-  let disableClearA11yAnnouncementsInTests;
-  hooks.before(async function () {
-    ({ trackedObject } = await import("@ember/reactive/collections"));
-    ({ withPluginApi } = await import("discourse/lib/plugin-api"));
-    ({ EngineProbe, probedEngine } =
-      await import("discourse/tests/helpers/d-select-hosts"));
-    ({ default: A11yLiveRegions } =
-      await import("discourse/components/a11y/live-regions"));
-    ({ disableClearA11yAnnouncementsInTests } =
-      await import("discourse/services/a11y"));
-  });
-
-  function customize(setup) {
-    withPluginApi((api) =>
-      api.registerValueTransformer("select-customizations", ({ value }) =>
-        value.forAll(setup)
-      )
-    );
-  }
 
   /** Wrap the bound action callback; action accessors cannot be spied on as methods. */
   function spyOnHeldData(host, name) {
@@ -3039,7 +2962,7 @@ module("Integration | ui-kit | select | DSelect held view", function (hooks) {
 
   [false, true].forEach((unresolved) => {
     test(`announcer speaks the at-rest ${unresolved ? "unresolved" : "resolved"} option when a chip is removed under a live filter`, async function (assert) {
-      disableClearA11yAnnouncementsInTests();
+      retainA11yAnnouncements();
       const record = { id: "a", name: "Record name" };
       const options = unresolved
         ? [{ id: "b", name: "Other" }]
@@ -3063,7 +2986,7 @@ module("Integration | ui-kit | select | DSelect held view", function (hooks) {
             @options={{options}}
             @resolveValues={{resolveValues}}
             @value={{state.value}}
-          /><A11yLiveRegions />
+          /><SelectLiveRegions />
         </template>
       );
       state.label = "After";
@@ -3323,7 +3246,7 @@ module("Integration | ui-kit | select | DSelect held view", function (hooks) {
   });
 
   test("adding the first chip announces the native content label", async function (assert) {
-    disableClearA11yAnnouncementsInTests();
+    retainA11yAnnouncements();
     const record = { id: "a", name: "Raw" };
     const options = [record];
     const state = trackedObject({ value: [] });
@@ -3340,7 +3263,7 @@ module("Integration | ui-kit | select | DSelect held view", function (hooks) {
           @onChange={{onChange}}
           @options={{options}}
           @value={{state.value}}
-        /><A11yLiveRegions />
+        /><SelectLiveRegions />
       </template>
     );
     assert.dom(".d-select__chip").doesNotExist("the multi-select starts empty");
@@ -3376,7 +3299,7 @@ module(
           const disabled = selectOption(blocked, { disabled: true });
           const options = [enabled, source === "list" ? disabled : blocked];
           const records = source === "valueRecords" ? [disabled] : [];
-          const state = trackedState({ value: [] });
+          const state = trackedObject({ value: [] });
           const onChange = sinon.spy((value) => (state.value = value));
           await render(
             <template>
@@ -3448,17 +3371,13 @@ module(
     test("a closed control.select leaves no chip or add announcement", async function (assert) {
       const blocked = { id: "blocked", name: "Blocked" };
       const options = [selectOption(blocked, { disabled: true })];
-      const state = trackedState({ value: [] });
+      const state = trackedObject({ value: [] });
       const onChange = sinon.spy((value) => (state.value = value));
       let control;
-      withSelectPluginApi((api) =>
-        api.registerValueTransformer("select-customizations", ({ value }) =>
-          value.forAll((spec) =>
-            spec.config((_config, context) => {
-              control = context.control;
-            })
-          )
-        )
+      customize((spec) =>
+        spec.config((_config, context) => {
+          control = context.control;
+        })
       );
       retainA11yAnnouncements();
       await render(
@@ -3520,7 +3439,7 @@ module(
                 c,
               ]
             : undefined;
-        const state = trackedState({ value: [] });
+        const state = trackedObject({ value: [] });
         const onChange = sinon.spy((value) => (state.value = value));
         retainA11yAnnouncements();
         await render(
@@ -3602,7 +3521,7 @@ module(
       const blocked = { id: "blocked", name: "Blocked" };
       const options = [selectOption(blocked, { disabled: true })];
       const parsePaste = () => [blocked, { ...blocked }];
-      const state = trackedState({ value: [] });
+      const state = trackedObject({ value: [] });
       const onChange = sinon.spy((value) => (state.value = value));
       retainA11yAnnouncements();
       await render(
@@ -3650,7 +3569,7 @@ module(
     test("a held disabled chip remains removable", async function (assert) {
       const record = { id: "held", name: "Held" };
       const options = [selectOption(record, { disabled: true })];
-      const state = trackedState({ value: [record.id] });
+      const state = trackedObject({ value: [record.id] });
       const onChange = sinon.spy((value) => (state.value = value));
       await render(
         <template>
@@ -3686,25 +3605,21 @@ module(
       test(`${gesture} ${disabled ? "refuses a query-disabled row and accepts" : "accepts a query-enabled row and refuses"} it after closing`, async function (assert) {
         const record = { id: "query", name: "Query row" };
         const options = [record];
-        const state = trackedState({ value: [] });
+        const state = trackedObject({ value: [] });
         const onChange = sinon.spy((value) => (state.value = value));
         let control;
-        withSelectPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) =>
-            value.forAll((spec) => {
-              spec.config((_config, context) => {
-                control = context.control;
-              });
-              spec.content((inputs, { filter }) =>
-                inputs.map((option) =>
-                  option.with({
-                    disabled: filter === "query" ? disabled : !disabled,
-                  })
-                )
-              );
-            })
-          )
-        );
+        customize((spec) => {
+          spec.config((_config, context) => {
+            control = context.control;
+          });
+          spec.content((inputs, { filter }) =>
+            inputs.map((option) =>
+              option.with({
+                disabled: filter === "query" ? disabled : !disabled,
+              })
+            )
+          );
+        });
         await render(
           <template>
             <DSelect
@@ -3790,17 +3705,13 @@ module(
     test("a closed control.select refuses a source option disabled after the empty-query list closes", async function (assert) {
       const record = { id: "changed", name: "Changed row" };
       const enabled = selectOption(record, { disabled: false });
-      const state = trackedState({ value: [], options: [enabled] });
+      const state = trackedObject({ value: [], options: [enabled] });
       const onChange = sinon.spy((value) => (state.value = value));
       let control;
-      withSelectPluginApi((api) =>
-        api.registerValueTransformer("select-customizations", ({ value }) =>
-          value.forAll((spec) =>
-            spec.config((_config, context) => {
-              control = context.control;
-            })
-          )
-        )
+      customize((spec) =>
+        spec.config((_config, context) => {
+          control = context.control;
+        })
       );
       await render(
         <template>
@@ -3849,7 +3760,7 @@ module(
 
     test("the displayed row follows the live query and accepts a click while its load is pending", async function (assert) {
       const record = { id: "query", name: "Query row" };
-      const state = trackedState({ value: [] });
+      const state = trackedObject({ value: [] });
       const onChange = sinon.spy((value) => (state.value = value));
       let release;
       const pending = new Promise((resolve) => {
@@ -3863,20 +3774,16 @@ module(
         }
         return Promise.resolve([record]);
       };
-      withSelectPluginApi((api) =>
-        api.registerValueTransformer("select-customizations", ({ value }) =>
-          value.forAll((spec) => {
-            spec.content((inputs, { filter }) =>
-              inputs.map((option) =>
-                option.with({
-                  disabled: !filter,
-                  label: filter ? `Results for ${filter}` : "At rest",
-                })
-              )
-            );
-          })
-        )
-      );
+      customize((spec) => {
+        spec.content((inputs, { filter }) =>
+          inputs.map((option) =>
+            option.with({
+              disabled: !filter,
+              label: filter ? `Results for ${filter}` : "At rest",
+            })
+          )
+        );
+      });
       await render(
         <template>
           <DSelect
@@ -3946,21 +3853,17 @@ module(
     test("control.select uses the at-rest view after minChars unmounts the list without closing", async function (assert) {
       const a = { id: "a", name: "Apple" };
       const options = [a];
-      const state = trackedState({ value: [] });
+      const state = trackedObject({ value: [] });
       const onChange = sinon.spy((value) => (state.value = value));
       let control;
-      withSelectPluginApi((api) =>
-        api.registerValueTransformer("select-customizations", ({ value }) =>
-          value.forAll((spec) => {
-            spec.config((_config, context) => {
-              control = context.control;
-            });
-            spec.content((inputs, { filter }) =>
-              inputs.map((option) => option.with({ disabled: filter !== "ap" }))
-            );
-          })
-        )
-      );
+      customize((spec) => {
+        spec.config((_config, context) => {
+          control = context.control;
+        });
+        spec.content((inputs, { filter }) =>
+          inputs.map((option) => option.with({ disabled: filter !== "ap" }))
+        );
+      });
       await render(
         <template>
           <DSelect

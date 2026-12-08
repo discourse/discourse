@@ -3,8 +3,8 @@ import { click, render, settled } from "@ember/test-helpers";
 import { hbs } from "ember-cli-htmlbars";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import {
   SelectTextNotices,
   SelectTextResolver,
@@ -75,14 +75,12 @@ const VALUES = {
 /** Captures the same final snapshot a consumer's content customization receives. */
 async function snapshot(context, configuration = {}) {
   const captured = tracked(undefined);
-  withPluginApi((api) =>
-    api.registerValueTransformer("select-customizations", ({ value }) =>
-      value.forIdentifier("texts-unit", (spec) =>
-        spec.content((items, resolved) => {
-          captured.value = resolved.config;
-          return items;
-        })
-      )
+  customizeSelects((selects) =>
+    selects.forIdentifier("texts-unit", (spec) =>
+      spec.content((items, resolved) => {
+        captured.value = resolved.config;
+        return items;
+      })
     )
   );
   context.Select = DSelect;

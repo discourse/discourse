@@ -2,7 +2,7 @@ import { trackedArray, trackedObject } from "@ember/reactive/collections";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import { withPluginApi } from "discourse/lib/plugin-api";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
 import SelectEngine, {
   selectOption,
@@ -273,6 +273,16 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
     // boundaries, so a labeled group always names its label source.
     const identityLabel = (key) => key;
 
+    /** An engine over `options` grouped by their `group` field, each header naming its key. */
+    function grouped(rows, extra = {}) {
+      return new SelectEngine(
+        mergeArgs(
+          { options: rows, groupBy: "group", groupHeader: identityLabel },
+          extra
+        )
+      );
+    }
+
     /** Text boundaries print their label, action boundaries their name, options their id. */
     function kinds(rows) {
       return rows.map((row) => {
@@ -333,10 +343,7 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
           { id: 1, name: "Apple", group: "Fruits" },
           { id: 2, name: "Apricot", group: "Fruits" },
         ];
-        const engine = new SelectEngine({
-          options: fruits,
-          groupBy: "group",
-          groupHeader: identityLabel,
+        const engine = grouped(fruits, {
           allowCreate: true,
           createOption: (filter) => ({ id: filter, name: filter }),
         });
@@ -367,15 +374,12 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
           { id: 2, name: "Apple", group: "Fruits" },
         ];
         const value = trackedArray([]);
-        const engine = new SelectEngine({
-          options: produce,
+        const engine = grouped(produce, {
           multiple: true,
           hideSelected: true,
           get value() {
             return value;
           },
-          groupBy: "group",
-          groupHeader: identityLabel,
         });
 
         const before = keyOf(engine.buildRows(produce), isHeader("Fruits"));
@@ -404,11 +408,7 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
       });
 
       test("a record whose id looks like an engine key is escaped", function (assert) {
-        const engine = new SelectEngine({
-          options: [],
-          groupBy: "group",
-          groupHeader: identityLabel,
-        });
+        const engine = grouped([]);
         const sample = [{ id: 1, name: "Apple", group: "Fruits" }];
         const headerKey = keyOf(engine.buildRows(sample), isHeader("Fruits"));
 
@@ -450,15 +450,11 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
     });
 
     test("groupBy injects a header before each group in first-appearance order", function (assert) {
-      const engine = new SelectEngine({
-        options: [
-          { id: 1, name: "Carrot", group: "Vegetables" },
-          { id: 2, name: "Apple", group: "Fruits" },
-          { id: 3, name: "Pea", group: "Vegetables" },
-        ],
-        groupBy: "group",
-        groupHeader: identityLabel,
-      });
+      const engine = grouped([
+        { id: 1, name: "Carrot", group: "Vegetables" },
+        { id: 2, name: "Apple", group: "Fruits" },
+        { id: 3, name: "Pea", group: "Vegetables" },
+      ]);
 
       assert.deepEqual(
         kinds(descriptors(engine)),
@@ -468,14 +464,10 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
     });
 
     test("a header row is non-selectable and carries no ARIA position", function (assert) {
-      const engine = new SelectEngine({
-        options: [
-          { id: 1, name: "Apple", group: "Fruits" },
-          { id: 2, name: "Pear", group: "Fruits" },
-        ],
-        groupBy: "group",
-        groupHeader: identityLabel,
-      });
+      const engine = grouped([
+        { id: 1, name: "Apple", group: "Fruits" },
+        { id: 2, name: "Pear", group: "Fruits" },
+      ]);
       const header = descriptors(engine).find((row) => row.flags.groupHeader);
 
       assert.true(
@@ -492,15 +484,11 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
     });
 
     test("options are numbered over options only, ignoring interleaved headers", function (assert) {
-      const engine = new SelectEngine({
-        options: [
-          { id: 1, name: "Carrot", group: "Vegetables" },
-          { id: 2, name: "Apple", group: "Fruits" },
-          { id: 3, name: "Pea", group: "Vegetables" },
-        ],
-        groupBy: "group",
-        groupHeader: identityLabel,
-      });
+      const engine = grouped([
+        { id: 1, name: "Carrot", group: "Vegetables" },
+        { id: 2, name: "Apple", group: "Fruits" },
+        { id: 3, name: "Pea", group: "Vegetables" },
+      ]);
       const opts = options(descriptors(engine));
 
       assert.deepEqual(
@@ -536,14 +524,10 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
     });
 
     test("drops the header of a group whose rows all filter out", function (assert) {
-      const engine = new SelectEngine({
-        options: [
-          { id: 1, name: "Apple", group: "Fruits" },
-          { id: 2, name: "Carrot", group: "Vegetables" },
-        ],
-        groupBy: "group",
-        groupHeader: identityLabel,
-      });
+      const engine = grouped([
+        { id: 1, name: "Apple", group: "Fruits" },
+        { id: 2, name: "Carrot", group: "Vegetables" },
+      ]);
       engine.setFilter("apple");
       const rows = engine.buildRows(engine.filteredOptions);
 
@@ -585,15 +569,13 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
     });
 
     test("a special option is numbered before the grouped options", function (assert) {
-      const engine = new SelectEngine({
-        options: [
+      const engine = grouped(
+        [
           { id: 1, name: "Apple", group: "Fruits" },
           { id: 2, name: "Carrot", group: "Vegetables" },
         ],
-        groupBy: "group",
-        groupHeader: identityLabel,
-        extraOptions: () => [{ id: 0, name: "None" }],
-      });
+        { extraOptions: () => [{ id: 0, name: "None" }] }
+      );
       const rows = descriptors(engine);
       const opts = options(rows);
 
@@ -624,20 +606,20 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
     });
 
     test("prepends creation outside the surviving filtered groups", function (assert) {
-      const engine = new SelectEngine({
-        options: [
+      const engine = grouped(
+        [
           { id: 1, name: "Apple", group: "Fruits" },
           { id: 2, name: "Beet", group: "Vegetables" },
         ],
-        groupBy: "group",
-        groupHeader: identityLabel,
-        allowCreate: true,
-        createOption: (filter) => ({
-          id: `new:${filter}`,
-          name: filter,
-          __create: true,
-        }),
-      });
+        {
+          allowCreate: true,
+          createOption: (filter) => ({
+            id: `new:${filter}`,
+            name: filter,
+            __create: true,
+          }),
+        }
+      );
       engine.setFilter("Ap");
       const rows = engine.buildRows(engine.filteredOptions);
       const opts = options(rows);
@@ -955,16 +937,9 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
       });
 
       test("rows a customization adds reach groupBy", async function (assert) {
-        withPluginApi((api) =>
-          api.registerValueTransformer(
-            "select-customizations",
-            ({ value: selects }) =>
-              selects.forAll((spec) =>
-                spec.content((list) => [
-                  ...list,
-                  { id: "extra", name: "Extra" },
-                ])
-              )
+        customizeSelects((selects) =>
+          selects.forAll((spec) =>
+            spec.content((list) => [...list, { id: "extra", name: "Extra" }])
           )
         );
         const seen = [];
@@ -999,12 +974,7 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
         );
 
       test("a text footer follows its group's rows", function (assert) {
-        const engine = new SelectEngine({
-          options: produce,
-          groupBy: "group",
-          groupHeader: identityLabel,
-          groupFooter: ending,
-        });
+        const engine = grouped(produce, { groupFooter: ending });
         const rows = descriptors(engine);
 
         assert.deepEqual(
@@ -1408,15 +1378,11 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
         });
 
         test("a last row a customization removes holds back the run before it", async function (assert) {
-          withPluginApi((api) =>
-            api.registerValueTransformer(
-              "select-customizations",
-              ({ value: selects }) =>
-                selects.forAll((spec) =>
-                  spec.content((list) =>
-                    list.filter(({ record }) => record.id !== 2)
-                  )
-                )
+          customizeSelects((selects) =>
+            selects.forAll((spec) =>
+              spec.content((list) =>
+                list.filter(({ record }) => record.id !== 2)
+              )
             )
           );
           const engine = pagedEngine(

@@ -12,20 +12,25 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { ITEMS } from "discourse/tests/helpers/d-select-hosts";
 import DSelect from "discourse/ui-kit/select/d-select";
 
+/** Renders a select whose footer holds one button, and opens it. */
+async function openWithFooterButton() {
+  await render(
+    <template>
+      <DSelect @options={{ITEMS}}>
+        <:footer>
+          <button class="test-footer-btn" type="button">Act</button>
+        </:footer>
+      </DSelect>
+    </template>
+  );
+  await click("[role='combobox']");
+}
+
 module("Integration | ui-kit | select | DSelect (:footer)", function (hooks) {
   setupRenderingTest(hooks);
 
   test("the :footer block renders as a labeled region below the listbox", async function (assert) {
-    await render(
-      <template>
-        <DSelect @options={{ITEMS}}>
-          <:footer>
-            <button class="test-footer-btn" type="button">Act</button>
-          </:footer>
-        </DSelect>
-      </template>
-    );
-    await click("[role='combobox']");
+    await openWithFooterButton();
 
     assert
       .dom(".d-select__panel > .d-select__footer")
@@ -39,19 +44,8 @@ module("Integration | ui-kit | select | DSelect (:footer)", function (hooks) {
   });
 
   test("the footer's controls are keyboard-reachable focusables inside the popup content", async function (assert) {
-    // float-kit's `forwardTabToContent` focuses the first focusable inside the popup content on
-    // Tab from the trigger; the footer's control must therefore live in the content region and
-    // be focusable, and focusing it (as the forward does) must keep the menu open.
-    await render(
-      <template>
-        <DSelect @options={{ITEMS}}>
-          <:footer>
-            <button class="test-footer-btn" type="button">Act</button>
-          </:footer>
-        </DSelect>
-      </template>
-    );
-    await click("[role='combobox']");
+    // Tab from the trigger forwards focus to the first focusable inside the popup content.
+    await openWithFooterButton();
 
     const btn = find(".d-select__footer .test-footer-btn");
     assert.true(
@@ -67,16 +61,7 @@ module("Integration | ui-kit | select | DSelect (:footer)", function (hooks) {
   });
 
   test("clicking the footer keeps the menu open", async function (assert) {
-    await render(
-      <template>
-        <DSelect @options={{ITEMS}}>
-          <:footer>
-            <button class="test-footer-btn" type="button">Act</button>
-          </:footer>
-        </DSelect>
-      </template>
-    );
-    await click("[role='combobox']");
+    await openWithFooterButton();
     await click(".test-footer-btn");
 
     assert
@@ -138,16 +123,7 @@ module("Integration | ui-kit | select | DSelect (:footer)", function (hooks) {
   });
 
   test("Escape from the footer closes the menu", async function (assert) {
-    await render(
-      <template>
-        <DSelect @options={{ITEMS}}>
-          <:footer>
-            <button class="test-footer-btn" type="button">Act</button>
-          </:footer>
-        </DSelect>
-      </template>
-    );
-    await click("[role='combobox']");
+    await openWithFooterButton();
     find(".test-footer-btn").focus();
     await triggerKeyEvent(".test-footer-btn", "keydown", "Escape");
 
@@ -157,16 +133,7 @@ module("Integration | ui-kit | select | DSelect (:footer)", function (hooks) {
   });
 
   test("ArrowDown from the input navigates options and never the footer", async function (assert) {
-    await render(
-      <template>
-        <DSelect @options={{ITEMS}}>
-          <:footer>
-            <button class="test-footer-btn" type="button">Act</button>
-          </:footer>
-        </DSelect>
-      </template>
-    );
-    await click("[role='combobox']");
+    await openWithFooterButton();
     await triggerKeyEvent("[role='combobox']", "keydown", "ArrowDown");
 
     const id = find("[role='combobox']").getAttribute("aria-activedescendant");

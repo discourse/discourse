@@ -6,8 +6,11 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { INPUT_DELAY } from "discourse/lib/environment";
-import { withPluginApi } from "discourse/lib/plugin-api";
-import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
+import {
+  controlledEngine,
+  customizeSelects,
+  holdChanges,
+} from "discourse/tests/helpers/select-customization-helpers";
 import LoadFeedbackTracker from "discourse/ui-kit/select/-internals/coordinators/load-feedback";
 import SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/select-announcer";
 import {
@@ -140,38 +143,8 @@ module("Unit | ui-kit | SelectEngine | maximum diagnostics", function (hooks) {
   });
 });
 
-// Builds a controlled engine whose value is owned by a local variable that `onChange`
-// updates — simulating the parent's @value / @onChange loop. `engine.value` reads the
-// live variable, so the engine reflects "the parent" the way it does in a template.
 /** The records behind the options a source or `loadOptions` returned. */
 const recordsOf = (options) => options.map((option) => option.record);
-
-function controlled(opts = {}) {
-  // Tracked like a component's `@value`, which is what the `value` getter must read.
-  const state = trackedObject({
-    value: opts.value ?? (opts.multiple ? [] : null),
-  });
-  const changes = [];
-  const engine = new SelectEngine(
-    mergeArgs(opts, {
-      get value() {
-        return state.value;
-      },
-    }),
-    {
-      locked: opts.locked,
-      requestClose: opts.requestClose,
-      onChange: (nextValue, selected) => {
-        state.value = nextValue;
-        changes.push([nextValue, selected]);
-        opts.afterChange?.(nextValue);
-      },
-    }
-  );
-  // Stands in for the parent writing `@value` without going through the engine.
-  const setValue = (next) => (state.value = next);
-  return { engine, changes, setValue };
-}
 
 /** A promise with its resolve and reject exposed, so a test controls when work settles. */
 function deferred() {
@@ -188,7 +161,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
 
   module("single-select (controlled)", function () {
     test("selecting emits (value, item) and the engine reflects it", function (assert) {
-      const { engine, changes } = controlled();
+      const { engine, changes } = controlledEngine();
       const a = { id: 1, name: "A" };
       const b = { id: 2, name: "B" };
 
@@ -201,22 +174,22 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
         "the engine reflects the parent value"
       );
       assert.deepEqual(
-        changes.at(-1),
+        changes.at(-1).slice(0, 2),
         [2, b],
         "onChange receives the id and the item (not an array)"
       );
     });
 
     test("value is null with no selection", function (assert) {
-      assert.strictEqual(controlled().engine.value, null);
+      assert.strictEqual(controlledEngine().engine.value, null);
     });
 
     test("deselect of the held value and clear emit null; any other deselect nothing", function (assert) {
-      const { engine, changes } = controlled({ value: 5 });
+      const { engine, changes } = controlledEngine({ value: 5 });
       engine.deselect({ id: 6 });
       assert.strictEqual(changes.length, 0, "a value not held is no change");
 
-      const multi = controlled({ multiple: true, value: [5] });
+      const multi = controlledEngine({ multiple: true, value: [5] });
       multi.engine.deselect({ id: 6 });
       assert.strictEqual(
         multi.changes.length,
@@ -226,13 +199,13 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
 
       engine.deselect({ id: 5 });
       assert.deepEqual(
-        changes.at(-1),
+        changes.at(-1).slice(0, 2),
         [null, null],
         "deselecting the held value emits a null value"
       );
       engine.clear();
       assert.deepEqual(
-        changes.at(-1),
+        changes.at(-1).slice(0, 2),
         [null, null],
         "clear emits a null value"
       );
@@ -242,7 +215,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       const a = { id: 1, name: "A" };
       const b = { id: 2, name: "B" };
       const log = [];
-      const { engine } = controlled({
+      const { engine } = controlledEngine({
         value: 1,
         options: [a, b],
         noneOption: true,
@@ -282,7 +255,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
 
   module("multi-select (controlled)", function () {
     test("select appends, toggle deselects; value is an id array", function (assert) {
-      const { engine, changes } = controlled({ multiple: true });
+      const { engine, changes } = controlledEngine({ multiple: true });
       const a = { id: 1 };
       const b = { id: 2 };
 
@@ -290,7 +263,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       engine.select(b);
       assert.deepEqual([...engine.value], [1, 2], "value is the id array");
       assert.deepEqual(
-        changes.at(-1),
+        changes.at(-1).slice(0, 2),
         [
           [1, 2],
           [a, b],
@@ -313,7 +286,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       const b = { id: 2, name: "B" };
       const c = { id: 3, name: "C" };
       const log = [];
-      const { engine } = controlled({
+      const { engine } = controlledEngine({
         multiple: true,
         value: [1, 2],
         options: [a, b, c],
@@ -341,7 +314,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
         const a = { id: 1, name: "A" };
         const resolved = { id: 9, name: "Resolved" };
         const deselected = [];
-        const { engine } = controlled({
+        const { engine } = controlledEngine({
           multiple,
           value: multiple ? [9] : 9,
           options: [a],
@@ -372,7 +345,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       test(`reports a removed value with its record's type (multiple: ${multiple})`, function (assert) {
         const nine = { id: 9, name: "Nine" };
         const deselected = [];
-        const { engine } = controlled({
+        const { engine } = controlledEngine({
           multiple,
           // The parent holds the id as a string, as a form field or a URL gives it.
           value: multiple ? ["9"] : "9",
@@ -391,7 +364,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
     }
 
     test("deselectLast drops the last value; a no-op when empty", function (assert) {
-      const { engine, changes } = controlled({
+      const { engine, changes } = controlledEngine({
         multiple: true,
         value: [1, 2, 3],
       });
@@ -402,7 +375,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
         "the last selected value is removed"
       );
 
-      const empty = controlled({ multiple: true, value: [] });
+      const empty = controlledEngine({ multiple: true, value: [] });
       empty.engine.deselectLast();
       assert.strictEqual(
         empty.changes.length,
@@ -418,7 +391,10 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       ["multi-select", true, 0],
     ]) {
       let closed = 0;
-      const { engine } = controlled({ multiple, requestClose: () => closed++ });
+      const { engine } = controlledEngine({
+        multiple,
+        requestClose: () => closed++,
+      });
 
       engine.select({ id: 1 });
       assert.strictEqual(
@@ -430,11 +406,11 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
   });
 
   test("isSelected compares by valueField against the controlled value", function (assert) {
-    const single = controlled({ valueField: "slug", value: "x" }).engine;
+    const single = controlledEngine({ valueField: "slug", value: "x" }).engine;
     assert.true(single.isSelected({ slug: "x", name: "X" }));
     assert.false(single.isSelected({ slug: "y" }));
 
-    const multi = controlled({ multiple: true, value: [1, 2] }).engine;
+    const multi = controlledEngine({ multiple: true, value: [1, 2] }).engine;
     assert.true(multi.isSelected({ id: 2 }));
     assert.false(multi.isSelected({ id: 3 }));
   });
@@ -442,7 +418,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
   test("activate runs an action option's onSelect instead of selecting it", function (assert) {
     let ran = 0;
     let received;
-    const { engine, changes } = controlled();
+    const { engine, changes } = controlledEngine();
     engine.activate(
       selectOption(
         { id: "act" },
@@ -466,7 +442,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
 
   test("the control does nothing once the engine is destroyed", function (assert) {
     let closes = 0;
-    const { engine, changes } = controlled({
+    const { engine, changes } = controlledEngine({
       options: [{ id: 1, name: "One" }],
       requestClose: () => closes++,
     });
@@ -491,7 +467,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
 
     function flipped(value) {
       let multiple = true;
-      const { engine } = controlled({
+      const { engine } = controlledEngine({
         options: items,
         value,
         get multiple() {
@@ -543,7 +519,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
 
   module("buildRows", function () {
     test("keeps already-selected items in multi-select, flagged selected", function (assert) {
-      const { engine } = controlled({ multiple: true, value: [1] });
+      const { engine } = controlledEngine({ multiple: true, value: [1] });
 
       const items = engine.buildRows([{ id: 1 }, { id: 2 }]);
       assert.deepEqual(
@@ -583,7 +559,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
 
     test("normalizes each option into a { key, value, record, option, flags } row", function (assert) {
       const apple = { id: 1, name: "Apple" };
-      const { engine } = controlled({ value: 2 });
+      const { engine } = controlledEngine({ value: 2 });
 
       const [first, second] = engine.buildRows([
         selectOption(apple, { disabled: true }),
@@ -892,7 +868,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
     });
 
     test("picking an item caches it so the trigger resolves synchronously", function (assert) {
-      const { engine } = controlled({ load: () => Promise.resolve([]) });
+      const { engine } = controlledEngine({ load: () => Promise.resolve([]) });
       const topic = { id: 42, name: "Saved topic" };
 
       engine.select(topic);
@@ -1078,7 +1054,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
     });
 
     test("a custom unresolved fallback without an id is still removable", async function (assert) {
-      const { engine, changes } = controlled({
+      const { engine, changes } = controlledEngine({
         multiple: true,
         value: [999],
         // Names the fallback but returns NO id/value field of its own.
@@ -1241,16 +1217,9 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
 
     test("in-flight resolve: a failure landing late never replaces an accepted pick", async function (assert) {
       const gate = deferred();
-      const state = trackedObject({ value: null });
-      const engine = new SelectEngine(
-        {
-          get value() {
-            return state.value;
-          },
-          resolveValues: () => gate.promise,
-        },
-        { onChange: (next) => (state.value = next) }
-      );
+      const { engine } = controlledEngine({
+        resolveValues: () => gate.promise,
+      });
       const picked = { id: 1, name: "Picked" };
 
       const pending = engine.resolveSelection(1);
@@ -1269,7 +1238,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
 
   module("value equality (string vs number ids)", function () {
     test("matches a string value against a numeric id and vice-versa", function (assert) {
-      const single = controlled({ value: "2" }).engine;
+      const single = controlledEngine({ value: "2" }).engine;
       assert.true(
         single.isSelected({ id: 2 }),
         "string '2' matches numeric id 2"
@@ -1279,11 +1248,11 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
         "a different id is not selected"
       );
       assert.false(
-        controlled({ value: "5x" }).engine.isSelected({ id: 5 }),
+        controlledEngine({ value: "5x" }).engine.isSelected({ id: 5 }),
         "a non-numeric string does not over-match"
       );
 
-      const reverse = controlled({ value: 2 }).engine;
+      const reverse = controlledEngine({ value: 2 }).engine;
       assert.true(
         reverse.isSelected({ id: "2" }),
         "numeric 2 matches string id '2'"
@@ -1291,7 +1260,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
     });
 
     test("matches mixed-type ids in multi-select and deselects by value", function (assert) {
-      const { engine, changes } = controlled({
+      const { engine, changes } = controlledEngine({
         multiple: true,
         value: ["1", 2],
       });
@@ -1313,7 +1282,10 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
     });
 
     test("dedupes repeated ids in the value and before resolving", function (assert) {
-      const engine = controlled({ multiple: true, value: [1, 2, 2, 1] }).engine;
+      const engine = controlledEngine({
+        multiple: true,
+        value: [1, 2, 2, 1],
+      }).engine;
       assert.deepEqual(
         [...engine.value],
         [1, 2],
@@ -1375,10 +1347,13 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
     const lowercase = (key) => key.toLowerCase();
 
     test("ids differing only in case are different options by default", function (assert) {
-      const { engine } = controlled({ multiple: true, value: ["sam", "Sam"] });
+      const { engine } = controlledEngine({
+        multiple: true,
+        value: ["sam", "Sam"],
+      });
       assert.deepEqual([...engine.value], ["sam", "Sam"], "both are held");
       assert.false(
-        controlled({ value: "sam" }).engine.isSelected({ id: "Sam" }),
+        controlledEngine({ value: "sam" }).engine.isSelected({ id: "Sam" }),
         "a held id selects only its exact spelling"
       );
     });
@@ -1401,7 +1376,10 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
     });
 
     test("ids with the same normalized key are the same option", function (assert) {
-      const { engine } = controlled({ value: "sam", normalizeKey: lowercase });
+      const { engine } = controlledEngine({
+        value: "sam",
+        normalizeKey: lowercase,
+      });
       assert.true(
         engine.isSelected({ id: "Sam" }),
         "a row spelled differently is the held option"
@@ -1414,7 +1392,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
 
     test("receives the string form of every id", function (assert) {
       const keys = [];
-      const { engine } = controlled({
+      const { engine } = controlledEngine({
         value: 5,
         normalizeKey: (key) => {
           keys.push(key);
@@ -1433,7 +1411,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
     });
 
     test("deselects a held id through a row spelled differently", function (assert) {
-      const { engine, changes } = controlled({
+      const { engine, changes } = controlledEngine({
         multiple: true,
         normalizeKey: lowercase,
         value: ["sam", "bob"],
@@ -1447,7 +1425,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
     });
 
     test("collapses held ids with the same key, keeping the first spelling", function (assert) {
-      const { engine } = controlled({
+      const { engine } = controlledEngine({
         multiple: true,
         normalizeKey: lowercase,
         value: ["Sam", "sam", "bob", "SAM"],
@@ -1456,7 +1434,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
     });
 
     test("emits a picked item's own spelling", function (assert) {
-      const { engine, changes } = controlled({
+      const { engine, changes } = controlledEngine({
         multiple: true,
         normalizeKey: lowercase,
         value: ["bob"],
@@ -1830,7 +1808,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
   const C = { id: 3, name: "C" };
 
   test("an update is pending until its work settles, and a scope write emits once", async function (assert) {
-    const { engine, changes } = controlled({ options: [A, B] });
+    const { engine, changes } = controlledEngine({ options: [A, B] });
     const gate = deferred();
 
     const done = engine.control.update(async (scope) => {
@@ -1852,11 +1830,15 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
       engine.control.pending,
       "no longer pending once the work settles"
     );
-    assert.deepEqual(changes, [[2, B]], "the scope write emitted exactly once");
+    assert.deepEqual(
+      changes.map(([value, items]) => [value, items]),
+      [[2, B]],
+      "the scope write emitted exactly once"
+    );
   });
 
   test("a synchronous work applies its writes without ever becoming pending", function (assert) {
-    const { engine, changes } = controlled({ options: [A] });
+    const { engine, changes } = controlledEngine({ options: [A] });
     let pendingInside;
 
     engine.control.update((scope) => {
@@ -1866,19 +1848,23 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
 
     assert.false(pendingInside, "never pending, even while the work runs");
     assert.false(engine.control.pending, "not pending afterwards");
-    assert.deepEqual(changes, [[1, A]], "the synchronous write still applied");
+    assert.deepEqual(
+      changes.map(([value, items]) => [value, items]),
+      [[1, A]],
+      "the synchronous write still applied"
+    );
   });
 
   test("an update can clear, do nothing, or apply several writes", async function (assert) {
-    const single = controlled({ options: [A], value: 1 });
+    const single = controlledEngine({ options: [A], value: 1 });
     await single.engine.control.update(async (scope) => scope.clear());
     assert.deepEqual(
-      single.changes,
+      single.changes.map(([value, items]) => [value, items]),
       [[null, null]],
       "a single clear emits null"
     );
 
-    const multi = controlled({
+    const multi = controlledEngine({
       options: [A, B, C],
       multiple: true,
       value: [1],
@@ -1886,11 +1872,15 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
     await multi.engine.control.update(async (scope) => scope.clear());
     assert.deepEqual(multi.changes.at(-1)[0], [], "a multi clear emits []");
 
-    const idle = controlled({ options: [A], value: 1 });
+    const idle = controlledEngine({ options: [A], value: 1 });
     await idle.engine.control.update(async () => {});
     assert.strictEqual(idle.changes.length, 0, "an empty work emits nothing");
 
-    const both = controlled({ options: [A, B, C], multiple: true, value: [1] });
+    const both = controlledEngine({
+      options: [A, B, C],
+      multiple: true,
+      value: [1],
+    });
     await both.engine.control.update(async (scope) => {
       scope.select(B);
       scope.deselect(A);
@@ -1905,21 +1895,17 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
   test("two writes still apply when a change customization defers or vetoes", async function (assert) {
     const queued = [];
     let mode = "defer";
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) =>
-          selects.forAll((spec) =>
-            spec.change((next) => {
-              if (mode === "defer") {
-                queued.push(next);
-              }
-            })
-          )
-      );
-    });
+    customizeSelects((selects) =>
+      selects.forAll((spec) =>
+        spec.change((next) => {
+          if (mode === "defer") {
+            queued.push(next);
+          }
+        })
+      )
+    );
 
-    const deferring = controlled({ options: [A, B, C], multiple: true });
+    const deferring = controlledEngine({ options: [A, B, C], multiple: true });
     let writes = 0;
     await deferring.engine.control.update(async (scope) => {
       scope.select(A);
@@ -1932,7 +1918,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
 
     mode = "veto";
     let vetoedScope;
-    const vetoing = controlled({ options: [A, B], value: null });
+    const vetoing = controlledEngine({ options: [A, B], value: null });
     await vetoing.engine.control.update(async (scope) => {
       vetoedScope = scope;
       scope.select(A);
@@ -1947,7 +1933,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
   });
 
   test("a rejecting or throwing work ends the update and rejects update() with its reason", async function (assert) {
-    const { engine } = controlled({ options: [A], value: 1 });
+    const { engine } = controlledEngine({ options: [A], value: 1 });
     const failure = new Error("boom");
     const gate = deferred();
 
@@ -1980,7 +1966,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
   });
 
   test("a newer update supersedes the older one", async function (assert) {
-    const { engine, changes } = controlled({ options: [A, B] });
+    const { engine, changes } = controlledEngine({ options: [A, B] });
     const first = deferred();
     const second = deferred();
     let firstScope;
@@ -2011,7 +1997,11 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
 
     second.resolve();
     await secondDone;
-    assert.deepEqual(changes, [[2, B]], "only the newer update wrote");
+    assert.deepEqual(
+      changes.map(([value, items]) => [value, items]),
+      [[2, B]],
+      "only the newer update wrote"
+    );
   });
 
   test("every selection intent made outside the update supersedes it at once", async function (assert) {
@@ -2024,7 +2014,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
     };
 
     for (const [name, act] of Object.entries(intents)) {
-      const { engine } = controlled({ options: [A, B], value: 1 });
+      const { engine } = controlledEngine({ options: [A, B], value: 1 });
       const gate = deferred();
       let seen;
       const done = engine.control.update(async (scope) => {
@@ -2040,7 +2030,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
       await done;
     }
 
-    const multi = controlled({
+    const multi = controlledEngine({
       options: [A, B],
       multiple: true,
       value: [1, 2],
@@ -2063,7 +2053,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
     gate.resolve();
     await done;
 
-    const empty = controlled({ options: [A] });
+    const empty = controlledEngine({ options: [A] });
     const emptyGate = deferred();
     let emptyScope;
     const emptyDone = empty.engine.control.update(async (scope) => {
@@ -2083,7 +2073,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
   test("a control call made while the update's own change is applied supersedes it", async function (assert) {
     let reentered = false;
     let engineRef;
-    const { engine, changes } = controlled({
+    const { engine, changes } = controlledEngine({
       options: [A, B, C],
       afterChange: (value) => {
         if (value === 1 && !reentered) {
@@ -2113,7 +2103,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
   });
 
   test("a parent change makes the scope stale, even before any write", async function (assert) {
-    const { engine, changes, setValue } = controlled({
+    const { engine, changes, setValue } = controlledEngine({
       options: [A, B],
       value: 1,
     });
@@ -2132,7 +2122,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
     assert.false(currentAfterParent, "the no-write branch can see it is stale");
     assert.strictEqual(changes.length, 0, "a stale scope write emits nothing");
 
-    const multi = controlled({
+    const multi = controlledEngine({
       options: [A],
       multiple: true,
       value: ["a,b", "c"],
@@ -2151,7 +2141,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
     multiGate.resolve();
     await multiDone;
 
-    const reordered = controlled({
+    const reordered = controlledEngine({
       options: [A, B],
       multiple: true,
       value: [1, 2],
@@ -2169,20 +2159,9 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
   });
 
   test("an update's own deferred change neither supersedes it nor survives a later supersession", async function (assert) {
-    const queued = [];
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) =>
-          selects.forAll((spec) =>
-            spec.change((next) => {
-              queued.push(next);
-            })
-          )
-      );
-    });
+    const queued = holdChanges();
 
-    const own = controlled({ options: [A, B] });
+    const own = controlledEngine({ options: [A, B] });
     const gate = deferred();
     let ownScope;
     const ownDone = own.engine.control.update(async (scope) => {
@@ -2200,7 +2179,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
       "a deferred change commits after a normal end"
     );
 
-    const stale = controlled({ options: [A, B] });
+    const stale = controlledEngine({ options: [A, B] });
     const staleGate = deferred();
     const staleDone = stale.engine.control.update(async (scope) => {
       scope.select(A);
@@ -2227,20 +2206,9 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
     ],
   ]) {
     test(`a deferred change of an update superseded by ${label} never commits`, async function (assert) {
-      const queued = [];
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.change((next) => {
-                queued.push(next);
-              })
-            )
-        );
-      });
+      const queued = holdChanges();
 
-      const { engine, changes } = controlled({ options: [A, B] });
+      const { engine, changes } = controlledEngine({ options: [A, B] });
       const gate = deferred();
       const done = engine.control.update(async (scope) => {
         scope.select(A);
@@ -2259,20 +2227,9 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
   }
 
   test("a deferred change never commits once a newer change exists", async function (assert) {
-    const queued = [];
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) =>
-          selects.forAll((spec) =>
-            spec.change((next) => {
-              queued.push(next);
-            })
-          )
-      );
-    });
+    const queued = holdChanges();
 
-    const alone = controlled({ options: [A, B] });
+    const alone = controlledEngine({ options: [A, B] });
     alone.engine.select(A);
     queued.shift()();
     assert.deepEqual(
@@ -2282,7 +2239,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
     );
 
     const onSelect = sinon.spy();
-    const picks = controlled({ options: [A, B], onSelect });
+    const picks = controlledEngine({ options: [A, B], onSelect });
     picks.engine.select(A);
     picks.engine.select(B);
     const [olderPick, newerPick] = queued.splice(0);
@@ -2299,7 +2256,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
       "the dropped pick reports no selection"
     );
 
-    const pending = controlled({ options: [A, B] });
+    const pending = controlledEngine({ options: [A, B] });
     pending.engine.select(A);
     pending.engine.select(B);
     const [first, second] = queued.splice(0);
@@ -2311,7 +2268,11 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
       "a newer pick still waiting on its own change already outranks an older one"
     );
 
-    const adds = controlled({ options: [A, B, C], multiple: true, value: [1] });
+    const adds = controlledEngine({
+      options: [A, B, C],
+      multiple: true,
+      value: [1],
+    });
     adds.engine.select(B);
     adds.engine.select(C);
     const [addB, addC] = queued.splice(0);
@@ -2323,7 +2284,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
       "an older add is neither replayed nor merged into the newer one"
     );
 
-    const destroyed = controlled({ options: [A, B] });
+    const destroyed = controlledEngine({ options: [A, B] });
     destroyed.engine.select(A);
     destroy(destroyed.engine);
     queued.shift()();
@@ -2335,20 +2296,9 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
   });
 
   test("an ended update's deferred change never overwrites a newer pick", async function (assert) {
-    const queued = [];
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) =>
-          selects.forAll((spec) =>
-            spec.change((next) => {
-              queued.push(next);
-            })
-          )
-      );
-    });
+    const queued = holdChanges();
 
-    const ended = controlled({ options: [A, B] });
+    const ended = controlledEngine({ options: [A, B] });
     await ended.engine.control.update(async (scope) => {
       scope.select(A);
     });
@@ -2364,7 +2314,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
   });
 
   test("in a multi-select a manual add drops the async add", async function (assert) {
-    const { engine, changes } = controlled({
+    const { engine, changes } = controlledEngine({
       options: [A, B, C],
       multiple: true,
       value: [1],
@@ -2387,7 +2337,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
   });
 
   test("destroying the engine releases the display barrier before the work settles", async function (assert) {
-    const { engine, changes } = controlled({ options: [A], value: null });
+    const { engine, changes } = controlledEngine({ options: [A], value: null });
     const gate = deferred();
     let seen;
 
@@ -2460,7 +2410,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
         },
       },
     ]) {
-      const { engine, changes } = controlled({
+      const { engine, changes } = controlledEngine({
         ...args,
         locked: () => true,
       });
@@ -2476,17 +2426,10 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
   });
 
   test("a change deferred by a customization does not commit once the select is locked", function (assert) {
-    const queued = [];
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) =>
-          selects.forAll((spec) => spec.change((next) => queued.push(next)))
-      );
-    });
+    const queued = holdChanges();
 
     let locked = false;
-    const { engine, changes } = controlled({
+    const { engine, changes } = controlledEngine({
       options: [A, B],
       multiple: true,
       locked: () => locked,
@@ -2511,7 +2454,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
 
   test("scope writes are refused while the select is locked", async function (assert) {
     let locked = false;
-    const { engine, changes } = controlled({
+    const { engine, changes } = controlledEngine({
       options: [A],
       locked: () => locked,
     });
@@ -2529,7 +2472,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
   });
 
   test("a control deselect of an item not held, or a clear of nothing, emits nothing", function (assert) {
-    const single = controlled({ options: [A, B], value: 1 });
+    const single = controlledEngine({ options: [A, B], value: 1 });
     single.engine.control.deselect(B);
     assert.strictEqual(
       single.changes.length,
@@ -2539,12 +2482,12 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
 
     single.engine.control.deselect(A);
     assert.deepEqual(
-      single.changes,
+      single.changes.map(([value, items]) => [value, items]),
       [[null, null]],
       "deselecting the held item clears"
     );
 
-    const empty = controlled({ options: [A] });
+    const empty = controlledEngine({ options: [A] });
     empty.engine.control.clear();
     assert.strictEqual(
       empty.changes.length,
@@ -2554,7 +2497,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
   });
 
   test("settled() waits for an update's work", async function (assert) {
-    const { engine } = controlled({ options: [A] });
+    const { engine } = controlledEngine({ options: [A] });
     const gate = deferred();
 
     engine.control.update(async (scope) => {
@@ -2581,12 +2524,7 @@ module("Unit | ui-kit | SelectEngine | load customizations", function (hooks) {
 
   test("a load customization is never consulted for a client source", async function (assert) {
     const spy = sinon.spy((load) => load);
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) => selects.forAll((spec) => spec.load(spy))
-      );
-    });
+    customizeSelects((selects) => selects.forAll((spec) => spec.load(spy)));
     const engine = new SelectEngine({
       options: [
         { id: 1, name: "Apple" },
@@ -2605,18 +2543,14 @@ module("Unit | ui-kit | SelectEngine | load customizations", function (hooks) {
 
   test("a load customization runs once per query, never for a reveal", async function (assert) {
     const contexts = [];
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) =>
-          selects.forAll((spec) =>
-            spec.load((load, context) => {
-              contexts.push(context);
-              return load;
-            })
-          )
-      );
-    });
+    customizeSelects((selects) =>
+      selects.forAll((spec) =>
+        spec.load((load, context) => {
+          contexts.push(context);
+          return load;
+        })
+      )
+    );
     const kind = { scope: "recipe" };
     const instance = { topicId: 7 };
     const engine = new SelectEngine({
@@ -2702,18 +2636,14 @@ module("Unit | ui-kit | SelectEngine | load customizations", function (hooks) {
 
   test("an abandoned first request does not resolve or claim a loader", async function (assert) {
     let resolutions = 0;
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) =>
-          selects.forAll((spec) =>
-            spec.load((load) => {
-              resolutions++;
-              return load;
-            })
-          )
-      );
-    });
+    customizeSelects((selects) =>
+      selects.forAll((spec) =>
+        spec.load((load) => {
+          resolutions++;
+          return load;
+        })
+      )
+    );
     const engine = new SelectEngine({ load: () => clientItems(2) });
     const abort = new AbortController();
     const abandoned = engine.loadOptions(engine.loadContext, {
@@ -2738,30 +2668,26 @@ module("Unit | ui-kit | SelectEngine | load customizations", function (hooks) {
     let resolutions = 0;
     let release;
     const offsets = [];
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) =>
-          selects.forAll((spec) =>
-            spec.load(() => {
-              resolutions++;
-              const prefix = resolutions;
-              return (_filter, { offset }) => {
-                offsets.push(offset);
-                const page = {
-                  options: [{ id: offset + 1, name: `Source ${prefix}` }],
-                  hasMore: true,
-                };
-                return offsets.length === 1
-                  ? new Promise((resolve) => {
-                      release = () => resolve(page);
-                    })
-                  : page;
-              };
-            })
-          )
-      );
-    });
+    customizeSelects((selects) =>
+      selects.forAll((spec) =>
+        spec.load(() => {
+          resolutions++;
+          const prefix = resolutions;
+          return (_filter, { offset }) => {
+            offsets.push(offset);
+            const page = {
+              options: [{ id: offset + 1, name: `Source ${prefix}` }],
+              hasMore: true,
+            };
+            return offsets.length === 1
+              ? new Promise((resolve) => {
+                  release = () => resolve(page);
+                })
+              : page;
+          };
+        })
+      )
+    );
     const engine = new SelectEngine({ load: () => [] });
     const abort = new AbortController();
     const abandoned = engine.loadOptions(engine.loadContext, {
@@ -2840,12 +2766,9 @@ module("Unit | ui-kit | SelectEngine | load customizations", function (hooks) {
   });
 
   test("a load customization must return a function", async function (assert) {
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) => selects.forAll((spec) => spec.load(() => null))
-      );
-    });
+    customizeSelects((selects) =>
+      selects.forAll((spec) => spec.load(() => null))
+    );
     const engine = new SelectEngine({ load: () => [] });
     await assert.rejects(
       engine.loadOptions(engine.loadContext),
@@ -2869,25 +2792,21 @@ module("Unit | ui-kit | SelectEngine | sticky rows", function (hooks) {
   }
 
   test("sticky rows are hoisted ahead of the none row and the specials, in order", async function (assert) {
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) =>
-          selects.forAll((spec) =>
-            spec.content((items) => [
-              ...items,
-              selectOption(
-                { id: "late", name: "Late action" },
-                { position: "sticky", onSelect() {} }
-              ),
-              selectOption(
-                { id: "plain", name: "Plain action" },
-                { onSelect() {} }
-              ),
-            ])
-          )
-      );
-    });
+    customizeSelects((selects) =>
+      selects.forAll((spec) =>
+        spec.content((items) => [
+          ...items,
+          selectOption(
+            { id: "late", name: "Late action" },
+            { position: "sticky", onSelect() {} }
+          ),
+          selectOption(
+            { id: "plain", name: "Plain action" },
+            { onSelect() {} }
+          ),
+        ])
+      )
+    );
     const engine = new SelectEngine({
       options: [
         ROWS[0],
@@ -2931,21 +2850,17 @@ module("Unit | ui-kit | SelectEngine | sticky rows", function (hooks) {
   });
 
   test("sticky rows are never grouped and headers never stick", async function (assert) {
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) =>
-          selects.forAll((spec) =>
-            spec.content((options) => [
-              selectOption(
-                { id: "act", name: "Sticky action", section: "fruit" },
-                { position: "sticky" }
-              ),
-              ...options,
-            ])
-          )
-      );
-    });
+    customizeSelects((selects) =>
+      selects.forAll((spec) =>
+        spec.content((options) => [
+          selectOption(
+            { id: "act", name: "Sticky action", section: "fruit" },
+            { position: "sticky" }
+          ),
+          ...options,
+        ])
+      )
+    );
     const engine = new SelectEngine({
       options: ROWS,
       groupBy: "section",
@@ -2969,18 +2884,14 @@ module("Unit | ui-kit | SelectEngine | sticky rows", function (hooks) {
 
   test("sticky rows number from 1 and leave the set size unchanged", async function (assert) {
     let makeSticky = true;
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) =>
-          selects.forAll((spec) =>
-            spec.content((items) => [
-              ...items,
-              { id: "act", name: "Action", sticky: makeSticky, onSelect() {} },
-            ])
-          )
-      );
-    });
+    customizeSelects((selects) =>
+      selects.forAll((spec) =>
+        spec.content((items) => [
+          ...items,
+          { id: "act", name: "Action", sticky: makeSticky, onSelect() {} },
+        ])
+      )
+    );
     const engine = new SelectEngine({ options: ROWS, noneOption: true });
 
     const stickyRows = engine.buildRows(
@@ -3013,16 +2924,12 @@ module("Unit | ui-kit | SelectEngine | selectMany", function (hooks) {
 
   test("batch skips disabled and action options, caches new records and runs middleware once", function (assert) {
     const middleware = sinon.spy((next) => next());
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) =>
-          selects.forAll((spec) => spec.change(middleware))
-      );
-    });
+    customizeSelects((selects) =>
+      selects.forAll((spec) => spec.change(middleware))
+    );
     const action = sinon.spy();
     const onSelect = sinon.spy();
-    const { engine, changes } = controlled({
+    const { engine, changes } = controlledEngine({
       multiple: true,
       value: ["1"],
       maximum: 3,
@@ -3038,7 +2945,7 @@ module("Unit | ui-kit | SelectEngine | selectMany", function (hooks) {
       { id: 4 },
     ]);
     assert.deepEqual(
-      changes,
+      changes.map(([value, items]) => [value, items]),
       [
         [
           ["1", 2, 3],
@@ -3071,29 +2978,29 @@ module("Unit | ui-kit | SelectEngine | selectMany", function (hooks) {
   });
 
   test("single select chooses the first new eligible item", function (assert) {
-    const { engine, changes } = controlled({ value: 1 });
+    const { engine, changes } = controlledEngine({ value: 1 });
     engine.selectMany([A, selectOption(B, { disabled: true }), C, B]);
     assert.deepEqual(
-      changes,
+      changes.map(([value, items]) => [value, items]),
       [[3, C]],
       "single select emits its first new item only"
     );
   });
 
   test("locked batches and empty batches emit nothing", function (assert) {
-    const { engine, changes } = controlled({
+    const { engine, changes } = controlledEngine({
       multiple: true,
       locked: () => true,
     });
     engine.selectMany([A, B]);
     assert.strictEqual(changes.length, 0, "locked batches do not emit");
-    const empty = controlled({ multiple: true });
+    const empty = controlledEngine({ multiple: true });
     empty.engine.selectMany([]);
     assert.strictEqual(empty.changes.length, 0, "empty batches do not emit");
   });
 
   test("fully capped batches supersede pending work before truncation", async function (assert) {
-    const { engine, changes } = controlled({
+    const { engine, changes } = controlledEngine({
       multiple: true,
       value: [1],
       maximum: 1,
@@ -3119,16 +3026,9 @@ module("Unit | ui-kit | SelectEngine | selectMany", function (hooks) {
   });
 
   test("scoped batches retain authority and deferred commits are revoked by a newer batch", async function (assert) {
-    const queued = [];
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) =>
-          selects.forAll((spec) => spec.change((next) => queued.push(next)))
-      );
-    });
+    const queued = holdChanges();
     const onSelect = sinon.spy();
-    const own = controlled({ multiple: true, onSelect });
+    const own = controlledEngine({ multiple: true, onSelect });
     await own.engine.control.update((scope) => {
       scope.selectMany([A, B]);
       assert.true(
@@ -3150,7 +3050,7 @@ module("Unit | ui-kit | SelectEngine | selectMany", function (hooks) {
     );
 
     onSelect.resetHistory();
-    const stale = controlled({ multiple: true, onSelect });
+    const stale = controlledEngine({ multiple: true, onSelect });
     const gate = deferred();
     const done = stale.engine.control.update(async (scope) => {
       scope.selectMany([A, B]);
@@ -3505,7 +3405,7 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
   }
 
   test("work receives a live signal, synchronous or not", async function (assert) {
-    const { engine } = controlled({ options: [A] });
+    const { engine } = controlledEngine({ options: [A] });
     let syncSignal;
     engine.control.update((scope) => {
       syncSignal = scope.signal;
@@ -3521,7 +3421,7 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
   });
 
   test("a newer update aborts the older one's signal", async function (assert) {
-    const { engine } = controlled({ options: [A, B] });
+    const { engine } = controlledEngine({ options: [A, B] });
     const first = blockedUpdate(engine);
     const second = blockedUpdate(engine);
 
@@ -3539,7 +3439,7 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
   });
 
   test("selection intent from outside the update aborts its signal", async function (assert) {
-    const { engine } = controlled({ options: [A, B], value: 1 });
+    const { engine } = controlledEngine({ options: [A, B], value: 1 });
     const pending = blockedUpdate(engine);
 
     engine.select(B);
@@ -3550,7 +3450,7 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
   });
 
   test("the update's own writes do not abort its signal", async function (assert) {
-    const { engine } = controlled({
+    const { engine } = controlledEngine({
       options: [A, B],
       multiple: true,
       value: [],
@@ -3573,7 +3473,7 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
   });
 
   test("control.reload does not abort a pending update", async function (assert) {
-    const { engine } = controlled({ options: [A] });
+    const { engine } = controlledEngine({ options: [A] });
     const pending = blockedUpdate(engine);
 
     engine.control.reload();
@@ -3584,7 +3484,7 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
   });
 
   test("destroying the select aborts the signal of pending work", async function (assert) {
-    const { engine } = controlled({ options: [A] });
+    const { engine } = controlledEngine({ options: [A] });
     const pending = blockedUpdate(engine);
 
     destroy(engine);
@@ -3601,7 +3501,7 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
       (engine) => engine.control.select(B),
       (engine) => destroy(engine),
     ]) {
-      const { engine, changes } = controlled({ options: [A, B] });
+      const { engine, changes } = controlledEngine({ options: [A, B] });
       const gate = deferred();
       let reason;
       let aborts = 0;
@@ -3656,7 +3556,7 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
         (control) => control.deselect(B),
         (control) => control.clear(),
       ]) {
-        const { engine } = controlled({
+        const { engine } = controlledEngine({
           options: [A, B],
           multiple: true,
           value: [1],
@@ -3688,7 +3588,7 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
 
   test("all own verbs keep the signal live across an await and while locked", async function (assert) {
     let locked = false;
-    const { engine, changes } = controlled({
+    const { engine, changes } = controlledEngine({
       options: [A, B],
       multiple: true,
       value: [1],
@@ -3723,7 +3623,7 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
   });
 
   test("reading a temporarily stale scope does not cancel its work", async function (assert) {
-    const { engine, setValue, changes } = controlled({
+    const { engine, setValue, changes } = controlledEngine({
       options: [A, B],
       value: 1,
     });
@@ -3752,7 +3652,11 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
     );
     gate.resolve();
     await done;
-    assert.deepEqual(changes, [[2, B]], "the restored scope can commit");
+    assert.deepEqual(
+      changes.map(([value, items]) => [value, items]),
+      [[2, B]],
+      "the restored scope can commit"
+    );
   });
 
   test("supersession cancels synchronous work before it returns", async function (assert) {
@@ -3760,7 +3664,7 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
       (engine) => engine.control.update(() => {}),
       (engine) => engine.control.clear(),
     ]) {
-      const { engine } = controlled({ options: [A] });
+      const { engine } = controlledEngine({ options: [A] });
       await engine.control.update((scope) => {
         assert.false(scope.signal?.aborted, "synchronous work starts live");
         cancel(engine);
@@ -3777,39 +3681,6 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
     }
   });
 });
-
-/** A controlled engine that also records each change's metadata, such as its reason. */
-function controlledWithChanges(opts = {}) {
-  const state = trackedObject({ value: opts.value ?? [] });
-  const changes = [];
-  const engine = new SelectEngine(
-    mergeArgs(opts, {
-      get value() {
-        return state.value;
-      },
-    }),
-    {
-      onChange: (value, items, change) => {
-        changes.push([value, items, change]);
-        state.value = value;
-      },
-    }
-  );
-  return { engine, changes, setValue: (value) => (state.value = value) };
-}
-
-/** Holds change continuations until the test commits them. */
-function holdChanges() {
-  const queued = [];
-  withPluginApi((api) => {
-    api.registerValueTransformer(
-      "select-customizations",
-      ({ value: selects }) =>
-        selects.forAll((spec) => spec.change((next) => queued.push(next)))
-    );
-  });
-  return queued;
-}
 
 module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
   setupTest(hooks);
@@ -3832,7 +3703,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
       // The locked value is last, so deselectLast must stop rather than skip to B.
       ["deselectLast", [B.id, A.id], (engine) => engine.deselectLast()],
     ]) {
-      const { engine, changes } = controlledWithChanges({
+      const { engine, changes } = controlledEngine({
         multiple: true,
         options: [A, B],
         value,
@@ -3860,7 +3731,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
       ["deselectLast", (engine) => engine.deselectLast()],
     ]) {
       const lockedValues = [A.id];
-      const { engine, changes } = controlledWithChanges({
+      const { engine, changes } = controlledEngine({
         multiple: true,
         options: [A, B],
         value: [...lockedValues, B.id],
@@ -3881,7 +3752,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
     const value = [C.id, B.id, A.id, D.id];
     const lockedValues = [A.id, C.id];
     const retained = value.filter((id) => lockedValues.includes(id));
-    const { engine, changes } = controlledWithChanges({
+    const { engine, changes } = controlledEngine({
       multiple: true,
       options: [A, B, D],
       value,
@@ -3899,7 +3770,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
 
   test("clear emits nothing when every held value is locked", function (assert) {
     const value = [B.id, A.id];
-    const { engine, changes } = controlledWithChanges({
+    const { engine, changes } = controlledEngine({
       multiple: true,
       options: [A, B],
       value,
@@ -3929,7 +3800,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
       ],
     ]) {
       const lockedValues = [A.id];
-      const { engine, changes } = controlledWithChanges({
+      const { engine, changes } = controlledEngine({
         multiple: true,
         options: [A, B],
         value: [...lockedValues, B.id],
@@ -3948,23 +3819,19 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
 
   test("protects deselect through a customization's EngineControl", function (assert) {
     let attempted = false;
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "select-customizations",
-        ({ value: selects }) =>
-          selects.forAll((spec) =>
-            spec.change((next, { control }) => {
-              if (!attempted) {
-                attempted = true;
-                control.deselect(A);
-              }
-              next();
-            })
-          )
-      );
-    });
+    customizeSelects((selects) =>
+      selects.forAll((spec) =>
+        spec.change((next, { control }) => {
+          if (!attempted) {
+            attempted = true;
+            control.deselect(A);
+          }
+          next();
+        })
+      )
+    );
     const value = [A.id, B.id];
-    const { engine, changes } = controlledWithChanges({
+    const { engine, changes } = controlledEngine({
       multiple: true,
       options: [A, B, C],
       value,
@@ -3988,7 +3855,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
 
   test("refuses scope deselect without revoking the scope's later addition", async function (assert) {
     const value = [A.id, B.id];
-    const { engine, changes } = controlledWithChanges({
+    const { engine, changes } = controlledEngine({
       multiple: true,
       options: [A, B, C],
       value,
@@ -4017,7 +3884,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
   test("rechecks the live locked set when middleware resumes a removal", function (assert) {
     const queued = holdChanges();
     const locks = trackedObject({ value: [] });
-    const { engine, changes } = controlledWithChanges({
+    const { engine, changes } = controlledEngine({
       multiple: true,
       options: [A, B],
       value: [A.id, B.id],
@@ -4040,7 +3907,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
     const queued = holdChanges();
     const value = [A.id, B.id, C.id];
     const locks = trackedObject({ value: [A.id] });
-    const { engine, changes } = controlledWithChanges({
+    const { engine, changes } = controlledEngine({
       multiple: true,
       options: [A, B, C],
       value,
@@ -4074,7 +3941,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
     test(`refuses a deferred ${name} as a whole when it drops a newly held locked key`, async function (assert) {
       const queued = holdChanges();
       const locks = trackedObject({ value: [A.id] });
-      const { engine, changes, setValue } = controlledWithChanges({
+      const { engine, changes, setValue } = controlledEngine({
         multiple: true,
         options: [A, B, C, D],
         value: [A.id],
@@ -4124,7 +3991,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
         target: staff,
       },
     ]) {
-      const { engine, changes } = controlledWithChanges({
+      const { engine, changes } = controlledEngine({
         multiple: true,
         ...args,
       });
@@ -4143,7 +4010,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
   test("permits additions whose emitted ids retain normalized locked keys", function (assert) {
     const staff = { id: "STAFF", name: "Staff" };
     const held = "staff";
-    const { engine, changes } = controlledWithChanges({
+    const { engine, changes } = controlledEngine({
       multiple: true,
       options: [staff, B],
       value: [held],
@@ -4175,7 +4042,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
     "EngineControl clear": (engine) => engine.control.clear(),
   })) {
     test(`refused ${name} supersedes an in-flight update at once`, async function (assert) {
-      const { engine, changes } = controlledWithChanges({
+      const { engine, changes } = controlledEngine({
         multiple: true,
         options: [A, B],
         value: [A.id],
@@ -4218,7 +4085,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
   test("counts held locked values toward maximum for select and selectMany", function (assert) {
     const value = [A.id, B.id];
     const maximum = value.length + 1;
-    const { engine, changes } = controlledWithChanges({
+    const { engine, changes } = controlledEngine({
       multiple: true,
       options: [A, B, C, D],
       value,
@@ -4258,7 +4125,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
   test("reads a newly added live lock on the next action without a value change", function (assert) {
     const value = [A.id, B.id];
     const locks = trackedObject({ value: [B.id] });
-    const { engine, changes } = controlledWithChanges({
+    const { engine, changes } = controlledEngine({
       multiple: true,
       options: [A, B, C],
       value,
@@ -4282,7 +4149,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
 
   test("reads a removed live lock on the next action without a value change", function (assert) {
     const locks = trackedObject({ value: [A.id] });
-    const { engine, changes } = controlledWithChanges({
+    const { engine, changes } = controlledEngine({
       multiple: true,
       options: [A, B],
       value: [A.id, B.id],
@@ -4348,7 +4215,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
     ]) {
       assert.throws(
         () => {
-          const { engine } = controlledWithChanges(args);
+          const { engine } = controlledEngine(args);
           engine.isLockedValue(read);
         },
         /Assertion Failed:/,
@@ -4359,7 +4226,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
 
   test("revalidates the subset when the parent changes only the held value", function (assert) {
     const value = [A.id];
-    const { engine, setValue } = controlledWithChanges({
+    const { engine, setValue } = controlledEngine({
       multiple: true,
       options: [A, B],
       value,
@@ -4378,7 +4245,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
 
   test("isLockedValue distinguishes held locked, held unlocked, and unheld keys", function (assert) {
     const unresolved = "unresolved";
-    const { engine } = controlledWithChanges({
+    const { engine } = controlledEngine({
       multiple: true,
       options: [A, B, C],
       value: [A.id, B.id, unresolved],
@@ -4400,7 +4267,7 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
   test("isLockedValue uses string and normalized key matching", function (assert) {
     const held = [String(C.id), "staff"];
     const lockedValues = [C.id, "Staff"];
-    const { engine } = controlledWithChanges({
+    const { engine } = controlledEngine({
       multiple: true,
       value: held,
       lockedValues,

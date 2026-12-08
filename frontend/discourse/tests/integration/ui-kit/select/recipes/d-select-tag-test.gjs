@@ -17,12 +17,12 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { DSelect } from "discourse/tests/helpers/d-select-helper";
 import { paste as pasteTags } from "discourse/tests/helpers/qunit-helpers";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import I18n, { i18n } from "discourse-i18n";
@@ -173,15 +173,13 @@ module(
 
       test("its kind is select-tag", async function (assert) {
         stubSearch();
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) => {
-            value.forKind("select-tag", (spec) =>
-              spec.optionAttributes((attributes) =>
-                attributes.classes.push("x-select-tag")
-              )
-            );
-          })
-        );
+        customizeSelects((value) => {
+          value.forKind("select-tag", (spec) =>
+            spec.optionAttributes((attributes) =>
+              attributes.classes.push("x-select-tag")
+            )
+          );
+        });
 
         await render(
           <template>
@@ -195,31 +193,29 @@ module(
 
       test("an action row draws its icon property once, and a record field named icon draws nothing", async function (assert) {
         stubSearch();
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) => {
-            value.forKind("select-tag", (spec) =>
-              spec.content((options) => [
-                selectOption(
-                  { id: "suggest", name: "Suggest tags" },
-                  {
-                    icon: "discourse-sparkles",
-                    position: "sticky",
-                    onSelect() {},
-                  }
-                ),
-                selectOption(
-                  {
-                    id: "suggest-record",
-                    name: "Suggest tags",
-                    icon: "discourse-sparkles",
-                  },
-                  { position: "sticky", onSelect() {} }
-                ),
-                ...options,
-              ])
-            );
-          })
-        );
+        customizeSelects((value) => {
+          value.forKind("select-tag", (spec) =>
+            spec.content((options) => [
+              selectOption(
+                { id: "suggest", name: "Suggest tags" },
+                {
+                  icon: "discourse-sparkles",
+                  position: "sticky",
+                  onSelect() {},
+                }
+              ),
+              selectOption(
+                {
+                  id: "suggest-record",
+                  name: "Suggest tags",
+                  icon: "discourse-sparkles",
+                },
+                { position: "sticky", onSelect() {} }
+              ),
+              ...options,
+            ])
+          );
+        });
 
         await render(<template><SelectTagHost @multiple={{true}} /></template>);
         await click(".d-select__trigger");
@@ -1483,16 +1479,14 @@ module(
 
       test("a customization rewords each step of the chain", async function (assert) {
         stubSearch();
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) =>
-            value.forIdentifier("composer-tags", (spec) =>
-              spec.config(() => ({
-                texts: {
-                  placeholder: "Customized…",
-                  minimumPlaceholder: ({ count }) => `Pick ${count}`,
-                },
-              }))
-            )
+        customizeSelects((value) =>
+          value.forIdentifier("composer-tags", (spec) =>
+            spec.config(() => ({
+              texts: {
+                placeholder: "Customized…",
+                minimumPlaceholder: ({ count }) => `Pick ${count}`,
+              },
+            }))
           )
         );
         const minimum = tracked(2);
@@ -1546,17 +1540,15 @@ module(
 
       test("a row's count and the create row take their texts from the options", async function (assert) {
         stubSearch();
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) =>
-            value.forKind("select-tag", (spec) =>
-              spec.config(() => ({
-                texts: {
-                  tagCountBadge: ({ count }) => `(${count})`,
-                  tagCount: ({ count }) => `${count} uses`,
-                  createOption: ({ label }) => `New tag ${label}`,
-                },
-              }))
-            )
+        customizeSelects((value) =>
+          value.forKind("select-tag", (spec) =>
+            spec.config(() => ({
+              texts: {
+                tagCountBadge: ({ count }) => `(${count})`,
+                tagCount: ({ count }) => `${count} uses`,
+                createOption: ({ label }) => `New tag ${label}`,
+              },
+            }))
           )
         );
 
@@ -1911,9 +1903,7 @@ module(
           </template>
         );
         await click(".d-select__trigger");
-        const row = findAll("[role='option']").find((el) =>
-          el.textContent.includes("戦略")
-        );
+        const row = optionNamed("戦略");
         assert
           .dom(row)
           .hasAttribute(
@@ -2036,9 +2026,7 @@ module(
           </template>
         );
         await click(".d-select__trigger");
-        const translated = findAll("[role='option']").find((row) =>
-          row.textContent.includes("戦略")
-        );
+        const translated = optionNamed("戦略");
         assert
           .dom(translated)
           .hasAttribute(

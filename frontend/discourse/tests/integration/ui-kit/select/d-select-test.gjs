@@ -2,7 +2,6 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
-import { trackedObject } from "@ember/reactive/collections";
 import { trustHTML } from "@ember/template";
 import {
   click,
@@ -24,7 +23,6 @@ import sinon from "sinon";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { forceMobile } from "discourse/lib/mobile";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import { resettableTracked } from "discourse/lib/tracked-tools";
 import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -36,17 +34,26 @@ import {
   optionWithText,
 } from "discourse/tests/helpers/d-select-hosts";
 import {
+  controlledEngine,
+  customizeSelects,
+} from "discourse/tests/helpers/select-customization-helpers";
+import {
   disableVirtualization,
   enableVirtualization,
 } from "discourse/ui-kit/-internals/windowing/virtualizer";
 import SelectOptionContent from "discourse/ui-kit/select/-internals/parts/select-option-content";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
-import SelectEngine, {
+import {
   renderSelectText,
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
+
+/** Spies on the a11y service's `announce` for the rest of the test. */
+function spyAnnounce(context) {
+  return sinon.spy(getOwner(context).lookup("service:a11y"), "announce");
+}
 
 module("Integration | ui-kit | select | DSelect (layout)", function (hooks) {
   setupRenderingTest(hooks);
@@ -206,7 +213,7 @@ module("Integration | ui-kit | select | DSelect (layout)", function (hooks) {
 module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
   setupRenderingTest(hooks);
 
-  test("the trigger is a combobox input, present before opening", async function (assert) {
+  test("the trigger is one combobox input field, present before opening", async function (assert) {
     await render(<template><Host /></template>);
 
     assert
@@ -227,18 +234,6 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
         "the input shows the placeholder"
       );
     assert.dom("[role='listbox']").doesNotExist("closed on render");
-  });
-
-  test("the empty trigger renders as one input field", async function (assert) {
-    await render(<template><Host /></template>);
-
-    assert
-      .dom("[role='combobox']")
-      .hasAttribute(
-        "placeholder",
-        "Pick one",
-        "the input owns the placeholder"
-      );
     assert
       .dom(".d-select__placeholder")
       .doesNotExist("no separate placeholder sits beside the input");
@@ -400,7 +395,7 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
       .hasText("Apple", "leaving the field restores the custom resting markup");
   });
 
-  test("a custom selection shows the editable label whenever the field is focused", async function (assert) {
+  test("a custom selection rests as described markup and shows the editable label whenever the field is focused", async function (assert) {
     await render(
       <template>
         <Host @value={{1}} />
@@ -408,17 +403,31 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
       </template>
     );
 
-    // Resting (unfocused): the custom markup shows and the input is empty.
     assert.dom(".d-select__presentation").hasText("Apple");
     assert
       .dom("[role='combobox']")
       .hasValue("", "the input is empty while at rest");
 
-    // Focusing with the keyboard — WITHOUT opening the menu — swaps the custom markup for the
-    // editable label, selected for overtype. This is the same state a click produces, so Tab
-    // and click behave alike rather than showing an empty input on one path and the label on
-    // the other.
+    // A `:selection` block empties the input at rest, so the span must describe the input or the
+    // control reads as an empty combobox. Asserted against the span's real id, so a dangling
+    // reference cannot pass.
+    const presentation = find(".d-select__presentation");
+    assert
+      .dom("[role='combobox']")
+      .hasAttribute(
+        "aria-describedby",
+        presentation.id,
+        "the resting input points at the visible selection markup"
+      );
+
+    // Keyboard focus without opening gives the same state a click does, so Tab and click agree.
     await focus("[role='combobox']");
+    assert
+      .dom("[role='combobox']")
+      .doesNotHaveAttribute(
+        "aria-describedby",
+        "the description drops away once the value is in the input"
+      );
     assert
       .dom("[role='listbox']")
       .doesNotExist("focus alone does not open the menu");
@@ -433,58 +442,17 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
       "the label is selected so the first keystroke overtypes it"
     );
 
-    // Overtyping the selection filters cleanly instead of appending to the label (fillIn can't
-    // express this — it overwrites the whole value).
+    // fillIn would overwrite the whole value, so overtype the selection by hand.
     input.setRangeText("ban", input.selectionStart, input.selectionEnd, "end");
     input.dispatchEvent(new InputEvent("input"));
     await settled();
     assert.dom("[role='option']").exists({ count: 1 }).hasText("Banana");
 
-    // Moving focus out of the widget restores the custom resting markup.
     await focus(".outside");
     assert.dom(".d-select__presentation").hasText("Apple");
   });
 
-  test("a resting custom selection is described to assistive tech", async function (assert) {
-    // A `:selection` block empties the input's value at rest and shows the markup in a sibling
-    // span, so without an explicit association the control reads as an empty combobox while the
-    // eye sees a selection. The span is the input's description; the label stays the field name.
-    await render(
-      <template>
-        <Host @value={{1}} />
-        <button class="outside" type="button">outside</button>
-      </template>
-    );
-
-    // Asserted against the span's real id rather than merely "some description exists", so a
-    // dangling reference to a missing element cannot pass.
-    const presentation = find(".d-select__presentation");
-    assert
-      .dom("[role='combobox']")
-      .hasAttribute(
-        "aria-describedby",
-        presentation.id,
-        "the resting input points at the visible selection markup"
-      );
-    assert
-      .dom(presentation)
-      .hasText("Apple", "so the selection is conveyed, not just displayed");
-
-    // Once focused the label moves into the input itself, so the description would double it.
-    await focus("[role='combobox']");
-    assert
-      .dom("[role='combobox']")
-      .hasValue("Apple")
-      .doesNotHaveAttribute(
-        "aria-describedby",
-        "the description drops away once the value is in the input"
-      );
-  });
-
-  // The caret is part of the trigger and is the obvious thing to click to open a closed control.
-  // It worked from cold and then silently did nothing once the input already held focus — which
-  // is every use after the first — because the press blurred the input and the resulting focus
-  // churn swallowed the open. Both paths are covered; the warm one is the regression.
+  // The press on the caret blurs a focused input, and that focus churn must not swallow the open.
   test("the caret opens the panel whether or not the input already has focus", async function (assert) {
     await render(
       <template>
@@ -769,11 +737,10 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
     }
   });
 
-  test("clicking anywhere on the trigger (caret/label) opens and focuses the input", async function (assert) {
+  test("clicking the caret opens and focuses the input, and clicking it while open does not close it", async function (assert) {
     await render(<template><Host @value={{1}} /></template>);
     assert.dom(".d-select__presentation").hasText("Apple");
 
-    // The whole trigger is the open target, not just the narrow input strip.
     await click(".d-select__caret");
     assert.dom("[role='listbox']").exists("clicking the caret opens the menu");
     assert.strictEqual(
@@ -781,29 +748,23 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
       "combobox",
       "focus lands in the query input"
     );
-  });
 
-  test("clicking the trigger while open does not toggle it closed", async function (assert) {
     await render(<template><Host @value={{1}} /></template>);
     await click("[role='combobox']");
     assert.dom("[role='listbox']").exists();
 
-    // Clicking a non-focusable trigger region (the caret) while open must not blur-close
-    // or toggle it shut.
     await click(".d-select__caret");
     assert
       .dom("[role='listbox']")
       .exists("stays open after clicking the caret");
   });
 
-  test("a preset value resolves to its label with no fetch (client source)", async function (assert) {
+  test("a preset value resolves to its label and marks its option aria-selected", async function (assert) {
     await render(<template><Host @value={{2}} /></template>);
     assert
       .dom(".d-select__presentation")
       .hasText("Banana", "the saved id resolves from the client list");
-  });
 
-  test("marks the selected option with aria-selected", async function (assert) {
     await render(<template><Host @value={{1}} /></template>);
     await click("[role='combobox']");
     assert
@@ -835,16 +796,10 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
       .doesNotExist("counts/empties are announced politely, never assertively");
   });
 
-  // Two announcements racing for one voice. A seeded row is announced with its position in the
-  // set ("1 of 15", from aria-posinset/aria-setsize), so a live-region count fired at the same
-  // moment restates it through a second channel — and assistive tech speaks one and drops the
-  // other. Observed against VoiceOver: the open that spoke the count never spoke the row, and the
-  // open that spoke the row never spoke the count, alternating between opens.
+  // A seeded row is announced with its position in the set, so a count fired at the same moment
+  // competes with it and assistive tech speaks one and drops the other.
   test("opening does not announce a count when it seeds a cursor", async function (assert) {
-    const announce = sinon.spy(
-      getOwner(this).lookup("service:a11y"),
-      "announce"
-    );
+    const announce = spyAnnounce(this);
 
     await render(<template><Host @variant="static" /></template>);
     await click("[role='combobox']");
@@ -860,10 +815,7 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
   });
 
   test("opening announces the count when no cursor is seeded", async function (assert) {
-    const announce = sinon.spy(
-      getOwner(this).lookup("service:a11y"),
-      "announce"
-    );
+    const announce = spyAnnounce(this);
 
     await render(<template><Host @variant="button" /></template>);
     await click(".d-select__trigger");
@@ -878,15 +830,10 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
     );
   });
 
-  // The same collision as opening, at the other trigger: a query change re-seeds the cursor (the
-  // roving modifier resets on the resolved filter), so the new first match announces itself with
-  // its own position while the count describes the same set. The reader heard "2 results" and
-  // never heard the match, then arrowed onto the second row wondering where the first went.
+  // The same collision as opening: a query change re-seeds the cursor, so the new first match
+  // announces itself with its own position.
   test("narrowing does not announce a count when it moves the cursor", async function (assert) {
-    const announce = sinon.spy(
-      getOwner(this).lookup("service:a11y"),
-      "announce"
-    );
+    const announce = spyAnnounce(this);
 
     await render(<template><Host /></template>);
     await click("[role='combobox']");
@@ -912,10 +859,7 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
   // size and not the match. Asking for the row again says both, so the cursor is dropped and
   // restored a tick later; re-asserting the same value is a no-op no reader can observe.
   test("narrowing that leaves the cursor put asks for the row again", async function (assert) {
-    const announce = sinon.spy(
-      getOwner(this).lookup("service:a11y"),
-      "announce"
-    );
+    const announce = spyAnnounce(this);
 
     await render(<template><Host /></template>);
     await click("[role='combobox']");
@@ -967,17 +911,11 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
     );
   });
 
-  // The third case: a query that lands on exactly the set it already had. There is nothing to
-  // report and no honest way to report it — announcing the unchanged count is audible only when
-  // the live region's clear timer happens to have fired since it was last spoken, so it comes and
-  // goes with the reader's typing rhythm. That erratic re-announcement is the original complaint,
-  // and it was heard again on a build that did announce here. The typed character is echoed by the
-  // screen reader itself, so the keystroke is never in doubt.
+  // A query that lands on exactly the set it already had has nothing to report: an unchanged count
+  // is audible only when the live region's clear timer has fired, so it would come and go with the
+  // typing rhythm. The screen reader echoes the typed character itself.
   test("a new query with unchanged results says nothing", async function (assert) {
-    const announce = sinon.spy(
-      getOwner(this).lookup("service:a11y"),
-      "announce"
-    );
+    const announce = spyAnnounce(this);
 
     await render(<template><Host /></template>);
     await click("[role='combobox']");
@@ -1031,10 +969,7 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
   });
 
   test("an empty result set is announced politely, not left to role=status", async function (assert) {
-    const announce = sinon.spy(
-      getOwner(this).lookup("service:a11y"),
-      "announce"
-    );
+    const announce = spyAnnounce(this);
 
     await render(<template><Host /></template>);
     await fillIn("[role='combobox']", "a");
@@ -1083,10 +1018,7 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
   // `didInsert`-only announcement announces the first and is then silent forever; only the
   // `didUpdate` on the resolved filter catches the second.
   test("a second empty query re-announces even though the empty node never remounts", async function (assert) {
-    const announce = sinon.spy(
-      getOwner(this).lookup("service:a11y"),
-      "announce"
-    );
+    const announce = spyAnnounce(this);
 
     await render(<template><Host /></template>);
 
@@ -1113,11 +1045,8 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
     );
   });
 
-  test("the empty state names the query it found nothing for", async function (assert) {
-    const announce = sinon.spy(
-      getOwner(this).lookup("service:a11y"),
-      "announce"
-    );
+  test("the empty state names the query, says only that nothing was found without one, and passes the query to a noResults function", async function (assert) {
+    const announce = spyAnnounce(this);
 
     await render(<template><Host /></template>);
     await fillIn("[role='combobox']", "zzzz");
@@ -1131,20 +1060,13 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
       1,
       "and so does the announcement"
     );
-  });
 
-  test("the empty state without a query says only that nothing was found", async function (assert) {
     const options = [];
-
     await render(<template><DSelect @options={{options}} /></template>);
     await dSelect(".d-select").open();
-
     assert.dom(".d-select__empty").hasText(i18n("d_select.no_results"));
-  });
 
-  test("a noResults text function receives the query", async function (assert) {
     const noResults = ({ query }) => `Nothing like ${query}`;
-
     await render(
       <template>
         <DSelect @options={{ITEMS}} @texts={{hash noResults=noResults}} />
@@ -1197,7 +1119,6 @@ module(
     test("tapping the trigger opens a modal that hosts the focused query input", async function (assert) {
       await render(<template><Host /></template>);
 
-      // On mobile the trigger holds no input of its own; tapping the trigger opens the modal.
       assert
         .dom(".d-select__trigger [role='combobox']")
         .doesNotExist("no query input in the closed mobile trigger");
@@ -1532,7 +1453,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("opens into a search field + listbox with wired ids", async function (assert) {
+    test("opens into a search field + listbox with wired ids, and filters as you type", async function (assert) {
       await render(<template><Host @variant="button" /></template>);
       await click(".d-select__trigger");
 
@@ -1558,13 +1479,21 @@ module(
           listboxId,
           "aria-controls points at the listbox"
         );
+
+      await fillIn(".d-select__filter", "ban");
+      assert.dom("[role='option']").exists({ count: 1 });
+      assert.dom("[role='option']").hasText("Banana");
+
+      await fillIn(".d-select__filter", "cherry p");
+      assert
+        .dom("[role='option']")
+        .hasText("Cherry pie", "spaces reach the filter");
     });
 
-    test("the trigger is a disclosure button that opens from the keyboard", async function (assert) {
+    test("the trigger is a disclosure button that Enter, Space and click open", async function (assert) {
       await render(<template><Host @variant="button" /></template>);
 
-      // The button variant's in-panel filter is a search field, so its trigger is a
-      // role="button" disclosure (not a second combobox), focusable and keyboard-openable.
+      // The panel filter is a search field, so the trigger is a disclosure, not a second combobox.
       assert
         .dom(".d-select__trigger")
         .hasAttribute("role", "button", "the trigger is a disclosure button")
@@ -1580,19 +1509,8 @@ module(
       await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
       assert.dom("[role='listbox']").exists("Enter opens the list");
       assert.dom(".d-select__trigger").hasAttribute("aria-expanded", "true");
-    });
 
-    test("Space and click independently activate the disclosure", async function (assert) {
       await render(<template><Host @variant="button" /></template>);
-
-      assert
-        .dom(".d-select__trigger")
-        .hasAttribute(
-          "role",
-          "button",
-          "the disclosure role is on the trigger"
-        );
-
       await focus(".d-select__trigger");
       await triggerKeyEvent(".d-select__trigger", "keydown", " ");
       assert.dom("[role='listbox']").exists("Space opens the disclosure");
@@ -1602,18 +1520,6 @@ module(
 
       await click(".d-select__trigger");
       assert.dom("[role='listbox']").exists("click opens the disclosure");
-    });
-
-    test("filters as you type, and spaces reach the filter", async function (assert) {
-      await render(<template><Host @variant="button" /></template>);
-      await click(".d-select__trigger");
-
-      await fillIn(".d-select__filter", "ban");
-      assert.dom("[role='option']").exists({ count: 1 });
-      assert.dom("[role='option']").hasText("Banana");
-
-      await fillIn(".d-select__filter", "cherry p");
-      assert.dom("[role='option']").hasText("Cherry pie");
     });
 
     test("ArrowDown + Enter and a pointer click select an option and close", async function (assert) {
@@ -1657,10 +1563,8 @@ module(
         .hasText("Apple", "option rows use the item fallback");
     });
 
-    // Here the query lives in the panel, detached from the trigger that displays the value — the
-    // shape every comparable library clears on close. It used to survive, because the reset was
-    // gated on the typeahead variant, so reopening presented a list still narrowed by a term the
-    // reader had moved on from and could no longer see a reason for.
+    // The query lives in the panel, detached from the trigger that shows the value, so a kept
+    // query would narrow the reopened list by a term the reader can no longer see.
     test("closing clears the panel filter so the next open starts whole", async function (assert) {
       await render(
         <template><DSelect @options={{ITEMS}} @variant="button" /></template>
@@ -1873,14 +1777,8 @@ module(
 module("Integration | ui-kit | select | DSelect popup role", function (hooks) {
   setupRenderingTest(hooks);
 
-  // A select-only combobox sends the reader to a listbox, and its panel holds nothing else — no
-  // query input, no other widget. Wrapping that listbox in a dialog puts a container between the
-  // combobox and the options it points at, which is not the structure APG describes and is the
-  // one structural difference from implementations that voice the selected state correctly.
-  //
-  // A typeahead is the same shape for the same reason: its query input lives in the trigger, so
-  // the panel holds nothing but the list either. The criterion is whether the panel owns a
-  // controller of its own, not which variant produced it.
+  // A panel that holds only the list (a select-only combobox, or a typeahead whose input lives in
+  // the trigger) must not put a dialog between the combobox and its options, as APG describes.
   test("a select-only or typeahead panel does not wrap its listbox in a dialog", async function (assert) {
     for (const variant of ["static", "typeahead"]) {
       await render(<template><Host @variant={{variant}} /></template>);
@@ -1906,9 +1804,7 @@ module("Integration | ui-kit | select | DSelect popup role", function (hooks) {
     }
   });
 
-  // The other half of the rule: a panel that holds a query input as well as the list IS a
-  // disclosure onto a composite surface, and `aria-haspopup="dialog"` on its trigger promises
-  // exactly that. Removing the role there would make the promise false.
+  // A panel with its own query input is the dialog its trigger's `aria-haspopup` promises.
   test("a panel with a query input keeps its dialog role", async function (assert) {
     await render(<template><Host @variant="button" /></template>);
     await click(".d-select__trigger");
@@ -1930,8 +1826,6 @@ module("Integration | ui-kit | select | DSelect (static)", function (hooks) {
   test("the trigger itself is a select-only combobox (no filter input)", async function (assert) {
     await render(<template><Host @variant="static" /></template>);
 
-    // WAI-ARIA Select-Only Combobox: the focusable trigger IS the combobox, so there is
-    // no separate filter input; the role/haspopup/tabindex live on the trigger.
     assert
       .dom(".d-select__trigger")
       .hasAttribute("role", "combobox", "the trigger is the combobox")
@@ -1962,15 +1856,13 @@ module("Integration | ui-kit | select | DSelect (static)", function (hooks) {
     assert.dom(".d-select__value").hasText("Apple");
   });
 
-  test("opens from the keyboard and keeps focus on the trigger", async function (assert) {
+  test("keyboard opening keeps focus on the trigger and activates the first option through aria-activedescendant", async function (assert) {
     await render(<template><Host @variant="static" /></template>);
 
     await focus(".d-select__trigger");
     await triggerKeyEvent(".d-select__trigger", "keydown", "ArrowDown");
 
     assert.dom("[role='listbox']").exists("ArrowDown opens the list");
-    // Select-only combobox: focus stays on the trigger (active-descendant), never moves
-    // into the listbox.
     assert
       .dom(".d-select__trigger")
       .isFocused("focus stays on the combobox trigger");
@@ -1979,9 +1871,7 @@ module("Integration | ui-kit | select | DSelect (static)", function (hooks) {
       .doesNotExist(
         "options are not roving tab stops (active-descendant mode)"
       );
-  });
 
-  test("keyboard opening activates the first option through aria-activedescendant", async function (assert) {
     await render(<template><Host @variant="static" /></template>);
 
     await focus(".d-select__trigger");
@@ -2066,7 +1956,7 @@ module("Integration | ui-kit | select | DSelect (static)", function (hooks) {
       );
   });
 
-  test("typing a letter highlights the next option whose name starts with it", async function (assert) {
+  test("typing a letter highlights the next option whose name starts with it, and opens a closed list on it", async function (assert) {
     await render(<template><Host @variant="static" /></template>);
 
     await focus(".d-select__trigger");
@@ -2085,9 +1975,7 @@ module("Integration | ui-kit | select | DSelect (static)", function (hooks) {
     await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
 
     assert.dom(".d-select__value").hasText("Cherry pie");
-  });
 
-  test("a letter typed on the closed trigger opens the list on the option starting with it", async function (assert) {
     await render(<template><Host @variant="static" /></template>);
 
     await focus(".d-select__trigger");
@@ -2221,48 +2109,38 @@ module("Integration | ui-kit | select | DSelect (static)", function (hooks) {
       .hasText("Apple", "option rows use the item fallback");
   });
 
-  test("a static combobox leaves its value to its contents while it can take focus", async function (assert) {
-    await render(
-      <template>
-        <DSelect
-          class="kt"
-          @options={{ITEMS}}
-          @texts={{hash ariaLabel="Fruit"}}
-          @value={{2}}
-          @variant="static"
-        />
-      </template>
-    );
-
-    assert
-      .dom(".kt")
-      .hasAttribute("role", "combobox")
-      .hasAria("label", "Fruit", "the value is not spoken twice")
-      .hasText("Banana", "the value is the combobox's contents");
-  });
-
-  test("a disabled static combobox keeps its value in its name", async function (assert) {
-    await render(
-      <template>
-        <DSelect
-          class="kt"
-          @disabled={{true}}
-          @options={{ITEMS}}
-          @texts={{hash ariaLabel="Fruit"}}
-          @value={{2}}
-          @variant="static"
-        />
-      </template>
-    );
-
-    assert
-      .dom(".kt")
-      .doesNotHaveAttribute("tabindex", "it leaves the tab order")
-      .hasAria(
-        "label",
-        "Fruit, Banana",
-        "browsers expose no value for a combobox that can't take focus"
+  test("a static combobox leaves its value to its contents while it can take focus, and keeps it in its name when disabled", async function (assert) {
+    for (const disabled of [false, true]) {
+      await render(
+        <template>
+          <DSelect
+            class="kt"
+            @disabled={{disabled}}
+            @options={{ITEMS}}
+            @texts={{hash ariaLabel="Fruit"}}
+            @value={{2}}
+            @variant="static"
+          />
+        </template>
       );
+
+      if (disabled) {
+        assert
+          .dom(".kt")
+          .doesNotHaveAttribute("tabindex", "it leaves the tab order")
+          .hasAria(
+            "label",
+            "Fruit, Banana",
+            "browsers expose no value for a combobox that can't take focus"
+          );
+      } else {
+        assert
+          .dom(".kt")
+          .hasAttribute("role", "combobox")
+          .hasAria("label", "Fruit", "the value is not spoken twice")
+          .hasText("Banana", "the value is the combobox's contents");
+      }
+    }
   });
 
   test("focus leaving the trigger for another field closes it", async function (assert) {
@@ -2873,17 +2751,12 @@ module(
       );
     });
 
-    test("a create-enabled select offers no create row below @minChars", async function (assert) {
-      const createOption = (filter) => ({
-        id: filter,
-        name: filter,
-      });
-
+    test("a create-enabled select offers no create row below @minChars, and a create row when the source has no matches", async function (assert) {
       await render(
         <template>
           <DSelect
             @allowCreate={{true}}
-            @createOption={{createOption}}
+            @createOption={{createTyped}}
             @identifier="test-select"
             @minChars={{3}}
             @options={{ITEMS}}
@@ -2902,19 +2775,12 @@ module(
           "Keep typing 1 more character…",
           "the threshold hint replaces all list items"
         );
-    });
-
-    test("a create-enabled select offers a create row when the source has no matches", async function (assert) {
-      const createOption = (filter) => ({
-        id: filter,
-        name: filter,
-      });
 
       await render(
         <template>
           <DSelect
             @allowCreate={{true}}
-            @createOption={{createOption}}
+            @createOption={{createTyped}}
             @identifier="test-select"
             @options={{ITEMS}}
           />
@@ -2959,11 +2825,8 @@ module(
         .doesNotExist("the modal list is gated below threshold");
     });
 
-    test("the same remaining @minChars count is not announced twice", async function (assert) {
-      const announce = sinon.spy(
-        getOwner(this).lookup("service:a11y"),
-        "announce"
-      );
+    test("the same remaining @minChars count is not announced twice, but re-entering below it announces again", async function (assert) {
+      const announce = spyAnnounce(this);
 
       await render(
         <template>
@@ -2982,6 +2845,27 @@ module(
         announce.withArgs("Keep typing 2 more characters…", "polite").callCount,
         1,
         "changing the query without changing the remaining count stays silent"
+      );
+
+      announce.resetHistory();
+      await render(
+        <template>
+          <DSelect
+            @identifier="test-select"
+            @minChars={{3}}
+            @options={{ITEMS}}
+          />
+        </template>
+      );
+
+      await fillIn("[role='combobox']", "a");
+      await fillIn("[role='combobox']", "app");
+      await fillIn("[role='combobox']", "a");
+
+      assert.strictEqual(
+        announce.withArgs("Keep typing 2 more characters…", "polite").callCount,
+        2,
+        "leaving and re-entering the below-threshold state re-announces the hint"
       );
     });
 
@@ -3047,33 +2931,6 @@ module(
         .hasText("Banana", "and shows the filtered result");
     });
 
-    test("re-entering below @minChars announces the hint again", async function (assert) {
-      const announce = sinon.spy(
-        getOwner(this).lookup("service:a11y"),
-        "announce"
-      );
-
-      await render(
-        <template>
-          <DSelect
-            @identifier="test-select"
-            @minChars={{3}}
-            @options={{ITEMS}}
-          />
-        </template>
-      );
-
-      await fillIn("[role='combobox']", "a");
-      await fillIn("[role='combobox']", "app");
-      await fillIn("[role='combobox']", "a");
-
-      assert.strictEqual(
-        announce.withArgs("Keep typing 2 more characters…", "polite").callCount,
-        2,
-        "leaving and re-entering the below-threshold state re-announces the hint"
-      );
-    });
-
     // A screen reader's typing echo cuts off anything spoken while the user is still typing, and
     // the next keystroke changes the count anyway. The hint waits for typing to settle, like the
     // result count, and reads what is current then.
@@ -3081,7 +2938,7 @@ module(
       let announce;
 
       nestedHooks.beforeEach(function () {
-        announce = sinon.spy(getOwner(this).lookup("service:a11y"), "announce");
+        announce = spyAnnounce(this);
       });
 
       const hints = () =>
@@ -3109,7 +2966,7 @@ module(
         assert.deepEqual(hints(), ["Keep typing 2 more characters…"]);
       });
 
-      test("is never spoken once the query reaches the minimum before it settles", async function (assert) {
+      test("is never spoken once the query reaches the minimum or the panel closes before it settles", async function (assert) {
         await render(
           <template><DSelect @minChars={{3}} @options={{ITEMS}} /></template>
         );
@@ -3119,10 +2976,8 @@ module(
         typeNow("app");
         await settled();
 
-        assert.deepEqual(hints(), []);
-      });
+        assert.deepEqual(hints(), [], "the query reached the minimum");
 
-      test("is never spoken once the panel closes before it settles", async function (assert) {
         await render(
           <template><DSelect @minChars={{3}} @options={{ITEMS}} /></template>
         );
@@ -3188,8 +3043,6 @@ module(
       await triggerKeyEvent("[role='combobox']", "keydown", "Escape");
       assert.strictEqual(closed, 1, "the consumer @onClose fires on close");
 
-      // The internal typeahead reset must survive composition: reopening starts from a cleared
-      // query, so the full list is back rather than the previous "ban" filter.
       await click("[role='combobox']");
       assert
         .dom("[role='option']")
@@ -3251,7 +3104,7 @@ module(
     });
 
     test("the empty announcement speaks a consumer :empty block's text", async function (assert) {
-      const announce = sinon.spy(this.owner.lookup("service:a11y"), "announce");
+      const announce = spyAnnounce(this);
 
       await render(
         <template>
@@ -3376,10 +3229,8 @@ module(
     });
 
     test("@offset forwards to the overlay positioning", async function (assert) {
-      // A large offset pushes the overlay well clear of the trigger; the exact pixel gap is
-      // clamped by floating-ui's viewport math in the tiny test fixture, so this asserts the
-      // offset visibly increases the spacing rather than a brittle exact value. The default
-      // gap (offset 10) is only a few pixels.
+      // The fixture's viewport clamps the exact gap, so assert only that it grows well past the
+      // default few pixels.
       await render(
         <template>
           <DSelect
@@ -3566,11 +3417,14 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
+    const MANY = Array.from({ length: 40 }, (_, i) => ({
+      id: i + 1,
+      name: `Item ${i + 1}`,
+    }));
+
     test("auto-highlighting the first option on open does not call scrollIntoView", async function (assert) {
-      // The overlay is portalled and positioned by floating-ui asynchronously. A synchronous
-      // `@options` source renders the options immediately, before that positioning, so the
-      // first option is still at the portal root (top of page). `scrollIntoView` on it would
-      // scroll the whole page there; the roving highlight must scroll within the listbox only.
+      // Options render before the portalled overlay is positioned, so `scrollIntoView` would
+      // scroll the page to the portal root.
       const spy = sinon.spy(HTMLElement.prototype, "scrollIntoView");
 
       await render(
@@ -3592,15 +3446,11 @@ module(
     });
 
     test("opening with a value activates the selected option and scrolls to it", async function (assert) {
-      const many = Array.from({ length: 40 }, (_, i) => ({
-        id: i + 1,
-        name: `Item ${i + 1}`,
-      }));
       const spy = sinon.spy(HTMLElement.prototype, "scrollIntoView");
 
       await render(
         <template>
-          <DSelect @identifier="test-select" @options={{many}} @value={{30}} />
+          <DSelect @identifier="test-select" @options={{MANY}} @value={{30}} />
         </template>
       );
       spy.resetHistory();
@@ -3624,14 +3474,9 @@ module(
     });
 
     test("opening with a value while filtering activates the first match, not the selection", async function (assert) {
-      const many = Array.from({ length: 40 }, (_, i) => ({
-        id: i + 1,
-        name: `Item ${i + 1}`,
-      }));
-
       await render(
         <template>
-          <DSelect @identifier="test-select" @options={{many}} @value={{30}} />
+          <DSelect @identifier="test-select" @options={{MANY}} @value={{30}} />
         </template>
       );
 
@@ -3647,14 +3492,9 @@ module(
     });
 
     test("shortening the query re-seeds the cursor to the top of the widened list", async function (assert) {
-      const many = Array.from({ length: 40 }, (_, i) => ({
-        id: i + 1,
-        name: `Item ${i + 1}`,
-      }));
-
       await render(
         <template>
-          <DSelect @identifier="test-select" @options={{many}} />
+          <DSelect @identifier="test-select" @options={{MANY}} />
         </template>
       );
 
@@ -3662,10 +3502,8 @@ module(
       await fillIn("[role='combobox']", "Item 12");
       assert.dom("[role='option'].--active").hasText("Item 12");
 
-      // Widening keeps the previously-active row in the set (unlike narrowing, where it drops
-      // out and the cursor re-seeds for free). Tracking that survivor leaves the cursor deep in
-      // the new list and pins the viewport there, so the rows the shortened query just added
-      // above it are scrolled out of sight and the re-query looks like it never happened.
+      // Widening keeps the active row in the set; following it would scroll the newly added
+      // rows above it out of sight.
       await fillIn("[role='combobox']", "Item 1");
 
       assert
@@ -3682,20 +3520,13 @@ module(
     });
 
     test("keyboard navigation scrolls an off-screen option into view within the listbox", async function (assert) {
-      const many = Array.from({ length: 40 }, (_, i) => ({
-        id: i + 1,
-        name: `Item ${i + 1}`,
-      }));
-
       await render(
         <template>
-          <DSelect @identifier="test-select" @options={{many}} />
+          <DSelect @identifier="test-select" @options={{MANY}} />
         </template>
       );
 
       await click("[role='combobox']");
-      // The scroll viewport is the DVirtualList wrapper around the listbox; the listbox ul
-      // itself is the (non-scrolling) sizer.
       const viewport = find(".d-virtual-list");
       assert.strictEqual(
         viewport.scrollTop,
@@ -3721,10 +3552,6 @@ module(
     setupRenderingTest(hooks);
 
     test("reopening a select clears a previous roving highlight", async function (assert) {
-      // A button select does not auto-highlight on open, so the roving highlight is only ever
-      // seeded by navigation. The highlight is rendered from tracked state (`activeOptionKey`);
-      // if it were not cleared on close, a reopened list would render a stale `--active` with
-      // no matching aria-activedescendant.
       await render(
         <template><DSelect @options={{ITEMS}} @variant="button" /></template>
       );
@@ -3842,18 +3669,8 @@ module(
     });
 
     test("a locked option ignores activation until it is unlocked", async function (assert) {
-      // Closing the overlay on lock is async (it awaits the exit animation), so an option
-      // stays mounted and clickable for that window. The lock must therefore gate the
-      // activation itself — the single path pointer and keyboard share — not only the close.
-      const state = trackedObject({ value: null });
-      const engine = new SelectEngine(
-        {
-          get value() {
-            return state.value;
-          },
-        },
-        { onChange: (next) => (state.value = next) }
-      );
+      // Closing on lock awaits the exit animation, so the lock must gate activation itself.
+      const { engine } = controlledEngine();
       const descriptor = engine.buildRows(ITEMS)[1];
 
       class LockedItemHost extends Component {
@@ -3884,7 +3701,7 @@ module(
 
       await click("[role='option']");
       assert.strictEqual(
-        state.value,
+        engine.value,
         null,
         "activating a locked option does not change the value"
       );
@@ -3892,7 +3709,7 @@ module(
       await click(".do-unlock");
       await click("[role='option']");
       assert.strictEqual(
-        state.value,
+        engine.value,
         2,
         "the same option activates once the lock is lifted"
       );
@@ -3952,9 +3769,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    // Restoring the cursor to the selected option makes Enter the first keystroke after
-    // opening. Leaving it inert (no change, no close) would read as a broken control. Enter and
-    // the pointer share one activation path, so they must agree.
+    // The cursor opens on the selection, so an inert Enter there would read as a broken control.
     test("Enter or a click on the restored selection closes without emitting a change", async function (assert) {
       for (const [name, pick] of [
         [
@@ -3991,9 +3806,7 @@ module(
     });
 
     test("selecting the current value while closed does not steal focus", async function (assert) {
-      // A consumer can dismiss the overlay, await a request, and only then call select(), by
-      // which time the user has moved on. Closing an already-closed menu would focus its
-      // trigger and pull them back.
+      // A consumer may call select() after a request, once the user has moved on.
       let control;
       const items = [
         selectOption(
@@ -4011,7 +3824,6 @@ module(
       );
 
       await click("[role='combobox']");
-      // An action row captures the control without selecting or closing.
       await click("[role='option']");
       await triggerKeyEvent("[role='combobox']", "keydown", "Escape");
       assert.dom("[role='listbox']").doesNotExist("the overlay is closed");
@@ -4028,9 +3840,7 @@ module(
 module("Integration | ui-kit | select | DSelect (refilter)", function (hooks) {
   setupRenderingTest(hooks);
 
-  // Mirrors the styleguide's paginated source: a large set, pages, and a declared total, so the
-  // windowed list and the page accumulator are both in play. Reported symptom: type "123", get
-  // its rows, press backspace, and the list keeps showing the rows for "123".
+  // A large paged set with a declared total, so the windowed list and page accumulator both run.
   const ALL = Array.from({ length: 5000 }, (_, i) => ({
     id: i + 1,
     name: `Option ${i + 1}`,
@@ -4060,8 +3870,7 @@ module("Integration | ui-kit | select | DSelect (refilter)", function (hooks) {
     const longQueryRows = findAll("[role='option']").length;
     assert.true(longQueryRows > 0, "the longer query renders its matches");
 
-    // A real deletion, not `fillIn`: the browser fires keydown, mutates the value, then fires
-    // input. `fillIn` skips the keydown, and DSelect has Backspace handling on that path.
+    // A real deletion: `fillIn` skips the keydown, where DSelect handles Backspace.
     const input = find("[role='combobox']");
     await triggerKeyEvent(input, "keydown", "Backspace");
     input.value = "12";
@@ -4072,8 +3881,7 @@ module("Integration | ui-kit | select | DSelect (refilter)", function (hooks) {
       ["123", "12"],
       "shortening the query issues a new request"
     );
-    // "12" matches strictly more of the set than "123" does, so an unchanged row count is the
-    // tell that the list is still showing the previous query's results.
+    // "12" matches strictly more rows than "123".
     assert.true(
       findAll("[role='option']").length > longQueryRows,
       "the list re-renders for the shortened query rather than keeping the old rows"
@@ -4124,16 +3932,11 @@ module("Integration | ui-kit | select | DSelect test hooks", function (hooks) {
   });
 
   test("a create row carries the typed text as its value", async function (assert) {
-    const createOption = (filter) => ({
-      id: filter,
-      name: filter,
-    });
-
     await render(
       <template>
         <DSelect
           @allowCreate={{true}}
-          @createOption={{createOption}}
+          @createOption={{createTyped}}
           @options={{ITEMS}}
         />
       </template>
@@ -4869,10 +4672,7 @@ module(
 
     test("every closed option check records one named failure", async function (assert) {
       await render(<template><DSelect @options={{ITEMS}} /></template>);
-      const results = [];
-      const original = assert.pushResult;
-      assert.pushResult = (result) => results.push(result);
-      try {
+      const results = captured(assert, () => {
         const select = assert.dSelect(find(".d-select"));
         select.hasOption(1);
         select.hasNoOption(9);
@@ -4880,9 +4680,7 @@ module(
         select.hasSelectedOption(1);
         select.hasDisabledOption(1);
         select.hasOptions([]);
-      } finally {
-        assert.pushResult = original;
-      }
+      });
       assert.strictEqual(results.length, 6, "one result per check");
       for (const result of results) {
         assert.false(
@@ -4948,14 +4746,9 @@ module(
           "false",
           "clicking the sibling dismisses the first select"
         );
-      const results = [];
-      const original = assert.pushResult;
-      assert.pushResult = (result) => results.push(result);
-      try {
-        assert.dSelect(".first .d-select").hasOptions([9]);
-      } finally {
-        assert.pushResult = original;
-      }
+      const results = captured(assert, () =>
+        assert.dSelect(".first .d-select").hasOptions([9])
+      );
       assert.strictEqual(results.length, 1, "one failed check is recorded");
       assert.false(
         results[0].result,
@@ -5078,7 +4871,7 @@ module(
     });
 
     test("a list that takes new values says so above its options until something is typed", async function (assert) {
-      const announce = sinon.spy(this.owner.lookup("service:a11y"), "announce");
+      const announce = spyAnnounce(this);
       await render(
         <template>
           <DSelect
@@ -5113,7 +4906,7 @@ module(
     });
 
     test("an empty list that takes new values asks for one instead of finding nothing", async function (assert) {
-      const announce = sinon.spy(this.owner.lookup("service:a11y"), "announce");
+      const announce = spyAnnounce(this);
       await render(
         <template>
           <DSelect
@@ -5526,11 +5319,9 @@ module(
 
     test("a builder receives the resolved config, so a held label follows a customized text", async function (assert) {
       const label = tracked("No fruit");
-      withPluginApi((api) =>
-        api.registerValueTransformer("select-customizations", ({ value }) =>
-          value.forIdentifier("held-builder", (spec) =>
-            spec.config(() => ({ texts: { heldName: label.value } }))
-          )
+      customizeSelects((value) =>
+        value.forIdentifier("held-builder", (spec) =>
+          spec.config(() => ({ texts: { heldName: label.value } }))
         )
       );
       const kindTexts = { heldName: "none" };
@@ -5671,6 +5462,22 @@ module(
       );
     });
 
+    test("@clearMode: an unknown value asserts", async function (assert) {
+      const messages = [];
+      setupOnerror((error) => messages.push(error.message));
+
+      await render(
+        <template>
+          <DSelect @clearMode={{true}} @options={{ITEMS}} @value={{2}} />
+        </template>
+      );
+
+      assert.true(
+        messages.some((message) => message.includes("@clearMode")),
+        `the assertion names the argument: ${messages}`
+      );
+    });
+
     test(`@clearMode="never": doesn't say the field is required`, async function (assert) {
       await render(
         <template>
@@ -5692,7 +5499,7 @@ module(
       assert.dom(".static [role='combobox']").doesNotHaveAria("required");
     });
 
-    test(`@clearMode="never": a multi-select still removes chips, with no clear-all control`, async function (assert) {
+    test(`@clearMode="never": a multi-select still removes chips, with no clear-all control, and a static one's root still empties with Backspace`, async function (assert) {
       const value = tracked([1, 2]);
       const onChange = (next) => (value.value = next);
 
@@ -5716,12 +5523,8 @@ module(
       await triggerKeyEvent(input, "keydown", "Backspace");
 
       assert.deepEqual(value.value, [], "chip removal is unaffected");
-    });
 
-    test(`@clearMode="never": a static multi-select's root still empties with Backspace`, async function (assert) {
-      const value = tracked([1, 2]);
-      const onChange = (next) => (value.value = next);
-
+      value.value = [1, 2];
       await render(
         <template>
           <DSelect
@@ -5776,22 +5579,6 @@ module(
           `${clearMode}: the value is emptied`
         );
       }
-    });
-
-    test("@clearMode: an unknown value asserts", async function (assert) {
-      const messages = [];
-      setupOnerror((error) => messages.push(error.message));
-
-      await render(
-        <template>
-          <DSelect @clearMode={{true}} @options={{ITEMS}} @value={{2}} />
-        </template>
-      );
-
-      assert.true(
-        messages.some((message) => message.includes("@clearMode")),
-        `the assertion names the argument: ${messages}`
-      );
     });
 
     test("@ariaRequired: says the field is required, on whichever element takes focus", async function (assert) {

@@ -18,7 +18,6 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/d-select-helper";
@@ -27,6 +26,7 @@ import {
   ITEMS,
   optionWithText,
 } from "discourse/tests/helpers/d-select-hosts";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -108,11 +108,8 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    // Wrapping a form control in a `label` is ordinary markup, but a `label` forwards its clicks
-    // to the first LABELABLE descendant — and in a multi-select that is the first chip's remove
-    // button. So clicking the field's text, its padding or its caret silently deleted a
-    // selection. The control has to defend itself: a consumer cannot be expected to know that
-    // one of its internal buttons will absorb every click in the surrounding label.
+    // A `label` forwards its clicks to its first labelable descendant, which in a multi-select
+    // would be the first chip's remove button.
     test("a surrounding label does not delete a chip", async function (assert) {
       await render(
         <template>
@@ -125,9 +122,7 @@ module(
 
       assert.dom(".d-select__chip").exists({ count: 2 }, "two chips to start");
 
-      // The mechanism, asserted directly: the label resolves to the sink rather than to any
-      // control inside the trigger. This is what makes the protection structural, so it is what
-      // must fail if a labelable element is ever introduced ahead of the sink.
+      // Asserted directly so a labelable element added ahead of the sink fails here.
       assert.strictEqual(
         find(".field-label").control,
         find(".d-select__label-sink"),
@@ -160,14 +155,11 @@ module(
         .exists({ count: 1 }, "the keyboard path still removes a chip");
     });
 
-    test("shows the placeholder when empty", async function (assert) {
+    test("an empty select shows the placeholder; selecting adds a chip, keeps the menu open, and keeps the picked row flagged", async function (assert) {
       await render(<template><MultiHost /></template>);
       assert.dom(".d-select__input").hasAttribute("placeholder", "Pick some");
       assert.dom(".d-select__chip").doesNotExist();
-    });
 
-    test("selecting adds a chip, keeps the menu open, and keeps the picked row flagged", async function (assert) {
-      await render(<template><MultiHost /></template>);
       await click(".d-select__input");
       assert.dom("[role='option']").exists({ count: 3 });
 
@@ -193,8 +185,6 @@ module(
         )
         .exists("the selected row carries a check");
 
-      // Clicking the first option again would toggle the now-selected item back
-      // off, so pick a still-unselected row to add a second chip.
       await click("[role='option'][aria-selected='false']");
       assert.dom(".d-select__chip").exists({ count: 2 });
     });
@@ -203,7 +193,6 @@ module(
       await render(<template><MultiHost @value={{array 1 2}} /></template>);
       assert.dom(".d-select__chip").exists({ count: 2 });
 
-      // The chip is a span; removal is its inner button, not the chip itself.
       await click(".d-select__chip .d-select__chip-remove");
       assert.dom(".d-select__chip").exists({ count: 1 }, "one chip removed");
     });
@@ -211,8 +200,6 @@ module(
     test("each chip is a list item with an inner remove button named for its label", async function (assert) {
       await render(<template><MultiHost @value={{array 1}} /></template>);
 
-      // The chips are a native labelled <ul>/<li> list (real "Selected items, list, N items"
-      // semantics) rather than a role=group of spans; removal is the chip's inner button.
       assert
         .dom("li.d-select__chip")
         .exists({ count: 1 }, "the chip is a list item, not a button");
@@ -523,21 +510,17 @@ module(
     test("coerces values emitted through the control", async function (assert) {
       let control;
       const onChange = sinon.spy();
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forKind("test-multi-value-coercion", (spec) =>
-              spec.content((items) => [
-                selectOption(
-                  { id: "capture", name: "Capture control" },
-                  { onSelect: (handle) => (control = handle) }
-                ),
-                ...items,
-              ])
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forKind("test-multi-value-coercion", (spec) =>
+          spec.content((items) => [
+            selectOption(
+              { id: "capture", name: "Capture control" },
+              { onSelect: (handle) => (control = handle) }
+            ),
+            ...items,
+          ])
+        )
+      );
 
       await render(
         <template>
@@ -625,9 +608,6 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    // A check that appears out of blank space read as an awkward gap and gave no hint the row
-    // was toggleable. The pair carries its own unselected state; both glyphs stay aria-hidden
-    // because `aria-selected` on the row is the state channel.
     test("multi rows draw an empty box unselected and a checked box selected", async function (assert) {
       await render(
         <template>
@@ -686,7 +666,7 @@ module(
     ];
     const TRIGGER = ".d-select__trigger";
 
-    test("an empty mobile multi shows its placeholder, or the default text without one", async function (assert) {
+    test("an empty mobile multi shows its placeholder, or the default text without one, and a held value replaces it", async function (assert) {
       forceMobile();
       const empty = [];
 
@@ -717,9 +697,26 @@ module(
           .dom(`${TRIGGER} .d-select__placeholder`)
           .hasText(expected, `${name}: the trigger says what to do`);
       }
+
+      const held = [1];
+      await render(
+        <template>
+          <DSelect
+            @multiple={{true}}
+            @options={{FRUITS}}
+            @texts={{hash placeholder="Pick fruit"}}
+            @value={{held}}
+          />
+        </template>
+      );
+
+      assert.dom(".d-select__chip").exists("a held value shows its chip");
+      assert
+        .dom(`${TRIGGER} .d-select__placeholder`)
+        .doesNotExist("and no placeholder sits beside it");
     });
 
-    test("an empty desktop button or static multi shows its placeholder", async function (assert) {
+    test("an empty desktop button or static multi shows its placeholder, and a typeahead keeps it on the input, once", async function (assert) {
       const empty = [];
 
       for (const variant of ["button", "static"]) {
@@ -739,31 +736,6 @@ module(
           .dom(`${TRIGGER} .d-select__placeholder`)
           .hasText("Pick fruit", `${variant}: the trigger shows it`);
       }
-    });
-
-    test("a held value replaces the placeholder", async function (assert) {
-      forceMobile();
-      const held = [1];
-
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @options={{FRUITS}}
-            @texts={{hash placeholder="Pick fruit"}}
-            @value={{held}}
-          />
-        </template>
-      );
-
-      assert.dom(".d-select__chip").exists("the chip shows");
-      assert
-        .dom(`${TRIGGER} .d-select__placeholder`)
-        .doesNotExist("and no placeholder sits beside it");
-    });
-
-    test("a desktop typeahead keeps it on the input, once", async function (assert) {
-      const empty = [];
 
       await render(
         <template>
@@ -814,6 +786,29 @@ const FRUIT = [
   selectOption({ id: 4, name: "Damson" }, { disabled: true }),
 ];
 
+/** Renders a multi-select over FRUIT; `args` names the other arguments it passes. */
+function renderFruit({
+  extraOptions,
+  onChange,
+  parsePaste,
+  value = [],
+  variant,
+} = {}) {
+  return render(
+    <template>
+      <DSelect
+        @extraOptions={{extraOptions}}
+        @multiple={{true}}
+        @onChange={{onChange}}
+        @options={{FRUIT}}
+        @parsePaste={{parsePaste}}
+        @value={{value}}
+        @variant={{variant}}
+      />
+    </template>
+  );
+}
+
 /** The option whose text includes `name`. */
 function optionNamed(name) {
   return findAll("[role='option']").find((row) =>
@@ -844,18 +839,7 @@ module(
       const onChange = sinon.spy();
       const extraOptions = bulkRow([FRUIT[0], FRUIT[1], FRUIT[2]]);
 
-      await render(
-        <template>
-          <DSelect
-            @extraOptions={{extraOptions}}
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @value={{(array)}}
-            @variant="button"
-          />
-        </template>
-      );
+      await renderFruit({ extraOptions, onChange, variant: "button" });
       await dSelect().open();
       await dSelect().selectByName("Add several");
 
@@ -920,18 +904,12 @@ module(
         ),
       ];
 
-      await render(
-        <template>
-          <DSelect
-            @extraOptions={{extraOptions}}
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @value={{array 1}}
-            @variant="button"
-          />
-        </template>
-      );
+      await renderFruit({
+        extraOptions,
+        onChange,
+        value: [1],
+        variant: "button",
+      });
       await dSelect().open();
       try {
         optionNamed("Slow add").click();
@@ -951,17 +929,7 @@ module(
           ? text.split("|").map((name) => FRUIT.find((f) => f.name === name))
           : null;
 
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @parsePaste={{parsePaste}}
-            @value={{(array)}}
-          />
-        </template>
-      );
+      await renderFruit({ onChange, parsePaste });
       await click("[role='combobox']");
       await fillIn("[role='combobox']", "x");
       const event = paste("[role='combobox']", "Apple|Cherry");
@@ -978,18 +946,7 @@ module(
       const onChange = sinon.spy();
       const parsePaste = () => parsed.promise;
 
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @parsePaste={{parsePaste}}
-            @value={{(array)}}
-            @variant="button"
-          />
-        </template>
-      );
+      await renderFruit({ onChange, parsePaste, variant: "button" });
       await dSelect().open();
       try {
         paste(".d-select__filter", "Apple|Cherry");
@@ -1025,18 +982,7 @@ module(
       const onChange = sinon.spy();
       const parsePaste = () => parsed.promise;
 
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @parsePaste={{parsePaste}}
-            @value={{(array)}}
-            @variant="button"
-          />
-        </template>
-      );
+      await renderFruit({ onChange, parsePaste, variant: "button" });
       await dSelect().open();
       try {
         paste(".d-select__filter", "Apple|Cherry");
@@ -1064,16 +1010,7 @@ module(
       const parsePaste = () => parsed.promise;
       const held = [2];
 
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @options={{FRUIT}}
-            @parsePaste={{parsePaste}}
-            @value={{held}}
-          />
-        </template>
-      );
+      await renderFruit({ parsePaste, value: held });
       try {
         paste("[role='combobox']", "Apple|Cherry");
         await waitFor(".d-select__pending-icon", { timeout: 2000 });
@@ -1098,17 +1035,7 @@ module(
       const parsePaste = () => parsed.promise;
       const held = [2];
 
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @parsePaste={{parsePaste}}
-            @value={{held}}
-          />
-        </template>
-      );
+      await renderFruit({ onChange, parsePaste, value: held });
       try {
         paste("[role='combobox']", "Apple|Cherry");
         await waitFor(".d-select__pending-icon", { timeout: 2000 });
@@ -1130,18 +1057,7 @@ module(
       const parsePaste = (text) =>
         text.split("|").map((name) => FRUIT.find((f) => f.name === name));
 
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @parsePaste={{parsePaste}}
-            @value={{(array)}}
-            @variant="button"
-          />
-        </template>
-      );
+      await renderFruit({ onChange, parsePaste, variant: "button" });
       await dSelect().open();
       paste(".d-select__filter", "Apple|Banana");
       await settled();
@@ -1208,19 +1124,10 @@ module(
       }
     });
 
-    test("a multi-select adds the pipe-separated names it lists", async function (assert) {
+    test("a multi-select adds the pipe-separated names it lists, matching labels ignoring case or values", async function (assert) {
       const onChange = sinon.spy();
 
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @value={{(array)}}
-          />
-        </template>
-      );
+      await renderFruit({ onChange });
       await click("[role='combobox']");
       await fillIn("[role='combobox']", "x");
       const event = paste("[role='combobox']", "Apple|Cherry");
@@ -1229,26 +1136,17 @@ module(
       assert.true(event.defaultPrevented, "the paste is consumed");
       assert.deepEqual(onChange.lastCall.args[0], [1, 3]);
       assert.dom("[role='combobox']").hasValue("", "the query is cleared");
-    });
 
-    test("a pasted name matches a label ignoring case, or a value", async function (assert) {
-      const onChange = sinon.spy();
-
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @value={{(array)}}
-          />
-        </template>
-      );
+      const matched = sinon.spy();
+      await renderFruit({ onChange: matched });
       await click("[role='combobox']");
       paste("[role='combobox']", "apple|3");
       await settled();
-
-      assert.deepEqual(onChange.lastCall.args[0], [1, 3]);
+      assert.deepEqual(
+        matched.lastCall.args[0],
+        [1, 3],
+        "a pasted name matches a label ignoring case, or a value"
+      );
     });
 
     test("a name the select doesn't list is skipped unless creation is allowed", async function (assert) {
@@ -1985,18 +1883,14 @@ module(
     test("a footer whose group is all held says so and changes nothing", async function (assert) {
       disableClearA11yAnnouncementsInTests();
       const changes = [];
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.change((next) => {
-                changes.push("middleware");
-                return next();
-              })
-            )
-        );
-      });
+      customizeSelects((selects) =>
+        selects.forAll((spec) =>
+          spec.change((next) => {
+            changes.push("middleware");
+            return next();
+          })
+        )
+      );
       const onChange = sinon.spy();
 
       await render(
@@ -2510,11 +2404,8 @@ const MANY_ITEMS = [
   { id: 999, name: "Zebra" },
 ];
 
-// A multi-select that lists its selected rows loses them from the listbox as a query filters them
-// out, and VoiceOver with Chrome reports that as the selection itself shrinking ("selection
-// deleted, 1 item selected"). The select says what it is showing instead: the matches, and how
-// many of those are selected. The cursor seeds the first unselected match, so the cases below
-// cover it moving, staying put, and having no row to land on.
+// A query filters held rows out of the listbox, which screen readers report as the selection
+// shrinking, so the select says how many matches there are and how many of those are selected.
 module(
   "Integration | ui-kit | select | DSelect (filtered multi-select announcements)",
   function (hooks) {

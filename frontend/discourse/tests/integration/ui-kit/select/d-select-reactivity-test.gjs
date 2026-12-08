@@ -77,7 +77,7 @@ module("Integration | ui-kit | select | DSelect reactivity", function (hooks) {
     );
   });
 
-  test("changing @options restarts a debounced list", async function (assert) {
+  test("changing @options restarts a debounced list, also after each debounced re-filter", async function (assert) {
     const state = testState();
 
     await render(
@@ -105,18 +105,15 @@ module("Integration | ui-kit | select | DSelect reactivity", function (hooks) {
       ["Elderberry"],
       "a new effective item source invalidates the async list context"
     );
-  });
 
-  test("@options replacements after a debounced re-filter each restart the list", async function (assert) {
     // A re-filter runs the source from the debounce timer, outside autotracking, so only
     // loadContext's own dependency on the effective items can restart the list afterwards.
-    const state = testState();
-
+    const refiltered = testState();
     await render(
       <template>
         <DSelect
           @debounce={{true}}
-          @options={{state.items}}
+          @options={{refiltered.items}}
           @variant="button"
         />
       </template>
@@ -130,7 +127,7 @@ module("Integration | ui-kit | select | DSelect reactivity", function (hooks) {
       "the debounced re-filter resolves"
     );
 
-    state.items = [{ id: 5, name: "Elderberry" }];
+    refiltered.items = [{ id: 5, name: "Elderberry" }];
     await settled();
     assert.deepEqual(
       optionLabels(),
@@ -139,7 +136,7 @@ module("Integration | ui-kit | select | DSelect reactivity", function (hooks) {
     );
 
     await fillIn(".d-select__filter", "el");
-    state.items = [{ id: 6, name: "Fennel" }];
+    refiltered.items = [{ id: 6, name: "Fennel" }];
     await settled();
     assert.deepEqual(
       optionLabels(),
@@ -441,26 +438,30 @@ function contextState() {
   });
 }
 
+/** Renders a button select whose load context follows `state.categoryId`, and opens it. */
+async function openWithContext(state, load) {
+  await render(
+    <template>
+      <DSelect
+        @load={{load}}
+        @loadContext={{hash categoryId=state.categoryId}}
+        @variant="button"
+      />
+    </template>
+  );
+  await dSelect().open();
+}
+
 module(
   "Integration | ui-kit | select | DSelect @loadContext",
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("the loader receives the load context", async function (assert) {
+    test("the loader receives the load context, and a change while closed re-queries on the next open", async function (assert) {
       const state = contextState();
       const load = sinon.spy((filter, opts) => rowsFor(opts.context));
 
-      await render(
-        <template>
-          <DSelect
-            @load={{load}}
-            @loadContext={{hash categoryId=state.categoryId}}
-            @variant="button"
-          />
-        </template>
-      );
-      await dSelect().open();
-
+      await openWithContext(state, load);
       assert.strictEqual(
         load.lastCall.args[1].context.categoryId,
         1,
@@ -471,22 +472,6 @@ module(
         ["Cat 1 A", "Cat 1 B"],
         "the rows come from that context"
       );
-    });
-
-    test("a context change while closed re-queries on the next open", async function (assert) {
-      const state = contextState();
-      const load = sinon.spy((filter, opts) => rowsFor(opts.context));
-
-      await render(
-        <template>
-          <DSelect
-            @load={{load}}
-            @loadContext={{hash categoryId=state.categoryId}}
-            @variant="button"
-          />
-        </template>
-      );
-      await dSelect().open();
       await dSelect().close();
 
       state.categoryId = 2;
@@ -546,16 +531,7 @@ module(
       const state = contextState();
       const load = sinon.spy((filter, opts) => rowsFor(opts.context));
 
-      await render(
-        <template>
-          <DSelect
-            @load={{load}}
-            @loadContext={{hash categoryId=state.categoryId}}
-            @variant="button"
-          />
-        </template>
-      );
-      await dSelect().open();
+      await openWithContext(state, load);
       await fillIn(".d-select__filter", "cat");
 
       state.categoryId = 3;

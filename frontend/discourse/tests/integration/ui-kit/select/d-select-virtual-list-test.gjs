@@ -52,6 +52,17 @@ const LAST_OPTION_SELECTOR = `[role="option"][data-index="${LAST_INDEX}"]`;
 const LISTBOX_SELECTOR = ".d-virtual-list > ul[role='listbox']";
 const OPTION_SELECTOR = `${LISTBOX_SELECTOR} > [role='option']`;
 
+/** Bounds every `.d-virtual-list` to 200px, so a long list mounts only a window of rows. */
+const BoundedViewport = <template>
+  {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+  <style>
+    .d-virtual-list {
+      height: 200px;
+      overflow-y: auto;
+    }
+  </style>
+</template>;
+
 async function openSelect() {
   await click("[role='combobox']");
 }
@@ -304,13 +315,7 @@ module("Integration | ui-kit | select | DSelect pressed row", function (hooks) {
 
     await render(
       <template>
-        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-        <style>
-          .d-virtual-list {
-            height: 200px;
-            overflow-y: auto;
-          }
-        </style>
+        <BoundedViewport />
         <DSelect @multiple={{true}} @options={{items}} />
       </template>
     );
@@ -397,13 +402,7 @@ module("Integration | ui-kit | select | DSelect logical nav", function (hooks) {
   test("End lands the cursor on the last logical option after scrolling it into the window", async function (assert) {
     await render(
       <template>
-        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-        <style>
-          .d-virtual-list {
-            height: 200px;
-            overflow-y: auto;
-          }
-        </style>
+        <BoundedViewport />
         <DSelect @options={{LOADED_ITEMS}} @variant="static" />
       </template>
     );
@@ -441,13 +440,7 @@ module("Integration | ui-kit | select | DSelect logical nav", function (hooks) {
   test("aria-activedescendant never dangles across an End/Home/PageDown/PageUp sequence", async function (assert) {
     await render(
       <template>
-        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-        <style>
-          .d-virtual-list {
-            height: 200px;
-            overflow-y: auto;
-          }
-        </style>
+        <BoundedViewport />
         <DSelect @options={{LOADED_ITEMS}} @variant="static" />
       </template>
     );
@@ -527,13 +520,7 @@ module("Integration | ui-kit | select | DSelect logical nav", function (hooks) {
   test("the kept-mounted active row stays mounted and DOM order stays monotonic after scrolling away", async function (assert) {
     await render(
       <template>
-        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-        <style>
-          .d-virtual-list {
-            height: 200px;
-            overflow-y: auto;
-          }
-        </style>
+        <BoundedViewport />
         <DSelect @options={{LOADED_ITEMS}} @variant="static" />
       </template>
     );
@@ -565,13 +552,7 @@ module("Integration | ui-kit | select | DSelect logical nav", function (hooks) {
   test("a new query scrolls the windowed list back to the top", async function (assert) {
     await render(
       <template>
-        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-        <style>
-          .d-virtual-list {
-            height: 200px;
-            overflow-y: auto;
-          }
-        </style>
+        <BoundedViewport />
         <DSelect @options={{LOADED_ITEMS}} />
       </template>
     );
@@ -598,6 +579,13 @@ module("Integration | ui-kit | select | DSelect logical nav", function (hooks) {
 });
 
 const GROUP_HEADER_SELECTOR = `${LISTBOX_SELECTOR} > .d-select__group-header`;
+/** Sixty rows split evenly between a "First" and a "Second" group. */
+const TWO_HALVES = Array.from({ length: 60 }, (_, index) => ({
+  id: index,
+  name: `Item ${index}`,
+  group: index < 30 ? "First" : "Second",
+}));
+
 const GROUPED_ITEMS = [
   { id: 1, name: "Carrot", group: "Vegetables" },
   { id: 2, name: "Apple", group: "Fruits" },
@@ -820,21 +808,11 @@ module("Integration | ui-kit | select | DSelect grouping", function (hooks) {
   });
 
   test("a kept-mounted header keeps descriptions resolvable after its group scrolls past the window", async function (assert) {
-    const items = Array.from({ length: 60 }, (_, index) => ({
-      id: index,
-      name: `Item ${index}`,
-      group: index < 30 ? "First" : "Second",
-    }));
+    const items = TWO_HALVES;
 
     await render(
       <template>
-        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-        <style>
-          .d-virtual-list {
-            height: 200px;
-            overflow-y: auto;
-          }
-        </style>
+        <BoundedViewport />
         <DSelect
           @groupBy="group"
           @groupHeader={{identityLabel}}
@@ -871,22 +849,12 @@ module("Integration | ui-kit | select | DSelect grouping", function (hooks) {
   });
 
   test("a window straddling a group boundary mounts both groups' headers", async function (assert) {
-    const items = Array.from({ length: 60 }, (_, index) => ({
-      id: index,
-      name: `Item ${index}`,
-      group: index < 30 ? "First" : "Second",
-    }));
+    const items = TWO_HALVES;
     const heldId = 29;
 
     await render(
       <template>
-        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-        <style>
-          .d-virtual-list {
-            height: 200px;
-            overflow-y: auto;
-          }
-        </style>
+        <BoundedViewport />
         <DSelect
           @groupBy="group"
           @groupHeader={{identityLabel}}
@@ -964,13 +932,7 @@ module("Integration | ui-kit | select | DSelect grouping", function (hooks) {
 
     await render(
       <template>
-        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-        <style>
-          .d-virtual-list {
-            height: 200px;
-            overflow-y: auto;
-          }
-        </style>
+        <BoundedViewport />
         <DSelect
           @groupBy="group"
           @groupHeader={{identityLabel}}
@@ -1087,22 +1049,12 @@ module("Integration | ui-kit | select | DSelect grouping", function (hooks) {
   });
 
   test("End lands the last logical option across interleaved headers after scrolling it in", async function (assert) {
-    const items = Array.from({ length: 60 }, (_, index) => ({
-      id: index,
-      name: `Item ${index}`,
-      group: index < 30 ? "First" : "Second",
-    }));
+    const items = TWO_HALVES;
     const lastLogicalSelector = `[role="option"][data-logical-index="${items.length - 1}"]`;
 
     await render(
       <template>
-        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-        <style>
-          .d-virtual-list {
-            height: 200px;
-            overflow-y: auto;
-          }
-        </style>
+        <BoundedViewport />
         <DSelect
           @groupBy="group"
           @groupHeader={{identityLabel}}
@@ -1152,13 +1104,7 @@ module("Integration | ui-kit | select | DSelect grouping", function (hooks) {
 
     await render(
       <template>
-        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-        <style>
-          .d-virtual-list {
-            height: 200px;
-            overflow-y: auto;
-          }
-        </style>
+        <BoundedViewport />
         <DSelect
           @groupBy="group"
           @groupHeader={{identityLabel}}
@@ -1477,21 +1423,11 @@ module(
     });
 
     test("every description resolves while the window sits deep in a group", async function (assert) {
-      const items = Array.from({ length: 60 }, (_, index) => ({
-        id: index,
-        name: `Item ${index}`,
-        group: index < 30 ? "First" : "Second",
-      }));
+      const items = TWO_HALVES;
 
       await render(
         <template>
-          {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-          <style>
-            .d-virtual-list {
-              height: 200px;
-              overflow-y: auto;
-            }
-          </style>
+          <BoundedViewport />
           <DSelect
             @groupBy="group"
             @groupFooter={{ending}}
@@ -1530,13 +1466,7 @@ module(
 
       await render(
         <template>
-          {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-          <style>
-            .d-virtual-list {
-              height: 200px;
-              overflow-y: auto;
-            }
-          </style>
+          <BoundedViewport />
           <DSelect
             @groupBy="group"
             @groupFooter={{ending}}
@@ -1581,13 +1511,7 @@ module(
     test("opening with an off-window selection activates the selection, not row zero", async function (assert) {
       await render(
         <template>
-          {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-          <style>
-            .d-virtual-list {
-              height: 200px;
-              overflow-y: auto;
-            }
-          </style>
+          <BoundedViewport />
           <DSelect
             @options={{LOADED_ITEMS}}
             @value={{HELD_INDEX}}
@@ -1658,13 +1582,7 @@ module(
     test("opening a windowed static list activates the first option", async function (assert) {
       await render(
         <template>
-          {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-          <style>
-            .d-virtual-list {
-              height: 200px;
-              overflow-y: auto;
-            }
-          </style>
+          <BoundedViewport />
           <DSelect @options={{LOADED_ITEMS}} @variant="static" />
         </template>
       );
@@ -1750,13 +1668,7 @@ module("Integration | ui-kit | select | DSelect sticky rows", function (hooks) {
     const items = stickyItems(onSelect);
     await render(
       <template>
-        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-        <style>
-          .d-virtual-list {
-            height: 200px;
-            overflow-y: auto;
-          }
-        </style>
+        <BoundedViewport />
         <DSelect @options={{items}} @variant="static" />
       </template>
     );
@@ -1872,13 +1784,7 @@ module(
       const onChange = sinon.spy();
       await render(
         <template>
-          {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-          <style>
-            .d-virtual-list {
-              height: 200px;
-              overflow-y: auto;
-            }
-          </style>
+          <BoundedViewport />
           <DSelect
             @allowCreate={{true}}
             @createOption={{createOption}}

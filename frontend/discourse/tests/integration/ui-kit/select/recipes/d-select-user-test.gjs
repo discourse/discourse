@@ -3,10 +3,10 @@ import { click, find, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { DSelect } from "discourse/tests/helpers/d-select-helper";
+import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
@@ -706,25 +706,23 @@ module(
 
     test("an action row draws its icon property once, and a record field named icon draws nothing", async function (assert) {
       stubUserSearch();
-      withPluginApi((api) =>
-        api.registerValueTransformer("select-customizations", ({ value }) =>
-          value.forKind("select-user", (spec) =>
-            spec.content((options) => [
-              selectOption(
-                { id: "invite", name: "Invite someone" },
-                { icon: "envelope", position: "sticky", onSelect() {} }
-              ),
-              selectOption(
-                {
-                  id: "invite-field",
-                  name: "Invite another",
-                  icon: "envelope",
-                },
-                { position: "sticky", onSelect() {} }
-              ),
-              ...options,
-            ])
-          )
+      customizeSelects((selects) =>
+        selects.forKind("select-user", (spec) =>
+          spec.content((options) => [
+            selectOption(
+              { id: "invite", name: "Invite someone" },
+              { icon: "envelope", position: "sticky", onSelect() {} }
+            ),
+            selectOption(
+              {
+                id: "invite-field",
+                name: "Invite another",
+                icon: "envelope",
+              },
+              { position: "sticky", onSelect() {} }
+            ),
+            ...options,
+          ])
         )
       );
 
@@ -758,13 +756,11 @@ module(
 
     test("sends search options from the call site and from customizations", async function (assert) {
       const requests = stubUserSearch();
-      withPluginApi((api) =>
-        api.registerValueTransformer("select-customizations", ({ value }) =>
-          value.forKind("select-user", (spec) =>
-            spec.config((current) => ({
-              searchParams: { ...current.searchParams, assignable: true },
-            }))
-          )
+      customizeSelects((selects) =>
+        selects.forKind("select-user", (spec) =>
+          spec.config((current) => ({
+            searchParams: { ...current.searchParams, assignable: true },
+          }))
         )
       );
 
