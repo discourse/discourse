@@ -167,14 +167,18 @@ const extension = {
               const context = getContext();
               await fetchHashtags(hashtagNames, context);
 
+              if (view.isDestroyed) {
+                return;
+              }
+
               for (const hashtagNode of hashtagNodes) {
                 const { name, node, pos } = hashtagNode;
                 const validHashtag = VALID_HASHTAGS.get(
                   cacheKey(context, name.toLowerCase())
                 );
 
-                // check if node still exists at this position before updating
-                if (view.state.doc.nodeAt(pos)?.type !== node.type) {
+                // A newer hashtag may now occupy the same position.
+                if (view.state.doc.nodeAt(pos) !== node) {
                   continue;
                 }
 
