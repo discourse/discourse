@@ -268,6 +268,41 @@ module("Integration | Component | DAccessControl", function (hooks) {
     );
   });
 
+  test("announces a grantee made owner with the owner label", async function (assert) {
+    const a11y = this.owner.lookup("service:a11y");
+    const state = controlledState([
+      {
+        type: "user",
+        id: 7,
+        permission: "edit",
+        username: "martin",
+        display_name: "martin",
+      },
+    ]);
+
+    await render(
+      <template>
+        <DAccessControl
+          @acl={{state.acl}}
+          @canManageOwners={{true}}
+          @groups={{GROUPS}}
+          @onChange={{state.onChange}}
+        />
+      </template>
+    );
+    await selectPermission(
+      "owner",
+      '.d-access-control__row[data-row-type="user"][data-row-id="7"]'
+    );
+
+    assert.true(
+      a11y.announcementHistory.some(
+        ({ text }) => text === "martin is now Owner"
+      ),
+      "the permission is named as the menu names it"
+    );
+  });
+
   test("announces the grantee it removes", async function (assert) {
     const a11y = this.owner.lookup("service:a11y");
     const state = controlledState([

@@ -463,10 +463,9 @@ export default class DAccessControl extends Component {
   }
 
   #permissionName(permission) {
-    return (
-      this.buildPermissionOptions().find(({ id }) => id === permission)?.name ??
-      permission
-    );
+    // The default options leave out Owner, which a row's menu can still offer.
+    const options = [...this.buildPermissionOptions(), ownerOption()];
+    return options.find(({ id }) => id === permission)?.name ?? permission;
   }
 
   <template>
