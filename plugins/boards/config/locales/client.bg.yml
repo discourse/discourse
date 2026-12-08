@@ -28,7 +28,7 @@ bg:
           one: "%{count} отговор"
           other: "%{count} отговора"
         owners:
-          one: "Собественик"
+          one: "Притежател"
           other: "Собственици"
       manage:
         name: "Име"

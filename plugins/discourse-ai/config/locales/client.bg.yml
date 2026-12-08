@@ -97,6 +97,8 @@ bg:
       modals:
         select_option: "Изберете опция..."
       translations:
+        sections:
+          languages: "Езици"
         settings:
           ai_translation_category_scope:
             label: "Категории"
@@ -275,6 +277,8 @@ bg:
           title: "Напред"
         providers:
           fake: "По избор"
+        provider_fields:
+          region: "Регион"
       ai_helper:
         context_menu:
           cancel: "Отмени"
