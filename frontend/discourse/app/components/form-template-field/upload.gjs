@@ -23,6 +23,10 @@ import DPickFilesButton from "discourse/ui-kit/d-pick-files-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
+function mediaFilename(markdown) {
+  return /^!\[(.*)\|(?:\d+x\d+|audio|video)\]\(/u.exec(markdown)?.[1];
+}
+
 function matchesFieldType(file, types) {
   const name = file.name.toLowerCase();
   const mime = file.type.toLowerCase();
@@ -264,6 +268,9 @@ export default class FormTemplateFieldUpload extends Component {
                 class="form-template-field__upload-preview"
                 @rawText={{upload}}
               />
+              {{#let (mediaFilename upload) as |filename|}}
+                {{#if filename}}<span>{{filename}}</span>{{/if}}
+              {{/let}}
               <DButton
                 class="form-template-field__remove-upload"
                 @action={{fn this.removeUpload index}}
