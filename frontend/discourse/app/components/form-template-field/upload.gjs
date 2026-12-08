@@ -25,6 +25,7 @@ export default class FormTemplateFieldUpload extends Component {
     id: this.args.id,
     type: "composer",
     uploadDone: this.uploadDone,
+    isUploadedFileAllowed: this.isUploadedFileAllowed,
   });
 
   constructor() {
@@ -66,15 +67,8 @@ export default class FormTemplateFieldUpload extends Component {
     });
   }
 
-  /**
-   * The validation from PickFilesButton._filesPicked, where acceptedFormatsOverride
-   * is validated and displays a message, happens after the upload is complete.
-   *
-   * Overriding this method allows us to validate the file before the upload
-   *
-   * @param file
-   * @returns {boolean}
-   */
+  // The file picker's validation does not prevent its separate upload listener from running.
+  @bind
   isUploadedFileAllowed(file) {
     // same logic from PickFilesButton._hasAcceptedExtensionOrType
     const fileTypes = this.args.attributes.file_types;
