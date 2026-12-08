@@ -25,12 +25,9 @@ export default class DiscoursePostEventInvitees extends Component {
   }
 
   get inviteesTitle() {
-    return i18n(
-      this.args.occurrence?.ended
-        ? "discourse_post_event.occurrences.confirmed_count"
-        : "discourse_post_event.models.invitee.status.going_count",
-      { count: this.goingCount }
-    );
+    return i18n("discourse_post_event.models.invitee.status.going_count", {
+      count: this.goingCount,
+    });
   }
 
   @action

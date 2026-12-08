@@ -12,7 +12,7 @@ Each series shares a topic. Participants can choose an upcoming date to RSVP, se
 
 Changing the time on the same meeting day preserves individual answers, shared links, and calendar feed identifiers. When the organizer changes the recurrence, dates that still occur keep their identity. A date removed and later added again is a new meeting with its own links and answers. Timed meetings use the event’s local day. All-day meetings use their calendar date. Removing the event block retires its occurrence links. Recreating the event in the same post gives it new occurrence links and calendar feed identifiers. The topic URL continues to open the post.
 
-When a recurring meeting ends, its final RSVPs are saved before the series advances. Its link then shows a read-only participant list, including people who later leave the series. Earlier meetings without a recorded list show the date only. Converting the series to a single event makes the personal calendar and its feed show only the standalone event.
+Links to past meetings show the scheduled date and time. Converting the series to a single event makes the personal calendar and its feed show only the standalone event.
 
 The event’s attendee limit applies independently to each meeting. Opening the participant list loads 50 people at a time. The calendar menu can export the selected date or the whole series.
 

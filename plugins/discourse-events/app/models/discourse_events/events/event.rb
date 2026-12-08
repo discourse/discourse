@@ -200,11 +200,7 @@ module DiscourseEvents
             reload(lock: true)
             return unless recurring?
           end
-          previous_date = current_event_date
-          if previous_date && !previous_date.finished_at
-            AttendanceHistory.record!(self, previous_date)
-          end
-          previous = previous_date&.starts_at
+          previous = current_event_date&.starts_at
           return unless sync_event_date
           event_dates.reset
           if previous && (!rescheduling || previous != starts_at || original_occurrence_just_ended?)
@@ -327,9 +323,10 @@ module DiscourseEvents
       end
 
       def attendance_for_occurrences(first, *following)
-        stored = first[:event_date]
-        return AttendanceHistory.attendance(stored) if stored&.attendance_recorded?
-        return if first[:starts_at] < starts_at || stored&.finished_at
+        if first[:starts_at] < starts_at || first[:event_date]&.finished_at ||
+             EventDate.ended?(first[:starts_at], first[:ends_at])
+          return
+        end
 
         OccurrenceResponse.attendance(self, first.fetch(:starts_at), *following.pluck(:starts_at))
       end
@@ -932,9 +929,6 @@ module DiscourseEvents
         return unless previous
 
         previous_date = previous.current_event_date
-        if previous.recurring? && previous_date && !previous_date.finished_at
-          AttendanceHistory.record!(previous, previous_date)
-        end
         has_next_date = sync_event_date
         event_dates.reset
 

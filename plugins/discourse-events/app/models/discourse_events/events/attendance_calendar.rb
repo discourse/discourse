@@ -36,46 +36,13 @@ module DiscourseEvents
           OccurrenceResponse.where(invitee_id: @invitees.values.map(&:id), starts_at: after..)
         responses = responses.where(starts_at: ...before) if before
         @responses = responses.group_by(&:invitee_id)
-        @history =
-          AttendanceHistory
-            .dates_for(user, statuses, after:, before:)
-            .where(event_id: event_ids)
-            .group_by(&:event_id)
       end
 
       def occurrences_for(event, after:, before:, limit:)
-        archived_dates =
-          Array(@history[event.id]).map do |date|
-            { starts_at: date.starts_at, ends_at: date.ends_at }
-          end
         invitee = @invitees[event.id]
-        if invitee
-          live_start = [after, event.starts_at].max
-          recorded_starts =
-            event
-              .event_dates
-              .filter_map do |date|
-                date.starts_at if date.attendance_recorded? && date.starts_at >= live_start
-              end
-              .to_set
-          upcoming =
-            projected_dates(
-              event,
-              invitee,
-              after: live_start,
-              before:,
-              limit: limit + recorded_starts.size,
-            )
-          archived_dates.concat(
-            upcoming.reject { |date| recorded_starts.include?(date[:starts_at]) },
-          )
-        end
-        archived_dates.sort_by { |date| date[:starts_at] }.first(limit)
-      end
-
-      private
-
-      def projected_dates(event, invitee, after:, before:, limit:)
+        return [] unless invitee
+        after = [after, event.starts_at].max
+        after = [after, Time.current].max if EventDate.ended?(event.starts_at, event.ends_at)
         responses = Array(@responses[invitee.id]).to_h { |row| [row.starts_at, row.status] }
         if invitee.recurring?
           return(

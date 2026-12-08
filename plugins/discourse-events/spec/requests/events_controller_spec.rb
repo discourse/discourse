@@ -619,30 +619,7 @@ module DiscourseEvents::Events
           expect(event_json["occurrences"].first["starts_at"]).to eq(event_json["starts_at"])
         end
 
-        it "keeps a recorded occurrence in the personal feed after leaving and rescheduling the series" do
-          start = recurring_event.starts_at
-          invitee =
-            Invitee.create_attendance!(target_user.id, recurring_event.id, :going, recurring: true)
-          freeze_time(recurring_event.ends_at + 1.minute)
-          recurring_event.set_next_recurrent_event_date
-          invitee.destroy!
-          recurring_event.update!(
-            original_starts_at: start + 2.weeks,
-            original_ends_at: start + 2.weeks + 1.hour,
-          )
-
-          get "/discourse-post-event/events.ics",
-              params: {
-                attending_user: target_user.username,
-                after: (start - 1.hour).iso8601,
-                before: (start + 1.day).iso8601,
-              }
-          expect(response.body.scan(/^DTSTART:(\w+)/).flatten).to eq(
-            [start.utc.strftime("%Y%m%dT%H%M%SZ")],
-          )
-        end
-
-        it "starts the personal calendar with the current meeting when joining after a recorded meeting" do
+        it "starts the personal calendar with the current meeting when joining after a meeting ends" do
           first = recurring_event.starts_at
           freeze_time(recurring_event.ends_at + 1.minute)
           recurring_event.set_next_recurrent_event_date

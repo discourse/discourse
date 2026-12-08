@@ -5134,8 +5134,7 @@ CREATE TABLE public.discourse_calendar_post_event_dates (
     event_started_sent_at timestamp without time zone,
     finished_at timestamp without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    attendance_recorded boolean DEFAULT false NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL
 );
 
 
@@ -5156,17 +5155,6 @@ CREATE SEQUENCE public.discourse_calendar_post_event_dates_id_seq
 --
 
 ALTER SEQUENCE public.discourse_calendar_post_event_dates_id_seq OWNED BY public.discourse_calendar_post_event_dates.id;
-
-
---
--- Name: discourse_event_attendance_history; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.discourse_event_attendance_history (
-    event_date_id bigint NOT NULL,
-    user_id integer NOT NULL,
-    status integer NOT NULL
-);
 
 
 --
@@ -18239,14 +18227,6 @@ ALTER TABLE ONLY public.discourse_calendar_post_event_dates
 
 
 --
--- Name: discourse_event_attendance_history discourse_event_attendance_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.discourse_event_attendance_history
-    ADD CONSTRAINT discourse_event_attendance_history_pkey PRIMARY KEY (event_date_id, user_id);
-
-
---
 -- Name: discourse_event_occurrence_responses discourse_event_occurrence_responses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -22922,13 +22902,6 @@ CREATE INDEX index_discourse_calendar_post_event_dates_on_finished_at ON public.
 
 
 --
--- Name: index_discourse_event_attendance_history_on_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_discourse_event_attendance_history_on_user_id ON public.discourse_event_attendance_history USING btree (user_id);
-
-
---
 -- Name: index_discourse_kanban_board_histories_on_acting_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -26949,14 +26922,6 @@ ALTER TABLE ONLY public.javascript_caches
 
 
 --
--- Name: discourse_event_attendance_history fk_rails_72c7e1e790; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.discourse_event_attendance_history
-    ADD CONSTRAINT fk_rails_72c7e1e790 FOREIGN KEY (event_date_id) REFERENCES public.discourse_calendar_post_event_dates(id) ON DELETE CASCADE;
-
-
---
 -- Name: anonymous_mode_sessions fk_rails_75ec4f4b22; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -27125,14 +27090,6 @@ ALTER TABLE ONLY public.ai_reviewable_suggestions
 
 
 --
--- Name: discourse_event_attendance_history fk_rails_e134aafe51; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.discourse_event_attendance_history
-    ADD CONSTRAINT fk_rails_e134aafe51 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
-
-
---
 -- Name: ask_ai_report_subject_asks fk_rails_e54eb07de5; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -27197,7 +27154,6 @@ SET search_path TO "$user", public;
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261207000841'),
 ('20261206130838'),
-('20261206044749'),
 ('20261205183509'),
 ('20261203171737'),
 ('20261203073329'),

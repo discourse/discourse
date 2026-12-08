@@ -171,14 +171,17 @@ RSpec.describe DiscourseEvents::OccurrencesController do
       start = event.starts_at
       finish = start + 90.minutes
       event.update!(original_ends_at: finish)
+      key = event.occurrence_key(start)
       freeze_time(finish)
 
-      get path, params: { starts_at: start.iso8601(3) }
+      get path, params: { occurrence_key: key }
       expect(response.parsed_body["occurrences"].first).to include(
         "starts_at" => start.iso8601(3),
         "ended" => true,
         "current" => true,
       )
+      expect(response.parsed_body["occurrences"].first).not_to have_key("going")
+      expect(response.parsed_body["occurrences"].second).to include("ended" => false)
       put path, params: { starts_at: start.iso8601(3), status: "going" }
       expect(response.status).to eq(403)
       post "/discourse-post-event/events/#{event.id}/invitees.json",
@@ -193,7 +196,7 @@ RSpec.describe DiscourseEvents::OccurrencesController do
       put path, params: { starts_at: future.iso8601(3), status: "going" }
       expect(response.status).to eq(200)
       event.set_next_recurrent_event_date
-      get path, params: { starts_at: start.iso8601(3) }
+      get path, params: { occurrence_key: key }
       expect(response.parsed_body["occurrences"].sole).to include(
         "starts_at" => start.iso8601(3),
         "ends_at" => finish.iso8601(3),

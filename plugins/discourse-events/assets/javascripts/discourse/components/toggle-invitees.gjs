@@ -13,13 +13,7 @@ const ToggleInvitees = <template>
         type="button"
         {{on "click" (fn @toggle "going")}}
       >
-        {{i18n
-          (if
-            @ended
-            "discourse_post_event.occurrences.history.going"
-            "discourse_post_event.models.invitee.status.going"
-          )
-        }}
+        {{i18n "discourse_post_event.models.invitee.status.going"}}
       </button>
     </li>
     <li>
@@ -32,13 +26,7 @@ const ToggleInvitees = <template>
         type="button"
         {{on "click" (fn @toggle "interested")}}
       >
-        {{i18n
-          (if
-            @ended
-            "discourse_post_event.occurrences.history.interested"
-            "discourse_post_event.models.invitee.status.interested"
-          )
-        }}
+        {{i18n "discourse_post_event.models.invitee.status.interested"}}
       </button>
     </li>
     <li>
@@ -51,13 +39,7 @@ const ToggleInvitees = <template>
         type="button"
         {{on "click" (fn @toggle "not_going")}}
       >
-        {{i18n
-          (if
-            @ended
-            "discourse_post_event.occurrences.history.not_going"
-            "discourse_post_event.models.invitee.status.not_going"
-          )
-        }}
+        {{i18n "discourse_post_event.models.invitee.status.not_going"}}
       </button>
     </li>
   </ul>

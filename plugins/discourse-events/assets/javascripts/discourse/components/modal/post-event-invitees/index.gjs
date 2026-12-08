@@ -236,11 +236,7 @@ export default class PostEventInviteesModal extends Component {
           @value={{this.filter}}
         />
 
-        <ToggleInvitees
-          @ended={{@model.readOnlyOccurrence.ended}}
-          @toggle={{this.toggleType}}
-          @viewType={{this.type}}
-        />
+        <ToggleInvitees @toggle={{this.toggleType}} @viewType={{this.type}} />
         {{#if this.showRecurrenceScopes}}
           <RecurrenceScopeFilter
             @scope={{this.recurrenceScope}}

@@ -69,9 +69,6 @@ module Jobs
           event_date.reload
           next if event_date.finished_at || !event_date.ended?
           recurring = event_date.event.recurring?
-          if recurring
-            DiscourseEvents::Events::AttendanceHistory.record!(event_date.event, event_date)
-          end
           event_date.update!(finished_at: Time.current)
 
           event_date.event.set_next_recurrent_event_date if recurring

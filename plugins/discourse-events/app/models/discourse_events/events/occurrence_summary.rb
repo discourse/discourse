@@ -12,13 +12,8 @@ module DiscourseEvents
 
       def as_json(dates)
         return [] if dates.empty?
-        event_date = dates.first[:event_date]
-        recorded = event_date&.attendance_recorded?
         attendance = @event.attendance_for_occurrences(*dates)
-        unless attendance
-          # Standing reservations describe the current series, not its attendance history.
-          return [date_attributes(dates.first, ended: true)]
-        end
+        return date_attributes(dates.first, ended: true), *as_json(dates.drop(1)) unless attendance
         can_display = @guardian.can_display_invitee_details?(@event)
         own =
           if @guardian.user && can_display
@@ -38,8 +33,7 @@ module DiscourseEvents
 
         dates.map do |date|
           starts_at = date.fetch(:starts_at).utc
-          item =
-            date_attributes(date, ended: recorded || EventDate.ended?(starts_at, date[:ends_at]))
+          item = date_attributes(date, ended: EventDate.ended?(starts_at, date[:ends_at]))
           item[:status] = Invitee.statuses.key(own[starts_at])
           if can_display
             going = counts.fetch(starts_at, 0)

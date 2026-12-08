@@ -50,53 +50,7 @@ RSpec.describe DiscourseEvents::OccurrenceParticipantsController do
       end
     end
 
-    it "preserves the effective RSVPs when a member leaves after the occurrence" do
-      first = event.starts_at
-      event.update!(original_ends_at: first + 1.hour)
-      regular_invitee =
-        DiscourseEvents::Events::Invitee.create_attendance!(
-          regular.id,
-          event.id,
-          :going,
-          recurring: true,
-        )
-      DiscourseEvents::Events::Invitee.create_attendance!(
-        occasionally.id,
-        event.id,
-        :going,
-        recurring: true,
-      )
-      monitor = Jobs::DiscourseCalendar::MonitorEventDates.new
-      freeze_time(first + 2.hours)
-      monitor.execute({})
-
-      second = event.reload.starts_at
-      path = "/discourse-post-event/events/#{event.id}/occurrences"
-      sign_in(occasionally)
-      put "#{path}.json", params: { starts_at: second.iso8601, status: "not_going" }
-      expect(response.status).to eq(200)
-      freeze_time(second + 2.hours)
-      monitor.execute({})
-      monitor.execute({})
-
-      sign_in(regular)
-      delete "/discourse-post-event/events/#{event.id}/invitees/#{regular_invitee.id}.json"
-      expect(response.status).to eq(200)
-      expect(DiscourseEvents::Events::Invitee.exists?(regular_invitee.id)).to eq(false)
-
-      get "#{path}.json", params: { starts_at: second.iso8601 }
-      expect(response.parsed_body["occurrences"].sole).to include(
-        "ended" => true,
-        "going" => 1,
-        "status" => "going",
-      )
-      get "#{path}/participants.json", params: { starts_at: second.iso8601, status: "going" }
-      expect(response.parsed_body["users"].pluck("id")).to eq([regular.id])
-      get "#{path}/participants.json", params: { starts_at: second.iso8601, status: "not_going" }
-      expect(response.parsed_body["users"].pluck("id")).to eq([occasionally.id])
-    end
-
-    it "does not infer a roster for a last occurrence finished before history was recorded" do
+    it "does not infer past attendance from current series members" do
       Fabricate(
         :post_event_invitee,
         event:,

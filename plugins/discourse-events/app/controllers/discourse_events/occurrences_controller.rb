@@ -46,8 +46,7 @@ module DiscourseEvents
         event_date: event.current_event_date,
       }
       dates = [date]
-      if date[:starts_at] >= event.starts_at && !date[:event_date]&.finished_at &&
-           !date[:event_date]&.attendance_recorded?
+      if date[:starts_at] >= event.starts_at && !date[:event_date]&.finished_at
         dates.concat(event.recurring_occurrences(after: date[:starts_at] + 1.second, limit: 5))
       end
       render json: { occurrences: Events::OccurrenceSummary.new(event, guardian).as_json(dates) }

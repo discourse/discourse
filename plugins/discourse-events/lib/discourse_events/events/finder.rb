@@ -102,14 +102,12 @@ module DiscourseEvents
         before = time_param(params[:before], :before)
         responses = responses.where(starts_at: after..) if after
         responses = responses.where(starts_at: ...before) if before
-        recorded_dates = AttendanceHistory.dates_for(attending_user, statuses, after:, before:)
         series =
           invitees.where(recurring: true).or(invitees.where(id: responses.select(:invitee_id)))
         events =
-          scheduled
-            .where(id: current.select(:post_id))
-            .or(scheduled.where.not(recurrence: [nil, ""]).where(id: series.select(:post_id)))
-            .or(events.where.not(recurrence: [nil, ""]).where(id: recorded_dates.select(:event_id)))
+          scheduled.where(id: current.select(:post_id)).or(
+            scheduled.where.not(recurrence: [nil, ""]).where(id: series.select(:post_id)),
+          )
 
         guardian.is_admin? ? events : apply_privacy_restrictions(events, user)
       end

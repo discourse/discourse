@@ -71,9 +71,8 @@ export default class DiscoursePostEventMoreMenu extends Component {
       "discourse-calendar-event-more-menu-should-show-participants",
       this.canActOnEvent &&
         !this.args.isStandaloneEvent &&
-        (this.args.occurrence?.ended
-          ? this.args.occurrence.going != null
-          : this.args.event.stats?.invited > 0),
+        !this.args.occurrence?.ended &&
+        this.args.event.stats?.invited > 0,
       {
         event: this.args.event,
       }
@@ -237,13 +236,11 @@ export default class DiscoursePostEventMoreMenu extends Component {
   async showParticipants() {
     await this.menuApi.close();
 
-    const occurrence = this.args.occurrence;
     this.modal.show(PostEventInvitees, {
       model: {
         event: this.args.event,
         isRecurring: Boolean(this.args.event.recurrence),
-        occurrenceKey: occurrence?.occurrence_key,
-        readOnlyOccurrence: occurrence?.ended ? occurrence : null,
+        occurrenceKey: this.args.occurrence?.occurrence_key,
         dateLabel: this.args.dateLabel,
         title: this.args.event.title,
         extraClass: this.args.event.extraClass,

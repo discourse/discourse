@@ -93,7 +93,6 @@ end
 # Table name: discourse_calendar_post_event_dates
 #
 #  id                       :bigint           not null, primary key
-#  attendance_recorded      :boolean          default(FALSE), not null
 #  ends_at                  :datetime
 #  event_started_sent_at    :datetime
 #  event_will_start_sent_at :datetime
