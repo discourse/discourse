@@ -1,0 +1,11 @@
+{
+  "extends": "discourse/tsconfig-plugin",
+  "include": [
+    "admin/assets/javascripts/admin/lib/workflows/expression-language/**/*"
+  ],
+  "references": [
+    {
+      "path": "../../frontend/discourse"
+    }
+  ]
+}

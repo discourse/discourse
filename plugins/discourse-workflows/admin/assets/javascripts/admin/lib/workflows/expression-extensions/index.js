@@ -1,6 +1,6 @@
 import { i18n } from "discourse-i18n";
 import { buildScope } from "../expression-context.js";
-import { expressionUtils } from "../expression-language/index.js";
+import { expressionUtils } from "../expression-language/index.ts";
 import { buildArgumentInfo } from "./argument-info.js";
 import { buildAutoCloseBraces } from "./auto-close-braces.js";
 import { buildCompletions } from "./completions.js";
