@@ -17,6 +17,7 @@ de:
       name: "Vollständiger Name oder Organisationsname"
       email: "E-Mail-Adresse"
       declaration_section: "Erklärung"
+      declaration: "Ich bin in gutem Glauben überzeugt, dass die Tatsachen und Angaben in dieser Meldung wahr und vollständig sind"
       submit: "Bericht absenden"
       get_email_code: "E-Mail-Code abrufen"
       resend_email_code: "Code erneut senden"
@@ -615,6 +616,7 @@ de:
         title: "Eine Kategorie erstellen"
         description: "Gib Unterhaltungen ein Zuhause."
         action: "Kategorie erstellen"
+        completed: "Weitere erstellen"
       invite_collaborators:
         title: "Mitwirkende einladen"
         description: "Die ersten Mitglieder erwecken sie zum Leben."
@@ -644,6 +646,7 @@ de:
           title: "Wähle ein Theme aus"
           description: "Wähle das grundlegende Aussehen deiner Website. Du kannst es in den nächsten Schritten noch anpassen."
         colors:
+          title: "Mach es zu deinem"
           description: "Füge dein Logo hinzu und wähle die Farben deiner Website."
         homepage:
           title: "Look & Feel"
@@ -938,15 +941,20 @@ de:
     dsa_statements:
       title: "DSA-Einstufung"
       help_title: "Über die Klassifizierung nach dem EU-Gesetz über digitale Dienste"
+      help: "Der EU Digital Services Act verlangt von Plattformen, zu dokumentieren, warum ein Inhalt moderiert wurde.<br><a href='https://digital-strategy.ec.europa.eu/en/policies/dsa-impact-platforms' rel='noopener noreferrer' target='_blank'>Mehr erfahren…</a>"
       rule: "Community-Regel"
       rule_help: "Wähle die Community-Regel aus, auf der diese Moderationsentscheidung beruht."
+      rule_prompt: "Wähle eine Community-Regel aus"
       category: "Kategorie"
+      category_help: "Wähle die Kategorie des EU Digital Services Act, die den Verstoß am besten beschreibt. <a href='https://transparency.dsa.ec.europa.eu/page/documentation#16.-category-%26-specification' rel='noopener noreferrer' target='_blank'>Kategoriedefinitionen ansehen…</a>"
       category_prompt: "Kategorie auswählen"
       save: "Einstufung speichern"
     review:
+      continue_to_editor: "Weiter zum Editor"
       moderation_steps:
         label: "Moderationsschritte"
         action: "Details zur Aktion"
+        confirm: "Aktion bestätigen"
       show_more: "Mehr anzeigen"
       show_less: "Weniger anzeigen"
       back_to_queue: "Zurück zur Warteschlange"
@@ -1851,6 +1859,7 @@ de:
       no_notifications_title: "Du hast noch keine Benachrichtigungen"
       no_notifications_body: >
         Du wirst in diesem Panel über für dich direkt relevante Aktivitäten benachrichtigt, einschließlich Antworten auf deine Themen und Beiträge, wenn dich jemand mit <b>@</b> erwähnt oder zitiert und wenn jemand auf Themen antwortet, die du beobachtest. Benachrichtigungen werden auch an deine E-Mail-Adresse gesendet, wenn du dich eine Weile nicht eingeloggt hast. <br><br> Suche nach %{icon}, um zu entscheiden, bei welchen Themen, Kategorien und Schlagwörtern du benachrichtigt werden möchtest. Weiteres findest du in den <a href='%{preferencesUrl}'>Benachrichtigungseinstellungen</a>.
+      no_mentions_title: "Du wurdest noch nicht erwähnt"
       no_mentions_body: "Wenn jemand in einem Beitrag deinen @Benutzernamen erwähnt, erscheint die Benachrichtigung hier."
       no_other_notifications_title: "Du hast noch keine anderen Benachrichtigungen"
       no_other_notifications_body: >
@@ -1892,6 +1901,7 @@ de:
       automatically_translate: "Themen und Beiträge in anderen Sprachen automatisch übersetzen"
       content_languages:
         title: "Inhaltssprachen"
+        understood: "Sprachen, die ich verstehe"
         understood_description: "Themen und Beiträge in diesen Sprachen werden nicht übersetzt. Deine Oberflächensprache gilt immer als verstanden."
       experimental_sidebar:
         enable: "Seitenleiste aktivieren"
@@ -1971,13 +1981,17 @@ de:
         endpoint: "Ressource"
         scopes: "Bereiche"
         permissions: "Berechtigungen (%{count})"
+        authorized: "Autorisiert"
         details: "Details"
         last_used: "Zuletzt verwendet"
+        tokens: "Aktive Tokens"
         active_tokens:
           one: "%{count} aktives Token"
           other: "%{count} aktive Token"
         never: "niemals"
         status: "Status"
+        revoke: "Zugriffsrecht entziehen"
+        reauthorize: "Erneut autorisieren"
         reauthorize_in_client: "Verbinde diese Anwendung erneut über den MCP-Client. Der Client muss eine neue, sichere Autorisierungsanfrage starten."
         revoke_confirm: "Zugriff für „%{name}“ widerrufen? Bestehende Zugriffs- und Aktualisierungs-Token funktionieren dann nicht mehr."
         revoked: "Zugriff der MCP-App widerrufen."
@@ -2284,6 +2298,7 @@ de:
         letter_based: "ein vom System zugeordnetes Profilbild"
         uploaded_avatar: "Eigenes Bild"
         uploaded_avatar_empty: "Eigenes Bild hinzufügen"
+        current_avatar: "Aktuelles Bild"
         associated_account: "%{provider}-Bild"
         upload_title: "Lade dein Bild hoch"
         image_is_not_a_square: "Achtung: Wir haben dein Bild zugeschnitten, weil Höhe und Breite nicht übereingestimmt haben."
@@ -3035,6 +3050,8 @@ de:
       header_title: "Willkommen zurück"
       invitation_gate:
         title: "Diese Community ist nur mit Einladung zugänglich"
+        description: "Um beizutreten, öffne den Einladungslink, den du erhalten hast. Wenn du keine Einladung hast, wende dich an den Community-Inhaber, um eine anzufordern."
+        existing_member: "Bereits Mitglied dieser Community? Melde dich unten an."
       title: "Anmelden"
       username: "Benutzername"
       password: "Passwort"
@@ -3426,6 +3443,7 @@ de:
       more_emoji: "mehr …"
       options: "Optionen"
       ai_content:
+        menu: "KI-Inhalt kennzeichnen..."
         code: "Code"
         quote: "Zitieren"
         details: "Details"
@@ -5220,6 +5238,7 @@ de:
     content_localization:
       preferences:
         title: "Einstellungen für Inhaltssprachen"
+        login_to_set_languages: "Anmelden, um weitere Sprachen festzulegen"
     category:
       none: "(keine Kategorie)"
       all: "Alle Kategorien"
@@ -6130,6 +6149,7 @@ de:
       drafts:
         one: "Entwürfe (%{count})"
         other: "Entwürfe (%{count})"
+      hub: "Hub"
     safe_mode:
       enabled: "Der abgesicherte Modus ist aktiviert. Schließe das Browserfenster, um ihn zu verlassen."
     theme_preview_notice: "Du siehst gerade die Vorschau eines Themes."
@@ -6216,6 +6236,7 @@ de:
         custom:
           add: "Benutzerdefinierten Abschnitt hinzufügen"
           edit: "Benutzerdefinierten Abschnitt bearbeiten"
+          drop_to_add: "Hier ablegen, um einen neuen Bereich hinzuzufügen"
           save: "Speichern"
           delete: "Löschen"
           delete_confirm: "Bist du sicher, dass du diesen Abschnitt löschen willst?"
@@ -6703,8 +6724,11 @@ de:
             groups: "Gruppen"
             scopes: "Zulässige Bereiche"
             scopes_description: "Wähle die maximalen OAuth-Bereiche, die Mitglieder dieser Gruppe autorisieren dürfen. Die zulässigen Bereiche eines Benutzers ergeben sich aus der Summe aller seiner Gruppen. Der für die Verbindung erforderliche Anfangsbereich ist immer enthalten."
+            scopes_placeholder: "Bereiche auswählen"
             actions: "Aktionen"
+            admins_description: "Vorab registriert"
             add: "Gruppenzugriff hinzufügen"
+            back: "Zurück zum Zugriff"
             new_title: "Gruppenzugriff hinzufügen"
             edit_title: "Gruppenzugriff bearbeiten"
             edit: "Bearbeiten"
@@ -6715,20 +6739,25 @@ de:
             scope_primitives:
               one: "%{count} Primitive"
               other: "%{count} Primitive"
+            rate_limit: "Globales Anfragelimit"
           capabilities:
             title: "Fähigkeiten"
+            description: "Wähle die Primitive (Tools, Ressourcen und Prompts), die dieser Server bereitstellt. MCP-Clients nutzen die passenden Fähigkeiten, um sie aufzulisten und zu verwenden."
           primitives:
             picker_description: "Neue Primitive sind deaktiviert, bis sie ausdrücklich aktiviert werden."
+            search_placeholder: "Primitive durchsuchen"
             group_by: "Gruppieren nach"
             group_by_options:
               scope: "Bereich"
               provider: "Anbieter"
               kind: "Typ"
+            groups_label: "Primitive-Gruppen"
             all_primitives: "Alle Primitive"
             group_count: "%{enabled} von %{total} aktiviert"
             provider: "Anbieter"
             kind: "Typ"
             scope: "Bereich"
+            any_scope: "Beliebiger Bereich"
             risk: "Auswirkung"
             state: "Staat"
             scopes: "Bereiche"
@@ -6742,6 +6771,7 @@ de:
             description: "OAuth-Client-Registrierungen und Metadaten überprüfen, ohne Client-Geheimnisse offenzulegen."
             search_placeholder: "Clients durchsuchen"
             client: "Client"
+            trust: "Vertrauensstatus"
             last_seen: "Zuletzt gesehen"
             authorizations: "Autorisierungen"
             actions: "Aktionen"
@@ -6810,6 +6840,7 @@ de:
             empty: "Keine MCP-Autorisierungen entsprechen diesem Filter."
           activity:
             title: "Aktivität und Diagnose"
+            description: "MCP-Aktivität überprüfen."
             tool_calls: "Tool-Aufrufe"
             failed_tool_calls: "Fehlgeschlagene Tool-Aufrufe"
             rate_limits: "Ratenbegrenzte Anfragen"
@@ -7528,6 +7559,7 @@ de:
               save_error: "Deine Auswahl konnte nicht für das nächste Mal gespeichert werden."
               add_group: "Gruppe hinzufügen"
               modal:
+                title: "Gruppen vergleichen"
                 search_placeholder: "Gruppen durchsuchen …"
                 counter: "%{count} von %{max} Gruppen ausgewählt"
                 apply: "Speichern"
@@ -9174,6 +9206,7 @@ de:
             permanently_delete_post_revisions: "Beitragsrevisionen dauerhaft löschen"
             mcp_client_updated: "MCP-OAuth-Client aktualisieren"
             delete_user: "Benutzer löschen"
+            create_bot: "Bot erstellen"
             change_bot_interactivity: "Bot-Interaktivität ändern"
             change_trust_level: "Vertrauensstufe ändern"
             change_username: "Benutzernamen ändern"
@@ -9978,6 +10011,7 @@ de:
           multiselect: "Mehrfachauswahl"
       site_text:
         description: "Du kannst jeden Text in deinem Forum individuell anpassen."
+        search: "Text oder Übersetzungsschlüssel suchen"
         search_label: "Suche"
         preview:
           label: "Textvorschau für %{key}"
@@ -10005,8 +10039,10 @@ de:
           invalid: "Ungültig"
         title: "Website-Texte"
         edit: "Bearbeiten"
+        revert: "Auf Standard zurücksetzen"
         revert_confirm: "Möchtest du wirklich deine Änderungen verwerfen?"
         go_back: "Zurück zu den Ergebnissen"
+        recommended: "Vorgeschlagene Texte zum Anpassen"
         show_overriden: "Nur geänderte Texte anzeigen"
         show_outdated: "Nur veraltete/ungültige Elemente anzeigen"
         show_untranslated: "Nur unübersetzte anzeigen"

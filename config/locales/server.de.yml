@@ -5,42 +5,275 @@
 # https://translate.discourse.org/
 
 de:
+  dsa_notice:
+    subject: "[%{reference}] Meldung über möglicherweise rechtswidrige Inhalte"
+    summary: "**Meldungsreferenz: %{reference}**\n\n**E-Mail-Adresse:** %{reporter_email}\n\n**Vollständiger Name oder Name der Organisation:** %{reporter_name}\n\n**Genaue URL des Inhalts:** %{content_url}\n\n**Warum glaubst du, dass dieser Inhalt illegal ist?**\n\n%{explanation}"
+    verification_invalid: "Der E-Mail-Bestätigungscode ist falsch oder abgelaufen. Überprüfe den Code oder fordere einen neuen an."
+    invalid_parameters: "Die Meldung enthält ungültige Werte."
+    invalid_url: "muss eine gültige HTTP- oder HTTPS-URL ohne Anmeldedaten sein"
+    invalid_email: "muss eine gültige E-Mail-Adresse sein"
+  dsa_notice_verification:
+    subject_template: "[%{email_prefix}] Dein Bestätigungscode für deine Meldung"
+    text_body_template: |
+      Verwende diesen Code, um deine E-Mail-Adresse für die Meldung rechtswidriger Inhalte auf %{site_title} zu bestätigen:
+
+      ## %{verification_code}
+
+      Dieser Code läuft in %{expires_in_minutes} Minuten ab. Falls du ihn nicht angefordert hast, kannst du diese E-Mail getrost ignorieren.
+  dsa_notice_mailer:
+    subject_template: "[%{email_prefix}] Deine Meldung potenziell rechtswidriger Inhalte %{reference}"
+    text_body_template: |
+      %{site_title} hat deine Meldung erhalten.
+
+      Das prüfende Team wird dir das Ergebnis per E-Mail mitteilen. Diese Empfangsbestätigung bedeutet nicht, dass bereits eine Entscheidung getroffen oder der Inhalt entfernt wurde.
+
+      %{summary}
+
+      **Erklärung:**
+
+      Ich bestätige, dass ich in gutem Glauben davon überzeugt bin, dass die Angaben und Behauptungen in dieser Meldung richtig und vollständig sind.
+  dsa_statements:
+    classification_note: "Hat diese Moderationsentscheidung für die DSA-Berichterstattung klassifiziert.\nCommunity-Regel: %{ground}\nKategorie: %{category}"
+    errors:
+      statements_changed: "Die Statements für diese Überprüfung haben sich geändert. Lade die Seite neu, um ihre aktuelle Klassifizierung zu sehen."
+      failed: "Die Klassifizierung konnte nicht gespeichert werden. Bitte versuche es erneut."
+    categories:
+      STATEMENT_CATEGORY_ANIMAL_WELFARE: "Tierschutz"
+      STATEMENT_CATEGORY_CONSUMER_INFORMATION: "Verstöße gegen Verbraucherinformationspflichten"
+      STATEMENT_CATEGORY_CYBER_VIOLENCE: "Cybergewalt"
+      STATEMENT_CATEGORY_CYBER_VIOLENCE_AGAINST_WOMEN: "Cybergewalt gegen Frauen"
+      STATEMENT_CATEGORY_DATA_PROTECTION_AND_PRIVACY_VIOLATIONS: "Verstöße gegen Datenschutz und Privatsphäre"
+      STATEMENT_CATEGORY_ILLEGAL_OR_HARMFUL_SPEECH: "Rechtswidrige oder schädliche Äußerungen"
+      STATEMENT_CATEGORY_INTELLECTUAL_PROPERTY_INFRINGEMENTS: "Verstöße gegen geistiges Eigentum"
+      STATEMENT_CATEGORY_NEGATIVE_EFFECTS_ON_CIVIC_DISCOURSE_OR_ELECTIONS: "Negative Auswirkungen auf den gesellschaftlichen Diskurs oder auf Wahlen"
+      STATEMENT_CATEGORY_NOT_SPECIFIED_NOTICE: "Art des mutmaßlich rechtswidrigen Inhalts vom Meldenden nicht angegeben"
+      STATEMENT_CATEGORY_OTHER_VIOLATION_TC: "Sonstiger Verstoß gegen die Allgemeinen Geschäftsbedingungen"
+      STATEMENT_CATEGORY_PROTECTION_OF_MINORS: "Schutz von Minderjährigen"
+      STATEMENT_CATEGORY_RISK_FOR_PUBLIC_SECURITY: "Gefahr für die öffentliche Sicherheit"
+      STATEMENT_CATEGORY_SCAMS_AND_FRAUD: "Betrug und Täuschung"
+      STATEMENT_CATEGORY_SELF_HARM: "Selbstverletzung"
+      STATEMENT_CATEGORY_UNSAFE_AND_PROHIBITED_PRODUCTS: "Unsichere oder verbotene Produkte"
+      STATEMENT_CATEGORY_VIOLENCE: "Gewalt"
   markdown_endpoints:
     latest: "Aktuelle"
     categories: "Kategorien"
     tags: "Schlagwörter"
+    parent: "Übergeordnet: %{parent}"
     previous_page: "Vorherige Seite"
     next_page: "Nächste Seite"
+    empty: "Keine Einträge zum Anzeigen."
     replies: "Antworten"
+    post_author: "**Verfasser:** %{author}"
+    post_date: "**Beitragsdatum:** %{timestamp}"
     last_updated: "Zuletzt aktualisiert"
     event:
       name: "Ereignis"
+      start: "Beginn"
+      end: "Ende"
       location: "Ort"
       link: "Link"
       date_with_timezone: "%{date} (%{timezone})"
   mcp:
     errors:
+      author_must_match: "Diese Verbindung handelt als %{username} und kann keine Inhalte als ein anderer Benutzer erstellen. Lasse author_username weg oder verwende %{username}."
+      authoring_guide_unavailable: "Anleitung nicht verfügbar. Wähle eine Markdown-Datei unter .skills/ oder docs/developer-guides/ im Repository dieser Website aus (maximal 256 KiB)."
+      category_create_failed: "Kategorie konnte nicht erstellt werden"
+      category_delete_confirmation_required: "Das Löschen der Kategorie muss bestätigt werden"
+      category_delete_name_mismatch: "Kategoriename stimmt nicht überein"
+      category_emoji_required: "Das Emoji muss einen Shortcode-Namen enthalten, z. B. dog oder paw_prints."
       category_not_found: "Kategorie nicht gefunden"
+      category_update_failed: "Kategorie konnte nicht aktualisiert werden"
+      category_update_required: "Mindestens ein Kategoriefeld muss angegeben werden"
+      draft_sequence_conflict: "Konflikt bei der Entwurfssequenz"
       draft_too_long: "Der Entwurf ist zu lang"
+      group_create_failed: "Die Gruppe konnte nicht erstellt werden"
+      group_delete_confirmation_required: "Das Löschen der Gruppe muss bestätigt werden"
+      group_delete_name_mismatch: "Gruppenname stimmt nicht überein"
+      group_member_selector_required: "Gib genau eines von usernames, user_ids oder user_emails an"
+      group_user_limit:
+        one: "Wähle nicht mehr als %{count} Benutzer aus."
+        other: "Wähle nicht mehr als %{count} Benutzer aus."
+      group_membership_request_not_found: "Dieser Benutzer hat keine ausstehende Mitgliedschaftsanfrage für die Gruppe"
+      group_not_found: "Gruppe nicht gefunden"
+      group_post_single_cursor: "Gib entweder before_post_id oder before an, nicht beides"
+      group_request_reason_required: "Für die Anfrage auf Gruppenmitgliedschaft ist eine Begründung erforderlich"
+      group_update_existing_users_required:
+        one: "Diese Änderung betrifft auch %{count} bestehendes Mitglied. Rufe das Tool erneut mit update_existing_users auf, um zu entscheiden, ob sie auch auf dieses Mitglied angewendet werden soll."
+        other: "Diese Änderung betrifft auch %{count} bestehende Mitglieder. Rufe das Tool erneut mit update_existing_users auf, um zu entscheiden, ob sie auch auf diese Mitglieder angewendet werden soll."
+      group_update_failed: "Die Gruppe konnte nicht aktualisiert werden"
+      group_update_required: "Gib mindestens ein Gruppenfeld zum Aktualisieren an"
+      invalid_date: "Ungültiges Datum"
+      invalid_directory_period: "Ungültiger Verzeichniszeitraum"
+      invalid_reply_mode: "Ungültiger Antwortmodus"
+      moderation_confirmation_required: "Setze confirm auf true, um zu bestätigen, dass diese spezifische Moderationsmaßnahme angefragt wurde."
+      moderation_invalid_duration_reason: "Gib einen nicht leeren Grund mit höchstens 300 Zeichen und duration_days von 1 bis %{max} an."
+      moderation_operation_failed: "Die Moderationsaktion konnte nicht verifiziert werden. Lies den aktuellen Status des Benutzers aus, bevor du es erneut versuchst."
+      moderation_user_not_found: "Benutzer nicht gefunden. Verwende einen exakten, existierenden Benutzernamen."
       post_not_found: "Beitrag nicht gefunden"
+      post_not_created: "Der Beitrag konnte nicht erstellt werden"
+      user_directory_disabled: "Das Benutzerverzeichnis ist deaktiviert"
+      filter_only_for_filtered_view: "Der Filter wird nur vom gefilterten Aufruf unterstützt"
+      filter_required: "Für den gefilterten Aufruf ist ein nicht leerer Filter erforderlich"
+      invalid_post_selection: "Die Optionen zur Beitragsauswahl sind ungültig"
+      invalid_search_query: "Die Suchanfrage ist ungültig"
+      invalid_reviewable_status: "Der Status des zu überprüfenden Elements ist ungültig"
+      invalid_reviewable_type: "Der Typ des zu überprüfenden Elements ist ungültig"
+      group_mailbox_sent: "Postfächer für Gruppennachrichten unterstützen keine gesendeten Nachrichten"
+      invalid_upload_data: "Die Upload-Daten sind kein gültiges Base64"
+      invalid_upload_source: "Gib entweder Base64-Daten mit einem Dateinamen oder eine einzelne Remote-URL an"
+      invalid_upload_type: "Der Upload-Typ wird nicht unterstützt"
+      invalid_upload_url: "Die Upload-URL muss HTTP oder HTTPS verwenden"
+      private_message_email_message: "Eine benutzerdefinierte Nachricht ist nur mit einem E-Mail-Empfänger zulässig"
+      private_message_group_notification: "Gruppenbenachrichtigungen sind nur mit einer Gruppe als Empfänger zulässig"
+      private_message_invite_failed: "Der Teilnehmer konnte der persönlichen Nachricht nicht hinzugefügt werden"
+      private_message_not_found: "Persönliche Nachricht nicht gefunden"
+      private_message_recipient_required: "Mindestens ein Empfänger der persönlichen Nachricht ist erforderlich"
+      private_message_single_recipient: "Gib genau einen Benutzer, eine Gruppe oder einen E-Mail-Empfänger an"
+      post_revision_not_found: "Beitragsüberarbeitung nicht gefunden"
+      report_date_range: "Gib einen Zeitraum von höchstens %{count} Tagen an, wobei start_date am oder vor end_date liegen muss"
+      report_failed: "Der Bericht konnte nicht erstellt werden"
+      report_not_found: "Bericht nicht gefunden oder nicht verfügbar"
+      report_timeout: "Die Erstellung des Berichts hat zu lange gedauert. Versuche es mit einem kürzeren Zeitraum oder engeren Filtern."
+      reviewable_action_failed: "Die Aktion für den zu überprüfenden Eintrag ist fehlgeschlagen"
+      reviewable_action_unavailable: "Die Aktion für den zu überprüfenden Eintrag ist nicht mehr verfügbar"
+      reviewable_confirmation_required: "Für eine Aktion an einem zu überprüfenden Eintrag ist eine ausdrückliche Bestätigung erforderlich"
+      reviewable_conflict: "Der zu überprüfende Eintrag hat sich geändert, seit er gelesen wurde"
+      reviewable_fields_unavailable: "Diese Felder werden von der Aktion für den zu überprüfenden Eintrag nicht akzeptiert: %{fields}"
+      reviewable_not_found: "Zu überprüfender Eintrag nicht gefunden"
+      reviewable_reject_reason_required: "Für diese Aktion ist ein Ablehnungsgrund erforderlich"
+      site_setting_confirmation_required: "Diese Website-Einstellung erfordert eine ausdrückliche Bestätigung"
+      site_setting_change_confirmation_required: "Für die Änderung einer Website-Einstellung ist eine ausdrückliche Bestätigung erforderlich"
+      site_setting_conflict: "Die Website-Einstellung hat sich geändert, seit sie gelesen wurde"
+      site_setting_dependency: "Diese Abhängigkeiten der Website-Einstellungen sind nicht erfüllt: %{settings}"
+      site_setting_no_change: "Die angeforderte Änderung der Website-Einstellung hat keine Auswirkung"
+      site_setting_not_found: "Website-Einstellung nicht gefunden"
+      site_setting_sensitive: "Sensible Website-Einstellungen können mit diesem Tool weder gelesen noch geändert werden"
+      site_setting_type_unsupported: "Dieser Typ von Website-Einstellung kann mit diesem Tool nicht geändert werden"
+      site_setting_update_failed: "Die Website-Einstellung konnte nicht aktualisiert werden"
+      site_setting_value_forbidden: "Gib beim Zurücksetzen einer Website-Einstellung keinen Wert an"
+      site_setting_value_required: "Gib beim Festlegen einer Website-Einstellung einen Wert an"
+      site_setting_verification_failed: "Die Aktualisierung der Website-Einstellung konnte nicht verifiziert werden"
+      source_path_unavailable: "Wähle eine verfolgte Quelldatei in den dokumentierten Quellverzeichnissen aus. Absolute Pfade, private Konfiguration und Symlink-Ausbrüche sind nicht verfügbar."
+      source_too_large: "Die Quellcode-Ausgabe ist zu groß. Verwende eine genauere Suchanfrage, weniger Zeilen oder eine Datei mit höchstens 2 MiB."
+      source_unavailable: "Der Quellcode-Checkout oder der gemeldete Commit ist nicht verfügbar. Es wurde kein Fallback auf die neueste Version abgerufen."
+      theme_children_must_be_components: "Nur eigenständige Themes können untergeordnete Komponenten haben, und jede child_theme_id muss eine vorhandene Komponente bezeichnen. Konvertiere ein eigenständiges untergeordnetes Theme zuerst mit component:true."
+      theme_code_compile_failed: "Die Kompilierung des Themes ist fehlgeschlagen; es wurden keine Änderungen gespeichert: %{message}"
+      theme_code_js_invalid: "Die Kompilierung des JavaScript-Bundles des Themes ist fehlgeschlagen, möglicherweise in einer anderen Datei; es wurden keine Änderungen gespeichert: %{message}"
+      theme_code_required: "Gib css oder javascript an. Lasse unveränderte Eingaben weg; verwende explizit eine leere Zeichenfolge, um eine verwaltete Datei zu entfernen."
+      theme_code_stale: "Der Theme-Code wurde seit deinem Abruf geändert. Rufe discourse_get_theme auf und verwende dessen aktuelle code_revision, bevor du bearbeitest."
+      theme_code_too_large: "Der Theme-Code muss ein Text mit höchstens 65.536 Zeichen pro Datei sein."
+      theme_create_failed: "Das Theme konnte nicht erstellt werden"
+      theme_field_location_invalid: "Dieses Feld hat keinen unterstützten Theme-Dateipfad und wird nicht geladen. Für Seiten-CSS verwende target common, name scss; JavaScript-Module verwenden target extra_js mit einem .js-Dateinamen. Verwende für Inline-Code bevorzugt discourse_set_theme_code."
+      theme_field_source_conflict: "Gib entweder einen Inline-Wert oder eine upload_id an, nicht beides."
+      theme_field_type_invalid: "Unbekannter Theme-Feldtyp '%{type}'."
+      theme_field_upload_not_found: "Upload nicht gefunden. Verwende eine vorhandene Upload-ID, die vom Upload-Tool zurückgegeben wurde."
+      theme_field_value_required: "Das Feld '%{name}' erfordert einen Zeichenfolgen-Wert für Inline-Quellcode oder upload_id für eine Upload-Variable. Um ein vorhandenes Feld zu entfernen, setze value explizit auf eine leere Zeichenfolge."
+      theme_inline_field_upload: "Das Feld '%{name}' ist ein Inline-Quellcode-Feld. Gib den Code in value an und lasse upload_id weg; Upload-IDs werden nur für Theme-Upload-Variablen unterstützt. Für CSS/JavaScript verwende bevorzugt discourse_set_theme_code."
+      theme_not_found: "Theme nicht gefunden"
+      theme_parents_must_be_themes: "Nur Komponenten können übergeordneten Themes zugeordnet werden, und jede parent_theme_id muss ein vorhandenes eigenständiges Theme bezeichnen. Verwende component:true, um zuerst zu konvertieren oder im selben Update."
+      theme_update_failed: "Das Theme konnte nicht aktualisiert werden"
+      theme_update_required: "Gib mindestens ein Theme-Feld zum Aktualisieren an"
+      theme_confirmation_required: "Bestätige diesen Theme-Vorgang, bevor du fortfährst"
+      theme_name_mismatch: "Der Name des Themes hat sich geändert. Rufe das Theme erneut ab, bevor du fortfährst"
+      theme_delete_failed: "Das Theme konnte nicht gelöscht werden. Standard- und System-Themes können nicht gelöscht werden"
+      theme_install_source_required: "Gib genau eine Repository-URL oder ein Base64-Theme-Archiv an"
+      theme_install_options_invalid: "Gib nur Optionen an, die für die ausgewählte Theme-Quelle gelten"
+      theme_repository_migrations_required: "Bei Repository-Installationen werden Theme-Migrationen ausgeführt. Deaktiviere die Migrationen nicht und bestätige, dass sie ausgeführt werden dürfen"
+      theme_component_migrations_required: "Für den Import von Theme-Komponenten sind Migrationen erforderlich. Aktiviere und bestätige die Migrationen oder wähle keinen Komponentenimport"
+      theme_not_remote: "Das Theme hat kein Git-Repository"
+      theme_remote_mismatch: "Die Repository-URL hat sich geändert. Lies das Theme erneut ein, bevor du fortfährst"
+      theme_setting_value_invalid: "Gib beim Festlegen einer Theme-Einstellung einen Wert an und lass ihn beim Zurücksetzen weg"
+      tag_group_not_found: "Schlagwortgruppe nicht gefunden"
+      tag_group_tags_unresolved: "Ein oder mehrere angegebene Schlagwörter konnten nicht angewendet werden. Verwende gültige Schlagwortnamen oder IDs der ursprünglichen Schlagwörter."
+      tag_group_unknown_tags: "Ein oder mehrere angegebene Schlagwörter existieren nicht"
+      tag_group_unknown_permission_groups: "Eine oder mehrere Berechtigungsgruppen existieren nicht"
+      tag_group_tag_creation_confirmation: "Namensauswahlen erfordern allow_tag_creation=true; verwende Schlagwort-IDs, um vorhandene Schlagwörter auszuwählen"
+      tag_group_update_required: "Gib mindestens ein Feld der Schlagwortgruppe zum Aktualisieren an"
+      tag_group_delete_confirmation: "Löschung bestätigen und den exakten aktuellen Namen der Schlagwortgruppe angeben"
+      theme_setting_type_invalid: "Die Theme-Einstellung %{name} erfordert einen Wert vom Typ %{type}"
+      theme_setting_not_found: "Das Theme deklariert diese Einstellung nicht"
+      theme_translation_not_found: "Das Theme deklariert einen oder mehrere Übersetzungsschlüssel nicht"
       topic_not_found: "Thema nicht gefunden"
+      topic_update_required: "Gib mindestens ein Themenfeld an, das aktualisiert werden soll"
+      top_period_only_for_top_view: "Der Top-Zeitraum wird nur vom Top-Aufruf unterstützt"
+      webhook_confirmation: "Bestätige diesen Vorgang mit %{field}=true, bevor du fortfährst"
+      webhook_changed: "Das Ziel, der Aktivstatus oder der Ereignisstatus des Webhooks hat sich geändert. Lies den Webhook erneut aus, bevor du fortfährst."
+      webhook_destination_unreachable: "Der Ziel-Host konnte nicht aufgelöst werden. Überprüfe den Hostnamen und versuche es erneut."
+      webhook_event_not_deliverable: "Dieses Ereignis kann nicht erneut zugestellt werden. Verwende für Ping-Ereignisse das Ping-Tool."
+      webhook_event_not_found: "Das Ereignis gehört nicht zu diesem Webhook oder ist nicht mehr verfügbar"
+      webhook_invalid_destination: "Gib ein HTTP- oder HTTPS-Ziel ohne URL-Anmeldedaten oder Fragment an"
+      webhook_no_change: "Gib mindestens ein Webhook-Feld mit einem anderen Wert an"
+      webhook_not_found: "Webhook nicht gefunden"
+      webhook_unknown_selection: "Eine oder mehrere IDs in %{field} sind unbekannt oder nicht verfügbar"
+      webhook_wildcard_events: "Platzhalter-Webhooks können nicht zusätzlich einzelne Ereignistypen auswählen"
+      upload_not_found: "Upload nicht gefunden"
+      upload_too_large: "Der Upload ist zu groß"
+      user_create_failed: "Der Benutzer konnte nicht erstellt werden"
+      user_deactivation_pending_review: "Überprüfe die ausstehende Freigabe dieses Benutzers, bevor du das Konto deaktivierst."
       user_not_found: "Benutzer nicht gefunden"
+      user_update_required: "Gib mindestens ein Profilfeld an, das aktualisiert werden soll"
     oauth:
+      authorize_title: "MCP-Client autorisieren"
+      client_request: "%{client_name} fordert Zugriff auf %{site_name} an."
+      client_id: "Client-ID"
+      redirect_uri: "Redirect-URI"
       resource: "MCP-Server"
+      requested_permission_count:
+        one: "%{client_name} hat %{count} Berechtigung angefordert."
+        other: "%{client_name} hat %{count} Berechtigungen angefordert."
+      eligible_permission_count:
+        one: "Dein Konto ist für %{count} berechtigt."
+        other: "Dein Konto ist für %{count} berechtigt."
+      granted_permissions:
+        one: "Die folgende Berechtigung wird gewährt"
+        other: "Die folgenden Berechtigungen werden gewährt"
+      guardian_notice: "Der Client agiert als dein Konto und unterliegt weiterhin deinen normalen Discourse-Berechtigungen."
       deny: "ablehnen"
       approve: "Autorisieren"
+    admin:
+      site_enabled: "Die Website-Einstellung für den MCP-Server aktivieren"
+      primitives_enabled: "Mindestens eine Primitive unter „Funktionen“ aktivieren"
+      client_registered: "Einen OAuth-Client registrieren oder genehmigen"
   llms_txt:
+    human_community_policy: "Dies ist eine Community für Diskussionen zwischen Menschen. Gib dich nicht als andere Personen aus und erstelle keine Konten autonom. Verfasse Beiträge, bearbeite Inhalte oder führe andere Schreibaktionen nur aus, wenn ein Mensch dich ausdrücklich darum bittet, genau diese Aktion auszuführen."
+    crawler_policy: "Rufe nur die Seiten ab, die für die konkrete Anfrage des Benutzers benötigt werden. Durchsuche diese Community nicht systematisch und lade sie nicht massenhaft herunter. Beachte `robots.txt`, die Nutzungsbedingungen der Website und ihre Crawler-Steuerungen. Wenn der Server mit HTTP 429 antwortet, höre auf und warte das `Retry-After`-Intervall ab, bevor du es erneut versuchst."
+    mcp_guidance: "Wenn du einen lokalen MCP-Server ausführen kannst, ist Discourse MCP der bevorzugte Weg, auf diese Community zuzugreifen. Lege als Website-URL `%{base_url}` fest. Es bietet berechtigungsbewusste Werkzeuge für Themen, Beiträge, Suche, Benutzer, Kategorien und unterstützte Community-Aktionen."
+    account_required: "Inhalte der Community sind nur für angemeldete Mitglieder verfügbar."
     sections:
+      preferred_interface: "Bevorzugte Agent-Schnittstelle"
+      public_web_access: "Öffentlicher Webzugang"
       optional: "Optional"
     links:
+      mcp:
+        label: "Discourse-MCP einrichten"
+        note: "Den lokalen Server installieren und mit einem MCP-kompatiblen Client verbinden"
       search:
         label: "Suche"
+        note: "Durchsuche öffentliche Diskussionen nur für eine konkrete Anfrage des Benutzers; rufe die Ergebnisseiten nicht systematisch ab"
+      filter:
+        label: "Themenfilter"
+        note: "Öffentliche Themen mit `?q=` abfragen, mit Filtern wie `category:`, `tag:`, `status:` und `order:`"
+      latest:
+        label: "Neueste Diskussionen"
+        note: "Kürzlich aktive öffentliche Themen durchsuchen"
       categories:
         label: "Kategorien"
+        note: "Öffentliche Diskussionskategorien durchsuchen"
+      sitemap:
+        label: "Sitemap"
+        note: "Öffentliche Themen-URLs entdecken, vorbehaltlich `robots.txt` und Crawler-Beschränkungen"
       about:
         label: "Details"
+        note: "Community-Überblick, Team und Statistiken"
       guidelines:
         label: "Richtlinien"
+        note: "Die Community-Richtlinien lesen"
+      tos:
+        label: "Nutzungsbedingungen"
+        note: "Die Nutzungsbedingungen lesen"
+      privacy:
+        label: "Datenschutzerklärung"
+        note: "Die Datenschutzerklärung lesen"
   dates:
     short_date_no_year: "D. MMM"
     short_date: "D. MMM YYYY"
@@ -94,6 +327,7 @@ de:
       user_will_not_have_permission_on_create: "Wenn du diese Entität mit diesen Berechtigungen erstellst, hast du keinen Zugriff darauf. Fortsetzen?"
   topic_category_changed: "Von %{from} bis %{to}"
   topic_category_changed_from: "Von %{from}"
+  topic_category_changed_to: "Nach %{to}"
   topic_tag_changed:
     added_and_removed: "%{added} hinzugefügt und %{removed} entfernt"
     added: "%{added} hinzugefügt"
@@ -159,6 +393,7 @@ de:
         no_returned_value: "Die Migration „%{name}“ hat keinen Wert zurückgegeben (oder null oder undefiniert). Sie muss ein Map-Objekt zurückgeben"
         wrong_return_type: "Die Migration „%{name}“ hat einen unbekannten Datentyp zurückgegeben. Sie muss ein Map-Objekt zurückgeben"
         runtime_error: "Die Migration „%{name}“ ist auf den folgenden Laufzeitfehler gestoßen: %{error}"
+        invalid_translation_key: "Die Migration „%{name}“ kann eine Einstellung nicht in den Übersetzungsschlüssel „%{key}“ verschieben, da dieser in der englischen Sprachdatei des Themes nicht als Text deklariert ist"
         unknown_setting_returned_by_migration: "Migrationen „%{name}“ haben eine Einstellung „%{setting_name}“ zurückgegeben, die nicht in der Datei settings.yml des Themes deklariert ist"
     errors:
       component_no_user_selectable: "Theme-Komponenten können nicht vom Benutzer auswählbar sein"
@@ -167,6 +402,15 @@ de:
       no_multilevels_components: "Themes mit Unter-Themes können nicht selber Unter-Themes sein"
       optimized_link: Optimierte Bildlinks sind flüchtig und sollten nicht in den Theme-Quellcode eingebunden werden.
     settings_errors:
+      translatable_requires_translation_key: "Das Schema „%{schema}“ enthält übersetzbare Felder und muss eine Eigenschaft „translation_key“ vom Typ string mit required: true deklarieren."
+      translatable_requires_string: "Die übersetzbare Eigenschaft '%{property}' muss den Typ string haben."
+      object_translation_metadata: "Die Option translations für '%{path}' muss ein Mapping sein."
+      object_translation_locale: "Der default_locale für '%{path}' muss eine unterstützte Sprache sein; angegeben wurde %{value}."
+      object_translation_identifier: "Der Bezeichner unter '%{path}' (%{value}) muss mit einem Kleinbuchstaben beginnen, darf nur Kleinbuchstaben, Zahlen und Unterstriche enthalten und darf höchstens 80 Zeichen lang sein."
+      object_translation_duplicate: "Der Bezeichner '%{value}' unter '%{path}' wird in dieser Sammlung bereits verwendet."
+      object_translation_length: "Der Übersetzungsschlüssel '%{path}' überschreitet 400 Bytes."
+      object_translation_property: "Das übersetzbare Feld bzw. die übersetzbare Sammlung '%{path}' muss mit einem Kleinbuchstaben beginnen und darf nur Kleinbuchstaben, Zahlen und Unterstriche enthalten."
+      object_translation_key_conflict: "Die Objekt-Einstellung %{setting} reserviert %{key} für ihren Text. Benenne die Einstellung um oder verschiebe Übersetzungen aus Sprachdateien aus diesem Namensraum, bevor du speicherst."
       invalid_yaml: "Der YAML-Code ist ungültig."
       data_type_inclusion: "Die Einstellung des Typs `%{name}` wird nicht unterstützt. Unterstützte Typen sind `integer`, `bool`, `list`, `enum` und `upload`"
       name_too_long: "Es gibt eine Einstellung mit einem zu langen Namen. Die maximale Länge beträgt 255 Zeichen."
@@ -188,6 +432,7 @@ de:
       resolve_group_membership_requires_group_list: "resolve_group_membership erfordert list_type: group"
       resolve_group_membership_requires_groups_property: "resolve_group_membership kann nur mit type: groups in Objektschemas verwendet werden. Ungültige Eigenschaft: %{property}"
       objects:
+        invalid_objects: "Der Wert muss ein Array von Objekten sein."
         humanize_required: "Die Eigenschaft bei JSON-Pointer „%{property_json_pointer}“ muss vorhanden sein."
         required: "muss vorhanden werden"
         humanize_invalid_type: "Die Eigenschaft bei JSON-Pointer „%{property_json_pointer}“ muss vom Typ %{type} sein."
@@ -293,8 +538,10 @@ de:
         auto_generated_email_error: "Passiert, wenn der „precedence“-Header auf list, junk, bulk oder auto_reply gesetzt ist oder wenn irgendein anderer Header auto-submitted, auto-replied oder auto-generated enthält."
         no_body_detected_error: "Passiert, wenn wir keinen Textkörper extrahieren konnten und keine Anhänge gefunden wurden."
         no_sender_detected_error: "Passiert, wenn wir keine gültige E-Mail-Adresse im From-Header finden konnten."
+        authentication_failed_error: "Tritt auf, wenn die Authentifizierung eingehender E-Mails eine Überprüfung erfordert, die Aktion aber sofort wirksam wird und nicht in die Warteschlange gestellt werden kann."
         from_reply_by_address_error: "Passiert, wenn der From-Header mit der Antwort-E-Mail-Adresse übereinstimmt."
         inactive_user_error: "Passiert, wenn der Sender nicht aktiv ist."
+        suspended_user_error: "Passiert, wenn der Absender gesperrt wurde."
         silenced_user_error: "Passiert, wenn der Absender stummgeschaltet wurde."
         bad_destination_address: "Passiert, wenn keine der E-Mail-Adressen in den An-/Cc-Feldern mit einer konfigurierten eingehenden E-Mail-Adresse übereinstimmt."
         strangers_not_allowed_error: "Passiert, wenn ein Benutzer versucht, ein neues Thema in einer Kategorie zu erstellen, in der er nicht Mitglied ist."
@@ -307,9 +554,11 @@ de:
         unsubscribe_not_allowed: "Passiert, wenn die Abbestellung per E-Mail für diesen Benutzer nicht erlaubt ist."
         email_not_allowed: "Passiert, wenn die E-Mail-Adresse nicht auf der Positivliste oder auf der Negativliste ist."
         email_alias_not_allowed: "Tritt auf, wenn die Adresse des Absenders ein Alias einer Adresse ist, die bereits für ein Konto registriert ist, und normalisierte E-Mail-Adressen eindeutig sein müssen."
+        site_archived_error: "Passiert, wenn sich die Website im Archivmodus befindet."
       unrecognized_error: "Unbekannter Fehler"
     secure_uploads_placeholder: "Redigiert: Auf dieser Website sind sichere Uploads aktiviert, besuche das Thema oder klicke auf „Medien anzeigen“, um die angehängten Uploads zu sehen."
     view_redacted_media: "Medien anzeigen"
+    view_diagram: "Diagramm anzeigen"
   errors: &errors
     format: ! "%{attribute} %{message}"
     format_with_full_message: "<b>%{attribute}</b>: %{message}"
@@ -377,6 +626,8 @@ de:
     site_settings:
       invalid_site_setting: "Es ist keine Einstellung mit dem Namen „%{name}“ vorhanden"
       invalid_category_id: "Du hast eine Kategorie angegeben, die nicht existiert"
+      dsa_community_rules_required: "Füge mindestens eine Community-Regel hinzu, bevor du DSA-Meldungen aktivierst."
+      dsa_community_rules_in_use: "Deaktiviere DSA-Meldungen, bevor du alle Community-Regeln entfernst."
       site_settings_are_deprecated: "Die folgenden Einstellungen sind veraltet: %{old_names}. Verwende stattdessen %{new_names}"
       site_settings_are_hidden: "Du darfst keine versteckten Einstellungen ändern: %{setting_names}"
       site_settings_are_shadowed_globally: "Du kannst diese Einstellungen nicht ändern, da sie global konfiguriert sind: %{setting_names}"
@@ -489,9 +740,14 @@ de:
   authenticator_not_found: "Authentifizierungsmethode existiert nicht oder wurde deaktiviert."
   authenticator_no_connect: "Dieser Authentifizierungsanbieter lässt keine Verbindung zu einem bestehenden Forenkonto zu."
   invalid_api_credentials: "Du bist nicht berechtigt, die angeforderte Ressource anzuzeigen. Der API-Benutzername oder -Schlüssel ist ungültig."
+  remove_password_too_soon:
+    one: "Du kannst dein Passwort frühestens %{count} Minute nach dem Festlegen entfernen."
+    other: "Du kannst dein Passwort frühestens %{count} Minuten nach dem Festlegen entfernen."
+  scoped_api_key_html_not_allowed: "API-Schlüssel mit Bereichen können nicht verwendet werden, um HTML-Seiten anzufordern. Fordere stattdessen das JSON-Format an."
   provider_not_enabled: "Du bist nicht berechtigt, die angeforderte Ressource anzuzeigen. Der Authentifizierungsanbieter ist nicht aktiviert."
   provider_not_found: "Du bist nicht berechtigt, die angeforderte Ressource anzuzeigen. Der Authentifizierungsanbieter existiert nicht."
   read_only_mode_enabled: "Die Website befindet sich im Nur-Lesen-Modus. Änderungen sind deaktiviert."
+  site_archived_error: "Diese Website befindet sich im Archivmodus. Interaktionen sind deaktiviert."
   invalid_grant_badge_reason_link: "Externe oder ungültige Discourse-Links sind in der Abzeichen-Begründung nicht erlaubt."
   email_template_cant_be_modified: "Diese E-Mail-Vorlage kann nicht bearbeitet werden."
   invalid_whisper_access: "Entweder sind geflüsterte Beiträge nicht aktiviert oder du hast keinen Zugang, um geflüsterte Beiträge zu erstellen"
@@ -550,6 +806,13 @@ de:
   too_many_mentions_newuser:
     one: "Entschuldige, neue Benutzer können nur einen anderen Benutzer in einem Beitrag erwähnen."
     other: "Entschuldige, neue Benutzer können nur %{count} Benutzer in einem Beitrag erwähnen."
+  no_embedded_media_allowed_group: "Entschuldige, du kannst keine Bilder, Videos oder Audiodateien in Beiträge einfügen. Stattdessen kannst du innerhalb eines Satzes darauf verlinken."
+  localization_adds_media: "Entschuldige, Übersetzungen dürfen keine Bilder, Videos oder Audiodateien enthalten, die nicht im ursprünglichen Beitrag enthalten sind."
+  edit_adds_media_needing_review: "Entschuldige, Bilder, Videos oder Audiodateien, die du zu einem Beitrag hinzufügst, müssen überprüft werden. Poste sie stattdessen in einer neuen Antwort."
+  no_embedded_media_allowed: "Entschuldige, neue Benutzer können keine Bilder, Videos oder Audiodateien in Beiträge einfügen. Stattdessen kannst du innerhalb eines Satzes darauf verlinken."
+  too_many_embedded_media:
+    one: "Entschuldige, neue Benutzer können nur ein Bild, Video oder eine Audiodatei in einen Beitrag einfügen."
+    other: "Entschuldige, neue Benutzer können nur %{count} Bilder, Videos oder Audiodateien in einen Beitrag einfügen."
   no_attachments_allowed: "Entschuldige, neue Benutzer können Beiträgen keine Dateien hinzufügen."
   too_many_attachments:
     one: "Entschuldige, neue Benutzer können Beiträgen höchstens eine Datei hinzufügen."
@@ -564,6 +827,7 @@ de:
     other: "Du kannst leider nur %{count} Zitate pro Beitrag einfügen."
   contains_blocked_word: "Du kannst das Wort „%{word}“ leider nicht posten; es ist nicht erlaubt."
   contains_blocked_words: "Leider kannst du das nicht posten. Nicht erlaubt: %{words}."
+  edit_adds_words_needing_approval: "Entschuldige, deine Bearbeitung enthält Wörter, die überprüft werden müssen. Poste sie stattdessen in einer neuen Antwort."
   spamming_host: "Entschuldige, leider kannst du keinen Link zu diesem Host posten."
   user_is_suspended: "Gesperrte Benutzer dürfen keine Beiträge schreiben."
   topic_not_found: "Etwas ist schiefgelaufen. Wurde das Thema eventuell geschlossen oder gelöscht, während du es angeschaut hast?"
@@ -616,6 +880,7 @@ de:
   edit_conflict: "Dieser Beitrag wurde von einem anderen Benutzer bearbeitet und deine Änderungen können nicht länger gespeichert werden."
   revert_version_same: "Die aktuelle Version entspricht der Version, zu der du zurückkehren möchtest."
   reverted_to_version: "auf Version #%{version} zurückgesetzt"
+  cannot_unlist_hidden_revision: "Eine ausgeblendete Überarbeitung kann nicht aus der Liste entfernt werden. Zeige sie zuerst an und entferne sie dann aus der Liste."
   cannot_edit_on_slow_mode: "Dieses Thema befindet sich im langsamen Modus. Um durchdachte, überlegte Diskussionen anzuregen, ist das Bearbeiten alter Beiträge in diesem Thema während des langsamen Modus nicht zulässig."
   excerpt_image: "Bild"
   bookmarks:
@@ -647,6 +912,7 @@ de:
         one: "Die Standardbenachrichtigungsstufe kann nicht für Gruppen mit mehr als %{count} Benutzer festgelegt werden. Falsche Gruppe: %{group_name}"
         other: "Die Standardbenachrichtigungsstufe kann nicht für Gruppen mit mehr als %{count} Benutzern festgelegt werden. Falsche Gruppe: %{group_name}"
       grant_trust_level_not_valid: "„%{trust_level}“ ist keine gültige Vertrauensstufe."
+      flair_upload_not_owned: "Du kannst als Gruppen-Flair nur ein Bild verwenden, das du selbst hochgeladen hast."
       can_not_modify_automatic: "Du kannst eine automatische Gruppe nicht bearbeiten"
       member_already_exist:
         one: "„%{username}“ ist bereits Mitglied dieser Gruppe."
@@ -662,6 +928,8 @@ de:
         one: "Maximal %{count} Benutzer kann auf einmal hinzugefügt werden"
         other: "Maximal %{count} Benutzer können auf einmal hinzugefügt werden"
       usernames_or_emails_required: "Benutzernamen oder E-Mails müssen vorhanden sein"
+      users_not_found: "Keine Benutzerkonten gefunden für: %{values}"
+      conflicting_notification_defaults: "Jede Kategorie und jedes Schlagwort kann nur eine Standard-Benachrichtigungsstufe haben."
       cannot_add_emails: "Um Mitglieder zu dieser Gruppe hinzuzufügen, können nur Benutzernamen verwendet werden. Um per E-Mail einzuladen, verwende die Schaltfläche „Einladen“."
       counting_too_many_email_domains:
         one: "Maximal %{count} E-Mail-Domain kann auf einmal gezählt werden"
@@ -840,6 +1108,10 @@ de:
           attributes:
             linkable_type:
               invalid: "ist nicht gültig"
+        sidebar_section:
+          attributes:
+            base:
+              too_many_sidebar_urls: "Es sind maximal %{limit} Datensätze erlaubt. Stattdessen wurden %{count} Datensätze übergeben."
         api_key:
           base:
             at_least_one_granular_scope: "mindestens eine muss ausgewählt sein"
@@ -890,6 +1162,7 @@ de:
         one: "Die Beschreibung ist zu lang (maximal %{count} Zeichen)."
         other: "Die Beschreibung ist zu lang (maximal %{count} Zeichen)."
       special_category_permissions: "Diese Kategorie wurde bei der Installation angelegt. Die Sicherheitseinstellungen können daher nicht verändert werden. Wenn du diese Kategorie nicht benötigst, dann solltest du sie löschen, anstatt sie für andere Zwecke zu verwenden."
+      anonymous_permissions_not_supported: "Verwende die Gruppe „everyone“, um anonymen Benutzern den Zugriff auf eine Kategorie zu erlauben."
       permission_conflict: "Jede Gruppe, die Zugriff auf eine Unterkategorie hat, muss auch Zugriff auf die übergeordnete Kategorie erhalten. Folgende Gruppen haben Zugriff auf eine der Unterkategorien, aber keinen Zugriff auf die übergeordnete Kategorie: %{group_names}."
       disallowed_topic_tags: "Dieses Thema hat Schlagwörter, die in dieser Kategorie nicht erlaubt sind: „%{tags}“"
       disallowed_tags_generic: "Dieses Thema hat unerlaubte Schlagwörter."
@@ -1099,6 +1372,8 @@ de:
     approval_required: "Bevor du auf das Forum zugreifen kannst, muss dein neues Konto noch von einem Moderator genehmigt werden. Du erhältst eine E-Mail, sobald dies geschehen ist!"
     missing_session: "Wir können nicht feststellen, ob dein Konto erstellt wurde. Bitte stelle sicher, dass du Cookies aktiviert hast."
     activated: "Entschuldige, dieses Konto wurde bereits aktiviert."
+    email_change_not_allowed: "Dieses Konto war bereits aktiv und kann daher nur mit der aktuellen E-Mail-Adresse erneut aktiviert werden."
+    email_change_not_allowed_after_invite: "Dieses Konto hat eine Einladung angenommen und kann daher nur mit seiner aktuellen E-Mail-Adresse aktiviert werden."
     admin_confirm:
       title: "Administrator-Konto bestätigen"
       description: "Soll <b>%{target_username} (%{target_email})</b> wirklich ein Administrator werden?"
@@ -1797,6 +2072,8 @@ de:
         total_users: "Gesamtzahl der aktiven Benutzerkonten"
       description: "Zeigt die Anzahl der verknüpften Konten gruppiert nach Anmeldeanbieter an. Gilt nur, wenn Anmeldungen über soziale Netzwerke aktiviert sind."
   dashboard:
+    reports:
+      cap_reached: "Das Dashboard zeigt bereits die maximal mögliche Anzahl von %{max} Berichten an. Entferne einen Bericht, bevor du einen weiteren hinzufügst."
     problem:
       twitter_login: 'Die Anmeldung über Twitter scheint im Moment nicht zu funktionieren. Überprüfe die Anmeldedaten in <a href="%{base_path}/admin/site_settings/category/login?filter=twitter">den Website-Einstellungen</a>.'
       group_email_credentials: 'Es gab ein Problem mit den E-Mail-Anmeldedaten für die Gruppe <a href="%{base_path}/g/%{group_name}/manage/email">%{group_full_name}</a>. Bis dieses Problem behoben ist, werden keine E-Mails aus dem Posteingang der Gruppe versendet. %{error}'
@@ -1808,7 +2085,13 @@ de:
       sidekiq_check: 'Sidekiq läuft nicht. Viele Aufgaben – wie zum Beispiel das Versenden von E-Mails – werden asynchron durch Sidekiq ausgeführt. Bitte stell sicher, dass mindestens ein Sidekiq-Prozess läuft. <a href="https://github.com/mperham/sidekiq" target="_blank">Mehr über Sidekiq erfährst du hier</a>.'
       queue_size: "Eine hohe Anzahl an Aufgaben (%{queue_size}) befindet sich in der Warteschlange. Dies könnte auf ein Problem mit Sidekiq hinweisen oder du musst zusätzliche Sidekiq-Worker starten."
       ram: "Dein Server läuft mit weniger als 1 GB Hauptspeicher. Mindestens 1 GB Hauptspeicher werden empfohlen."
+      google_oauth2_config: '{{setting:enable_google_oauth2_logins}} ist aktiviert, aber %{missing_settings} muss noch festgelegt werden. <a href="https://meta.discourse.org/t/configuring-google-login-for-discourse/15858" target="_blank">In dieser Anleitung erfährst du mehr</a>.'
+      facebook_config: '{{setting:enable_facebook_logins}} ist aktiviert, aber %{missing_settings} muss noch festgelegt werden. <a href="https://meta.discourse.org/t/configuring-facebook-login-for-discourse/13394" target="_blank">In dieser Anleitung erfährst du mehr</a>.'
+      twitter_config: '{{setting:enable_twitter_logins}} ist aktiviert, aber %{missing_settings} muss noch festgelegt werden. <a href="https://meta.discourse.org/t/configuring-twitter-login-for-discourse/13395" target="_blank">In dieser Anleitung erfährst du mehr</a>.'
+      github_config: '{{setting:enable_github_logins}} ist aktiviert, aber %{missing_settings} muss noch festgelegt werden. <a href="https://meta.discourse.org/t/configuring-github-login-for-discourse/13745" target="_blank">In dieser Anleitung erfährst du mehr</a>.'
       github_onebox_backoff: "GitHub begrenzt die Serverauslastung, daher werden GitHub-Links möglicherweise erst angezeigt, wenn das Limit zurückgesetzt wurde. Wenn du {{setting:github_onebox_access_tokens}} konfigurierst, wird das Limit deutlich erhöht."
+      s3_upload_config: '{{setting:enable_s3_uploads}} ist aktiviert, aber %{missing_settings} muss noch festgelegt werden. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">Weitere Informationen findest du unter „How to set up image uploads to S3?“</a>.'
+      s3_backup_config: '{{setting:backup_location}} ist auf S3 gesetzt, aber %{missing_settings} muss noch festgelegt werden. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">Weitere Informationen findest du unter „How to set up image uploads to S3?“</a>.'
       s3_cdn: 'Der Server ist so konfiguriert, dass Dateien auf S3 hochgeladen werden, aber es ist kein S3-CDN konfiguriert. Dies kann zu hohen S3-Kosten und einer langsameren Performance der Website führen. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Unter „Objektspeicher für Uploads verwenden“ erfährst du mehr</a>.'
       failing_emails: '%{num_failed_jobs} E-Mail-Jobs sind fehlgeschlagen. Überprüfe deine app.yml und stelle sicher, dass die Mailservereinstellungen korrekt sind. <a href="%{base_path}/sidekiq/retries" target="_blank">Fehlgeschlagene Jobs in Sidekiq anzeigen</a>.'
       subfolder_ends_in_slash: "Deine Unterordner-Konfiguration ist fehlerhaft; DISCOURSE_RELATIVE_URL_ROOT endet mit einem Schrägstrich."
@@ -1820,6 +2103,7 @@ de:
         one: "Beim Abrufen von E-Mails ist in den letzten 24 Stunden ein Fehler aufgetreten. Weitere Informationen findest du <a href='%{base_path}/logs' target='_blank'>in den Fehlerprotokollen</a>."
         other: "Beim Abrufen von E-Mails sind in den letzten 24 Stunden %{count} Fehler aufgetreten. Weitere Informationen findest du <a href='%{base_path}/logs' target='_blank'>in den Fehlerprotokollen</a>."
       missing_mailgun_api_key: "Der Server ist so konfiguriert, dass E-Mails über Mailgun versendet werden, aber du hast keinen API-Schlüssel angegeben, mit dem die Webhook-Nachrichten verifiziert werden können."
+      missing_aws_sns_topic_arn: "Dieser Server ist für den E-Mail-Versand über Amazon SES konfiguriert. Wenn du Amazon SNS verwendest, um Bounce-Benachrichtigungen an Discourse zu übermitteln, musst du den ARN deines SNS-Themas zu <a href='%{base_path}/admin/site_settings/category/email?filter=aws_sns_topic_arn_allowlist'>aws_sns_topic_arn_allowlist</a> hinzufügen. SNS-Webhook-Benachrichtigungen von nicht aufgeführten Themen werden abgelehnt."
       qq_mail_smtp: "Dein SMTP-Server (%{smtp_address}) ist dafür bekannt bei Discourse doppelte E-Mails zu verursachen. QQ Mail sendet keine korrekten Bestätigungen zurück, was dazu führt, dass Discourse versucht bereits versendete E-Mails erneut zu versenden. <a href='https://github.com/discourse/discourse/blob/main/docs/INSTALL-email.md' target='_blank'>Siehe empfohlene Alternativen</a>."
       bad_favicon_url: "Das Favicon lässt sich nicht laden. Prüfe die Favicon-Einstellung in den <a href='%{base_path}/admin/site_settings'>Website-Einstellungen</a>."
       poll_pop3_timeout: "Die Verbindung zum POP3-Server schlägt mit einer Zeitüberschreitung fehl. Eingehende E-Mails konnten nicht abgerufen werden. Überprüfe bitte deine <a href='%{base_path}/admin/site_settings/category/email'>POP3-Einstellungen</a> und den Dienstanbieter."
@@ -1834,7 +2118,13 @@ de:
       admin_sidebar_deprecation: "Das alte Admin-Layout wird vom neuen <a href='https://meta.discourse.org/t/-/289281'>Seitenleisten-Layout</a> abgelöst und in der nächsten Version entfernt. Du kannst das neue Seitenleisten-Layout jetzt <a href='%{base_path}/admin/config/navigation?filter=admin%20sidebar'>konfigurieren</a>, um es vorher zu aktivieren."
       starttls_disabled: "In der Konfiguration für ausgehende E-Mails ist STARTTLS deaktiviert. Das ist fast nie notwendig. Erwäge, <pre>DISCOURSE_SMTP_ENABLE_START_TLS=false</pre> aus deiner Umgebung zu entfernen. Weitere Informationen findest du in <a href='https://meta.discourse.org/t/387286'>diesem Thema</a>."
     back_from_logster_text: "Zurück zur Website"
+  random_username:
+    unavailable: "Es konnte kein zufälliger Benutzername generiert werden. Überprüfe die Wortlisten für zufällige Benutzernamen in deinen Website-Einstellungen."
   site_settings:
+    dsa_reporting_enabled: "Aktiviere die Meldefunktion und die Moderationswerkzeuge des EU-Gesetzes über digitale Dienste (Digital Services Act, DSA). Erfordert {{setting:dsa_community_rules}}."
+    dsa_notice_group: "Gruppe, die Meldungen illegaler Inhalte und die Kontaktdaten der meldenden Person erhält. Standardmäßig Administratoren."
+    dsa_moderation_appeal_email: "E-Mail-Adresse, die in Moderations-E-Mails und Systemnachrichten angezeigt wird, wenn DSA-Berichterstattung aktiviert ist. Leer lassen, um Hinweise zum Einspruch aus diesen Nachrichten wegzulassen."
+    dsa_community_rules: "Lege Regeln auf Grundlage deiner Nutzungsbedingungen oder Community-Richtlinien fest. Der Verweis und die Erklärung jeder Regel werden in die DSA-Begründungen aufgenommen, wenn ein Moderator sie auswählt."
     allow_bulk_invite: "Erlaube Masseneinladungen durch Hochladen einer CSV-Datei"
     disabled: "deaktiviert"
     display_local_time_in_user_card: "Zeigt die lokale Zeit basierend auf der Zeitzone eines Benutzers an, wenn die Benutzerkarte geöffnet wird."
@@ -1859,6 +2149,7 @@ de:
     min_personal_message_title_length: "Minimal zulässige Zeichenanzahl für den Titel von Nachrichten."
     max_emojis_in_title: "Maximal erlaubte Emojis im Thementitel. Wenn der eingestellte Wert null ist, dürfen keine Emojis in Thementiteln verwendet werden."
     min_search_term_length: "Minimal zulässige Länge eines Suchbegriffs in Zeichen."
+    allow_anonymous_search: "Erlaubt anonymen Besuchern, /search zu verwenden. Wenn diese Option deaktiviert ist, können anonyme Besucher nicht auf /search zugreifen, und Bedienelemente der Oberfläche, die /search verwenden, werden ausgeblendet."
     search_tokenize_chinese: "Tokenisierung von Chinesisch bei der Suche auch auf nicht chinesischen Websites erzwingen"
     search_tokenize_japanese: "Tokenisierung von Japanisch bei der Suche auch auf nicht japanischen Websites erzwingen"
     search_prefer_recent_posts: "Wenn das Durchsuchen deines großen Forums langsam ist, dann versucht es diese Option zuerst mit einem Index der letzten Beiträge."
@@ -2023,6 +2314,7 @@ de:
     crawler_stale_chromium_major_version_cutoff: "Chromium-Hauptversionen bis einschließlich dieses Werts erhalten in Sitzungen ohne Interaktion einen Crawler-Score. Aktualisiere den Wert erst nach einer Überprüfung des Datenverkehrs; ein veralteter Grenzwert wird weniger empfindlich, nicht aggressiver."
     slow_down_crawler_user_agents: "Browserkennungen von Webcrawlern, die wie in der Einstellung {{setting:slow_down_crawler_rate}} konfiguriert, einer Durchsatzratenbegrenzung unterworfen werden sollen. Jeder Wert muss mindestens 3 Zeichen lang sein."
     slow_down_crawler_rate: "Wenn {{setting:slow_down_crawler_user_agents}} ausgewählt ist, wird diese Anfragenbegrenzung auf alle Crawler angewendet (Anzahl der Sekunden zwischen zwei Anfragen)"
+    llms_txt: "Lade eine benutzerdefinierte Textdatei hoch, die unverändert unter /llms.txt ausgeliefert wird, anstelle der generierten Standarddatei, die unter „Kommende Änderungen“ konfiguriert wird. Das Format findest du auf <a href='https://llmstxt.org/' target='_blank'>llmstxt.org</a>. Um den automatisierten Zugriff zu steuern, konfiguriere {{setting:slow_down_crawler_user_agents}} und {{setting:slow_down_crawler_rate}}."
     content_security_policy: "Aktiviere die Content-Security-Policy (CSP). CSP ist eine zusätzliche Sicherheitsebene, die hilft, bestimmte Arten von Angriffen zu verhindern, z. B. Cross Site Scripting (XSS) und Data Injection. Sollte nur vorübergehend zu Debugging- oder Testzwecken deaktiviert werden."
     content_security_policy_report_only: "Content-Security-Policy-Report-Only (CSP) aktivieren"
     content_security_policy_report_uri: "Melde CSP-Verstöße über die CSP-Direktive <code>report-uri</code> an diese URL. Lass das Feld leer, um die Meldefunktion zu deaktivieren."
@@ -2114,6 +2406,10 @@ de:
     discourse_connect_allowed_redirect_domains: "Beschränke die von DiscourseConnect zur Verfügung gestellten return_paths auf diese Domains (standardmäßig muss der Rückgabepfad auf der aktuellen Website liegen). Verwende *, um jede beliebige Domain als Rückgabepfad zuzulassen. Wildcards für Subdomains (`*.foobar.com`) sind nicht erlaubt."
     enable_local_logins: "Aktiviert lokale Konten mit Anmeldung über Benutzername und Passwort. WARNUNG: Wenn deaktiviert, kannst du dich möglicherweise nicht mehr anmelden, wenn du nicht vorher mindestens eine alternative Anmeldemethode konfiguriert hast."
     enable_local_logins_via_email: "Erlaube Benutzern, einen Ein-Klick-Anmelde-Link anzufordern, der ihnen per E-Mail zugeschickt wird."
+    enable_local_logins_via_code: "Erlaubt Mitgliedern, sich zu registrieren, Einladungen anzunehmen und sich mit einmaligen E-Mail-Codes (OTPs) anzumelden, ohne ein Passwort zu benötigen."
+    enable_random_usernames: 'Generiert zufällige Benutzernamen für Konten, die mit einem einmaligen E-Mail-Code erstellt wurden, im Format „Adjektiv + Substantiv + zwei Zufallszahlen“ (Beispiel: QuietFalcon34). Neue Mitglieder können ihren Benutzernamen während der Registrierung ändern.'
+    random_username_adjectives: "Wörter, die als erste Hälfte eines zufällig generierten Benutzernamens verwendet werden. Der erste Buchstabe wird großgeschrieben, wenn die Wörter kombiniert werden."
+    random_username_nouns: "Wörter, die als zweite Hälfte eines zufällig generierten Benutzernamens verwendet werden. Der erste Buchstabe wird großgeschrieben, wenn die Wörter kombiniert werden."
     allow_passkeys_for_2fa: "Erlaube Benutzern, bei der Bestätigung einer sensiblen Aktion einen Passkey zur Zwei-Faktor-Authentifizierung zu verwenden."
     allow_new_registrations: "Erlaube das Registrieren neuer Benutzerkonten. Wird dies deaktiviert, so kann niemand mehr ein neues Konto erstellen."
     enable_signup_cta: "Zeige einen Hinweis für wiederkehrende anonyme Benutzer an, der sie auffordert, sich für ein Konto zu registrieren."
@@ -2124,6 +2420,7 @@ de:
     google_oauth2_prompt: "Eine optionale, durch Leerzeichen getrennte Liste von String-Werten, die angibt, ob der Autorisierungsserver den Benutzer zur erneuten Authentifizierung und Zustimmung auffordert. Siehe <a href='https://developers.google.com/identity/protocols/OpenIDConnect#prompt' target='_blank'>https://developers.google.com/identity/protocols/OpenIDConnect#prompt</a> für die möglichen Werte."
     google_oauth2_hd: "Eine optionale, bei Google Apps gehostete Domain, auf welche die Anmeldung beschränkt wird. Siehe <a href='https://developers.google.com/identity/protocols/OpenIDConnect#hd-param' target='_blank'>https://developers.google.com/identity/protocols/OpenIDConnect#hd-param</a> für weitere Details."
     google_oauth2_hd_groups: 'Rufe die Google-Gruppen der Nutzer auf der gehosteten Domain bei der Authentifizierung ab. Die abgerufenen Google-Gruppen können verwendet werden, um die automatische Mitgliedschaft in Discourse-Gruppen zu ermöglichen (siehe Gruppeneinstellungen). Für weitere Informationen siehe <a target="_blank" href="https://meta.discourse.org/t/226850">dieses Meta-Thema</a>'
+    google_oauth2_hd_groups_allowed: "Erlaube die Anmeldung mit Google nur Benutzern, die mindestens einer dieser Google-Gruppen angehören. Gib die ID oder E-Mail-Adresse jeder Gruppe ein. Erfordert {{setting:google_oauth2_hd}}, {{setting:google_oauth2_hd_groups_service_account_admin_email}} und {{setting:google_oauth2_hd_groups_service_account_json}}. Schlägt die Gruppenabfrage fehl, wird die Anmeldung verweigert. Leer lassen, um jeden Benutzer in der gehosteten Domain zuzulassen."
     google_oauth2_hd_groups_service_account_admin_email: "Eine E-Mail-Adresse, die zu einem Google-Workspace-Administratorkonto gehört. Wird zusammen mit den Anmeldedaten für das Dienstkonto verwendet, um Gruppeninformationen abzurufen."
     google_oauth2_hd_groups_service_account_json: "JSON-formatierte Schlüsselinformationen für das Dienstkonto. Wird verwendet, um Gruppeninformationen abzurufen."
     google_oauth2_verbose_logging: "Protokolliere ausführliche Google-OAuth2-bezogene Diagnosdaten in <a href='%{base_path}/logs' target='_blank'>/logs</a>"
@@ -2143,6 +2440,7 @@ de:
     enable_linkedin_oidc_logins: "Aktiviere die LinkedIn-Authentifizierung. Erfordert {{setting:linkedin_oidc_client_id}} und {{setting:linkedin_oidc_client_secret}}."
     linkedin_oidc_client_id: "Client-ID für die LinkedIn-Authentifizierung, registriert unter <a href='https://www.linkedin.com/developers/apps' target='_blank'>https://www.linkedin.com/developers/apps</a>"
     linkedin_oidc_client_secret: "Client-Geheimnis für die LinkedIn-Authentifizierung, registriert unter <a href='https://www.linkedin.com/developers/apps' target='_blank'>https://www.linkedin.com/developers/apps</a>"
+    site_archived: "Versetzt die Website in den Archivmodus. Lesen und Anmelden bleiben möglich; neue Inhalte, „Gefällt mir“-Angaben und andere schreibende Aktionen sind deaktiviert. Betriebsbedingte Schreibschutzgründe (Failover, Wartung) haben weiterhin Vorrang, wenn sie aktiv sind."
     enable_backups: "Erlaube Administratoren, Backups des Forums zu erstellen"
     allow_restore: "Wiederherstellung zulassen, die ALLE Website-Daten ersetzen kann! Lasse dies deaktiviert, es sei denn, du möchtest ein Backup wiederherstellen"
     maximum_backups: "Die maximale Anzahl an Backups, die gespeichert werden. Ältere Backups werden automatisch gelöscht."
@@ -2361,6 +2659,7 @@ de:
     reviewable_default_visibility: "Zeige überprüfbare Elemente nicht, solange sie diese Priorität nicht haben"
     reviewable_low_priority_threshold: "Der Prioritätsfilter blendet überprüfbare Elemente aus, die diesem Score nicht entsprechen, es sei denn, der Filter „(any)“ wird verwendet."
     high_trust_flaggers_auto_hide_posts: "Beiträge von neuen Benutzern werden automatisch ausgeblendet, nachdem sie von einem Benutzer mit VS3+ als Spam gemeldet wurden"
+    allow_all_users_to_flag_illegal_content: "Erlaubt es allen Benutzern, illegale Inhalte zu melden, einschließlich Benutzern mit Vertrauensstufe 0 und stummgeschalteter Benutzer. Anonyme Benutzer sehen die Information, dass sie den Administratoren eine E-Mail schicken müssen, um illegale Inhalte zu melden. Diese Einstellung hat Vorrang vor {{setting:flag_post_allowed_groups}}."
     email_address_to_report_illegal_content: "Wenn dieses Feld leer gelassen wird, wird die Standard-E-Mail-Adresse des Website-Administrators verwendet."
     cooldown_hours_until_reflag: "Wie lange Benutzer warten müssen, bevor sie einen Beitrag erneut melden können"
     slow_mode_prevents_editing: "Verhindert der langsame Modus die Bearbeitung nach {{setting:editing_grace_period}}?"
@@ -2388,6 +2687,7 @@ de:
     ignore_by_title_regex: "Ignoriere eingehende E-Mails basierend auf ihrem Betreff mithilfe eines regulären Ausdrucks."
     mailgun_api_key: "Geheimer Mailgun-API-Schlüssel, um Webhook-Nachrichten zu überprüfen."
     sendgrid_verification_key: "Sendgrid-Verifizierungsschlüssel, der zur Verifizierung von Webhook-Nachrichten verwendet wird."
+    aws_sns_topic_arn_allowlist: "SNS-Themen, die Amazon-SES-Bounce-Benachrichtigungen an den AWS-Webhook-Endpunkt dieser Website senden dürfen. Kopiere unter Amazon SNS → Topics den vollständigen Topic-ARN, der für Bounce-Benachrichtigungen in Amazon SES konfiguriert ist, zum Beispiel: arn:aws:sns:eu-west-1:123456789012:DiscourseBounces. Füge jeden ARN als separaten Eintrag hinzu. Leer lassen, wenn du SNS nicht für Bounce-Benachrichtigungen verwendest. <a href='https://docs.aws.amazon.com/ses/latest/dg/configure-sns-notifications.html'>Einrichtungsanleitung</a>."
     mailjet_webhook_token: "Token, das zur Verifizierung der Webhook-Payload verwendet wird. Es muss als „t“-Abfrageparameter des Webhooks übergeben werden, zum Beispiel: https://example.com/webhook/mailjet?t=supersecret"
     mailpace_webhook_token: "Token, das zur Verifizierung der Webhook-Payload verwendet wird. Es muss als „t“-Abfrageparameter des Webhooks übergeben werden, zum Beispiel: https://example.com/webhook/mailpace?t=supersecret"
     mandrill_authentication_key: "Mandrill-Authentifizierungsschlüssel, der zur Verifizierung von Webhook-Nachrichten verwendet wird."
@@ -2618,6 +2918,18 @@ de:
     default_sidebar_link_to_filtered_list: "Links im Navigationsmenü standardmäßig mit der gefilterten Liste verknüpfen."
     default_sidebar_show_count_of_new_items: "Links im Navigationsmenü zeigen standardmäßig die Anzahl der neuen Elemente anstelle von Abzeichen an."
     default_sidebar_switch_panel_position: "Position der Schaltfläche in der Seitenleiste, um zum Chat zu wechseln"
+    mcp_server_enabled: "Aktiviert den Model-Context-Protocol-Server der Website. MCP-Clients handeln als autorisierter Discourse-Benutzer und unterliegen weiterhin den normalen Berechtigungen."
+    mcp_server_instructions: "Optionale Anweisungen, die an MCP-Clients gesendet werden und erklären, wie dieser Server verwendet werden soll."
+    mcp_cache_ttl_ms: "Wie lange MCP-Clients eine zwischenspeicherbare Antwort als aktuell betrachten dürfen, in Millisekunden. Bei 0 gelten Antworten sofort als veraltet."
+    mcp_oauth_client_id_metadata_policy: "Lege fest, ob sich OAuth-Clients mithilfe von Client-ID-Metadatendokumenten (Client ID Metadata Documents, CIMD) registrieren können. Von Administratoren registrierte Clients sind immer erlaubt. Benutzer müssen den angefragten Zugriff weiterhin genehmigen."
+    mcp_oauth_client_id_metadata_domains: "Hosts, die Client-ID-Metadatendokumente bereitstellen dürfen, wenn {{setting:mcp_oauth_client_id_metadata_policy}} auf „genehmigte Domains“ gesetzt ist. Subdomains sind nicht eingeschlossen, sofern sie nicht separat aufgeführt werden."
+    mcp_access_token_lifetime_minutes: "Wie lange ein MCP-Zugriffstoken gültig bleibt, in Minuten."
+    mcp_refresh_token_lifetime_days: "Wie lange eine MCP-Refresh-Token-Familie gültig bleibt, in Tagen."
+    mcp_authorization_code_lifetime_seconds: "Wie lange ein einmalig verwendbarer MCP-OAuth-Autorisierungscode gültig bleibt, in Sekunden."
+    mcp_global_rate_limit_per_minute: "Maximale Anzahl an MCP-Anfragen, die pro Minute je Benutzer, Client und IP-Adresse akzeptiert werden. Aufwendige Tools können strengere Limits anwenden."
+    mcp_audit_log_retention_days: "Anzahl an Tagen, die MCP-Sicherheitsprotokolleinträge aufbewahrt werden."
+    mcp_max_request_bytes: "Maximal akzeptierte Größe des MCP-Anfragetexts in Bytes."
+    mcp_max_response_bytes: "Maximale Größe einer MCP-Antwort in Bytes."
     retain_web_hook_events_period_days: "Anzahl an Tagen, die Webhook-Ereigniseinträge aufbewahrt werden."
     retain_web_hook_events_aggregate_days: "Anzahl der Tage, die aggregierte Webhook-Ereigniseinträge aufbewahrt werden."
     retry_web_hook_events: "Fehlgeschlagene Webhook-Ereignisse automatisch 4 Mal erneut versuchen. Die Wartezeiten zwischen den Versuchen betragen eine, 5, 25 und 125 Minuten."
@@ -2662,6 +2974,8 @@ de:
     push_notifications_icon: "Das Abzeichensymbol, das in der Benachrichtigungsecke angezeigt wird. Ein monochromatisches PNG mit Transparenz (96 × 96) wird empfohlen."
     enable_desktop_push_notifications: "Aktiviere Push-Benachrichtigungen für die Desktop-Oberfläche. Diese Funktion ermöglicht Echtzeit-Benachrichtigungen von der Website direkt auf den Desktop, was die Interaktionsrate erhöht und sicherstellt, dass die Benutzer immer auf dem Laufenden sind. Die Wirksamkeit dieser Funktion hängt jedoch davon ab, ob der Browser Push-Benachrichtigungen unterstützt."
     push_notification_time_window_mins: "(n) Minuten warten, bevor eine Push-Benachrichtigung gesendet wird. Hilft zu verhindern, dass Push-Benachrichtigungen an einen aktiven Online-Benutzer gesendet werden."
+    push_notification_trusted_hosts: "Push-Dienste, deren Abonnements sofort zugestellt werden und die vorübergehende Ausfälle tolerieren. Subdomains sind eingeschlossen. Abonnements auf anderen Hosts sind auf zwei pro Benutzer begrenzt, werden websiteweit nacheinander zugestellt und nach zwei fehlgeschlagenen oder langsamen Zustellungen entfernt."
+    push_notification_localization_max_wait_mins: "Maximale Zeit (in Minuten), für die eine Push-Benachrichtigung zu einem neuen Beitrag zurückgehalten wird, während dessen Übersetzung in die Sprache des Empfängers erstellt wird. Bei 0 wird sofort gesendet, ohne zu warten."
     base_font: "Basisschriftart für die meisten Texte auf der Website. Themes können diese Schriftart mit der benutzerdefinierten CSS-Eigenschaft `--font-family` überschreiben."
     heading_font: "Schriftart für Überschriften auf der Website. Themes können diese Schriftart mit der benutzerdefinierten CSS-Eigenschaft `--heading-font-family` überschreiben."
     enable_sitemap: "Generiere eine Sitemap für deine Website und füge sie in die robots.txt-Datei ein."
@@ -2700,10 +3014,16 @@ de:
     enable_auto_grid_images: "Schließt Bilder automatisch in [grid]-Tags ein, wenn 3 oder mehr Bilder im Editor hochgeladen werden."
     enable_new_checkbox_style: "Aktiviere den neu gestalteten Kontrollkästchen-Stil für FormKit-Kontrollkästchen."
     enable_composer_redesign: "Aktiviere den überarbeiteten Editor."
+    enable_new_reordering_controls: "Verwendet die gemeinsamen Steuerelemente zum Umsortieren bei Listeneinstellungen, Administrationslisten, den Spalten des Benutzerverzeichnisses und Seitenleisten-Links und stattet alle mit demselben Ziehgriff, Verschiebemenü und derselben Tastaturunterstützung aus."
+    enable_main_outlet_grid_layout_change: "Platziert den Editor innerhalb des Haupt-Layout-Rasters, damit Themes ihn in einer Rasterspalte positionieren können, und verwendet eine schmalere Seitenleiste."
+    review_queue_consistent_answers: "Formuliere jede Frage in der Warteschlange zur Überprüfung so, dass „Ja“ immer bedeutet, dass ein Problem vorliegt, und kennzeichne überprüfte Elemente bei allen Typen mit „Problem bestätigt“ oder „Kein Problem gefunden“."
+    enable_composer_toolbar_customization: "Erlaubt Mitgliedern, in ihren Oberflächeneinstellungen auszuwählen, welche Schaltflächen in ihrer Editor-Symbolleiste angezeigt werden."
     prioritize_recently_used_tags: "Wenn beim Erstellen oder Bearbeiten eines Themas Schlagwörter hinzugefügt werden, zeige die Schlagwörter, die das Mitglied kürzlich in seinen eigenen Themen verwendet hat, ganz oben in der Liste an – noch vor den beliebtesten Tags des Forums."
     experimental_impersonation_time_limit_minutes: "Nach welcher Zeitspanne das Schlüpfen in die Rolle eines Benutzers automatisch beendet wird."
     page_loading_indicator: "Die Ladeanzeige konfigurieren, die bei der Seitennavigation in Discourse erscheint. „Spinner“ ist ein ganzseitiger Indikator. „Slider“ zeigt einen schmalen Balken am oberen Rand des Bildschirms an."
+    enable_user_menu_mentions_tab: "Fügt dem Benutzermenü eine Registerkarte „Erwähnungen“ hinzu, die direkte @Benutzername-Erwähnungen getrennt von Antworten und Gruppenerwähnungen anzeigt."
     show_user_menu_avatars: "Benutzeravatare im Benutzermenü anzeigen"
+    about_page_hidden_groups: "Administratoren oder Moderatoren, die auch Mitglieder dieser bestimmten Gruppen sind, nicht auf der Seite /about anzeigen."
     about_page_extra_groups: "Gruppen, die auf der Seite „Über uns“ unter den Moderatoren angezeigt werden sollen."
     about_page_extra_groups_initial_members: "Anzahl der Mitglieder, die pro Gruppe auf der „Über uns“-Seite angezeigt werden, bevor eine „Mehr anzeigen“-Schaltfläche erscheint."
     about_page_extra_groups_show_description: "Ob die Gruppenbeschreibungen auf der Seite „Über uns“ angezeigt werden sollen."
@@ -2742,11 +3062,13 @@ de:
     nested_replies_hot_preload_depth_penalty: "Die bei der Auswahl verschachtelter Antworten, die in der „heiß“-Ansicht vorab aufgeklappt werden sollen, abzuziehende Priorität für jede Tiefe."
     nested_replies_default_sort: "Standard-Sortieralgorithmus für die Ansicht mit verschachtelten Antworten."
     nested_replies_max_depth: "Maximale visuelle Verschachtelungstiefe für Antworten in einem Thread. Bei Beiträgen, die tiefer liegen, wird ein Link „Diesen Thread fortsetzen“ angezeigt."
+    nested_replies_backfill_batch_size: "Maximale Anzahl an Themen, die pro Batch des Nachfüllens der Statistiken für verschachtelte Antworten geprüft werden. Auf 0 setzen, um das automatische Nachfüllen zu deaktivieren. Die explizite Vorbereitung der Statistiken verarbeitet weiterhin mindestens ein Thema pro Batch."
     nested_replies_stats_maintenance_enabled: "Statistiken zu verschachtelten Antworten auch dann beibehalten, wenn verschachtelte Antworten deaktiviert sind."
     nested_replies_cap_nesting_depth: "Begrenze die Verschachtelung von Antworten auf die maximale visuelle Tiefe. Wenn diese Option aktiviert ist, werden Antworten auf der tiefsten Ebene nicht mehr als untergeordnete Elemente, sondern als gleichrangige Elemente neu zugeordnet."
     enable_new_defaults_for_trust_level_3_requirements: "Wir haben die VS3-Standardanforderungen angepasst, damit sie für Mitglieder großer, aktiver Communitys sinnvoller sind. Falls du diese Einstellungen zuvor überschrieben hast, hat die bevorstehende Änderung keine Auswirkungen."
     floating_dismiss_topics_on_mobile: "Zeigt auf dem Handy über der Themenliste eine schwebende „Verwerfen …“-Schaltfläche, um den Zugriff zu erleichtern und Platz im oberen Bereich der Themenliste freizugeben"
     rename_faq_to_guidelines: "Diese Änderung benennt die FAQ-Seite in „Richtlinien“ um. Die FAQ-Seite ist weiterhin unter /faq erreichbar. Die Einstellung {{setting:faq_url}} funktioniert wie bisher."
+    enable_category_hashtag_cards: "Zeigt eine schwebende Kategoriekarte an, wenn mit der Maus über ein Kategorie-Hashtag gefahren wird und der Benutzer die Berechtigung hat, diese Kategorie aufzurufen."
     enable_simplified_category_creation: "Ermöglicht eine vereinfachte Kategorienerstellung mit weniger Optionen und einer übersichtlicheren Oberfläche."
     reporting_improvements: "Verbesserungen der Navigation, des Designs und der Benutzerfreundlichkeit für die Admin-Berichte in Discourse."
     modernize_foundation_theme: "Diese Änderung führt Design-Änderungen am Foundation-Theme in Discourse ein."
@@ -2756,6 +3078,12 @@ de:
     improved_crawler_detection: "Aktiviert eine verbesserte Crawler-Verfolgung, die wahrscheinliche Crawler besser erkennen kann und dafür sorgt, dass die Traffic-Berichte genauer sind."
     enable_invite_modal_with_roles: "Ermöglicht einen neu gestalteten Einladungsablauf, mit dem Administratoren jemanden direkt als Administrator einladen können. Der Eingeladene wird bei der Anmeldung zum Moderator und zum Administrator, sobald der Einladende dies per E-Mail bestätigt hat."
     update_pending_users_reminder_default: "Wir passen den Standardwert für die Einstellung {{setting:pending_users_reminder_delay_minutes}} auf 30 Minuten an, damit Teammitglieder umgehend benachrichtigt werden, wenn ein neues Mitglied auf die Freigabe wartet. Falls du diese Einstellung bereits geändert hast, hat diese Änderung keine Auswirkungen."
+    enable_new_default_for_hide_suspension_reasons_and_hide_silencing_reasons: "Wir aktualisieren die Standardwerte der Einstellungen {{setting:hide_suspension_reasons}} und {{setting:hide_silencing_reasons}}, um diese Gründe für die Öffentlichkeit auszublenden. Wenn du eine der beiden Einstellungen bereits geändert hast, hat diese Änderung keine Auswirkung auf die jeweilige Einstellung."
+    update_whispers_allowed_groups_default: "Wir ändern den Standardwert der Einstellung {{setting:whispers_allowed_groups}}, sodass das Team standardmäßig Flüsternachrichten schreiben darf. Wenn du diese Einstellung bereits geändert hast, bleibt deine Konfiguration unverändert, es sei denn, du setzt die Einstellung zurück."
+    sidebar_user_navigation: "Verlagert die Navigation für Benutzerseiten – Profil, Aktivität, Benachrichtigungen, Nachrichten, Einladungen und Einstellungen – aus den horizontalen Registerkartenleisten in ein eigenes Seitenleisten-Panel, ähnlich wie im Administrationsbereich. Auf Mobilgeräten wird das Panel über das Hamburger-Menü angezeigt."
+    mobile_footer_navigation: "Ersetzt die Menüschaltfläche in der Kopfzeile der mobilen Ansicht durch eine Registerkartenleiste am unteren Bildschirmrand. Die Fußzeilen-Navigation enthält eine Registerkarte für jeden Bereich der Website, eine globale Menüschaltfläche und eine Schaltfläche zum Verfassen neuer Inhalte. Plug-ins können über eine neue API eigene Menüeinträge und Untermenüs hinzufügen."
+    enable_generated_llms_txt: "Generiert eine kompakte /llms.txt, wenn keine benutzerdefinierte Datei hochgeladen wurde. Das Dokument beschreibt öffentliche Discovery-Routen, die bevorzugte Discourse-MCP-Schnittstelle und den verantwortungsvollen Zugriff durch Agenten. Um den automatisierten Zugriff zu steuern, konfiguriere {{setting:slow_down_crawler_user_agents}} und {{setting:slow_down_crawler_rate}}."
+    enable_markdown_endpoints: "Unterstützte Themen und Themenlisten werden als Markdown über .md-URLs und über Anfragen mit einer Accept: text/markdown-Kopfzeile bereitgestellt. Die normalen Regeln für Sichtbarkeit und Profilprivatsphäre gelten immer."
     errors:
       invalid_css_color: "Ungültige Farbe. Gib einen Farbnamen oder einen Hexadezimalwert ein."
       invalid_date: "Ungültiges Datumsformat. Bitte gib ein gültiges Datum ein."
@@ -2763,6 +3091,7 @@ de:
       invalid_email: "Ungültige E-Mail-Adresse."
       invalid_username: "Es gibt keinen Benutzer mit diesem Benutzernamen."
       valid_username: "Es gibt einen Benutzer mit diesem Benutzernamen."
+      invalid_group: "Diese Gruppe gibt es nicht."
       invalid_svg: "Das SVG-Bild ist ungültig. Es muss ein SVG-Element enthalten und darf keine Skripte oder Event-Handler enthalten."
       invalid_upload: "Der Upload ist ungültig oder existiert nicht."
       invalid_topic: "Es gibt kein Thema mit dieser ID."
@@ -2800,6 +3129,7 @@ de:
       email_polling_disabled: "Du musst entweder die manuelle Abfrage, die POP3-Abfrage oder eine benutzerdefinierte E-Mail-Abfrage aktivieren, bevor du die Antwort per E-Mail aktivieren kannst."
       user_locale_not_enabled: "Du musst erst „allow user locale“ aktivieren, bevor du diese Einstellung aktivierst."
       at_least_one_group_required: "Du musst mindestens eine Gruppe für diese Einstellung angeben."
+      invalid_random_username_word_list: "Diese Liste muss mindestens ein Wort enthalten, und jedes Wort muss für sich allein in einem Benutzernamen verwendet werden können."
       invalid_regex: "Regulärer Ausdruck ist ungültig oder nicht erlaubt."
       invalid_regex_with_message: "Die Regex „%{regex}“ hat einen Fehler: %{message}"
       email_editable_enabled: "Du musst „email editable“ deaktivieren, bevor du diese Einstellung aktivierst."
@@ -2830,12 +3160,15 @@ de:
         other: "Die Liste muss genau %{count} Werte enthalten."
       markdown_linkify_tlds: "Du kannst den Wert „*“ nicht angeben."
       google_oauth2_hd_groups: "Vor Aktivierung dieser Einstellung müssen zuerst alle „google oauth2 hd“-Einstellungen festgelegt werden."
+      google_oauth2_hd_groups_allowed: "Du musst die Einstellungen für die Google-OAuth2-Host-Domain und das Gruppen-Dienstkonto konfigurieren, bevor du erlaubte Gruppen hinzufügst."
       discourse_id_registration: "Die automatische Registrierung bei Discourse ID ist fehlgeschlagen. Das kann an Problemen mit der Netzwerkverbindung, an Firewall-Einschränkungen oder daran liegen, dass der Discourse ID-Dienst nicht erreichbar ist. Bitte überprüfe die Server-Logs für weitere Details oder kontaktiere den Support."
+      auth_provider_credentials_missing: "Du musst %{settings} festlegen, bevor du diese Einstellung aktivierst."
       search_tokenize_chinese_enabled: "Du musst „search_tokenize_chinese“ deaktivieren, bevor du diese Einstellung aktivierst."
       search_tokenize_japanese_enabled: "Du musst „search_tokenize_japanese“ deaktivieren, bevor du diese Einstellung aktivierst."
       discourse_connect_cannot_be_enabled_if_second_factor_enforced: "Du kannst DiscourseConnect nicht aktivieren, wenn 2FA erzwungen wird."
       delete_rejected_email_after_days: "Diese Einstellung kann nicht niedriger als die Einstellung delete_email_logs_after_days oder höher als %{max} gesetzt werden"
       invalid_uncategorized_category_setting: 'Die Kategorie „Nicht kategorisiert“ kann nicht ausgewählt werden, wenn „Nicht kategorisierte Themen zulassen“ nicht aktiviert ist.'
+      uncategorized_category_missing: '„allow uncategorized topics“ kann nicht aktiviert werden, da die Kategorie „Nicht kategorisiert“ nicht mehr existiert.'
       invalid_search_ranking_weights: "Der Wert für die Websiteeinstellung search_ranking_weights ist ungültig. Beispiel: „{0.1,0.2,0.3,1.0}“. Beachte, dass der Maximalwert für jede Gewichtung 1.0 beträgt."
       content_localization_locale_limit: "Die Anzahl der unterstützten Sprachvarianten darf %{max} nicht überschreiten."
       content_localization_language_switcher_requirements: "Für den Sprachumschalter muss {{setting:allow_user_locale}} aktiviert sein und {{setting:content_localization_supported_locales}} muss mindestens eine Sprache enthalten. {{settings:content_localization_language_switcher,allow_user_locale,content_localization_supported_locales|All required settings}}"
@@ -2849,8 +3182,13 @@ de:
       about_page_extra_groups_initial_members: "direkt sichtbare Mitglieder"
       about_page_extra_groups_order: "sortierreihenfolge"
       about_page_extra_groups_show_description: "beschreibung einfügen"
+      allow_user_locale: "benutzer ihre sprache wählen lassen"
       clean_up_inactive_users_after_days: "deaktiviert|inaktiv|nicht aktiviert"
       company_url: "website"
+      content_localization_crawler_param: "suchmaschinen übersetzungen indexieren lassen"
+      content_localization_enabled: "übersetzungen für leser anzeigen"
+      content_localization_supported_locales: "übersetzen in"
+      content_localization_use_default_locale_when_unsupported: "auf die standardsprache zurückgreifen"
       default_composition_mode: "rte|rich text|composer|markdown|rich editor"
       embed_full_app: "vollständiger App-Modus"
       extended_site_description: "beschreibung der Community"
@@ -2861,7 +3199,9 @@ de:
       logo_small_dark: "kleines Logo dunkel"
       navigation_menu: "Seitenleiste|Kopfzeilen-Drop-down"
       purge_unactivated_users_grace_period_days: "deaktiviert|inaktiv|nicht aktiviert"
+      set_locale_from_param: "sprachlinks"
       short_site_description: "titel der Community"
+      site_archived: "archivmodus aktivieren|archivmodus deaktivieren"
       site_contact_group_name: "website-Ansprechpartner-Gruppe"
       site_contact_username: "website-Ansprechpartner"
       site_description: "kurzbeschreibung der Community"
@@ -2873,6 +3213,7 @@ de:
         value: "DiscourseConnect-Geheimnis"
   search:
     extreme_load_error: "Website ist besonders stark ausgelastet, die Suche ist deaktiviert, versuche es später noch einmal"
+    keyword_search_timeout: "Die Suche hat zu lange gedauert. Versuche es mit genaueren Suchbegriffen."
     within_post: "#%{post_number} von %{username}"
     types:
       category: "Kategorien"
@@ -2935,6 +3276,8 @@ de:
       order: "Themen nach einem bestimmten Feld sortieren"
       category: "Themen aus einer bestimmten Kategorie anzeigen"
       category_any: "Themen aus jeder der angegebenen Kategorien anzeigen (durch Kommas getrennt)"
+      topic: "Bestimmte Themen anhand der ID anzeigen"
+      topic_any: "Themen in der angegebenen Reihenfolge anzeigen (durch Kommas getrennte IDs)"
       exclude_category: "Themen aus einer bestimmten Kategorie ausschließen"
       category_without_subcategories: "Nur Themen aus der übergeordneten Kategorie anzeigen, Unterkategorien ausschließen"
       exclude_category_without_subcategories: "Nur Themen aus der übergeordneten Kategorie ausschließen, nicht aus Unterkategorien"
@@ -2973,6 +3316,7 @@ de:
       status_public: "Themen in öffentlichen Kategorien anzeigen"
       status_noreplies: "Themen ohne Antworten anzeigen"
       status_single_user: "Themen mit einem einzelnen Teilnehmer anzeigen"
+      status_scheduled: "Themen anzeigen, deren Veröffentlichung in einer Kategorie geplant ist"
       in_pinned: "Angeheftete Themen anzeigen"
       in_bookmarked: "Themen anzeigen, die du mit einem Lesezeichen versehen hast"
       in_watching: "Themen anzeigen, die du beobachtest"
@@ -2984,6 +3328,7 @@ de:
       in_new_replies: "Themen mit neuen Antworten anzeigen"
       in_new_topics: "Neue Themen anzeigen"
       in_unseen: "Themen anzeigen, die du noch nicht gesehen hast"
+      in_untagged: "Themen ohne Schlagwörter anzeigen"
       order_activity: "Nach letzter Aktivität sortieren (die neuesten zuerst)"
       order_activity_asc: "Nach letzter Aktivität sortieren (die ältesten zuerst)"
       order_category: "Nach Kategoriename sortieren (Z-A)"
@@ -2998,6 +3343,8 @@ de:
       order_likes_op_asc: "Nach „Gefällt mir“-Angaben am ersten Beitrag sortieren (die wenigsten zuerst)"
       order_posters: "Nach Anzahl der Teilnehmer sortieren (die meisten zuerst)"
       order_posters_asc: "Nach Anzahl der Teilnehmer sortieren (die wenigsten zuerst)"
+      order_posts: "Nach Anzahl der Antworten sortieren (die meisten zuerst)"
+      order_posts_asc: "Nach Anzahl der Antworten sortieren (die wenigsten zuerst)"
       order_title: "Nach Titel sortieren (Z-A)"
       order_title_asc: "Nach Titel sortieren (A-Z)"
       order_views: "Nach Anzahl der Aufrufe sortieren (die meisten zuerst)"
@@ -3061,6 +3408,12 @@ de:
     existing_message_moderator_post:
       one: "Ein Beitrag wurde in eine existierende Nachricht verschoben: %{topic_link}"
       other: "%{count} Beiträge wurden in eine existierende Nachricht verschoben: %{topic_link}"
+    new_topic_moderator_post_no_link:
+      one: "Ein Beitrag wurde in ein neues Thema verschoben."
+      other: "%{count} Beiträge wurden in ein neues Thema verschoben."
+    existing_topic_moderator_post_no_link:
+      one: "Ein Beitrag wurde in ein existierendes Thema verschoben."
+      other: "%{count} Beiträge wurden in ein existierendes Thema verschoben."
   change_owner:
     post_revision_text: "Eigentümer übertragen."
   publish_page:
@@ -3163,6 +3516,7 @@ de:
     wrong_invite_code: "Der von dir eingegebene Einladungscode war falsch."
     reserved_username: "Der Benutzername ist nicht erlaubt."
     missing_user_field: "Du hast nicht alle erforderlichen Benutzerfelder ausgefüllt"
+    missing_user_field_details: "Fülle das erforderliche Benutzerfeld '%{name}' (ID: %{id}) aus."
     missing_username: "Bitte einen Benutzernamen eingeben"
     missing_full_name: "Bitte gib deinen vollständigen Namen ein"
     auth_complete: "Authentifizierung ist abgeschlossen."
@@ -3231,6 +3585,9 @@ de:
       must_end_with_alphanumeric: "muss mit einem Buchstaben oder einer Zahl abschließen"
       must_not_contain_two_special_chars_in_seq: "darf keine Folge von 2 oder mehr Sonderzeichen enthalten (.-_)"
       must_not_end_with_confusing_suffix: "darf nicht mit einem irritierenden Suffix wie .json oder .png usw. enden"
+      contains_blocked_words:
+        one: "enthält das gesperrte Wort „%{words}“"
+        other: "enthält gesperrte Wörter: %{words}"
     email:
       blank: "darf nicht leer sein."
       invalid: "ist ungültig."
@@ -3275,6 +3632,15 @@ de:
     subject_template: "%{code} ist dein Anmeldecode"
     text_body_template: |
       Verwende diesen Code, um die Anmeldung bei %{site_name} abzuschließen:
+
+      ## %{code}
+
+      Dieser Code läuft in %{minutes} Minuten ab. Falls du ihn nicht angefordert hast, kannst du diese E-Mail getrost ignorieren.
+  password_reset_code_mailer:
+    title: "Code zum Zurücksetzen des Passworts"
+    subject_template: "%{code} ist dein Code zum Zurücksetzen des Passworts"
+    text_body_template: |
+      Verwende diesen Code, um dein Passwort auf %{site_name} zurückzusetzen:
 
       ## %{code}
 
@@ -3460,10 +3826,25 @@ de:
         other: "%{mentions} Elemente wurden vor über %{count} Stunden übermittelt. [Bitte überprüfe sie](%{base_url}/review)."
     private_topic_title: "Thema #%{id}"
     contents_hidden: "Bitte besuche den Beitrag, um die Inhalte zu sehen."
+    moderation_appeal_instructions: "Wenn du gegen diese Entscheidung Einspruch erheben möchtest, wende dich an %{email}"
+    moderation_reason: "Genauer gesagt hat dein Beitrag gegen die folgende Community-Richtlinie verstoßen: **%{ground}**. %{explanation}"
+    moderation_reason_for_responders: "Genauer gesagt hat der Beitrag, auf den du geantwortet hast, gegen die folgende Community-Richtlinie verstoßen: **%{ground}**. %{explanation}"
     post_hidden:
       title: "Beitrag versteckt"
       preview: "Beitrag aufgrund von Meldungen durch Community-Mitglieder ausgeblendet."
       subject_template: "Beitrag versteckt wegen Community-Meldungen"
+      text_body_template: |
+        Hallo,
+
+        dies ist eine automatische Nachricht von %{site_name}, um dich darüber zu informieren, dass [dein Beitrag](%{base_url}%{url}) ausgeblendet wurde.
+
+        %{flag_reason}
+
+        Dieser Beitrag wurde aufgrund von Meldungen der Community ausgeblendet, deshalb prüfe bitte, wie du ihn überarbeiten kannst, um ihrem Feedback zu entsprechen. **Du kannst deinen Beitrag nach %{edit_delay} Minuten bearbeiten und er wird automatisch wieder eingeblendet.**
+
+        Falls der Beitrag jedoch ein zweites Mal von der Community ausgeblendet wird, bleibt er ausgeblendet, bis das Team ihn bearbeitet hat.
+
+        Weitere Informationen findest du in unseren [Community-Richtlinien](%{base_url}/guidelines).
     reviewable_queued_post_revise_and_reject_edit_post: "Du kannst deinen ursprünglichen Beitrag unten bearbeiten und erneut absenden, um die vorgeschlagenen Änderungen vorzunehmen, oder auf diese Nachricht antworten, falls du Fragen hast."
     reviewable_queued_post_revise_and_reject_edit_post_no_reply: "Du kannst deinen ursprünglichen Beitrag unten bearbeiten und erneut absenden, um die vorgeschlagenen Änderungen vorzunehmen."
     reviewable_queued_post_revise_and_reject_edit_topic: "Du kannst den ursprünglichen Beitrag deines Themas unten bearbeiten und erneut absenden, um die vorgeschlagenen Änderungen vorzunehmen, oder auf diese Nachricht antworten, falls du Fragen hast."
@@ -3516,9 +3897,27 @@ de:
       title: "Beitrag wieder ausgeblendet"
       preview: "Beitrag von Community-Mitgliedern wieder ausgeblendet."
       subject_template: "Beitrag ausgeblendet wegen Community-Meldungen, Team wurde informiert"
+      text_body_template: |
+        Hallo,
+
+        dies ist eine automatische Nachricht von %{site_name}, um dich darüber zu informieren, dass [dein Beitrag](%{base_url}%{url}) erneut ausgeblendet wurde.
+
+        %{flag_reason}
+
+        Die Community hat diesen Beitrag gemeldet und er ist nun ausgeblendet. **Da dieser Beitrag mehr als einmal ausgeblendet wurde, bleibt er so, bis ein Team-Mitglied ihn bearbeitet hat.**
+
+        Weitere Informationen findest du in unseren [Community-Richtlinien](%{base_url}/guidelines).
     queued_by_staff:
       title: "Beitrag muss genehmigt werden"
       subject_template: "Beitrag vom Team ausgeblendet, warte auf Genehmigung"
+      text_body_template: |
+        Hallo,
+
+        dies ist eine automatische Nachricht von %{site_name}, um dich darüber zu informieren, dass [dein Beitrag](%{base_url}%{url}) ausgeblendet wurde.
+
+        Dein Beitrag bleibt ausgeblendet, bis ein Team-Mitglied ihn überprüft hat.
+
+        Weitere Informationen findest du in unseren [Community-Richtlinien](%{base_url}/guidelines).
     flags_disagreed:
       title: "Gemeldeter Beitrag vom Team wiederhergestellt"
       subject_template: "Gemeldeter Beitrag vom Team wiederhergestellt"
@@ -3784,6 +4183,16 @@ de:
         Entschuldige, aber deine E-Mail-Nachricht an %{destination} (Betreff: %{former_title}) konnte nicht zugestellt werden.
 
         Dein mit dieser E-Mail-Adresse verbundenes Benutzerkonto ist nicht aktiviert. Bitte aktiviere dein Konto, bevor du E-Mails sendest.
+    email_reject_suspended_user:
+      title: "E-Mail abgelehnt, weil Benutzer gesperrt"
+      subject_template: "[%{email_prefix}] E-Mail-Problem -- Benutzer gesperrt"
+      subject_template_improved: "%{email_prefix}: E-Mail-Problem – Benutzer gesperrt"
+      text_body_template: |
+        Entschuldige, aber deine E-Mail-Nachricht an %{destination} (Betreff: %{former_title}) konnte nicht zugestellt werden.
+
+        Das mit dieser E-Mail-Adresse verknüpfte Konto ist gesperrt. Gesperrte Konten können keine Beiträge erstellen oder Nachrichten per E-Mail senden.
+
+        Wenn du denkst, dass dies ein Fehler ist, [kontaktiere ein Team-Mitglied](%{base_url}/about).
     email_reject_silenced_user:
       title: "E-Mail abgelehnt, weil Benutzer stummgeschaltet"
       subject_template: "[%{email_prefix}] E-Mail-Problem -- Benutzer stummgeschaltet"
@@ -3974,6 +4383,14 @@ de:
         Du hast versucht, mehr als %{max_recipients_count} Personen anzuschreiben, und unser System hat deine E-Mail automatisch als Spam markiert.
 
         Wenn du denkst, dass dies ein Fehler ist, [kontaktiere ein Team-Mitglied](%{base_url}/about).
+    email_reject_site_archived:
+      title: "E-Mail abgelehnt, weil Website archiviert"
+      subject_template: "[%{email_prefix}] E-Mail-Problem -- Website archiviert"
+      subject_template_improved: "%{email_prefix}: E-Mail-Problem – Website archiviert"
+      text_body_template: |
+        Entschuldige, aber deine E-Mail-Nachricht an %{destination} (Betreff: %{former_title}) konnte nicht zugestellt werden.
+
+        Diese Website ist archiviert und nimmt keine neuen Beiträge an.
     email_error_notification:
       title: "Benachrichtigung zu E-Mail-Fehler"
       subject_template: "[%{email_prefix}] E-Mail-Problem -- POP-Authentifizierungsfehler"
@@ -4042,7 +4459,21 @@ de:
 
         Weitere Hinweise findest du in unseren [Community-Richtlinien](%{base_url}/guidelines).
     moderator_silence:
+      date_with_timezone: "%{date} (UTC%{offset})"
+      title: "Stummschaltung durch Moderator"
       subject_template: "Dein Konto wurde stummgeschaltet"
+      timed: "Dies ist eine automatische Nachricht von %{site_name}, um dich darüber zu informieren, dass ein Moderator dein Konto bis %{silenced_till} stummgeschaltet hat."
+      indefinite: "Dies ist eine automatische Nachricht von %{site_name}, um dich darüber zu informieren, dass ein Moderator dein Konto auf unbestimmte Zeit stummgeschaltet hat."
+      text_body_template: |
+        Hallo,
+
+        %{decision}
+
+        Grund: %{reason}
+
+        Du kannst weiterhin Diskussionen lesen, aber solange dein Konto stummgeschaltet ist, kannst du dich nicht daran beteiligen.
+
+        Weitere Informationen findest du in unseren [Community-Richtlinien](%{base_url}/guidelines).
     silenced_by_staff:
       title: "Stummgeschaltet vom Team"
       preview: "Konto vorübergehend gesperrt."
@@ -4069,6 +4500,16 @@ de:
     user_automatically_silenced_with_reason:
       title: "Benutzer automatisch stummgeschaltet"
       subject_template: "Neuer Benutzer %{username} wurde wegen Community-Meldungen stummgeschaltet"
+      text_body_template: |
+        Dies ist eine automatische Nachricht.
+
+        Der neue Benutzer [%{username}](%{user_url}) wurde automatisch stummgeschaltet.
+
+        Grund: %{reason}
+
+        Bitte [überprüfe die Meldungen](%{base_url}/review). Wenn %{username} fälschlich vom Schreiben ausgeschlossen wurde, klicke auf der [Administrationsseite dieses Benutzers](%{user_url}) auf die Schaltfläche „Stummschaltung aufheben“.
+
+        Dieser Schwellenwert kann über die Einstellung `silence_new_user` geändert werden.
     spam_post_blocked:
       title: "Spam-Beitrag blockiert"
       subject_template: "Beiträge des neuen Benutzers %{username} wegen mehrfacher Verlinkung blockiert"
@@ -4415,13 +4856,30 @@ de:
 
         %{respond_instructions}
     account_suspended:
+      date_with_timezone: "%{date} (UTC%{offset})"
       title: "Konto gesperrt"
       subject_template: "[%{email_prefix}] Dein Konto wurde gesperrt"
       subject_template_improved: "Dein Konto wurde gesperrt"
+      text_body_template: |
+        Hallo,
+
+        dies ist eine automatisierte Nachricht von %{site_name}, um dich darüber zu informieren, dass dein Konto bis zum %{suspended_till} gesperrt wurde.
+
+        Grund: %{reason}
+
+        Weitere Informationen findest du in unseren [Community-Richtlinien](%{base_url}/guidelines).
     account_suspended_forever:
       title: "Konto gesperrt"
       subject_template: "[%{email_prefix}] Dein Konto wurde gesperrt"
       subject_template_improved: "Dein Konto wurde gesperrt"
+      text_body_template: |
+        Hallo,
+
+        dies ist eine automatisierte Nachricht von %{site_name}, um dich darüber zu informieren, dass dein Konto gesperrt wurde.
+
+        Grund: %{reason}
+
+        Weitere Informationen findest du in unseren [Community-Richtlinien](%{base_url}/guidelines).
     account_deleted:
       title: "Konto gelöscht"
       subject_template: "[%{email_prefix}] Dein Konto wurde gelöscht"
@@ -4456,6 +4914,16 @@ de:
         Wenn du die Zwei-Faktor-Authentifizierung (2FA) nicht selbst deaktiviert hast, hat jemand dein Benutzerkonto kompromittiert.
 
         Wenn du Fragen hast, [wende dich an unser freundliches Team](%{base_url}/about).
+    account_associated:
+      title: "Neues verknüpftes Konto"
+      subject_template: "[%{email_prefix}] Neues verknüpftes Konto"
+      subject_template_improved: "Neues verknüpftes Konto"
+      text_body_template: |
+        Ein %{provider_name}-Konto wurde soeben mit deinem Konto auf %{site_name} verknüpft. Es kann jetzt zum Anmelden verwendet werden.
+
+        Wenn du das warst, musst du nichts weiter tun.
+
+        Wenn du das nicht warst, hat möglicherweise jemand Zugriff auf dein Konto. [Überprüfe deine verknüpften Konten](%{base_url}/my/preferences/account), [überprüfe deine bestehenden Sitzungen](%{base_url}/my/preferences/security) und ändere gegebenenfalls dein Passwort.
     digest:
       why: "Eine kurze Zusammenfassung von %{site_link} seit %{since}"
       since_last_visit: "Seit deinem letzten Besuch"
@@ -4616,6 +5084,13 @@ de:
     signup_after_reject:
       title: "Registrierung nach Ablehnung"
       subject_template: "Du wurdest bei %{site_name} abgelehnt"
+      reason_line: "\n\nGrund: %{reason}"
+      text_body_template: |
+        Hallo,
+
+        dies ist eine automatisierte Nachricht von %{site_name}, um dich darüber zu informieren, dass ein Team-Mitglied deine Registrierung abgelehnt hat.%{reason_line}
+
+        Weitere Informationen findest du in unseren [Community-Richtlinien](%{base_url}/guidelines).
     signup:
       title: "Registrierung"
       preview: "Bestätige dein Konto."
@@ -4687,6 +5162,9 @@ de:
     welcome_message: "# Willkommen bei %{title}"
   upload:
     edit_reason: "lokale Kopien von Bildern heruntergeladen"
+    too_many_short_urls:
+      one: "Es kann nicht mehr als %{count} URL in einer einzigen Anfrage abgefragt werden."
+      other: "Es können nicht mehr als %{count} URLs in einer einzigen Anfrage abgefragt werden."
     unauthorized: "Entschuldige, die Datei, die du hochladen möchtest, ist nicht erlaubt (erlaubte Dateiendungen sind: %{authorized_extensions})."
     images_only: "Entschuldige, du kannst leider nur Bilder für diese Einstellung hochladen."
     pasted_image_filename: "Eingefügtes Bild"
@@ -4694,6 +5172,8 @@ de:
     file_missing: "Bitte wähle eine Datei zum Hochladen aus."
     empty: "Entschuldige, aber die angegebene Datei ist leer."
     failed: "Dein Upload ist leider fehlgeschlagen. Bitte versuche es erneut."
+    ico_as_avatar: "Entschuldigung, ICO-Bilder können nicht als Avatare verwendet werden."
+    unsupported_avatar_format: "Entschuldige, dieses Dateiformat kann nicht als Avatar verwendet werden."
     optimize_failure_message: "Beim Optimieren des hochgeladenen Bildes ist ein Fehler aufgetreten."
     download_failure: "Herunterladen der Datei vom externen Anbieter fehlgeschlagen."
     size_mismatch_failure: "Die Größe der auf S3 hochgeladenen Datei stimmte nicht mit der beabsichtigten Größe des externen Uploads überein. %{additional_detail}"
@@ -4747,6 +5227,10 @@ de:
     group_smtp_post_deleted: "Beitrag wurde gelöscht"
     group_smtp_topic_deleted: "Thema wurde gelöscht"
     group_smtp_disabled_for_group: "SMTP wurde für die Gruppe deaktiviert"
+  appearance_changes:
+    dark_palette_name: "%{name} Dunkel"
+    draft_name: "%{name} (Entwurf)"
+    previous_name: "%{name} (vorherige Version)"
   color_schemes:
     base_theme_name: "Basis"
     light: "Hell"
@@ -5162,6 +5646,9 @@ de:
       one: "Du kannst zu einem Thema bis zu %{count} Schlagwort hinzufügen."
       other: "Du kannst zu einem Thema bis zu %{count} Schlagwörter hinzufügen."
     upload_row_too_long: "Die CSV-Datei sollte ein Schlagwort pro Zeile haben. Optional kann das Schlagwort von einem Komma und dem Namen einer Schlagwortgruppe gefolgt sein."
+    upload_too_many_rows:
+      one: "Zu viele Zeilen in der CSV-Datei. Bitte lade nicht mehr als %{count} Zeile auf einmal hoch."
+      other: "Zu viele Zeilen in der CSV-Datei. Bitte lade nicht mehr als %{count} Zeilen auf einmal hoch."
     bulk_create:
       invalid_params: "Ungültige Parameter. Bitte gib ein Array bestehend aus Schlagwort-Namen an."
       invalid_name: "Ungültiger Schlagwort-Name"
@@ -5184,6 +5671,9 @@ de:
         one: 'Nur in der Kategorie "%{category_names}" verfügbar'
         other: "Nur verfügbar in: %{category_names}"
       restricted_to_truncated: "Nur verfügbar in: %{category_names} und %{more_count} weiteren"
+      required_tag_group:
+        one: 'Wähle noch %{count} Schlagwort aus der Schlagwortgruppe „%{tag_group_name}“ aus, bevor du dieses Schlagwort verwendest'
+        other: 'Wähle noch %{count} Schlagwörter aus der Schlagwortgruppe „%{tag_group_name}“ aus, bevor du dieses Schlagwort verwendest'
       synonym: 'Bitte verwende stattdessen „%{tag_name}“'
       has_synonyms: 'Schlagwort „%{tag_name}“ kann nicht verwendet werden, da es Synonyme hat.'
       one_tag_per_topic_group: 'Konflikte mit „%{tag_names}“ (pro Thema ist nur eines erlaubt)'
@@ -5237,7 +5727,35 @@ de:
     title: "Entwicklermodus"
     enable_rack_mini_profiler: "Rack Mini Profiler für 1 Stunde sitzungsunabhängig aktivieren"
     enter: "Entwicklermodus betreten"
+  popular_themes:
+    graceful:
+      description: "Ein leichtes und elegantes Theme für Discourse."
+    material_design:
+      description: "Dieses von Material Design inspirierte Theme enthält mehrere Farbpaletten."
+    mint:
+      description: "Ein Theme in Mintfarben mit hervorgehobenen Kategorien auf der Startseite und einem Suchbanner."
+    simple:
+      description: "Vereinfachtes Design der Startseite mit klassischen Farben und Typografie."
+    brand_header:
+      description: "Füge eine zusätzliche obere Kopfzeile mit deinem Logo, Navigationslinks und Social-Media-Symbolen hinzu."
+    custom_header_links:
+      description: "Füge der Kopfzeile ganz einfach eigene textbasierte Links hinzu."
+    category_banners:
+      description: "Zeige Banner auf Kategorieseiten an, basierend auf den vorhandenen Kategoriedetails."
+    tag_banners:
+      description: "Zeige Banner auf Schlagwortseiten an, basierend auf den vorhandenen Schlagwortdetails."
+    sidebar_theme_toggle:
+      description: "Zeigt in der Fußzeile des Seitenleistenmenüs eine Theme-Auswahl an, sofern es mehr als ein vom Benutzer auswählbares Theme gibt."
+    header_submenus:
+      description: "Ermöglicht dir, ein Kopfzeilenmenü mit Untermenüs (Dropdowns) zu erstellen."
+    table_of_contents:
+      description: "Erstellt mit einem einfachen Klick im Editor ein interaktives Inhaltsverzeichnis in der Seitenleiste deines Themas."
+    easy_footer:
+      description: "Füge eine vollständig responsive Fußzeile hinzu, ohne HTML schreiben zu müssen."
   design_wizard:
+    themes:
+      concord:
+        description: "Ein Chat-zentriertes Layout mit einer einzigen Liste aus Kategorien, Chat-Kanälen und Sprachräumen."
     errors:
       palette_unavailable: "Eine der ausgewählten Farbpaletten ist für das ausgewählte Theme nicht verfügbar."
       site_settings_update_failed: "Die Website-Einstellungen konnten nicht aktualisiert werden."
@@ -5299,6 +5817,7 @@ de:
         every_two_weeks: "Alle zwei Wochen am %{weekday}"
         every_four_weeks: "Alle 4 Wochen am %{weekday}"
         every_month: "Monatlich am %{ordinal} %{weekday}"
+        until: "%{recurrence} bis %{date}"
         ordinals:
           first: "ersten"
           second: "zweiten"
@@ -5324,9 +5843,22 @@ de:
       show_original: "Original zeigen"
     github:
       header:
+        repository: "Repository"
+        folder: "Ordner"
         file: "Datei"
+        binary_file: "Binärdatei"
+        gist: "Gist"
+        open_issue: "Offenes Issue"
+        closed_issue: "Geschlossenes Issue"
+        commit: "Commit"
+        comment: "Kommentar"
+        review: "Review-Kommentar"
+        pull_request: "Pull Request"
         success: "Erfolg"
+        failure: "Fehlgeschlagen"
         pending: "In Bearbeitung"
+        unknown: "Unbekannt oder in der Warteschlange"
+        check_run: "Check-Run"
       binary_file: "Diese Datei ist binär."
       truncated_file: "Diese Datei wurde abgeschnitten."
       show_original: "Original zeigen"
@@ -5344,6 +5876,7 @@ de:
         draft: "Entwurf"
         open: "Offen"
         approved: "Genehmigt"
+        changes_requested: "Änderungen angefordert"
         merged: "Zusammengeführt"
         closed: "Geschlossen"
   discourse_push_notifications:
@@ -5366,6 +5899,7 @@ de:
     unknown: "unbekannt"
     site_setting:
       update_existing_users: "Bestehende Benutzer aktualisieren? %{value}"
+      missing_category_reset: "Auf den Standardwert zurückgesetzt, weil die Kategorie, auf die die Einstellung verwies (ID %{category_id}), nicht mehr existiert."
     user_merged: "%{username} wurde mit diesem Konto zusammengeführt"
     user_delete_self: "Selbst gelöscht von %{url}"
     webhook_deactivation_reason: "Dein Webhook wurde automatisch deaktiviert. Wir haben mehrere „%{status}“-HTTP-Statusfehlerantworten erhalten."
@@ -5441,6 +5975,8 @@ de:
     actions:
       answer_yes:
         title: "Ja"
+        delete_post_title: "Ja, Beitrag löschen"
+        keep_post_deleted_title: "Ja, Beitrag gelöscht lassen"
       answer_no:
         title: "Nein"
       agree:
@@ -5475,6 +6011,8 @@ de:
         complete: "Beitrag ausgeblendet, Benutzer wurde benachrichtigt."
       agree_and_edit:
         title: "Beitrag bearbeiten"
+        description: "Der Meldung zustimmen, sobald du die Bearbeitung speicherst."
+        complete: "Beitrag bearbeitet und Meldung bestätigt."
       delete:
         title: "Löschen"
         complete: "Beitrag gelöscht."
@@ -5504,6 +6042,7 @@ de:
         complete: "Beitrag wiederhergestellt."
       disagree_and_keep_deleted:
         title: "Beitrag gelöscht lassen"
+        description: "Meldung ablehnen und den Beitrag gelöscht lassen."
         complete: "Beitrag gelöscht gelassen."
       disagree_bundle:
         title: "Nein"
@@ -5529,11 +6068,16 @@ de:
         title: "Stummschaltung des Benutzers aufheben und ignorieren"
         description: "Die Stummschaltung des Benutzers aufheben und die Meldung aus der Warteschlange entfernen, ohne den gelöschten Beitrag wiederherzustellen."
         complete: "Stummschaltung des Benutzers aufgehoben und Meldung ignoriert."
+      unsilence_user:
+        title: "Stummschaltung des Verfassers aufheben"
+        description: "Die Stummschaltung des Verfassers aufheben. Diese Meldung bleibt in der Warteschlange."
+        complete: "Stummschaltung des Verfassers aufgehoben."
       approve:
         title: "Ja"
         complete: "Beitrag genehmigt."
       approve_post:
         title: "Ja"
+        action_title: "Beitrag genehmigen"
         complete: "Beitrag genehmigt."
       approve_post_closed:
         title: "Ja"
@@ -5556,10 +6100,14 @@ de:
         delete:
           title: "Benutzer löschen"
           description: "Den Benutzer löschen, ohne seine E-Mail- oder IP-Adresse zu blockieren"
+          confirm_title: "@%{username} löschen?"
+          confirm: "Möchtest du @%{username} wirklich löschen?"
           complete: "Benutzer gelöscht."
         block:
           title: "Benutzer löschen und blockieren"
           description: "Benutzer löschen und seine E-Mail- und IP-Adresse blockieren"
+          confirm_title: "@%{username} löschen und blockieren?"
+          confirm: "Möchtest du @%{username} wirklich löschen und sperren?"
           complete: "Benutzer gelöscht und gesperrt."
       confirm_spam:
         title: "Ja"
@@ -5571,9 +6119,11 @@ de:
         bundle_title: "Ablehnen …"
       reject_and_suspend:
         title: "Benutzer ablehnen und sperren"
+        description: "Den Beitrag ablehnen und den Benutzer an der Anmeldung hindern, bis die Sperre endet"
         complete: "Beitrag abgelehnt und Benutzer gesperrt."
       reject_and_silence:
         title: "Benutzer ablehnen und stummschalten"
+        description: "Den Beitrag ablehnen und den Benutzer daran hindern, Beiträge zu verfassen oder Nachrichten zu senden"
         complete: "Beitrag abgelehnt und Benutzer stummgeschaltet."
       reject_and_delete:
         title: "Den Beitrag ablehnen und löschen"
@@ -5595,10 +6145,12 @@ de:
         complete: "Beitrag genehmigt und wieder sichtbar gemacht"
       silence_user:
         title: "Benutzer stummschalten"
+        description: "Den Benutzer daran hindern, Beiträge zu verfassen oder Nachrichten zu senden"
         complete: "Benutzer stummgeschaltet"
         reason: "Benutzer von der Warteschlange zur Überprüfung aus stummgeschaltet"
       suspend_user:
         title: "Benutzer sperren"
+        description: "Den Benutzer an der Anmeldung hindern, bis die Sperre endet"
         complete: "Benutzer gesperrt"
         reason: "Benutzer von der Warteschlange zur Überprüfung aus gesperrt"
       delete_user:
@@ -5621,6 +6173,9 @@ de:
     mute_error: "Entschuldige, du kannst diesen Benutzer nicht stummschalten."
     error: "Leider kannst du die Benachrichtigungsstufe für diesen Benutzer nicht ändern."
     invalid_value: '„%{value}“ ist keine gültige Benachrichtigungsstufe.'
+  google_oauth2:
+    not_in_allowed_group: "Authentifizierung fehlgeschlagen. Du bist kein Mitglied einer erlaubten Google-Gruppe."
+    group_lookup_failed: "Authentifizierung fehlgeschlagen. Deine Google-Gruppenmitgliedschaft konnte nicht überprüft werden."
   discord:
     not_in_allowed_guild: "Authentifizierung fehlgeschlagen. Du bist kein Mitglied einer erlaubten Discord-Gilde."
   old_keys_reminder:

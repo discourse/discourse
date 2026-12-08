@@ -27,11 +27,37 @@ de:
         run_sql: "SQL-Abfrage ausgeführt"
         submit_query: "Generierte Abfrage %{name} wurde übermittelt"
   discourse_data_explorer:
+    admin_assistant:
+      generating: "Abfrageentwurf wird erstellt und getestet"
+      create_summary: "Diese Data-Explorer-Abfrage speichern?"
+      not_allowed: "Nur Administratoren können Data-Explorer-Abfragen erstellen."
+      invalid_request: "Die Abfrageanfrage ist leer oder zu lang. Gib eine kürzere Beschreibung ein."
+      invalid_draft: "Diese Referenz auf den Abfrageentwurf ist ungültig, nicht verfügbar oder abgelaufen. Bitte erstelle einen neuen Entwurf."
+      incomplete_draft: "Dem generierten Abfrageentwurf fehlt der Name oder das SQL. Bitte erstelle einen neuen Entwurf."
+      requester_not_admin: "Der Administrator, der diese Abfrage angefordert hat, hat keinen Administratorzugriff mehr. Fordere einen neuen Entwurf über ein Administratorkonto an."
+      approval_required: "Zum Speichern dieser Abfrage ist die Genehmigung durch einen Menschen erforderlich."
+      draft_used: "Dieser Abfrageentwurf wurde bereits verwendet oder wird gerade gespeichert. Bitte erstelle einen neuen Entwurf."
+      generation_failed: "Die Abfrage konnte nicht erstellt werden. Versuche es erneut oder formuliere deine Anfrage genauer."
+      creation_failed: "Die Abfrage konnte nicht gespeichert werden. Es wurde keine Abfrage erstellt."
+      availability:
+        available: "Das Erstellen von Data-Explorer-Abfragen ist verfügbar. Das Speichern erfordert eine ausdrückliche Genehmigung."
+        restricted: "Das Erstellen von Data-Explorer-Abfragen ist auf dieser Website nicht verfügbar."
+        disabled: "Data Explorer oder Discourse AI ist deaktiviert. Ein Administrator muss die erforderlichen Plug-ins aktivieren, bevor Abfragen erstellt werden können."
+        generation_disabled: "Die KI-Abfragegenerierung ist deaktiviert. Ein Administrator muss sie aktivieren, bevor Abfragen über den Chat erstellt werden können."
+        unconfigured: "Das KI-Modell zur Abfragegenerierung von Data Explorer ist nicht konfiguriert oder nicht verwendbar."
+    mcp:
+      query_failed: "Die Abfrage konnte nicht ausgeführt werden: %{message}"
+      query_not_found: "Abfrage nicht gefunden"
     ai:
       error_agent_not_configured: "Der KI-Agent ist nicht konfiguriert. Bitte überprüfe die Einstellungen für die KI-Funktionen."
       error_no_sql_returned: "Die KI hat keine gültige SQL-Abfrage zurückgegeben. Bitte versuche es erneut oder gib die Abfrage manuell ein."
     errors:
+      default_tag_reserved: "Das Schlagwort „default“ ist für Systemabfragen reserviert."
+      custom_tag_reserved: "Das Schlagwort „custom“ ist für von Benutzern erstellte Abfragen reserviert."
+      tag_contains_comma: "Schlagwörter dürfen keine Kommas enthalten."
+      tag_too_long: "Ein Schlagwort darf höchstens %{max} Zeichen lang sein."
       tool_not_allowed: "Du darfst dieses Tool nicht verwenden"
+      too_many_tags: "Eine Abfrage darf höchstens %{max} Schlagwörter haben, automatische Schlagwörter nicht mitgezählt."
     discourse_workflows:
       sql_action:
         no_query_selected: "Keine Abfrage ausgewählt."
