@@ -1,0 +1,221 @@
+# frozen_string_literal: true
+
+RSpec.describe DiscourseWorkflows::Nodes::MoveCardToColumn::V1 do
+  fab!(:admin)
+  fab!(:board) { Fabricate(:boards_board, created_by: admin) }
+  fab!(:source_tag, :tag)
+  fab!(:destination_tag, :tag)
+  fab!(:ordinary_tag, :tag)
+  fab!(:source) { Fabricate(:boards_column, board:, tag: source_tag) }
+  fab!(:destination) { Fabricate(:boards_column, board:, tag: destination_tag) }
+  fab!(:untagged) { Fabricate(:boards_column, board:) }
+  fab!(:topic) { Fabricate(:topic_with_op, tags: [ordinary_tag]) }
+
+  let(:sandbox) { DiscourseWorkflows::JsSandbox.new({ "$json" => {} }) }
+
+  before do
+    SiteSetting.enable_discourse_workflows = true
+    SiteSetting.boards_enabled = true
+    SiteSetting.tagging_enabled = true
+  end
+
+  after { sandbox.dispose }
+
+  def execute_node(**params)
+    configuration = {
+      board_id: board.id,
+      column_id: destination.id,
+      actor_username: admin.username,
+    }.merge(params).stringify_keys
+    resolver = DiscourseWorkflows::ExpressionResolver.new({ "$json" => {} }, sandbox:)
+    context =
+      DiscourseWorkflows::Executor::NodeExecutionContext.new(
+        input_items: [{ "json" => {} }],
+        user: admin,
+        resolver:,
+        parameters: configuration,
+        property_schema: described_class.property_schema,
+      )
+    described_class.new(parameters: configuration).execute(context).first.sole.fetch("json")
+  end
+
+  it "registers a per-item action available with Boards" do
+    expect(described_class.identifier).to eq("action:move_card_to_column")
+    expect(described_class.description).to include(
+      group: "discourse_actions",
+      defaults: {
+        icon: "arrow-right",
+        color: "light-green",
+      },
+      capabilities: {
+        run_scope: "per_item",
+      },
+    )
+    expect(DiscourseWorkflows::PropertySchemaValidator.validate_node(described_class)).to be_empty
+    expect(described_class).to be_available
+    SiteSetting.boards_enabled = false
+    expect(described_class).not_to be_available
+  end
+
+  it "adds a topic to the board and applies the destination tag" do
+    output = execute_node(topic_id: topic.id)
+
+    expect(destination.cards.sole.id).to eq(output.fetch("card_id"))
+    expect(topic.reload.tags).to contain_exactly(destination_tag, ordinary_tag)
+    expect(output).to include("topic_id" => topic.id, "changed" => true)
+    expect(output).to match_node_output_schema(described_class)
+  end
+
+  it "moves an existing topic card in place and emits a move event once" do
+    topic.tags << source_tag
+    card = Fabricate(:boards_topic_card, column: source, topic: topic)
+
+    events =
+      DiscourseEvent.track_events(:boards_card_moved) do
+        expect(execute_node(topic_id: topic.id)).to include("card_id" => card.id, "changed" => true)
+        position = card.reload.position
+        expect(execute_node(topic_id: topic.id)).to include("changed" => false)
+        expect(card.reload.position).to eq(position)
+      end
+
+    expect(events.size).to eq(1)
+    expect(card.column).to eq(destination)
+    expect(board.cards.where(topic: topic)).to contain_exactly(card)
+    expect(topic.reload.tags).to contain_exactly(destination_tag, ordinary_tag)
+  end
+
+  it "clears column tags when adding a topic to an untagged column" do
+    topic.tags << source_tag
+
+    execute_node(topic_id: topic.id, column_id: untagged.id)
+
+    expect(untagged.cards.sole.topic).to eq(topic)
+    expect(topic.reload.tags).to contain_exactly(ordinary_tag)
+  end
+
+  it "fixes a category mismatch only when requested, even for an unconfigured column" do
+    other_category = Fabricate(:category)
+    board.update!(category_ids: [other_category.id])
+
+    expect { execute_node(topic_id: topic.id, column_id: untagged.id) }.to raise_error(
+      DiscourseWorkflows::NodeError,
+      /does not match the board/,
+    )
+    expect(untagged.cards).to be_empty
+
+    execute_node(topic_id: topic.id, column_id: untagged.id, constraint_fix: true)
+
+    expect(topic.reload.category).to eq(other_category)
+    expect(untagged.cards.sole.topic).to eq(topic)
+  end
+
+  it "adds a board tag that will survive the move when constraint fixes are enabled" do
+    board_tag = Fabricate(:tag)
+    board.update!(tag_ids: [source_tag.id, board_tag.id])
+    topic.tags << source_tag
+    card = Fabricate(:boards_topic_card, column: source, topic:)
+
+    output = execute_node(card_id: card.id, constraint_fix: true)
+
+    expect(output).to include("card_id" => card.id, "changed" => true)
+    expect(card.reload.column).to eq(destination)
+    expect(topic.reload.tags).to contain_exactly(destination_tag, board_tag, ordinary_tag)
+  end
+
+  it "can add a board tag restricted to the column's configured category" do
+    board_tag = Fabricate(:tag)
+    category = Fabricate(:category, allowed_tags: [board_tag.name], allow_global_tags: true)
+    board.update!(tag_ids: [board_tag.id], category_ids: [category.id])
+    untagged.update!(move_to_category: category)
+
+    execute_node(topic_id: topic.id, column_id: untagged.id, constraint_fix: true)
+
+    expect(topic.reload.category).to eq(category)
+    expect(topic.tags).to include(board_tag)
+    expect(untagged.cards.sole.topic).to eq(topic)
+  end
+
+  it "rolls back a category fix when no board tag can survive the move" do
+    category = Fabricate(:category)
+    board.update!(tag_ids: [source_tag.id], category_ids: [category.id])
+    original_category = topic.category
+
+    expect do
+      execute_node(topic_id: topic.id, column_id: untagged.id, constraint_fix: true)
+    end.to raise_error(DiscourseWorkflows::NodeError, /does not match the board/)
+
+    expect(topic.reload.category).to eq(original_category)
+    expect(untagged.cards).to be_empty
+  end
+
+  it "adds an already compliant topic to an unconfigured column without requiring topic edit access" do
+    writer = Fabricate(:user)
+    Fabricate(:access_control_list_with_users, target: board, permission: "edit", users: [writer])
+    board.update!(category_ids: [topic.category_id])
+
+    output =
+      execute_node(topic_id: topic.id, column_id: untagged.id, actor_username: writer.username)
+
+    expect(untagged.cards.sole.id).to eq(output.fetch("card_id"))
+  end
+
+  it "moves a loose card by ID and reconciles its tags" do
+    card = Fabricate(:boards_card, column: source, tag_ids: [source_tag.id, ordinary_tag.id])
+
+    output = execute_node(card_id: card.id)
+
+    expect(card.reload.column).to eq(destination)
+    expect(card.tag_ids).to contain_exactly(destination_tag.id, ordinary_tag.id)
+    expect(output).to include("topic" => nil, "changed" => true)
+    expect(output).to match_node_output_schema(described_class)
+  end
+
+  it "requires a single source ID and scopes the card and column to the board" do
+    foreign_card = Fabricate(:boards_card)
+
+    expect { execute_node }.to raise_error(DiscourseWorkflows::NodeError, /either a topic ID/)
+    expect { execute_node(topic_id: topic.id, card_id: foreign_card.id) }.to raise_error(
+      DiscourseWorkflows::NodeError,
+      /either a topic ID/,
+    )
+    expect { execute_node(card_id: foreign_card.id) }.to raise_error(
+      DiscourseWorkflows::NodeError,
+      /Could not find/,
+    )
+    expect { execute_node(topic_id: topic.id, column_id: foreign_card.column_id) }.to raise_error(
+      DiscourseWorkflows::NodeError,
+      /Could not find/,
+    )
+  end
+
+  it "requires the actor to have write access to the board" do
+    actor = Fabricate(:user)
+
+    expect { execute_node(topic_id: topic.id, actor_username: actor.username) }.to raise_error(
+      DiscourseWorkflows::NodeError,
+      /does not have permission/,
+    )
+  end
+
+  it "requires a card ID when the topic has several possible source cards" do
+    Fabricate(:boards_topic_card, column: source, topic: topic)
+    Fabricate(:boards_topic_card, column: untagged, topic: topic)
+
+    expect { execute_node(topic_id: topic.id) }.to raise_error(
+      DiscourseWorkflows::NodeError,
+      /multiple cards/,
+    )
+  end
+
+  it "rolls back a move when the topic cannot acquire the required column tag" do
+    card = Fabricate(:boards_topic_card, column: source, topic: topic)
+    SiteSetting.tagging_enabled = false
+
+    expect { execute_node(card_id: card.id) }.to raise_error(
+      DiscourseWorkflows::NodeError,
+      /tag rules could not be applied/,
+    )
+    expect(card.reload.column).to eq(source)
+    expect(Boards::CardHistory.where(card:)).to be_empty
+  end
+end
