@@ -579,6 +579,9 @@ const extension = {
       const children = [];
       fragment.forEach((node) => {
         if (shouldUnwrap(node)) {
+          if (children.length && DOM_PARSED_IN_CELL.includes(node.attrs.tag)) {
+            children.push(node.type.schema.text(" "));
+          }
           unwrapInlineHtml(node.content).forEach((child) =>
             children.push(child)
           );
