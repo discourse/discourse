@@ -149,7 +149,7 @@ class PostsController < ApplicationController
   end
 
   def raw_email_preview
-    _, html = Email.extract_parts(raw_email_for_post)
+    _, html = Email.extract_parts(raw_email_for_post, for_preview: true)
     return head :not_found if html.blank?
 
     # Both HTML views allow embedded images and printing without contacting the sender.

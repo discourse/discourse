@@ -743,6 +743,7 @@ export default class DModal extends Component<DModalSignature> {
 
           {{yield to="belowFooter"}}
         </div>
+        <span class="d-modal__focus-end sr-only" tabindex="0"></span>
       </this.dynamicElement>
       {{#unless @inline}}
         {{! eslint-disable ember/template-no-pointer-down-event-binding }}

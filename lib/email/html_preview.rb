@@ -1,19 +1,26 @@
 # frozen_string_literal: true
 
 module Email
-  module InlineImages
+  module HtmlPreview
     # Bound the extra HTML bytes produced by multiple references to the same MIME part.
     MAX_REPEATED_IMAGE_BYTES = 16.megabytes
 
-    def self.resolve(html, mail)
-      return html unless html&.match?(/cid:/i) && mail.multipart?
-
+    def self.render(html, mail)
       begin
         document = Nokogiri::HTML5.parse(html)
       rescue ArgumentError
         # Preserve the sender's HTML when it exceeds the HTML parser's limits.
         return html
       end
+
+      # Browsers can skip a scrollable frame if its document has no keyboard stops.
+      body = document.at_css("body")
+      body["tabindex"] = "0" if body
+      resolve_inline_images(document, mail) if mail.multipart? && html.match?(/cid:/i)
+      document.to_html
+    end
+
+    def self.resolve_inline_images(document, mail)
       references =
         document
           .xpath("//img/@src | //@background")
@@ -23,10 +30,9 @@ module Email
             end
           end
       references.delete(nil)
-      return html if references.empty?
+      return if references.empty?
 
       styles = []
-      changed = false
       repeat_budget = MAX_REPEATED_IMAGE_BYTES
       mail.all_parts.each do |part|
         next unless part.content_id && part.mime_type&.match?(%r{\Aimage/[a-z0-9.+-]+\z}i)
@@ -35,7 +41,6 @@ module Email
 
         url = "data:#{part.mime_type};base64,#{Base64.strict_encode64(part.body.decoded)}"
         attributes.shift.value = url
-        changed = true
         repeat_bytes = url.bytesize * attributes.size
         if repeat_bytes <= repeat_budget
           repeat_budget -= repeat_bytes
@@ -57,7 +62,7 @@ module Email
         style = document.create_element("style", ":root{#{styles.join(";")}}")
         document.at_css("head").add_child(style)
       end
-      changed ? document.to_html : html
     end
+    private_class_method :resolve_inline_images
   end
 end

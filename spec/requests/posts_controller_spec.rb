@@ -5623,7 +5623,9 @@ RSpec.describe PostsController do
 
       expect(response).to have_http_status(:ok)
       expect(response.media_type).to eq("text/html")
-      expect(response.body).to eq(html)
+      expect(Nokogiri::HTML5.parse(response.body).at_css("body[tabindex='0'] p").text).to eq(
+        "Received by email.",
+      )
       expect(response.headers["Content-Security-Policy"].split("; ")).to include(
         "sandbox allow-modals",
         "default-src 'none'",
@@ -5645,7 +5647,7 @@ RSpec.describe PostsController do
       expect(response).to have_http_status(:not_found)
     end
 
-    it "displays embedded MIME images in both views and preserves the source for download" do
+    it "expands embedded images only in the HTML preview and preserves the source for download" do
       image = file_from_fixtures("smallest.png", "images").read
       mail = Mail.new
       mail.attachments.inline["map.png"] = {
@@ -5665,13 +5667,13 @@ RSpec.describe PostsController do
       expect(response).to have_http_status(:ok)
       json = response.parsed_body
       expect(json["raw_email"]).to eq(post.raw_email)
-      expect(Nokogiri::HTML5.parse(json["html_part"]).css("img").pluck("src")).to eq(
-        ["data:image/png;base64,#{Base64.strict_encode64(image)}", "cid:missing"],
-      )
+      expect(json["html_part"]).to eq(mail.html_part.decoded)
 
       get "/posts/#{post.id}/raw-email/preview"
       expect(response).to have_http_status(:ok)
-      expect(response.body).to eq(json["html_part"])
+      expect(Nokogiri::HTML5.parse(response.body).css("img").pluck("src")).to eq(
+        ["data:image/png;base64,#{Base64.strict_encode64(image)}", "cid:missing"],
+      )
     end
 
     it "requires permission to view raw email" do

@@ -3,6 +3,44 @@
 RSpec.describe "Viewing incoming email" do
   fab!(:moderator)
 
+  it "tabs through the sandboxed email and back into the dialog in both directions" do
+    mail = Mail.new(content_type: "text/html", body: <<~HTML)
+      <div style="height: 200vh">Message body</div>
+      <a href="#first">First link</a>
+      <a href="#last">Last link</a>
+    HTML
+    post = Fabricate(:post, via_email: true, raw_email: mail.encoded)
+    sign_in(moderator)
+    visit(post.url)
+    find("button.via-email").click
+    click_button(I18n.t("js.post.raw_email.displays.html_part.button"))
+
+    frame = find("iframe.incoming-email-html-part")
+    within_frame(frame) { expect(page).to have_link("First link") }
+    find_link(I18n.t("js.raw_email.open_html")).send_keys(:tab)
+    expect(page).to have_css("[role='tabpanel']:focus")
+    page.send_keys(:tab)
+    page.send_keys(:page_down)
+    within_frame(frame) do
+      try_until_success { expect(page.evaluate_script("window.scrollY")).to be_positive }
+    end
+    page.send_keys(:tab)
+    within_frame(frame) { expect(page).to have_css("a:focus", text: "First link") }
+    page.send_keys(:tab)
+    within_frame(frame) { expect(page).to have_css("a:focus", text: "Last link") }
+    page.send_keys(:tab)
+    expect(page).to have_css(".modal-close:focus")
+
+    page.send_keys(%i[shift tab])
+    within_frame(frame) { expect(page).to have_css("a:focus", text: "Last link") }
+    page.send_keys(%i[shift tab])
+    within_frame(frame) { expect(page).to have_css("a:focus", text: "First link") }
+    page.send_keys(%i[shift tab])
+    within_frame(frame) { expect(page).to have_css("body:focus") }
+    page.send_keys(%i[shift tab])
+    expect(page).to have_css("[role='tabpanel']:focus")
+  end
+
   it "renders attached images without requesting remote images in either HTML view" do
     mail = Mail.new
     mail.attachments.inline["logo.png"] = {

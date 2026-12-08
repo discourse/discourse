@@ -15,8 +15,8 @@ RSpec.describe Email do
       html = '<img src="cid:logo"><img src="cid:logo"><table background="cid:logo"></table>'
       mail.html_part = Mail::Part.new(content_type: "text/html", body: html)
 
-      stub_const(Email::InlineImages, :MAX_REPEATED_IMAGE_BYTES, 0) do
-        _, preview = Email.extract_parts(mail.encoded)
+      stub_const(Email::HtmlPreview, :MAX_REPEATED_IMAGE_BYTES, 0) do
+        _, preview = Email.extract_parts(mail.encoded, for_preview: true)
         document = Nokogiri::HTML5.parse(preview)
         url = "data:image/png;base64,#{Base64.strict_encode64(image)}"
         expect(document.css("img").first["src"]).to eq(url)
