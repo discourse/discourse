@@ -448,7 +448,11 @@ export default class DModal extends Component<DModalSignature> {
       event.preventDefault();
     }
 
-    if (event.key === "Escape" && this.dismissable) {
+    if (
+      event.key === "Escape" &&
+      this.dismissable &&
+      !this.#focusedSearchClaimsEscape()
+    ) {
       event.stopPropagation();
       this.closeModal(CLOSE_INITIATED_BY_ESC);
     }
@@ -516,6 +520,41 @@ export default class DModal extends Component<DModalSignature> {
       combobox instanceof HTMLTextAreaElement;
 
     return !isTextEntry || combobox.getAttribute("aria-expanded") === "true";
+  }
+
+  /**
+   * A search field in this modal that drives a listbox clears its own query on Escape, so the
+   * first Escape empties the search and only the next one closes the modal. Plain search fields
+   * don't hold the key: not every browser clears them on Escape. A field in a layer below does
+   * not hold this modal open.
+   */
+  #focusedSearchClaimsEscape() {
+    const field = this.#focusedListField();
+    return (
+      !!field && field.value !== "" && !!this._wrapperElement?.contains(field)
+    );
+  }
+
+  /**
+   * The focused field when it drives a rendered listbox through `aria-autocomplete` and
+   * `aria-controls`, or `null`.
+   */
+  #focusedListField(): HTMLInputElement | null {
+    const field = document.activeElement;
+    if (
+      !(field instanceof HTMLInputElement) ||
+      !field.hasAttribute("aria-autocomplete")
+    ) {
+      return null;
+    }
+
+    const controlsListbox = (field.getAttribute("aria-controls") ?? "")
+      .split(/\s+/)
+      .some(
+        (id) =>
+          id && document.getElementById(id)?.getAttribute("role") === "listbox"
+      );
+    return controlsListbox ? field : null;
   }
 
   #animateBackdropOpacity(position: number) {
