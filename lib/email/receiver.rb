@@ -1262,6 +1262,11 @@ module Email
           return false
         end
 
+        if !user.staged? && !sent_to_mailinglist_mirror?(destination) &&
+             !user.guardian.can_create?(Topic, destination)
+          return false
+        end
+
         topic_user = embedded_user&.call || user
         create_topic(
           user: topic_user,
