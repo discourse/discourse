@@ -353,14 +353,6 @@ acceptance("Chat | Command center prioritization", function (needs) {
     );
   });
 
-  needs.hooks.afterEach(function () {
-    const chatStateManager = getOwner(this).lookup(
-      "service:chat-state-manager"
-    );
-    chatStateManager.isDrawerActive = false;
-    chatStateManager.isDrawerExpanded = false;
-  });
-
   test("does not prioritize chat channels outside chat routes when drawer is closed", async function (assert) {
     await visit("/latest");
     await getOwner(this).lookup("service:chat").loadChannels();
