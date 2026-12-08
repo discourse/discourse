@@ -728,6 +728,20 @@ textarea {
   margin: 0;
 }
 
+.loading-container.--delayed {
+  animation: reveal-after-delay 0s 150ms both;
+}
+
+@keyframes reveal-after-delay {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
+
 .spinner {
   margin: 20px auto 20px auto;
   position: relative;
