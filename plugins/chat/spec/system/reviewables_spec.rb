@@ -19,24 +19,19 @@ describe "Reviewables" do
 
   context "when visiting reviews for messages " do
     it "lists the correct message" do
-      visit("/review?type=Chat%3A%3AReviewableMessage")
+      visit "/review?type=Chat%3A%3AReviewableMessage"
 
-      expect(page).to have_content(message_1.message)
+      expect(page).to have_css(".review-item__post-content", text: message_1.message)
     end
   end
 
   context "when the message is hard deleted" do
     before { message_1.destroy! }
 
-    it "does not throw an error" do
+    it "renders the deleted item with an option to ignore the flag" do
       visit("/review?type=Chat%3A%3AReviewableMessage")
 
       expect(page).to have_selector(".review-item__post-content")
-    end
-
-    it "adds the option to ignore the flag" do
-      visit("/review?type=Chat%3A%3AReviewableMessage")
-
       expect(page).to have_text(I18n.t("chat.reviewables.actions.ignore.title"))
     end
   end

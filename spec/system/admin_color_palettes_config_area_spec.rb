@@ -130,7 +130,7 @@ describe "Admin Color Palettes Config Area Page" do
   end
 
   describe "color palette list items" do
-    it "shows palette details, badges, theme links and preview colors" do
+    it "shows palette details and lets an admin make a palette user selectable" do
       config_area.visit
 
       expect(page).to have_css("[data-palette-id='#{user_selectable_palette.id}']")
@@ -148,10 +148,6 @@ describe "Admin Color Palettes Config Area Page" do
       expect(palette_item[:style]).to include("--primary--preview:")
       expect(palette_item[:style]).to include("--secondary--preview:")
       expect(palette_item[:style]).to include("--tertiary--preview:")
-    end
-
-    it "can toggle user selectable status" do
-      config_area.visit
 
       within("[data-palette-id='#{regular_palette.id}']") { find(".btn-flat").click }
 

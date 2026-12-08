@@ -812,15 +812,17 @@ RSpec.describe UpcomingChanges do
     end
 
     it "returns false when a boolean dependency is disabled" do
-      SiteSetting.allow_user_locale = false
+      SiteSetting.enable_form_templates = false
 
-      expect(described_class.change_dependencies_met?(:set_locale_from_cookie)).to eq(false)
+      expect(described_class.change_dependencies_met?(:show_preview_for_form_templates)).to eq(
+        false,
+      )
     end
 
     it "returns true when all boolean dependencies are enabled" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.enable_form_templates = true
 
-      expect(described_class.change_dependencies_met?(:set_locale_from_cookie)).to eq(true)
+      expect(described_class.change_dependencies_met?(:show_preview_for_form_templates)).to eq(true)
     end
 
     context "with depends_on_values for a non-boolean dependency" do
@@ -851,13 +853,13 @@ RSpec.describe UpcomingChanges do
   end
 
   describe ".settings_hidden_while_enabled" do
-    # `enable_upload_debug_mode` stands in for the change; the two real settings
-    # below stand in for the legacy settings it would hide.
-    let(:hidden_setting_names) { %i[allow_uncategorized_topics suppress_uncategorized_badge] }
+    subject(:hidden_settings) do
+      described_class.settings_hidden_while_enabled.intersection(hidden_setting_names)
+    end
+
+    let(:hidden_setting_names) { %i[enable_badges enable_mentions] }
 
     before do
-      SiteSetting.remove_and_replace_uncategorized = false
-
       mock_upcoming_change_metadata(
         {
           enable_upload_debug_mode: {
@@ -879,15 +881,13 @@ RSpec.describe UpcomingChanges do
     it "returns nothing when the change is not enabled" do
       SiteSetting.remove_override!(setting_name)
 
-      expect(described_class.settings_hidden_while_enabled).to be_empty
+      expect(hidden_settings).to be_empty
     end
 
     it "returns the declared settings when the change is enabled" do
       SiteSetting.enable_upload_debug_mode = true
 
-      expect(described_class.settings_hidden_while_enabled).to contain_exactly(
-        *hidden_setting_names,
-      )
+      expect(hidden_settings).to contain_exactly(*hidden_setting_names)
     end
 
     it "ignores changes that do not declare hide_settings" do
@@ -903,7 +903,7 @@ RSpec.describe UpcomingChanges do
       )
       SiteSetting.enable_upload_debug_mode = true
 
-      expect(described_class.settings_hidden_while_enabled).to be_empty
+      expect(hidden_settings).to be_empty
     end
 
     context "when the change is owned by a plugin the admin has opted into and then disabled" do
@@ -920,15 +920,13 @@ RSpec.describe UpcomingChanges do
       end
 
       it "hides the declared settings while the plugin is enabled" do
-        expect(described_class.settings_hidden_while_enabled).to contain_exactly(
-          *hidden_setting_names,
-        )
+        expect(hidden_settings).to contain_exactly(*hidden_setting_names)
       end
 
       it "stops hiding them once the plugin is disabled, so the change leaves nothing behind" do
         SiteSetting::SAMPLE_TEST_PLUGIN.stubs(:enabled?).returns(false)
 
-        expect(described_class.settings_hidden_while_enabled).to be_empty
+        expect(hidden_settings).to be_empty
       end
     end
 
@@ -938,6 +936,43 @@ RSpec.describe UpcomingChanges do
       SiteSetting.enable_upload_debug_mode = true
 
       expect(SiteSetting.hidden_settings).to include(*hidden_setting_names)
+    end
+  end
+
+  describe ".enabled_for_user? with a fixed logged-in audience" do
+    fab!(:user)
+
+    before do
+      mock_upcoming_change_metadata(
+        setting_name => {
+          status: :stable,
+          allow_enabled_for: [:logged_in_users],
+        },
+      )
+      Fabricate(
+        :site_setting_group,
+        name: setting_name,
+        group_ids: Group::AUTO_GROUPS[:anonymous_users].to_s,
+      )
+    end
+
+    it "applies the fixed audience when the change is auto-promoted" do
+      SiteSetting.promote_upcoming_changes_on_status = "stable"
+
+      expect(described_class.enabled_for_user?(setting_name, user)).to eq(true)
+      expect(described_class.enabled_for_user?(setting_name, nil)).to eq(false)
+    end
+
+    it "applies the fixed audience when the change becomes permanent" do
+      mock_upcoming_change_metadata(
+        setting_name => {
+          status: :permanent,
+          allow_enabled_for: [:logged_in_users],
+        },
+      )
+
+      expect(described_class.enabled_for_user?(setting_name, user)).to eq(true)
+      expect(described_class.enabled_for_user?(setting_name, nil)).to eq(false)
     end
   end
 

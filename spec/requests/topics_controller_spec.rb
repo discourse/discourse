@@ -303,6 +303,71 @@ RSpec.describe TopicsController do
         SiteSetting.enable_category_group_moderation = true
       end
 
+      context "when the destination category requires approval" do
+        fab!(:approval_category, :category)
+        fab!(:approval_topic) { Fabricate(:topic, category: approval_category) }
+
+        it "refuses to split posts into a new topic when topics require approval" do
+          approval_category.category_setting.update!(topic_posting_review_mode: :everyone)
+
+          expect do
+            post "/t/#{topic.id}/move-posts.json",
+                 params: {
+                   title: "Logan is a good movie",
+                   post_ids: [p2.id],
+                   category_id: approval_category.id,
+                 }
+          end.not_to change { Topic.count }
+
+          expect(response).to be_forbidden
+        end
+
+        it "refuses to split several posts into a new topic when replies require approval" do
+          approval_category.category_setting.update!(reply_posting_review_mode: :everyone)
+          p3 = Fabricate(:post, user: user, topic: topic)
+
+          expect do
+            post "/t/#{topic.id}/move-posts.json",
+                 params: {
+                   title: "Logan is a good movie",
+                   post_ids: [p2.id, p3.id],
+                   category_id: approval_category.id,
+                 }
+          end.not_to change { Topic.count }
+
+          expect(response).to be_forbidden
+        end
+
+        it "refuses to move posts into an existing topic when replies require approval" do
+          approval_category.category_setting.update!(reply_posting_review_mode: :everyone)
+
+          post "/t/#{topic.id}/move-posts.json",
+               params: {
+                 post_ids: [p2.id],
+                 destination_topic_id: approval_topic.id,
+               }
+
+          expect(response).to be_forbidden
+          expect(p2.reload.topic_id).to eq(topic.id)
+        end
+
+        it "allows moving posts within the moderated category" do
+          category.category_setting.update!(
+            topic_posting_review_mode: :everyone,
+            reply_posting_review_mode: :everyone,
+          )
+
+          post "/t/#{topic.id}/move-posts.json",
+               params: {
+                 title: "Logan is a good movie",
+                 post_ids: [p2.id],
+                 category_id: category.id,
+               }
+
+          expect(response.status).to eq(200)
+        end
+      end
+
       context "with a new topic destination" do
         it "moves the posts" do
           expect do
@@ -2040,6 +2105,48 @@ RSpec.describe TopicsController do
       end
     end
 
+    context "when logged in as the author of a recent topic without replies" do
+      fab!(:author) { Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true) }
+      fab!(:restricted_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+      fab!(:author_topic) do
+        Fabricate(:topic, user: author, category: category, created_at: 1.hour.ago)
+      end
+      fab!(:author_post) { Fabricate(:post, topic: author_topic, user: author, post_number: 1) }
+
+      before do
+        author_topic.update!(posts_count: 1)
+        sign_in(author)
+      end
+
+      it "deletes the topic while the author can see it" do
+        delete "/t/#{author_topic.id}.json"
+
+        expect(response.status).to eq(200)
+        expect(author_post.reload.user_deleted).to eq(true)
+      end
+
+      it "refuses to delete the topic after staff move it to a category the author cannot see" do
+        sign_in(admin)
+        put "/t/#{author_topic.id}.json", params: { category_id: restricted_category.id }
+
+        expect(response.status).to eq(200)
+        expect(author_topic.reload.posts_count).to eq(1)
+
+        sign_in(author)
+        get "/t/#{author_topic.id}.json"
+        expect(response.status).to eq(404)
+
+        original_raw = author_post.reload.raw
+
+        delete "/t/#{author_topic.id}.json"
+
+        expect(response.status).to eq(422)
+        expect(author_post.reload.user_deleted).to eq(false)
+        expect(author_post.raw).to eq(original_raw)
+        expect(author_topic.reload.closed?).to eq(false)
+      end
+    end
+
     context "when logged in as a category group moderator" do
       fab!(:private_category) do
         Fabricate(:private_category, group: Fabricate(:group), user: post_author1)
@@ -3116,13 +3223,13 @@ RSpec.describe TopicsController do
         extras = response.parsed_body["extras"]
         html = CGI.unescapeHTML(extras["html"])
         expect(response.status).to eq(403)
-        expect(extras["title"]).to eq(I18n.t("page_forbidden.page_title"))
+        expect(extras["title"]).to eq(I18n.t("js.errors.reasons.forbidden"))
         expect(html).to include(I18n.t("not_in_group.title_topic", group: group.name))
         expect(html).to include(I18n.t("not_in_group.join_group"))
 
         get "/t/#{topic.id}"
         expect(response).to have_http_status(:forbidden)
-        expect(css_select("title").text).to include(I18n.t("page_forbidden.page_title"))
+        expect(css_select("title").text).to include(I18n.t("js.errors.reasons.forbidden"))
       end
     end
 
@@ -3699,7 +3806,7 @@ RSpec.describe TopicsController do
         end
 
         before do
-          SiteSetting.allow_user_locale = true
+          SiteSetting.allowed_user_locales = "all"
           SiteSetting.content_localization_supported_locales = "en|ja"
         end
 
@@ -4461,6 +4568,15 @@ RSpec.describe TopicsController do
 
     it "is included for unlisted topics" do
       get "/t/#{invisible_topic.slug}/#{invisible_topic.id}.json"
+
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex")
+    end
+
+    it "is included for single post URLs" do
+      Fabricate(:post, topic: topic)
+      Fabricate(:post, topic: topic)
+
+      get "/t/#{topic.slug}/#{topic.id}/2", headers: { "HTTP_USER_AGENT" => "Googlebot" }
 
       expect(response.headers["X-Robots-Tag"]).to eq("noindex")
     end
@@ -7830,7 +7946,7 @@ RSpec.describe TopicsController do
 
         before do
           SiteSetting.content_localization_enabled = true
-          SiteSetting.allow_user_locale = true
+          SiteSetting.allowed_user_locales = "all"
           SiteSetting.set_locale_from_param = true
         end
 

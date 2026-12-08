@@ -74,13 +74,13 @@ RSpec.describe "Ideas Category Type Setup" do
   end
 
   context "when there is an ideas category already configured" do
-    fab!(:category)
-
-    before do
-      DiscourseTopicVoting::Categories::Types::Ideas.configure_category(
-        category,
-        guardian: admin.guardian,
-      )
+    fab!(:category) do
+      Fabricate(:category).tap do |category|
+        DiscourseTopicVoting::Categories::Types::Ideas.configure_category(
+          category,
+          guardian: admin.guardian,
+        )
+      end
     end
 
     it "does not preload basic data for the ideas category type" do
@@ -92,26 +92,37 @@ RSpec.describe "Ideas Category Type Setup" do
       expect(category_page).to have_no_style_emoji
     end
 
-    it "can edit the settings of the ideas category in a tab" do
+    it "hides limit fields when limits are turned off and lets the admin save voter visibility" do
       visit("/c/#{category.slug}/edit/ideas")
 
+      expect(form.field("category_type_site_settings.topic_voting_show_who_voted").value).to eq(
+        true,
+      )
+      expect(form).to have_field_with_name(
+        "category_type_site_settings.topic_voting_tl0_vote_limit",
+      )
+      expect(form).to have_field_with_name(
+        "category_type_site_settings.topic_voting_alert_votes_left",
+      )
+
+      form.field("category_type_site_settings.topic_voting_enable_vote_limits").toggle
+      expect(form).to have_no_field_with_name(
+        "category_type_site_settings.topic_voting_tl0_vote_limit",
+      )
+      expect(form).to have_no_field_with_name(
+        "category_type_site_settings.topic_voting_alert_votes_left",
+      )
+
+      form.field("category_type_site_settings.topic_voting_enable_vote_limits").toggle
+      expect(form).to have_field_with_name(
+        "category_type_site_settings.topic_voting_tl0_vote_limit",
+      )
       form.field("category_type_site_settings.topic_voting_show_who_voted").toggle
 
       banner.click_save
       expect(toast).to have_success(I18n.t("js.saved"))
 
       expect(SiteSetting.topic_voting_show_who_voted).to eq(false)
-    end
-
-    it "hides vote limit settings when limit member votes is unchecked" do
-      visit("/c/#{category.slug}/edit/ideas")
-
-      expect(page).to have_field("category_type_site_settings.topic_voting_tl0_vote_limit")
-
-      form.field("category_type_site_settings.topic_voting_enable_vote_limits").toggle
-
-      expect(page).to have_no_field("category_type_site_settings.topic_voting_tl0_vote_limit")
-      expect(page).to have_no_field("category_type_site_settings.topic_voting_alert_votes_left")
     end
   end
 

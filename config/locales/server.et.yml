@@ -21,6 +21,7 @@ et:
       topic_not_found: "Teemat ei leitud"
     oauth:
       approve: "Autoriseeri"
+      cancel: "Loobu"
   llms_txt:
     sections:
       optional: "Valikuline"
@@ -480,6 +481,8 @@ et:
     already_done: "Vabandust, see konto kinnitamise link ei kehti enam. Äkki on Teie konto juba aktiveeritud?"
     approval_required: "Enne, kui saate foorumit kasutada, peab moderaator Teie uue konto käsitsi kinnitama. Konto kinnitamise kohta tuleb teade meilile."
     missing_session: "Me ei saa kontrollida kas Teie konto on loodud, palun kontrolli et brauseris oleks küpsised lubatud."
+    admin_confirm:
+      cancel: "Loobu"
   reviewable_score_types:
     needs_approval:
       title: "Vajab kinnitust"

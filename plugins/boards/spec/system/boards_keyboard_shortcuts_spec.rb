@@ -78,31 +78,24 @@ describe "Boards Keyboard Shortcuts" do
       b
     end
 
-    it "selects first card with j" do
+    it "selects the first card, navigates with j and k, and clears the selection with Escape" do
       sign_in(user)
       board_viewer.visit_board(board)
 
       press_key("j")
-
-      expect(page).to have_css(".discourse-boards-card--kb-selected")
-    end
-
-    it "moves selection down with j and up with k" do
-      sign_in(user)
-      board_viewer.visit_board(board)
+      expect(page).to have_css(".discourse-boards-card--kb-selected", text: "Todo 1")
+      expect(page).to have_css(".discourse-boards-card--kb-selected", count: 1)
 
       press_key("j")
-      first_selected = find(".discourse-boards-card--kb-selected").text
-
-      press_key("j")
-      second_selected = find(".discourse-boards-card--kb-selected").text
-
-      expect(first_selected).not_to eq(second_selected)
+      expect(page).to have_css(".discourse-boards-card--kb-selected", text: "Todo 2")
+      expect(page).to have_css(".discourse-boards-card--kb-selected", count: 1)
 
       press_key("k")
-      back_to_first = find(".discourse-boards-card--kb-selected").text
+      expect(page).to have_css(".discourse-boards-card--kb-selected", text: "Todo 1")
+      expect(page).to have_css(".discourse-boards-card--kb-selected", count: 1)
 
-      expect(back_to_first).to eq(first_selected)
+      press_key(:escape)
+      expect(page).to have_no_css(".discourse-boards-card--kb-selected")
     end
 
     it "moves between columns with h and l" do
@@ -111,33 +104,25 @@ describe "Boards Keyboard Shortcuts" do
 
       # Start in first column
       press_key("j")
-      first_col_card = find(".discourse-boards-card--kb-selected")
+      first_col_card = find(".discourse-boards-card--kb-selected", text: "Todo 1")
+      expect(page).to have_css(".discourse-boards-card--kb-selected", count: 1)
       first_column = first_col_card.ancestor(".discourse-boards-column")
 
       # Move to second column
       press_key("l")
-      second_col_card = find(".discourse-boards-card--kb-selected")
+      second_col_card = find(".discourse-boards-card--kb-selected", text: "Done 1")
+      expect(page).to have_css(".discourse-boards-card--kb-selected", count: 1)
       second_column = second_col_card.ancestor(".discourse-boards-column")
 
       expect(first_column).not_to eq(second_column)
 
       # Move back
       press_key("h")
-      back_card = find(".discourse-boards-card--kb-selected")
+      back_card = find(".discourse-boards-card--kb-selected", text: "Todo 1")
+      expect(page).to have_css(".discourse-boards-card--kb-selected", count: 1)
       back_column = back_card.ancestor(".discourse-boards-column")
 
       expect(back_column).to eq(first_column)
-    end
-
-    it "clears selection with Escape" do
-      sign_in(user)
-      board_viewer.visit_board(board)
-
-      press_key("j")
-      expect(page).to have_css(".discourse-boards-card--kb-selected")
-
-      press_key(:escape)
-      expect(page).to have_no_css(".discourse-boards-card--kb-selected")
     end
 
     it "does not interfere with input fields" do

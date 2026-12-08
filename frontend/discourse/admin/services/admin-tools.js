@@ -115,6 +115,7 @@ export default class AdminToolsService extends Service {
         penaltyType: type,
         postId: opts.postId,
         postEdit: opts.postEdit,
+        canRemoveProfileContent: opts.canRemoveProfileContent,
         reviewableId: opts.reviewableId,
         dsaClassification: opts.dsaClassification,
         user: loadedUser,

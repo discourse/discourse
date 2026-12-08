@@ -19,7 +19,7 @@ lv:
     errors:
       topic_not_found: "Tēma nav atrasta "
     oauth:
-      deny: "Atteikt"
+      cancel: "Atcelt"
   llms_txt:
     sections:
       optional: "Pēc izvēles"
@@ -241,6 +241,9 @@ lv:
     unknown: "Nezināms"
     traffic_types:
       anonymous: "Anonīmi"
+  activation:
+    admin_confirm:
+      cancel: "Atcelt"
   reviewable_score_types:
     needs_approval:
       title: "Nepieciešama apstiprināšana"
@@ -275,7 +278,6 @@ lv:
     otp_confirmation:
       confirm_title: Turpināt %{site_name}
       logging_in_as: Piesakoties kā %{username}
-      confirm_button: Pabeigt pieteikšanos
     device:
       code: "Kods"
       continue: "Turpināt"

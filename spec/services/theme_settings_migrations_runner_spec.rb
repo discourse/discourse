@@ -322,7 +322,7 @@ describe ThemeSettingsMigrationsRunner do
       )
     end
 
-    it "imposes time limit on migrations and raises an error if they exceed the limit" do
+    it "stops migrations that exceed the default time limit" do
       migration_field.update!(value: <<~JS)
         export default function migrate(settings) {
           let a = 1;
@@ -333,7 +333,7 @@ describe ThemeSettingsMigrationsRunner do
         }
       JS
 
-      expect do described_class.new(theme, timeout: 10).run end.to raise_error(
+      expect do described_class.new(theme).run end.to raise_error(
         Theme::SettingsMigrationError,
         I18n.t("themes.import_error.migrations.timed_out", name: "0001-some-name"),
       )

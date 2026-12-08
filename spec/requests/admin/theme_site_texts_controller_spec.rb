@@ -100,7 +100,7 @@ RSpec.describe Admin::SiteTextsController do
       )
     end
 
-    it "paginates within the selected theme" do
+    it "paginates the selected theme's texts in alphabetical key order" do
       values = 55.times.to_h { |index| ["label_#{index}", "Resource #{index}"] }
       theme.set_field(target: :translations, name: "en", value: { "en" => values }.to_yaml)
       theme.save!
@@ -111,7 +111,9 @@ RSpec.describe Admin::SiteTextsController do
       get "/admin/customize/site_texts.json", params: { theme_id: theme.id, locale: "en", page: 1 }
       second_page = response.parsed_body["site_texts"].map { |text| text["id"] }
       expect(second_page.size).to eq(5)
-      expect(first_page & second_page).to be_empty
+      expect(first_page + second_page).to eq(
+        values.keys.map { |key| "js.theme_translations.#{theme.id}.#{key}" }.sort,
+      )
       get "/admin/customize/site_texts.json", params: { theme_id: theme.id, locale: "en", page: 99 }
       expect(response.parsed_body["site_texts"]).to eq([])
     end

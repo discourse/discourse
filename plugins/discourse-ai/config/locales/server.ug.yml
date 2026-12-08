@@ -61,8 +61,6 @@ ug:
           text_color: "تېكىست رەڭگى"
         approve_label: "ھەئە"
         reject_label: "ياق"
-        category_access_levels:
-          readonly: "كۆرسەت"
         empty_value: "بوش"
       agents:
         titles_generator:

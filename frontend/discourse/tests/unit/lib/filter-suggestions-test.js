@@ -1,6 +1,9 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import FilterSuggestions from "discourse/lib/filter-suggestions";
+import FilterSuggestions, {
+  registerFilterTypeSuggester,
+  resetFilterTypeSuggesters,
+} from "discourse/lib/filter-suggestions";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
 function buildTips() {
@@ -85,6 +88,10 @@ function buildContext() {
 
 module("Unit | Utility | FilterSuggestions", function (hooks) {
   setupTest(hooks);
+
+  hooks.afterEach(function () {
+    resetFilterTypeSuggesters();
+  });
 
   test("top-level tips for empty input are priority=1 and sorted by name", async function (assert) {
     const tips = buildTips();
@@ -425,6 +432,88 @@ module("Unit | Utility | FilterSuggestions", function (hooks) {
       terms[3],
       '"It\'s a Group"',
       "names with single quotes use double quotes"
+    );
+  });
+
+  test("custom filter type suggesters support prefixes, delimiters, and quoting", async function (assert) {
+    registerFilterTypeSuggester(
+      "custom_tag",
+      async ({ searchTerm, previousValues }) => {
+        const items = [
+          { term: "kubernetes", description: "Kubernetes (5)" },
+          { term: "docker", description: "Docker (3)" },
+          {
+            term: "Service Mesh",
+            description: "Service Mesh (2)",
+            quote: true,
+          },
+        ];
+
+        return items.filter(
+          (item) =>
+            !previousValues.includes(item.term) &&
+            (!searchTerm ||
+              item.term.toLowerCase().includes(searchTerm.toLowerCase()))
+        );
+      }
+    );
+
+    const tips = [
+      {
+        name: "custom:",
+        description: "Custom filter",
+        type: "custom_tag",
+        priority: 1,
+        delimiters: [
+          { name: ",", description: "any" },
+          { name: "+", description: "all" },
+        ],
+        prefixes: [{ name: "-", description: "exclude" }],
+      },
+    ];
+
+    const single = await FilterSuggestions.getSuggestions(
+      "custom:ser",
+      tips,
+      buildContext()
+    );
+    assert.deepEqual(
+      single.suggestions.map((s) => s.name),
+      ['custom:"Service Mesh"'],
+      "quotes terms when quote: true and preserves filter prefix"
+    );
+
+    const negated = await FilterSuggestions.getSuggestions(
+      "-custom:kube",
+      tips,
+      buildContext()
+    );
+    assert.deepEqual(
+      negated.suggestions.map((s) => s.name),
+      ["-custom:kubernetes"],
+      "supports - prefix on partial matches"
+    );
+
+    const exact = await FilterSuggestions.getSuggestions(
+      "-custom:kubernetes",
+      tips,
+      buildContext()
+    );
+    assert.deepEqual(
+      exact.suggestions.map((s) => s.name),
+      ["-custom:kubernetes", "-custom:kubernetes,", "-custom:kubernetes+"],
+      "appends delimiter continuations on exact match"
+    );
+
+    const multi = await FilterSuggestions.getSuggestions(
+      "custom:kubernetes+doc",
+      tips,
+      buildContext()
+    );
+    assert.deepEqual(
+      multi.suggestions.map((s) => s.name),
+      ["custom:kubernetes+docker"],
+      "deduplicates previous values across delimiters"
     );
   });
 });

@@ -6,4 +6,8 @@
 
 sv:
   site_settings:
-    microsoft_auth_enabled: "Tillåta användare att autentisera genom Microsoft?"
+    microsoft_auth_enabled: "Tillåt användare att logga in med Microsoft?"
+    microsoft_auth_client_id: 'Microsoft App ID/Client ID (INTE Secret ID) – gå till <a href="https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade">https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade</a>)'
+    microsoft_auth_client_secret: "Lösenord för Microsoft-klienthemligheten (använd Value, INTE Secret ID)"
+    microsoft_auth_email_verified: "Behandla alla Microsoft-e-postadresser som verifierade som standard. VARNING: Aktivera bara det här om du är säker på att alla användare har verifierade e-postadresser."
+    microsoft_auth_tenant_id: 'Microsoft Tenant ID (common är standard och MÅSTE användas i alla fall utom Single Tenant) – hitta ID:t på <a href="https://portal.azure.com/#view/Microsoft_AAD_IAM/TenantProperties.ReactView">https://portal.azure.com/#view/Microsoft_AAD_IAM/TenantProperties.ReactView</a>'

@@ -10,6 +10,57 @@ describe "Admin User Page" do
 
   before { sign_in(current_user) }
 
+  it "shows a bot's active key count and a link to manage its keys" do
+    bot = Fabricate(:bot, interactive_bot: true)
+    Fabricate(:api_key, user: bot)
+    Fabricate(:api_key, user: bot, revoked_at: 1.day.ago)
+
+    admin_user_page.visit(bot)
+
+    row = find(".interactive-bot + .admin-user__api-keys")
+    expect(row).to have_css(".field", text: I18n.t("admin_js.admin.api.active_keys"))
+    expect(row).to have_css(".value", exact_text: "1")
+    expect(row).to have_css(".controls a", count: 1)
+    expect(row).to have_link(
+      I18n.t("admin_js.admin.api.manage_keys"),
+      href: "/admin/api/keys?username=#{bot.username}",
+    )
+  end
+
+  it "aligns bot account controls and help text with the other user details" do
+    bot = Fabricate(:bot, interactive_bot: true)
+
+    resize_window(width: 1000) do
+      admin_user_page.visit(bot)
+      expect(page).to have_css(".interactive-bot > .controls")
+      positions = page.evaluate_script(<<~JS)
+        [".interactive-bot", ".admin-user__api-keys", ".username", ".bounce-score"].map(
+          (row) => document.querySelector(`.admin-user__details > ${row} > .controls`).getBoundingClientRect().left
+        )
+      JS
+      expect(positions).to all(eq(positions.first))
+    end
+  end
+
+  it "updates the trust level and lock state without reloading the page" do
+    user = Fabricate(:user, trust_level: TrustLevel[2])
+    admin_user_page.visit(user)
+
+    state = ".admin-user__trust-level-state"
+    expect(page).to have_css(state, exact_text: "Automatic")
+    page.execute_script("document.body.dataset.trustLevelTest = 'same-page'")
+    click_button "Lock level"
+
+    expect(page).to have_css(state, exact_text: "Locked")
+    expect(admin_user_page).to have_change_trust_level_dropdown_enabled
+    click_button "Unlock level"
+
+    expect(page).to have_css(state, exact_text: "Automatic")
+    expect(page).to have_button("Lock level")
+    expect(page).to have_css(".change-trust-level-dropdown .select-kit-header[data-value='0']")
+    expect(page).to have_css("body[data-trust-level-test='same-page']")
+  end
+
   context "when visiting an admin's or a moderator's page" do
     fab!(:admin)
     fab!(:moderator)
@@ -47,8 +98,13 @@ describe "Admin User Page" do
     fab!(:another_mod) { Fabricate(:moderator, ip_address: user.ip_address) }
     fab!(:another_admin) { Fabricate(:admin, ip_address: user.ip_address) }
 
-    it "can list accounts with identical IPs" do
+    it "shows the username, moderation buttons, and same-IP accounts before granting moderation" do
       admin_user_page.visit(user)
+
+      expect(page).to have_css(".display-row.username")
+      expect(page.title).to eq("#{user.username} - Users - Admin - Discourse")
+      expect(admin_user_page).to have_suspend_button
+      expect(admin_user_page).to have_silence_button
 
       find(".ip-lookup-trigger").click
 
@@ -58,17 +114,10 @@ describe "Admin User Page" do
       expect(table).to have_content(similar_user.username)
       expect(table).to have_content(another_mod.username)
       expect(table).to have_content(another_admin.username)
-    end
 
-    it "displays the suspend and silence buttons" do
-      admin_user_page.visit(user)
-
-      expect(admin_user_page).to have_suspend_button
-      expect(admin_user_page).to have_silence_button
-    end
-
-    it "asks for confirmation before granting moderation" do
-      admin_user_page.visit(user)
+      # Close the lookup before opening the confirmation on the same profile.
+      find(".ip-lookup-trigger[aria-expanded='true']").click
+      expect(page).to have_no_css(".other-accounts table")
 
       dialog = PageObjects::Components::Dialog.new
 
@@ -85,13 +134,6 @@ describe "Admin User Page" do
       dialog.click_yes
       expect(page).to have_no_css(".btn.grant-moderation")
       expect(user.reload.moderator).to eq(true)
-    end
-
-    it "displays username in the title" do
-      admin_user_page.visit(user)
-
-      expect(page).to have_css(".display-row.username")
-      expect(page.title).to eq("#{user.username} - Users - Admin - Discourse")
     end
 
     describe "the upcoming changes section" do

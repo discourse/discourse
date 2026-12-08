@@ -24,10 +24,6 @@ module PageObjects
           component.has_css?(".chat-composer.is-draft-saved")
         end
 
-        def has_unsaved_draft?
-          component.has_css?(".chat-composer.is-draft-unsaved")
-        end
-
         def message_details
           @message_details ||= PageObjects::Components::Chat::ComposerMessageDetails.new(context)
         end
@@ -100,7 +96,7 @@ module PageObjects
         end
 
         def focus
-          component.click
+          input.click
         end
 
         def focused?

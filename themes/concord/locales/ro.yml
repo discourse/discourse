@@ -1,0 +1,47 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ro:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Nume"
+            channels:
+              schema:
+                properties:
+                  type:
+                    label: "Tip"
+                  id:
+                    label: "ID"
+  create_channel:
+    types:
+      text:
+        title: "Text"
+      forum:
+        title: "Forum"
+    name: "Nume canal"
+  channel_menu:
+    name: "Nume"
+    move_up: "Mută sus"
+    move_down: "Mută jos"
+    delete: "Șterge"
+    notifications: "Notificări"
+    default: "Implicit"
+    mute: "Silențios"
+    copy_link: "Copiază legătură"
+    link_copied: "Legătură copiată"
+    privacy: "Confidențialitate"
+  channel_header:
+    back: "Înapoi la %{name}"
+    more: "Mai multe"
+    threads: "Fire"
+  member_list:
+    title: "Membri"
+    online: "Conectat"
+    offline: "Deconectat"

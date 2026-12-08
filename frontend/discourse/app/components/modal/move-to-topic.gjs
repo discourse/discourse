@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -225,6 +224,7 @@ export default class MoveToTopic extends Component {
                 <DRadioButton
                   id="move-to-new-message"
                   @name="move-to-entity"
+                  @onChange={{fn (mut this.selection)}}
                   @selection={{this.selection}}
                   @value="new_message"
                 />
@@ -236,6 +236,7 @@ export default class MoveToTopic extends Component {
               <DRadioButton
                 id="move-to-existing-message"
                 @name="move-to-entity"
+                @onChange={{fn (mut this.selection)}}
                 @selection={{this.selection}}
                 @value="existing_message"
               />
@@ -323,6 +324,7 @@ export default class MoveToTopic extends Component {
                 <DRadioButton
                   id="move-to-new-topic"
                   @name="move-to-entity"
+                  @onChange={{fn (mut this.selection)}}
                   @selection={{this.selection}}
                   @value="new_topic"
                 />
@@ -334,6 +336,7 @@ export default class MoveToTopic extends Component {
               <DRadioButton
                 id="move-to-existing-topic"
                 @name="move-to-entity"
+                @onChange={{fn (mut this.selection)}}
                 @selection={{this.selection}}
                 @value="existing_topic"
               />
@@ -345,6 +348,7 @@ export default class MoveToTopic extends Component {
                 <DRadioButton
                   id="move-to-new-message"
                   @name="move-to-entity"
+                  @onChange={{fn (mut this.selection)}}
                   @selection={{this.selection}}
                   @value="new_message"
                 />

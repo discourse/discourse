@@ -1,8 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { cancel } from "@ember/runloop";
@@ -78,8 +76,9 @@ const PmUserSelector = <template>
     <ComposerUserSelector
       class={{dConcatClass "users-input" (if @showWarning "can-warn")}}
       @focusTarget={{@focusTarget}}
-      @hasGroups={{@model.hasTargetGroups}}
       @recipients={{@model.targetRecipients}}
+      @setHasGroups={{fn (mut @model.hasTargetGroups)}}
+      @setRecipients={{fn (mut @model.targetRecipients)}}
       @topicId={{@topicId}}
     />
     {{#if @showWarning}}
@@ -319,7 +318,7 @@ export default class ComposerContainer extends Component {
           <ComposerMessages
             @addLinkLookup={{this.composer.addLinkLookup}}
             @composer={{this.composer.model}}
-            @messageCount={{this.composer.messageCount}}
+            @setMessageCount={{fn (mut this.composer.messageCount)}}
           />
         {{/unless}}
 
@@ -631,6 +630,7 @@ export default class ComposerContainer extends Component {
                     />
 
                     <ComposerSaveButton
+                      disabled={{this.composer.hasPendingFormTemplateUploads}}
                       @action={{this.composer.saveAction}}
                       @disableSubmit={{this.composer.disableSubmit}}
                       @forwardEvent={{true}}
@@ -666,6 +666,7 @@ export default class ComposerContainer extends Component {
 
                 <div class="save-or-cancel">
                   <ComposerSaveButton
+                    disabled={{this.composer.hasPendingFormTemplateUploads}}
                     @action={{this.composer.saveAction}}
                     @disableSubmit={{this.composer.disableSubmit}}
                     @forwardEvent={{true}}

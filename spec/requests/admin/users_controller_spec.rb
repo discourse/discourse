@@ -2515,6 +2515,22 @@ RSpec.describe Admin::UsersController do
       before { sign_in(admin) }
 
       include_examples "unsilencing user possible"
+
+      it "does not send the unsilence PM on behalf of a non-staff account holding a stale site_contact_username" do
+        non_staff = Fabricate(:user, username: "helpdesk")
+        SiteSetting.site_contact_username = non_staff.username
+
+        put "/admin/users/#{reg_user.id}/unsilence.json"
+        expect(response.status).to eq(200)
+
+        reg_user.reload
+        expect(reg_user.silenced?).to eq(false)
+
+        pm = Topic.private_messages_for_user(reg_user).sole
+        expect(pm.user).to be_staff
+        expect(pm.user).not_to eq(non_staff)
+        expect(pm.allowed_users).not_to include(non_staff)
+      end
     end
 
     context "when logged in as a moderator" do

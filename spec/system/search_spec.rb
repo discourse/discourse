@@ -187,7 +187,9 @@ describe "Search" do
 
     after { SearchIndexer.disable }
 
-    it "still displays last topic search results after navigating away, then back" do
+    it "lets users return to their last topic search and tracks clicks on those results" do
+      expect(SearchLog.count).to eq(0)
+
       visit("/")
       search_page.click_search_icon
       search_page.type_in_search_menu("test")
@@ -197,17 +199,7 @@ describe "Search" do
       search_page.click_first_topic
       search_page.click_search_icon
       expect(search_page).to have_topic_title_for_first_search_result(topic.title)
-    end
 
-    it "tracks search result clicks" do
-      expect(SearchLog.count).to eq(0)
-
-      visit("/")
-      search_page.click_search_icon
-      search_page.type_in_search_menu("test")
-      search_page.click_search_menu_link
-
-      expect(search_page).to have_topic_title_for_first_search_result(topic.title)
       find(".search-menu-container .search-result-topic", text: topic.title).click
 
       expect(SearchLog.count).to eq(1)

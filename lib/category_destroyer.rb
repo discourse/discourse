@@ -5,6 +5,7 @@ class CategoryDestroyer
     Category.transaction do
       category.lock!
       guardian.ensure_can_delete!(category)
+      yield category if block_given?
       StaffActionLogger.new(guardian.user).log_category_deletion(category)
       category.destroy!
     end

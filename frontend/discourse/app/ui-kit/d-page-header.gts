@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import type Evented from "@ember/object/evented";
 import type Owner from "@ember/owner";
 import type RouterService from "@ember/routing/router-service";

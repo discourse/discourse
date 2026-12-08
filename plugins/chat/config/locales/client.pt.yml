@@ -5,6 +5,20 @@
 # https://translate.discourse.org/
 
 pt:
+  admin_js:
+    admin:
+      site_settings:
+        sections:
+          chat_general: "Geral"
+        units:
+          messages:
+            one: "mensagem"
+            other: "mensagens"
+        chat_preferred_index:
+          channels: "Canais"
+        chat_archive_destination_topic_status:
+          open: "Abrir"
+          closed: "Fechado"
   js:
     admin:
       site_settings:

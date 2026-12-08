@@ -52,9 +52,8 @@ export default apiInitializer((api) => {
     // the session searches on its own rather than through the menu, which is
     // what would otherwise add the term to recent searches
     updateRecentSearches(currentUser, query);
-    // the session runs the keyword searches, so the menu is switched to
-    // showing topics
-    aiSearchSession.showTopicsInMenu?.();
+    // Cancel typeahead before giving the results area to the combined search.
+    aiSearchSession.showTopicsInMenu?.({ cancelPendingSearch: true });
     aiSearchSession.start(query, aiSearchSession.contextScope, {
       trigger,
     });

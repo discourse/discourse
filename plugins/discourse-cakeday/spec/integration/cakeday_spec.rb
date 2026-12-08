@@ -13,9 +13,82 @@ RSpec.describe "Anniversaries and Birthdays" do
     end
   end
 
+  describe "when the viewer cannot see a user's profile" do
+    fab!(:tl0_viewer) { Fabricate(:user, trust_level: TrustLevel[0]) }
+    fab!(:tl2_viewer) { Fabricate(:user, trust_level: TrustLevel[2]) }
+
+    before { SiteSetting.hide_new_user_profiles = true }
+
+    it "omits that user's birthday and anniversary" do
+      freeze_time(Time.zone.local(2016, 9, 30)) do
+        hidden_user = Fabricate(:user, date_of_birth: "1904-9-30", created_at: 1.year.ago)
+        visible_user = Fabricate(:user, trust_level: TrustLevel[2], created_at: 1.year.ago)
+
+        sign_in(tl0_viewer)
+
+        get "/cakeday/birthdays.json", params: { filter: "today" }
+        expect(response.parsed_body["birthdays"]).to be_empty
+
+        get "/cakeday/anniversaries.json", params: { filter: "today" }
+        expect(response.parsed_body["anniversaries"].pluck("id")).to contain_exactly(
+          visible_user.id,
+        )
+
+        sign_in(tl2_viewer)
+
+        get "/cakeday/birthdays.json", params: { filter: "today" }
+        expect(response.parsed_body["birthdays"].pluck("id")).to contain_exactly(hidden_user.id)
+      end
+    end
+
+    it "omits that user's birthdate and cakedate from posts" do
+      author = Fabricate(:user, trust_level: TrustLevel[0], date_of_birth: "1904-9-30")
+      post = Fabricate(:post, user: author)
+
+      sign_in(tl0_viewer)
+
+      get "/posts/#{post.id}.json"
+      expect(response.parsed_body.keys).not_to include("user_birthdate", "user_cakedate")
+
+      get "/t/#{post.topic_id}.json"
+      expect(response.parsed_body["post_stream"]["posts"].first.keys).not_to include(
+        "user_birthdate",
+        "user_cakedate",
+      )
+
+      sign_in(tl2_viewer)
+
+      get "/posts/#{post.id}.json"
+      expect(response.parsed_body["user_birthdate"]).to eq("1904-09-30")
+    end
+  end
+
+  describe "when the user opted out of a public profile" do
+    fab!(:admin)
+
+    it "keeps their dates out of the lists and posts, even for staff" do
+      freeze_time(Time.zone.local(2016, 9, 30)) do
+        hidden_user = Fabricate(:user, date_of_birth: "1904-9-30", created_at: 1.year.ago)
+        hidden_user.user_option.update!(hide_profile: true)
+        post = Fabricate(:post, user: hidden_user)
+
+        sign_in(admin)
+
+        get "/cakeday/birthdays.json", params: { filter: "today" }
+        expect(response.parsed_body["birthdays"]).to be_empty
+
+        get "/cakeday/anniversaries.json", params: { filter: "today" }
+        expect(response.parsed_body["anniversaries"]).to be_empty
+
+        get "/posts/#{post.id}.json"
+        expect(response.parsed_body.keys).not_to include("user_birthdate", "user_cakedate")
+      end
+    end
+  end
+
   describe "when logged in" do
     let(:time) { Time.zone.local(2016, 9, 30) }
-    let(:current_user) { Fabricate(:user, created_at: time - 10.days) }
+    let(:current_user) { Fabricate(:user, trust_level: TrustLevel[2], created_at: time - 10.days) }
 
     before { sign_in(current_user) }
 

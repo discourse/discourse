@@ -11,11 +11,6 @@ describe "Admin Users Page" do
 
   before { sign_in(current_user) }
 
-  it "show correct breadcrumbs" do
-    admin_users_page.visit
-    expect(admin_users_page).to have_correct_breadcrumbs
-  end
-
   it "selects and clears all actionable users with the bulk select buttons" do
     admin_users_page.visit
     admin_users_page.bulk_select_button.click
@@ -242,6 +237,7 @@ describe "Admin Users Page" do
       confirmation_modal.fill_in_reason("spamming")
       expect(confirmation_modal).to have_confirm_button_enabled
 
+      confirmation_modal.wait_for_progress_subscription
       confirmation_modal.confirm
 
       expect(confirmation_modal).to have_successful_log_entry_for_user(
@@ -263,13 +259,17 @@ describe "Admin Users Page" do
   end
 
   context "when visiting an admin's page" do
-    it "shows list of active users" do
+    it "shows the active users and breadcrumbs, and only shows emails on request" do
       admin_users_page.visit
       expect(admin_users_page).to have_active_tab("active")
       expect(page).to have_css(".directory-table__cell.username")
       expect(admin_users_page).to have_users(
         [current_user.id, another_admin.id, user_1.id, user_2.id, user_3.id],
       )
+      expect(admin_users_page).to have_correct_breadcrumbs
+      expect(admin_users_page).to have_no_emails
+      admin_users_page.click_show_emails
+      expect(admin_users_page).to have_emails
     end
 
     it "shows list of suspended users" do
@@ -286,13 +286,6 @@ describe "Admin Users Page" do
       expect(admin_users_page).to have_active_tab("silenced")
       expect(page).to have_css(".users-list.silenced")
       expect(admin_users_page).to have_users([user_1.id])
-    end
-
-    it "shows emails" do
-      admin_users_page.visit
-      expect(admin_users_page).to have_no_emails
-      admin_users_page.click_show_emails
-      expect(admin_users_page).to have_emails
     end
 
     it "redirect to invites page" do

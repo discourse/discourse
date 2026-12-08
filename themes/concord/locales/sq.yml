@@ -1,0 +1,41 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+sq:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Emri"
+            channels:
+              schema:
+                properties:
+                  type:
+                    label: "Lloji"
+  create_channel:
+    types:
+      text:
+        title: "Tekst"
+      forum:
+        title: "Forumi"
+    container_name: "Kanalet e bisedës"
+  channel_menu:
+    name: "Emri"
+    delete: "Fshij"
+    notifications: "Njoftimet"
+    default: "Paracaktuar"
+    mute: "Hesht"
+    copy_link: "Kopjoni lidhjen"
+    link_copied: "Lidhja u kopjua"
+    privacy: "Privatësia"
+  channel_header:
+    more: "Më shumë"
+  member_list:
+    title: "Anëtarë"
+    online: "Online"
+    offline: "Jashtë linje"

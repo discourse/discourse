@@ -726,7 +726,7 @@ module(
       );
     });
 
-    test("typing itself retries a failed name load", async function (assert) {
+    test("typing itself retries a failed name load, and is matched once it loads", async function (assert) {
       const loads = [];
       let outcome = "reject";
       const namer = (element) => element.dataset.name ?? "";
@@ -772,14 +772,10 @@ module(
       );
       await settled();
 
-      typeAhead.handle(
-        new KeyboardEvent("keydown", { key: "b", cancelable: true }),
-        context
-      );
       assert.deepEqual(
         activated,
         [banana],
-        "the keystroke after recovery searches normally"
+        "the keystroke that retried the load is matched once the names arrive"
       );
     });
   }

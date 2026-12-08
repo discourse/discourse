@@ -289,14 +289,16 @@ shared_examples "login scenarios" do
 
       it "completes signup and redirects to the user api key authorization form" do
         mock_google_auth
-        visit("/user-api-key/new?#{args.to_query}")
+
+        visit "/user-api-key/new?#{args.to_query}"
 
         expect(page).to have_css(".authorize-api-key__scopes")
       end
 
       it "redirects when navigating to login with redirect param" do
         mock_google_auth
-        login_form.open_with_redirect("/about")
+
+        visit "/login?redirect=/about"
         expect(page).to have_current_path("/about")
       end
     end

@@ -19,7 +19,7 @@ sr:
     errors:
       topic_not_found: "Tema nije pronađena"
     oauth:
-      deny: "Odbij"
+      cancel: "Odustani"
   llms_txt:
     sections:
       optional: "Opciono"
@@ -304,6 +304,8 @@ sr:
     max_secondary_emails_error: "Dosegli ste maksimalni dozvoljeni broj sekundarne e-pošte."
   activation:
     activated: "Žao nam je, ovaj korisnički račun je već aktiviran."
+    admin_confirm:
+      cancel: "Odustani"
   reviewable_score_types:
     needs_approval:
       title: "Potrebno odobrenje"

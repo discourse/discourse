@@ -30,13 +30,6 @@ RSpec.describe "Nested view" do
       )
     end
 
-    it "displays the nested view with root posts" do
-      nested_view.visit_nested(topic)
-
-      expect(nested_view).to have_nested_view
-      expect(nested_view).to have_root_post(root_reply)
-    end
-
     it "does not show the standard replies button in nested post menus" do
       root_reply.update!(reply_count: 1)
       nested_view.visit_nested(topic)
@@ -45,12 +38,14 @@ RSpec.describe "Nested view" do
       expect(nested_view).to have_no_show_replies_button_for(root_reply)
     end
 
-    it "shows the original post content" do
+    it "renders the original post content and root replies in the nested view" do
       op.update!(raw: "This is the original post content")
       op.rebake!
 
       nested_view.visit_nested(topic)
 
+      expect(nested_view).to have_nested_view
+      expect(nested_view).to have_root_post(root_reply)
       expect(nested_view).to have_op_post
       expect(page).to have_css(".nested-view__op", text: "This is the original post content")
     end
@@ -66,7 +61,7 @@ RSpec.describe "Nested view" do
       )
     end
 
-    it "lets the user reopen a nested topic after going back to the list" do
+    it "reopens the topic from the list and restores scroll on browser Forward" do
       page.visit("/latest")
       expect(topic_list).to have_topic(topic)
 
@@ -82,14 +77,6 @@ RSpec.describe "Nested view" do
       expect(page).to have_current_path(%r{/t/#{topic.slug}/#{topic.id}})
       expect(nested_view).to have_nested_view
       expect(nested_view).to have_root_post(root_reply)
-    end
-
-    it "returns the user to their previous position with browser forward" do
-      page.visit("/latest")
-      expect(topic_list).to have_topic(topic)
-
-      topic_list.visit_topic(topic)
-      expect(nested_view).to have_nested_view
 
       nested_view.scroll_post_near_top(root_reply)
       previous_scroll_y = page.evaluate_script("window.scrollY")
@@ -143,14 +130,7 @@ RSpec.describe "Nested view" do
 
     before { sign_in(admin) }
 
-    it "shows the topic title editor when clicking the title" do
-      nested_view.visit_nested(topic)
-
-      nested_view.click_edit_topic
-      expect(nested_view).to have_topic_title_editor
-    end
-
-    it "cancels topic title editing" do
+    it "lets an admin open the title editor, cancel, and save a new title" do
       nested_view.visit_nested(topic)
 
       nested_view.click_edit_topic
@@ -158,10 +138,6 @@ RSpec.describe "Nested view" do
 
       nested_view.click_cancel_edit_topic
       expect(nested_view).to have_no_topic_title_editor
-    end
-
-    it "saves edited topic title" do
-      nested_view.visit_nested(topic)
 
       nested_view.click_edit_topic
       nested_view.fill_in_topic_title("Updated Topic Title")
@@ -193,19 +169,18 @@ RSpec.describe "Nested view" do
 
     let(:composer) { PageObjects::Components::Composer.new }
 
-    it "opens the composer in edit mode" do
+    it "prefills the composer when editing either a reply or the original post" do
+      op.update!(raw: "Original post content that is long enough")
+      op.rebake!
+
       nested_view.visit_nested(topic)
 
       nested_view.click_post_edit_button(root_reply)
       expect(composer).to be_opened
       expect(composer).to have_content("My editable reply")
-    end
 
-    it "opens the composer when editing the OP" do
-      op.update!(raw: "Original post content that is long enough")
-      op.rebake!
-
-      nested_view.visit_nested(topic)
+      composer.discard
+      expect(composer).to be_closed
 
       nested_view.click_post_edit_button(op)
       expect(composer).to be_opened
@@ -286,7 +261,7 @@ RSpec.describe "Nested view" do
       )
     end
 
-    it "collapses post content and children when clicking the depth line" do
+    it "lets the reader collapse a branch with its depth line and reopen it with the collapsed bar" do
       nested_view.visit_nested(topic)
 
       expect(nested_view).to have_post(child_reply)
@@ -297,17 +272,10 @@ RSpec.describe "Nested view" do
       expect(nested_view).to have_collapsed_bar_for(root_reply)
       expect(nested_view).to have_no_post_content_visible_for(root_reply)
       expect(nested_view).to have_no_children_visible_for(root_reply)
-    end
-
-    it "re-expands post content and children when clicking the collapsed bar" do
-      nested_view.visit_nested(topic)
-
-      nested_view.click_depth_line(root_reply)
-      expect(nested_view).to have_collapsed_bar_for(root_reply)
 
       nested_view.click_collapsed_bar(root_reply)
-      expect(nested_view).to have_no_collapsed_bar_for(root_reply)
       expect(nested_view).to have_post_content_visible_for(root_reply)
+      expect(nested_view).to have_no_collapsed_bar_for(root_reply)
       expect(nested_view).to have_children_visible_for(root_reply)
       expect(nested_view).to have_post(child_reply)
     end
@@ -409,7 +377,6 @@ RSpec.describe "Nested view" do
       child_reply.update!(raw: "A child post\n\n#{("Scrollable child content.\n\n" * 30).strip}")
       child_reply.rebake!
 
-      page.visit("/latest")
       nested_view.visit_nested(topic)
       nested_view.scroll_post_near_top(great_grandchild_reply)
 

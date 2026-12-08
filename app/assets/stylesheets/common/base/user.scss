@@ -137,6 +137,10 @@
   background: var(--d-content-background);
   padding-bottom: 60px;
 
+  .user-profile-flagged-notice {
+    display: block;
+  }
+
   .about {
     width: 100%;
     margin-bottom: 0;
@@ -301,38 +305,19 @@
       }
 
       @include viewport.from(md) {
-        align-self: center;
-        max-width: 13.5em;
+        align-self: start;
         margin-left: 0.5em;
-
-        .btn {
-          min-width: 9em;
-          width: 100%;
-        }
       }
 
-      ul {
+      .user-profile-controls {
         display: flex;
         flex-wrap: wrap;
         gap: 0.5em;
         list-style-type: none;
         margin: 0 0 0.5em 0;
 
-        @include viewport.until(md) {
-          li,
-          > span {
-            display: flex;
-            flex: 1 1 45%;
-
-            button,
-            a {
-              width: 100%;
-            }
-
-            .select-kit.dropdown-select-box.user-notifications-dropdown {
-              width: 100%;
-            }
-          }
+        @include viewport.until(sm) {
+          justify-content: center;
         }
       }
     }
@@ -364,7 +349,7 @@
             max-width: unset;
             flex: 1 2 min-content;
 
-            > ul {
+            .user-profile-controls {
               flex-wrap: wrap;
               margin-left: auto;
               justify-content: end;

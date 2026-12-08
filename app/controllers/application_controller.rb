@@ -144,6 +144,8 @@ class ApplicationController < ActionController::Base
   end
 
   rescue_from RenderEmpty do
+    # Rescued responses skip after_action callbacks.
+    add_noindex_header if !SiteSetting.allow_index_in_robots_txt
     with_resolved_locale { render "default/empty" }
   end
 
@@ -456,7 +458,6 @@ class ApplicationController < ActionController::Base
       if notifications.present?
         notification_ids = notifications.split(",").map(&:to_i)
         Notification.read(current_user, notification_ids)
-        current_user.reload
         current_user.publish_notifications_state
         cookie_args = {}
         cookie_args[:path] = Discourse.base_path if Discourse.base_path.present?
@@ -1005,7 +1006,7 @@ class ApplicationController < ActionController::Base
   end
 
   def error_page_title(status)
-    I18n.t(status == 403 ? "page_forbidden.page_title" : "page_not_found.page_title")
+    I18n.t(status == 403 ? "js.errors.reasons.forbidden" : "page_not_found.page_title")
   end
 
   def build_not_found_page(opts = {})
@@ -1093,7 +1094,7 @@ class ApplicationController < ActionController::Base
     canonical = @canonical_url || @default_canonical
     if canonical.present? && canonical != request.url &&
          !SiteSetting.allow_indexing_non_canonical_urls
-      response.headers["X-Robots-Tag"] ||= "noindex"
+      response.headers["X-Robots-Tag"] ||= noindex_header_value
     end
   end
 
@@ -1161,7 +1162,12 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  def run_second_factor!(action_class, action_data: nil, target_user: current_user)
+  def run_second_factor!(
+    action_class,
+    action_data: nil,
+    target_user: current_user,
+    nonce: params[:second_factor_nonce].presence
+  )
     if current_user && target_user != current_user
       # Anon can run 2fa against another target, but logged-in users should not.
       # This should be validated at the `run_second_factor!` call site.
@@ -1171,7 +1177,7 @@ class ApplicationController < ActionController::Base
     action = action_class.new(guardian, request, opts: action_data, target_user: target_user)
     manager = SecondFactor::AuthManager.new(guardian, action, target_user: target_user)
     yield(manager) if block_given?
-    result = manager.run!(request, params, server_session)
+    result = manager.run!(request, params, server_session, nonce:)
 
     if !result.no_second_factors_enabled? && !result.second_factor_auth_completed? &&
          !result.second_factor_auth_skipped?
