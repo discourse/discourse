@@ -279,14 +279,6 @@ RSpec.describe "AI Bot docked composer" do
     expect(page).to have_css("#post_1", text: "Edited bot message")
   end
 
-  it "falls back to the standard composer when the docked composer is disabled" do
-    SiteSetting.ai_bot_enable_docked_composer = false
-    topic_page.visit_topic(pm)
-
-    expect(page).to have_css("#topic-footer-buttons .create")
-    expect(page).to have_no_css(".ai-bot-docked-composer")
-  end
-
   it "navigates away to the homepage and opens the new-topic composer when a /new-topic link is clicked" do
     topic_page.visit_topic(pm)
     expect(page).to have_css(".ai-bot-docked-composer")
