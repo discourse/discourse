@@ -10,6 +10,7 @@ import routeAction from "discourse/helpers/route-action";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
+import DOverflowControls from "discourse/ui-kit/d-overflow-controls";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dReplaceEmoji from "discourse/ui-kit/helpers/d-replace-emoji";
@@ -698,12 +699,13 @@ export default class DiscoursePostEvent extends Component {
                         inert={{unless this.datesExpanded true}}
                       >
                         <div class="event-occurrences-picker__clip">
-                          <div
+                          <DOverflowControls
                             aria-label={{i18n
                               "discourse_post_event.occurrences.dates"
                             }}
-                            class="event-occurrences"
                             role="group"
+                            @axis="horizontal"
+                            @class="event-occurrences"
                           >
                             {{#each
                               this.occurrenceDates key="reference"
@@ -728,7 +730,7 @@ export default class DiscoursePostEvent extends Component {
                                 >{{date.dateLabel}}</span>
                               </DButton>
                             {{/each}}
-                          </div>
+                          </DOverflowControls>
                           <info.Recurrence
                           >{{info.recurrenceLabel}}</info.Recurrence>
                         </div>
