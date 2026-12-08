@@ -271,6 +271,24 @@ RSpec.describe Blog::Publication do
     end
   end
 
+  describe "#refresh_article!" do
+    include_context "with blog editorial setup"
+
+    fab!(:topic) { Fabricate(:topic, category: drafts, user: writer) }
+    fab!(:first_post) { Fabricate(:post, topic:, user: writer) }
+
+    before { publish_blog_draft(publication, acting_user) }
+
+    it "leaves an article alone when it is published again while being refreshed" do
+      stale = described_class.find(publication.id)
+      stale.discussion_topic.first_post.update_columns(cooked: "<p>Rebaked before the fix.</p>")
+      first_post.revise(writer, raw: "A correction to the article after its release.")
+      publish_blog_draft(publication, acting_user)
+
+      expect { stale.refresh_article! }.not_to change { publication.reload.cooked }
+    end
+  end
+
   describe ".default_path" do
     before { freeze_time Time.utc(2026, 11, 6, 23, 30) }
 

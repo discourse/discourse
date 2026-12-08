@@ -213,9 +213,9 @@ embedding host then includes that port, for example `blog.dev.localhost:8443`.
 
 ### Backups and hostname changes
 
-Back up uploads as well as the database. Enable `include_thumbnails_in_backups`:
-published articles keep the HTML they were approved with, and a restore without
-thumbnails regenerates them by rebaking posts, which does not change articles.
+Back up uploads as well as the database. Enable `include_thumbnails_in_backups`: a
+restore without thumbnails regenerates them by rebaking posts, and articles only
+follow within the hour.
 
 A backup carries blog settings, themes, publications, and revisions, but not plugin
 source, DNS, TLS, or reverse-proxy configuration. Restore onto a compatible
@@ -225,11 +225,15 @@ editorial permissions.
 
 Published articles store their HTML in text columns, so hostname remaps (`discourse
 remap` or a restore onto a new hostname) and upload migrations to S3 update them like
-posts. Rebakes do not: a refetched onebox or other re-rendered content stays out of an
-article until it is published again or an admin runs `bin/rake blog:refresh_articles`,
-which copies each discussion post's current HTML into its article and recounts its
-words for the reading time. Run it after rebaking
-posts in bulk, such as after an import, once Sidekiq has finished post-processing them.
+posts. Rebakes reach them within the hour: a scheduled job copies a rebaked discussion
+post's HTML, such as a refetched onebox or regenerated thumbnails, into its article and
+recounts its words for the reading time. It only does so while the post's text still
+matches the published revision, so an article never shows text that was not approved.
+A hostname remap rewrites the post's text but not the revision, so an article whose
+text links to the old hostname stops following rebakes until it is published again.
+`bin/rake blog:refresh_articles` copies every discussion post's current HTML into its
+article whatever its text. Run it after rebaking posts on a new hostname, or to skip
+the wait after rebaking in bulk, once Sidekiq has finished post-processing them.
 Verify canonicals, feeds, sitemap, article images, and embedded discussions before
 reopening traffic.
 

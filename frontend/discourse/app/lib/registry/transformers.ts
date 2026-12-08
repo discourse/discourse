@@ -10,6 +10,7 @@ export const BEHAVIOR_TRANSFORMERS = Object.freeze([
   "admin-user-unsilence",
   "admin-user-unsuspend",
   "apply-local-dates",
+  "bulk-topic-actions:perform-action",
   "category-visibility-change",
   "composer-actions-on-select",
   "composer-apply-topic-template",

@@ -394,6 +394,23 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       )
     end
 
+    it "uses action names for category tools while keeping configured tool IDs" do
+      configured_tools = ["ListCategories", ["GetCategory", {}, true], "EditCategory"]
+      ai_agent.update!(tools: configured_tools)
+
+      get "/admin/plugins/discourse-ai/ai-agents.json"
+
+      catalog_tools = response.parsed_body.dig("meta", "tools").index_by { |tool| tool["id"] }
+      expect(
+        catalog_tools.values_at("ListCategories", "GetCategory", "EditCategory").pluck("name"),
+      ).to eq(["List categories", "Get category settings", "Update category"])
+      expect(catalog_tools.fetch("GetCategory")["help"]).to eq(
+        "Read the settings of a category you manage by ID",
+      )
+      saved_agent = response.parsed_body["ai_agents"].find { |agent| agent["id"] == ai_agent.id }
+      expect(saved_agent["tools"]).to eq(configured_tools)
+    end
+
     it "returns a success response" do
       get "/admin/plugins/discourse-ai/ai-agents.json"
       expect(response).to be_successful
