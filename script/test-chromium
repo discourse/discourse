@@ -1,0 +1,12 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "bundler/setup"
+
+command = ARGV.delete("--install") ? "install" : "path"
+ARGV.unshift(command, "chromium")
+if ENV["GITHUB_ACTIONS"] == "true"
+  require "mini_capybara_driver"
+  ARGV << "--headless-shell" if MiniCapybaraDriver.chromium_headless_mode == :shell
+end
+load Gem.bin_path("mini_capybara_driver", "mini_capybara_driver")
