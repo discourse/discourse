@@ -208,6 +208,7 @@ body.has-ai-bot-docked-composer {
   // Keep the scrolling strip and its chevrons together, with room for Send.
   display: grid;
   grid-template-columns: minmax(0, 1fr) 3em;
+  padding-inline-start: 4px;
   overflow: hidden;
   max-height: 4em;
   opacity: 1;
