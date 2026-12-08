@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DMenu from "discourse/float-kit/components/d-menu";
@@ -14,8 +13,8 @@ import {
   CHAT_CHANNEL_LIST_FILTERS,
   CHAT_CHANNEL_LIST_SORTS,
 } from "discourse/plugins/chat/discourse/lib/chat-constants";
-import ChatChannelListFilterMenu from "./chat-channel-list-filter-menu";
-import ChatChannelListSortMenu from "./chat-channel-list-sort-menu";
+import ChatChannelListFilterMenu from "./chat-channel-list-filter-menu.gjs";
+import ChatChannelListSortMenu from "./chat-channel-list-sort-menu.gjs";
 
 const FILTER_LABEL_KEYS = {
   [CHAT_CHANNEL_LIST_FILTERS.ALL]: "chat.channel_list.filter.all",
@@ -104,23 +103,23 @@ export default class ChatChannelListSidebarMenu extends Component {
   }
 
   @action
-  openCreateChannel() {
+  async openCreateChannel() {
+    await this.args.close?.();
     this.modal.show(ChatModalCreateChannel);
-    this.args.close?.();
   }
 
   @action
-  openNewGroupChat() {
+  async openNewGroupChat() {
+    await this.args.close?.();
     this.modal.show(ChatModalNewMessage, {
       model: { initialMode: MODES.new_group },
     });
-    this.args.close?.();
   }
 
   @action
-  openNewMessage() {
+  async openNewMessage() {
+    await this.args.close?.();
     this.modal.show(ChatModalNewMessage);
-    this.args.close?.();
   }
 
   @action

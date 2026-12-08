@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { concat, fn } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
@@ -12,7 +12,7 @@ import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
-import SetupProvider from "../../../components/modal/setup-provider";
+import SetupProvider from "../../../components/modal/setup-provider.gjs";
 
 export default class DiscourseChatIntegrationProviders extends Component {
   @service router;
@@ -65,9 +65,10 @@ export default class DiscourseChatIntegrationProviders extends Component {
     const disabledProvider =
       this.disabledProviders.find((p) => p.name === provider.name) ?? provider;
 
+    await menu?.close();
+
     if (provider.additional_site_settings_required) {
       this.openProviderSetupModal(disabledProvider);
-      menu?.close();
     } else {
       this.dialog.confirm({
         message: i18n("chat_integration.confirm_setup_provider", {
@@ -211,7 +212,7 @@ export default class DiscourseChatIntegrationProviders extends Component {
                   @identifier="chat-integration-more-providers"
                   @label={{i18n "chat_integration.more_providers"}}
                 >
-                  <:content>
+                  <:content as |menu|>
                     <DDropdownMenu as |dropdown|>
                       {{#each this.otherProviders as |provider|}}
                         <dropdown.item>
@@ -221,7 +222,7 @@ export default class DiscourseChatIntegrationProviders extends Component {
                               "chat-integration-more-providers-setup"
                               (concat "--" provider.name)
                             }}
-                            @action={{fn this.configureProvider provider}}
+                            @action={{fn this.configureProvider provider menu}}
                             @translatedLabel={{i18n
                               (concat
                                 "chat_integration.provider."

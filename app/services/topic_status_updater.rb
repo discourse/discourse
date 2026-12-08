@@ -20,7 +20,13 @@ TopicStatusUpdater =
         end
 
         if changed
-          DiscourseEvent.trigger(:topic_status_updated, topic, event_status, status.enabled?)
+          DiscourseEvent.trigger(
+            :topic_status_updated,
+            topic,
+            event_status,
+            status.enabled?,
+            acting_user: user,
+          )
         end
 
         updated
@@ -53,6 +59,11 @@ TopicStatusUpdater =
 
       if status.visible? && status.disabled?
         UserProfile.remove_featured_topic_from_all_profiles(topic)
+      end
+
+      if status.visible? && status.enabled? && topic.first_post_hidden?
+        topic.update_excerpt(nil)
+        topic.localizations.update_all(excerpt: nil)
       end
 
       if status.visible? && result

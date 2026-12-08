@@ -1,6 +1,4 @@
 import { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
 import GoogleSearch from "discourse/components/google-search";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -13,7 +11,6 @@ import bodyClass from "discourse/helpers/body-class";
 import hideApplicationFooter from "discourse/helpers/hide-application-footer";
 import lazyHash from "discourse/helpers/lazy-hash";
 import ComboBox from "discourse/select-kit/components/combo-box";
-import { eq, or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DHorizontalOverflowNav from "discourse/ui-kit/d-horizontal-overflow-nav";
@@ -112,6 +109,7 @@ export default <template>
             @outletArgs={{lazyHash
               searchTerm=(readonly @controller.searchTerm)
               onChangeSearchTerm=(fn (mut @controller.searchTerm))
+              onToggleFilters=@controller.onToggleFilters
               search=(fn @controller.search (hash collapseFilters=true))
               searchButtonDisabled=@controller.searchButtonDisabled
               expandFilters=@controller.expandFilters
@@ -128,6 +126,7 @@ export default <template>
               @expandFilters={{@controller.expandFilters}}
               @model={{@controller.model}}
               @onChangeSearchTerm={{fn (mut @controller.searchTerm)}}
+              @onToggleFilters={{@controller.onToggleFilters}}
               @search={{fn @controller.search (hash collapseFilters=true)}}
               @searchButtonDisabled={{@controller.searchButtonDisabled}}
               @searchTerm={{readonly @controller.searchTerm}}
@@ -143,6 +142,13 @@ export default <template>
           <div class="fps-invalid">
             {{i18n "search.too_short"}}
           </div>
+        {{/if}}
+        {{#if @controller.showInvalidRangeNotice}}
+          {{#each @controller.invalidRangeErrors as |error|}}
+            <div class="fps-invalid">
+              {{error}}
+            </div>
+          {{/each}}
         {{/if}}
       </div>
 
@@ -218,11 +224,15 @@ export default <template>
             </div>
           </div>
         {{/if}}
-
-        <h2 aria-live="polite" class="result-count" id="search-result-count">
-          {{trustHTML @controller.resultCountLabel}}
-        </h2>
       {{/if}}
+
+      <div aria-live="polite">
+        {{#if (and @controller.hasResults (not @controller.searching))}}
+          <h2 class="result-count" id="search-result-count">
+            {{trustHTML @controller.resultCountLabel}}
+          </h2>
+        {{/if}}
+      </div>
 
       <PluginOutlet
         @connectorTagName="div"
@@ -280,15 +290,9 @@ export default <template>
                       <div class="no-results-suggestion">
                         {{i18n "search.cant_find"}}
                         {{#if @controller.canCreateTopic}}
-                          <a
-                            href
-                            {{on
-                              "click"
-                              (fn
-                                @controller.createTopic @controller.searchTerm
-                              )
-                            }}
-                          >{{i18n "search.start_new_topic"}}</a>
+                          <a href {{on "click" @controller.createTopic}}>{{i18n
+                              "search.start_new_topic"
+                            }}</a>
                           {{#unless @controller.siteSettings.login_required}}
                             {{i18n "search.or_search_google"}}
                           {{/unless}}

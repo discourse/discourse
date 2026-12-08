@@ -2,7 +2,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -21,6 +20,8 @@ export default class UsernamePreference extends Component {
 
   @tracked editing = false;
   @tracked newUsername = this.args.user.username;
+
+  /** @type {string | null} */
   @tracked errorMessage = null;
   @tracked saving = false;
   @tracked taken = false;
@@ -94,7 +95,11 @@ export default class UsernamePreference extends Component {
   @action
   changeUsername() {
     return this.dialog.yesNoConfirm({
-      title: i18n("user.change_username.confirm"),
+      title: this.args.user.isCurrent
+        ? i18n("user.change_username.confirm")
+        : i18n("user.change_username.confirm_other", {
+            username: this.args.user.username,
+          }),
       didConfirm: async () => {
         this.saving = true;
 

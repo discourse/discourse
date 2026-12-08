@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { array } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import DMenu from "discourse/float-kit/components/d-menu";
 import { i18n } from "discourse-i18n";
@@ -9,8 +7,8 @@ import {
   fetchTitleSuggestions,
   MIN_CHARACTER_COUNT,
   showSuggestionsError,
-} from "../../lib/ai-helper-suggestions";
-import AiTitleSuggestionsList from "./ai-title-suggestions-list";
+} from "../../lib/ai-helper-suggestions.js";
+import AiTitleSuggestionsList from "./ai-title-suggestions-list.gjs";
 
 export default class AiTitleSuggester extends Component {
   @tracked loading = false;

@@ -1,22 +1,54 @@
 import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { LinkTo } from "@ember/routing";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import moment from "moment";
+import MobileTabBarViews from "discourse/components/mobile-tab-bar/views";
 import Category from "discourse/models/category";
 import { i18n } from "discourse-i18n";
-import { normalizeViewForRoute } from "../lib/calendar-view-helper";
-import formatEventForCalendar from "../lib/format-event-for-calendar";
-import openEventComposer from "../lib/open-event-composer";
-import FullCalendar from "./full-calendar";
+import { normalizeViewForRoute } from "../lib/calendar-view-helper.js";
+import formatEventForCalendar from "../lib/format-event-for-calendar.js";
+import openEventComposer from "../lib/open-event-composer.js";
+import {
+  checkPersonalEvents,
+  knownPersonalEvents,
+} from "../lib/personal-events-check.js";
+import { UPCOMING_EVENTS_TAB_KEY } from "../lib/upcoming-events-tab.js";
+import FullCalendar from "./full-calendar.gjs";
+import UpcomingEventsAgenda from "./upcoming-events-agenda.gjs";
+
+const eventViews = [
+  {
+    button: "allEvents",
+    label: "discourse_post_event.upcoming_events.all_events",
+    route: "discourse-post-event-upcoming-events.index",
+  },
+  {
+    button: "mineEvents",
+    label: "discourse_post_event.upcoming_events.my_events",
+    route: "discourse-post-event-upcoming-events.mine",
+  },
+];
 
 export default class UpcomingEventsCalendar extends Component {
   @service composer;
   @service currentUser;
+  @service mobileTabBar;
   @service router;
   @service capabilities;
   @service siteSettings;
-  @service discoursePostEventService;
+  @service discoursePostEventApi;
+
+  @tracked hasPersonalEvents = knownPersonalEvents(this.currentUser);
+
+  #calendar;
+
+  constructor() {
+    super(...arguments);
+    this.#checkPersonalEvents();
+  }
 
   get canCreateEvent() {
     if (!this.currentUser) {
@@ -29,35 +61,75 @@ export default class UpcomingEventsCalendar extends Component {
     );
   }
 
+  get isAgenda() {
+    return ["year", "listYear", "listNextYear"].includes(this.args.initialView);
+  }
+
+  get calendarInitialDate() {
+    return this.args.initialDate
+      ? moment(this.args.initialDate).format("YYYY-MM-DD")
+      : undefined;
+  }
+
+  get composerCategory() {
+    if (this.args.categoryId) {
+      return Category.findById(this.args.categoryId) ?? null;
+    }
+
+    const category = Category.findById(
+      this.siteSettings.calendar_upcoming_events_default_category
+    );
+    return category?.canCreateTopic ? category : null;
+  }
+
   get customButtons() {
-    return {
-      mineEvents: {
-        text: i18n("discourse_post_event.upcoming_events.my_events"),
+    const buttons = {};
+    for (const { button, label, route } of eventViews) {
+      buttons[button] = {
+        text: i18n(label),
+        click: () =>
+          this.router.replaceWith(route, ...this.calendarRouteModels),
+      };
+    }
+    if (!this.isAgenda && this.args.updateRouteOnDatesChange !== false) {
+      buttons.listYear = {
+        text: i18n("discourse_events.toolbar_button.year"),
         click: () => {
-          const params = this.router.currentRoute.params;
+          const date = moment(
+            this.#calendar.formatIso(this.#calendar.getDate(), true)
+          );
           this.router.replaceWith(
-            "discourse-post-event-upcoming-events.mine",
-            params.view,
-            params.year,
-            params.month,
-            params.day
+            this.router.currentRouteName,
+            "year",
+            date.year(),
+            date.month() + 1,
+            date.date()
           );
         },
-      },
-      allEvents: {
-        text: i18n("discourse_post_event.upcoming_events.all_events"),
-        click: () => {
-          const params = this.router.currentRoute.params;
-          this.router.replaceWith(
-            "discourse-post-event-upcoming-events.index",
-            params.view,
-            params.year,
-            params.month,
-            params.day
-          );
-        },
-      },
-    };
+      };
+    }
+    return buttons;
+  }
+
+  get calendarRouteModels() {
+    const { view, year, month, day } = this.router.currentRoute.params;
+    return [view, year, month, day];
+  }
+
+  get viewsInFooter() {
+    return (
+      this.mobileTabBar.enabled &&
+      this.mobileTabBar.sectionTabKey === UPCOMING_EVENTS_TAB_KEY
+    );
+  }
+
+  // My events stays reachable while it's open, even on days it has nothing
+  get showFooterViews() {
+    return (
+      this.viewsInFooter &&
+      !!this.currentUser &&
+      (this.args.mine || this.hasPersonalEvents)
+    );
   }
 
   get refreshKey() {
@@ -69,19 +141,13 @@ export default class UpcomingEventsCalendar extends Component {
   }
 
   get leftHeaderToolbar() {
-    let left = "";
-
-    if (!this.capabilities.viewport.sm) {
-      left = `title allEvents,mineEvents`;
-    } else {
-      left += "allEvents,mineEvents";
+    if (this.viewsInFooter) {
+      return this.capabilities.viewport.sm ? "prev,next,today" : "title";
     }
 
-    if (!this.capabilities.viewport.sm) {
-      return left;
-    } else {
-      return `${left} prev,next,today`;
-    }
+    return this.capabilities.viewport.sm
+      ? "allEvents,mineEvents prev,next,today"
+      : "title allEvents,mineEvents";
   }
 
   get rightHeaderToolbar() {
@@ -107,9 +173,7 @@ export default class UpcomingEventsCalendar extends Component {
       currentUser: this.currentUser,
       siteSettings: this.siteSettings,
       info,
-      category: this.args.categoryId
-        ? (Category.findById(this.args.categoryId) ?? null)
-        : null,
+      category: this.composerCategory,
     });
   }
 
@@ -130,7 +194,7 @@ export default class UpcomingEventsCalendar extends Component {
       params.include_subcategories = this.args.includeSubcategories;
     }
 
-    const events = await this.discoursePostEventService.fetchEvents(params);
+    const events = await this.discoursePostEventApi.events(params);
 
     const timezone = this.currentUser?.user_option?.timezone;
 
@@ -145,15 +209,21 @@ export default class UpcomingEventsCalendar extends Component {
 
   @action
   async onDatesChange(info) {
-    this.applyCustomButtonsState();
+    this.#calendar = info.view.calendar;
+    if (!this.viewsInFooter) {
+      this.applyCustomButtonsState(info.view.calendar.el);
+    }
 
     if (this.args.updateRouteOnDatesChange === false) {
       return;
     }
 
-    const localDate = moment(info.view.currentStart)
-      .clone()
-      .tz(this.currentUser?.user_option?.timezone ?? moment.tz.guess());
+    const localDate =
+      info.view.type === "listYear"
+        ? moment.parseZone(info.startStr)
+        : moment(info.view.currentStart)
+            .clone()
+            .tz(this.currentUser?.user_option?.timezone ?? moment.tz.guess());
 
     this.router.replaceWith(
       this.router.currentRouteName,
@@ -165,40 +235,80 @@ export default class UpcomingEventsCalendar extends Component {
   }
 
   @action
-  applyCustomButtonsState() {
+  applyCustomButtonsState(element) {
     schedule("afterRender", () => {
-      if (this.args.mine) {
-        document
-          .querySelector(".fc-mineEvents-button")
-          .classList.add("fc-button-active");
-        document
-          .querySelector(".fc-allEvents-button")
-          .classList.remove("fc-button-active");
-      } else {
-        document
-          .querySelector(".fc-allEvents-button")
-          .classList.add("fc-button-active");
-        document
-          .querySelector(".fc-mineEvents-button")
-          .classList.remove("fc-button-active");
-      }
+      element
+        .querySelector(".fc-mineEvents-button")
+        ?.classList.toggle("fc-button-active", !!this.args.mine);
+      element
+        .querySelector(".fc-allEvents-button")
+        ?.classList.toggle("fc-button-active", !this.args.mine);
     });
   }
 
+  async #checkPersonalEvents() {
+    const user = this.currentUser;
+
+    if (!user || !this.mobileTabBar.enabled) {
+      return;
+    }
+
+    const hasEvents = await checkPersonalEvents(
+      this.discoursePostEventApi,
+      user
+    );
+    if (!this.isDestroying) {
+      this.hasPersonalEvents = hasEvents;
+    }
+  }
+
   <template>
+    {{#if this.showFooterViews}}
+      <MobileTabBarViews>
+        <ul class="nav nav-pills">
+          {{#each eventViews as |view|}}
+            <li>
+              <LinkTo
+                aria-current={{if
+                  (eq this.router.currentRouteName view.route)
+                  "page"
+                }}
+                @models={{this.calendarRouteModels}}
+                @replace={{true}}
+                @route={{view.route}}
+              >{{i18n view.label}}</LinkTo>
+            </li>
+          {{/each}}
+        </ul>
+      </MobileTabBarViews>
+    {{/if}}
     <div id="upcoming-events-calendar">
-      <FullCalendar
-        @centerHeaderToolbar={{this.centerHeaderToolbar}}
-        @customButtons={{this.customButtons}}
-        @initialDate={{@initialDate}}
-        @initialView={{@initialView}}
-        @leftHeaderToolbar={{this.leftHeaderToolbar}}
-        @onDateClick={{if this.canCreateEvent this.onDateClick}}
-        @onDatesChange={{this.onDatesChange}}
-        @onLoadEvents={{this.loadEvents}}
-        @refreshKey={{this.refreshKey}}
-        @rightHeaderToolbar={{this.rightHeaderToolbar}}
-      />
+      {{#if this.isAgenda}}
+        <UpcomingEventsAgenda
+          @categoryId={{@categoryId}}
+          @centerHeaderToolbar={{this.centerHeaderToolbar}}
+          @customButtons={{this.customButtons}}
+          @includeSubcategories={{@includeSubcategories}}
+          @initialDate={{this.calendarInitialDate}}
+          @leftHeaderToolbar={{this.leftHeaderToolbar}}
+          @mine={{@mine}}
+          @onDatesChange={{this.onDatesChange}}
+          @rightHeaderToolbar={{this.rightHeaderToolbar}}
+        />
+      {{else}}
+        <FullCalendar
+          @centerHeaderToolbar={{this.centerHeaderToolbar}}
+          @customButtons={{this.customButtons}}
+          @initialDate={{this.calendarInitialDate}}
+          @initialView={{@initialView}}
+          @leftHeaderToolbar={{this.leftHeaderToolbar}}
+          @onDateClick={{if this.canCreateEvent this.onDateClick}}
+          @onDatesChange={{this.onDatesChange}}
+          @onLoadEvents={{this.loadEvents}}
+          @refreshKey={{this.refreshKey}}
+          @rightHeaderToolbar={{this.rightHeaderToolbar}}
+        />
+      {{/if}}
     </div>
   </template>
 }

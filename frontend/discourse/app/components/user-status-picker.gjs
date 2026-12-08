@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import EmojiPicker from "discourse/components/emoji-picker";
 import { emojiUnescape } from "discourse/lib/text";
@@ -24,6 +23,7 @@ export default class UserStatusPicker extends Component {
   @action
   emojiSelected(emoji) {
     this.args.status.emoji = emoji;
+    this.args.onEmojiSelected?.(emoji);
   }
 
   @action
@@ -46,7 +46,7 @@ export default class UserStatusPicker extends Component {
         }}
       >
         <EmojiPicker
-          @btnClass="btn-emoji"
+          @btnClass="btn-emoji btn-transparent"
           @context="user-status"
           @didSelectEmoji={{this.emojiSelected}}
           @emoji={{@status.emoji}}

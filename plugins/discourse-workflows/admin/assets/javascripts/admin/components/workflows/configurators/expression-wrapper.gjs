@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DSegmentedControl from "discourse/components/d-segmented-control";
@@ -10,12 +9,13 @@ import {
   caretOffsetFromPoint,
   resolveVariableId,
   WORKFLOW_VARIABLE_MIME,
-} from "../../../lib/workflows/expression-context";
+} from "../../../lib/workflows/expression-context.js";
 import {
   fieldType,
   isExpression,
-} from "../../../lib/workflows/property-engine";
-import ExpressionInput from "./expression-input";
+  wholeExpressionBody,
+} from "../../../lib/workflows/property-engine.js";
+import ExpressionInput from "./expression-input.gjs";
 
 const MODE_ITEMS = [
   {
@@ -48,13 +48,6 @@ function plainTextValue(value) {
 
 function schemaType(schema) {
   return fieldType(schema);
-}
-
-function wholeExpressionBody(value) {
-  const expressionBody = value.slice(1).trim();
-  const match = expressionBody.match(/^\{\{\s*([\s\S]*?)\s*\}\}$/);
-
-  return match?.[1]?.trim() || null;
 }
 
 function parseJsonLiteral(value) {

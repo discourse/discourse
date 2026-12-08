@@ -11,8 +11,16 @@ sl:
         context_menu:
           actions:
             delete: "Izbriši"
+        reorderable_list:
+          policies_pinned: "Pripeto"
+          policies_required: "Zahtevano"
+          table_type: "Tip"
+          cross_list_primary: "Primarna"
         colors:
           title: "Barve"
+        design_variables:
+          type: "Tip"
+          default: "Privzeto"
         categories:
           title: "Kategorije"
         navigation:

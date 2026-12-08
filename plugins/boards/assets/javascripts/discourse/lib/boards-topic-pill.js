@@ -1,8 +1,9 @@
+import getURL from "discourse/lib/get-url";
 import { iconHTML } from "discourse/lib/icon-library";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import { escapeExpression } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
-import { boardsBoardUrl } from "./boards-urls";
+import { boardsBoardUrl } from "./boards-urls.js";
 
 export const MULTI_BOARD_TRIGGER_SELECTOR =
   ".discourse-boards-topic-pill--multiple";
@@ -107,7 +108,10 @@ function pill(tagName, { extraClass, label, ...attributes }) {
 function boardPill(membership, tagName) {
   const link =
     tagName === "a"
-      ? { href: membershipCardUrl(membership), "data-auto-route": "true" }
+      ? {
+          href: getURL(membershipCardUrl(membership)),
+          "data-auto-route": "true",
+        }
       : {};
 
   return pill(tagName, {

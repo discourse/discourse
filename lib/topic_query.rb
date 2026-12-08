@@ -142,8 +142,9 @@ class TopicQuery
     results
   end
 
-  def initialize(user = nil, options = {})
+  def initialize(user = nil, options = {}, &before_first_keyword_search)
     options.assert_valid_keys(TopicQuery.valid_options)
+    @before_first_keyword_search = before_first_keyword_search
     @options = options.dup
     @user = user
     @guardian = options[:guardian] || Guardian.new(@user)
@@ -307,30 +308,39 @@ class TopicQuery
   end
 
   def list_filter
-    topics_filter =
-      TopicsFilter.new(
-        guardian: @guardian,
-        scope: latest_results(include_muted: false, skip_ordering: true),
-        loaded_topic_users_reference: @guardian.authenticated?,
-      )
-
-    results = topics_filter.filter_from_query_string(@options[:q])
-    @invalid_filters = topics_filter.invalid_filters
-
-    if !topics_filter.topic_notification_levels.include?(NotificationLevels.all[:muted])
-      results = remove_muted_topics(results, @user)
+    query = @options[:q]
+    if @user&.unified_new_enabled? && %w[new new-topics new-replies].include?(@options[:subset])
+      query = "#{query} in:#{@options[:subset]}"
     end
-
+    results, topics_filter = filter_results(query)
+    @invalid_filters = topics_filter.invalid_filters
     results = apply_ordering(results) if results.order_values.empty?
 
-    create_list(
-      :filter,
-      {
-        include_filter_option_info: @options[:include_filter_option_info].to_s != "false",
-        unordered: topics_filter.topic_ids.present?,
-      },
-      results,
-    )
+    list =
+      create_list(
+        :filter,
+        {
+          include_filter_option_info: @options[:include_filter_option_info].to_s != "false",
+          unordered: topics_filter.topic_ids.present?,
+        },
+        results,
+      )
+
+    if @user&.unified_new_enabled?
+      candidate_ids = TopicTrackingState.report(@user).map(&:topic_id)
+      list.filter_new_topic_ids =
+        if candidate_ids.empty?
+          []
+        else
+          matches, = filter_results
+
+          with_keyword_search_timeout(matches) do
+            matches.where(id: candidate_ids).except(:limit, :offset, :order).distinct.pluck(:id)
+          end
+        end
+    end
+
+    list
   end
 
   def list_read
@@ -462,8 +472,7 @@ class TopicQuery
     col_name = whisperer ? "highest_staff_post_number" : "highest_post_number"
 
     list.where("tu.last_read_post_number < topics.#{col_name}").where(
-      "COALESCE(tu.notification_level, :regular) >= :tracking",
-      regular: TopicUser.notification_levels[:regular],
+      "tu.notification_level >= :tracking",
       tracking: TopicUser.notification_levels[:tracking],
     )
   end
@@ -581,9 +590,11 @@ class TopicQuery
     apply_pinning &&= %w[activity default].include?(options[:order] || "activity")
     apply_pinning &&= !options[:unordered] || options[:prioritize_pinned]
 
-    topics = prioritize_pinned_topics(topics, options) if apply_pinning
-
-    topics = topics.to_a
+    topics =
+      with_keyword_search_timeout(topics) do
+        topics = prioritize_pinned_topics(topics, options) if apply_pinning
+        topics.to_a
+      end
 
     if options[:preload_posters]
       user_ids = []
@@ -921,11 +932,8 @@ class TopicQuery
       result = result.where("topics.id in (?)", options[:topic_ids]).references(:topics)
     end
 
-    if search = options[:search].presence
-      result =
-        result.where(
-          "topics.id in (select pp.topic_id from post_search_data pd join posts pp on pp.id = pd.post_id where pd.search_data @@ #{Search.ts_query(term: search.to_s)})",
-        )
+    if Topic::KeywordSearch.valid_term?(search = options[:search])
+      result = result.with_post_keywords(search, Post.with_visible_post_types(@guardian))
     end
 
     if state = options[:state]
@@ -1331,6 +1339,32 @@ class TopicQuery
   end
 
   private
+
+  def with_keyword_search_timeout(scope, &block)
+    return yield unless scope.respond_to?(:with_keyword_search_timeout)
+
+    @before_first_keyword_search&.call
+    @before_first_keyword_search = nil
+
+    scope.with_keyword_search_timeout(&block)
+  end
+
+  def filter_results(query = @options[:q])
+    topics_filter =
+      TopicsFilter.new(
+        guardian: @guardian,
+        scope: latest_results(include_muted: false, skip_ordering: true),
+        loaded_topic_users_reference: @guardian.authenticated?,
+      )
+
+    results = topics_filter.filter_from_query_string(query)
+
+    if !topics_filter.topic_notification_levels.include?(NotificationLevels.all[:muted])
+      results = remove_muted_topics(results, @user)
+    end
+
+    [results, topics_filter]
+  end
 
   def apply_max_age_limit(results, options)
     if @user

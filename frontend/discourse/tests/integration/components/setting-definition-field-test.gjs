@@ -1,4 +1,4 @@
-import { array, concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { click, render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
@@ -6,6 +6,7 @@ import SettingDefinitionField from "discourse/components/setting-definition-fiel
 import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
 
@@ -78,6 +79,32 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     assert.dom("[data-name='my_int'] input").hasAttribute("min", "1");
     assert.dom("[data-name='my_int'] input").hasAttribute("max", "10");
     assert.dom("[data-name='my_int'] input").hasValue("5");
+  });
+
+  test("integer pluralizes its unit as the value changes", async function (assert) {
+    await render(
+      <template>
+        <Form @data={{hash my_int="1"}} as |form|>
+          <SettingDefinitionField
+            @definition={{hash
+              key="my_int"
+              type="integer"
+              label="My int"
+              unit="hours"
+            }}
+            @form={{form}}
+          />
+        </Form>
+      </template>
+    );
+
+    const suffix = "[data-name='my_int'] .form-kit__after-input";
+    assert
+      .dom(suffix)
+      .hasText("hour", "a stored string value of 1 is singular");
+
+    await formKit().field("my_int").fillIn("2");
+    assert.dom(suffix).hasText("hours", "the suffix updates after editing");
   });
 
   test("bool renders a checkbox with the description as its label and no title", async function (assert) {
@@ -588,6 +615,73 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
       .dom("[data-name='my_list'] .selected-content button")
       .hasClass("disabled");
   });
+
+  test("host_list adds typed hosts and ignores wildcards", async function (assert) {
+    await render(
+      <template>
+        <Form @data={{hash my_hosts="a.com"}} as |form data|>
+          <SettingDefinitionField
+            @definition={{hash
+              key="my_hosts"
+              type="host_list"
+              label="My hosts"
+            }}
+            @form={{form}}
+          />
+          <span class="value-probe">{{data.my_hosts}}</span>
+        </Form>
+      </template>
+    );
+
+    const hosts = selectKit("[data-name='my_hosts'] .list-setting");
+    await hosts.expand();
+    await hosts.fillInFilter("b.com");
+    await hosts.keyboard("Enter");
+
+    assert.dom(".value-probe").hasText("a.com|b.com");
+
+    await hosts.fillInFilter("*.c.com");
+    await hosts.keyboard("Enter");
+
+    assert.dom(".value-probe").hasText("a.com|b.com", "ignores wildcard hosts");
+  });
+
+  for (const [type, extra] of [
+    ["group_list", {}],
+    ["category_list", {}],
+    ["compact_list", {}],
+    ["font_list", { choices: [{ value: "arial", name: "Arial" }] }],
+    ["topic", {}],
+    ["host_list", {}],
+    ["group", {}],
+    ["category", {}],
+    ["tag_group_list", {}],
+  ]) {
+    test(`${type} is disabled with its field`, async function (assert) {
+      const definition = {
+        key: "my_setting",
+        type,
+        label: "My setting",
+        ...extra,
+      };
+
+      await render(
+        <template>
+          <Form @data={{hash my_setting=""}} as |form|>
+            <SettingDefinitionField
+              @definition={{definition}}
+              @disabled={{true}}
+              @form={{form}}
+            />
+          </Form>
+        </template>
+      );
+
+      assert
+        .dom("[data-name='my_setting'] .select-kit")
+        .hasClass("is-disabled");
+    });
+  }
 
   test("category_list clears every selection", async function (assert) {
     const categoryId = Site.current().categories[0].id;

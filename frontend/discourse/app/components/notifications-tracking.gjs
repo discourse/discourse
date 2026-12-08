@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -54,6 +53,7 @@ class NotificationsTrackingTrigger extends Component {
         (if this.showFullTitle "btn-icon-text" "no-text")
       }}
       title={{this.tooltip}}
+      type="button"
       ...attributes
     >
       {{dIcon @selectedLevel.icon}}

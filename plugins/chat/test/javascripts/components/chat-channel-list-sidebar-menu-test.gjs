@@ -248,7 +248,10 @@ module(
         assert
           .dom('.fk-d-menu[data-identifier="chat-channel-list-options-menu"]')
           .doesNotExist("the menu closes");
-        if (mode === "new-group") {
+        if (mode === "search") {
+          assert.dom(".chat-message-creator__search-input__input").isFocused();
+        } else {
+          assert.dom(".chat-message-creator__members-input").isFocused();
           await click(".chat-message-creator__add-members__close-btn");
 
           assert
@@ -340,9 +343,7 @@ module(
 
       await click('[data-menu-option-id="createChannel"]');
 
-      assert
-        .dom(".chat-modal-create-channel")
-        .exists("the create channel modal opens");
+      assert.dom('.chat-modal-create-channel input[name="name"]').isFocused();
       assert
         .dom('.fk-d-menu[data-identifier="chat-channel-list-options-menu"]')
         .doesNotExist("the menu closes");
@@ -491,7 +492,7 @@ module(
         .isFocused("focus returns to the trigger after the modals close");
     });
 
-    test("Escape and keyboard selection close the menu tree", async function (assert) {
+    test("Escape closes one menu at a time, and keyboard selection closes the menu tree", async function (assert) {
       const preferences = getOwner(this).lookup(
         "service:chat-channel-list-preferences"
       );
@@ -518,7 +519,16 @@ module(
         .doesNotExist("Escape dismisses the submenu");
       assert
         .dom(".chat-channel-list-options-menu")
-        .doesNotExist("Escape dismisses the parent menu too");
+        .exists("the parent menu stays open");
+      assert
+        .dom('[data-menu-option-id="filterChannels"]')
+        .isFocused("focus returns to the item that opened the submenu");
+
+      await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+      assert
+        .dom(".chat-channel-list-options-menu")
+        .doesNotExist("the next Escape dismisses the parent menu");
       assert
         .dom(".menu-trigger")
         .isFocused("focus returns to the outer trigger");
@@ -674,6 +684,27 @@ module("Integration | Component | ChatChannelListSortMenu", function (hooks) {
       setSort.calledWith("channels", "recent_activity"),
       "the selected sort is saved"
     );
+  });
+
+  test("describes priority sorting by recency for direct messages", async function (assert) {
+    await render(
+      <template><ChatChannelListSortMenu @section="dms" /></template>
+    );
+
+    assert
+      .dom(".chat-channel-list-sort-menu__priority")
+      .includesText(
+        i18n("chat.channel_list.sort.priority"),
+        "the priority option retains its title"
+      )
+      .includesText(
+        i18n("chat.channel_list.sort.priority_description_dms"),
+        "the priority option describes recency ordering"
+      )
+      .doesNotIncludeText(
+        i18n("chat.channel_list.sort.priority_description"),
+        "the channel-specific alphabetical description is hidden"
+      );
   });
 });
 

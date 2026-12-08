@@ -1,12 +1,10 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { service } from "@ember/service";
-import { and, not } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
@@ -16,6 +14,7 @@ export default class AdminSiteSettingsFilterControls extends Component {
   @tracked filter = this.args.initialFilter || "";
   @tracked onlyOverridden = false;
 
+  /** @type {HTMLElement | null} */
   menuTrigger = null;
 
   @action
@@ -98,7 +97,7 @@ export default class AdminSiteSettingsFilterControls extends Component {
       </div>
 
       <div class="search controls">
-        <label>
+        <label class="checkbox-label">
           <Input
             class="toggle-overridden"
             id="setting-filter-toggle-overridden"

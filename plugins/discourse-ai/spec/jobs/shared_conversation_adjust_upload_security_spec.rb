@@ -7,14 +7,8 @@ RSpec.describe Jobs::SharedConversationAdjustUploadSecurity do
 
   fab!(:claude_2) { Fabricate(:llm_model, name: "claude-2") }
 
-  fab!(:bot_user) do
-    enable_current_plugin
-    toggle_enabled_bots(bots: [claude_2])
-    SiteSetting.ai_bot_enabled = true
-    SiteSetting.ai_bot_allowed_groups = "10"
-    SiteSetting.ai_bot_public_sharing_allowed_groups = "10"
-    claude_2.reload.user
-  end
+  fab!(:agent) { Fabricate(:ai_agent, default_llm: claude_2).tap(&:ensure_user!) }
+  fab!(:bot_user) { agent.user }
 
   fab!(:user)
   fab!(:topic) { Fabricate(:private_message_topic, user: user, recipient: bot_user) }
@@ -40,12 +34,53 @@ RSpec.describe Jobs::SharedConversationAdjustUploadSecurity do
     end
 
     context "when topic posts were rebaked because they had secure uploads" do
-      it "updates the conversation cooked post content after rebaking" do
+      fab!(:artifact) { Fabricate(:ai_artifact, user: user, post: post_2) }
+
+      let(:security_manager) { instance_spy(TopicUploadSecurityManager, run: [post_2]) }
+
+      before do
+        context = conversation.context
+        context.find { |post| post["id"] == post_2.id }["artifact_ids"] = [artifact.id]
+        conversation.update!(context:)
+        allow(TopicUploadSecurityManager).to receive(:new).with(topic).and_return(security_manager)
+      end
+
+      it "updates rebaked content without changing artifact permissions" do
+        expected_context = conversation.context.deep_dup
         post_2.update!(raw: "some new rebaked content")
-        TopicUploadSecurityManager.any_instance.expects(:run).returns([post_2])
-        original_context = conversation.context
+
         run_job
-        expect(conversation.reload.context).not_to eq(original_context)
+
+        expected_context.find { |post| post["id"] == post_2.id }["cooked"] = post_2.cooked
+        expect(conversation.reload.context).to eq(expected_context)
+      end
+
+      it "preserves permissions removed by a share update during rebaking" do
+        allow(security_manager).to receive(:run) do
+          post_2.update!(raw: "The artifact was removed before sharing again.")
+          context = conversation.reload.context
+          context
+            .find { |post| post["id"] == post_2.id }
+            .merge!("cooked" => post_2.cooked, "artifact_ids" => [])
+          conversation.update!(context:)
+          [post_2]
+        end
+
+        run_job
+
+        shared_post = conversation.reload.context.find { |post| post["id"] == post_2.id }
+        expect(shared_post["artifact_ids"]).to eq([])
+      end
+
+      it "keeps the conversation deleted when it is unshared during rebaking" do
+        allow(security_manager).to receive(:run) do
+          conversation.destroy!
+          [post_2]
+        end
+
+        run_job
+
+        expect(SharedAiConversation.exists?(conversation.id)).to eq(false)
       end
     end
   end

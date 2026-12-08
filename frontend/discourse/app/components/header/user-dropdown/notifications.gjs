@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -10,8 +9,8 @@ import {
   renderAvatar,
 } from "discourse/ui-kit/helpers/d-user-avatar";
 import { i18n } from "discourse-i18n";
-import UserTip from "../../user-tip";
-import UserStatusBubble from "./user-status-bubble";
+import UserTip from "../../user-tip.gjs";
+import UserStatusBubble from "./user-status-bubble.gjs";
 
 const DEFAULT_AVATAR_SIZE = "medium";
 

@@ -8,25 +8,49 @@ RSpec.describe "Admin AI agent configuration" do
   let(:agent_editor_page) { PageObjects::Pages::AdminAiAgent.new }
   let(:mcp_tool_selector_modal) { PageObjects::Modals::AiAgentMcpToolSelector.new }
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-    sign_in(admin)
+  include_context "with AI bot enabled"
+
+  before { sign_in(admin) }
+
+  it "shows the post illustrator's automatic tools instead of a stored selection" do
+    image_tool =
+      Fabricate(
+        :ai_tool,
+        name: "Image generator",
+        parameters: [{ name: "prompt", type: "string", description: "Prompt" }],
+        script: "function invoke() { upload.create(); chain.setCustomRaw(); }",
+      )
+    illustrator_id = DiscourseAi::Agents::Agent.system_agents[DiscourseAi::Agents::PostIllustrator]
+
+    visit "/admin/plugins/discourse-ai/ai-agents/#{illustrator_id}/edit"
+
+    expect(page).to have_css(".ai-automatic-image-tools")
+    expect(page).to have_link(
+      image_tool.name,
+      href: "/admin/plugins/discourse-ai/ai-tools/#{image_tool.id}/edit",
+    )
+    expect(form).to have_no_field_with_name("tools")
   end
 
   it "lets admins require uploaded document search on every reply" do
     agent = Fabricate(:ai_agent)
     agent_editor_page.visit_edit(agent)
     agent_editor_page.select_tool("SearchUploadedDocuments")
-    agent_editor_page.select_tool("SearchUploadedDocuments", forced: true)
-    form.field("forced_tool_count").select(-1)
+    agent_editor_page.select_forced_tools("SearchUploadedDocuments", strategy: -1)
     form.submit
 
     expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
     agent_editor_page.visit_edit(agent)
 
     expect(agent_editor_page).to have_forced_tool("Search Uploaded Documents")
-    expect(page).to have_select("Forced tool strategy", selected: "Apply to all replies")
+    expect(agent_editor_page).to have_forced_tool_strategy("Apply to all replies")
+
+    agent_editor_page.deselect_tool("SearchUploadedDocuments")
+    expect(agent_editor_page).to have_no_forced_tools
+    form.submit
+    expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
+    agent_editor_page.visit_edit(agent)
+    expect(agent_editor_page).to have_no_forced_tools
   end
 
   it "allows creation of a agent" do
@@ -42,19 +66,10 @@ RSpec.describe "Admin AI agent configuration" do
     form.field("description").fill_in("I am a test agent")
     form.field("system_prompt").fill_in("You are a helpful bot")
 
-    tool_selector = PageObjects::Components::SelectKit.new("#control-tools .select-kit")
-    tool_selector.expand
-    tool_selector.select_row_by_value("Read")
-    tool_selector.select_row_by_value("ListCategories")
-    tool_selector.collapse
+    agent_editor_page.select_tools("Read", "ListCategories")
+    expect(agent_editor_page).to have_selected_tool("Categories")
 
-    tool_selector = PageObjects::Components::SelectKit.new("#control-forcedTools .select-kit")
-    tool_selector.expand
-    tool_selector.select_row_by_value("ListCategories")
-    tool_selector.select_row_by_value("Read")
-    tool_selector.collapse
-
-    form.field("forced_tool_count").select(1)
+    agent_editor_page.select_forced_tools("ListCategories", "Read", strategy: 1)
 
     form.submit
 
@@ -77,8 +92,16 @@ RSpec.describe "Admin AI agent configuration" do
 
     visit "/admin/plugins/discourse-ai/ai-agents/#{agent_id}/edit"
 
-    expect(page).to have_selector("input[name='toolOptions.Read.read_private']", visible: :all)
-    expect(page).not_to have_selector("input[name='toolOptions.Read.got_deleted']", visible: :all)
+    agent_editor_page.open_tools.configure_tool("Read")
+    expect(page).not_to have_selector("input[name='toolOptions.Read.got_deleted']")
+    agent_editor_page.tool_options_form.field("toolOptions.Read.read_private").check
+    agent_editor_page.apply_tools
+    form.submit
+    expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
+
+    visit "/admin/plugins/discourse-ai/ai-agents/#{agent_id}/edit"
+    agent_editor_page.open_tools.configure_tool("Read")
+    expect(agent_editor_page.tool_options_form.field("toolOptions.Read.read_private")).to be_checked
   end
 
   it "saves and reloads selected subagents" do
@@ -108,6 +131,7 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent_editor_page).to have_disabled_subagent(child)
 
     agent_editor_page.clear_subagents.form.submit
+    expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
     expect(parent.reload.subagent_ids).to eq([])
   end
 
@@ -191,6 +215,7 @@ RSpec.describe "Admin AI agent configuration" do
     agent_editor_page.visit_edit(source_agent).duplicate
 
     expect(agent_editor_page).to have_no_agent_user
+    form.field("enabled").toggle
 
     form.submit
 
@@ -199,20 +224,34 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent_editor_page).to have_no_agent_user(source_user.username)
   end
 
-  it "floats the actions after an existing agent is changed" do
+  it "floats the actions when admins edit a newly enabled agent" do
     agent = Fabricate(:ai_agent, enabled: false)
-
     agent_editor_page.visit_edit(agent)
-
+    expect(agent_editor_page).to have_agent_enabled_state(false)
     expect(agent_editor_page).to have_no_floating_actions
 
     form.field("enabled").toggle
-
+    expect(agent_editor_page).to have_agent_enabled_state(true)
     expect(agent_editor_page).to have_no_floating_actions
 
     form.field("name").fill_in("Updated agent")
-
     expect(agent_editor_page).to have_floating_actions
+  end
+
+  it "lets admins enable an agent without losing or saving its draft name" do
+    agent = Fabricate(:ai_agent, enabled: false)
+    original_name = agent.name
+    updated_name = "Updated agent"
+    agent_editor_page.visit_edit(agent)
+    expect(agent_editor_page).to have_agent_enabled_state(false)
+
+    form.field("name").fill_in(updated_name)
+    form.field("enabled").toggle
+
+    expect(agent_editor_page).to have_agent_enabled_state(true)
+    expect(agent.reload.enabled).to eq(true)
+    expect(agent.name).to eq(original_name)
+    expect(agent_editor_page).to have_form_field_value("name", updated_name)
   end
 
   it "keeps the actions floating when saving fails" do
@@ -230,42 +269,16 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent_editor_page).to have_floating_actions
   end
 
-  it "enables the agent immediately without saving other edits" do
-    agent = Fabricate(:ai_agent, enabled: false)
-
-    visit "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/edit"
-
-    form.field("name").fill_in("Test Agent 1")
-    form.field("enabled").toggle
-
-    expect(agent.reload.enabled).to eq(true)
-    expect(agent.name).not_to eq("Test Agent 1")
-  end
-
-  it "enabling a agent doesn't reset other fields" do
-    agent = Fabricate(:ai_agent, enabled: false)
-    updated_name = "Update agent 1"
-
-    visit "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/edit"
-
-    form.field("name").fill_in(updated_name)
-    form.field("enabled").toggle
-
-    expect(agent.reload.enabled).to eq(true)
-    expect(form.field("name").value).to eq(updated_name)
-  end
-
-  it "toggling a agent's priority doesn't reset other fields" do
+  it "lets admins change priority without losing a draft name" do
     agent = Fabricate(:ai_agent, priority: false)
     updated_name = "Update agent 1"
 
-    visit "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/edit"
-
+    agent_editor_page.visit_edit(agent)
     form.field("name").fill_in(updated_name)
     form.field("priority").toggle
 
     expect(agent.reload.priority).to eq(true)
-    expect(form.field("name").value).to eq(updated_name)
+    expect(agent_editor_page).to have_form_field_value("name", updated_name)
   end
 
   it "can navigate the AI plugin with breadcrumbs" do

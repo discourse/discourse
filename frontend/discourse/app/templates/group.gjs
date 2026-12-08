@@ -6,7 +6,6 @@ import PluginOutlet from "discourse/components/plugin-outlet";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import lazyHash from "discourse/helpers/lazy-hash";
 import routeAction from "discourse/helpers/route-action";
-import { and, or } from "discourse/truth-helpers";
 import DAvatarFlair from "discourse/ui-kit/d-avatar-flair";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -31,21 +30,14 @@ export default <template>
     <div class="group-details-container">
       <div class="group-info">
         {{#if
-          (or
-            @controller.model.flair_icon
-            @controller.model.flair_url
-            @controller.model.flair_bg_color
-          )
+          (or @controller.model.flair_url @controller.model.flair_bg_color)
         }}
           <div class="group-avatar-flair">
             <DAvatarFlair
               @flairBgColor={{@controller.model.flair_bg_color}}
               @flairColor={{@controller.model.flair_color}}
               @flairName={{@controller.model.name}}
-              @flairUrl={{or
-                @controller.model.flair_icon
-                @controller.model.flair_url
-              }}
+              @flairUrl={{@controller.model.flair_url}}
             />
           </div>
         {{/if}}

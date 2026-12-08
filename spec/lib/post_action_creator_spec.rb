@@ -68,6 +68,22 @@ RSpec.describe PostActionCreator do
       expect(post_action.related_post).to be_present
       expect(post_action.related_post.raw).to include("another special message")
     end
+
+    context "with a custom flag created after an earlier flag" do
+      after { Flag.reset_flag_settings! }
+
+      it "notifies subscribers" do
+        PostActionCreator.spam(admin, Fabricate(:post))
+        flag = Fabricate(:flag, name: "custom flag", notify_type: true)
+
+        messages =
+          MessageBus.track_publish("/topic/#{post.topic_id}") do
+            PostActionCreator.new(user, post, flag.id).perform
+          end
+
+        expect(messages.map { |message| message.data[:type] }).to include(:acted)
+      end
+    end
   end
 
   describe "perform" do
@@ -84,6 +100,38 @@ RSpec.describe PostActionCreator do
       expect(result.success).not_to eq(true)
       expect(result.forbidden).to eq(true)
       expect(result.errors.full_messages.join).to eq(I18n.t("action_already_performed"))
+    end
+
+    it "keeps the caller's transaction usable when restoring a flag conflicts with an existing flag" do
+      spam_type_id = PostActionType.types[:spam]
+      creator = PostActionCreator.new(admin, post, spam_type_id)
+      # Cache the preflight check before the competing flag appears.
+      expect(creator.post_can_act?).to eq(true)
+      winner = PostActionCreator.spam(admin, Post.find(post.id))
+      expect(winner).to be_success
+
+      PostAction.with_deleted.insert!(
+        {
+          post_id: post.id,
+          user_id: admin.id,
+          post_action_type_id: spam_type_id,
+          deleted_at: Time.current,
+        },
+      )
+
+      PostAction.transaction(requires_new: true) do
+        result = creator.perform
+        expect(result).to be_failed
+        expect(result.forbidden).to be_falsey
+        expect(result.errors.full_messages).to contain_exactly(I18n.t("action_already_performed"))
+
+        expect(PostAction.spam_flags.where(post: post, user: admin)).to contain_exactly(
+          winner.post_action,
+        )
+        expect(winner.reviewable.reviewable_scores.reload).to contain_exactly(
+          winner.reviewable_score,
+        )
+      end
     end
 
     it "notifies subscribers" do

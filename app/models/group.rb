@@ -21,6 +21,8 @@ class Group < ActiveRecord::Base
   # https://datatracker.ietf.org/doc/html/rfc1035#section-2.3.4
   MAX_EMAIL_DOMAIN_LENGTH = 253
   RESERVED_NAMES = %w[by-id]
+  FLAIR_ICON_REGEX = /\A(?:[\w.-]+|(?:far|fab|fas) fa-[\w.-]+)\z/
+  FLAIR_COLOR_REGEX = /\A(?:\h{3}|\h{4}|\h{6}|\h{8})\z/
 
   include HasCustomFields
   include AnonCacheInvalidator
@@ -103,6 +105,24 @@ class Group < ActiveRecord::Base
   validates :bio_raw, length: { maximum: 3000 }
   validates :membership_request_template, length: { maximum: 5000 }
   validates :full_name, length: { maximum: 100 }
+  validates :flair_bg_color,
+            format: {
+              with: FLAIR_COLOR_REGEX,
+            },
+            allow_blank: true,
+            if: :will_save_change_to_flair_bg_color?
+  validates :flair_color,
+            format: {
+              with: FLAIR_COLOR_REGEX,
+            },
+            allow_blank: true,
+            if: :will_save_change_to_flair_color?
+  validates :flair_icon,
+            format: {
+              with: FLAIR_ICON_REGEX,
+            },
+            allow_blank: true,
+            if: :will_save_change_to_flair_icon?
   validate :name_cannot_be_reserved
 
   AUTO_GROUPS = {
@@ -146,11 +166,11 @@ class Group < ActiveRecord::Base
   VALID_DOMAIN_REGEX = /\A[a-z0-9]+([\-\.]{1}[a-z0-9]+)*\.[a-z]{2,24}\Z/i
 
   def self.visibility_levels
-    @visibility_levels = Enum.new(public: 0, logged_on_users: 1, members: 2, staff: 3, owners: 4)
+    @visibility_levels ||= Enum.new(public: 0, logged_on_users: 1, members: 2, staff: 3, owners: 4)
   end
 
   def self.smtp_ssl_modes
-    @smtp_ssl_modes = Enum.new(none: 0, ssl_tls: 1, starttls: 2)
+    @smtp_ssl_modes ||= Enum.new(none: 0, ssl_tls: 1, starttls: 2)
   end
 
   def self.auto_groups_between(lower, upper)
@@ -419,7 +439,7 @@ class Group < ActiveRecord::Base
   end
 
   def incoming_email_validator
-    return if automatic || incoming_email.blank?
+    return if incoming_email.blank?
 
     incoming_email
       .split("|")
@@ -561,8 +581,11 @@ class Group < ActiveRecord::Base
   end
 
   def self.can_use_name?(name, group)
-    UsernameValidator.new(name, skip_length_validation: group.automatic).valid_format? &&
-      (group.name == name || !User.username_exists?(name))
+    UsernameValidator.new(
+      name,
+      skip_length_validation: group.automatic,
+      skip_watched_words: true,
+    ).valid_format? && (group.name == name || !User.username_exists?(name))
   end
 
   def self.refresh_automatic_group!(name)
@@ -1023,7 +1046,7 @@ class Group < ActiveRecord::Base
   end
 
   def flair_type
-    if flair_icon.present?
+    if flair_icon.present? && FLAIR_ICON_REGEX.match?(flair_icon.strip)
       :icon
     elsif flair_upload.present?
       :image
@@ -1032,7 +1055,7 @@ class Group < ActiveRecord::Base
 
   def flair_url
     if flair_type == :icon
-      flair_icon
+      flair_icon.strip
     elsif flair_type == :image
       upload_cdn_path(flair_upload.url)
     end
@@ -1086,6 +1109,7 @@ class Group < ActiveRecord::Base
       owner ? :user_added_to_group_as_owner : :user_added_to_group_as_member,
       group_name: name_full_preferred,
       group_path: "/g/#{name}",
+      escape_markdown_params: %i[group_name],
     )
   end
 
@@ -1114,7 +1138,12 @@ class Group < ActiveRecord::Base
       self.name = stripped
     end
 
-    UsernameValidator.perform_validation(self, "name", skip_length_validation: automatic) ||
+    UsernameValidator.perform_validation(
+      self,
+      "name",
+      skip_length_validation: automatic,
+      skip_watched_words: true,
+    ) ||
       begin
         normalized_name = User.normalize_username(name)
 

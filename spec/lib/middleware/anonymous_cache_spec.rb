@@ -54,6 +54,20 @@ RSpec.describe Middleware::AnonymousCache do
       end
     end
 
+    describe "per scheme cache" do
+      it "keys on the effective scheme rather than the raw forwarded headers" do
+        https_keys =
+          [
+            { "HTTP_X_FORWARDED_PROTO" => "https" },
+            { "HTTP_X_FORWARDED_SCHEME" => "https" },
+            { "HTTP_X_FORWARDED_SSL" => "on" },
+          ].map { |headers| new_helper(headers).cache_key }
+
+        expect(https_keys.uniq.size).to eq(1)
+        expect(https_keys.first).not_to eq(new_helper.cache_key)
+      end
+    end
+
     describe "per theme cache" do
       it "handles theme keys" do
         theme = Fabricate(:theme, user_selectable: true)
@@ -102,7 +116,7 @@ RSpec.describe Middleware::AnonymousCache do
         expect(none).to eq(french2)
         expect(none).to eq(english)
 
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         SiteSetting.set_locale_from_accept_language_header = true
 
         french1 = new_helper("HTTP_ACCEPT_LANGUAGE" => "fr").cache_key
@@ -120,7 +134,7 @@ RSpec.describe Middleware::AnonymousCache do
 
       it "keys on the locale cookie when the language switcher is enabled" do
         SiteSetting.default_locale = "en"
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         SiteSetting.set_locale_from_cookie = false
         SiteSetting.content_localization_supported_locales = "es|fr"
         SiteSetting.content_localization_enabled = true
@@ -134,7 +148,7 @@ RSpec.describe Middleware::AnonymousCache do
 
       it "keys on the same locale the request renders in" do
         SiteSetting.default_locale = "en"
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         SiteSetting.content_localization_supported_locales = "es"
         SiteSetting.content_localization_enabled = true
         SiteSetting.content_localization_language_switcher = "all"
@@ -143,6 +157,40 @@ RSpec.describe Middleware::AnonymousCache do
         request = ActionDispatch::Request.new(Rack::MockRequest.env_for("/", env))
 
         expect(new_helper(env).cache_key).to include("l=#{Discourse.anonymous_locale(request)}")
+      end
+
+      it "keys locale param URLs on the locale the plain URL serves when crawler URLs are localized" do
+        SiteSetting.allowed_user_locales = "all"
+        SiteSetting.set_locale_from_param = true
+        SiteSetting.set_locale_from_accept_language_header = true
+        SiteSetting.content_localization_enabled = true
+        SiteSetting.content_localization_supported_locales = "ja"
+        path = "http://test.com/path?#{Discourse::LOCALE_PARAM}=en"
+
+        key_for = ->(opts = {}) { new_helper(path:, **opts).cache_key }
+
+        expect(key_for.call).to eq(key_for.call("HTTP_ACCEPT_LANGUAGE" => "ja"))
+
+        SiteSetting.content_localization_crawler_param = true
+
+        expect(key_for.call).not_to eq(key_for.call("HTTP_ACCEPT_LANGUAGE" => "ja"))
+        expect(key_for.call).to eq(key_for.call("HTTP_ACCEPT_LANGUAGE" => "en"))
+        expect(new_helper.cache_key).to eq(new_helper("HTTP_ACCEPT_LANGUAGE" => "en").cache_key)
+      end
+
+      it "keys blank locale param URLs on the locale the plain URL serves when crawler URLs are localized" do
+        SiteSetting.allowed_user_locales = "all"
+        SiteSetting.set_locale_from_param = true
+        SiteSetting.set_locale_from_accept_language_header = true
+        SiteSetting.content_localization_enabled = true
+        SiteSetting.content_localization_crawler_param = true
+        SiteSetting.content_localization_supported_locales = "ja"
+        path = "http://test.com/path?#{Discourse::LOCALE_PARAM}="
+
+        key_for = ->(opts = {}) { new_helper(path:, **opts).cache_key }
+
+        expect(key_for.call).not_to eq(key_for.call("HTTP_ACCEPT_LANGUAGE" => "ja"))
+        expect(key_for.call).to eq(key_for.call("HTTP_ACCEPT_LANGUAGE" => "en"))
       end
     end
 
@@ -404,6 +452,77 @@ RSpec.describe Middleware::AnonymousCache do
 
       expect(status).to eq(413)
       expect(headers["Cache-Control"]).to eq("private, max-age=0, must-revalidate")
+    end
+
+    it "returns 413 for GET request with a whitespace-prefixed payload" do
+      status, headers, _ =
+        middleware.call(
+          env.tap do |environment|
+            environment[Rack::RACK_INPUT].write(%(  {"injected":true}))
+            environment[Rack::RACK_INPUT].rewind
+          end,
+        )
+
+      expect(status).to eq(413)
+      expect(headers["Cache-Control"]).to eq("private, max-age=0, must-revalidate")
+    end
+
+    it "does not let a whitespace-prefixed GET body poison the shared anonymous cache" do
+      global_setting :anon_cache_store_threshold, 1
+
+      app =
+        Middleware::AnonymousCache.new(
+          lambda do |environment|
+            input = environment[Rack::RACK_INPUT]
+            input.rewind
+            [200, {}, ["body=#{input.read}"]]
+          end,
+        )
+
+      attacker_env =
+        env("ANON_CACHE_DURATION" => 10).tap do |environment|
+          environment[Rack::RACK_INPUT].write("  poisoned-content")
+          environment[Rack::RACK_INPUT].rewind
+        end
+
+      attacker_status, _, _ = app.call(attacker_env)
+      expect(attacker_status).to eq(413)
+
+      _, _, victim_body = app.call(env("ANON_CACHE_DURATION" => 10))
+      expect(victim_body.join).not_to include("poisoned-content")
+    end
+  end
+
+  describe "XHR cache partitioning" do
+    before { Middleware::AnonymousCache.clear_all_cache! }
+    after { Middleware::AnonymousCache.clear_all_cache! }
+
+    it "keeps XHR and non-XHR responses in separate cache partitions" do
+      global_setting :anon_cache_store_threshold, 1
+
+      app =
+        Middleware::AnonymousCache.new(
+          lambda do |environment|
+            # Mimic ActionDispatch::Request#xhr?, which matches "XMLHttpRequest" anywhere
+            # in the header value, not just as a whole string.
+            is_xhr = /XMLHttpRequest/i.match?(environment["HTTP_X_REQUESTED_WITH"])
+            type = is_xhr ? "application/rss+xml" : "text/html"
+            [200, { "Content-Type" => type }, [type]]
+          end,
+        )
+
+      # "not-XMLHttpRequest" contains "XMLHttpRequest", so Rails xhr? returns true,
+      # causing the controller to render differently (e.g. RSS instead of HTML).
+      xhr_env = env("ANON_CACHE_DURATION" => 10, "HTTP_X_REQUESTED_WITH" => "not-XMLHttpRequest")
+
+      app.call(xhr_env.dup)
+      _, headers, body = app.call(xhr_env.dup)
+      expect(headers["X-Discourse-Cached"]).to eq("true")
+      expect(body.join).to eq("application/rss+xml")
+
+      # A plain (non-XHR) request must not receive the cached XHR response.
+      _, _headers, body = app.call(env("ANON_CACHE_DURATION" => 10))
+      expect(body.join).to eq("text/html")
     end
   end
 

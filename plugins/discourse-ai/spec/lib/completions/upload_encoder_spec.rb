@@ -7,8 +7,6 @@ RSpec.describe DiscourseAi::Completions::UploadEncoder do
   let(:jpg) { plugin_file_from_fixtures("1x1.jpg") }
   let(:large_jpg) { plugin_file_from_fixtures("100x100.jpg") }
   let(:webp) { plugin_file_from_fixtures("1x1.webp") }
-  let(:avif) { plugin_file_from_fixtures("1x1.avif") }
-  let(:large_avif) { plugin_file_from_fixtures("100x100.avif") }
 
   before { enable_current_plugin }
 
@@ -81,6 +79,16 @@ RSpec.describe DiscourseAi::Completions::UploadEncoder do
     XML
   end
 
+  describe ".normalize_upload_ids" do
+    it "accepts arrays, JSON and comma separated decimal ids" do
+      expect(
+        [[3, "3", [4]], "[5, 5]", "6, 7", "010", "0x1a", nil].map do |ids|
+          described_class.normalize_upload_ids(ids)
+        end,
+      ).to eq([[3, 4], [5], [6, 7], [10], [], []])
+    end
+  end
+
   it "automatically converts gifs to pngs" do
     upload = UploadCreator.new(gif, "1x1.gif").create_for(Discourse.system_user.id)
     encoded = described_class.encode(upload_ids: [upload.id], max_pixels: MAX_PIXELS)
@@ -112,22 +120,6 @@ RSpec.describe DiscourseAi::Completions::UploadEncoder do
     expect(encoded.length).to eq(1)
     expect(encoded[0][:base64]).to be_present
     expect(encoded[0][:mime_type]).to eq("image/jpeg")
-  end
-
-  it "automatically converts avif to pngs" do
-    upload = UploadCreator.new(avif, "1x1.avif").create_for(Discourse.system_user.id)
-    encoded = described_class.encode(upload_ids: [upload.id], max_pixels: MAX_PIXELS)
-    expect(encoded.length).to eq(1)
-    expect(encoded[0][:base64]).to be_present
-    expect(encoded[0][:mime_type]).to eq("image/png")
-  end
-
-  it "resizes avif to the configured pixel area" do
-    upload = UploadCreator.new(large_avif, "100x100.avif").create_for(Discourse.system_user.id)
-
-    described_class.encode(upload_ids: [upload.id], max_pixels: 2_500)
-
-    expect(upload.optimized_images.find_by(width: 50, height: 50, extension: ".png")).to be_present
   end
 
   it "encodes uploads whose extension is not lowercase" do
@@ -244,22 +236,22 @@ RSpec.describe DiscourseAi::Completions::UploadEncoder do
     expect(execution_context.upload_skips.map { |skip| skip[:upload_id] }).to eq([upload.id])
   end
 
-  it "only claims formats ImageMagick can decode" do
+  it "only claims formats the image processor can decode" do
     described_class::SUPPORTED_IMAGE_EXTENSIONS.each do |extension|
-      expect(extension).to match(OptimizedImage::IM_DECODERS)
+      expect(extension).to match(OptimizedImage::SUPPORTED_EXTENSIONS)
     end
   end
 
   describe ".supported_image_upload?" do
     it "accepts every format the encoder can transcode" do
-      %w[jpg jpeg png gif webp avif].each do |extension|
+      %w[jpg jpeg png gif webp].each do |extension|
         upload = Fabricate.build(:upload, original_filename: "x.#{extension}", extension: extension)
         expect(described_class.supported_image_upload?(upload)).to eq(true), extension
       end
     end
 
     it "rejects formats the encoder cannot transcode" do
-      %w[jxl heic svg bmp pdf].each do |extension|
+      %w[jxl heic avif svg bmp pdf].each do |extension|
         upload = Fabricate.build(:upload, original_filename: "x.#{extension}", extension: extension)
         expect(described_class.supported_image_upload?(upload)).to eq(false), extension
       end
@@ -461,8 +453,8 @@ RSpec.describe DiscourseAi::Completions::UploadEncoder do
       expect(encoded.first).not_to have_key(:base64)
     end
 
-    %w[docx xlsx odt ods].each do |extension|
-      it "logs #{extension} conversion failures and skips the upload" do
+    shared_examples "skipping failed document conversions" do |extension:|
+      it "logs the conversion failure and skips the upload" do
         upload =
           create_doc_upload(contents: "raw #{extension} bytes", filename: "sample.#{extension}")
 
@@ -480,6 +472,22 @@ RSpec.describe DiscourseAi::Completions::UploadEncoder do
         )
         expect(encoded).to be_empty
       end
+    end
+
+    context "with a DOCX document" do
+      include_examples "skipping failed document conversions", extension: "docx"
+    end
+
+    context "with an XLSX document" do
+      include_examples "skipping failed document conversions", extension: "xlsx"
+    end
+
+    context "with an ODT document" do
+      include_examples "skipping failed document conversions", extension: "odt"
+    end
+
+    context "with an ODS document" do
+      include_examples "skipping failed document conversions", extension: "ods"
     end
 
     it "routes .html uploads through the html converter" do

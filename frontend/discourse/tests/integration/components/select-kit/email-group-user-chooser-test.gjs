@@ -1,11 +1,11 @@
-import { hash } from "@ember/helper";
+import { tracked } from "@glimmer/tracking";
 import { fillIn, find, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { paste } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
-import pretender, { response } from "../../../helpers/create-pretender";
+import pretender, { response } from "../../../helpers/create-pretender.js";
 
 module(
   "Integration | Component | SelectKit | EmailGroupUserChooser",
@@ -13,17 +13,17 @@ module(
     setupRenderingTest(hooks);
 
     hooks.beforeEach(function () {
-      this.set("subject", selectKit());
+      this.subject = selectKit();
     });
 
     test("renders group results with group name and full name", async function (assert) {
-      this.set("defaultSearchResults", [
+      this.defaultSearchResults = [
         {
           name: "team_a",
           full_name: "Team A",
           isGroup: true,
         },
-      ]);
+      ];
 
       await render(
         <template>
@@ -51,13 +51,13 @@ module(
     });
 
     test("prioritizeGroupFullNameOrdering renders the full name before the group name", async function (assert) {
-      this.set("defaultSearchResults", [
+      this.defaultSearchResults = [
         {
           name: "team_a",
           full_name: "Team A Full Name",
           isGroup: true,
         },
-      ]);
+      ];
 
       await render(
         <template>
@@ -92,7 +92,7 @@ module(
     });
 
     test("excludeGroupNameWhenMatchingFullName hides a redundant group name", async function (assert) {
-      this.set("defaultSearchResults", [
+      this.defaultSearchResults = [
         {
           name: "team_a",
           full_name: "Team A",
@@ -103,7 +103,7 @@ module(
           full_name: null,
           isGroup: true,
         },
-      ]);
+      ];
 
       await render(
         <template>
@@ -142,13 +142,13 @@ module(
 
     test("prioritizeUserNameOrdering can render the name before username", async function (assert) {
       this.siteSettings.prioritize_username_in_ux = false;
-      this.set("defaultSearchResults", [
+      this.defaultSearchResults = [
         {
           username: "ada",
           name: "Ada Lovelace",
           isUser: true,
         },
-      ]);
+      ];
 
       await render(
         <template>
@@ -181,13 +181,13 @@ module(
 
     test("prioritize_username_in_ux keeps username first", async function (assert) {
       this.siteSettings.prioritize_username_in_ux = true;
-      this.set("defaultSearchResults", [
+      this.defaultSearchResults = [
         {
           username: "ada",
           name: "Ada Lovelace",
           isUser: true,
         },
-      ]);
+      ];
 
       await render(
         <template>
@@ -219,7 +219,17 @@ module(
     });
 
     test("pasting", async function (assert) {
-      await render(<template><EmailGroupUserChooser /></template>);
+      const value = tracked(undefined);
+      const onChange = (newValue) => (value.value = newValue);
+
+      await render(
+        <template>
+          <EmailGroupUserChooser
+            @onChange={{onChange}}
+            @value={{value.value}}
+          />
+        </template>
+      );
 
       await this.subject.expand();
       await paste(".filter-input", "foo,bar");
@@ -270,11 +280,10 @@ module(
         return response({ users });
       });
 
-      this.set("excludedUsernames", ["osama", "joshua"]);
       await render(
         <template>
           <EmailGroupUserChooser
-            @options={{hash excludedUsernames=this.excludedUsernames}}
+            @options={{hash excludedUsernames=(array "osama" "joshua")}}
           />
         </template>
       );
@@ -285,11 +294,10 @@ module(
       let suggestions = this.subject.displayedContent().map((item) => item.id);
       assert.deepEqual(suggestions, ["sam"]);
 
-      this.set("excludedUsernames", ["osama"]);
       await render(
         <template>
           <EmailGroupUserChooser
-            @options={{hash excludedUsernames=this.excludedUsernames}}
+            @options={{hash excludedUsernames=(array "osama")}}
           />
         </template>
       );

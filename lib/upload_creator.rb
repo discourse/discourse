@@ -87,6 +87,11 @@ class UploadCreator
       return @upload
     end
 
+    if @opts[:type] == "avatar" && !FileHelper.is_supported_image?("avatar.#{@image_info&.type}")
+      @upload.errors.add(:base, I18n.t("upload.unsupported_avatar_format"))
+      return @upload
+    end
+
     is_image = FileHelper.is_supported_image?(@filename)
     is_image ||= @image_info && FileHelper.is_supported_image?("test.#{@image_info.type}")
     is_image = false if @opts[:for_theme]
@@ -103,7 +108,6 @@ class UploadCreator
     # classes with shared methods, rather than doing all these checks all over the
     # place. Needs a refactor.
     external_upload_too_big = @opts[:external_upload_too_big]
-    sha1_before_changes = Upload.generate_digest(@file) if @file
 
     DistributedMutex.synchronize("upload_#{user_id}_#{@filename}") do
       if is_image && !external_upload_too_big
@@ -114,12 +118,8 @@ class UploadCreator
           clean_svg!
         elsif @image_info.type != :ico && (!Rails.env.test? || @opts[:force_optimize])
           case @image_info.type
-          when :heic, :heif
-            convert_heif!
           when :png
             convert_png_to_jpeg! if convert_png_to_jpeg?
-          when :jpeg
-            reencode_jpeg! if should_alter_jpeg_quality?
           end
           fix_orientation! if should_fix_orientation?
           crop! if should_crop?
@@ -202,34 +202,15 @@ class UploadCreator
 
           begin
             w, h =
-              if GlobalSetting.enable_vips_image_processing
-                DiscourseVips.svg_dimensions(
-                  input_path: @file.path,
-                  timeout: Upload::MAX_IDENTIFY_SECONDS,
-                )
-              else
-                # identify can behave differently depending on how it's compiled and
-                # what programs (e.g. inkscape) are installed on your system.
-                # 'MSVG:' forces ImageMagick to use internal routines and behave
-                # consistently whether it's running from our docker container or not
-                ImageMagick
-                  .identify(
-                    "-ping",
-                    "-format",
-                    "%w %h",
-                    "MSVG:#{@file.path}",
-                    operation: :upload_svg_dimensions,
-                    read: [@file.path],
-                    timeout: Upload::MAX_IDENTIFY_SECONDS,
-                  )
-                  .split(" ")
-                  .map(&:to_i)
-              end
+              DiscourseVips.svg_dimensions(
+                input_path: @file.path,
+                timeout: Upload::MAX_IDENTIFY_SECONDS,
+              )
           rescue StandardError
             # use default 0, 0
           end
         else
-          w, h = @image_info.size
+          w, h = @image_dimensions
         end
 
         @upload.thumbnail_width, @upload.thumbnail_height = ImageSizer.resize(w, h)
@@ -257,19 +238,16 @@ class UploadCreator
       end
       return @upload unless @upload.errors.empty? && @upload.save(validate: @opts[:validate])
 
-      should_move = false
-      upload_changed =
-        if external_upload_too_big
-          false
-        else
-          Upload.generate_digest(@file) != sha1_before_changes
-        end
-
       store = Discourse.store
 
-      if @opts[:existing_external_upload_key] && store.external?
-        should_move = external_upload_too_big || !upload_changed
-      end
+      # Only move the already-uploaded external object into place when we never
+      # downloaded it (it was too big to fetch to a local tempfile). Whenever the
+      # validated local bytes are available we must store those instead: the
+      # external object is mutable and could be swapped after validation, which
+      # would decouple the stored content from the sha1 we record and use for
+      # cross-user deduplication.
+      should_move =
+        @opts[:existing_external_upload_key].present? && store.external? && external_upload_too_big
 
       if should_move
         # move the file in the store instead of reuploading
@@ -313,10 +291,20 @@ class UploadCreator
   end
 
   def extract_image_info!
+    @image_dimensions = nil
     @image_info =
       begin
         image = FastImage.new(@file)
         image.type # eager load to rescue errors early
+        @image_dimensions =
+          if image.type == :gif
+            DiscourseVips.gif_dimensions(
+              input_path: @file.path,
+              timeout: Upload::MAX_IDENTIFY_SECONDS,
+            )
+          else
+            image.size
+          end
         image
       rescue StandardError
         nil
@@ -324,7 +312,7 @@ class UploadCreator
     @file.rewind
 
     if @image_info.nil?
-      @upload.errors.add(:base, I18n.t("upload.images.not_supported_or_corrupted"))
+      @upload.errors.add(:base, I18n.t("upload.images.size_not_found"))
     elsif filesize <= 0
       @upload.errors.add(:base, I18n.t("upload.empty"))
     elsif pixels == 0 && @image_info.type.to_s != "svg"
@@ -346,58 +334,7 @@ class UploadCreator
   MIN_CONVERT_TO_JPEG_BYTES_SAVED = 75_000
   MIN_CONVERT_TO_JPEG_SAVING_RATIO = 0.70
 
-  def convert_heif!
-    jpeg_tempfile = Tempfile.new(%w[image .jpg])
-    from = @file.path
-    to = jpeg_tempfile.path
-    OptimizedImage.ensure_safe_paths!(from, to)
-
-    read = [@file.path]
-
-    if GlobalSetting.enable_vips_image_processing
-      DiscourseVips.heif_to_jpeg(
-        input_path: from,
-        output_path: to,
-        quality: SiteSetting.image_quality,
-        timeout: MAX_CONVERT_FORMAT_SECONDS,
-      )
-    else
-      ImageProcessing::OutputFile.write(to) do |temporary_path|
-        write = [temporary_path]
-        begin
-          execute_convert(from, temporary_path, {}, read:, write:)
-        rescue StandardError
-          # retry with debugging enabled
-          execute_convert(from, temporary_path, { debug: true }, read:, write:)
-        end
-      end
-    end
-
-    @file.respond_to?(:close!) ? @file.close! : @file.close
-    @file = jpeg_tempfile
-    extract_image_info!
-  ensure
-    jpeg_tempfile&.close! if jpeg_tempfile != @file
-  end
-
   MAX_CONVERT_FORMAT_SECONDS = 20
-  def execute_convert(from, to, opts = {}, read: [], write: [])
-    command = [from, "-auto-orient", "-background", "white", "-interlace", "none"]
-    command << "-flatten" unless opts[:flatten] == false
-    command << "-debug" << "all" if opts[:debug]
-    command << "-quality" << opts[:quality].to_s if opts[:quality]
-    command << to
-
-    ImageMagick.magick(
-      *command,
-      operation: :upload_format_conversion,
-      read:,
-      write:,
-      failure_message: I18n.t("upload.png_to_jpg_conversion_failure_message"),
-      timeout: MAX_CONVERT_FORMAT_SECONDS,
-    )
-  end
-
   def should_downsize?
     max_image_size > 0 && filesize >= max_image_size && !animated?
   end
@@ -412,13 +349,7 @@ class UploadCreator
 
       OptimizedImage.ensure_safe_paths!(from, to)
 
-      OptimizedImage.downsize(
-        from: from,
-        to: to,
-        scale: 0.5,
-        scale_image: true,
-        raise_on_error: true,
-      )
+      OptimizedImage.downsize(from: from, to: to, scale: 0.5, raise_on_error: true)
 
       @file.respond_to?(:close!) ? @file.close! : @file.close
       @file = down_tempfile
@@ -486,31 +417,14 @@ class UploadCreator
 
   MAX_FIX_ORIENTATION_TIME = 5
   def fix_orientation!
-    path = @file.path
+    OptimizedImage.ensure_safe_paths!(@file.path)
 
-    OptimizedImage.ensure_safe_paths!(path)
-    path = OptimizedImage.prepend_decoder!(path, nil, filename: "image.#{@image_info.type}")
-
-    if GlobalSetting.enable_vips_image_processing
-      DiscourseVips.reencode_jpeg(
-        input_path: @file.path,
-        output_path: @file.path,
-        quality: SiteSetting.ImageQuality.recompress_original_jpg_quality,
-        timeout: MAX_FIX_ORIENTATION_TIME,
-      )
-    else
-      ImageProcessing::OutputFile.write(@file.path) do |temporary_path|
-        ImageMagick.magick(
-          path,
-          "-auto-orient",
-          "jpeg:#{temporary_path}",
-          operation: :upload_auto_orient,
-          read: [@file.path],
-          write: [temporary_path],
-          timeout: MAX_FIX_ORIENTATION_TIME,
-        )
-      end
-    end
+    DiscourseVips.reencode_jpeg(
+      input_path: @file.path,
+      output_path: @file.path,
+      quality: SiteSetting.ImageQuality.recompress_original_jpg_quality,
+      timeout: MAX_FIX_ORIENTATION_TIME,
+    )
 
     extract_image_info!
   end
@@ -541,8 +455,8 @@ class UploadCreator
       max_width = 850 * max_pixel_ratio
       width, height =
         ImageSizer.resize(
-          @image_info.size[0],
-          @image_info.size[1],
+          @image_dimensions[0],
+          @image_dimensions[1],
           max_width: max_width,
           max_height: max_width,
         )
@@ -557,8 +471,8 @@ class UploadCreator
       max_width = 590 * max_pixel_ratio
       width, height =
         ImageSizer.resize(
-          @image_info.size[0],
-          @image_info.size[1],
+          @image_dimensions[0],
+          @image_dimensions[1],
           max_width: max_width,
           max_height: max_width,
         )
@@ -583,6 +497,8 @@ class UploadCreator
   end
 
   def should_optimize?
+    return true if animated_emoji_conversion_candidate?
+
     # GIF is too slow (plus, we'll soon be converting them to MP4)
     # Optimizing SVG is useless
     return false if @file.path =~ /\.(gif|svg)\z/i
@@ -593,6 +509,8 @@ class UploadCreator
   end
 
   def optimize!
+    return convert_animated_emoji! if animated_emoji_conversion_candidate?
+
     OptimizedImage.ensure_safe_paths!(@file.path)
     FileHelper.optimize_image!(@file.path)
     extract_image_info!
@@ -611,7 +529,7 @@ class UploadCreator
   end
 
   def pixels
-    @image_info.size&.reduce(:*).to_i
+    @image_dimensions&.reduce(:*).to_i
   end
 
   def svg_allowlist_xpath
@@ -636,30 +554,7 @@ class UploadCreator
     @opts[:pasted] || pixels > MIN_PIXELS_TO_CONVERT_TO_JPEG
   end
 
-  def should_alter_jpeg_quality?
-    return false if GlobalSetting.enable_vips_image_processing
-
-    @upload.target_jpeg_image_quality(
-      @file.path,
-      SiteSetting.ImageQuality.recompress_original_jpg_quality,
-    ).present?
-  end
-
   def convert_png_to_jpeg!
-    replace_with_jpeg_if_sufficiently_smaller!(
-      quality: SiteSetting.ImageQuality.png_to_jpg_quality,
-      vips_method: :png_to_jpeg,
-    )
-  end
-
-  def reencode_jpeg!
-    replace_with_jpeg_if_sufficiently_smaller!(
-      quality: SiteSetting.ImageQuality.recompress_original_jpg_quality,
-      vips_method: :reencode_jpeg,
-    )
-  end
-
-  def replace_with_jpeg_if_sufficiently_smaller!(quality:, vips_method:)
     return if @opts[:type] == "topic_og_image"
     return if @opts[:for_site_setting] || ADMIN_ASSET_TYPES.include?(@opts[:type])
     return if filesize < MIN_CONVERT_TO_JPEG_BYTES_SAVED
@@ -671,30 +566,12 @@ class UploadCreator
 
     OptimizedImage.ensure_safe_paths!(from, to)
 
-    if GlobalSetting.enable_vips_image_processing
-      DiscourseVips.public_send(
-        vips_method,
-        input_path: from,
-        output_path: to,
-        quality:,
-        timeout: MAX_CONVERT_FORMAT_SECONDS,
-      )
-    else
-      from = OptimizedImage.prepend_decoder!(from, nil, filename: "image.#{@image_info.type}")
-      opts = { quality: }
-      read = [@file.path]
-
-      ImageProcessing::OutputFile.write(to) do |temporary_path|
-        converted_path = OptimizedImage.prepend_decoder!(temporary_path)
-        write = [temporary_path]
-        begin
-          execute_convert(from, converted_path, opts, read:, write:)
-        rescue StandardError
-          # retry with debugging enabled
-          execute_convert(from, converted_path, opts.merge(debug: true), read:, write:)
-        end
-      end
-    end
+    DiscourseVips.png_to_jpeg(
+      input_path: from,
+      output_path: to,
+      quality: SiteSetting.ImageQuality.png_to_jpg_quality,
+      timeout: MAX_CONVERT_FORMAT_SECONDS,
+    )
 
     new_size = File.size(jpeg_tempfile.path)
 
@@ -710,6 +587,65 @@ class UploadCreator
     jpeg_tempfile&.close! unless @file.equal?(jpeg_tempfile)
   end
 
+  ANIMATED_EMOJI_MAX_DIMENSION = 128
+  ANIMATED_EMOJI_WEBP_QUALITY = 80
+
+  # Checked at both `should_optimize?` and `optimize!`: the generic optimize path admits non-candidates.
+  def animated_emoji_conversion_candidate?
+    @opts[:type] == "custom_emoji" && %i[gif webp].include?(@image_info.type) && animated?
+  end
+
+  def convert_animated_emoji!
+    # Stay in the source format when webp is unauthorized, or the validator
+    # would reject the converted upload; emoji uploaders are staff, so the
+    # staff list counts.
+    webp =
+      [
+        SiteSetting.authorized_extensions,
+        SiteSetting.authorized_extensions_for_staff,
+      ].any? { |list| list.include?("*") || list.downcase.split(/[|\s]+/).include?("webp") }
+    output_format = webp ? "webp" : @image_info.type.to_s
+
+    if output_format == @image_info.type.to_s &&
+         @image_dimensions.max <= ANIMATED_EMOJI_MAX_DIMENSION
+      return
+    end
+
+    converted = Tempfile.new(%W[image .#{output_format}])
+    from = @file.path
+    to = converted.path
+
+    OptimizedImage.ensure_safe_paths!(from, to)
+
+    # size: :down fits each frame in the box without upscaling or cropping
+    DiscourseVips.thumbnail(
+      input_path: from,
+      output_path: to,
+      input_format: @image_info.type.to_s,
+      width: ANIMATED_EMOJI_MAX_DIMENSION,
+      height: ANIMATED_EMOJI_MAX_DIMENSION,
+      size: :down,
+      quality: (ANIMATED_EMOJI_WEBP_QUALITY if webp),
+      strip_metadata: SiteSetting.strip_image_metadata,
+      animated: true,
+      operation: :upload_animated_emoji_conversion,
+      timeout: MAX_CONVERT_FORMAT_SECONDS,
+    )
+
+    # A codec swap must clearly win; a same-format resize must not regress
+    if File.size(to) <= File.size(from) * (webp ? 0.9 : 1)
+      @file.respond_to?(:close!) ? @file.close! : @file.close
+      @file = converted
+      extract_image_info!
+    end
+  rescue DiscourseVips::Error => error
+    Rails.logger.warn(
+      "Animated custom emoji optimization failed, keeping original: #{error.message}",
+    )
+  ensure
+    converted&.close! unless @file.equal?(converted)
+  end
+
   def animated?
     return @animated if @animated != nil
 
@@ -721,24 +657,12 @@ class UploadCreator
         if is_animated != nil
           # FastImage will return nil if it cannot determine if animated
           is_animated
-        elsif %w[gif webp avif].include?(type)
+        elsif %w[gif webp].include?(type)
           # Only GIFs, WEBPs and a few other unsupported image types can be animated
           OptimizedImage.ensure_safe_paths!(@file.path)
 
           begin
-            if GlobalSetting.enable_vips_image_processing
-              DiscourseVips.animated?(input_path: @file.path, timeout: Upload::MAX_IDENTIFY_SECONDS)
-            else
-              ImageMagick.identify(
-                "-ping",
-                "-format",
-                "%n\\n",
-                @file.path,
-                operation: :upload_animation_probe,
-                read: [@file.path],
-                timeout: Upload::MAX_IDENTIFY_SECONDS,
-              ).to_i > 1
-            end
+            DiscourseVips.animated?(input_path: @file.path, timeout: Upload::MAX_IDENTIFY_SECONDS)
           rescue StandardError
             false
           end

@@ -1,8 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
@@ -145,6 +143,7 @@ export default class LocalLoginForm extends Component {
   @action
   handleForgotPassword(event) {
     event?.preventDefault();
+    this.args.flashChanged(null);
 
     let filledLoginName = this.args.loginName;
 

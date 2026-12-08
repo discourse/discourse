@@ -1,0 +1,53 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+cs:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Jméno"
+            channels:
+              label: "Kanály"
+              schema:
+                properties:
+                  type:
+                    label: "Typ"
+                  id:
+                    label: "ID"
+  create_channel:
+    action: "Vytvořit kanál"
+    title: "Vytvořit kanál"
+    types:
+      text:
+        title: "Text"
+      forum:
+        title: "Fórum"
+    name: "Název kanálu"
+    container_name: "Kanály chatu"
+    submit: "Vytvořit kanál"
+  channel_menu:
+    name: "Jméno"
+    move_up: "Posunout nahoru"
+    move_down: "Posunout dolů"
+    delete: "Smazat"
+    notifications: "Upozornění"
+    default: "Výchozí"
+    mute: "Ignorovat"
+    copy_link: "Kopírovat odkaz"
+    link_copied: "Odkaz zkopírován"
+    privacy: "Soukromí"
+  channel_header:
+    back: "Zpět na %{name}"
+    more: "Více"
+    threads: "Vlákna"
+    settings: "Nastavení kanálu"
+  member_list:
+    title: "Členové"
+    online: "Online"
+    offline: "Offline"

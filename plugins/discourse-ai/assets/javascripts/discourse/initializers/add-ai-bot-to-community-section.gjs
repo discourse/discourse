@@ -1,5 +1,6 @@
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
+import { hasAvailableConversationAgent } from "../lib/ai-bot-helper.js";
 
 export default {
   name: "add-ai-bot-to-community-section",
@@ -9,18 +10,10 @@ export default {
     const currentUser = container.lookup("service:current-user");
 
     if (
-      !currentUser ||
+      !siteSettings.ai_bot_enabled ||
       !siteSettings.ai_bot_add_to_community_section ||
-      !currentUser.ai_enabled_chat_bots?.length
+      !hasAvailableConversationAgent(currentUser)
     ) {
-      return;
-    }
-
-    const availableBots = currentUser.ai_enabled_chat_bots.filter(
-      (bot) => !bot.is_agent || bot.has_default_llm
-    );
-
-    if (availableBots.length === 0) {
       return;
     }
 

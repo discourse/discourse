@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
@@ -13,7 +11,6 @@ import renderTags from "discourse/lib/render-tags";
 import { emojiUnescape } from "discourse/lib/text";
 import DiscourseURL from "discourse/lib/url";
 import { escapeExpression } from "discourse/lib/utilities";
-import { not, or } from "discourse/truth-helpers";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
@@ -24,12 +21,11 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { renderAvatar } from "discourse/ui-kit/helpers/d-user-avatar";
 import dDragAndDropSource from "discourse/ui-kit/modifiers/d-drag-and-drop-source";
 import { i18n } from "discourse-i18n";
-import { loadCategory } from "../lib/boards-categories";
-import { boardsBoardUrl, boardsCardUrl } from "../lib/boards-urls";
-import AutoLinkedText from "./auto-linked-text";
-import BoardsCardDetailModal from "./modal/boards-card-detail";
-import BoardsFloaterAssignModal from "./modal/boards-floater-assign";
-import BoardsTopicCardDetailModal from "./modal/boards-topic-card-detail";
+import { loadCategory } from "../lib/boards-categories.js";
+import { boardsBoardUrl, boardsCardUrl } from "../lib/boards-urls.js";
+import AutoLinkedText from "./auto-linked-text.gjs";
+import BoardsFloaterAssignModal from "./modal/boards-floater-assign.gjs";
+import BoardsTopicCardDetailModal from "./modal/boards-topic-card-detail.gjs";
 
 export function shouldInsertSourceDropIndicator(root = document) {
   return !root.querySelector(
@@ -266,13 +262,11 @@ export default class BoardsCard extends Component {
 
     DiscourseURL.replaceState(cardUrlPath);
 
-    this.modal
-      .show(BoardsCardDetailModal, {
-        model: {
-          card: this.args.card,
-          board: this.args.board,
-          onUpdateCard: this.args.onUpdateCard,
-        },
+    this.args
+      .onOpenCardDetail({
+        card: this.args.card,
+        board: this.args.board,
+        onUpdateCard: this.args.onUpdateCard,
       })
       .finally(() => {
         if (!this.isDestroying) {

@@ -1,12 +1,10 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { fn, get, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { get } from "@ember/helper";
 import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import { ajax } from "discourse/lib/ajax";
-import { not } from "discourse/truth-helpers";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dFormatDuration from "discourse/ui-kit/helpers/d-format-duration";

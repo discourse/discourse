@@ -24,11 +24,13 @@ RSpec.describe DiscourseAi::Summarization::Strategies::HotTopicGists do
     end
 
     it "only includes visible posts" do
+      post_1.update!(hidden: true)
       post_2.update!(hidden: true)
+      visible_reply = Fabricate(:post, topic:, post_number: 3)
 
-      post_numbers = gist.targets_data.map { |c| c[:id] }
-
-      expect(post_numbers).to contain_exactly(1)
+      expect(gist.targets_data.map { |post| post[:id] }).to contain_exactly(
+        visible_reply.post_number,
+      )
     end
 
     it "doesn't include posts without users" do

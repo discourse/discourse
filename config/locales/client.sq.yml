@@ -6,6 +6,13 @@
 
 sq:
   js:
+    code_editor:
+      search:
+        next: "Vazhdo përpara"
+        previous: "I kaluar"
+        close: "Mbyll"
+      fold:
+        to: "për"
     user_api_key:
       authorize: "Autorizo"
       deny: "Anulo"
@@ -22,6 +29,7 @@ sq:
     access_control:
       manage:
         access_permission_editor: "Redaktor"
+        access_permission_owner: "Pronar"
         access_permission_remove: "Hiq"
     number:
       format:
@@ -161,7 +169,6 @@ sq:
       en:
         name: Anglisht
     share:
-      topic_html: 'Tema: <span class="topic-title">%{topicTitle}</span>'
       post: "postimi #%{postNumber} nga @%{username}"
       close: "mbylle"
       twitter: "Shpërndaje në X"
@@ -208,6 +215,9 @@ sq:
     topic_admin_menu: "veprimet mbi temën"
     skip_to_main_content: "Kalo te përmbajtja kryesore"
     skip_user_nav: "Kalo te përmbajtja e profilit"
+    reorder:
+      removed: "Hequr %{label}"
+      position: "%{position} nga %{total}"
     emails_are_disabled: "Emailet janë çaktivizuar globalisht nga administratori i faqes. Asnjë njoftim me email nuk do të dërgohet. "
     emails_are_disabled_non_staff: "Email dalës është çaktivizuar për përdoruesit jo-staf."
     software_update_prompt:
@@ -300,9 +310,6 @@ sq:
     max_of_count:
       one: "max i %{count}"
       other: "max i %{count}"
-    character_count:
-      one: "%{count} shkronjë"
-      other: "%{count} shkronja"
     period_chooser:
       aria_label: "Filtro sipas periudhës"
     related_messages:
@@ -313,15 +320,11 @@ sq:
       title: "Tema të reja dhe të palexuara"
       pill: "Sugjeruar"
       pm_title: "Mesazhet e sugjeruara"
-    admin_onboarding_banner:
-      start_posting:
-        back: "Kthehu mbrapa"
     design_wizard:
       back: "Kthehu mbrapa"
       next: "Vazhdo përpara"
-      sections:
-        theme: "Tema"
-        search: "Kërko"
+      fonts:
+        base_font: "Trupi"
       homepage:
         topics: "Topics"
         categories: "Categories"
@@ -542,6 +545,8 @@ sq:
       title:
         search: "Kërkoni për një Mesazh"
         placeholder: "shkruani këtu titullin, url-në ose ID-në e mesazhit"
+    dsa_statements:
+      category: "Kategori"
     review:
       show_more: "Shfaq më shumë"
       show_less: "Shfaq më pak"
@@ -549,23 +554,6 @@ sq:
       date_filter: "Postuar midis"
       in_reply_to: "në përgjigje të"
       filtered_flagged_by: "Shënuar nga"
-      explain:
-        why: "shpjegoni pse ky artikull përfundoi në radhë"
-        formula: "Formula"
-        subtotal: "Nëntotali"
-        total: "Total"
-        min_score_visibility: "Rezultati minimal për shikueshmëri"
-        score_to_hide: "Rezultati për të fshehur postimin"
-        take_action_bonus:
-          name: "mori masa"
-          title: "Kur një anëtar i stafit zgjedh të marrë masa, shënimit i jepet një bonus."
-        user_accuracy_bonus:
-          name: "saktësia e përdoruesit"
-          title: "Përdoruesve me shënimet e të cilëve janë rënë dakord historikisht u jepet një bonus."
-        trust_level_bonus:
-          name: "niveli i besimit"
-        type_bonus:
-          name: "lloji i bonusit"
       revise_and_reject_post:
         title: "Rishikoni"
         reason: "Arsye"
@@ -609,19 +597,6 @@ sq:
         scrubbed_reason: "Arsye"
         scrub_record:
           cancel_button: "Anulo"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (i flamurit të fundit)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (të %{count} flamujve të fundit)"
-        agreed:
-          one: "%{count}% pajtohem"
-          other: "%{count}% pajtohen"
-        disagreed:
-          one: "%{count}% nuk pajtohem"
-          other: "%{count}% nuk pajtohen"
-        ignored:
-          one: "%{count}% injoron"
-          other: "%{count}% injorojnë"
       topics:
         topic: "Topic"
         reviewable_count: "Numri"
@@ -703,6 +678,8 @@ sq:
         delimiter: "ose"
         something_else_wrong: "A ka diçka të gabuar me këtë %{reviewable_type}?"
       types:
+        reviewable_flagged_profile:
+          noun: "profili"
         reviewable_flagged_post:
           title: "Postim i shënuar"
           flagged_by: "E shënuar nga"
@@ -780,6 +757,8 @@ sq:
       this_weekend: "Këtë fundjavë"
       start_of_next_business_week: "E hënë"
       start_of_next_business_week_alt: "Të hënën e ardhshme"
+      start_of_next_business_week_saturday: "E shtunë"
+      start_of_next_business_week_sunday: "E dielë"
       next_week: "Javën e ardhshme"
       two_weeks: "Dy javë"
       next_month: "Muajin  e ardhshëm"
@@ -1536,9 +1515,6 @@ sq:
         show_key_description: "Futni manualisht"
         short_description: |
           Mbroni llogarinë tuaj me kode sigurie një përdorimshe ose çelësa sigurie fizike.
-        extended_description: |
-          Autentifikimi me dy faktorë shton siguri shtesë në llogarinë tuaj duke kërkuar një shenjë një herë përveç fjalëkalimit tuaj. Shenjat mund të gjenerohen në pajisjet <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> dhe <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> .
-        oauth_enabled_warning: "Ju lutemi vini re se hyrjet sociale do të çaktivizohen pasi të jetë aktivizuar vërtetimi me dy faktorë në llogarinë tuaj."
         use: "Përdorni aplikacionin Authenticator"
         enforced_with_oauth_notice: "Ju kërkohet të aktivizoni vërtetimin me dy faktorë. Do t'ju kërkohet ta përdorni këtë vetëm kur identifikoheni me një fjalëkalim, jo me vërtetimin e jashtëm ose metodat e hyrjes në rrjetet sociale."
         enforced_notice: "Ju kërkohet të aktivizoni vërtetimin me dy faktorë përpara se të hyni në këtë faqe."
@@ -1591,7 +1567,6 @@ sq:
         never_used: "Nuk është përdorur kurrë"
         not_allowed_error: "Procesi i regjistrimit të fjalëkalimit ose ka mbaruar, është anuluar ose nuk lejohet."
         already_added_error: "Ju e keni regjistruar tashmë këtë çelëskalim. Nuk duhet ta regjistroni përsëri."
-        confirm_button: "ose përdorni një çelëskalim"
       change_about:
         title: "Ndrysho Rreth meje"
         error: "Pati një gabim gjatë ndryshimit të kësaj të dhëne."
@@ -1635,7 +1610,6 @@ sq:
         upload_title: "Ngarkoni foton tuaj"
         image_is_not_a_square: "Vini re: fotoja juaj është përshtatur, pasi nuk ishte katrore."
         logo_small: "Logoja e vogël e faqes. Përdoret si parazgjedhje."
-        use_custom: "Ose ngarkoni një avatar të personalizuar:"
       change_profile_background:
         title: "Titulli i profilit"
         instructions: "Titujt e profilit do të jenë të përqendruara dhe do të kenë një gjerësi të parazgjedhur prej 1110px."
@@ -1951,6 +1925,7 @@ sq:
         cannot_send_password_reset_email: "Email për rivendosjen e fjalëkalimit nuk mund të dërgohej."
         instructions: "Ju lutemi konfirmoni identitetin tuaj për të përfunduar këtë veprim."
         fine_print: "Ne po ju kërkojmë të konfirmoni identitetin tuaj sepse ky është një veprim potencialisht i ndjeshëm. Pasi të vërtetoheni, do t'ju kërkohet të ri-autentikoni përsëri pas disa orësh pasiviteti."
+        confirm_code: "Konfirmoni"
       password:
         title: "Fjalëkalimi"
         too_short:
@@ -2183,7 +2158,7 @@ sq:
       hide_forever: "jo faleminderit"
       hidden_for_session: "OK, do t'ju pyesim nesër. Mund të përdorni gjithmonë 'Identifikohu' për të krijuar një llogari gjithashtu."
       intro: "Përshëndetje! Duket sikur po shijoni diskutimin, por ende nuk jeni regjistruar për një llogari."
-      value_prop: "Të lodhur nga lëvizja nëpër të njëjtat postime? Kur krijoni një llogari, gjithmonë do të ktheheni aty ku keni ndaluar. Me një llogari ju gjithashtu mund të njoftoheni për përgjigjet e reja, të ruani faqeshënuesit dhe të përdorni pëlqime për të falënderuar të tjerët. Të gjithë mund të punojmë së bashku për ta bërë këtë komunitet të madh. :heart:"
+      value_prop: "Të lodhur nga lëvizja nëpër të njëjtat postime? Kur krijoni një llogari, gjithmonë do të ktheheni aty ku keni ndaluar. Me një llogari ju gjithashtu mund të njoftoheni për përgjigjet e reja, të ruani faqeshënuesit dhe të përdorni pëlqime për të falënderuar të tjerët. Të gjithë mund të punojmë së bashku për ta bërë këtë komunitet të madh."
     offline_indicator:
       no_internet: "Nuk ka lidhje interneti."
       refresh_page: "Rifreskoni faqen"
@@ -2469,6 +2444,7 @@ sq:
       default: Emoji të personalizuara
     filter_controls:
       reset: "Rivendosni"
+      sort_label: "Rendit sipas"
     shared_drafts:
       title: "Drafte të përbashkëta"
       notice: "Kjo temë është e dukshme vetëm për ata që mund të publikojnë drafte të përbashkëta."
@@ -2480,6 +2456,9 @@ sq:
       emoji: "Emoji :)"
       more_emoji: "më shumë…"
       options: "Opsione"
+      ai_content:
+        code: "Kodi"
+        details: "Detaje"
       whisper: "pëshpëritje"
       unlist: "çlistuar"
       add_warning: "Ky është një paralajmërim zyrtar."
@@ -2546,8 +2525,7 @@ sq:
       edit_shared_draft: "Redakto draftin e përbashkët"
       discard: "Harroni"
       users_placeholder: "Shtoni përdorues ose grupe"
-      title_placeholder: "Në një fjali të shkurtër shpjegoni për çfarë bën fjalë tema"
-      title_placeholder_redesign: "Titulli"
+      title_placeholder: "Titulli"
       title_or_link_placeholder: "Shkruani titullin ose ngjitni lidhjen këtu. "
       edit_reason_placeholder: "Pse jeni duke e redaktuar?"
       topic_featured_link_placeholder: "Shkruani lidhjen e treguar me titullin."
@@ -3004,8 +2982,6 @@ sq:
         actions: "Veprime në masë"
         move_messages_to_inbox: "Transfero në inbox"
         archive_messages: "Kaloni te Arkivi"
-        change_notification_level: "Ndrysho nivelin e njoftimit"
-        choose_new_category: "Zgjidhni kategorinë e re për temat: "
         selected_count:
           one: "%{count} zgjedhur"
           other: "%{count} zgjedhur"
@@ -3075,9 +3051,6 @@ sq:
       ignored_post_placeholder: "[injoruar]"
       pinned_reply: "E përzgjedhur"
     topic:
-      filter_to:
-        one: "%{count} postim në temë"
-        other: "%{count} postime në temë"
       create: "Temë e re"
       create_long: "Krijoni një temë të re"
       open_draft: "Draft i hapur"
@@ -3209,7 +3182,7 @@ sq:
         back_description: "Kthehu mbrapa tek postimi i fundit i palexuar"
         replies_short: "%{current} / %{total}"
       progress:
-        title: progresi i temës
+        title: "progresi i temës"
         jump_prompt: "shkoni në…"
         jump_prompt_of:
           one: "nga %{count} postim"
@@ -3406,8 +3379,6 @@ sq:
         selected: "të zgjedhura (%{count})"
         select_post:
           label: "zgjidh"
-        select_replies:
-          label: "select +replies"
         delete: fshij të përzgjedhurat
         cancel: anulo përzgjedhjen
         select_all: përzgjidhi të gjitha
@@ -3503,13 +3474,14 @@ sq:
           notify_moderators: "Ti sinjalizove këtë postim për moderim"
           notify_user: "Ju i dërguat një mesazh këtij përdoruesi"
       revisions:
+        visibility:
+          hidden:
+            title: "Fshehur"
         controls:
           first: "Revizioni i parë"
           previous: "Revizioni i shkuar"
           next: "Revizioni i ardhshëm"
           last: "Revizioni i fundit"
-          hide: "Fshihe revizionin"
-          show: "Trego revizionin"
         displays:
           inline:
             title: "Show the rendered output with additions and removals inline"
@@ -3548,19 +3520,14 @@ sq:
       save_error: Pati një gabim gjatë ruajtjes së kategorisë
       validations:
         icon_required: "Zgjidhni një ikonë."
+      icon_search_placeholder: "Kërkoni…"
       description: "Përshkrimi"
-      icon: "Ikonë"
-      emoji: "Emoji"
       background_color: "Ngjyra"
       color_validations:
         cant_be_empty: "nuk mund të lihet bosh"
       styles:
         icon: "Ikonë"
         emoji: "Emoji"
-        options:
-          icon: "Ikonë"
-          emoji: "Emoji"
-      color_placeholder: "Çdo ngjyrë web"
       delete_confirm: "Jeni i sigurtë që dëshironi ta fshini këtë kategori?"
       delete_error: "Pati një gabim gjatë fshirjes së kategorisë."
       no_description: "Shto një përshkrim për këtë kategori."
@@ -3637,6 +3604,8 @@ sq:
         left:
           one: "edhe %{count} gërmë"
           other: "edhe %{count} gërma"
+    flagging_profile:
+      action: "Sinjalizoni"
     flagging_topic:
       action: "Raporto Temën"
       notify_action: "Message"
@@ -3828,9 +3797,6 @@ sq:
       admin:
         title: "Admin"
     badges:
-      earned_n_times:
-        one: "Kjo stemë është fituar %{count} herë"
-        other: "Kjo stemë është fituar %{count} herë"
       granted_on: "Atribuar më %{date}"
       title: Stemat
       allow_title: "Mund t'a përdorësh këtë stemë si titull"
@@ -3918,6 +3884,15 @@ sq:
       back: "Kthehu mbrapa"
       share: "Shpërndaje"
       dismiss: "Hiqe"
+    mobile_tab_bar:
+      new_topic: "Temë e re"
+      create: "Krijo"
+      more: "Më shumë"
+      back: "Kthehu mbrapa"
+      topics: "Topics"
+      drafts:
+        one: "Drafte (%{count})"
+        other: "Drafte (%{count})"
     trust_levels:
       names:
         newuser: "anëtar i ri"
@@ -4000,15 +3975,6 @@ sq:
         type_mismatch:
           default: "Ju lutem shkruani një vlerë të vlefshme."
           email: "Ju lutemi të vendosni një email të vlefshëm."
-    table_builder:
-      edit:
-        modal:
-          cancel: "anulo"
-          create: "Ruaj"
-          reason: "Pse jeni duke e redaktuar?"
-      spreadsheet:
-        show: "Shfaq"
-        about: "Rreth"
     filter:
       description:
         yesterday: "Dje"
@@ -4047,10 +4013,10 @@ sq:
           title: "Pluginet"
       upcoming_changes:
         name: "Emri"
-        enabled: "Aktivizuar"
+        enabled: "Aktivizuar?"
+        feedback: "Reagime"
+        settings: "Rregullimet"
         preview: "Parashikimi"
-        enabled_for_options:
-          everyone: "Të gjithë"
         impact_roles:
           admins: "Administratorët"
           moderators: "Moderatorë"
@@ -4065,6 +4031,9 @@ sq:
           impact_role_admins: "Administratorët"
           impact_role_moderators: "Moderatorë"
           impact_role_staff: "Stafi"
+        sort:
+          status: "Status"
+          name: "Emri"
       config:
         developer:
           title: "Developer"
@@ -4090,6 +4059,7 @@ sq:
             block: "Blloko"
             presets:
               custom: "Grupet e krijuara"
+            automatic: "Automatik"
           authorizations:
             user: "User"
             status: "Status"
@@ -4248,28 +4218,11 @@ sq:
         version: "Versioni"
         up_to_date: "Jeni të azhurnuar!"
         updates_available: "Ka përditësime."
-        no_check_performed: "Verifikimi i updejteve nuk është kryer. Sigurohuni që sidekiq punon. "
-        stale_data: "Verifikimi i updejteve nuk është kryer këto kohët e fundit. Sigurohuni që sidekiq punon. "
-        installed_version: "Instaluar"
-        github: "Github"
         dismiss_notice: "Injoroni"
         new_features:
           learn_more: "Mëso më shumë..."
-        last_checked: "Verifikimi i fundit"
         refresh_problems: "Rifresko"
-        no_problems: "Nuk u gjet asnjë gabim."
-        moderators: "Moderatorët:"
-        admins: "Administratorët:"
-        suspended: "Përjashtuar:"
-        private_messages_short: "Msgs"
-        private_messages_title: "Mesazhet"
-        mobile_title: "Mobile"
         backups: "Rezervat"
-        traffic_short: "Trafik"
-        traffic: "Kërkesat web të aplikimit"
-        show_traffic_report: "Trego raportin e detajuar të trafikut"
-        general_tab: "Karakteristika të përgjithshme"
-        security_tab: "Siguria"
         report_filter_any: "ndonjë"
         sections:
           engagement:
@@ -4305,8 +4258,6 @@ sq:
           series:
             anonymous: "Anonim"
           crawler_learn_more: "Mësoni më shumë"
-        period:
-          custom: "Grupet e krijuara"
         reports:
           today: "Sot"
           yesterday: "Dje"
@@ -4374,7 +4325,6 @@ sq:
         save: "Ruani"
         cancel: "Anulo"
         continue: "Vazhdoni"
-        copy_key: "Kopjo"
         revoke: "Revoko"
       api:
         generate_master: "Gjenero Master API Key"
@@ -4528,7 +4478,6 @@ sq:
         upload:
           label: "Ngarko"
           title: "Upload a backup to this instance"
-          error: "There has been an error while uploading '%{filename}': %{message}"
         settings: "Rregullimet"
         operations:
           failed: "The %{operation} failed. Please check the logs."
@@ -4597,6 +4546,7 @@ sq:
           preview: "Parashikimi"
           cancel: "Anulo"
           upload: "Ngarko"
+          leave: "Dilni"
           installed: "Instaluar"
           install_popular: "Popullore"
           about_theme: "Rreth"
@@ -4848,6 +4798,9 @@ sq:
           suspended: "Të pezulluar"
           staged: "Staged"
         approved: "Aprovuar?"
+        bots:
+          name: "Emri"
+          username: "Emri i përdoruesit"
         titles:
           active: "Përdoruesit aktivë"
           pending: "Përdorues në pritje"
@@ -4875,7 +4828,6 @@ sq:
         admin: "Admin?"
         suspended: "Pezulluar?"
         staged: "Staged?"
-        show_admin_profile: "Admin"
         show_public_profile: "Shfaq Profilin Publik"
         ip_lookup: "Shiko IP"
         log_out: "Shkëputu"
@@ -4943,9 +4895,7 @@ sq:
         suspend_modal_title: "Pezullo anëtarin"
         trust_level_2_users: "Përdorues me Nivel Besimi 2"
         trust_level_3_requirements: "Kërkesat për përdorues me Nivel Besimi 3"
-        trust_level_locked_tip: "trust level is locked, system will not promote or demote user"
-        lock_trust_level: "Kyç nivelin e besimit"
-        unlock_trust_level: "Çkyç nivelin e besimit"
+        trust_level_automatic: "Automatik"
         suspended_count: "Të pezulluar"
         other_matches_list:
           username: "Emri i përdoruesit"
@@ -5010,6 +4960,8 @@ sq:
           dropdown: "Listë Dropdown"
       site_text:
         search_label: "Kërko"
+        preview:
+          default: "Paracaktuar"
         theme_disabled: "E çaktivizuar"
         edit: "Redaktoni"
         revert_confirm: "A jeni të sigurtë se doni të riktheni mbrapsht ndryshimet e bëra?"
@@ -5025,6 +4977,30 @@ sq:
       site_settings:
         nav_title: "Rregullimet"
         no_results: "Nuk u gjet asnjë rezultat."
+        sections:
+          ungrouped: "Të tjerë"
+        units:
+          days:
+            one: "day"
+            other: "ditë"
+          hours:
+            one: "orë"
+            other: "orë"
+          minutes:
+            one: "minutë"
+            other: "minuta"
+          months:
+            one: "muaj"
+            other: "muaj"
+          posts:
+            one: "postim"
+            other: "postime"
+          topics:
+            one: "topic"
+            other: "topics"
+          users:
+            one: "përdorues"
+            other: "përdorues"
         clear_filter: "Pastro"
         add_url: "shto URL"
         add_host: "shto host"
@@ -5078,7 +5054,6 @@ sq:
           modal_title: Grupime Steme
         granted_by: Atribuar nga
         granted_at: Atribuar më
-        reason_help: '{një lidhje për një postim ose temë)'
         save: Ruaj
         delete: Fshij
         delete_confirm: Jeni i sigurtë që doni ta fshini këtë stemë?

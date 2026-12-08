@@ -1,25 +1,25 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { cancel } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
+import AdvancedModeToggle from "discourse/components/advanced-mode-toggle";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import discourseDebounce from "discourse/lib/debounce";
 import { slugify } from "discourse/lib/utilities";
 import CategorySelector from "discourse/select-kit/components/category-selector";
-import { eq, or } from "discourse/truth-helpers";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
-import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
+import dScrollIntoView from "discourse/ui-kit/modifiers/d-scroll-into-view";
 import { i18n } from "discourse-i18n";
-import { buildDefaultBoardAcl } from "../../lib/boards-access-control";
-import { loadCategories } from "../../lib/boards-categories";
-import BoardsAccessControlField from "../boards-access-control-field";
-import BoardsEditableTitle from "../boards-editable-title";
+import { buildDefaultBoardAcl } from "../../lib/boards-access-control.js";
+import { loadCategories } from "../../lib/boards-categories.js";
+import BoardsAccessControlField from "../boards-access-control-field.gjs";
+import BoardsEditableTitle from "../boards-editable-title.gjs";
 
 const CONSTRAINT_TYPE_OPTIONS = [
   {
@@ -79,6 +79,7 @@ export default class BoardsBoardSettings extends Component {
     return {
       name: board.name || "",
       slug: board.slug || "",
+      description_raw: board.description_raw || "",
       constraint_type: inferConstraintType(board.category_ids, board.tag_names),
       category_ids: board.category_ids || [],
       tag_names: board.tag_names || [],
@@ -219,7 +220,20 @@ export default class BoardsBoardSettings extends Component {
 
   async _performSave(data) {
     try {
-      await this.args.model.onSave(data);
+      const aclEntries = data.acl || [];
+      const ownerUserIds = aclEntries
+        .filter(
+          (entry) => entry.type === "user" && entry.permission === "owner"
+        )
+        .map((entry) => entry.id);
+      const acl = aclEntries.filter((entry) => entry.permission !== "owner");
+      const boardData = { ...data, acl };
+
+      if (!this.isNew && this.args.model.board.can_manage_acl_owner) {
+        boardData.owner_user_ids = ownerUserIds;
+      }
+
+      await this.args.model.onSave(boardData);
       this.args.closeModal({ reloadAfterSave: this.reloadAfterSave });
     } catch (error) {
       popupAjaxError(error);
@@ -266,12 +280,33 @@ export default class BoardsBoardSettings extends Component {
             <form.Section>
               <BoardsAccessControlField
                 @boardId={{@model.board.id}}
+                @canManageOwners={{or
+                  this.isNew
+                  @model.board.can_manage_acl_owner
+                }}
                 @description={{i18n "boards.manage.board_access_description"}}
                 @form={{form}}
+                @isNew={{this.isNew}}
                 @onAccessLossConfirmed={{this.accessLossConfirmed}}
                 @onChange={{this.aclChanged}}
                 @title={{i18n "boards.manage.board_access"}}
               />
+            </form.Section>
+
+            <form.Section>
+              <form.Field
+                @format="max"
+                @name="description_raw"
+                @title={{i18n "boards.manage.board_description"}}
+                @type="composer"
+                @validation="length:0,1000"
+                as |field|
+              >
+                <field.Control
+                  @forceEditorMode={{USER_OPTION_COMPOSITION_MODES.rich}}
+                  @height={{120}}
+                />
+              </form.Field>
             </form.Section>
 
             <form.Section>
@@ -371,7 +406,10 @@ export default class BoardsBoardSettings extends Component {
             </form.Section>
 
             {{#if this.showAdvanced}}
-              <form.Section @title={{i18n "boards.manage.advanced_settings"}}>
+              <form.Section
+                @title={{i18n "boards.manage.advanced_settings"}}
+                {{dScrollIntoView true}}
+              >
 
                 <form.Field
                   @name="show_tags"
@@ -415,15 +453,10 @@ export default class BoardsBoardSettings extends Component {
               />
             {{/unless}}
 
-            <DButton
-              class="btn-default show-advanced"
-              @action={{this.toggleAdvanced}}
-              @icon="gear"
-              @title={{if
-                this.showAdvanced
-                "boards.manage.columns.hide_advanced"
-                "boards.manage.columns.show_advanced"
-              }}
+            <AdvancedModeToggle
+              class="show-advanced"
+              @active={{this.showAdvanced}}
+              @onToggle={{this.toggleAdvanced}}
             />
           </form.Actions>
         </Form>

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { extractError } from "discourse/lib/ajax-error";
@@ -22,8 +21,14 @@ import { i18n } from "discourse-i18n";
 export default class GrantBadgeModal extends Component {
   @tracked loading = true;
   @tracked saving = false;
+
+  /** @type {number | null} */
   @tracked selectedBadgeId = null;
+
+  /** @type {string | null} */
   @tracked flash = null;
+
+  /** @type {"success" | "error" | null} */
   @tracked flashType = null;
   @tracked allBadges = [];
   @tracked availableBadges = [];

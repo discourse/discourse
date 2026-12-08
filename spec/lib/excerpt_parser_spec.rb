@@ -40,6 +40,27 @@ RSpec.describe ExcerptParser do
     )
   end
 
+  describe ".get_excerpt" do
+    let(:html) { <<~HTML }
+        <aside class="onebox">
+          <header class="custom-header source">Merged discourse/discourse</header>
+          <article class="onebox-body">Add audio onebox #5</article>
+        </aside>
+      HTML
+
+    it "returns only the body text when keep_onebox_body is true and the header has other classes" do
+      expect(ExcerptParser.get_excerpt(html, 200, keep_onebox_body: true)).to eq(
+        "Add audio onebox #5",
+      )
+    end
+
+    it "returns only the header text when keep_onebox_source is true and the header has other classes" do
+      expect(ExcerptParser.get_excerpt(html, 200, keep_onebox_source: true)).to eq(
+        "Merged discourse/discourse",
+      )
+    end
+  end
+
   describe "keep_onebox_body parameter" do
     it "keeps the body content for external oneboxes" do
       html = <<~HTML.strip
@@ -280,6 +301,42 @@ RSpec.describe ExcerptParser do
     end
   end
 
+  describe "link markup" do
+    it "closes a link left open by the end of a custom excerpt block" do
+      html = '<div class="excerpt">Hello, see you <a href="/join"><span>Join here</span></a></div>'
+
+      expect(ExcerptParser.get_excerpt(html, 100)).to eq(
+        'Hello, see you <a href="/join">Join here</a>',
+      )
+    end
+
+    it "closes a link left open when a nested summary suppresses the output" do
+      html =
+        '<details><summary>Hi <a href="/join">Join here<summary></summary></a></summary></details>'
+
+      expect(ExcerptParser.get_excerpt(html, 100)).to eq('▶ Hi <a href="/join">Join here</a>')
+    end
+
+    it "does not emit a link end tag for a link that is left out of the excerpt" do
+      html =
+        '<aside class="quote"><blockquote><a href="/join">quoted</a></blockquote></aside><p>kept</p>'
+
+      expect(ExcerptParser.get_excerpt(html, 100)).to eq("kept")
+    end
+
+    it "does not carry a link over into a custom excerpt that replaces it" do
+      html = '<a href="/join">earlier<div class="excerpt">kept</div>'
+
+      expect(ExcerptParser.get_excerpt(html, 100)).to eq("kept")
+    end
+
+    it "closes a truncated link" do
+      html = '<p><a href="/join">Lorem ipsum dolor sit amet</p>'
+
+      expect(ExcerptParser.get_excerpt(html, 10)).to eq('<a href="/join">Lorem ipsu&hellip;</a>')
+    end
+  end
+
   describe ".to_plain_text" do
     it "decodes the entities emitted by the excerpt generator" do
       excerpt =
@@ -322,5 +379,10 @@ RSpec.describe ExcerptParser do
       expect(ExcerptParser.to_plain_text("")).to be_nil
       expect(ExcerptParser.to_plain_text("<span></span>")).to be_nil
     end
+  end
+
+  it "handles nil options in ExcerptParser.new without raising" do
+    parser = ExcerptParser.new(100, nil)
+    expect(parser.excerpt).to eq("")
   end
 end

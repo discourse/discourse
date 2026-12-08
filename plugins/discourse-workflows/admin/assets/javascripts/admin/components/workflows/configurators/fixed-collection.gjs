@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DButton from "discourse/ui-kit/d-button";
@@ -20,9 +19,9 @@ import {
   normalizeSchema,
   propertyDescription,
   propertyLabel,
-} from "../../../lib/workflows/property-engine";
-import WorkflowsEmptyState from "../empty-state";
-import Field from "./field";
+} from "../../../lib/workflows/property-engine.js";
+import WorkflowsEmptyState from "../empty-state.gjs";
+import Field from "./field.gjs";
 
 function isCollection(field) {
   return fieldType(field) === "fixed_collection";

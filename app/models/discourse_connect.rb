@@ -127,6 +127,8 @@ class DiscourseConnect < DiscourseConnectBase
       sso_record = user.single_sign_on_record
     end
 
+    user.skip_username_watched_words_validation = true
+
     # ensure it's not staged anymore
     user.unstage!
 
@@ -260,11 +262,13 @@ class DiscourseConnect < DiscourseConnectBase
           registration_ip_address: ip_address,
         }
 
-        if SiteSetting.allow_user_locale && locale && LocaleSiteSetting.valid_value?(locale)
+        if SiteSetting.allowed_user_locales.present? && locale &&
+             SiteSetting.allowed_user_locale_values.include?(locale)
           user_params[:locale] = locale
         end
 
         user = User.new(user_params)
+        user.skip_username_watched_words_validation = true
 
         if SiteSetting.must_approve_users && EmailValidator.can_auto_approve_user?(email)
           ReviewableUser.set_approved_fields!(user, Discourse.system_user)
@@ -354,8 +358,8 @@ class DiscourseConnect < DiscourseConnectBase
       user.name = name || User.suggest_name(username.presence || email)
     end
 
-    if locale_force_update && SiteSetting.allow_user_locale && locale.present? &&
-         LocaleSiteSetting.valid_value?(locale)
+    if locale_force_update && SiteSetting.allowed_user_locales.present? && locale.present? &&
+         SiteSetting.allowed_user_locale_values.include?(locale)
       user.locale = locale
     end
 
@@ -424,7 +428,7 @@ class DiscourseConnect < DiscourseConnectBase
     suggester_input = [username]
     suggester_input << name if SiteSetting.use_name_for_username_suggestions
     suggester_input << email if SiteSetting.use_email_for_username_and_name_suggestions
-    UserNameSuggester.suggest(*suggester_input)
+    UserNameSuggester.suggest(*suggester_input, skip_watched_words: true)
   end
 
   def resolve_name

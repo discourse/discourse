@@ -1,3 +1,7 @@
+blog:
+  - changed-files:
+      - any-glob-to-any-file: plugins/blog/**/*
+
 boards:
   - changed-files:
       - any-glob-to-any-file: plugins/boards/**/*
@@ -170,10 +174,21 @@ styleguide:
   - changed-files:
       - any-glob-to-any-file: plugins/styleguide/**/*
 
+automation:
+  - changed-files:
+      - any-glob-to-any-file: plugins/automation/**/*
+
+discourse-workflows:
+  - changed-files:
+      - any-glob-to-any-file: plugins/discourse-workflows/**/*
+
+live:
+  - changed-files:
+      - any-glob-to-any-file: plugins/live/**/*
+
 migrations-tooling:
   - changed-files:
       - any-glob-to-any-file:
-          - migrations/**/*
           - script/bulk_import/**/*
           - script/import_scripts/**/*
 

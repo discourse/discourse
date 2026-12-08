@@ -1,3 +1,4 @@
+import { assert } from "@ember/debug";
 import { destroy } from "@ember/destroyable";
 import { type default as Owner, getOwner, setOwner } from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";
@@ -9,6 +10,7 @@ import type {
   AddTextOptions,
   AutocompleteHandler,
   AutocompleteOptions,
+  InsertBlockOptions,
   PlaceholderHandler,
   ReplaceTextOptions,
   SelectedText,
@@ -22,6 +24,7 @@ import type {
 import { bind } from "discourse/lib/decorators";
 import { isTesting } from "discourse/lib/environment";
 import escapeRegExp from "discourse/lib/escape-regexp";
+import type { LinkMatcher } from "discourse/lib/link-matcher";
 import putCursorAtEnd from "discourse/lib/put-cursor-at-end";
 import { generateLinkifyFunction } from "discourse/lib/text";
 import { siteDir } from "discourse/lib/text-direction";
@@ -63,18 +66,6 @@ interface InsertAtOptions {
 interface PlaceholderData {
   uploadPlaceholder: string;
   processingPlaceholder?: string;
-}
-
-interface LinkifyMatch {
-  index: number;
-  lastIndex: number;
-  raw: string;
-  url: string;
-}
-
-interface Linkify {
-  test(text: string): boolean;
-  match(text: string): LinkifyMatch[] | null;
 }
 
 const INDENT_DIRECTION_LEFT = "left";
@@ -127,7 +118,7 @@ export default class TextareaTextManipulation implements TextManipulation {
 
   state = trackedObject<ToolbarState & Record<string, unknown>>({});
 
-  _cachedLinkify?: Linkify;
+  _cachedLinkify?: LinkMatcher;
 
   constructor(
     owner: Owner,
@@ -165,13 +156,25 @@ export default class TextareaTextManipulation implements TextManipulation {
     this.textarea.focus({ preventScroll: true });
   }
 
-  insertBlock(text: string): void {
-    this._addBlock(this.getSelected(), text);
+  insertBlock(text: string, options?: InsertBlockOptions): void {
+    this._addBlock(options?.selected ?? this.getSelected(), text, options);
   }
 
   insertText(text: string, options?: AddTextOptions): void {
     this.addText(this.getSelected(), text, options);
   }
+
+  /** Returns the current selection, including its line's text. */
+  getSelected(
+    trimLeading: boolean | null | "" | undefined,
+    opts: SelectionOptions & { lineVal: true }
+  ): SelectedText & { lineVal: string };
+
+  /** Returns the current selection. */
+  getSelected(
+    trimLeading?: boolean | null | "",
+    opts?: SelectionOptions
+  ): SelectedText;
 
   getSelected(
     trimLeading?: boolean | null | "",
@@ -231,45 +234,36 @@ export default class TextareaTextManipulation implements TextManipulation {
     opts: ReplaceTextOptions = {}
   ): void {
     const val = this.value;
-    const needleStart = val.indexOf(oldVal);
+    let needleStart = val.indexOf(oldVal);
+    let needleLength = oldVal.length;
+
+    if (opts.index !== undefined && opts.regex) {
+      if (!opts.regex.global) {
+        throw new Error("Regex must be global");
+      }
+
+      const match = [...val.matchAll(opts.regex)][opts.index];
+      if (!match) {
+        return;
+      }
+      needleStart = match.index;
+      needleLength = match[0].length;
+    }
 
     if (needleStart === -1) {
-      // Nothing to replace.
       return;
     }
 
-    // Determine post-replace selection.
     const newSelection = determinePostReplaceSelection({
       selection: {
         start: this.textarea.selectionStart,
         end: this.textarea.selectionEnd,
       },
-      needle: { start: needleStart, end: needleStart + oldVal.length },
+      needle: { start: needleStart, end: needleStart + needleLength },
       replacement: { start: needleStart, end: needleStart + newVal.length },
     });
 
-    if (opts.index && opts.regex) {
-      if (!opts.regex.global) {
-        throw new Error("Regex must be global");
-      }
-
-      const regex = new RegExp(opts.regex);
-      let match;
-      for (let i = 0; i <= opts.index; i++) {
-        match = regex.exec(val);
-      }
-
-      if (match) {
-        this._insertAt(
-          match.index,
-          match.index + match[0].length,
-          newVal,
-          opts
-        );
-      }
-    } else {
-      this._insertAt(needleStart, needleStart + oldVal.length, newVal, opts);
-    }
+    this._insertAt(needleStart, needleStart + needleLength, newVal, opts);
 
     if (
       (opts.forceFocus || this.textarea === document.activeElement) &&
@@ -504,7 +498,9 @@ export default class TextareaTextManipulation implements TextManipulation {
       !selectedValue.match(/\[\/?[a-z =]+?\]/g)
     ) {
       if (this._cachedLinkify.test(plainText)) {
-        const match = this._cachedLinkify.match(plainText)[0];
+        const matches = this._cachedLinkify.match(plainText);
+        assert("linkify matched text it just tested positive", matches);
+        const match = matches[0];
         if (
           match &&
           match.index === 0 &&
@@ -740,7 +736,7 @@ export default class TextareaTextManipulation implements TextManipulation {
     const selected = this.getSelected();
     const captures = selected.pre.match(/\B:([\p{L}\p{N}_]*)$/u);
 
-    if (isEmpty(captures)) {
+    if (!captures) {
       if (selected.pre.match(/\S$/)) {
         this.addText(selected, ` :${code}:`);
       } else {
@@ -1012,7 +1008,7 @@ export default class TextareaTextManipulation implements TextManipulation {
     }
 
     const modifier = dAutocomplete.setupAutocomplete(
-      getOwner(this),
+      getOwner(this)!,
       this.textarea,
       this.autocompleteHandler,
       options
@@ -1155,7 +1151,11 @@ export default class TextareaTextManipulation implements TextManipulation {
       .join("\n");
   }
 
-  _addBlock(sel: SelectedText, text: string): void {
+  _addBlock(
+    sel: SelectedText,
+    text: string,
+    options?: InsertBlockOptions
+  ): void {
     text = (text || "").trim();
     if (text.length === 0) {
       return;
@@ -1163,6 +1163,7 @@ export default class TextareaTextManipulation implements TextManipulation {
 
     let start = sel.start;
     let end = sel.end;
+    const firstLineEnd = text.indexOf("\n");
 
     const newLinesBeforeSelection = sel.pre?.match(/\n*$/)?.[0]?.length;
     if (newLinesBeforeSelection) {
@@ -1185,7 +1186,11 @@ export default class TextareaTextManipulation implements TextManipulation {
     }
 
     this._insertAt(start, end, text);
-    this.textarea.setSelectionRange(start + text.length, start + text.length);
+    const cursorOffset =
+      options?.moveCursorInside && firstLineEnd !== -1
+        ? (sel.pre.length > 0 ? 2 : 0) + firstLineEnd + 1
+        : text.length;
+    this.textarea.setSelectionRange(start + cursorOffset, start + cursorOffset);
     schedule("afterRender", this, this.blurAndFocus);
   }
 
@@ -1320,7 +1325,8 @@ class TextareaPlaceholderHandler implements PlaceholderHandler {
 
     this.textManipulation.replaceText(
       placeholderData.uploadPlaceholder,
-      placeholderData.processingPlaceholder
+      placeholderData.processingPlaceholder,
+      { skipFocus: true }
     );
 
     // Safari applies user-defined replacements to text inserted programmatically.
@@ -1328,38 +1334,64 @@ class TextareaPlaceholderHandler implements PlaceholderHandler {
     // where that transformation has been applied to the original placeholder
     this.textManipulation.replaceText(
       placeholderData.uploadPlaceholder.replace("...", "…"),
-      placeholderData.processingPlaceholder
+      placeholderData.processingPlaceholder,
+      { skipFocus: true }
     );
   }
 
   progressComplete(file: UppyFile): void {
     const placeholderData = this.#placeholders[file.id]!;
+
+    // A preprocessor can complete a file without reporting progress for it, in
+    // which case no processing placeholder was ever shown.
+    if (placeholderData.processingPlaceholder === undefined) {
+      return;
+    }
+
     this.textManipulation.replaceText(
       placeholderData.processingPlaceholder,
-      placeholderData.uploadPlaceholder
+      placeholderData.uploadPlaceholder,
+      { skipFocus: true }
     );
+    placeholderData.processingPlaceholder = undefined;
   }
 
   cancelAll(): void {
-    Object.values(this.#placeholders).forEach((data) => {
-      this.textManipulation.replaceText(data.uploadPlaceholder, "");
-    });
+    Object.values(this.#placeholders).forEach((data) =>
+      this.#removePlaceholder(data)
+    );
+    this.#placeholders = {};
   }
 
   cancel(file: UppyFile): void {
-    if (this.#placeholders[file.id]) {
-      this.textManipulation.replaceText(
-        this.#placeholders[file.id].uploadPlaceholder,
-        ""
-      );
+    const placeholderData = this.#placeholders[file.id];
+    if (placeholderData) {
+      this.#removePlaceholder(placeholderData);
+      delete this.#placeholders[file.id];
     }
   }
 
   success(file: UppyFile, markdown: string): void {
+    const placeholderData = this.#placeholders[file.id];
+    if (!placeholderData) {
+      return;
+    }
+
     this.textManipulation.replaceText(
-      this.#placeholders[file.id].uploadPlaceholder.trim(),
-      markdown
+      placeholderData.uploadPlaceholder.trim(),
+      markdown,
+      { skipFocus: true }
     );
+  }
+
+  #removePlaceholder(placeholderData: PlaceholderData): void {
+    if (placeholderData.processingPlaceholder !== undefined) {
+      this.textManipulation.replaceText(
+        placeholderData.processingPlaceholder,
+        ""
+      );
+    }
+    this.textManipulation.replaceText(placeholderData.uploadPlaceholder, "");
   }
 
   #uploadPlaceholder(file: UppyFile, currentMarkdown: string): string {

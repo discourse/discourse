@@ -24,12 +24,18 @@ id:
         context_menu:
           actions:
             delete: "Hapus"
+        reorderable_list:
+          table_type: "Tipe"
+          cross_list_primary: "Utama"
         toasts:
           title: "Toast"
         font_scale:
           title: "Sistem Font"
         colors:
           title: "Warna"
+        design_variables:
+          type: "Tipe"
+          default: "Asal"
         icons:
           title: "Ikon"
           full_list: "Lihat daftar lengkap Font Awesome Icons"

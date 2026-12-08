@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action, get } from "@ember/object";
 import { service } from "@ember/service";
 import { MODIFIER_REGEXP } from "discourse/components/search-menu";
@@ -7,7 +6,7 @@ import escapeRegExp from "discourse/lib/escape-regexp";
 import DButton from "discourse/ui-kit/d-button";
 import dRovingFocus from "discourse/ui-kit/modifiers/d-roving-focus";
 import { i18n } from "discourse-i18n";
-import shortcutLabel from "../lib/shortcut-label";
+import shortcutLabel from "../lib/shortcut-label.js";
 
 function shortcutHint(...keys) {
   return i18n("discourse_ai.discobot_discoveries.shortcut_hint", {

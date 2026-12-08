@@ -12,9 +12,10 @@ class PostRevisor
     attr_reader :topic, :user
     attr_accessor :silent
 
-    def initialize(topic, user)
+    def initialize(topic, user, guardian: nil)
       @topic = topic
       @user = user
+      @guardian = guardian
       @changed = {}
       @errored = false
       @silent = false
@@ -147,6 +148,7 @@ class PostRevisor
     if new_category.nil? && tc.topic.private_message?
       tc.record_change("category_id", current_category.id, nil)
       tc.topic.category_id = nil
+      tc.topic.reviewables.update_all(category_id: nil)
     elsif new_category.nil? || tc.guardian.can_move_topic_to_category?(new_category_id)
       tags =
         if fields[:tags].present?
@@ -199,12 +201,30 @@ class PostRevisor
       return
     end
 
+    visible_categories = Category.where(id: [old_category.id, new_category.id])
+    small_action_audiences.each do |audience|
+      visible_categories = visible_categories.where(id: audience[:category_ids])
+    end
+    visible_category_ids = visible_categories.pluck(:id)
+    old_category = nil if visible_category_ids.exclude?(old_category.id)
+    new_category = nil if visible_category_ids.exclude?(new_category.id)
+    return if !old_category && !new_category
+
+    translation =
+      if old_category && new_category
+        "topic_category_changed"
+      elsif old_category
+        "topic_category_changed_from"
+      else
+        "topic_category_changed_to"
+      end
+
     topic.add_moderator_post(
       user,
       I18n.t(
-        "topic_category_changed",
-        from: "##{old_category.slug_ref}",
-        to: "##{new_category.slug_ref}",
+        translation,
+        from: old_category && "##{old_category.slug_ref}",
+        to: new_category && "##{new_category.slug_ref}",
       ),
       post_type: Post.types[:whisper],
       action_code: "category_changed",
@@ -217,9 +237,34 @@ class PostRevisor
       return
     end
 
+    audiences = small_action_audiences
+    if topic.private_message?
+      pm_tag_group_ids = SiteSetting.pm_tags_allowed_for_groups_map
+      if SiteSetting.granular_anonymous_and_logged_in_groups_permissions
+        pm_tag_group_ids -= [Group::AUTO_GROUPS[:everyone]]
+      end
+      pm_tags_visible =
+        audiences.all? do |audience|
+          reader_group_ids = audience[:group_ids] + [Group::AUTO_GROUPS[:logged_in_users]]
+          (reader_group_ids & pm_tag_group_ids).any?
+        end
+      return if !pm_tags_visible
+    end
+
+    visible_tags = Tag.where(name: added_tags + removed_tags)
+    audiences.each do |audience|
+      next if audience[:group_ids].include?(Group::AUTO_GROUPS[:admins])
+      visible_tags =
+        visible_tags.where(id: DiscourseTagging.visible_tags_for_groups(**audience).select(:id))
+    end
+    visible_tag_names = visible_tags.pluck(:name)
+    added_tags &= visible_tag_names
+    removed_tags &= visible_tag_names
+    return if added_tags.empty? && removed_tags.empty?
+
     topic.add_moderator_post(
       user,
-      tags_changed_raw(added: added_tags, removed: removed_tags),
+      tags_changed_raw(added: added_tags, removed: removed_tags, guardian: Guardian.new(user)),
       post_type: Post.types[:whisper],
       action_code: "tags_changed",
       custom_fields: {
@@ -229,24 +274,71 @@ class PostRevisor
     )
   end
 
-  def self.tags_changed_raw(added:, removed:)
+  def self.small_action_audiences
+    # staff receive whisper email context without configured whisper access
+    implicit_groups = Group::AUTO_GROUPS.values_at(:admins, :moderators)
+    audience_group_ids =
+      (SiteSetting.whispers_allowed_groups_map | implicit_groups) - [Group::AUTO_GROUPS[:staff]]
+    audience_group_ids.map do |group_id|
+      group_ids = [group_id, Group::AUTO_GROUPS[:everyone], Group::AUTO_GROUPS[:trust_level_0]]
+      if Group::AUTO_GROUPS.values_at(:admins, :moderators).include?(group_id)
+        group_ids << Group::AUTO_GROUPS[:staff]
+      elsif Group.trust_group_ids.include?(group_id)
+        group_ids |= Group.desired_trust_level_groups(group_id - Group::AUTO_GROUPS[:trust_level_0])
+      end
+
+      categories = Category.all
+      unless group_id == Group::AUTO_GROUPS[:admins] &&
+               !SiteSetting.suppress_secured_categories_from_admin
+        categories =
+          Category.where(read_restricted: false).or(
+            Category.where(
+              id:
+                CategoryGroup.where(
+                  group_id: group_ids + [Group::AUTO_GROUPS[:logged_in_users]],
+                ).select(:category_id),
+            ),
+          )
+      end
+      { group_ids:, category_ids: categories.select(:id) }
+    end
+  end
+  private_class_method :small_action_audiences
+
+  def self.tags_changed_raw(added:, removed:, guardian:)
     if removed.present? && added.present?
       I18n.t(
         "topic_tag_changed.added_and_removed",
-        added: tag_list_to_raw(added),
-        removed: tag_list_to_raw(removed),
+        added: tag_list_to_raw(added, guardian:),
+        removed: tag_list_to_raw(removed, guardian:),
       )
     elsif added.present?
-      I18n.t("topic_tag_changed.added", added: tag_list_to_raw(added))
+      I18n.t("topic_tag_changed.added", added: tag_list_to_raw(added, guardian:))
     elsif removed.present?
-      I18n.t("topic_tag_changed.removed", removed: tag_list_to_raw(removed))
+      I18n.t("topic_tag_changed.removed", removed: tag_list_to_raw(removed, guardian:))
     end
   end
 
-  def self.tag_list_to_raw(tag_list)
-    HashtagAutocompleteService
-      .new(Discourse.system_user.guardian)
-      .hashtags_for("tag", tag_list.sort)
+  def self.tag_list_to_raw(tag_list, guardian:)
+    simple_ref = /\A[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*\z/
+    sorted_names = tag_list.sort
+    safe_names =
+      sorted_names.select { |name| name.match?(simple_ref) && HashtagRewriter.usable_ref?(name) }
+    tag_refs =
+      safe_names.zip(HashtagAutocompleteService.new(guardian).hashtags_for("tag", safe_names)).to_h
+
+    sorted_names
+      .map do |name|
+        if tag_refs.key?(name)
+          tag_refs.fetch(name)
+        elsif name.match?(/\A[\p{L}\p{N}]+(?:[ -][\p{L}\p{N}]+)*\z/)
+          name
+        else
+          text = name.gsub(/\s+/, " ")
+          fence = "`" * (text.scan(/`+/).map(&:length).max.to_i + 1)
+          "#{fence} #{text} #{fence}"
+        end
+      end
       .join(", ")
   end
 
@@ -281,6 +373,7 @@ class PostRevisor
   # @option opts [Boolean] :skip_validations Ask ActiveRecord to skip validations
   # @option opts [Boolean] :skip_revision Do not create a new PostRevision record
   # @option opts [Boolean] :skip_staff_log Skip creating an entry in the staff action log
+  # @option opts [Guardian] :guardian Run permission checks with this guardian instead of the editor's
   # @option opts [Boolean] :silent Don't send notifications to user
   # @option opts [Boolean] :hidden Force the created revision to be hidden from non-staff users
   # @option opts [String] :expected_raw Reject the revision if the post changed before persistence
@@ -291,7 +384,8 @@ class PostRevisor
     @fields = fields.with_indifferent_access
     @opts = opts
 
-    @topic_changes = TopicChanges.new(@topic, editor)
+    @guardian = opts[:guardian] || Guardian.new(editor)
+    @topic_changes = TopicChanges.new(@topic, editor, guardian: @guardian)
 
     # some normalization
     @fields[:raw] = cleanup_whitespaces(@fields[:raw]) if @fields.has_key?(:raw)
@@ -334,9 +428,12 @@ class PostRevisor
     @topic.acting_user = @editor
     @revised_at = @opts[:revised_at] || Time.now
     @last_version_at = @post.last_version_at || Time.now
+    @latest_revision_unlisted =
+      @post.version > 1 &&
+        PostRevision.where(post_id: @post.id, number: @post.version).pick(:unlisted)
 
     if guardian.affected_by_slow_mode?(@topic) && !grace_period_edit? &&
-         SiteSetting.slow_mode_prevents_editing
+         SiteSetting.slow_mode_prevents_editing && !@opts[:bypass_slow_mode]
       @post.errors.add(:base, I18n.t("cannot_edit_on_slow_mode"))
       return false
     end
@@ -430,7 +527,7 @@ class PostRevisor
 
     Topic.reset_highest(@topic.id) unless only_user_id_changed
     post_process_post
-    alert_users
+    alert_users(old_raw)
     publish_changes
     grant_badge
 
@@ -485,11 +582,17 @@ class PostRevisor
       return true
     end
     edited_by_another_user? || flagged? || !grace_period_edit? || owner_changed? ||
-      force_new_version? || edit_reason_specified?
+      force_new_version? || edit_reason_specified? || latest_revision_unlisted?
   end
 
   def edit_reason_specified?
     @fields[:edit_reason].present? && @fields[:edit_reason] != @post.edit_reason
+  end
+
+  # Folding a new edit into an unlisted revision would also skip it for non-staff.
+  # Read up front because `should_create_new_version?` is re-checked after the bump.
+  def latest_revision_unlisted?
+    @latest_revision_unlisted
   end
 
   def flagged?
@@ -615,7 +718,7 @@ class PostRevisor
 
     @post.edit_reason = @fields[:edit_reason] if should_create_new_version?
     @post.last_editor_id = @editor.id
-    @post.word_count = @fields[:raw].scan(/[[:word:]]+/).size if @fields.has_key?(:raw)
+    @post.word_count = Post.count_words(@fields[:raw]) if @fields.has_key?(:raw)
     @post.self_edits += 1 if self_edit?
 
     @post.extract_quoted_post_numbers
@@ -677,7 +780,7 @@ class PostRevisor
   end
 
   def remove_flags_and_unhide_post
-    return if @opts[:deleting_post]
+    return if @opts[:deleting_post] || @opts[:recovering_post]
     return unless editing_a_flagged_and_hidden_post?
 
     flaggers = []
@@ -800,8 +903,8 @@ class PostRevisor
 
   def bump_topic
     @topic.update_column(:bumped_at, Time.now)
-    TopicTrackingState.publish_muted(@topic)
-    TopicTrackingState.publish_unmuted(@topic)
+    TopicTrackingState.publish_muted(@topic, whisper: @post.whisper?)
+    TopicTrackingState.publish_unmuted(@topic, whisper: @post.whisper?)
     TopicTrackingState.publish_latest(@topic)
   end
 
@@ -876,9 +979,22 @@ class PostRevisor
     DiscourseEvent.trigger(:post_edited, @post, topic_changed?, self)
   end
 
-  def alert_users
+  def alert_users(old_raw)
     return if @editor.id == Discourse::SYSTEM_USER_ID
-    Jobs.enqueue(:post_alert, post_id: @post.id)
+
+    added_mentions =
+      if old_raw == @post.raw
+        []
+      else
+        @post.raw_mentions - PostAnalyzer.new(old_raw, @post.topic_id).raw_mentions
+      end
+
+    Jobs.enqueue(
+      :post_alert,
+      post_id: @post.id,
+      added_mentions: added_mentions,
+      editor_id: @editor.id,
+    )
   end
 
   def publish_changes

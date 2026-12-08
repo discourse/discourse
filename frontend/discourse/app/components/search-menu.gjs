@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { cancel } from "@ember/runloop";
@@ -26,10 +25,12 @@ import {
   searchTermScopesToPMs,
   updateRecentSearches,
 } from "discourse/lib/search";
-import { applyValueTransformer } from "discourse/lib/transformer";
+import {
+  applyBehaviorTransformer,
+  applyValueTransformer,
+} from "discourse/lib/transformer";
 import DiscourseURL from "discourse/lib/url";
 import userSearch from "discourse/lib/user-search";
-import { and } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
@@ -59,7 +60,11 @@ export default class SearchMenu extends Component {
 
   searchInputId = this.args.searchInputId ?? "search-term";
   closeWhenHidden = modifier((_element, [hidden]) => hidden && this.close());
+
+  /** @type {import("@ember/runloop").Timer | null} */
   _debouncer = null;
+
+  /** @type {(Promise<unknown> & { abort: () => void }) | null} */
   _activeSearch = null;
 
   willDestroy() {
@@ -252,9 +257,15 @@ export default class SearchMenu extends Component {
   clearSearch(e) {
     e.stopPropagation();
     e.preventDefault();
-    this.search.activeGlobalSearchTerm = "";
-    this.search.focusSearchInput();
-    this.triggerSearch();
+    applyBehaviorTransformer(
+      "search-menu-clear-search",
+      () => {
+        this.search.activeGlobalSearchTerm = "";
+        this.search.focusSearchInput();
+        this.triggerSearch();
+      },
+      { location: this.args.location }
+    );
   }
 
   @action
@@ -280,7 +291,14 @@ export default class SearchMenu extends Component {
   }
 
   @action
-  updateTypeFilter(value) {
+  updateTypeFilter(value, { cancelPendingSearch = false } = {}) {
+    if (cancelPendingSearch) {
+      cancel(this._debouncer);
+      this.cancel();
+      this.loading = false;
+      this.invalidTerm = false;
+      this.suggestionKeyword = false;
+    }
     this.typeFilter = value;
   }
 

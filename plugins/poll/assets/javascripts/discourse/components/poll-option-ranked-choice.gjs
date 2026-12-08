@@ -3,8 +3,8 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import routeAction from "discourse/helpers/route-action";
 import DButton from "discourse/ui-kit/d-button";
-import decoratePollOption from "../modifiers/decorate-poll-option";
-import PollOptionRankedChoiceDropdown from "./poll-option-ranked-choice-dropdown";
+import decoratePollOption from "../modifiers/decorate-poll-option.js";
+import PollOptionRankedChoiceDropdown from "./poll-option-ranked-choice-dropdown.gjs";
 
 export default class PollOptionsComponent extends Component {
   @service currentUser;
@@ -18,13 +18,13 @@ export default class PollOptionsComponent extends Component {
     <div
       class="ranked-choice-poll-option"
       data-poll-option-id={{@option.id}}
-      data-poll-option-rank={{@option.rank}}
+      data-poll-option-rank={{@rank}}
       tabindex="0"
     >
       {{#if this.currentUser}}
         <PollOptionRankedChoiceDropdown
           @option={{@option}}
-          @rank={{@option.rank}}
+          @rank={{@rank}}
           @rankedChoiceDropdownContent={{@rankedChoiceDropdownContent}}
           @sendRank={{this.sendRank}}
         />

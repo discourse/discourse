@@ -1,13 +1,34 @@
 /* eslint-disable ember/no-classic-components, ember/require-tagless-components */
 import Component, { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { schedule } from "@ember/runloop";
+import { service } from "@ember/service";
 import { waitForPromise } from "@ember/test-waiters";
 import { classNames } from "@ember-decorators/component";
 import { on as onEvent } from "@ember-decorators/object";
 import { Promise } from "rsvp";
 import { i18n } from "discourse-i18n";
+
+/**
+ * @typedef {Object} DateInputPicker
+ * @property {(date: import("moment").Moment | Date | string | null, preventOnSelect?: boolean) => void} setDate
+ * @property {(date: import("moment").Moment | Date | string | null | undefined) => void} setMinDate
+ * @property {() => void} hide
+ * @property {() => void} destroy
+ */
+
+// Mirrors the field order and separators Android's native date input uses,
+// which follow the browser locale rather than the site locale. Day 31 keeps
+// the order unambiguous.
+function numericDatePlaceholder() {
+  const sample = new Date(new Date().getFullYear(), 11, 31);
+
+  return new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(sample);
+}
 
 function isInputDateSupported() {
   const input = document.createElement("input");
@@ -19,13 +40,27 @@ function isInputDateSupported() {
 
 @classNames("d-date-input")
 export default class DDateInput extends Component {
+  @service capabilities;
+
+  /** @type {import("moment").Moment | Date | string | null | undefined} */
   date = null;
   useNativePicker = isInputDateSupported();
+
+  /** @type {DateInputPicker | null} */
   _picker = null;
 
-  @computed("_placeholder")
+  @computed("_placeholder", "useNativePicker")
   get placeholder() {
-    return this._placeholder || i18n("dates.placeholder");
+    if (this._placeholder) {
+      return this._placeholder;
+    }
+
+    // iOS shows the chosen date in words, so a numeric pattern would mislead.
+    if (this.useNativePicker && this.capabilities.isAndroid) {
+      return numericDatePlaceholder();
+    }
+
+    return i18n("dates.placeholder");
   }
 
   set placeholder(value) {
@@ -137,9 +172,17 @@ export default class DDateInput extends Component {
     };
     picker.setDate = (date) => {
       picker.value = date ? moment(date).format("YYYY-MM-DD") : null;
+      this._toggleHasValueClass(picker.value);
     };
     picker.setMinDate = (date) => {
-      picker.min = date ? moment(date).format("YYYY-MM-DD") : "";
+      const min = date ? moment(date).format("YYYY-MM-DD") : "";
+
+      // Assigning `min`, even to its current value, resets the browser's
+      // in-progress segment typing, so a year typed digit by digit would be
+      // cut short by the update each keystroke triggers.
+      if (picker.min !== min) {
+        picker.min = min;
+      }
     };
 
     if (this.date) {
@@ -192,6 +235,7 @@ export default class DDateInput extends Component {
     <Input
       class="date-picker"
       id={{this.inputId}}
+      max="9999-12-31"
       placeholder={{this.placeholder}}
       ...attributes
       @type={{this.inputType}}

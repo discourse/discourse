@@ -23,12 +23,17 @@ DiscourseAi::Engine.routes.draw do
     get "quick-search" => "embeddings#quick_search"
   end
 
+  scope module: :inferred_concepts, path: "/concepts", defaults: { format: :json } do
+    get "filter/search" => "concepts#search"
+  end
+
   scope module: :discord, path: "/discord", defaults: { format: :json } do
     post "interactions" => "bot#interactions"
   end
 
   scope module: :ai_bot, path: "/ai-bot", defaults: { format: :json } do
     get "bot-username" => "bot#show_bot_username"
+    get "check-access" => "bot#check_access"
     get "post/:post_id/show-debug-info" => "bot#show_debug_info"
     get "show-debug-info/:id" => "bot#show_debug_info_by_id"
     post "post/:post_id/stop-streaming" => "bot#stop_streaming_response"
@@ -37,12 +42,14 @@ DiscourseAi::Engine.routes.draw do
 
   scope module: :discover, path: "/discoveries", defaults: { format: :json } do
     post "reply" => "discoveries#reply"
+    put "tabs" => "discoveries#record_tabs"
     get "recent" => "discoveries#recent"
     delete "recent" => "discoveries#clear_recent"
     post "continue-convo" => "discoveries#continue_convo"
   end
 
   scope module: :ai_bot, path: "/ai-bot/shared-ai-conversations" do
+    get "/" => "shared_ai_conversations#index"
     post "/" => "shared_ai_conversations#create"
     delete "/:share_key" => "shared_ai_conversations#destroy"
     get "/:share_key" => "shared_ai_conversations#show"
@@ -56,9 +63,35 @@ DiscourseAi::Engine.routes.draw do
     put "/:topic_id/starred" => "conversations#update_starred"
   end
 
+  scope module: :ai_bot, path: "/ai-bot/artifact-shares" do
+    get "/" => "artifact_shares#index"
+    get "/eligibility/:id" => "artifact_shares#eligibility"
+    post "/:id" => "artifact_shares#create"
+    put "/:share_key" => "artifact_shares#update"
+    delete "/:share_key" => "artifact_shares#destroy"
+    get "/:share_key/metadata" => "artifacts#shared_metadata", :defaults => { format: :json }
+    get "/:share_key/forum" => "artifacts#forum"
+    get "/:share_key" => "artifacts#shared"
+  end
+
+  scope module: :ai_bot, path: "/ai-bot/artifact-share-key-values/:share_key" do
+    get "/" => "artifact_share_key_values#index"
+    post "/" => "artifact_share_key_values#set"
+    delete "/" => "artifact_share_key_values#destroy"
+  end
+
   scope module: :ai_bot, path: "/ai-bot/artifacts" do
+    get "/:id/metadata" => "artifacts#metadata", :defaults => { format: :json }
+    get "/:id/embed" => "artifacts#embed"
+    get "/:id/:version/embed" => "artifacts#embed"
     get "/:id" => "artifacts#show"
     get "/:id/:version" => "artifacts#show"
+  end
+
+  scope path: "/artifacts", defaults: { format: :json } do
+    post "/" => "artifacts#create"
+    get "/:id" => "artifacts#show", :constraints => { id: /\d+/ }
+    post "/:id/versions" => "artifacts#create_version", :constraints => { id: /\d+/ }
   end
 
   scope module: :ai_bot, path: "/ai-bot/artifact-key-values/:artifact_id" do
@@ -80,6 +113,14 @@ DiscourseAi::Engine.routes.draw do
     get "/posts" => "sentiment#posts", :constraints => StaffConstraint.new
   end
 
+  scope module: :ai_moderation,
+        path: "/ai-moderation/dsa-classifications",
+        defaults: {
+          format: :json,
+        } do
+    post ":reviewable_id/suggest" => "dsa_classifications#suggest"
+  end
+
   scope module: :translation, path: "/translate", defaults: { format: :json } do
     post "/posts/:post_id" => "translation#translate"
     post "/topics/:topic_id" => "translation#schedule_topic"
@@ -93,8 +134,7 @@ end
 Discourse::Application.routes.draw do
   mount DiscourseAi::Engine, at: "discourse-ai"
 
-  get "admin/dashboard/sentiment" => "discourse_ai/admin/dashboard#sentiment",
-      :constraints => StaffConstraint.new
+  get "/review/bulk" => "discourse_ai/ai_moderation/reviewable_suggestions#index"
 
   scope "/admin/plugins/discourse-ai", constraints: AdminConstraint.new do
     get "/ask-ai-reports/:report_id/subjects/:subject_id/asks" =>
@@ -106,7 +146,7 @@ Discourse::Application.routes.draw do
         :format => :json
 
     resources :ask_ai_reports,
-              only: %i[index create],
+              only: %i[index show create],
               path: "ask-ai-reports",
               controller: "discourse_ai/admin/ask_ai_reports",
               defaults: {
@@ -133,6 +173,10 @@ Discourse::Application.routes.draw do
               path: "ai-agents",
               controller: "discourse_ai/admin/ai_agents"
 
+    get "/ai-agents/bot-candidates" => "discourse_ai/admin/ai_agents#bot_candidates"
+    get "/ai-agents/external/new" => "discourse_ai/admin/ai_agents#new"
+    get "/ai-agents/:id/external" => "discourse_ai/admin/ai_agents#external"
+    post "/ai-agents/:id/api-key" => "discourse_ai/admin/ai_agents#generate_api_key"
     post "/ai-agents/stream-reply" => "discourse_ai/admin/ai_agents#stream_reply"
     post "/ai-agents/:id/create-user", to: "discourse_ai/admin/ai_agents#create_user"
     get "/ai-agents/:id/export", to: "discourse_ai/admin/ai_agents#export", format: :json
@@ -169,6 +213,9 @@ Discourse::Application.routes.draw do
     get "/rag-document-fragments/files/status",
         to: "discourse_ai/admin/rag_document_fragments#indexing_status_check"
 
+    get "/ai-models" => "admin/plugins#index"
+    get "/ai-models/new" => "admin/plugins#index"
+
     get "/ai-usage", to: "discourse_ai/admin/ai_usage#show"
     get "/ai-usage-report", to: "discourse_ai/admin/ai_usage#report"
     get "/ai-logs", to: "discourse_ai/admin/ai_logs#index"
@@ -193,6 +240,13 @@ Discourse::Application.routes.draw do
       collection { post :test }
     end
 
+    resources :ai_decision_models,
+              only: %i[index new create edit update destroy],
+              path: "ai-decision-models",
+              controller: "discourse_ai/admin/ai_decision_models" do
+      collection { post :test }
+    end
+
     resources :ai_llm_quotas,
               controller: "discourse_ai/admin/ai_llm_quotas",
               path: "quotas",
@@ -214,5 +268,20 @@ Discourse::Application.routes.draw do
               only: %i[index show new create edit update destroy],
               path: "ai-secrets",
               controller: "discourse_ai/admin/ai_secrets"
+
+    resources :ai_concepts,
+              only: %i[index show new create edit update destroy],
+              path: "ai-concepts",
+              controller: "discourse_ai/admin/ai_concepts" do
+      member do
+        post :merge
+        post :promote_to_tag, path: "promote-to-tag"
+      end
+      collection do
+        get :tree
+        post :curate
+        post :seed
+      end
+    end
   end
 end

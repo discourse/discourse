@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { makeArray } from "discourse/lib/helpers";
@@ -10,8 +9,8 @@ import {
   normalizeOptions,
   propertyOptionLabel,
   propertySelectNoneKey,
-} from "../../../lib/workflows/property-engine";
-import ExpressionWrapper from "./expression-wrapper";
+} from "../../../lib/workflows/property-engine.js";
+import ExpressionWrapper from "./expression-wrapper.gjs";
 
 export class DynamicOptionsMultiSelect extends MultiSelect {
   search(filter) {

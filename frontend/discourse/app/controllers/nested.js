@@ -21,8 +21,14 @@ import Post from "discourse/models/post";
 import { i18n } from "discourse-i18n";
 import processNode, {
   registerPostInTopicPostStream,
-} from "../lib/process-node";
+} from "../lib/process-node.js";
 
+/**
+ * @typedef {Object} NestedContextNode
+ * @property {import("discourse/models/post").default} post
+ * @property {NestedContextNode[]} children
+ * @property {number | string} _renderKey
+ */
 export default class NestedController extends Controller {
   @service appEvents;
   @service composer;
@@ -46,13 +52,21 @@ export default class NestedController extends Controller {
   @tracked effectiveSort;
   @tracked messageBusLastId;
   @tracked postNumber;
+
+  /** @type {string | number | null} */
   @tracked context = null;
   @tracked contextMode = false;
+
+  /** @type {NestedContextNode | null} */
   @tracked contextChain = null;
   @tracked initialFocusedPath = [];
+
+  /** @type {number | null} */
   @tracked targetPostNumber = null;
   @tracked contextNoAncestors = false;
   @tracked ancestorsTruncated = false;
+
+  /** @type {number | null} */
   @tracked topAncestorPostNumber = null;
   @tracked newRootPostIds = [];
   @tracked editingTopic = false;
@@ -74,6 +88,7 @@ export default class NestedController extends Controller {
   fetchedChildrenCache = new Map();
 
   // Scroll anchor for cache restoration: { postNumber, offsetFromTop, scrollY? }
+  /** @type {{ postNumber: number, offsetFromTop: number, scrollY?: number } | null} */
   scrollAnchor = null;
 
   quoteState = new QuoteState();
@@ -308,11 +323,12 @@ export default class NestedController extends Controller {
       return;
     }
 
-    this.#latestScrollAnchor = scrollAnchor;
-    this.#saveScrollAnchorToSession(this.#cacheKey(), scrollAnchor);
+    const cacheKey = this.#cacheKey();
+    this.#latestScrollAnchor = { cacheKey, scrollAnchor };
+    this.#saveScrollAnchorToSession(cacheKey, scrollAnchor);
   }
 
-  saveToCache(scrollAnchor = this.#latestScrollAnchor) {
+  saveToCache(scrollAnchor = null) {
     if (!this.topic) {
       return;
     }
@@ -340,6 +356,10 @@ export default class NestedController extends Controller {
     };
 
     const cacheKey = this.#cacheKey();
+    // A loading spinner can hide the outgoing topic before the route saves it.
+    if (this.#latestScrollAnchor?.cacheKey === cacheKey) {
+      scrollAnchor ??= this.#latestScrollAnchor.scrollAnchor;
+    }
 
     this.nestedViewCache.save(cacheKey, {
       formatVersion: NESTED_VIEW_CACHE_FORMAT_VERSION,

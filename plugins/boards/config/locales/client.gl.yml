@@ -28,9 +28,12 @@ gl:
         topic_reply_count:
           one: "%{count} resposta"
           other: "%{count} repostas"
-        created_by: "Creado por"
+        owners:
+          one: "Propietario"
+          other: "Propietarios"
       manage:
         name: "Nome"
+        board_description: "Descrición"
         slug: "Localizador abreviado"
         constraint_categories: "Categorías"
         constraint_tags: "Etiquetas"

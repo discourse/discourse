@@ -1,8 +1,14 @@
 # frozen_string_literal: true
 
-# Playwright/Chrome driver setup for system specs: the remote-debugging endpoint,
-# the Chrome launch args, and driver registration.
-CHROME_REMOTE_DEBUGGING_PORT = (ENV["CHROME_REMOTE_DEBUGGING_PORT"] || 50_062).to_s
+require "capybara"
+
+require "mini_capybara_driver"
+
+require_relative "capybara_patches"
+
+# The Chrome inspection endpoint used by the debugger prompt.
+CHROME_REMOTE_DEBUGGING_PORT =
+  ((ENV["CHROME_REMOTE_DEBUGGING_PORT"] || 50_062).to_i + ENV["TEST_ENV_NUMBER"].to_i).to_s
 CHROME_REMOTE_DEBUGGING_ADDRESS = ENV["CHROME_REMOTE_DEBUGGING_ADDRESS"] || "127.0.0.1"
 
 module SystemDrivers
@@ -32,9 +38,10 @@ module SystemDrivers
   # suffix for the `allow_network:` host set so each set gets its own browser
   # (host-resolver-rules are a launch arg and can't be changed per-test).
   def self.driver_for(example)
-    driver = [:playwright]
+    driver = [:chromium]
+    driver << :headless_shell if chromium_headless_shell?(example)
     driver << :mobile if example.metadata[:mobile]
-    driver << :chrome
+    driver << example.metadata[:color_scheme] if example.metadata[:color_scheme]
 
     hosts = allow_network_hosts(example)
     driver << "net#{Digest::SHA1.hexdigest(hosts.join(","))[0, 10]}" if hosts.any?
@@ -43,82 +50,113 @@ module SystemDrivers
   end
 
   def self.register!(example)
-    base_options = {
-      browser_type: :chromium,
-      channel: :chromium,
-      headless: (ENV["PLAYWRIGHT_HEADLESS"].presence || ENV["SELENIUM_HEADLESS"].presence) != "0",
-      acceptDownloads: true,
-      downloadsPath: Downloads::FOLDER,
-      slowMo: ENV["PLAYWRIGHT_SLOW_MO_MS"].to_i, # https://playwright.dev/docs/api/class-browsertype#browser-type-launch-option-slow-mo
-      playwright_cli_executable_path: "./node_modules/.bin/playwright",
-      logger: Logger.new(IO::NULL),
-      # NOTE: timezoneId is NOT set here because the driver is cached and reused,
-      # so only the first test's timezone would be applied. Instead, we use CDP
-      # to override the timezone per-test in the system before(:each) hook.
-      colorScheme: example.metadata[:color_scheme],
-    }
-
-    if ENV["CAPYBARA_REMOTE_DRIVER_URL"].present?
-      base_options[:browser] = :remote
-      base_options[:url] = ENV["CAPYBARA_REMOTE_DRIVER_URL"]
-    end
-
-    register_chrome(
-      :playwright_mobile_chrome,
-      **base_options,
-      args: apply_base_chrome_args,
-      mobile: true,
-    )
-    register_chrome(:playwright_chrome, **base_options, args: apply_base_chrome_args, mobile: false)
-
-    # Specs that need a specific external host register their own browser, with
-    # those hosts excluded from the request block (see apply_base_chrome_args).
-    hosts = allow_network_hosts(example)
-    if hosts.any?
-      register_chrome(
-        driver_for(example),
-        **base_options,
-        args: apply_base_chrome_args(allow_network: hosts),
-        mobile: !!example.metadata[:mobile],
-      )
-    end
-
-    Capybara.default_driver = :playwright_chrome
+    name = driver_for(example)
+    MiniCapybaraDriver.register(name, browser: :chromium) { browser_options(example) }
+    Capybara.default_driver = name
   end
 
-  def self.register_chrome(name, mobile:, **options)
-    mobile_options =
-      if mobile
-        {
-          deviceScaleFactor: 3,
-          isMobile: true,
-          hasTouch: true,
-          userAgent: MOBILE_USER_AGENT,
-          defaultBrowserType: "webkit",
-          viewport: ENV["PLAYWRIGHT_NO_VIEWPORT"] == "1" ? nil : { width: 390, height: 664 },
-        }
-      else
-        { viewport: ENV["PLAYWRIGHT_NO_VIEWPORT"] == "1" ? nil : { width: 1400, height: 1400 } }
-      end
+  def self.browser_options(example)
+    mobile = !!example.metadata[:mobile]
+    headless_shell = chromium_headless_shell?(example)
+    unthrottled_frames = headless_shell && ENV["DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES"] == "1"
+    {
+      mobile:,
+      viewport: mobile ? { width: 390, height: 664 } : { width: 1400, height: 1400 },
+      device_scale_factor: mobile ? 3 : device_scale_factor,
+      mobile_user_agent: (MOBILE_USER_AGENT if mobile),
+      color_scheme: example.metadata[:color_scheme],
+      headless: headless_shell ? :shell : headless?,
+      settle_script: "(timeout) => window.clientSettled?.(timeout)",
+      document_ready_script:
+        "!document.querySelector('discourse-assets') || !!document.querySelector('#main.ember-application')",
+      args:
+        apply_base_chrome_args(
+          allow_network: allow_network_hosts(example),
+          use_script_cache: headless_shell,
+          unthrottled_frames:,
+        ),
+      preload_script: ("delete Document.prototype.startViewTransition;" if unthrottled_frames),
+      block_service_workers: true,
+      download_root: Downloads::FOLDER,
+      track_network: (true if ENV["TAKE_SCREENSHOTS"] == "1"),
+    }.compact
+  end
+  private_class_method :browser_options
 
-    Capybara.register_driver(name) do |app|
-      Capybara::Playwright::Driver.new(app, **options, **mobile_options)
-    end
+  def self.headless?
+    !RSpec.configuration.try(:system_test_headful) && ENV["SELENIUM_HEADLESS"] != "0"
+  end
+  private_class_method :headless?
+
+  def self.chromium_headless_shell?(example)
+    headless? && ENV["SELENIUM_DEVTOOLS"] != "1" && ENV["CHROME_LOAD_EXTENSIONS_MANIFEST"].blank? &&
+      !example.metadata[:video] && !example.metadata[:trace] && chromium_headless_mode == :shell
+  end
+  private_class_method :chromium_headless_shell?
+
+  def self.chromium_headless_mode
+    @chromium_headless_mode ||= MiniCapybaraDriver.chromium_headless_mode
+  end
+  private_class_method :chromium_headless_mode
+
+  def self.reuse_page?(example)
+    chromium_headless_shell?(example) && allow_network_hosts(example).empty?
   end
 
-  def self.apply_base_chrome_args(args = [], allow_network: [])
-    base_args = %w[
+  def self.device_scale_factor
+    [ENV["CHROME_DEVICE_SCALE_FACTOR"].to_i, 1].max
+  end
+
+  def self.apply_base_chrome_args(
+    allow_network: [],
+    use_script_cache: false,
+    unthrottled_frames: false
+  )
+    # A custom --disable-features replaces the generated list. Keep the browser
+    # safeguards relevant to Chromium in our Linux test image alongside our flags.
+    disabled_features = [
+      # Avoid Google AI Mode eligibility requests during browser startup.
+      "AimEnabled",
+      # Avoid headed about:blank navigation hangs.
+      "AvoidUnnecessaryBeforeUnloadCheckSync",
+      # Keep the profile alive when examples close and replace the last browser window.
+      "DestroyProfileOnBrowserClose",
+      # Keep HTTP test URLs on HTTP instead of attempting automatic HTTPS upgrades.
+      "HttpsUpgrades",
+      # Avoid casting device discovery and its local network traffic in the test container.
+      "MediaRouter",
+      # Avoid startup requests to Google network time servers.
+      "NetworkTimeServiceQuerying",
+      # Avoid downloading remote navigation optimization hints during startup.
+      "OptimizationHints",
+      # Avoid lost iframe clicks and file chooser events while painting is deferred.
+      "PaintHolding",
+      # Preserve browser context storage state when an origin is loaded in an iframe.
+      "ThirdPartyStoragePartitioning",
+      # Prevent browser translation prompts from interrupting tests in other locales.
+      "Translate",
+      # Avoid creating the internal address bar popup page when tests replace pages.
+      "WebUIOmniboxPopup",
+      # Avoid creating the companion AI Mode popup page when tests replace pages.
+      "WebUIOmniboxAimPopup",
+    ]
+
+    disabled_features << "ScriptStreaming" if use_script_cache
+
+    base_args = %W[
       --disable-search-engine-choice-screen
+      --disable-features=#{disabled_features.join(",")}
       --no-sandbox
       --disable-dev-shm-usage
       --mute-audio
       --remote-allow-origins=*
       --disable-smooth-scrolling
+      --js-flags=--no-enable-lazy-source-positions
     ]
 
-    if ENV["PLAYWRIGHT_DEVTOOLS"].presence == "1" || ENV["SELENIUM_DEVTOOLS"].presence == "1"
-      base_args << "--auto-open-devtools-for-tabs"
-    end
+    base_args.push("--disable-gpu-vsync", "--disable-frame-rate-limit") if unthrottled_frames
+
+    base_args << "--auto-open-devtools-for-tabs" if ENV["SELENIUM_DEVTOOLS"] == "1"
 
     if !ENV["CI"]
       base_args << "--remote-debugging-port=" + CHROME_REMOTE_DEBUGGING_PORT
@@ -134,8 +172,8 @@ module SystemDrivers
     # Block external network access from the browser by resolving any host that
     # isn't explicitly excluded to NXDOMAIN. System specs should never reach out
     # to the real internet; this fails fast instead of hanging or leaking
-    # requests. Unlike Playwright request interception it leaves the HTTP cache
-    # enabled. Rules are first-match-wins, so the excludes and the MAPs above
+    # requests and preserves the HTTP cache. Rules are first-match-wins,
+    # so the excludes and the MAPs above
     # take precedence.
     resolver_rules.push(
       "EXCLUDE localhost",
@@ -166,12 +204,12 @@ module SystemDrivers
     end
 
     if ENV["CHROME_DISABLE_FORCE_DEVICE_SCALE_FACTOR"].blank?
-      base_args << "--force-device-scale-factor=1"
+      base_args << "--force-device-scale-factor=#{device_scale_factor}"
     end
 
-    base_args + args
+    base_args
   end
-  private_class_method :apply_base_chrome_args, :register_chrome, :allow_network_hosts
+  private_class_method :apply_base_chrome_args, :allow_network_hosts
 end
 
 RSpec.configure do |config|

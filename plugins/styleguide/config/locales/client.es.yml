@@ -38,12 +38,21 @@ es:
             delete: "Eliminar"
         multi_select:
           title: "Selección múltiple"
+        reorderable_list:
+          policies_pinned: "Anclado"
+          policies_required: "Obligatorio"
+          table_field: "Campo"
+          table_type: "Tipo"
+          cross_list_primary: "Principal"
         toasts:
           title: "Ventanas emergentes"
         font_scale:
           title: "Sistema de fuentes"
         colors:
           title: "Colores"
+        design_variables:
+          type: "Tipo"
+          default: "Por defecto"
         dialog:
           title: "Diálogo"
         drag_and_drop:

@@ -65,12 +65,15 @@ RSpec.describe LocalizedCookedPostProcessor do
         )
       end
 
-      it "replaces the old upload references" do
-        old_ref_id = localization.upload_references.first.id
+      it "removes stale references while preserving surviving ones" do
+        surviving_ref_id = localization.upload_references.first.id
+        stale_upload = Fabricate(:upload)
+        stale_ref = UploadReference.create!(target: localization, upload: stale_upload)
 
         processor.post_process
 
-        expect(UploadReference.exists?(old_ref_id)).to eq(false)
+        expect(UploadReference.exists?(surviving_ref_id)).to eq(true)
+        expect(UploadReference.exists?(stale_ref.id)).to eq(false)
         expect(localization.reload.upload_references.pluck(:upload_id)).to contain_exactly(
           upload1.id,
           upload2.id,
@@ -117,6 +120,30 @@ RSpec.describe LocalizedCookedPostProcessor do
         expect(html).not_to include("Sun Tzu")
         expect(html).not_to include("Subdue the enemy")
       end
+    end
+
+    it "keeps a link resolving to media when the localizer can't embed media" do
+      url = "https://image.com/picture"
+      Oneboxer
+        .stubs(:onebox)
+        .with(url, anything)
+        .returns(Onebox::Engine::ImageOnebox.new(url).to_html)
+      SiteSetting.embedded_media_post_allowed_groups = Fabricate(:group, users: [post.user]).id.to_s
+      localizer = Fabricate(:user, refresh_auto_groups: true)
+      media_localization =
+        Fabricate(
+          :post_localization,
+          post:,
+          raw: url,
+          cooked: PrettyText.cook(url),
+          localizer_user_id: localizer.id,
+        )
+
+      processor = LocalizedCookedPostProcessor.new(media_localization, post)
+      stub_image_size(width: 100, height: 200)
+      processor.post_process_oneboxes
+
+      expect(Nokogiri::HTML5.fragment(processor.html).css("img")).to be_empty
     end
 
     context "when secure uploads is enabled" do

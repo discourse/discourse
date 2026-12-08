@@ -32,8 +32,18 @@ describe PostLocalizationCreator do
     expect_job_enqueued(job: :process_localized_cooked, args: { post_localization_id: loc.id })
   end
 
+  it "keeps a cached onebox resolving to media as a link when the localizer can't embed media" do
+    url = "https://image.com/picture"
+    Oneboxer.stubs(:cached_onebox).with(url).returns(Onebox::Engine::ImageOnebox.new(url).to_html)
+    SiteSetting.embedded_media_post_allowed_groups = Fabricate(:group, users: [post.user]).id.to_s
+
+    localization = described_class.create(post:, locale:, raw: url, user:)
+
+    expect(Nokogiri::HTML5.fragment(localization.cooked).css("img")).to be_empty
+  end
+
   context "with author localization" do
-    fab!(:author, :user)
+    fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
     fab!(:author_post) { Fabricate(:post, user: author) }
     fab!(:other_post, :post)
 

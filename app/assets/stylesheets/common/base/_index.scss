@@ -21,7 +21,6 @@
 @import "ember-select";
 @import "emoji";
 @import "exception";
-@import "explain-reviewable";
 @import "faqs";
 @import "group";
 @import "groups";
@@ -34,6 +33,7 @@
 @import "login";
 @import "login-signup-page";
 @import "photoswipe";
+@import "mcp-consent";
 @import "menu-panel";
 @import "modal";
 @import "new-user";
@@ -44,6 +44,8 @@
 @import "reorder-categories";
 @import "review";
 @import "reviewables";
+@import "dsa-classification";
+@import "dsa-notice";
 @import "revise-and-reject-post-reviewable";
 @import "rtl";
 @import "search";
@@ -54,9 +56,11 @@
 @import "sidebar-custom-section";
 @import "sidebar-footer";
 @import "sidebar-more-section-links";
+@import "_sidebar-section-label";
 @import "sidebar-section";
 @import "sidebar-section-link";
 @import "sidebar-user-nav";
+@import "simple-page";
 @import "static-login";
 @import "tagging";
 @import "tag-settings";

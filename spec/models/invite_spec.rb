@@ -107,6 +107,36 @@ RSpec.describe Invite do
       expect(invite.email).to eq("test@example.com")
     end
 
+    describe "admin onboarding" do
+      fab!(:admin)
+
+      before { SiteSetting.enable_site_owner_onboarding = true }
+
+      def onboarding_step_logged?
+        UserHistory.exists?(
+          action: UserHistory.actions[:admin_onboarding_step_completed],
+          subject: "invite_collaborators",
+          acting_user_id: admin.id,
+        )
+      end
+
+      it "completes the invite step wherever the admin created the invite" do
+        messages =
+          MessageBus.track_publish(AdminOnboarding::STEP_COMPLETED_CHANNEL) do
+            Invite.generate(admin, email: "new-admin@example.com")
+          end
+
+        expect(onboarding_step_logged?).to eq(true)
+        expect(messages.map(&:data)).to eq([{ step: "invite_collaborators" }])
+      end
+
+      it "leaves the step open when the invite isn't created" do
+        expect { Invite.generate(admin, email: user.email) }.to raise_error(Invite::UserExists)
+
+        expect(onboarding_step_logged?).to eq(false)
+      end
+    end
+
     it "can succeed for staged users emails" do
       Fabricate(:staged, email: "test@example.com")
       invite = Invite.generate(user, email: "test@example.com")

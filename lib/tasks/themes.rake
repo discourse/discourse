@@ -292,6 +292,12 @@ def update_themes(version_cache: Concurrent::Map.new)
         remote_theme = theme.remote_theme
         next if remote_theme.blank? || remote_theme.remote_url.blank?
         prefix = "[db:#{RailsMultisite::ConnectionManagement.current_db}] '#{theme.name}' - "
+
+        if remote_theme.placeholder?
+          puts "#{prefix} skipping, installation not finished"
+          next
+        end
+
         puts "#{prefix} checking..."
 
         cache_key =
@@ -529,5 +535,6 @@ task "themes:qunit_all_official" => :environment do |task, args|
   Rake::Task["themes:qunit"].invoke("ids", official_theme_ids_with_qunit_tests.join("|"))
 
   ENV["EMBER_RAISE_ON_DEPRECATION"] = "1"
+  Rake::Task["themes:qunit"].reenable
   Rake::Task["themes:qunit"].invoke("ids", core_theme_ids_with_qunit_tests.join("|"))
 end

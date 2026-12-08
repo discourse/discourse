@@ -4,6 +4,14 @@ class AiToolAction < ActiveRecord::Base
   belongs_to :ai_agent
   validates :tool_name, presence: true
   validates :bot_user_id, presence: true
+
+  def tool_class
+    tools = DiscourseAi::Agents::Agent.all_available_tools
+    tools.find { |tool| tool.name == tool_name } ||
+      tools.find do |tool|
+        tool < DiscourseAi::Agents::Tools::McpCategoryTool && tool::LEGACY_NAME == tool_name
+      end
+  end
 end
 
 # == Schema Information
@@ -12,6 +20,7 @@ end
 #
 #  id              :bigint           not null, primary key
 #  tool_name       :string           not null
+#  tool_options    :jsonb            not null
 #  tool_parameters :jsonb            not null
 #  created_at      :datetime         not null
 #  updated_at      :datetime         not null

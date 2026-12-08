@@ -6,6 +6,13 @@
 
 th:
   js:
+    code_editor:
+      search:
+        next: "ต่อไป"
+        previous: "ก่อนหน้า"
+        close: "ปิด"
+      fold:
+        to: "ถึง"
     user_api_key:
       deny: "ยกเลิก"
       copied: "คัดลอกแล้ว!"
@@ -21,6 +28,7 @@ th:
         failed: "ล้มเหลว"
     access_control:
       manage:
+        access_permission_owner: "เจ้าของ"
         access_permission_remove: "ลบ"
     number:
       format:
@@ -175,7 +183,6 @@ th:
       ja:
         name: ญี่ปุ่น
     share:
-      topic_html: 'กระทู้: <span class="topic-title">%{topicTitle}</span>'
       post: "โพสต์ #%{postNumber} โดย @%{username}"
       close: "ปิด"
       facebook: "แชร์บนเฟสบุ๊ค"
@@ -220,6 +227,9 @@ th:
     skip_to_last_reply: "ข้ามไปยังคำตอบสุดท้าย"
     skip_to_top: "ข้ามไปที่ด้านบน"
     skip_user_nav: "ข้ามไปยังเนื้อหาโปรไฟล์"
+    reorder:
+      removed: "ลบ %{label}"
+      move_to: "ย้ายไปยัง"
     emails_are_disabled: "อีเมลขาออกทั้งหมดถูกปิดโดยผู้ดูแลระบบ จะไม่มีอีเมลแจ้งเตือนใดๆถูกส่งออกไป"
     emails_are_disabled_no_smtp: "ระบบส่งอีเมลขาออกทั้งหมดถูกปิดใช้งาน เนื่องจากไม่ได้ตั้งค่าเซิร์ฟเวอร์ SMTP ไว้ จึงไม่สามารถส่งอีเมลใดๆ ได้"
     emails_are_disabled_non_staff: "การส่งอีเมลออกถูกปิดใช้งานสำหรับผู้ใช้ที่ไม่ใช่เจ้าหน้าที่"
@@ -305,8 +315,6 @@ th:
     every_six_months: "ทุกหกเดือน"
     max_of_count:
       other: "สูงสุดของ %{count}"
-    character_count:
-      other: "%{count} ตัวอักษร"
     period_chooser:
       aria_label: "กรองตามช่วงเวลา"
     related_messages:
@@ -314,15 +322,9 @@ th:
       pill: "ข้อความที่เกี่ยวข้อง"
     suggested_topics:
       pm_title: "ข้อความแนะนำ"
-    admin_onboarding_banner:
-      start_posting:
-        back: "กลับ"
     design_wizard:
       back: "กลับ"
       next: "ต่อไป"
-      sections:
-        theme: "ธีม"
-        search: "ค้นหา"
       theme:
         selected: "เลือก"
       homepage:
@@ -427,13 +429,11 @@ th:
       title:
         search: "ค้นหาข้อความ"
         placeholder: "ระบุหัวข้อข้อความ หมายเลข หรือ url ที่นี่ "
+    dsa_statements:
+      category: "หมวดหมู่"
     review:
       order_by: "สั่งโดย"
       in_reply_to: "ตอบไปยัง"
-      explain:
-        total: "ทั้งหมด"
-        trust_level_bonus:
-          name: "ระดับความไว้ใจ"
       revise_and_reject_post:
         reason: "เหตุผล"
         optional: "ทางเลือก"
@@ -462,13 +462,6 @@ th:
         scrubbed_reason: "เหตุผล"
         scrub_record:
           cancel_button: "ยกเลิก"
-      user_percentage:
-        agreed:
-          other: "%{count}% เห็นด้วย"
-        disagreed:
-          other: "%{count} % ไม่เห็นด้วย"
-        ignored:
-          other: "%{count} % ไม่สนใจ"
       topics:
         topic: "หัวข้อ"
         deleted: "[กระทู้ถูกลบ]"
@@ -519,6 +512,8 @@ th:
       context_question:
         delimiter: "หรือ"
       types:
+        reviewable_flagged_profile:
+          noun: "โปรไฟล์"
         reviewable_flagged_post:
           title: "โพสต์ที่ถูกปักธง"
           flagged_by: "ถูกปักธงโดย"
@@ -1497,6 +1492,8 @@ th:
       medium_dark_tone: โทนผิวเข้มปานกลาง
       dark_tone: โทนผิวเข้ม
       default: อีโมจิที่กำหนดเอง
+    filter_controls:
+      sort_label: "เรียงโดย"
     shared_drafts:
       title: "แบบร่างที่ถูกแบ่งปัน"
       publish: "เผยแพร่แบบร่างที่ถูกแบ่งปัน"
@@ -1504,6 +1501,9 @@ th:
     composer:
       emoji: "อีโมจิ :)"
       options: "ตัวเลือก"
+      ai_content:
+        quote: "อ้างอิง"
+        details: "รายละเอียด"
       whisper: "กระซิบ"
       add_warning: "นี่คือคำเตือนอย่างเป็นทางการ"
       posting_not_on_topic: "กระทู้ไหนที่คุณต้องการตอบ"
@@ -1528,8 +1528,7 @@ th:
       reply: "ตอบกลับ"
       cancel: "ยกเลิก"
       create_topic: "สร้างกระทู้"
-      title_placeholder: "บทสนทนานี้เกี่ยวกับอะไร ขอสั้นๆ 1 ประโยค"
-      title_placeholder_redesign: "ชื่อเรื่อง"
+      title_placeholder: "ชื่อเรื่อง"
       title_or_link_placeholder: "พิมพ์หัวข้อ หรือวางลิงก์ที่นี่"
       edit_reason_placeholder: "ทำไมคุณถึงแก้ไข"
       topic_featured_link_placeholder: "กรอกลิงก์ที่แสดงหัวข้อ"
@@ -1766,7 +1765,6 @@ th:
         toggle: "สลับการเลือกกระทู้จำนวนมาก"
         actions: "การดำเนินการจำนวนมาก"
         move_messages_to_inbox: "ย้ายไปกล่องขาเข้า"
-        choose_new_category: "เลือกหมวดหมู่ใหม่ให้กระทู้"
         error_topic_count:
           other: "%{count}กระทู้"
       none:
@@ -1807,8 +1805,6 @@ th:
     share_target:
       new_message: "ข้อความใหม่"
     topic:
-      filter_to:
-        other: " %{count} โพสต์ในกระทู้"
       create: "กระทู้ใหม่"
       open_draft: "เปิดแบบร่าง"
       private_message: "เริ่มข้อความ"
@@ -2069,10 +2065,8 @@ th:
           label: "เลือกแล้ว"
           title: "คลิกเพื่อลบโพสต์จากการเลือก"
         select_replies:
-          label: "เลือก + ตอบ"
           title: "เพิ่มโพสต์และคำตอบทั้งหมดไปยังการเลือก"
         select_below:
-          label: "เลือก+ด้านล่าง"
           title: "เพิ่มโพสต์และทุกอย่างหลังจากนั้นไปยังการเลือก"
         delete: ลบที่เลือก
         cancel: ยกเลิกการเลือก
@@ -2175,6 +2169,9 @@ th:
         confirm:
           other: "คุณแน่ใจหรือว่าต้องการลบ %{count}โพสต์นี้"
       revisions:
+        visibility:
+          hidden:
+            title: "ถูกซ่อน"
         controls:
           edit_post: "แก้ไขโพสต์"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong>%{icon}<strong>%{current}</strong> / %{total}"
@@ -2224,15 +2221,10 @@ th:
       validations:
         icon_required: "เลือกไอคอน."
       description: "รายละเอียด"
-      icon: "ไอคอน"
-      emoji: "Emoji"
       background_color: "สี"
       styles:
         icon: "ไอคอน"
         emoji: "Emoji"
-        options:
-          icon: "ไอคอน"
-          emoji: "Emoji"
       delete_confirm: "คุณแน่ใจหรือว่าจะลบหมวดหมู่นี้ออก"
       delete_error: "มีข้อผิดพลาดในการลบหมวดหมู่"
       no_description: "กรุณาเพิ่มรายละเอียดสำหรับหมวดหมู่นี้"
@@ -2304,6 +2296,8 @@ th:
           other: "กรอกอย่างน้อย %{count} ตัวอักษร"
         left:
           other: "เหลืออีก %{count}"
+    flagging_profile:
+      action: "ธง"
     flagging_topic:
       action: "ปักธงกระทู้"
       notify_action: "ข้อความส่วนตัว"
@@ -2569,6 +2563,12 @@ th:
       forward: "ส่งต่อ"
       share: "แบ่งปัน"
       dismiss: "ซ่อน"
+    mobile_tab_bar:
+      new_topic: "กระทู้ใหม่"
+      create: "สร้าง"
+      more: "อื่น"
+      back: "กลับ"
+      topics: "หัวข้อ"
     trust_levels:
       names:
         member: "สมาชิก"
@@ -2649,18 +2649,6 @@ th:
         type_mismatch:
           default: "กรอกค่าที่ถูกต้อง"
           email: "กรุณาใส่อีเมลที่ถูกต้อง."
-    table_builder:
-      modal:
-        help:
-          enter_key: "เอ็นเทอร์"
-      edit:
-        modal:
-          cancel: "ยกเลิก"
-          create: "บันทึก"
-          reason: "ทำไมคุณถึงแก้ไข"
-      spreadsheet:
-        show: "แสดง"
-        about: "เกี่ยวกับ"
     filter:
       description:
         yesterday: "เมื่อวาน"
@@ -2699,9 +2687,9 @@ th:
           title: "ตัวเสริม"
       upcoming_changes:
         name: "ชื่อ"
+        enabled: "เปิดใช้"
+        settings: "การตั้งค่า"
         preview: "แสดงตัวอย่าง"
-        enabled_for_options:
-          everyone: "ทุกคน"
         impact_roles:
           admins: "แอดมิน"
           moderators: "ผู้ดูแลระบบ"
@@ -2715,6 +2703,9 @@ th:
           impact_role_admins: "แอดมิน"
           impact_role_moderators: "ผู้ดูแลระบบ"
           impact_role_staff: "ทีมงาน"
+        sort:
+          status: "สถานะ"
+          name: "ชื่อ"
       config:
         developer:
           title: "นักพัฒนา"
@@ -2738,6 +2729,7 @@ th:
           clients:
             actions: "การกระทำ"
             block: "บล็อก"
+            automatic: "อัตโนมัติ"
           authorizations:
             user: "ผู้ใช้"
             status: "สถานะ"
@@ -2870,28 +2862,14 @@ th:
         version: "เวอร์ชัน"
         up_to_date: "คุณเป็นเวอร์ชั่นล่าสุด!"
         updates_available: "มีการอัปเดต"
-        installed_version: "ติดตั้งแล้ว"
-        github: "กิตฮับ"
         dismiss_notice: "ไม่สนใจ"
         new_features:
           learn_more: "เรียนรู้เพิ่มเติม..."
-        last_checked: "ตรวจล่าสุด"
         refresh_problems: "รีเฟรช"
-        no_problems: "ไม่พบปัญหา"
-        moderators: "ผู้ดูแล:"
-        admins: "แอดมิน:"
-        suspended: "ถูกระงับชั่วคราว:"
-        private_messages_short: "ข้อความ"
-        private_messages_title: "ข้อความ"
-        mobile_title: "โทรศัพท์"
         space_used_and_free: "%{usedSize}(%{freeSize}ฟรี)"
         uploads: "อัปโหลด"
         backups: "สำรองข้อมูล"
         lastest_backup: "ล่าสุด: %{date}"
-        traffic_short: "การจราจร"
-        moderators_activity: กิจกรรมของผู้ดูแลระบบ
-        general_tab: "ทั่วไป"
-        security_tab: "ความปลอดภัย"
         report_filter_any: "ใดๆ"
         disabled: ปิดใช้งานแล้ว
         sections:
@@ -2926,9 +2904,6 @@ th:
           series:
             anonymous: "ไม่ระบุชื่อ"
           crawler_learn_more: "เรียนรู้เพิ่มเติม"
-        period:
-          last_7_days: "7 วันที่ผ่านมา"
-          last_30_days: "30 วันที่ผ่านมา"
         reports:
           today: "วันนี้"
           yesterday: "เมื่อวาน"
@@ -3009,7 +2984,6 @@ th:
         save: "บันทึก"
         cancel: "ยกเลิก"
         continue: "ดำเนินการต่อ"
-        copy_key: "คัดลอก"
         revoke: "เอาออก"
       api:
         user: "ผู้ใช้"
@@ -3102,7 +3076,6 @@ th:
           delete: "ลบ"
         themes_and_components:
           breadcrumb_title: "การปรับแต่ง"
-          install: "ติดตั้ง"
           themes:
             title: "ธีม"
             install: "ติดตั้ง"
@@ -3199,11 +3172,9 @@ th:
           add_all_themes: "เพิ่มธีมทั้งหมด"
           inactive_themes: "ธีมที่ไม่ได้ใช้งาน:"
           cancel: "ยกเลิก"
-          and_x_more:
-            other: "และอีก%{count}"
-          collapse: ย่อ
           uploads: "อัปโหลด"
           upload: "อัปโหลด"
+          leave: "ออก"
           add_all: "เพิ่มทั้งหมด"
           install: "ติดตั้ง"
           installed: "ติดตั้งแล้ว"
@@ -3437,6 +3408,9 @@ th:
         activation_filter:
           activated: "เปิดใช้งานแล้ว"
         approved: "ยืนยันหรือไม่"
+        bots:
+          name: "ชื่อ"
+          username: "ชื่อผู้ใช้"
         titles:
           pending: "ผู้ใช้งานที่รอการยืนยัน"
           newuser: "ผู้ใช้ที่ระดับความไว้ใจ 0 (ผู้ใช้ใหม่)"
@@ -3459,7 +3433,6 @@ th:
         suspend_message: "ข้อความอีเมล"
         suspended_by: "ระงับการใช้งานโดย"
         silence_reason: "เหตุผล"
-        silence_message: "ข้อความอีเมล"
         suspended_until: "(จนกระทั่ง%{until})"
         cant_suspend: "ไม่สามารถระงับผู้ใช้งานนี้ได้"
         delete_posts_failed: "มีปัญหาขณะกำลังลบโพสต์"
@@ -3469,7 +3442,6 @@ th:
         moderator: "ผู้ดูแลระบบใช่ไหม"
         admin: "แอดมินใช่ไหม"
         suspended: "ระงับการใช้งานหรือไม่"
-        show_admin_profile: "แอดมิน"
         show_public_profile: "แสดงโปรไฟล์สาธารณะ"
         ip_lookup: "ค้นหา IP"
         log_out: "ออกจากระบบ"
@@ -3508,9 +3480,7 @@ th:
         trust_level_change_failed: "มีความผิดพลาดขณะกำลังเปลี่ยนระดับความไว้ใจของผู้ใช้"
         trust_level_2_users: "ระดับความไว้ใจ 2 ผู้ใช้"
         trust_level_3_requirements: "ระดับความไว้ใจ 3 ความต้องการ"
-        trust_level_locked_tip: "ระดับความไว้ใจถูกล็อกไว้ระบบจะไม่ปรับระดับความไว้ใจของผู้ใช้ขึ้นหรือลง"
-        lock_trust_level: "ล็อกระดับความไว้ใจ"
-        unlock_trust_level: "ปลดล็อกระดับความไว้ใจ"
+        trust_level_automatic: "อัตโนมัติ"
         suspended_count: "ระงับการใช้งาน"
         other_matches_list:
           username: "ชื่อผู้ใช้"
@@ -3569,6 +3539,8 @@ th:
           dropdown: "ดร็อปดาวน์"
       site_text:
         search_label: "ค้นหา"
+        preview:
+          default: "ค่าเริ่มต้น"
         theme_disabled: "ปิดใช้งานแล้ว"
         edit: "แก้ไข"
         revert_confirm: "คุณแน่ใจหรือว่าจะย้อนกลับการแก้ไข"
@@ -3582,6 +3554,21 @@ th:
       site_settings:
         nav_title: "การตั้งค่า"
         no_results: "ไม่มีผลการค้นหา"
+        sections:
+          ungrouped: "อื่นๆ"
+        units:
+          days:
+            other: "วัน"
+          mentions:
+            other: "กล่าวถึง"
+          posts:
+            other: "โพสต์"
+          tags:
+            other: "ป้าย"
+          topics:
+            other: "หัวข้อ"
+          users:
+            other: "ผู้ใช้"
         clear_filter: "ล้าง"
         add_url: "เพิ่ม URL"
         add_host: "เพิ่มโฮส"
@@ -3637,7 +3624,7 @@ th:
           modal_title: การจัดกลุ่มเหรียญ
         granted_by: อนุญาตโดย
         granted_at: อนุญาตเมื่อ
-        reason_help: (ลิงก์ไปยังหัวข้อหรือโพส)
+        reason_help: ลิงก์ไปยังหัวข้อหรือโพส
         save: บันทึก
         delete: ลบ
         delete_confirm: คุณแน่ใจหรือว่าต้องการลบเหรียญนี้

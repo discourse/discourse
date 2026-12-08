@@ -13,6 +13,7 @@ export default class AdminEmailTemplatesEditController extends Controller {
   @service dialog;
   @controller adminEmailTemplates;
 
+  /** @type {import("discourse/admin/models/email-template").default | null | undefined} */
   @tracked emailTemplate = null;
   saved = false;
 
@@ -27,12 +28,10 @@ export default class AdminEmailTemplatesEditController extends Controller {
     });
   }
 
-  @computed("buffered.body", "buffered.subject")
   get saveDisabled() {
-    // TODO (devxp) we need a buffered proxy that works with tracked properties
     return (
-      this.emailTemplate.body === this.get("buffered.body") &&
-      this.emailTemplate.subject === this.get("buffered.subject")
+      this.emailTemplate.body === this.buffered.body &&
+      this.emailTemplate.subject === this.buffered.subject
     );
   }
 

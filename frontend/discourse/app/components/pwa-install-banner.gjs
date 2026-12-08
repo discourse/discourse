@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { modifier as modifierFn } from "ember-modifier";
@@ -19,6 +18,7 @@ export default class PwaInstallBanner extends Component {
   bannerDismissed =
     this.keyValueStore.get(USER_DISMISSED_PROMPT_KEY) === "true";
 
+  /** @type {(Event & { prompt: () => unknown }) | null} */
   @tracked deferredInstallPromptEvent = null;
 
   registerInstallPromptListener = modifierFn(() => {

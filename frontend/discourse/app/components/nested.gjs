@@ -1,8 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { helper } from "@ember/component/helper";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -11,22 +9,23 @@ import { service } from "@ember/service";
 import MoreTopics from "discourse/components/more-topics";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
+import { visible } from "discourse/lib/dom-utils";
 import getURL, { withoutPrefix } from "discourse/lib/get-url";
 import DiscourseURL from "discourse/lib/url";
 import PostStreamViewportTracker from "discourse/modifiers/post-stream-viewport-tracker";
-import { and, gt, includes, not } from "discourse/truth-helpers";
+import { includes } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import NestedFloatingActions from "./nested/floating-actions";
-import NestedHeader from "./nested/header";
-import NestedOp from "./nested/op";
-import NestedPost from "./nested/post";
-import NestedSortSelector from "./nested/sort-selector";
-import NestedTopicActions from "./nested/topic-actions";
+import NestedFloatingActions from "./nested/floating-actions.gjs";
+import NestedHeader from "./nested/header.gjs";
+import NestedOp from "./nested/op.gjs";
+import NestedPost from "./nested/post.gjs";
+import NestedSortSelector from "./nested/sort-selector.gjs";
+import NestedTopicActions from "./nested/topic-actions.gjs";
 
 const postExcerpt = helper(([post]) => {
   const element = document.createElement("div");
@@ -42,6 +41,9 @@ const STORED_SCROLL_ANCHORS = Object.create(null);
 // Exported so system specs can wait out the full restoration window.
 export const SCROLL_RESTORE_WINDOW_MS = 1250;
 
+/**
+ * @typedef {{ post: import("discourse/models/post").default, children: NestedPostNode[], _renderKey?: number | string }} NestedPostNode
+ */
 export default class Nested extends Component {
   @service appEvents;
   @service currentUser;
@@ -51,10 +53,10 @@ export default class Nested extends Component {
   @service site;
   @service siteSettings;
 
-  @tracked cloakAbove = 0;
-  @tracked cloakBelow = 0;
   @tracked focusDirection = "forward";
   @tracked focusedPath = [];
+
+  /** @type {{ postNumber: number, offsetFromTop: number, scrollY?: number } | null} */
   @tracked mobileReturnAnchor = null;
   viewportTracker = new PostStreamViewportTracker();
   #initialFocusedPathKey = null;
@@ -64,6 +66,7 @@ export default class Nested extends Component {
   #nextTimer = null;
   #retryTimer = null;
   #highlightTimer = null;
+  #highlightedPost = null;
   #lastScrollKey = null;
   #lastRestoredScrollY = null;
   #activeScrollAnchorKey = null;
@@ -151,7 +154,7 @@ export default class Nested extends Component {
     cancel(this.#nextTimer);
     cancel(this.#retryTimer);
     this.#cancelScrollRestoration();
-    clearTimeout(this.#highlightTimer);
+    this.#clearTargetHighlight();
     this.persistScrollAnchor();
     window.removeEventListener("popstate", this.#onPopstate);
     window.removeEventListener("scroll", this.#onScroll);
@@ -166,6 +169,7 @@ export default class Nested extends Component {
     this.viewportTracker.destroy();
   }
 
+  /** @returns {NestedPostNode[]} */
   get emptyPath() {
     return [];
   }
@@ -270,12 +274,6 @@ export default class Nested extends Component {
   }
 
   @action
-  setCloakingBoundaries(above, below) {
-    this.cloakAbove = above;
-    this.cloakBelow = below;
-  }
-
-  @action
   focusPath(path, returnAnchor) {
     if (!this.site.mobileView) {
       return;
@@ -376,6 +374,10 @@ export default class Nested extends Component {
 
     for (const article of articles) {
       const postElement = article.closest(".nested-post") || article;
+      if (!visible(postElement)) {
+        continue;
+      }
+
       const rect = postElement.getBoundingClientRect();
       const distance = Math.abs(rect.top);
       if (distance < bestDistance) {
@@ -741,6 +743,13 @@ export default class Nested extends Component {
     return current === target;
   }
 
+  #clearTargetHighlight() {
+    clearTimeout(this.#highlightTimer);
+    this.#highlightTimer = null;
+    this.#highlightedPost?.removeAttribute("data-highlighted");
+    this.#highlightedPost = null;
+  }
+
   #scheduleTargetScroll({ force = false } = {}) {
     if (!this.args.targetPostNumber || this.isMobileFocused) {
       return;
@@ -754,7 +763,7 @@ export default class Nested extends Component {
     this.#lastScrollKey = scrollKey;
     cancel(this.#nextTimer);
     cancel(this.#retryTimer);
-    clearTimeout(this.#highlightTimer);
+    this.#clearTargetHighlight();
     this.#scrollAttempts = 0;
     this.#nextTimer = next(this, this.#scrollToTarget);
   }
@@ -770,11 +779,15 @@ export default class Nested extends Component {
     );
 
     if (target) {
+      // Flush highlight removal so reusing this element starts a new animation.
+      const rect = target.getBoundingClientRect();
       const postEl = target.closest(".nested-post");
       if (postEl) {
-        postEl.classList.add("nested-post--highlighted");
+        // Glimmer owns the wrapper class and can overwrite it during rerenders.
+        postEl.setAttribute("data-highlighted", "");
+        this.#highlightedPost = postEl;
         this.#highlightTimer = setTimeout(
-          () => postEl.classList.remove("nested-post--highlighted"),
+          () => this.#clearTargetHighlight(),
           2000
         );
       }
@@ -785,7 +798,6 @@ export default class Nested extends Component {
       const banner = document.querySelector(
         ".nested-context-view > .nested-context-view__banner"
       );
-      const rect = target.getBoundingClientRect();
       window.scrollTo({
         top:
           window.scrollY +
@@ -835,7 +847,6 @@ export default class Nested extends Component {
         eyeline=false
         headerOffset=this.header.headerOffset
         screenTrack=this.screenTrack
-        setCloakingBoundaries=this.setCloakingBoundaries
         topicId=@topic.id
       }}
     >
@@ -922,8 +933,6 @@ export default class Nested extends Component {
                 @changeNotice={{@changeNotice}}
                 @changePostOwner={{@changePostOwner}}
                 @children={{focusedNode.children}}
-                @cloakAbove={{this.cloakAbove}}
-                @cloakBelow={{this.cloakBelow}}
                 @collapseFromDepth={{this.collapseFromDepth}}
                 @deletePost={{@deletePost}}
                 @depth={{0}}
@@ -1056,14 +1065,13 @@ export default class Nested extends Component {
         {{/if}}
 
         <div class="nested-view__roots">
+          {{! Keep the context chain mounted so its target can be scrolled to and highlighted. }}
           {{#each @rootNodes key="_renderKey" as |node index|}}
             <NestedPost
               @captureScrollAnchor={{this.captureScrollAnchor}}
               @changeNotice={{@changeNotice}}
               @changePostOwner={{@changePostOwner}}
               @children={{node.children}}
-              @cloakAbove={{this.cloakAbove}}
-              @cloakBelow={{this.cloakBelow}}
               @collapseFromDepth={{this.collapseFromDepth}}
               @deletePost={{@deletePost}}
               @depth={{0}}
@@ -1071,7 +1079,10 @@ export default class Nested extends Component {
               @expansionState={{@expansionState}}
               @fetchedChildrenCache={{@fetchedChildrenCache}}
               @focusPost={{this.focusPath}}
-              @getCloakingData={{this.viewportTracker.getCloakingData}}
+              @getCloakingData={{unless
+                @contextMode
+                this.viewportTracker.getCloakingData
+              }}
               @grantBadge={{@grantBadge}}
               @isPinned={{includes @pinnedPostIds node.post.id}}
               @lockPost={{@lockPost}}
@@ -1118,6 +1129,11 @@ export default class Nested extends Component {
         />
       {{/if}}
 
+      <PluginOutlet
+        @connectorTagName="div"
+        @name="topic-footer-presence"
+        @outletArgs={{lazyHash model=@topic}}
+      />
       <PluginOutlet
         @connectorTagName="div"
         @name="topic-above-footer-buttons"

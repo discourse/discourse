@@ -181,25 +181,17 @@ class PostAction < ActiveRecord::Base
   # A custom rate limiter for this model
   def post_action_rate_limiter
     return unless is_flag? || is_like?
+    @rate_limiter ||= self.class.rate_limiter_for(user, is_like? ? :like : :flag)
+  end
 
-    return @rate_limiter if @rate_limiter.present?
-
-    %w[like flag].each do |type|
-      if public_send("is_#{type}?")
-        limit = SiteSetting.get("max_#{type}s_per_day")
-
-        if (is_flag? || is_like?) && user && user.trust_level >= 2
-          multiplier =
-            SiteSetting.get("tl#{user.trust_level}_additional_#{type}s_per_day_multiplier").to_f
-          multiplier = 1.0 if multiplier < 1.0
-
-          limit = (limit * multiplier).to_i
-        end
-
-        @rate_limiter = RateLimiter.new(user, "create_#{type}", limit, 1.day.to_i)
-        return @rate_limiter
-      end
+  def self.rate_limiter_for(user, type)
+    limit = SiteSetting.get("max_#{type}s_per_day")
+    if user && user.trust_level >= 2
+      multiplier =
+        SiteSetting.get("tl#{user.trust_level}_additional_#{type}s_per_day_multiplier").to_f
+      limit = (limit * [multiplier, 1.0].max).to_i
     end
+    RateLimiter.new(user, "create_#{type}", limit, 1.day.to_i)
   end
 
   def ensure_unique_actions
@@ -226,26 +218,14 @@ class PostAction < ActiveRecord::Base
   def update_counters
     # Update denormalized counts
     column = "#{post_action_type_key}_count"
-    count = PostAction.where(post_id: post_id).where(post_action_type_id: post_action_type_id).count
 
     # We probably want to refactor this method to something cleaner.
     case post_action_type_key
     when :like
-      # 'like_score' is weighted higher for staff accounts
-      score =
-        PostAction
-          .joins(:user)
-          .where(post_id: post_id)
-          .sum(
-            "CASE WHEN users.moderator OR users.admin THEN #{SiteSetting.staff_like_weight} ELSE 1 END",
-          )
-      Post.where(id: post_id).update_all [
-                     "like_count = :count, like_score = :score",
-                     count: count,
-                     score: score,
-                   ]
+      Post.recalculate_like_counts!([post_id])
     else
       if ActiveRecord::Base.connection.column_exists?(:posts, column)
+        count = PostAction.where(post_id:, post_action_type_id:).count
         Post.where(id: post_id).update_all ["#{column} = ?", count]
       end
     end
@@ -261,7 +241,7 @@ class PostAction < ActiveRecord::Base
       )
     end
 
-    Topic.find_by(id: topic_id)&.update_action_counts if column == "like_count"
+    Topic.recalculate_like_counts!([topic_id]) if column == "like_count"
   end
 end
 

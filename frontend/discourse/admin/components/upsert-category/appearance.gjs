@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -126,6 +125,12 @@ export default class UpsertCategoryAppearance extends Component {
       { name: i18n("category.sort_ascending"), value: true },
       { name: i18n("category.sort_descending"), value: false },
     ];
+  }
+
+  /** Converts the native select's string value back to the boolean option value. */
+  @action
+  async onSortAscendingSet(value, { name, set }) {
+    await set(name, value === null ? null : value === "true");
   }
 
   @action
@@ -269,6 +274,7 @@ export default class UpsertCategoryAppearance extends Component {
       <@form.Field
         @format="max"
         @name="sort_ascending"
+        @onSet={{this.onSortAscendingSet}}
         @title={{i18n "category.sort_direction"}}
         @type="select"
         as |field|

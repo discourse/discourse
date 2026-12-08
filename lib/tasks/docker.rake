@@ -157,7 +157,7 @@ task "docker:test" do
   begin
     @good = true
     @good &&= run_or_fail("pnpm install")
-    @good &&= run_or_fail("pnpm playwright-install")
+    @good &&= run_or_fail("bundle exec mini_capybara_driver install chromium")
 
     unless ENV["SKIP_LINT"]
       puts "Running linters/prettyfiers"
@@ -169,6 +169,10 @@ task "docker:test" do
         @good &&=
           run_or_fail(
             "bundle exec ruby script/i18n_lint.rb plugins/#{ENV["SINGLE_PLUGIN"]}/config/locales/{client,server}.en.yml",
+          )
+        @good &&=
+          run_or_fail(
+            "bundle exec ruby script/upcoming_changes_lint.rb plugins/#{ENV["SINGLE_PLUGIN"]}/config/settings.yml",
           )
         @good &&=
           run_or_fail(
@@ -197,6 +201,14 @@ task "docker:test" do
         @good &&=
           run_or_fail(
             'bundle exec ruby script/i18n_lint.rb "plugins/**/locales/{client,server}.en.yml"',
+          ) unless ENV["SKIP_PLUGINS"]
+        @good &&=
+          run_or_fail(
+            "bundle exec ruby script/upcoming_changes_lint.rb config/site_settings.yml",
+          ) unless ENV["SKIP_CORE"]
+        @good &&=
+          run_or_fail(
+            'bundle exec ruby script/upcoming_changes_lint.rb "plugins/*/config/settings.yml"',
           ) unless ENV["SKIP_PLUGINS"]
 
         unless ENV["SKIP_CORE"]

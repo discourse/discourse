@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { array, hash } from "@ember/helper";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { FAILURE_TYPE } from "discourse/lib/blocks/-internals/patterns";
 import type {
@@ -8,8 +7,8 @@ import type {
 } from "discourse/lib/blocks/-internals/types";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import ArgsTable from "../shared/args-table";
-import ConditionsTree from "./conditions-tree";
+import ArgsTable from "../shared/args-table.gjs";
+import ConditionsTree from "./conditions-tree.gts";
 
 interface GhostBlockSignature {
   Args: {

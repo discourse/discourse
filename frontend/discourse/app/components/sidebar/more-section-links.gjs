@@ -1,18 +1,15 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
 import curryComponent from "ember-curry-component";
 import DMenu from "discourse/float-kit/components/d-menu";
 import { findActiveLink } from "discourse/lib/sidebar/active-link";
-import { and } from "discourse/truth-helpers";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
-import MoreSectionLink from "./more-section-link";
-import MoreSectionTrigger from "./more-section-trigger";
-import SectionLinkButton from "./section-link-button";
+import MoreSectionLink from "./more-section-link.gjs";
+import MoreSectionTrigger from "./more-section-trigger.gjs";
+import SectionLinkButton from "./section-link-button.gjs";
 
 export default class SidebarMoreSectionLinks extends Component {
   @service router;
@@ -99,7 +96,6 @@ export default class SidebarMoreSectionLinks extends Component {
       <DMenu
         @autofocus={{true}}
         @identifier={{if @identifier @identifier "sidebar-more-section"}}
-        @inline={{true}}
         @modalForMobile={{true}}
         @placement="bottom"
         @triggerClass="sidebar-section-link sidebar-more-section-links-details-summary sidebar-row --link-button"

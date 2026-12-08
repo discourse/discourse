@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { array, concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import ItemRepliesCell from "discourse/components/topic-list/item/replies-cell";
 import TopicPostBadges from "discourse/components/topic-post-badges";
@@ -104,7 +104,12 @@ export default class LatestTopicListItem extends Component {
             @outletArgs={{lazyHash topic=@topic}}
           >
             {{dCategoryLink @topic.category~}}
-            {{~dDiscourseTags @topic mode="list"}}
+            <PluginOutlet
+              @name="latest-topic-list-item-tags-wrapper"
+              @outletArgs={{lazyHash topic=@topic tags=@topic.visibleListTags}}
+            >
+              {{~dDiscourseTags @topic mode="list"~}}
+            </PluginOutlet>
           </PluginOutlet>
         </div>
       </div>

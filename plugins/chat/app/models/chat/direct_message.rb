@@ -21,7 +21,7 @@ module Chat
         joins(:users)
           .where(group: group)
           .group("direct_message_channels.id")
-          .having("ARRAY[?] = ARRAY_AGG(users.id ORDER BY users.id)", user_ids.sort)
+          .having("ARRAY[?]::integer[] = ARRAY_AGG(users.id ORDER BY users.id)", user_ids.sort)
           .first
       end
     end
@@ -61,6 +61,12 @@ module Chat
 
       # all users deleted
       return chat_channel.id if !users.first
+
+      # A bot has no person behind its username, so a DM with one shows its name.
+      if SiteSetting.enable_names && users.size == 1 && users.first.bot? &&
+           users.first.name.present?
+        return users.first.name
+      end
 
       formatted_names =
         (

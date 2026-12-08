@@ -1,11 +1,10 @@
-import { fn } from "@ember/helper";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import { i18n } from "discourse-i18n";
 import formatUnixDate from "discourse/plugins/discourse-subscriptions/discourse/helpers/format-unix-date";
-import SubscriptionsStripeUnconfigured from "../../../components/subscriptions-stripe-unconfigured";
+import SubscriptionsStripeUnconfigured from "../../../components/subscriptions-stripe-unconfigured.gjs";
 
 export default <template>
   {{#if @controller.model.unconfigured}}

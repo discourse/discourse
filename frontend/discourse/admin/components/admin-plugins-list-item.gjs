@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
-import { concat, fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -12,7 +11,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import PluginCommitHash from "./plugin-commit-hash";
+import PluginCommitHash from "./plugin-commit-hash.gjs";
 
 export default class AdminPluginsListItem extends Component {
   @service session;

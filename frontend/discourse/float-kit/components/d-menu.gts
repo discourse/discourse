@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { type ComponentLike } from "@glint/template";
@@ -220,7 +219,11 @@ export default class DMenu<Data = unknown> extends Component<
     // does not declare but honors at runtime, so the result is cast to a component type
     // describing that passthrough.
     return (this.args.triggerComponent ||
-      curryComponent(DButton, baseArguments, getOwner(this))) as ComponentLike<{
+      curryComponent(
+        DButton,
+        baseArguments,
+        getOwner(this)!
+      )) as ComponentLike<{
       Element: HTMLElement;
       Args: { componentArgs?: DMenuComponentArgs<Data> };
       Blocks: { default: [] };

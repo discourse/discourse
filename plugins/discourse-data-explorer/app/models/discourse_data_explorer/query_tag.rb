@@ -32,27 +32,27 @@ module DiscourseDataExplorer
     def self.validate_names(names, errors)
       if names.size > MAX_TAGS_PER_QUERY
         errors.add(
-          :base,
-          I18n.t("discourse_data_explorer.errors.too_many_tags", max: MAX_TAGS_PER_QUERY),
+          :tags,
+          I18n.t("discourse_data_explorer.errors.tags_exceed_count", max: MAX_TAGS_PER_QUERY),
         )
       end
 
       if names.any? { |name| name.length > MAX_NAME_LENGTH }
         errors.add(
-          :base,
-          I18n.t("discourse_data_explorer.errors.tag_too_long", max: MAX_NAME_LENGTH),
+          :tags,
+          I18n.t("discourse_data_explorer.errors.tags_exceed_length", max: MAX_NAME_LENGTH),
         )
       end
 
       if names.any? { |name| name.include?(",") }
-        errors.add(:base, I18n.t("discourse_data_explorer.errors.tag_contains_comma"))
+        errors.add(:tags, I18n.t("discourse_data_explorer.errors.tags_contain_comma"))
       end
     end
 
     def self.sync!(query:, names:)
       names = normalize_all(names)
       validate_names!(query:, names:)
-      names.delete(Query::DEFAULT_TAG) if query.id.negative?
+      names -= Query.automatic_tag_names(query.id)
 
       desired = resolve_or_create!(names)
       desired_ids = desired.map(&:id)
@@ -90,9 +90,10 @@ module DiscourseDataExplorer
 
     def self.validate_names!(query:, names:)
       errors = ActiveModel::Errors.new(query)
-      validate_names(query.id.negative? ? (names | [Query::DEFAULT_TAG]) : names, errors)
-      if !Query.is_default_query?(query.id) && names.include?(Query::DEFAULT_TAG)
-        errors.add(:base, I18n.t("discourse_data_explorer.errors.default_tag_reserved"))
+      automatic_names = Query.automatic_tag_names(query.id)
+      validate_names(names - automatic_names, errors)
+      (names & (Query::RESERVED_TAGS - automatic_names)).each do |name|
+        errors.add(:tags, I18n.t("discourse_data_explorer.errors.tags_include_#{name}_tag"))
       end
       return if errors.empty?
 

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import UserChooser from "discourse/select-kit/components/user-chooser";
@@ -10,8 +9,8 @@ import {
   actorKindForValue,
   ANONYMOUS_ACTOR,
   SYSTEM_ACTOR,
-} from "../../../lib/workflows/actor";
-import ExpressionWrapper from "./expression-wrapper";
+} from "../../../lib/workflows/actor.js";
+import ExpressionWrapper from "./expression-wrapper.gjs";
 
 const KIND_OPTIONS = [
   { id: ACTOR_KIND.system, name: i18n("discourse_workflows.actor.system") },

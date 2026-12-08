@@ -3,23 +3,30 @@ name: Tests
 on:
   pull_request:
     paths-ignore:
-      - ".github/workflows/migration-tests.yml"
       - ".github/dependabot.yml"
       - ".github/labeler.yml"
-      - "migrations/**"
   push:
     branches:
       - main
       - beta
       - stable
       - release/*
+  workflow_dispatch:
+    inputs:
+      js_deprecation_report:
+        description: "Publish a combined JavaScript deprecation report"
+        default: false
+        type: boolean
 
 concurrency:
-  group: tests-${{ format('{0}-{1}', github.head_ref || github.run_number, github.job) }}
-  cancel-in-progress: true
+  group: ${{ github.event_name == 'workflow_dispatch' && 'manual-' || '' }}${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
+
+env:
+  PUBLISH_JS_DEPRECATION_REPORT: ${{ inputs.js_deprecation_report && '1' || '' }}
 
 jobs:
   build:
@@ -56,6 +63,7 @@ jobs:
 
     env:
       RAILS_ENV: test
+      RUBY_YJIT_ENABLE: "1"
       PGUSER: discourse
       PGPASSWORD: discourse
       USES_PARALLEL_DATABASES: ${{ matrix.build_type == 'backend' || matrix.build_type == 'system' }}
@@ -65,12 +73,13 @@ jobs:
       S3_SYSTEM_TEST_ACCESS_KEY_ID: minioadmin
       S3_SYSTEM_TEST_SECRET_ACCESS_KEY: minioadmin
       DISCOURSE_TURBO_RSPEC_RETRY_AND_LOG_FLAKY_TESTS: ${{ (matrix.build_type == 'system' || matrix.build_type == 'backend') && '1' }}
-      CHEAP_SOURCE_MAPS: "1"
       DBUS_SESSION_BUS_ADDRESS: "unix:path=/dev/null"
       EMBER_ENV: development
-      LOAD_PLUGINS: ${{ (matrix.target == 'core-plugins' || matrix.target == 'official-plugins' || matrix.target == 'plugins' || matrix.target == 'chat') && '1' || '0' }}
+      DISCOURSE_CI_MINIFY: ${{ matrix.build_type == 'system' && '1' || '' }}
+      DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES: ${{ matrix.build_type == 'system' && '1' || '' }}
+      DISCOURSE_TEST_TELEMETRY: ${{ matrix.build_type == 'system' && '1' || '' }}
+      LOAD_PLUGINS: ${{ (matrix.target == 'core-plugins' || matrix.target == 'official-plugins' || matrix.target == 'plugins' || matrix.target == 'chat' || (matrix.target == 'themes' && matrix.build_type == 'system')) && '1' || '0' }}
       QUNIT_REUSE_BUILD: 1
-      PLAYWRIGHT_BROWSERS_PATH: /home/discourse/.cache/ms-playwright
       DEPRECATION_REPORT_GROUP: ${{ matrix.build_type }}-${{ matrix.target }}
 
     strategy:
@@ -118,8 +127,17 @@ jobs:
           fi
 
       - uses: actions/checkout@v7
+        timeout-minutes: 5
         with:
           fetch-depth: 1
+        env:
+          # Fail stalled fetches so checkout retries them
+          GIT_HTTP_LOW_SPEED_LIMIT: 1000
+          GIT_HTTP_LOW_SPEED_TIME: 30
+
+      - name: Log Ruby version and YJIT status
+        run: |
+          LD_PRELOAD="$RUBY_ALLOCATOR" ruby --disable=gems -v -e 'puts "YJIT enabled: #{defined?(RubyVM::YJIT) ? RubyVM::YJIT.enabled? : false}"'
 
       - name: Setup Git
         run: |
@@ -156,7 +174,7 @@ jobs:
         run: bin/rake plugin:install_all_official
 
       - name: Symlinking plugin gems from image
-        if: matrix.target == 'plugins' || matrix.target == 'core-plugins' || matrix.target == 'official-plugins'
+        if: env.LOAD_PLUGINS == '1'
         run: |
           for dir in /var/www/discourse/plugins/*/gems; do
             plugin_name=$(basename "$(dirname "$dir")")
@@ -177,6 +195,21 @@ jobs:
         if: (matrix.target == 'official-plugins' || matrix.target == 'plugins') && (github.ref_name != 'main' && github.base_ref != 'main')
         run: LOAD_PLUGINS=0 bin/rake plugin:pull_compatible_all
 
+      # Plugins with a Gemfile get their gems installed into vendor/plugin-gems
+      # at the first boot. Unlike vendor/bundle, the image doesn't have them.
+      - name: Get Ruby version for the plugin gems cache
+        id: plugin-gems-ruby
+        if: matrix.target == 'official-plugins' || matrix.target == 'plugins'
+        run: echo "version=$(ruby -e 'print "#{RUBY_VERSION}-#{RUBY_PLATFORM}"')" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch plugin gems cache
+        if: matrix.target == 'official-plugins' || matrix.target == 'plugins'
+        uses: actions/cache@v6
+        with:
+          path: vendor/plugin-gems
+          key: plugin-gems-${{ steps.plugin-gems-ruby.outputs.version }}-${{ hashFiles('plugins/*/Gemfile.lock') }}
+          restore-keys: plugin-gems-${{ steps.plugin-gems-ruby.outputs.version }}-
+
       - name: Checkout official themes
         if: matrix.target == 'themes'
         run: bin/rake themes:clone_all_official themes:pull_compatible_all
@@ -193,6 +226,8 @@ jobs:
 
       - parallel:
           - name: Migrate database
+            env:
+              RAISE_SEED_ERRORS: "1"
             run: bin/rake db:migrate
 
           - name: Ember Build
@@ -242,8 +277,8 @@ jobs:
         if: matrix.build_type == 'backend' || matrix.build_type == 'system'
         with:
           path: tmp/turbo_rspec_runtime.log
-          key: rspec-runtime-${{ matrix.build_type }}-${{ matrix.target }}-${{ github.run_id }}
-          restore-keys: rspec-runtime-${{ matrix.build_type }}-${{ matrix.target }}-
+          key: rspec-runtime-${{ matrix.build_type }}/${{ matrix.target }}/${{ github.run_id }}
+          restore-keys: rspec-runtime-${{ matrix.build_type }}/${{ matrix.target }}/
 
       - name: Check Zeitwerk reloading
         if: matrix.build_type == 'backend'
@@ -270,6 +305,27 @@ jobs:
             echo
             exit 1
           fi
+
+      - name: Prepare Chromium
+        if: matrix.build_type == 'system' || matrix.build_type == 'frontend'
+        run: bundle exec mini_capybara_driver install chromium --headless-shell
+
+      - name: Precompile the JS bundles
+        if: matrix.build_type == 'backend' || matrix.build_type == 'system'
+        run: bin/rake assets:precompile:asset_processor assets:precompile:pretty_text
+
+      - name: Stage the system test source map reader
+        if: matrix.build_type == 'system'
+        run: |
+          mkdir -p tmp/system-test/node_modules
+          source_map_path=$(cd frontend/discourse && node -p 'require("path").dirname(require.resolve("source-map-js/package.json"))')
+          cp -R "$source_map_path" tmp/system-test/node_modules/source-map-js
+          echo "NODE_PATH=$PWD/tmp/system-test/node_modules${NODE_PATH:+:$NODE_PATH}" >> "$GITHUB_ENV"
+
+      # Drop node_modules to match production
+      - name: Remove node_modules
+        if: matrix.build_type == 'backend' || matrix.build_type == 'system'
+        run: find . -name node_modules -type d -prune -not -path './tmp/*' -print0 | xargs -0 rm -rf
 
       - name: Core RSpec
         if: matrix.build_type == 'backend' && matrix.target == 'core'
@@ -311,10 +367,6 @@ jobs:
           name: ember-exam-execution-${{ matrix.target }}-${{ matrix.browser }}-frontend-${{ hashFiles('./frontend/discourse/test-execution-*.json') }}
           path: ./frontend/discourse/test-execution-*.json
 
-      - name: Install playwright
-        if: matrix.build_type == 'system'
-        run: pnpm playwright-install
-
       - name: Core System Tests
         if: matrix.build_type == 'system' && matrix.target == 'core'
         env:
@@ -345,10 +397,10 @@ jobs:
         if: matrix.build_type == 'system' && matrix.target == 'themes'
         env:
           CHECKOUT_TIMEOUT: 10
-        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --format documentation tmp/themes/*/spec/system themes/*/spec/system
+        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --use-runtime-info --format documentation tmp/themes/*/spec/system themes/*/spec/system
 
       - name: Prepare JS deprecation reports
-        if: always() && (matrix.build_type == 'frontend' || matrix.build_type == 'system')
+        if: always() && env.PUBLISH_JS_DEPRECATION_REPORT == '1' && (matrix.build_type == 'frontend' || matrix.build_type == 'system')
         run: |
           # Replace stale results even when a rerun produces no report files.
           if ! compgen -G 'tmp/deprecation-reports/*.json' > /dev/null; then
@@ -358,7 +410,7 @@ jobs:
 
       - name: Upload JS deprecation reports
         uses: actions/upload-artifact@v7
-        if: always() && (matrix.build_type == 'frontend' || matrix.build_type == 'system')
+        if: always() && env.PUBLISH_JS_DEPRECATION_REPORT == '1' && (matrix.build_type == 'frontend' || matrix.build_type == 'system')
         with:
           name: deprecation-reports-${{ matrix.build_type }}-${{ matrix.target }}
           overwrite: true
@@ -375,6 +427,7 @@ jobs:
             tmp/capybara/*.png
             tmp/capybara/*.zip
             tmp/capybara/*.webm
+            tmp/capybara/*-trace.json
 
       - name: Check for flaky tests report
         id: check-flaky-spec-report
@@ -399,7 +452,7 @@ jobs:
 
   deprecation-report:
     name: JS deprecation report
-    if: always() && github.repository == 'discourse/discourse' && needs.build.result != 'skipped'
+    if: ${{ !cancelled() && inputs.js_deprecation_report && needs.build.result != 'skipped' }}
     runs-on: ubuntu-latest
     needs: build
     permissions:
@@ -421,7 +474,7 @@ jobs:
         with:
           fetch-depth: 1
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         if: steps.check-artifacts.outputs.exists == 'true'
         with:
           pattern: deprecation-reports-*
@@ -441,7 +494,7 @@ jobs:
           overwrite: true
 
   merge:
-    if: github.repository == 'discourse/discourse' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.repository == 'discourse/discourse' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     needs: build
     steps:
@@ -459,7 +512,6 @@ jobs:
           fi
 
       - name: Merge failed system test artifacts
-        id: merge-failed-system-test-artifacts
         if: steps.check-artifacts.outputs.has_failed_system == 'true'
         uses: actions/upload-artifact/merge@v7
         with:
@@ -468,46 +520,9 @@ jobs:
           delete-merged: true
 
       - name: Merge flaky test reports
-        id: merge-flaky-test-reports
         if: steps.check-artifacts.outputs.has_flaky == 'true'
         uses: actions/upload-artifact/merge@v7
         with:
           name: flaky-test-reports
           pattern: flaky-test-reports-*
           delete-merged: true
-
-      - name: Notify Patch Triage about flaky tests
-        if: steps.merge-flaky-test-reports.outputs.artifact-id != ''
-        continue-on-error: true
-        env:
-          PATCH_TRIAGE_FLAKY_TEST_REPORT_URL: ${{ secrets.PATCH_TRIAGE_FLAKY_TEST_REPORT_URL }}
-          PATCH_TRIAGE_FLAKY_TEST_REPORT_SECRET: ${{ secrets.PATCH_TRIAGE_FLAKY_TEST_REPORT_SECRET }}
-          REPORT_ARTIFACT_ID: ${{ steps.merge-flaky-test-reports.outputs.artifact-id }}
-          SCREENSHOT_ARTIFACT_ID: ${{ steps.merge-failed-system-test-artifacts.outputs.artifact-id }}
-        run: |
-          set -euo pipefail
-
-          if [[ -z "$PATCH_TRIAGE_FLAKY_TEST_REPORT_URL" || -z "$PATCH_TRIAGE_FLAKY_TEST_REPORT_SECRET" ]]; then
-            echo "::warning::Patch Triage flaky-test delivery secrets are not configured; skipping notification"
-            exit 0
-          fi
-
-          payload=$(jq -nc '
-            {
-              repository: env.GITHUB_REPOSITORY,
-              workflow_run_id: (env.GITHUB_RUN_ID | tonumber),
-              run_attempt: (env.GITHUB_RUN_ATTEMPT | tonumber),
-              report_artifact_id: (env.REPORT_ARTIFACT_ID | tonumber)
-            } + if env.SCREENSHOT_ARTIFACT_ID == "" then {} else {
-              screenshot_artifact_id: (env.SCREENSHOT_ARTIFACT_ID | tonumber)
-            } end')
-
-          curl --fail-with-body \
-            --retry 3 \
-            --retry-all-errors \
-            --connect-timeout 5 \
-            --max-time 30 \
-            --header "Content-Type: application/json" \
-            --header "Authorization: Bearer $PATCH_TRIAGE_FLAKY_TEST_REPORT_SECRET" \
-            --data-binary "$payload" \
-            "$PATCH_TRIAGE_FLAKY_TEST_REPORT_URL"

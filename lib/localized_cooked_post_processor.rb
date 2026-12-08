@@ -14,7 +14,6 @@ class LocalizedCookedPostProcessor
     @model = @post
     @category_id = @post&.topic&.category_id
     @omit_nofollow = @post.omit_nofollow?
-    @size_cache = {}
   end
 
   def post_process
@@ -26,5 +25,11 @@ class LocalizedCookedPostProcessor
 
   def html
     @doc.try(:to_html)
+  end
+
+  private
+
+  def onebox_allowed?(url, onebox)
+    @post.onebox_allowed?(url, onebox, @doc, extra_writer_id: @post_localization.localizer_user_id)
   end
 end

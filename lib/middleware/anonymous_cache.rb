@@ -113,18 +113,23 @@ module Middleware
       alias_method :key_is_mobile?, :is_mobile?
 
       def key_has_brotli?
-        @has_brotli ||= @env[ACCEPT_ENCODING].to_s =~ /br/ ? :true : :false
+        @has_brotli ||= @env[ACCEPT_ENCODING]&.include?("br") ? :true : :false
 
         @has_brotli == :true
       end
       # rubocop:enable Lint/BooleanSymbol
 
       def key_locale
-        if locale = Discourse.anonymous_locale(@request)
-          locale
-        else
-          "" # No need to key, it is the same for all anon users
+        locale = Discourse.anonymous_locale(@request).to_s
+
+        # Crawler pages at a locale param URL also depend on the locale the plain URL serves.
+        # A blank param still skips the other locale sources, so check for the key.
+        if ContentLocalization.crawler_locale_param_enabled? &&
+             @request.params.key?(Discourse::LOCALE_PARAM)
+          locale += "|#{Discourse.anonymous_locale(@request, include_param: false)}"
         end
+
+        locale
       end
 
       # rubocop:disable Lint/BooleanSymbol
@@ -161,10 +166,11 @@ module Middleware
         # Rack `xhr?` performs a case sensitive comparison, but Rails `xhr?`
         # performs a case insensitive comparison. We use the latter everywhere
         # else in the application, so we should use it here as well.
-        is_xhr = @env["HTTP_X_REQUESTED_WITH"]&.casecmp("XMLHttpRequest") == 0 ? "t" : "f"
+        is_xhr = /XMLHttpRequest/i.match?(@env["HTTP_X_REQUESTED_WITH"]) ? "t" : "f"
 
+        # The effective scheme honours forwarded headers, as the URLs and policies rendered inside the cache do.
         @cache_key =
-          +"ANON_CACHE_#{is_xhr}_#{@env["HTTP_ACCEPT"]}_#{@env[Rack::RACK_URL_SCHEME]}_#{@env["HTTP_HOST"]}#{@env["REQUEST_URI"]}"
+          +"ANON_CACHE_#{is_xhr}_#{@env["HTTP_ACCEPT"]}_#{@request.scheme}_#{@env["HTTP_HOST"]}#{@env["REQUEST_URI"]}"
 
         @cache_key << key_embed_referer if @request.path.start_with?("/embed/")
         @cache_key << AnonymousCache.build_cache_key(self)
@@ -223,7 +229,7 @@ module Middleware
       end
 
       def cache_key_other
-        @cache_key_other || "#{cache_key}_other"
+        @cache_key_other ||= "#{cache_key}_other"
       end
 
       def get?
@@ -387,7 +393,7 @@ module Middleware
       return @app.call(env) if defined?(@@disabled) && @@disabled
 
       if PAYLOAD_INVALID_REQUEST_METHODS.include?(env[Rack::REQUEST_METHOD]) &&
-           env[Rack::RACK_INPUT].read(1).present?
+           !env[Rack::RACK_INPUT].read(1).nil?
         return 413, { "Cache-Control" => "private, max-age=0, must-revalidate" }, []
       end
 

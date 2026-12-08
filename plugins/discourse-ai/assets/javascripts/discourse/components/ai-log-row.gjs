@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
@@ -9,6 +8,25 @@ import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import I18n, { i18n } from "discourse-i18n";
+
+const STATUS_PRESENTATION = {
+  successful: {
+    icon: "circle-check",
+    className: "--success",
+    labelKey: "successful",
+  },
+  failed: { icon: "circle-xmark", className: "--failed", labelKey: "failed" },
+  empty: {
+    icon: "triangle-exclamation",
+    className: "--warning",
+    labelKey: "empty",
+  },
+  truncated: {
+    icon: "triangle-exclamation",
+    className: "--warning",
+    labelKey: "truncated_description",
+  },
+};
 
 function compactTokenCount(value) {
   if (value < 1_000) {
@@ -30,7 +48,7 @@ function compactTokenCount(value) {
 export default class AiLogRow extends Component {
   get status() {
     const log = this.args.log;
-    if (["successful", "failed"].includes(log.outcome)) {
+    if (Object.hasOwn(STATUS_PRESENTATION, log.outcome)) {
       return log.outcome;
     }
 
@@ -41,15 +59,17 @@ export default class AiLogRow extends Component {
   }
 
   get statusLabel() {
-    return i18n(`discourse_ai.logs.${this.status}`);
+    return i18n(
+      `discourse_ai.logs.${STATUS_PRESENTATION[this.status].labelKey}`
+    );
   }
 
   get statusClass() {
-    return this.status === "successful" ? "--success" : "--failed";
+    return STATUS_PRESENTATION[this.status].className;
   }
 
   get statusIcon() {
-    return this.status === "successful" ? "circle-check" : "circle-xmark";
+    return STATUS_PRESENTATION[this.status].icon;
   }
 
   get featureName() {
@@ -119,8 +139,16 @@ export default class AiLogRow extends Component {
     return this.args.log.post_id ? getURL(`/p/${this.args.log.post_id}`) : null;
   }
 
+  get workflowUrl() {
+    return this.args.log.workflow?.id
+      ? getURL(
+          `/admin/plugins/discourse-workflows/workflows/${this.args.log.workflow.id}`
+        )
+      : null;
+  }
+
   get hasContext() {
-    return Boolean(this.topicUrl || this.postUrl);
+    return Boolean(this.topicUrl || this.postUrl || this.workflowUrl);
   }
 
   <template>
@@ -201,6 +229,12 @@ export default class AiLogRow extends Component {
             <a href={{this.postUrl}}>
               {{i18n "discourse_ai.logs.post_short" id=@log.post_id}}
             </a>
+          {{/if}}
+          {{#if this.workflowUrl}}
+            <a href={{this.workflowUrl}}>{{i18n
+                "discourse_ai.logs.workflow_link"
+                name=@log.workflow.name
+              }}</a>
           {{/if}}
           {{#unless this.hasContext}}
             <span class="ai-logs__empty-value">—</span>

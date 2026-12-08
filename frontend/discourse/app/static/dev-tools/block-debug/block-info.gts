@@ -1,13 +1,12 @@
 import Component from "@glimmer/component";
-import { array, hash } from "@ember/helper";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import type {
   BlockComponent,
   BlockEntry,
 } from "discourse/lib/blocks/-internals/types";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import ArgsTable from "../shared/args-table";
-import ConditionsTree from "./conditions-tree";
+import ArgsTable from "../shared/args-table.gjs";
+import ConditionsTree from "./conditions-tree.gts";
 
 interface BlockInfoSignature {
   Args: {

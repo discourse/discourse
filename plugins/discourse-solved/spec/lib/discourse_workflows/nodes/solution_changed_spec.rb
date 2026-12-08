@@ -15,7 +15,7 @@ RSpec.describe DiscourseWorkflows::Nodes::SolutionChanged::V1, discourse_workflo
   end
 
   describe "#matches?" do
-    it "filters changes, categories, and tags" do
+    it "filters changes, categories, tags, and topics" do
       post.topic.tags << tag
       trigger = described_class.from_event(:accepted_solution, post)
 
@@ -23,10 +23,12 @@ RSpec.describe DiscourseWorkflows::Nodes::SolutionChanged::V1, discourse_workflo
       expect(trigger.matches?(trigger_context(changes: ["removed"]))).to eq(false)
       expect(trigger.matches?(trigger_context(category_ids: [other_category.id]))).to eq(false)
       expect(trigger.matches?(trigger_context(tag_names: ["missing"]))).to eq(false)
+      expect(trigger.matches?(trigger_context(topic_ids: [topic.id + 1]))).to eq(false)
       expect(
         trigger.matches?(
           trigger_context(
             changes: ["accepted"],
+            topic_ids: [topic.id],
             category_ids: [category.id],
             tag_names: [tag.name],
           ),
@@ -41,7 +43,8 @@ RSpec.describe DiscourseWorkflows::Nodes::SolutionChanged::V1, discourse_workflo
       answer = Fabricate(:post, topic: post.topic)
       other_answer = Fabricate(:post, topic: post.topic)
       graph = build_workflow_graph { |builder| builder.node "solution", described_class.identifier }
-      Fabricate(:discourse_workflows_workflow, created_by: admin, published: true, **graph)
+      workflow =
+        Fabricate(:discourse_workflows_workflow, created_by: admin, published: true, **graph)
 
       DiscourseSolved::AcceptAnswer.call(params: { post_id: answer.id }, guardian: admin.guardian)
       DiscourseSolved::AcceptAnswer.call(
@@ -52,15 +55,17 @@ RSpec.describe DiscourseWorkflows::Nodes::SolutionChanged::V1, discourse_workflo
       )
       DiscourseSolved::UnacceptAnswer.call(params: { post_id: answer.id }, guardian: admin.guardian)
 
-      data =
-        Jobs::DiscourseWorkflows::ExecuteWorkflow.jobs.map do |job|
-          job["args"].first["trigger_data"]
-        end
+      jobs = Jobs::DiscourseWorkflows::ExecuteWorkflow.jobs.map { |job| job["args"].first }
+      data = jobs.select { |args| args["workflow_id"] == workflow.id }.pluck("trigger_data")
       expect(data.pluck("change")).to eq(%w[accepted accepted removed])
       expect(data.map { |payload| payload.dig("post", "id") }).to eq(
         [answer.id, other_answer.id, answer.id],
       )
       expect(data.map { |payload| payload.dig("topic", "id") }.uniq).to eq([topic.id])
+      expect(data.map { |payload| payload.dig("actor", "username") }.uniq).to eq([admin.username])
+      expect(data.map { |payload| payload.dig("user", "id") }).to eq(
+        [answer.user_id, other_answer.user_id, answer.user_id],
+      )
       expect(data).to all(match_node_output_schema(described_class))
       expect(post.topic.reload.topic_answers.pluck(:answer_post_id)).to eq([other_answer.id])
     end
@@ -75,9 +80,5 @@ RSpec.describe DiscourseWorkflows::Nodes::SolutionChanged::V1, discourse_workflo
       expect(Jobs::DiscourseWorkflows::ExecuteWorkflow.jobs).to be_empty
       expect(DiscourseWorkflows::Registry.find_node_type(described_class.identifier)).to be_nil
     end
-  end
-
-  def trigger_context(parameters)
-    DiscourseWorkflows::TriggerNodeContext.new({ "parameters" => parameters.deep_stringify_keys })
   end
 end

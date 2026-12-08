@@ -1,20 +1,34 @@
 import Component from "@glimmer/component";
-import { cached } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
-import { getOwner } from "@ember/owner";
+import type { TOC } from "@ember/component/template-only";
 import type { WithBoundArgs } from "@glint/template";
 import curryComponent from "ember-curry-component";
-import DMenu, { DMenuSignature } from "discourse/float-kit/components/d-menu";
-import { or } from "discourse/truth-helpers";
+import DMenu, {
+  DMenuComponentArgs,
+  DMenuSignature,
+} from "discourse/float-kit/components/d-menu";
 import DButton, { DButtonSignature } from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 
 /** Arguments the group supplies to a half, which must not reach `DButton`/`DMenu`. */
 const GROUP_ARGS = ["hasMenu", "btnTypeClass"];
 
+/**
+ * Forwards the arguments through getters, so a half curries them once and still
+ * tracks each value. Copying the values would re-curry on every change, which
+ * rebuilds the element and closes an open menu.
+ */
 function forwardedArgs(args: object): Record<string, unknown> {
-  const forwarded: Record<string, unknown> = { ...args };
-  GROUP_ARGS.forEach((name) => delete forwarded[name]);
+  const forwarded: Record<string, unknown> = {};
+
+  Object.keys(args)
+    .filter((name) => !GROUP_ARGS.includes(name))
+    .forEach((name) =>
+      Object.defineProperty(forwarded, name, {
+        enumerable: true,
+        get: () => (args as Record<string, unknown>)[name],
+      })
+    );
+
   return forwarded;
 }
 
@@ -36,13 +50,12 @@ interface MenuSignature {
       /** Curried in by the group; the menu renders only when it is true. */
       hasMenu?: boolean;
     };
-  Blocks: { default: [] };
+  /** The menu's own API, forwarded so content can close the menu it sits in. */
+  Blocks: { default: [DMenuComponentArgs] };
 }
 
 class Button extends Component<ButtonSignature> {
-  get buttonArgs() {
-    return forwardedArgs(this.args);
-  }
+  buttonArgs = forwardedArgs(this.args);
 
   <template>
     {{#let (curryComponent DButton this.buttonArgs) as |CurriedComponent|}}
@@ -60,9 +73,7 @@ class Button extends Component<ButtonSignature> {
 }
 
 class Menu extends Component<MenuSignature> {
-  get menuArgs() {
-    return forwardedArgs(this.args);
-  }
+  menuArgs = forwardedArgs(this.args);
 
   <template>
     {{#if @hasMenu}}
@@ -77,8 +88,8 @@ class Menu extends Component<MenuSignature> {
           @icon={{or @icon "chevron-down"}}
           @placement={{or @placement "bottom-end"}}
         >
-          <:content>
-            {{yield}}
+          <:content as |menu|>
+            {{yield menu}}
           </:content>
         </CurriedComponent>
       {{/let}}
@@ -110,42 +121,38 @@ interface DComboButtonSignature {
  * Pass `@hasMenu` rather than adding `--has-menu` by hand: the group publishes
  * that class itself and uses the same flag to decide whether the menu renders.
  *
+ * `combo.Menu` yields the menu's own API, so an item can close the menu it sits
+ * in without the call site registering the instance separately.
+ *
  * @example
  * ```gjs
  * <DComboButton @hasMenu={{this.hasDrafts}} @btnTypeClass="btn-default" as |combo|>
  *   <combo.Button @label="topic.create" @action={{this.createTopic}} />
- *   <combo.Menu @identifier="drafts">
- *     <DDropdownMenu as |dropdown|>…</DDropdownMenu>
+ *   <combo.Menu @identifier="drafts" as |menu|>
+ *     <DDropdownMenu as |dropdown|>
+ *       <dropdown.item>
+ *         <DButton @action={{fn this.openDraft menu.close}} @label="drafts.open" />
+ *       </dropdown.item>
+ *     </DDropdownMenu>
  *   </combo.Menu>
  * </DComboButton>
  * ```
  */
-export default class DComboButton extends Component<DComboButtonSignature> {
-  /**
-   * The yielded halves, each bound to the arguments the group supplies. Cached so
-   * a rerender hands the block the same component classes rather than freshly
-   * curried ones, which would tear the control down and rebuild it.
-   */
-  @cached
-  get parts(): DComboButtonParts {
-    const owner = getOwner(this)!;
-    const { hasMenu, btnTypeClass } = this.args;
+const DComboButton: TOC<DComboButtonSignature> = <template>
+  {{! Themes select this modifier class, so it stays published even where core
+      stops depending on it. }}
+  <div
+    class={{dConcatClass "d-combo-button" (if @hasMenu "--has-menu")}}
+    role="group"
+    ...attributes
+  >
+    {{yield
+      (hash
+        Button=(component Button btnTypeClass=@btnTypeClass)
+        Menu=(component Menu hasMenu=@hasMenu btnTypeClass=@btnTypeClass)
+      )
+    }}
+  </div>
+</template>;
 
-    return {
-      Button: curryComponent(Button, { btnTypeClass }, owner),
-      Menu: curryComponent(Menu, { hasMenu, btnTypeClass }, owner),
-    };
-  }
-
-  <template>
-    {{! Themes select this modifier class, so it stays published even where core
-        stops depending on it. }}
-    <div
-      class={{dConcatClass "d-combo-button" (if @hasMenu "--has-menu")}}
-      role="group"
-      ...attributes
-    >
-      {{yield (hash Button=this.parts.Button Menu=this.parts.Menu)}}
-    </div>
-  </template>
-}
+export default DComboButton;

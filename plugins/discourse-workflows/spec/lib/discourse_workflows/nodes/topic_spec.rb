@@ -57,7 +57,7 @@ RSpec.describe DiscourseWorkflows::Nodes::Topic::V1 do
         )
       end
 
-      expect(options.length).to eq(described_class::CUSTOM_FIELD_OPTIONS_LIMIT)
+      expect(options.length).to eq(DiscourseWorkflows::Nodes::CustomFieldNames::OPTIONS_LIMIT)
     end
   end
 
@@ -104,6 +104,7 @@ RSpec.describe DiscourseWorkflows::Nodes::Topic::V1 do
         expect(result).to include("post_id" => topic.first_post.id, "post_number" => 1)
         expect(result.dig("post", "id")).to eq(topic.first_post.id)
         expect(result.dig("post", "trust_level")).to eq(admin.trust_level)
+        expect(result).to match_node_output_schema(described_class)
       end
 
       it "creates a topic as the system user when actor_username is 'system'" do
@@ -160,7 +161,15 @@ RSpec.describe DiscourseWorkflows::Nodes::Topic::V1 do
             },
             item: item,
           )
-        end.to raise_error(DiscourseWorkflows::NodeError, "User 'nonexistent_user' not found")
+        end.to raise_error(
+          DiscourseWorkflows::NodeError,
+          node_error_message(
+            :not_found,
+            scope: :actor,
+            item_index: 0,
+            username: "nonexistent_user",
+          ),
+        )
       end
 
       it "raises when topic creation fails validation" do
@@ -198,6 +207,7 @@ RSpec.describe DiscourseWorkflows::Nodes::Topic::V1 do
 
         expect(result["topic"]["id"]).to eq(topic.id)
         expect(result["topic"]["title"]).to eq(topic.title)
+        expect(result["topic"]["url"]).to eq(topic.url)
         expect(result["topic"]["category_id"]).to eq(category.id)
         expect(result["topic"]["tags"]).to eq([])
         expect(result["post"]).to include(
@@ -552,16 +562,12 @@ RSpec.describe DiscourseWorkflows::Nodes::Topic::V1 do
         expect(topic_data["tags"].map { |topic_tag| topic_tag["name"] }).to contain_exactly(
           tag.name,
         )
-        expect(topic_data["posts_count"]).to be_present
-        expect(topic_data["views"]).to be_present
-        expect(topic_data["like_count"]).to be_present
-        expect(topic_data["created_at"]).to be_present
-        expect(topic_data["bumped_at"]).to be_present
         expect(post_data).to include(
           "id" => topic_1.first_post.id,
           "topic_id" => topic_1.id,
           "trust_level" => user.trust_level,
         )
+        expect(topic_entry).to match_node_output_schema(described_class)
       end
 
       it "preloads selected custom fields when requested" do
@@ -572,32 +578,38 @@ RSpec.describe DiscourseWorkflows::Nodes::Topic::V1 do
         topic_2.custom_fields["other_key"] = "ignored"
         topic_2.save_custom_fields
 
-        custom_field_queries =
+        configuration = {
+          "operation" => "list",
+          "query" => "category:#{category.slug}",
+          "limit" => "10",
+        }
+        custom_field_queries = ->(queries) do
+          queries.select { |query| query.include?("topic_custom_fields") }
+        end
+
+        baseline_queries = track_sql_queries { execute_list(configuration:) }
+        result = nil
+        queries =
           track_sql_queries do
             result =
               execute_list(
-                configuration: {
-                  "operation" => "list",
-                  "query" => "category:#{category.slug}",
-                  "limit" => "10",
-                  "custom_field_names" => ["workflow_key"],
-                },
+                configuration: configuration.merge("custom_field_names" => ["workflow_key"]),
               )
-
-            custom_fields =
-              result.map { |output_item| output_item.dig("json", "topic", "custom_fields") }
-            expect(custom_fields).to include(
-              include("workflow_key" => "first"),
-              include("workflow_key" => "second"),
-            )
-            custom_fields.each { |fields| expect(fields).not_to include("other_key") }
-          end.select do |query|
-            query.include?("topic_custom_fields") && query.include?("workflow_key")
           end
 
-        expect(custom_field_queries.count).to eq(1)
-        expect(custom_field_queries.first).to include("topic_id in")
-        expect(custom_field_queries.first).to include("name in")
+        custom_fields =
+          result.map { |output_item| output_item.dig("json", "topic", "custom_fields") }
+        expect(custom_fields).to include(
+          include("workflow_key" => "first"),
+          include("workflow_key" => "second"),
+        )
+        custom_fields.each { |fields| expect(fields).not_to include("other_key") }
+        expect(custom_field_queries.(queries).size).to eq(
+          custom_field_queries.(baseline_queries).size + 1,
+        )
+        expect(custom_field_queries.(queries)).to all(
+          include("topic_id in").and(include("name in")),
+        )
       end
 
       it "returns empty array when no topics match" do
@@ -721,24 +733,23 @@ RSpec.describe DiscourseWorkflows::Nodes::Topic::V1 do
       fab!(:post) { Fabricate(:post, topic: topic, user: user) }
 
       it "sets topic custom fields as the configured actor" do
-        result =
-          execute_node(
-            configuration: {
-              "operation" => "set_custom_fields",
-              "topic_id" => topic.id.to_s,
-              "custom_fields" =>
-                custom_field_entries(
-                  { "key" => "foo", "value" => "bar" },
-                  { "key" => "answer", "value" => "42" },
-                ),
-              "actor_username" => admin.username,
-            },
-            item: item,
-          )
+        config = {
+          "operation" => "set_custom_fields",
+          "topic_id" => topic.id.to_s,
+          "custom_fields" =>
+            custom_field_entries(
+              { "key" => "foo", "value" => "bar" },
+              { "key" => "answer", "value" => "42" },
+            ),
+          "actor_username" => admin.username,
+        }
+
+        result = execute_node(configuration: config, item: item)
 
         expect(topic.reload.custom_fields["foo"]).to eq("bar")
         expect(topic.custom_fields["answer"]).to eq("42")
         expect(result["topic"]["custom_fields"]).to eq("foo" => "bar", "answer" => "42")
+        expect(result).to match_node_output_schema(described_class, configuration: config)
       end
 
       it "resolves expressions in custom field values" do

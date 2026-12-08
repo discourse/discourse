@@ -1,13 +1,11 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat, fn } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { next } from "@ember/runloop";
 import { isEmpty, isPresent } from "@ember/utils";
 import TopicStatus from "discourse/components/topic-status";
 import { searchForTerm } from "discourse/lib/search";
-import { eq, or } from "discourse/truth-helpers";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import dBoundCategoryLink from "discourse/ui-kit/helpers/d-bound-category-link";
 import dReplaceEmoji from "discourse/ui-kit/helpers/d-replace-emoji";
@@ -22,6 +20,7 @@ import { i18n } from "discourse-i18n";
 // label
 // loadOnInit
 export default class ChooseTopic extends Component {
+  /** @type {string | null} */
   @tracked topicTitle = null;
 
   async initialSearch() {

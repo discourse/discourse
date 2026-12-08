@@ -6,7 +6,7 @@ module DiscourseAi
   module Configuration
     class AgentEnumerator < ::EnumSiteSetting
       def self.valid_value?(val)
-        true
+        !AiAgent.exists?(id: val, external_bot: true)
       end
 
       def self.values

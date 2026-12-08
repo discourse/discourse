@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { array } from "@ember/helper";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -11,19 +10,18 @@ import htmlClass from "discourse/helpers/html-class";
 import { ajax } from "discourse/lib/ajax";
 import { bind } from "discourse/lib/decorators";
 import { smartShortDate } from "discourse/lib/formatter";
-import { not } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DCookText from "discourse/ui-kit/d-cook-text";
 import DModal from "discourse/ui-kit/d-modal";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import AiSummarySkeleton from "../../components/ai-summary-skeleton";
+import AiSummarySkeleton from "../../components/ai-summary-skeleton.gjs";
 import {
   isAiCreditLimitError,
   popupAiCreditLimitError,
-} from "../../lib/ai-errors";
-import SmoothStreamer from "../../lib/smooth-streamer";
+} from "../../lib/ai-errors.js";
+import SmoothStreamer from "../../lib/smooth-streamer.gjs";
 
 export default class AiSummaryModal extends Component {
   @service messageBus;
@@ -218,7 +216,10 @@ export default class AiSummaryModal extends Component {
               <AiSummarySkeleton />
             {{else}}
               <div class="generated-summary cooked">
-                <DCookText @rawText={{this.smoothStreamer.renderedText}} />
+                <DCookText
+                  @decorate={{not this.smoothStreamer.isStreaming}}
+                  @rawText={{this.smoothStreamer.renderedText}}
+                />
               </div>
             {{/if}}
           </article>

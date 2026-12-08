@@ -1,6 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import {
   click,
   focus,
@@ -290,7 +288,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           {{dRovingFocus
             orientation="horizontal"
             itemSelector="[role=option]"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>
@@ -483,7 +481,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="none"
             controllerElement=".search"
             itemSelector="[role=option]"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>
@@ -503,14 +501,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("active mode: a changing item set clears a stale highlight", async function (assert) {
-    class State {
-      @tracked items = ["a", "b", "c"];
-      @tracked key = 0;
-    }
-    const state = new State();
+    const items = tracked(["a", "b", "c"]);
+    const key = tracked(0);
     const refilter = () => {
-      state.items = ["x", "y"];
-      state.key++;
+      items.value = ["x", "y"];
+      key.value++;
     };
 
     await render(
@@ -529,11 +524,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="none"
             controllerElement=".search"
             itemSelector="[role=option]"
-            itemsKey=state.key
+            itemsKey=key.value
             activeClass="--active"
           }}
         >
-          {{#each state.items as |item|}}
+          {{#each items.value as |item|}}
             <button class="opt-{{item}}" role="option">{{item}}</button>
           {{/each}}
         </div>
@@ -602,9 +597,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   // presented with no cursor at all, and the reader's first arrow press is spent putting one on
   // row one instead of moving off it.
   test("active mode: a container that gains its items after install still seeds", async function (assert) {
-    const state = new (class {
-      @tracked items = [];
-    })();
+    const items = tracked([]);
 
     await render(
       <template>
@@ -620,7 +613,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="first"
           }}
         >
-          {{#each state.items key="id" as |item|}}
+          {{#each items.value key="id" as |item|}}
             <button
               class="opt"
               id={{item.id}}
@@ -633,7 +626,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     assert.dom(".opt").doesNotExist("the container installs with no items");
 
-    state.items = [{ id: "a" }, { id: "b" }];
+    items.value = [{ id: "a" }, { id: "b" }];
     await settled();
 
     assert
@@ -656,9 +649,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     // present means `#reconcileActive` seeds and returns before ever arming it, so no
     // modifier code runs when the set later changes and the test proves nothing about the
     // one-shot guard.
-    const state = new (class {
-      @tracked items = [];
-    })();
+    const items = tracked([]);
 
     await render(
       <template>
@@ -674,7 +665,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="first"
           }}
         >
-          {{#each state.items key="id" as |item|}}
+          {{#each items.value key="id" as |item|}}
             <button
               class="opt"
               id={{item.id}}
@@ -687,7 +678,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     await focus(".search");
 
-    state.items = [{ id: "a" }, { id: "b" }];
+    items.value = [{ id: "a" }, { id: "b" }];
     await settled();
     assert
       .dom("#a")
@@ -699,7 +690,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     await triggerKeyEvent(".search", "keydown", "ArrowDown");
     assert.dom("#b").hasClass("--active", "the reader moved the cursor to b");
 
-    state.items = [...state.items, { id: "c" }];
+    items.value = [...items.value, { id: "c" }];
     await settled();
 
     assert
@@ -809,9 +800,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     // `itemsKey` is what makes this test mean what its name says: without a reconcile after the
     // arrow key, nothing could possibly drag the cursor back and the assertion would only be
     // restating that ArrowDown moved it.
-    const state = new (class {
-      @tracked key = 1;
-    })();
+    const key = tracked(1);
 
     await render(
       <template>
@@ -824,7 +813,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             controllerElement=".search"
             itemSelector="[role=option]"
             activeClass="--active"
-            itemsKey=state.key
+            itemsKey=key.value
             entryFocus="selected-or-first"
           }}
         >
@@ -843,7 +832,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
       .dom(".c")
       .hasClass("--active", "the user's arrow key moves off the selection");
 
-    state.key = 2;
+    key.value = 2;
     await settled();
 
     assert
@@ -855,10 +844,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("active mode: itemsKey preserves a survivor but resetKey re-seeds the first item", async function (assert) {
-    const state = new (class {
-      @tracked itemsKey = 0;
-      @tracked resetKey = 0;
-    })();
+    const itemsKey = tracked(0);
+    const resetKey = tracked(0);
 
     await render(
       <template>
@@ -872,8 +859,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             itemSelector="[role=option]"
             activeClass="--active"
             entryFocus="first"
-            itemsKey=state.itemsKey
-            resetKey=state.resetKey
+            itemsKey=itemsKey.value
+            resetKey=resetKey.value
           }}
         >
           <button class="a" role="option">A</button>
@@ -887,7 +874,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     await triggerKeyEvent(".search", "keydown", "ArrowDown");
     assert.dom(".b").hasClass("--active", "the reader placed the cursor on b");
 
-    state.itemsKey++;
+    itemsKey.value++;
     await settled();
 
     assert
@@ -897,7 +884,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
         "an ordinary item reconciliation keeps the surviving cursor"
       );
 
-    state.resetKey++;
+    resetKey.value++;
     await settled();
 
     assert
@@ -915,9 +902,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("active mode: resetKey re-seeds a marked row under selected-or-first", async function (assert) {
-    const state = new (class {
-      @tracked resetKey = 0;
-    })();
+    const resetKey = tracked(0);
 
     await render(
       <template>
@@ -931,7 +916,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             itemSelector="[role=option]"
             activeClass="--active"
             entryFocus="selected-or-first"
-            resetKey=state.resetKey
+            resetKey=resetKey.value
           }}
         >
           <button aria-selected="false" class="a" role="option">A</button>
@@ -947,7 +932,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
       .dom(".c")
       .hasClass("--active", "the reader moved past the selection");
 
-    state.resetKey++;
+    resetKey.value++;
     await settled();
 
     assert
@@ -965,14 +950,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("active mode: entryFocus=first re-seeds the first item when the set changes", async function (assert) {
-    class State {
-      @tracked items = ["a", "b", "c"];
-      @tracked key = 0;
-    }
-    const state = new State();
+    const items = tracked(["a", "b", "c"]);
+    const key = tracked(0);
     const refilter = () => {
-      state.items = ["x", "y"];
-      state.key++;
+      items.value = ["x", "y"];
+      key.value++;
     };
 
     await render(
@@ -990,12 +972,12 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             focusStrategy="active-descendant"
             controllerElement=".search"
             itemSelector="[role=option]"
-            itemsKey=state.key
+            itemsKey=key.value
             activeClass="--active"
             entryFocus="first"
           }}
         >
-          {{#each state.items key="@identity" as |item|}}
+          {{#each items.value key="@identity" as |item|}}
             <button class="opt-{{item}}" role="option">{{item}}</button>
           {{/each}}
         </div>
@@ -1059,7 +1041,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             controllerElement=".search"
             itemSelector="[role=option]"
             activeClass="--active"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>
@@ -1152,7 +1134,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="none"
             controllerElement=".search"
             itemSelector="[role=option]"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>
@@ -1544,13 +1526,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
       }
     };
 
-    const state = new (class {
-      @tracked show = true;
-    })();
+    const show = tracked(true);
 
     await render(
       <template>
-        {{#if state.show}}
+        {{#if show.value}}
           <div
             role="listbox"
             {{dRovingFocus
@@ -1572,7 +1552,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
       "the api is registered while mounted"
     );
 
-    state.show = false;
+    show.value = false;
     await settled();
 
     assert.true(revoked, "onRegisterApi(null) is called on teardown");
@@ -2063,9 +2043,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     const second = [];
     const registerFirst = (value) => first.push(value);
     const registerSecond = (value) => second.push(value);
-    const state = new (class {
-      @tracked useFirst = true;
-    })();
+    const useFirst = tracked(true);
 
     await render(
       <template>
@@ -2073,7 +2051,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           role="listbox"
           {{dRovingFocus
             itemSelector="[role=option]"
-            onRegisterApi=(if state.useFirst registerFirst registerSecond)
+            onRegisterApi=(if useFirst.value registerFirst registerSecond)
           }}
         >
           <button class="a" role="option">A</button>
@@ -2084,7 +2062,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     assert.strictEqual(first.length, 1, "the first callback is registered");
     assert.notStrictEqual(first[0], null, "with a live api");
 
-    state.useFirst = false;
+    useFirst.value = false;
     await settled();
 
     assert.strictEqual(
@@ -2117,19 +2095,17 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("focus mode: re-seeding prefers the item holding DOM focus over an authored tab stop", async function (assert) {
-    const state = new (class {
-      @tracked showEarlier = false;
-      @tracked itemsKey = 0;
-    })();
+    const showEarlier = tracked(false);
+    const itemsKey = tracked(0);
 
     await render(
       <template>
         <div
           role="listbox"
-          {{dRovingFocus itemSelector="[role=option]" itemsKey=state.itemsKey}}
+          {{dRovingFocus itemSelector="[role=option]" itemsKey=itemsKey.value}}
         >
           <button class="start" role="option">Start</button>
-          {{#if state.showEarlier}}
+          {{#if showEarlier.value}}
             <button
               class="authored"
               role="option"
@@ -2143,8 +2119,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     );
 
     await focus(".middle");
-    state.showEarlier = true;
-    state.itemsKey++;
+    showEarlier.value = true;
+    itemsKey.value++;
     await settled();
 
     assert
@@ -2169,10 +2145,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("focus mode: itemsKey preserves a survivor but resetKey re-picks the tab stop", async function (assert) {
-    const state = new (class {
-      @tracked itemsKey = 0;
-      @tracked resetKey = 0;
-    })();
+    const itemsKey = tracked(0);
+    const resetKey = tracked(0);
 
     await render(
       <template>
@@ -2181,8 +2155,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           {{dRovingFocus
             itemSelector="[role=option]"
             entryFocus="first"
-            itemsKey=state.itemsKey
-            resetKey=state.resetKey
+            itemsKey=itemsKey.value
+            resetKey=resetKey.value
           }}
         >
           <button class="a" role="option">A</button>
@@ -2193,7 +2167,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     );
 
     await focus(".c");
-    state.itemsKey++;
+    itemsKey.value++;
     await settled();
 
     assert
@@ -2204,7 +2178,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
         "an ordinary item reconciliation keeps the surviving tab stop"
       );
 
-    state.resetKey++;
+    resetKey.value++;
     await settled();
 
     assert
@@ -2493,16 +2467,14 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("focus mode: an item disabled while it holds the tab stop does not keep it", async function (assert) {
-    const state = new (class {
-      @tracked disabled = false;
-    })();
+    const disabled = tracked(false);
 
     await render(
       <template>
         <div role="listbox" {{dRovingFocus itemSelector="[role=option]"}}>
           <button class="a" role="option">A</button>
           <button
-            aria-disabled={{if state.disabled "true" "false"}}
+            aria-disabled={{if disabled.value "true" "false"}}
             class="b"
             role="option"
           >B</button>
@@ -2515,7 +2487,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     await triggerKeyEvent(".a", "keydown", "ArrowRight");
     assert.dom(".b").hasAttribute("tabindex", "0", "b holds the tab stop");
 
-    state.disabled = true;
+    disabled.value = true;
     await settled();
     await focus(".a");
     await triggerKeyEvent(".a", "keydown", "ArrowRight");
@@ -2727,10 +2699,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("focus mode: restoreLostFocus=false leaves a removed cursor on the body", async function (assert) {
-    const state = new (class {
-      @tracked items = ["a", "b", "c"];
-      @tracked itemsKey = 0;
-    })();
+    const items = tracked(["a", "b", "c"]);
+    const itemsKey = tracked(0);
 
     await render(
       <template>
@@ -2738,11 +2708,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           role="listbox"
           {{dRovingFocus
             itemSelector="[role=option]"
-            itemsKey=state.itemsKey
+            itemsKey=itemsKey.value
             restoreLostFocus=false
           }}
         >
-          {{#each state.items key="@identity" as |item|}}
+          {{#each items.value key="@identity" as |item|}}
             <button class="opt-{{item}}" role="option">{{item}}</button>
           {{/each}}
         </div>
@@ -2750,8 +2720,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     );
 
     await focus(".opt-b");
-    state.items = state.items.filter((item) => item !== "b");
-    state.itemsKey++;
+    items.value = items.value.filter((item) => item !== "b");
+    itemsKey.value++;
     await settled();
 
     assert.strictEqual(
@@ -2762,11 +2732,9 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("focus mode: a removal declined by the opt-out is forgotten, not deferred", async function (assert) {
-    const state = new (class {
-      @tracked items = ["a", "b", "c"];
-      @tracked itemsKey = 0;
-      @tracked restore = false;
-    })();
+    const items = tracked(["a", "b", "c"]);
+    const itemsKey = tracked(0);
+    const restore = tracked(false);
 
     await render(
       <template>
@@ -2774,11 +2742,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           role="listbox"
           {{dRovingFocus
             itemSelector="[role=option]"
-            itemsKey=state.itemsKey
-            restoreLostFocus=state.restore
+            itemsKey=itemsKey.value
+            restoreLostFocus=restore.value
           }}
         >
-          {{#each state.items key="@identity" as |item|}}
+          {{#each items.value key="@identity" as |item|}}
             <button class="opt-{{item}}" role="option">{{item}}</button>
           {{/each}}
         </div>
@@ -2786,12 +2754,12 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     );
 
     await focus(".opt-b");
-    state.items = state.items.filter((item) => item !== "b");
-    state.itemsKey++;
+    items.value = items.value.filter((item) => item !== "b");
+    itemsKey.value++;
     await settled();
 
-    state.restore = true;
-    state.itemsKey++;
+    restore.value = true;
+    itemsKey.value++;
     await settled();
 
     assert.strictEqual(
@@ -2881,19 +2849,16 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("focus mode: replacing the whole item set does not move focus", async function (assert) {
-    class State {
-      @tracked items = ["a", "b", "c"];
-      @tracked key = 0;
-    }
-    const state = new State();
+    const items = tracked(["a", "b", "c"]);
+    const key = tracked(0);
 
     await render(
       <template>
         <div
           role="listbox"
-          {{dRovingFocus itemSelector="[role=option]" itemsKey=state.key}}
+          {{dRovingFocus itemSelector="[role=option]" itemsKey=key.value}}
         >
-          {{#each state.items key="@identity" as |item|}}
+          {{#each items.value key="@identity" as |item|}}
             <button class="opt-{{item}}" role="option">{{item}}</button>
           {{/each}}
         </div>
@@ -2901,8 +2866,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     );
 
     await focus(".opt-b");
-    state.items = ["x", "y", "z"];
-    state.key++;
+    items.value = ["x", "y", "z"];
+    key.value++;
     await settled();
 
     // Every previous item is gone, so this is a new question rather than a deletion. Seeding
@@ -3062,9 +3027,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("active mode: a changed activeClass is removed from the row that had it", async function (assert) {
-    const state = new (class {
-      @tracked cls = "--active";
-    })();
+    const cls = tracked("--active");
 
     await render(
       <template>
@@ -3076,7 +3039,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             focusStrategy="active-descendant"
             controllerElement=".search"
             itemSelector="[role=option]"
-            activeClass=state.cls
+            activeClass=cls.value
             entryFocus="first"
           }}
         >
@@ -3088,7 +3051,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     assert.dom(".a").hasClass("--active", "seeded with the first class");
 
-    state.cls = "--highlight";
+    cls.value = "--highlight";
     await settled();
 
     assert.dom(".a").hasClass("--highlight", "the new class is applied");
@@ -3098,9 +3061,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("switching focusStrategy leaves no state from the previous mode", async function (assert) {
-    const state = new (class {
-      @tracked mode = "active-descendant";
-    })();
+    const mode = tracked("active-descendant");
 
     await render(
       <template>
@@ -3108,7 +3069,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
         <div
           role="listbox"
           {{dRovingFocus
-            focusStrategy=state.mode
+            focusStrategy=mode.value
             controllerElement=".search"
             itemSelector="[role=option]"
             activeClass="--active"
@@ -3123,7 +3084,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     assert.dom(".a").hasClass("--active", "active mode seeded a highlight");
 
-    state.mode = "roving-tabindex";
+    mode.value = "roving-tabindex";
     await settled();
 
     assert
@@ -3452,9 +3413,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   test("Enter does not activate a row that has become disabled under the cursor", async function (assert) {
     const activated = [];
     const onActivate = (item) => activated.push(item.className);
-    const state = new (class {
-      @tracked disabled = false;
-    })();
+    const disabled = tracked(false);
 
     await render(
       <template>
@@ -3467,7 +3426,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           }}
         >
           <button
-            aria-disabled={{if state.disabled "true" "false"}}
+            aria-disabled={{if disabled.value "true" "false"}}
             class="a"
             role="option"
           >A</button>
@@ -3479,7 +3438,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     await focus(".a");
     // `aria-disabled` does not remove focusability, so the row keeps DOM focus and stays the
     // cursor's position even though it is no longer a legal target.
-    state.disabled = true;
+    disabled.value = true;
     await settled();
 
     await triggerKeyEvent(".a", "keydown", "Enter");
@@ -3919,13 +3878,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("changing itemSelector releases the items it no longer matches", async function (assert) {
-    const state = new (class {
-      @tracked selector = ".one";
-    })();
+    const selector = tracked(".one");
 
     await render(
       <template>
-        <div role="listbox" {{dRovingFocus itemSelector=state.selector}}>
+        <div role="listbox" {{dRovingFocus itemSelector=selector.value}}>
           <button class="one a" role="option">A</button>
           <button class="two b" role="option">B</button>
         </div>
@@ -3934,7 +3891,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     assert.dom(".a").hasAttribute("tabindex", "0", "the first set is seeded");
 
-    state.selector = ".two";
+    selector.value = ".two";
     await settled();
 
     assert

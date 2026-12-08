@@ -1,12 +1,11 @@
 import { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import MobileNav from "discourse/components/mobile-nav";
 import bodyClass from "discourse/helpers/body-class";
 import withEventValue from "discourse/helpers/with-event-value";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import { i18n } from "discourse-i18n";
-import GroupAssignedFilter from "../../components/group-assigned-filter";
+import GroupAssignedFilter from "../../components/group-assigned-filter.gjs";
 
 export default <template>
   <section class="user-secondary-navigation group-assignments">

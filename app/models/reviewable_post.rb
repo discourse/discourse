@@ -3,6 +3,14 @@
 class ReviewablePost < Reviewable
   include ReviewableActionBuilder
 
+  def self.approval_style?
+    true
+  end
+
+  def self.additional_args(params)
+    ReviewableActionBuilder.penalty_args(params)
+  end
+
   def self.queue_for_review_if_possible(post, created_or_edited_by)
     return unless SiteSetting.review_every_post
     return if post.post_type != Post.types[:regular] || post.topic.private_message?
@@ -34,39 +42,37 @@ class ReviewablePost < Reviewable
   end
 
   def build_combined_actions(actions, guardian, args)
-    if post.trashed? && guardian.can_recover_post?(post)
-      build_action(actions, :approve_and_restore, icon: "check")
-    elsif post.hidden?
-      build_action(actions, :approve_and_unhide, icon: "check")
-    else
-      build_action(actions, :approve, icon: "check")
-    end
+    consistent_answers = Reviewable.consistent_answers_for?(guardian)
+    build_approve_action(actions, guardian, consistent_answers:) if !consistent_answers
 
+    bundle_label = consistent_answers ? "deny_post" : "reject_post_bundle"
     reject =
       actions.add_bundle(
         "#{id}-reject-post",
         icon: "xmark",
-        label: "reviewables.actions.reject_post_bundle.title",
+        label: "reviewables.actions.#{bundle_label}.title",
       )
 
-    can_penalize = guardian.can_suspend?(target_created_by)
-
-    if post.trashed?
-      if can_penalize
-        build_action(actions, :reject_and_keep_deleted, icon: "trash-can", bundle: reject)
-      else
-        actions.add(:reject_and_keep_deleted, bundle: reject) do |a|
-          a.icon = "trash-can"
-          a.label = "reviewables.actions.reject_and_keep_deleted_standalone.title"
-        end
+    removal_action, removal_wording =
+      if post.trashed?
+        %i[reject_and_keep_deleted deny_and_keep_deleted]
+      elsif guardian.can_delete_post_or_topic?(post)
+        [:reject_and_delete, post.is_first_post? ? :deny_and_delete_topic : :deny_and_delete_post]
       end
-    elsif guardian.can_delete_post_or_topic?(post)
-      if can_penalize
-        build_action(actions, :reject_and_delete, icon: "trash-can", bundle: reject)
+    if removal_action
+      if consistent_answers || guardian.can_suspend?(target_created_by)
+        build_action(
+          actions,
+          removal_action,
+          icon: "trash-can",
+          translation_prefix: ("reviewables.actions.#{removal_wording}" if consistent_answers),
+          bundle: reject,
+          dsa_classification_required: true,
+        )
       else
-        actions.add(:reject_and_delete, bundle: reject) do |a|
+        actions.add(removal_action, bundle: reject, dsa_classification_required: true) do |a|
           a.icon = "trash-can"
-          a.label = "reviewables.actions.reject_and_delete_standalone.title"
+          a.label = "reviewables.actions.#{removal_action}_standalone.title"
         end
       end
     end
@@ -76,7 +82,16 @@ class ReviewablePost < Reviewable
       bundle: reject,
       silence: :reject_and_silence,
       suspend: :reject_and_suspend,
+      silence_options: {
+        translation_prefix: ("reviewables.actions.silence_user" if consistent_answers),
+      },
+      suspend_options: {
+        translation_prefix: ("reviewables.actions.suspend_user" if consistent_answers),
+      },
+      dsa_classification_required: true,
     )
+
+    build_approve_action(actions, guardian, consistent_answers:) if consistent_answers
   end
 
   def perform_approve(performed_by, _args)
@@ -106,15 +121,86 @@ class ReviewablePost < Reviewable
     create_result(:success, :rejected, [created_by_id], false)
   end
 
-  def perform_reject_and_suspend(performed_by, _args)
+  def perform_reject_and_suspend(performed_by, args)
+    result = suspend_user(performed_by:, args:)
+    return result unless result.success?
+
     create_result(:success, :rejected, [created_by_id], false)
   end
 
-  def perform_reject_and_silence(performed_by, _args)
+  def perform_reject_and_silence(performed_by, args)
+    result = silence_user(performed_by:, args:)
+    return result unless result.success?
+
     create_result(:success, :rejected, [created_by_id], false)
   end
 
   private
+
+  def build_approve_action(actions, guardian, consistent_answers:)
+    if post.trashed? && guardian.can_recover_post?(post)
+      action = :approve_and_restore
+      if post.is_first_post? && (post.topic.nil? || post.topic.trashed?)
+        wording = :approve_and_restore_topic
+      end
+    elsif post.hidden?
+      action = :approve_and_unhide
+    else
+      action = :approve
+      wording = :approve_post
+    end
+    prefix = "reviewables.actions.#{wording || action}" if consistent_answers
+    build_action(
+      actions,
+      action,
+      icon: "check",
+      label: ("#{prefix}.action_title" if prefix),
+      translation_prefix: prefix,
+    )
+  end
+
+  def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
+    case action_id
+    when :reject_and_delete, :reject_and_keep_deleted
+      {
+        decision_facts: "The post was rejected and removed.",
+        decision_visibility: ["DECISION_VISIBILITY_CONTENT_REMOVED"],
+        content_type: ["CONTENT_TYPE_TEXT"],
+        content_date: post.created_at.to_date.iso8601,
+        automated_detection:,
+        automated_decision:,
+      }
+    when :reject_and_suspend
+      user = target_created_by.reload
+
+      {
+        decision_facts: "The author of the rejected post was suspended.",
+        decision_account: "DECISION_ACCOUNT_SUSPENDED",
+        content_type: ["CONTENT_TYPE_OTHER"],
+        content_type_other: "User account",
+        content_date: user.created_at.to_date.iso8601,
+        end_date_account_restriction:
+          (user.suspended_till.to_date.iso8601 unless user.suspended_forever?),
+        automated_detection:,
+        automated_decision:,
+      }.compact
+    when :reject_and_silence
+      user = target_created_by.reload
+
+      {
+        decision_facts:
+          "The author of the rejected post had their ability to participate restricted.",
+        decision_provision: "DECISION_PROVISION_PARTIAL_SUSPENSION",
+        content_type: ["CONTENT_TYPE_OTHER"],
+        content_type_other: "User account",
+        content_date: user.created_at.to_date.iso8601,
+        end_date_service_restriction:
+          (user.silenced_till.to_date.iso8601 unless user.silenced_forever?),
+        automated_detection:,
+        automated_decision:,
+      }.compact
+    end
+  end
 
   def post
     @post ||= target || Post.with_deleted.find_by(id: target_id)

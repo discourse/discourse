@@ -1,9 +1,7 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
-import { and, not, or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -12,6 +10,17 @@ export default class AdminPostMenu extends Component {
   @service currentUser;
   @service siteSettings;
   @service adminPostMenuButtons;
+  @service router;
+
+  constructor() {
+    super(...arguments);
+    this.router.on("routeWillChange", this.args.close);
+  }
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.router.off("routeWillChange", this.args.close);
+  }
 
   get reviewUrl() {
     return `/review?topic_id=${this.args.data.post.id}&status=all`;
@@ -206,7 +215,7 @@ export default class AdminPostMenu extends Component {
         </dropdown.item>
       {{/if}}
 
-      {{#if (or @data.post.canManage @data.post.can_wiki)}}
+      {{#if @data.post.can_wiki}}
         {{#if @data.post.wiki}}
           <dropdown.item>
             <DButton

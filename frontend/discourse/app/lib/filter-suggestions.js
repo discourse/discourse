@@ -12,14 +12,44 @@ const EMPTY_SEGMENT = Object.freeze({
   filterName: null,
   value: null,
 });
+const customTypeSuggesters = new Map();
 
+export function registerFilterTypeSuggester(type, callback) {
+  customTypeSuggesters.set(type, callback);
+}
+
+export function resetFilterTypeSuggesters() {
+  customTypeSuggesters.clear();
+}
+
+/**
+ * @typedef {{ name: string, description: string }} FilterOptionModifier
+ * @typedef {{ id: number, name: string, slug: string }} FilterCategory
+ * @typedef {object} FilterTip
+ * @property {string} name
+ * @property {string} description
+ * @property {string} [alias]
+ * @property {number} [priority]
+ * @property {string} [type]
+ * @property {number} [min]
+ * @property {FilterOptionModifier[]} [prefixes]
+ * @property {FilterOptionModifier[]} [delimiters]
+ * @property {FilterOptionModifier[]} [extra_entries]
+ * @typedef {object} FilterSuggestion
+ * @property {string} name
+ * @property {string} [description]
+ * @property {string} [term]
+ * @property {boolean} [isSuggestion]
+ * @property {FilterCategory} [category]
+ * @property {FilterOptionModifier[]} [delimiters]
+ */
 export default class FilterSuggestions {
   /**
    * Main entry point - takes raw input text and available tips, returns suggestions
    * @param {string} text - The full input text from the user
-   * @param {Array} tips - Available filter tips from the server
-   * @param {Object} context - Additional context (site data, etc.)
-   * @returns {Object} { suggestions: Array, activeFilter: string|null }
+   * @param {FilterTip[]} [tips] - Available filter tips from the server
+   * @param {{ site?: { categories?: FilterCategory[] } }} [context] - Additional context (site data, etc.)
+   * @returns {Promise<{ suggestions: Array<FilterTip | FilterSuggestion>, activeFilter: string | null }>}
    */
   static async getSuggestions(text, tips = [], context = {}) {
     const lastSegment = parseLastSegment(text);
@@ -162,8 +192,13 @@ export default class FilterSuggestions {
         return suggester.getDateSuggestions();
       case "number":
         return suggester.getNumberSuggestions();
-      default:
+      default: {
+        const customSuggester = customTypeSuggesters.get(tip.type);
+        if (customSuggester) {
+          return await suggester.getCustomSuggestions(customSuggester);
+        }
         return [];
+      }
     }
   }
 }
@@ -432,6 +467,31 @@ class FilterTypeValueSuggester {
         term: opt.value,
         isSuggestion: true,
       }));
+  }
+
+  async getCustomSuggestions(callback) {
+    try {
+      const rawResults = await callback({
+        searchTerm: this.searchTerm,
+        previousValues: this.previousValues,
+        tip: this.tip,
+        context: this.context,
+      });
+
+      const results = (rawResults || []).map((entry) => {
+        const term = entry.quote ? this.quoteIfNeeded(entry.term) : entry.term;
+        return {
+          name: this.buildSuggestionName(term),
+          description: entry.description,
+          term,
+          isSuggestion: true,
+        };
+      });
+
+      return this.prepareDelimiterSuggestions(results);
+    } catch {
+      return [];
+    }
   }
 
   async #fetchGroups(limit = 10) {

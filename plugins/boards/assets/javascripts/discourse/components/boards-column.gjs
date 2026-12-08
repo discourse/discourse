@@ -1,26 +1,22 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DMenu from "discourse/float-kit/components/d-menu";
-import { eq } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dDragAndDropAutoScroll from "discourse/ui-kit/modifiers/d-drag-and-drop-auto-scroll";
 import dDragAndDropTarget from "discourse/ui-kit/modifiers/d-drag-and-drop-target";
 import { i18n } from "discourse-i18n";
-import { isRecencyColumn } from "../lib/boards-card-ordering";
+import { isRecencyColumn } from "../lib/boards-card-ordering.js";
 import {
   columnColorVariable,
   hasColumnColor,
-} from "../lib/boards-column-helpers";
-import { animateCardReorder, captureCardRects } from "../lib/boards-motion";
-import BoardsCard from "./boards-card";
-import BoardsAddTopicAsCardModal from "./modal/boards-add-topic-as-card";
-import BoardsCardDetailModal from "./modal/boards-card-detail";
+} from "../lib/boards-column-helpers.js";
+import { animateCardReorder, captureCardRects } from "../lib/boards-motion.js";
+import BoardsCard from "./boards-card.gjs";
+import BoardsAddTopicAsCardModal from "./modal/boards-add-topic-as-card.gjs";
 
 const RECENCY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -107,14 +103,12 @@ export default class BoardsColumn extends Component {
   @action
   async startAddCard(closeMenu) {
     await closeMenu();
-    this.modal.show(BoardsCardDetailModal, {
-      model: {
-        card: {},
-        isNew: true,
-        board: this.args.board,
-        onCreateCard: (data) =>
-          this.args.onAddCard({ ...data, columnId: this.args.column.id }),
-      },
+    this.args.onOpenCardDetail({
+      card: {},
+      isNew: true,
+      board: this.args.board,
+      onCreateCard: (data) =>
+        this.args.onAddCard({ ...data, columnId: this.args.column.id }),
     });
   }
 
@@ -130,8 +124,8 @@ export default class BoardsColumn extends Component {
   }
 
   @action
-  editColumn(closeMenu) {
-    closeMenu();
+  async editColumn(closeMenu) {
+    await closeMenu();
     this.args.onEditColumn(this.args.column.id);
   }
 
@@ -148,14 +142,14 @@ export default class BoardsColumn extends Component {
   }
 
   @action
-  clearColumn(closeMenu) {
-    closeMenu();
+  async clearColumn(closeMenu) {
+    await closeMenu();
     this.args.onClearColumn(this.args.column.id);
   }
 
   @action
-  deleteColumn(closeMenu) {
-    closeMenu();
+  async deleteColumn(closeMenu) {
+    await closeMenu();
     this.args.onDeleteColumn(this.args.column);
   }
 
@@ -469,6 +463,7 @@ export default class BoardsColumn extends Component {
               @onDeleteCard={{@onDeleteCard}}
               @onDragEnd={{@onDragEnd}}
               @onDragStart={{@onDragStart}}
+              @onOpenCardDetail={{@onOpenCardDetail}}
               @onPromoteToTopic={{fn @onPromoteToTopic card.id}}
               @onRefreshBoard={{@onRefreshBoard}}
               @onUpdateCard={{@onUpdateCard}}

@@ -94,16 +94,14 @@ module DiscourseAi
           end
         end
 
+        def work_evidence(result)
+          result.is_a?(Hash) ? result.except(:response).to_json : super
+        end
+
         def invoke
           @result =
             SubagentRunner
-              .new(
-                parent_agent: agent,
-                child_id: agent_id,
-                prompt: prompt,
-                context: context,
-                parent_llm: llm,
-              )
+              .new(parent_agent: agent, child_id: agent_id, prompt: prompt, context: context)
               .run { |delegated_prompt| yield(delegated_prompt) if block_given? }
         end
 

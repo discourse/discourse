@@ -5,7 +5,9 @@ module PageObjects
     module DevTools
       class Toolbar < PageObjects::Components::Base
         def enable
-          page.driver.with_playwright_page { |pw| pw.evaluate("window.enableDevTools()") }
+          page.driver.with_browser_page do |browser_page|
+            browser_page.evaluate("window.enableDevTools()")
+          end
           has_toolbar? # Wait for toolbar to appear
           self
         end
@@ -80,6 +82,11 @@ module PageObjects
           open_blocks_menu
           find(".block-debug-menu label", text: "Outlet boundaries").click
           close_blocks_menu
+          self
+        end
+
+        def open_bundle_analyzer
+          find(".dev-tools-toolbar .bundle-analyzer-button").click
           self
         end
 

@@ -30,7 +30,9 @@ module DiscourseMcp
       annotations: {},
       risk: :read,
       provider: :core,
-      availability: nil
+      availability: nil,
+      defer: false,
+      default_enabled: false
     )
       @identifier = identifier.to_s
       @kind = kind.to_sym
@@ -44,12 +46,24 @@ module DiscourseMcp
       @risk = risk.to_sym
       @provider = provider.to_s
       @availability = availability
+      @defer = defer
+      @default_enabled = default_enabled
       validate!
       freeze
     end
 
     def available?
       availability.nil? || availability.call
+    end
+
+    def deferred?
+      @defer
+    end
+
+    # Whether new sites enable this primitive before an admin has chosen. Primitives
+    # stay off unless they opt in, so nothing is enabled by default by accident.
+    def default_enabled?
+      @default_enabled
     end
 
     def consent_relevant?
@@ -61,6 +75,9 @@ module DiscourseMcp
     def validate!
       raise ArgumentError, "invalid MCP primitive kind" if !KINDS.include?(kind)
       raise ArgumentError, "invalid MCP primitive risk" if !RISKS.include?(risk)
+      if ![true, false].include?(@default_enabled)
+        raise ArgumentError, "invalid MCP primitive default_enabled"
+      end
       if !identifier.match?(/\A[A-Za-z0-9_.-]{1,128}\z/)
         raise ArgumentError, "invalid MCP primitive identifier"
       end
@@ -80,8 +97,6 @@ module DiscourseMcp
            annotations.except("title").values.any? { |value| value != true && value != false }
         raise ArgumentError, "invalid MCP primitive annotations"
       end
-    rescue JSONSchemer::InvalidSchema
-      raise ArgumentError, "invalid MCP primitive schema"
     end
   end
 end

@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -12,14 +11,6 @@ import DVirtualList from "discourse/ui-kit/d-virtual-list";
 
 const ROW_HEIGHT = 40;
 const estimateSize = () => ROW_HEIGHT;
-
-class State {
-  @tracked items;
-
-  constructor(items) {
-    this.items = items;
-  }
-}
 
 function buildRows(count) {
   return Array.from({ length: count }, (_, id) => ({
@@ -40,7 +31,7 @@ module("Integration | ui-kit | DVirtualList | stable key", function (hooks) {
   });
 
   test("stable @key reuses row DOM across an item-array replacement", async function (assert) {
-    const state = new State(buildRows(1000));
+    const items = tracked(buildRows(1000));
     const insertCounts = new Map();
     const recordInsert = (id) => {
       insertCounts.set(id, (insertCounts.get(id) ?? 0) + 1);
@@ -59,7 +50,7 @@ module("Integration | ui-kit | DVirtualList | stable key", function (hooks) {
         </style>
         <DVirtualList
           @estimateSize={{estimateSize}}
-          @items={{state.items}}
+          @items={{items.value}}
           @key="id"
           as |item|
         >
@@ -86,7 +77,7 @@ module("Integration | ui-kit | DVirtualList | stable key", function (hooks) {
       `a real window mounts fewer than 40 rows (${rowsBefore.size} rows)`
     );
 
-    state.items = state.items.map((row) => ({ ...row }));
+    items.value = items.value.map((row) => ({ ...row }));
     await settled();
 
     const rowsAfter = new Map(

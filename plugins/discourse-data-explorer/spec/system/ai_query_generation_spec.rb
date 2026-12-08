@@ -43,17 +43,13 @@ RSpec.describe "Data Explorer AI query generation" do
       SiteSetting.data_explorer_ai_queries_enabled = true
     end
 
-    it "shows the AI form with generate button by default" do
+    it "defaults to the AI form and lets the admin switch to manual and back" do
       visit("/admin/plugins/discourse-data-explorer/queries/new")
 
       expect(page).to have_css(".query-mode-switch")
-      expect(page).to have_css(".query-new__ai-label", text: "Generate with AI")
-      expect(page).to have_css(".query-new__ai-textarea")
+      expect(page).to have_css(".query-new__ai-heading", text: "Generate with AI")
+      expect(page).to have_css(".query-new__ai-section [data-name='prompt'] textarea")
       expect(page).to have_button("Generate")
-    end
-
-    it "toggles between AI and manual forms via the mode switch" do
-      visit("/admin/plugins/discourse-data-explorer/queries/new")
 
       find(".query-mode-switch .d-segmented-control__label", text: "Write SQL").click
       expect(page).to have_css(".query-new__manual-form")
@@ -73,26 +69,23 @@ RSpec.describe "Data Explorer AI query generation" do
       SiteSetting.data_explorer_ai_queries_enabled = true
     end
 
-    it "shows the AI prompt and view segmented control (with SQL option) by default in AI mode" do
+    it "starts in AI mode, enables regeneration after typing, and resets the prompt after a mode change" do
       visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
 
       expect(page).to have_css(".query-ai-prompt")
       expect(page).to have_css(".query-results-modes input[value='sql']", visible: :all)
-
-      find(".query-mode-switch .d-segmented-control__label", text: "Write SQL").click
-
-      expect(page).to have_no_css(".query-ai-prompt")
-      expect(page).to have_no_css(".query-results-modes input[value='sql']", visible: :all)
-    end
-
-    it "keeps Re-generate disabled until the prompt is non-empty" do
-      visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
-
       expect(page).to have_css(".query-ai-prompt__regenerate[disabled]")
 
       fill_in("query-ai-prompt-input", with: "show me popular topics")
+      expect(page).to have_css(".query-ai-prompt__regenerate:not([disabled])")
 
-      expect(page).to have_no_css(".query-ai-prompt__regenerate[disabled]")
+      find(".query-mode-switch .d-segmented-control__label", text: "Write SQL").click
+      expect(page).to have_css(".query-mode-switch input[value='manual']:checked", visible: :all)
+      expect(page).to have_no_css(".query-ai-prompt")
+      expect(page).to have_no_css(".query-results-modes input[value='sql']", visible: :all)
+
+      find(".query-mode-switch .d-segmented-control__label", text: "Generate with AI").click
+      expect(page).to have_field("query-ai-prompt-input", with: "")
     end
 
     it "switches between SQL, chart, and table views via the segmented control" do
@@ -112,16 +105,6 @@ RSpec.describe "Data Explorer AI query generation" do
         "document.querySelector(\".query-results-modes input[value='sql']\").closest('label').click()",
       )
       expect(page).to have_css(".query-editor")
-    end
-
-    it "clears the prompt when switching back to manual mode" do
-      visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
-      fill_in("query-ai-prompt-input", with: "hello")
-
-      find(".query-mode-switch .d-segmented-control__label", text: "Write SQL").click
-      find(".query-mode-switch .d-segmented-control__label", text: "Generate with AI").click
-
-      expect(page).to have_field("query-ai-prompt-input", with: "")
     end
   end
 

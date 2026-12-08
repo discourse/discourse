@@ -16,6 +16,8 @@ import { setTransient } from "discourse/lib/page-tracker";
 import PostBulkSelectHelper from "discourse/lib/post-bulk-select-helper";
 import { scrollTop } from "discourse/lib/scroll-top";
 import {
+  categoryIdsFromSearchFilters,
+  categoryTagLookupTerm,
   getSearchKey,
   isValidSearchTerm,
   logSearchLinkClick,
@@ -24,6 +26,7 @@ import {
   searchTermScopesToPMs,
   translateResults,
   updateRecentSearches,
+  validateSearchRangeFilters,
 } from "discourse/lib/search";
 import {
   applyBehaviorTransformer,
@@ -32,7 +35,6 @@ import {
 import userSearch from "discourse/lib/user-search";
 import { escapeExpression } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
-import Composer from "discourse/models/composer";
 import { i18n } from "discourse-i18n";
 
 export const SEARCH_TYPE_DEFAULT = "topics_posts";
@@ -70,6 +72,8 @@ export function registerFullPageSearchType(
 }
 
 export default class FullPageSearchController extends Controller {
+  @service a11y;
+
   @service composer;
 
   @service appEvents;
@@ -84,7 +88,9 @@ export default class FullPageSearchController extends Controller {
 
   @tracked searching = false;
   @tracked loading = false;
+  @tracked rangeValidationFailed = false;
 
+  /** @type {boolean | null} */
   bulkSelectEnabled = null;
 
   queryParams = [
@@ -97,16 +103,28 @@ export default class FullPageSearchController extends Controller {
   ];
 
   q;
+
+  /** @type {string | number | null} */
   context_id = null;
   search_type = SEARCH_TYPE_DEFAULT;
+
+  /** @type {string | null} */
   context = null;
   sortOrder = 0;
+
+  /** @type {{ name: string, id: number, term?: string, alias?: string }[] | null} */
   sortOrders = null;
   invalidSearch = false;
   page = 1;
+
+  /** @type {number | null} */
   resultCount = null;
   additionalSearchResults = [];
+
+  /** @type {string | null | undefined} */
   error = null;
+  #filtersExpanded = tracked(null);
+  #syncedQ;
   _searchOnSortChange = true;
 
   init() {
@@ -402,7 +420,51 @@ export default class FullPageSearchController extends Controller {
     );
   }
 
+  get invalidRangeFilters() {
+    if (!this.usingDefaultSearchType) {
+      return { invalidPostsRange: false, invalidViewsRange: false };
+    }
+
+    return validateSearchRangeFilters(this.searchTerm);
+  }
+
+  get invalidRangeErrors() {
+    const errors = [];
+
+    if (this.invalidRangeFilters.invalidPostsRange) {
+      errors.push(i18n("search.advanced.post.count.invalid_range"));
+    }
+
+    if (this.invalidRangeFilters.invalidViewsRange) {
+      errors.push(i18n("search.advanced.views.invalid_range"));
+    }
+
+    return errors;
+  }
+
+  get hasInvalidRangeFilter() {
+    return this.invalidRangeErrors.length > 0;
+  }
+
+  get isFiltersExpanded() {
+    const override = this.#filtersExpanded.value;
+    if (override && override.expanded === this.expanded) {
+      return override.value;
+    }
+
+    return this.expandFilters;
+  }
+
+  get showInvalidRangeNotice() {
+    return (
+      this.rangeValidationFailed &&
+      this.hasInvalidRangeFilter &&
+      !this.isFiltersExpanded
+    );
+  }
+
   setSearchTerm(term) {
+    this.#syncedQ = term;
     this._searchOnSortChange = false;
     term = this.cleanTerm(term);
     this._searchOnSortChange = true;
@@ -443,6 +505,17 @@ export default class FullPageSearchController extends Controller {
 
   @observes("search_type")
   triggerSearchOnTypeChange() {
+    // Leaving the default type destroys the filters panel, so what it last
+    // reported no longer describes anything on screen; returning rebuilds it
+    // from the `expanded` param.
+    this.#filtersExpanded.value = null;
+
+    // Runs before the `q` observer, so a URL change to both would otherwise
+    // search with the previous term.
+    if (this.q !== this.#syncedQ) {
+      this.setSearchTerm(this.q);
+    }
+
     if (this.searchActive) {
       this.set("page", 1);
       this._search();
@@ -462,6 +535,8 @@ export default class FullPageSearchController extends Controller {
     if (model && this.get("model.q") !== this.q) {
       this.setSearchTerm(this.q);
       this.send("search");
+    } else {
+      this.#syncedQ = this.q;
     }
   }
 
@@ -486,6 +561,8 @@ export default class FullPageSearchController extends Controller {
       page: 1,
       resultCount: null,
     });
+    this.rangeValidationFailed = false;
+    this.#filtersExpanded.value = null;
     this.bulkSelectHelper.clearAll();
   }
 
@@ -495,20 +572,9 @@ export default class FullPageSearchController extends Controller {
   }
 
   @action
-  createTopic(searchTerm, event) {
+  createTopic(event) {
     event?.preventDefault();
-    let topicCategory;
-    if (searchTerm.includes("category:")) {
-      const match = searchTerm.match(/category:(\S*)/);
-      if (match && match[1]) {
-        topicCategory = match[1];
-      }
-    }
-    this.composer.open({
-      action: Composer.CREATE_TOPIC,
-      draftKey: Composer.NEW_TOPIC_KEY,
-      topicCategory,
-    });
+    this.composer.openNewTopic();
   }
 
   @action
@@ -597,8 +663,20 @@ export default class FullPageSearchController extends Controller {
   }
 
   @action
+  onToggleFilters(expanded) {
+    this.#filtersExpanded.value = {
+      expanded: this.expanded,
+      value: expanded,
+    };
+  }
+
+  @action
   search(options = {}) {
     if (this.searching) {
+      return;
+    }
+
+    if (this.#failIfInvalidRange()) {
       return;
     }
 
@@ -635,12 +713,28 @@ export default class FullPageSearchController extends Controller {
     }
   }
 
+  #failIfInvalidRange() {
+    if (!this.hasInvalidRangeFilter) {
+      return false;
+    }
+
+    this.set("invalidSearch", false);
+    this.rangeValidationFailed = true;
+    this.a11y.announce(this.invalidRangeErrors.join(" "), "assertive");
+    return true;
+  }
+
   @bind
   _search() {
     if (this.searching) {
       return;
     }
 
+    if (this.#failIfInvalidRange()) {
+      return;
+    }
+
+    this.rangeValidationFailed = false;
     this.set("invalidSearch", false);
     const searchTerm = this.searchTerm;
     // A non-zero sortOrder means user selected an order filter, which is valid even without a search term
@@ -690,10 +784,17 @@ export default class FullPageSearchController extends Controller {
 
     switch (this.search_type) {
       case SEARCH_TYPE_CATS_TAGS:
-        const categoryTagSearch = searchCategoryTag(
-          searchTerm,
-          this.siteSettings
-        );
+        const lookupTerm = categoryTagLookupTerm(searchTerm);
+        const selectCategoryIds = lookupTerm
+          ? categoryIdsFromSearchFilters(searchTerm)
+          : null;
+        const categoryTagSearch = lookupTerm
+          ? searchCategoryTag(
+              lookupTerm,
+              this.siteSettings,
+              selectCategoryIds ? { selectCategoryIds } : {}
+            )
+          : [];
         Promise.resolve(categoryTagSearch)
           .then(async (results) => {
             const categories = results.filter((c) => Boolean(c.model));
@@ -780,6 +881,19 @@ export default class FullPageSearchController extends Controller {
   _afterTransition() {
     if (Object.keys(this.model).length === 0) {
       this.reset();
+    } else if (
+      [SEARCH_TYPE_CATS_TAGS, SEARCH_TYPE_USERS].includes(this.search_type) &&
+      !this.customSearchType &&
+      this.searchActive &&
+      !this.searching &&
+      this.model.grouped_search_result
+    ) {
+      // Back can restore cached Posts results because lastSearch is keyed by term
+      // and context, not tab. If q and search_type are unchanged, neither observer
+      // reruns the lookup. Only Posts results carry grouped_search_result, so its
+      // presence on either of these tabs means the model doesn't match the tab.
+      this.set("page", 1);
+      this._search();
     }
   }
 }

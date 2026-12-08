@@ -6,6 +6,14 @@
 
 ca:
   js:
+    code_editor:
+      search:
+        replace: "Reemplaça"
+        next: "Següent"
+        previous: "Previ"
+        close: "Tanca"
+      fold:
+        to: "a"
     user_api_key:
       authorize: "Autoritza"
       deny: "Cancel·la"
@@ -24,6 +32,7 @@ ca:
     access_control:
       manage:
         access_permission_editor: "Editor"
+        access_permission_owner: "Propietari"
         access_permission_remove: "Elimina"
     number:
       format:
@@ -166,7 +175,6 @@ ca:
       en:
         name: Anglès
     share:
-      topic_html: 'Tema: <span class="topic-title">%{topicTitle}</span>'
       post: "publicació #%{postNumber} de @%{username}"
       close: "tanca"
       twitter: "Comparteix a X"
@@ -214,6 +222,10 @@ ca:
     topic_admin_menu: "accions del tema"
     skip_to_main_content: "Vés al contingut principal"
     skip_user_nav: "Ves al contingut principal"
+    reorder:
+      removed: "Ha suprimit %{label}"
+      move_to: "mou a"
+      position: "%{position} de %{total}"
     emails_are_disabled: "Tots els correus sortints han estat globalment inhabilitats per un administrador. No s'enviarà cap notificació de cap mena per correu electrònic."
     emails_are_disabled_non_staff: "El correu electrònic sortint ha estat desactivat per a usuaris que no siguin del personal."
     software_update_prompt:
@@ -308,9 +320,6 @@ ca:
     max_of_count:
       one: "màxim de %{count}"
       other: "màxim de %{count}"
-    character_count:
-      one: "%{count} caràcter"
-      other: "%{count} caràcters"
     period_chooser:
       aria_label: "Filtra per període"
     related_messages:
@@ -318,19 +327,13 @@ ca:
       pill: "Missatges relacionats"
     suggested_topics:
       pm_title: "Missatges recomanats"
-    admin_onboarding_banner:
-      start_posting:
-        back: "Enrere"
     design_wizard:
       back: "Enrere"
       next: "Següent"
       sections:
-        theme: "Aparença"
         homepage: "Pàgina principal"
-        search: "Cerca"
-      colors:
-        light: "Clar"
-        dark: "Fosc"
+      fonts:
+        base_font: "Cos"
       homepage:
         topics: "Temes"
         categories: "Categories"
@@ -479,27 +482,12 @@ ca:
       title:
         search: "Cerqueu un missatge"
         placeholder: "escriviu aquí el títol, l'URL o l'identificador del missatge"
+    dsa_statements:
+      category: "Categoria"
     review:
       order_by: "Ordena per"
       date_filter: "Publicat entre"
       in_reply_to: "en resposta a"
-      explain:
-        why: "expliqueu per què aquest element ha acabat a la cua"
-        formula: "Fórmula"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Puntuació mínima per a visibilitat"
-        score_to_hide: "Puntuació per a amagar la publicació"
-        take_action_bonus:
-          name: "ha actuat"
-          title: "Quan un membre de l'equip responsable decideix actuar, es dóna una bonificació a la bandera. "
-        user_accuracy_bonus:
-          name: "precisió de l’usuari"
-          title: "Es dóna una bonificació als usuaris que hagin creat banderes amb les quals històricament s'hagi estat d'acord. "
-        trust_level_bonus:
-          name: "nivell de confiança"
-        type_bonus:
-          name: "bonificació tipus"
       revise_and_reject_post:
         reason: "Motiu"
         optional: "opcional"
@@ -539,16 +527,6 @@ ca:
         scrubbed_reason: "Motiu"
         scrub_record:
           cancel_button: "Cancel·la"
-      user_percentage:
-        agreed:
-          one: "El %{count}% hi està d'acord"
-          other: "El %{count}% hi està d'acord"
-        disagreed:
-          one: "El %{count}% hi està en desacord"
-          other: "El %{count}% hi està en desacord"
-        ignored:
-          one: "El %{count}% ho ignora"
-          other: "El %{count}% ho ignora"
       topics:
         topic: "Tema"
         reviewable_count: "Recompte"
@@ -609,6 +587,8 @@ ca:
       context_question:
         delimiter: "o"
       types:
+        reviewable_flagged_profile:
+          noun: "perfil"
         reviewable_flagged_post:
           title: "Publicació amb bandera"
           flagged_by: "Marcat amb bandera per"
@@ -1427,6 +1407,8 @@ ca:
             edit: "Edita"
         bulk_invite:
           error: "El fitxer hauria de tenir format CSV."
+      confirm_access:
+        confirm_code: "Confirma"
       password:
         title: "Contrasenya"
         common: "La contrasenya és massa freqüent."
@@ -1740,6 +1722,7 @@ ca:
       default: Emojis personalitzats
     filter_controls:
       reset: "Restableix"
+      sort_label: "Ordena per"
     shared_drafts:
       title: "Esborranys compartits"
       destination_category: "Categoria de destinació"
@@ -1748,6 +1731,10 @@ ca:
     composer:
       emoji: "Emoji :)"
       options: "Opcions"
+      ai_content:
+        code: "Codi"
+        quote: "Cita"
+        details: "Detalls"
       whisper: "xiuxiueig"
       unlist: "invisible"
       add_warning: "Aquest és un avís oficial."
@@ -1773,8 +1760,7 @@ ca:
       create_shared_draft: "Crea un esborrany compartit"
       edit_shared_draft: "Edita l'esborrany compartit"
       discard: "Descarta"
-      title_placeholder: "De què tracta aquesta discussió (en una frase curta)?"
-      title_placeholder_redesign: "Títol"
+      title_placeholder: "Títol"
       title_or_link_placeholder: "Escriviu aquí el títol o enganxeu-hi un enllaç"
       edit_reason_placeholder: "Per què ho editeu?"
       topic_featured_link_placeholder: "Introduïu un enllaç mostrat amb títol."
@@ -1842,6 +1828,8 @@ ca:
         unknown_user: "Usuari"
       ignore: "Ignora"
       image: "imatge"
+      table:
+        default_heading: "Columna %{number}"
     notifications:
       tooltip:
         regular:
@@ -2038,7 +2026,6 @@ ca:
         toggle: "commuta la selecció massiva de temes"
         actions: "Accions massives"
         move_messages_to_inbox: "Mou a la safata d'entrada"
-        choose_new_category: "Seleccioneu la categoria nova per als temes:"
         error_topic_count:
           one: "%{count} tema"
           other: "%{count} temes"
@@ -2083,9 +2070,6 @@ ca:
     share_target:
       new_message: "Missatge nou"
     topic:
-      filter_to:
-        one: "%{count} publicació en el tema"
-        other: "%{count} publicacions en el tema"
       create: "Tema nou"
       open_draft: "Obre esborrany"
       private_message: "Comença un missatge"
@@ -2173,7 +2157,7 @@ ca:
         back_description: "Vés a la darrera publicació no llegida"
         replies_short: "%{current} / %{total}"
       progress:
-        title: progrés del tema
+        title: "progrés del tema"
         jump_prompt_to_date: "fins a la data"
         jump_prompt_or: "o"
       notifications:
@@ -2376,10 +2360,8 @@ ca:
           label: "seleccionat"
           title: "Feu clic per a eliminar una publicació de la selecció"
         select_replies:
-          label: "tria+respostes"
           title: "Afegeix una publicació i totes les seves respostes a la selecció"
         select_below:
-          label: "selecciona +sota"
           title: "Afegeix una publicació i totes les següents a la selecció"
         delete: suprimeix seleccionats
         cancel: cancel·la seleccionats
@@ -2514,13 +2496,14 @@ ca:
           one: "Esteu segur que voleu suprimir aquesta publicació?"
           other: "Esteu segur que voleu suprimir aquestes %{count} publicacions?"
       revisions:
+        visibility:
+          hidden:
+            title: "Amagat"
         controls:
           first: "Primera revisió"
           previous: "Revisió anterior"
           next: "Següent revisió"
           last: "Darrera revisió"
-          hide: "Amaga la revisió"
-          show: "Mostra la revisió"
           edit_wiki: "Edita Wiki"
           edit_post: "Edita publicació"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
@@ -2556,7 +2539,6 @@ ca:
     category:
       none: "(sense categoria)"
       all: "Totes les categories"
-      choose: "Categoria&hellip;"
       edit: "Edita"
       edit_dialog_title: "Edita: %{categoryName}"
       view: "Mostra temes per categories"
@@ -2581,18 +2563,12 @@ ca:
       creation_error: Hi ha hagut un error en crear aquesta categoria.
       save_error: Hi ha hagut un error en desar la categoria.
       description: "Descripció"
-      icon: "Icona"
-      emoji: "Emoji"
       background_color: "Color"
       color_validations:
         cant_be_empty: "no pot ser buit"
       styles:
         icon: "Icona"
         emoji: "Emoji"
-        options:
-          icon: "Icona"
-          emoji: "Emoji"
-      color_placeholder: "Qualsevol color web"
       delete_confirm: "Esteu segur que voleu suprimir aquesta categoria?"
       delete_error: "Hi ha hagut un error en suprimir aquesta categoria"
       no_description: "Introduïu una descripció per a aquesta categoria."
@@ -2703,6 +2679,8 @@ ca:
         left:
           one: "%{count} restant"
           other: "%{count} restants"
+    flagging_profile:
+      action: "Bandera"
     flagging_topic:
       action: "Marca el tema amb bandera "
       notify_action: "Missatge"
@@ -2904,9 +2882,6 @@ ca:
       admin:
         title: "Administració"
     badges:
-      earned_n_times:
-        one: "Ha rebut aquesta insígnia %{count} vegada."
-        other: "Ha rebut aquesta insígnia%{count} vegades."
       granted_on: "Concedit %{date}"
       title: Insígnies
       allow_title: "Podeu fer servir aquesta insígnia com a títol"
@@ -3022,6 +2997,15 @@ ca:
       back: "Enrere"
       share: "Comparteix"
       dismiss: "Descarta-ho"
+    mobile_tab_bar:
+      new_topic: "Tema nou"
+      create: "Crea"
+      more: "Més"
+      back: "Enrere"
+      topics: "Temes"
+      drafts:
+        one: "Esborranys (%{count})"
+        other: "Esborranys (%{count})"
     safe_mode:
       enabled: "El mode segur està activat. Per a sortir-ne tanqueu aquesta finestra del navegador."
     trust_levels:
@@ -3111,18 +3095,6 @@ ca:
         type_mismatch:
           default: "Introduïu un valor vàlid."
           email: "Introduïu una adreça vàlida de correu electrònic."
-    table_builder:
-      modal:
-        help:
-          enter_key: "Retorn"
-      edit:
-        modal:
-          cancel: "cancel·la"
-          create: "Desa"
-          reason: "Per què ho editeu?"
-      spreadsheet:
-        show: "Mostra"
-        about: "Quant a"
     filter:
       description:
         yesterday: "Ahir"
@@ -3171,10 +3143,9 @@ ca:
           title: "Connectors"
       upcoming_changes:
         name: "Nom"
-        enabled: "Activat"
+        enabled: "Activat?"
+        settings: "Configuració"
         preview: "Previsualitza"
-        enabled_for_options:
-          everyone: "Tothom"
         impact_roles:
           admins: "Administradors"
           moderators: "Moderadors"
@@ -3189,6 +3160,9 @@ ca:
           impact_role_admins: "Administradors"
           impact_role_moderators: "Moderadors"
           impact_role_staff: "Equip responsable"
+        sort:
+          status: "Estat"
+          name: "Nom"
       config:
         developer:
           title: "Desenvolupador"
@@ -3216,6 +3190,7 @@ ca:
             block: "Bloca"
             presets:
               custom: "Personalitzat"
+            automatic: "Automàtic"
           authorizations:
             user: "Usuari"
             status: "Estat"
@@ -3385,29 +3360,13 @@ ca:
           anonymous_human: "Anònim"
       dashboard:
         title: "Tauler de control"
-        last_updated: "Tauler de control actualitzat:"
-        discourse_last_updated: "Discourse actualitzat"
         version: "Versió"
         up_to_date: "Esteu al dia!"
         updates_available: "Hi ha actualitzacions disponibles."
-        no_check_performed: "No s'ha executat la comprovació d'actualitzacions. Assegureu-vos que funciona Sidekiq."
-        stale_data: "Darrerament no s'ha executat la comprovació d'actualitzacions. Assegureu-vos que funciona Sidekiq."
-        installed_version: "Instal·lat"
-        github: "GitHub"
-        problems_found: "Uns quants consells basats en la configuració actual del lloc web."
         dismiss_notice: "Ignora"
         new_features:
           learn_more: "Per a saber-ne més..."
-        last_checked: "Comprovat per darrera vegada"
         refresh_problems: "Actualitza"
-        no_problems: "No s'han trobat problemes."
-        moderators: "Moderadors"
-        admins: "Administradors:"
-        silenced: "Silenciats:"
-        suspended: "Suspesos:"
-        private_messages_short: "Mtgs"
-        private_messages_title: "Missatges"
-        mobile_title: "Mòbil"
         space_used: "%{usedSize} usats"
         space_used_and_free: "%{usedSize} (%{freeSize} lliures)"
         uploads: "Càrregues"
@@ -3416,20 +3375,7 @@ ca:
           one: "%{count} còpia de seguretat en %{location}"
           other: "%{count} còpies de seguretat en %{location}"
         lastest_backup: "Més recent: %{date}"
-        traffic_short: "Tràfic"
-        traffic: "Peticions d'aplicacions web"
-        page_views: "Pàgines vistes"
-        page_views_short: "Pàgines vistes"
-        show_traffic_report: "Mostra el report detallat de tràfic"
-        community_health: Salut de la comunitat
-        moderators_activity: Activitat dels moderadors
         whats_new_in_discourse: Què hi ha de nou en Discourse?
-        activity_metrics: Mètrica d'activitats
-        all_reports: "Tots els reports"
-        general_tab: "General"
-        moderation_tab: "Moderació"
-        security_tab: "Seguretat"
-        reports_tab: "Reports"
         report_filter_any: "qualsevol"
         disabled: Desactivat
         timeout_error: Ho sentim, la consulta triga massa. Agafeu un interval més curt.
@@ -3464,7 +3410,6 @@ ca:
           system:
             title: "Sistema"
             status: "Estat"
-            dashboard_updated: "Tauler de control actualitzat"
         reports_section:
           header_action: "Gestiona"
           modal:
@@ -3476,10 +3421,6 @@ ca:
             anonymous: "Anònim"
             crawlers: "Rastrejadors"
           crawler_learn_more: "Per a saber-ne més"
-        period:
-          last_7_days: "Els darrers 7 dies"
-          last_30_days: "Els darrers 30 dies"
-          custom: "Personalitzat"
         reports:
           trend_title: "Canvi del %{percent}. Ara %{current}, era %{prev} en el període anterior."
           today: "Avui"
@@ -3509,9 +3450,6 @@ ca:
             posts_count:
               one: "%{count} publicació"
               other: "%{count} publicacions"
-          trending_search:
-            more: '<a href="%{basePath}/admin/logs/search_logs">Cerca de registres (logs)</a>'
-            disabled: 'El report de cerca de tendències està desactivat. Habiliteu <a href="%{basePath}/admin/site_settings/category/all_results?filter=log%20search%20queries">les consultes de cerca de registres</a> per a recopilar dades.'
           sort_ascending: "ascendent"
           sort_descending: "descendent"
           filters:
@@ -3581,7 +3519,6 @@ ca:
         save: "Desa"
         cancel: "Cancel·la"
         continue: "Continua"
-        copy_key: "Còpia"
         revoke: "Revoca"
         revoked: "Revocat"
       api:
@@ -3603,7 +3540,6 @@ ca:
         user_placeholder: Introduïu el nom d'usuari
         description_placeholder: Per a què es farà servir aquesta clau?
         save: Desa
-        new_key: Nova clau d’API
         revoked: Revocat
         continue: Continua
         scopes:
@@ -3733,7 +3669,6 @@ ca:
           delete: "Suprimeix"
         themes_and_components:
           breadcrumb_title: "Personalitza"
-          install: "Instal·la"
           themes:
             title: "Aparences"
             install: "Instal·la"
@@ -3800,7 +3735,6 @@ ca:
           label: "Carrega"
           title: "Carrega una còpia de seguretat a aquesta instància"
           success: "%{filename} s'ha carregat amb èxit. El fitxer ara és processat i trigarà fins a un minut a aparèixer en la llista."
-          error: "S'ha produït un error en carregar '%{filename}': %{message}"
         settings: "Configuració"
         operations:
           failed: "Ha fallat %{operation}. Consulteu els registres (logs)."
@@ -3877,9 +3811,6 @@ ca:
           theme_name: "Nom de l'aparença"
           component_name: "Nom del component"
           themes_intro: "Seleccioneu una aparença existent o instal·leu-ne una de nova per a començar"
-          beginners_guide_title: "Guia d'ús de les aparences de Discourse per a principiants"
-          developers_guide_title: "Guia de les aparences de Discourse per a desenvolupadors"
-          browse_themes: "Navega per les aparences de la comunitat"
           customize_desc: "Personalitza:"
           title: "Aparences"
           create: "Crea"
@@ -3909,14 +3840,7 @@ ca:
           inactive_themes: "Aparences inactives:"
           inactive_components: "Components no utilitzats:"
           cancel: "Cancel·la"
-          broken_theme_tooltip: "L'aparença té errors en CSS, HTML o YAML"
-          disabled_component_tooltip: "Aquest component s'ha desactivat"
-          default_theme_tooltip: "Aquesta aparença és l'aparença predeterminada del lloc web"
           updates_available_tooltip: "Hi ha actualitzacions disponibles per a aquesta aparença"
-          and_x_more:
-            one: "i %{count} més."
-            other: "i %{count} més."
-          collapse: Redueix
           uploads: "Càrregues"
           no_uploads: "Podeu pujar elements associats a la vostra aparença com ara fonts tipogràfiques i imatges"
           add_upload: "Afegeix càrrega"
@@ -3929,6 +3853,7 @@ ca:
           upload: "Carrega"
           unsaved_changes_alert: "Encara no heu desat els canvis. Voleu descartar-los i continuar?"
           discard: "Descarta"
+          leave: "Abandona"
           stay: "Roman"
           delete_upload_confirm: "Voleu suprimir aquesta càrrega? (L'aparença CSS pot deixar de funcionar!)"
           import_web_tip: "Repositori que conté l'aparença"
@@ -4312,6 +4237,10 @@ ca:
         activation_filter:
           activated: "Activat"
         approved: "Aprovat?"
+        source: "Origen"
+        bots:
+          name: "Nom"
+          username: "Nom d'usuari "
         titles:
           pending: "Usuaris pendents de revisar"
           newuser: "Usuaris amb nivell de confiança 0 (nouvinguts)"
@@ -4335,16 +4264,12 @@ ca:
         suspend_reason: "Motiu"
         suspend_reason_title: "Raó de la suspensió"
         suspend_message: "Missatge de correu"
-        suspend_message_placeholder: "Opcionalment, doneu més informació sobre la suspensió i s'enviarà per correu a l'usuari."
         suspended_by: "Suspès per"
         silence_reason: "Motiu"
         silenced_by: "Silenciat per"
         silence_modal_title: "Usuari silenciat"
         silence_duration: "Quant de temps estarà silenciat l'usuari?"
-        silence_reason_label: "Per què silencieu aquest usuari?"
         silence_reason_placeholder: "Raó del silenciament"
-        silence_message: "Missatge de correu"
-        silence_message_placeholder: "(deixeu-ho en blanc per a enviar el missatge per defecte)"
         suspended_until: "(fins a %{until})"
         cant_suspend: "Aquest usuari no pot ser suspès."
         delete_posts_failed: "Hi ha hagut un problema suprimint les publicacions."
@@ -4365,7 +4290,6 @@ ca:
         admin: "Administrador?"
         suspended: "Suspès?"
         staged: "Fictici?"
-        show_admin_profile: "Administració"
         show_public_profile: "Mostra el perfil públic"
         action_logs: "Registres d'accions (logs)"
         ip_lookup: "Cerca IP"
@@ -4451,9 +4375,7 @@ ca:
         suspend_modal_title: "Suspèn l'usuari"
         trust_level_2_users: "Usuaris de nivell de confiança 2"
         trust_level_3_requirements: "Requisits del nivell de confiança 3"
-        trust_level_locked_tip: "el nivell de confiança està blocat, el sistema no promourà o degradarà l'usuari"
-        lock_trust_level: "Bloca el nivell de confiança"
-        unlock_trust_level: "Desbloca el nivell de confiança"
+        trust_level_automatic: "Automàtic"
         silenced_count: "Silenciat"
         suspended_count: "Suspesos"
         other_matches_list:
@@ -4525,6 +4447,8 @@ ca:
           dropdown: "Desplega"
       site_text:
         search_label: "Cerca"
+        preview:
+          default: "Per defecte"
         theme_disabled: "Desactivat"
         filters: "Filtres"
         edit: "Edita"
@@ -4542,6 +4466,24 @@ ca:
       site_settings:
         nav_title: "Configuració"
         no_results: "Sense resultats"
+        sections:
+          ungrouped: "Altres"
+        units:
+          days:
+            one: "dia"
+            other: "dies"
+          percent:
+            one: "percentatge"
+            other: "percentatge"
+          posts:
+            one: "publicació"
+            other: "publicacions"
+          topics:
+            one: "tema"
+            other: "temes"
+          users:
+            one: "usuari"
+            other: "usuaris"
         clear_filter: "Neteja"
         add_url: "afegeix URL"
         add_host: "afegeix amfitrió"
@@ -4608,7 +4550,7 @@ ca:
           modal_title: Agrupacions d'insígnies
         granted_by: Concedit per
         granted_at: Concedida el
-        reason_help: (Un enllaç a una publicació o a un tema)
+        reason_help: Un enllaç a una publicació o a un tema
         save: Desa
         delete: Suprimeix
         delete_confirm: Esteu segur que voleu suprimir aquesta insígnia?

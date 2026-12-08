@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { array } from "@ember/helper";
 import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import DMenu from "discourse/float-kit/components/d-menu";
@@ -15,7 +14,10 @@ import { i18n } from "discourse-i18n";
 const SUMMARY_LIMIT = 5;
 
 export default class AdminReportTableSummary extends Component {
+  /** @type {Record<string, unknown>[] | null} */
   @tracked items = null;
+
+  /** @type {number | null} */
   @tracked total = null;
   @tracked isLoading = false;
   @tracked hasError = false;

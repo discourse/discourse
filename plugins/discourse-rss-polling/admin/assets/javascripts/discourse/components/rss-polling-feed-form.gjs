@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
@@ -13,7 +11,6 @@ import { isHttpUrl } from "discourse/lib/url";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import TagChooser from "discourse/select-kit/components/tag-chooser";
 import UserChooser from "discourse/select-kit/components/user-chooser";
-import { not, or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dDiscourseTag from "discourse/ui-kit/helpers/d-discourse-tag";
@@ -24,7 +21,7 @@ import {
   FeedEnabledToggle,
   previewSummary,
 } from "discourse/plugins/discourse-rss-polling/discourse/lib/rss-polling-item";
-import RssPollingFeedSettings from "../../admin/models/rss-polling-feed-settings";
+import RssPollingFeedSettings from "../../admin/models/rss-polling-feed-settings.js";
 
 export default class RssPollingFeedForm extends Component {
   @service dialog;

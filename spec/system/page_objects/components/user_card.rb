@@ -4,7 +4,7 @@ module PageObjects
   module Components
     class UserCard < PageObjects::Components::Base
       USER_CARD_SELECTOR = ".user-card"
-      FILTER_BUTTON_SELECTOR = "#{USER_CARD_SELECTOR} .usercard-controls .d-icon-filter"
+      FILTER_BUTTON_SELECTOR = "#{USER_CARD_SELECTOR} .usercard-controls .btn:has(.d-icon-filter)"
 
       def visible?
         has_css?(USER_CARD_SELECTOR)
@@ -12,6 +12,10 @@ module PageObjects
 
       def showing_user?(username)
         has_css?("#{USER_CARD_SELECTOR}.user-card-#{username}")
+      end
+
+      def has_public_user_field?(name, value:)
+        has_css?("#{USER_CARD_SELECTOR} .public-user-field", text: "#{name}: #{value}")
       end
 
       def has_filter_button?
@@ -23,11 +27,11 @@ module PageObjects
       end
 
       def filter_button_text
-        find("#{FILTER_BUTTON_SELECTOR} + .d-button-label").text
+        find(FILTER_BUTTON_SELECTOR)["aria-label"]
       end
 
       def click_filter_button
-        find("#{FILTER_BUTTON_SELECTOR} + .d-button-label").click
+        find(FILTER_BUTTON_SELECTOR).click
       end
 
       def has_profile_hidden?

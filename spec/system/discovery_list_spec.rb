@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 describe "Discovery list" do
-  fab!(:topics) { Fabricate.times(10, :post).map(&:topic) }
+  fab!(:topics) { Fabricate.times(3, :post).map(&:topic) }
   fab!(:reply) { Fabricate(:post, topic: topics.first) }
 
   let(:discovery) { PageObjects::Pages::Discovery.new }
@@ -10,33 +10,29 @@ describe "Discovery list" do
     discovery.topic_list.find(".topic-list-item:nth-of-type(#{n})")["data-topic-id"]
   end
 
-  it "can sort a topic list by activity" do
+  it "lets the user sort the topic list by replies and activity in either direction" do
     visit "/latest"
-    expect(discovery.topic_list).to have_topics(count: 10)
+    expect(discovery.topic_list).to have_topics(count: topics.size)
     newest_topic_id = nth_topic_id(1)
 
-    find("th[data-sort-order='activity']").click
+    discovery.topic_list_header.click_sort_by("activity")
 
     expect(page).to have_css("th[data-sort-order='activity'][aria-sort=ascending]")
-    expect(nth_topic_id(10)).to eq(newest_topic_id)
+    expect(nth_topic_id(topics.size)).to eq(newest_topic_id)
 
-    find("th[data-sort-order='activity']").click
+    discovery.topic_list_header.click_sort_by("activity")
+
     expect(page).to have_css("th[data-sort-order='activity'][aria-sort=descending]")
     expect(nth_topic_id(1)).to eq(newest_topic_id)
-  end
 
-  it "can sort a topic list by replies" do
-    visit "/latest"
-    expect(discovery.topic_list).to have_topics(count: 10)
-
-    find("th[data-sort-order='posts']").click
+    discovery.topic_list_header.click_sort_by("posts")
 
     expect(page).to have_css("th[data-sort-order='posts'][aria-sort=descending]")
     expect(nth_topic_id(1)).to eq(reply.topic_id.to_s)
 
-    find("th[data-sort-order='posts']").click
+    discovery.topic_list_header.click_sort_by("posts")
     expect(page).to have_css("th[data-sort-order='posts'][aria-sort=ascending]")
-    expect(nth_topic_id(10)).to eq(reply.topic_id.to_s)
+    expect(nth_topic_id(topics.size)).to eq(reply.topic_id.to_s)
   end
 
   describe "bulk topic options" do
@@ -70,7 +66,7 @@ describe "Discovery list" do
     visit "/latest?status=closed"
     expect(discovery.topic_list).to have_topics(count: 1)
     discovery.category_drop.select_row_by_value(category.id)
-    expect(discovery.topic_list).to have_topics(count: 10)
+    expect(discovery.topic_list).to have_topics(count: topics.size)
     expect(page).to have_current_path("/c/#{category.slug}/#{category.id}")
   end
 end

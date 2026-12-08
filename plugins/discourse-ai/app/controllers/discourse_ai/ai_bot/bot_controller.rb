@@ -61,6 +61,18 @@ module DiscourseAi
         render json: {}, status: :ok
       end
 
+      def check_access
+        agent = AiAgent.find_by(user_id: current_user.id, external_bot: true)
+        raise Discourse::NotFound if !agent
+
+        user = User.find_by_username(params.require(:username))
+        raise Discourse::NotFound if !user
+
+        allowed =
+          SiteSetting.ai_bot_enabled && AiAgent.external_for_conversation(agent.id, user:).present?
+        render json: { allowed: }
+      end
+
       def retry_response
         raise Discourse::InvalidAccess unless SiteSetting.ai_bot_enabled
         unless current_user.in_any_groups?(SiteSetting.ai_bot_allowed_groups_map)
@@ -70,7 +82,7 @@ module DiscourseAi
         post = Post.find(params[:post_id])
         guardian.ensure_can_see!(post)
 
-        if !DiscourseAi::AiBot::EntryPoint.all_bot_ids.include?(post.user_id)
+        if !DiscourseAi::AiBot::EntryPoint.ai_response?(post)
           raise Discourse::InvalidParameters.new(:post_id)
         end
 
@@ -80,6 +92,10 @@ module DiscourseAi
         guardian.ensure_can_see!(prompt_post)
 
         agent_id = retry_agent_id(post, prompt_post)
+        if AiAgent.exists?(external_bot: true, id: agent_id) ||
+             AiAgent.exists?(external_bot: true, user_id: post.user_id)
+          raise Discourse::InvalidParameters.new(:post_id)
+        end
         llm_model_id = post.custom_fields[DiscourseAi::AiBot::POST_AI_LLM_MODEL_ID_FIELD]
         authorization_user_id =
           post.custom_fields[DiscourseAi::AiBot::POST_AI_AGENT_AUTHORIZATION_USER_ID_FIELD].presence
@@ -104,16 +120,17 @@ module DiscourseAi
       end
 
       def show_bot_username
-        bot_user = DiscourseAi::AiBot::EntryPoint.find_user_from_model(params[:username])
-        raise Discourse::InvalidParameters.new(:username) if !bot_user
-
-        render json: { bot_username: bot_user.username_lower }, status: :ok
+        render_json_error(
+          I18n.t("discourse_ai.ai_bot.errors.model_recipient_api_retired"),
+          status: :gone,
+        )
       end
 
       private
 
       def find_prompt_post(bot_reply_post)
-        bot_ids = DiscourseAi::AiBot::EntryPoint.all_bot_ids
+        bot_ids =
+          DiscourseAi::AiBot::EntryPoint.historical_bot_user_ids(topic: bot_reply_post.topic)
 
         bot_reply_post
           .topic

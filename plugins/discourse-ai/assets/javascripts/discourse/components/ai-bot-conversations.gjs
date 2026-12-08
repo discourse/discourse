@@ -1,8 +1,5 @@
-/* eslint-disable ember/no-classic-components */
+import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import Component from "@ember/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { trackedArray } from "@ember/reactive/collections";
@@ -10,7 +7,6 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { scheduleOnce } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import { tagName } from "@ember-decorators/component";
 import { modifier } from "ember-modifier";
 import UserAutocompleteResults from "discourse/components/user-autocomplete-results";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -25,7 +21,7 @@ import {
   initUserStatusHtml,
   renderUserStatusHtml,
 } from "discourse/lib/user-status-on-autocomplete";
-import { clipboardHelpers, slugify } from "discourse/lib/utilities";
+import { clipboardHelpers } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dAutocomplete from "discourse/ui-kit/modifiers/d-autocomplete";
@@ -34,7 +30,6 @@ import AiAgentLlmSelector from "discourse/plugins/discourse-ai/discourse/compone
 import AiBotConversationsLayout from "discourse/plugins/discourse-ai/discourse/components/ai-bot-conversations-layout";
 import { takeConversationDraft } from "discourse/plugins/discourse-ai/discourse/lib/ai-bot-conversation-draft";
 
-@tagName("")
 export default class AiBotConversations extends Component {
   @service aiCredits;
   @service aiBotConversationsHiddenSubmit;
@@ -47,12 +42,11 @@ export default class AiBotConversations extends Component {
   @service tooltip;
 
   @tracked creditStatus = null;
+  @tracked selectedAgentId = null;
   @tracked selectedLlmId = null;
   @tracked uploads = trackedArray();
 
   shiftHeldOnEnter = false;
-
-  // Don't track this directly - we'll get it from uppyUpload
 
   textarea = null;
   uppyUpload = null;
@@ -100,10 +94,10 @@ export default class AiBotConversations extends Component {
     }
   };
 
-  init() {
-    super.init(...arguments);
+  constructor() {
+    super(...arguments);
 
-    this.uppyUpload = new UppyUpload(getOwner(this), {
+    this.uppyUpload = new UppyUpload(this, {
       id: "ai-bot-file-uploader",
       type: "ai-bot-conversation",
       useMultipartUploadsIfAvailable: true,
@@ -113,6 +107,7 @@ export default class AiBotConversations extends Component {
           this.uppyUpload.uppyWrapper.useUploadPlugin(UppyMediaOptimization, {
             optimizeFn: (data, opts) =>
               this.mediaOptimizationWorker.optimizeImage(data, opts),
+            cancelFn: (fileId) => this.mediaOptimizationWorker.cancel(fileId),
             runParallel: !this.capabilities.isMobileDevice,
           });
         }
@@ -141,19 +136,12 @@ export default class AiBotConversations extends Component {
       uploadDone: (upload) => {
         this.uploads.push(upload);
       },
-
-      // Fix: Don't try to set inProgressUploads directly
-      onProgressUploadsChanged: () => {
-        // This is just for UI triggers - we're already tracking inProgressUploads
-        this.notifyPropertyChange("inProgressUploads");
-      },
     });
   }
 
   willDestroy() {
     super.willDestroy(...arguments);
     this.textarea?.removeEventListener("paste", this.#handlePaste);
-    this.uppyUpload?.teardown();
     // needed for safety (textarea may not have a autocomplete)
     if (this.textarea.autocomplete) {
       this.textarea.autocomplete("destroy");
@@ -172,8 +160,20 @@ export default class AiBotConversations extends Component {
     return this.uploads?.length > 0 || this.inProgressUploads?.length > 0;
   }
 
+  get selectedAgentIsExternal() {
+    return this.currentUser.ai_enabled_agents?.some(
+      (agent) => agent.id === this.selectedAgentId && agent.external_bot
+    );
+  }
+
   get isSubmitDisabled() {
-    return this.creditStatus?.hard_limit_reached === true;
+    return (
+      !this.selectedAgentId ||
+      (!this.selectedAgentIsExternal &&
+        this.currentUser.ai_available_llm_models?.length > 0 &&
+        !this.selectedLlmId) ||
+      this.creditStatus?.hard_limit_reached === true
+    );
   }
 
   get sendOnMetaEnter() {
@@ -184,10 +184,13 @@ export default class AiBotConversations extends Component {
 
   @action
   async setAgentId(id) {
+    this.selectedAgentId = id;
     this.aiBotConversationsHiddenSubmit.agentId = id;
     // Only check agent credits if no LLM is explicitly selected
     // (e.g., when agent has force_default_llm)
-    if (!this.selectedLlmId) {
+    if (this.selectedAgentIsExternal) {
+      this.creditStatus = null;
+    } else if (!this.selectedLlmId) {
       await this.#checkCreditStatus(id, "agent");
     }
   }
@@ -195,17 +198,19 @@ export default class AiBotConversations extends Component {
   @action
   async setLlmId(llmModelId) {
     this.selectedLlmId = llmModelId;
+    this.aiBotConversationsHiddenSubmit.llmModelId = llmModelId;
     await this.#checkCreditStatus(llmModelId, "llm");
   }
 
   @action
-  onSelectionChanged({ agentName, llmName }) {
-    if (!this.controller) {
+  onSelectionChanged({ agent, llm }) {
+    const controller = this.args.controller;
+    if (!controller) {
       return;
     }
 
-    this.controller.agent = agentName ? slugify(agentName) || agentName : null;
-    this.controller.llm = llmName ? slugify(llmName) || llmName : null;
+    controller.agent = agent;
+    controller.llm = llm;
   }
 
   @action
@@ -478,7 +483,8 @@ export default class AiBotConversations extends Component {
             {{didInsert this.registerFileInput}}
           />
         </div>
-
+      </:default>
+      <:controls>
         <AiAgentLlmSelector
           @agentName={{@controller.agent}}
           @llmName={{@controller.llm}}
@@ -486,9 +492,9 @@ export default class AiBotConversations extends Component {
           @setAgentId={{this.setAgentId}}
           @setLlmId={{this.setLlmId}}
           @setTargetRecipient={{this.setTargetRecipient}}
-          @showLabels={{true}}
+          @showMenuHeadings={{true}}
         />
-      </:default>
+      </:controls>
       <:footer>
         {{#if this.showUploadsContainer}}
           <div class="ai-bot-conversations__uploads-container">

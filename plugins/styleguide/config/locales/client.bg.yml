@@ -11,8 +11,16 @@ bg:
         context_menu:
           actions:
             delete: "Изтрий"
+        reorderable_list:
+          policies_pinned: "Закована"
+          policies_required: "Задъжителни"
+          table_type: "Тип"
+          cross_list_primary: "Основен"
         colors:
           title: "Цветове"
+        design_variables:
+          type: "Тип"
+          default: "По подразбиране"
         icons:
           title: "Икони"
         categories:

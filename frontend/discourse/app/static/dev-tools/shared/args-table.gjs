@@ -1,13 +1,11 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { isDeprecatedOutletArgument } from "discourse/helpers/deprecated-outlet-argument";
 import { DEPRECATED_ARGS_KEY } from "discourse/lib/outlet-args";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import { logArgToConsole } from "../lib/console-logger";
-import { formatValue, getTypeInfo } from "../lib/value-formatter";
+import { logArgToConsole } from "../lib/console-logger.js";
+import { formatValue, getTypeInfo } from "../lib/value-formatter.js";
 
 /**
  * Shared component for displaying outlet arguments in a formatted table.
@@ -27,7 +25,7 @@ export default class ArgsTable extends Component {
    * Transforms the raw args object into an array of entry objects for display.
    * Each entry contains the original key/value plus formatted display representations.
    *
-   * @returns {Array<{key: string, value: any, displayValue: string, typeInfo: string, isDeprecated: boolean, deprecationInfo: Object|null}>}
+   * @returns {Array<{key: string, value: unknown, displayValue: string, typeInfo: string, isDeprecated: boolean, deprecationInfo: {message: string | undefined, since: string | undefined}|null}>}
    */
   get entries() {
     const entries = [];

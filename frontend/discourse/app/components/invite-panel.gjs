@@ -1,6 +1,5 @@
 /* eslint-disable ember/no-classic-components */
 import Component, { Textarea } from "@ember/component";
-import { fn, hash } from "@ember/helper";
 import EmberObject, { action, computed, set } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -25,14 +24,20 @@ export default class InvitePanel extends Component {
 
   // scope to allowed usernames
 
+  /** @type {number[] | null} */
   groupIds = null;
+
+  /** @type {{ id: number, name: string, automatic: boolean }[] | null} */
   allGroups = null;
 
   // invitee is either a user, group or email
+  /** @type {string | null} */
   invitee = null;
 
   isInviteeGroup = false;
   hasCustomMessage = false;
+
+  /** @type {string | null} */
   customMessage = null;
   inviteIcon = "envelope";
   invitingExistingUserToTopic = false;

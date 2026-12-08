@@ -130,19 +130,31 @@ module DiscourseAi
                 agent_class = AiAgent.all_agents.find { |agent| agent.name == agent_name }
                 return { error: "Agent not found" } if agent_class.nil?
 
+                agent_record = AiAgent.find_by(id: agent_class.id)
+                speaker = agent_record&.user || @bot_user
+                return { error: "Agent user not found" } if speaker.blank?
+
+                llm_model_id = agent_record&.default_llm_id || SiteSetting.ai_default_llm_model
+                llm_model = LlmModel.find_by(id: llm_model_id)
+                return { error: "Agent model not found" } if llm_model.blank?
+
                 agent = agent_class.new
-                bot = DiscourseAi::Agents::Bot.as(@bot_user || agent.user, agent: agent)
+                bot = DiscourseAi::Agents::Bot.as(speaker, agent: agent, model: llm_model)
                 playground = DiscourseAi::AiBot::Playground.new(bot)
 
                 if @context.post_id
                   post = Post.find_by(id: @context.post_id)
                   return { error: "Post not found" } if post.nil?
 
+                  # The context post can be a bot-authored approval card.
+                  visibility_user = @context.guardian&.user || post.user
+
                   reply_post =
                     playground.reply_to(
                       post,
                       custom_instructions: params["instructions"],
                       whisper: params["whisper"],
+                      visibility_user: visibility_user,
                     )
 
                   if reply_post

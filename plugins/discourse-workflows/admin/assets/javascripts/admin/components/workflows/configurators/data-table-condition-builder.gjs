@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn, get } from "@ember/helper";
+import { get } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { i18n } from "discourse-i18n";
@@ -9,9 +9,9 @@ import {
   isSingleValueOperator,
   operatorOptionsForType,
   operatorsForType,
-} from "../../../lib/workflows/condition-operators";
-import Collection from "./collection";
-import Field from "./field";
+} from "../../../lib/workflows/condition-operators.js";
+import Collection from "./collection.gjs";
+import Field from "./field.gjs";
 
 const VALUE_SCHEMA = { type: "string", required: true };
 

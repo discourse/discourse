@@ -29,9 +29,12 @@ sw:
           other: "%{count} majibu"
         assign: "Kabidhi"
         unassign: "Haijakabithiwa"
-        created_by: "Imetengenezwa na"
+        owners:
+          one: "Mmiliki"
+          other: "Wamiliki"
       manage:
         name: "Jina"
+        board_description: "Maelezo"
         constraint_categories: "Kategoria"
         constraint_tags: "Lebo"
         columns:

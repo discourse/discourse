@@ -40,7 +40,7 @@ module("Integration | Component | Header | Icons", function (hooks) {
         "it does not display when the search_experience setting is search_field"
       );
 
-    routerStub.value("admin.dashboard.general");
+    routerStub.value("admin.dashboard");
 
     await render(
       <template>
@@ -108,7 +108,7 @@ module("Integration | Component | Header | Icons", function (hooks) {
     this.siteSettings.content_localization_enabled = true;
     this.siteSettings.content_localization_supported_locales = "en|fr";
     this.siteSettings.content_localization_language_switcher = "all";
-    this.siteSettings.allow_user_locale = false;
+    this.siteSettings.allowed_user_locales = "";
 
     await render(
       <template>

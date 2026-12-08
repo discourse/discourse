@@ -1,9 +1,8 @@
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
-import { concat, fn, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { trustHTML } from "@ember/template";
 import type { ToastComponentArgs } from "discourse/float-kit/lib/constants";
-import { or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";

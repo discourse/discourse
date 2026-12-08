@@ -3,16 +3,28 @@
 RSpec.describe Jobs::GenerateInferredConcepts do
   subject(:job) { described_class.new }
 
+  fab!(:vector_def, :cloudflare_embedding_def)
   fab!(:topic)
   fab!(:post)
   fab!(:concept) { Fabricate(:inferred_concept, name: "programming") }
 
   before do
     enable_current_plugin
+    SiteSetting.ai_embeddings_selected_model = vector_def.id
+    SiteSetting.ai_embeddings_enabled = true
     SiteSetting.inferred_concepts_enabled = true
   end
 
   describe "#execute" do
+    it "does nothing when embeddings are disabled" do
+      SiteSetting.ai_embeddings_enabled = false
+      expect_any_instance_of(DiscourseAi::InferredConcepts::Manager).not_to receive(
+        :generate_concepts_from_topic,
+      )
+
+      job.execute(item_type: "topics", item_ids: [topic.id])
+    end
+
     it "does nothing with blank item_ids" do
       expect_any_instance_of(DiscourseAi::InferredConcepts::Manager).not_to receive(
         :match_topic_to_concepts,
@@ -78,17 +90,6 @@ RSpec.describe Jobs::GenerateInferredConcepts do
 
         job.execute(item_type: "topics", item_ids: [topic.id, topic2.id], match_only: true)
       end
-
-      it "processes topics in batches" do
-        topics = Array.new(5) { Fabricate(:topic) }
-        topic_ids = topics.map(&:id)
-
-        # Should process in batches of 3
-        allow(Topic).to receive(:where).with(id: topic_ids[0..2]).and_call_original
-        allow(Topic).to receive(:where).with(id: topic_ids[3..4]).and_call_original
-
-        job.execute(item_type: "topics", item_ids: topic_ids, batch_size: 3, match_only: true)
-      end
     end
 
     context "with posts" do
@@ -146,18 +147,30 @@ RSpec.describe Jobs::GenerateInferredConcepts do
       job.execute(item_type: "topics", item_ids: [topic.id], match_only: true)
     end
 
-    it "uses default batch size of 100" do
-      topics = Array.new(150) { Fabricate(:topic) }
-      topic_ids = topics.map(&:id)
+    it "uses default batches of 100 IDs without loading absent topics" do
+      matched_topics = []
+      allow_any_instance_of(DiscourseAi::InferredConcepts::Manager).to receive(
+        :match_topic_to_concepts,
+      ) { |_manager, matched_topic| matched_topics << matched_topic }
+      allow(Topic).to receive(:where).and_call_original
+      last_topic = Fabricate(:topic)
+      topic_ids = [topic.id, *Array.new(99) { |index| 1_000_000 + index }, last_topic.id]
 
-      # Should process in batches of 100
-      allow(Topic).to receive(:where).with(id: topic_ids[0..99]).and_call_original
-      allow(Topic).to receive(:where).with(id: topic_ids[100..149]).and_call_original
+      queries =
+        track_sql_queries do
+          job.execute(item_type: "topics", item_ids: topic_ids, match_only: true)
+        end
 
-      job.execute(item_type: "topics", item_ids: topic_ids, match_only: true)
+      expect(queries.count { |query| query.include?('FROM "topics"') }).to eq(2)
+      expect(Topic).to have_received(:where).with(id: topic_ids.first(100)).once
+      expect(Topic).to have_received(:where).with(id: [last_topic.id]).once
+      expect(matched_topics).to contain_exactly(topic, last_topic)
     end
 
     it "respects custom batch size" do
+      allow_any_instance_of(DiscourseAi::InferredConcepts::Manager).to receive(
+        :match_topic_to_concepts,
+      )
       topics = Array.new(5) { Fabricate(:topic) }
       topic_ids = topics.map(&:id)
 

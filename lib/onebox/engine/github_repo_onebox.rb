@@ -45,6 +45,9 @@ module Onebox
       def data
         result = raw.clone
         result["link"] = link
+        result["layout_class"] = "github-onebox"
+        result["repository"] = URI(link).path.split("/")[1, 2].join("/")
+        result["i18n"] = { header: { repository: I18n.t("onebox.github.header.repository") } }
         description = result["description"]
         title = "GitHub - #{result["full_name"]}"
 
@@ -66,7 +69,7 @@ module Onebox
         result["snapshot_at"] = snapshot_at.strftime("%I:%M%p - %d %b %y %Z")
         result["snapshot_at_date"] = snapshot_at.strftime("%F")
         result["snapshot_at_time"] = snapshot_at.strftime("%T")
-        result["i18n"] = { snapshot: I18n.t("onebox.github.snapshot") }
+        result["i18n"][:snapshot] = I18n.t("onebox.github.snapshot")
 
         # The SecureRandom part of this doesn't matter, it's just used for caching the
         # repo thumbnail which is generated on the fly by GitHub. There isn't detail

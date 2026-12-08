@@ -24,7 +24,7 @@ describe "Admin Email Templates Page" do
   end
 
   describe "filter controls" do
-    it "can find templates by name" do
+    it "finds the same template by name and by ID" do
       email_templates_page.visit
 
       email_templates_page.filter_controls.type_in_search("Account already")
@@ -33,10 +33,11 @@ describe "Admin Email Templates Page" do
       expect(
         email_templates_page.template("user_notifications.account_exists").name_cell.text.strip,
       ).to eq("Account already exists")
-    end
 
-    it "can find templates by id" do
-      email_templates_page.visit
+      email_templates_page.filter_controls.clear_search
+      expect(
+        email_templates_page.template("user_notifications.user_replied_pm").name_cell,
+      ).to be_visible
 
       email_templates_page.filter_controls.type_in_search("user_notifications.account_exists")
 

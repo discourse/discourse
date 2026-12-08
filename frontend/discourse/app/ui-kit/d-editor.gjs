@@ -1,7 +1,6 @@
 /* eslint-disable ember/no-classic-components, ember/no-observers, ember/require-tagless-components */
 import { tracked } from "@glimmer/tracking";
 import Component from "@ember/component";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { cancel, schedule, scheduleOnce } from "@ember/runloop";
@@ -25,7 +24,6 @@ import UserAutocompleteResults from "discourse/components/user-autocomplete-resu
 import Toolbar from "discourse/lib/composer/toolbar";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import discourseDebounce from "discourse/lib/debounce";
-import deprecated from "discourse/lib/deprecated";
 import { isTesting } from "discourse/lib/environment";
 import { getRegister } from "discourse/lib/get-owner";
 import { hashtagAutocompleteOptions } from "discourse/lib/hashtag-autocomplete";
@@ -40,7 +38,6 @@ import {
   renderUserStatusHtml,
 } from "discourse/lib/user-status-on-autocomplete";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
-import { not } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
@@ -60,13 +57,6 @@ export function addToolbarCallback(func) {
 }
 export function clearToolbarCallbacks() {
   _createCallbacks = [];
-}
-
-export function onToolbarCreate(func) {
-  deprecated("`onToolbarCreate` is deprecated, use the plugin api instead.", {
-    id: "discourse.d-editor.on-toolbar-create",
-  });
-  addToolbarCallback(func);
 }
 
 @classNames("d-editor")
@@ -249,10 +239,11 @@ export default class DEditor extends Component {
    * @property {function} toggleDirection - Toggles text direction
    * @property {function} getText - Gets the text
    * @property {function} addText - Adds text
+   * @property {function} insertBlock - Inserts a standalone block
    * @property {function} applyList - Applies a list format
    * @property {*} selected - The current selection
-   * @property {Object} commands - Available commands
-   * @property {Object} state - Current editor state (inWrap, inBold, etc.)
+   * @property {import("discourse/lib/composer/text-manipulation").TextManipulation["commands"]} commands - Available commands
+   * @property {import("discourse/lib/composer/text-manipulation").TextManipulation["state"]} state - Current editor state (inWrap, inBold, etc.)
    */
 
   /**
@@ -285,6 +276,8 @@ export default class DEditor extends Component {
         this.textManipulation.applyHeading(selected, level, exampleKey),
       formatCode: () => this.textManipulation.formatCode(),
       addText: (text) => this.textManipulation.addText(selected, text),
+      insertBlock: (block, options) =>
+        this.textManipulation.insertBlock(block, { ...options, selected }),
       applyLink: (url) => this.textManipulation.applyLink(url),
       getText: () => this.value,
       toggleDirection: () => this.textManipulation.toggleDirection(),
@@ -439,10 +432,16 @@ export default class DEditor extends Component {
 
       this.appEvents.on("composer:replace-toolbar", replaceToolbar);
       this.appEvents.on("composer:reset-toolbar", this, "resetToolbar");
+      this.appEvents.on("composer:refresh-preview", this, "_watchForChanges");
 
       return () => {
         this.appEvents.off("composer:replace-toolbar", replaceToolbar);
         this.appEvents.off("composer:reset-toolbar", this, "resetToolbar");
+        this.appEvents.off(
+          "composer:refresh-preview",
+          this,
+          "_watchForChanges"
+        );
 
         this.appEvents.off(
           "composer:insert-block",
@@ -508,13 +507,17 @@ export default class DEditor extends Component {
       return;
     }
 
-    const cooked = await this.cachedCookAsync(this.value, this.markdownOptions);
+    const rawText = this.value;
+    const cooked = await this.cachedCookAsync(rawText, this.markdownOptions);
 
-    if (this.preview === cooked || this.isDestroying) {
+    if (
+      (this.preview?.html === cooked && this.preview?.rawText === rawText) ||
+      this.isDestroying
+    ) {
       return;
     }
 
-    this.preview = cooked;
+    this.preview = { html: cooked, rawText };
   }
 
   @observes("ready", "value", "processPreview")
@@ -719,6 +722,7 @@ export default class DEditor extends Component {
         destroyUserStatuses();
         return userSearch({
           term,
+          searchContext: "mention",
           topicId: this.topicId,
           categoryId: this.categoryId,
           includeGroups: true,
@@ -780,10 +784,11 @@ export default class DEditor extends Component {
             {{if this.disabled 'disabled'}}
             {{if this.isEditorFocused 'in-focus'}}"
         >
+          {{! Toolbar actions need the editor's text manipulation instance. }}
           <DConditionalInElement
             @append={{true}}
-            @element={{@toolbarPortalTarget}}
-            @inline={{not @toolbarPortalTarget}}
+            @element={{if this.textManipulation @toolbarPortalTarget}}
+            @inline={{if this.textManipulation (not @toolbarPortalTarget)}}
           >
             {{#if this.replacedToolbarInstance}}
               <DOverflowControls
@@ -842,6 +847,7 @@ export default class DEditor extends Component {
             @categoryId={{@categoryId}}
             @change={{this.onChange}}
             @class="d-editor-input"
+            @composerImageDescriptions={{@composerImageDescriptions}}
             @disabled={{this.disabled}}
             @focusIn={{this.handleFocusIn}}
             @focusOut={{this.handleFocusOut}}
@@ -866,14 +872,18 @@ export default class DEditor extends Component {
 
       {{#if @hijackPreview}}
         <div class="d-editor-preview-wrapper">
-          <@hijackPreview.component @model={{@hijackPreview.model}} />
+          <@hijackPreview.component
+            @decoratePreviewImageControls={{@decoratePreviewImageControls}}
+            @model={{@hijackPreview.model}}
+          />
         </div>
       {{else}}
         <DEditorPreview
           @forcePreview={{this.forcePreview}}
           @onPreviewUpdated={{this.previewUpdated}}
           @outletArgs={{this.outletArgs}}
-          @preview={{this.preview}}
+          @preview={{this.preview.html}}
+          @rawText={{this.preview.rawText}}
         />
       {{/if}}
     </div>

@@ -10,6 +10,28 @@ RSpec.describe SystemMessage do
 
     before { SiteSetting.site_contact_username = admin.username }
 
+    it "appends a paragraph in the recipient locale to a custom body before the plugin event" do
+      SiteSetting.allowed_user_locales = "all"
+      user.update!(locale: "fr")
+      TranslationOverride.upsert!(:fr, "system_messages.private_topic_title", "Sujet %{id}")
+      expected_raw = "Custom outcome.\n\nSujet 42"
+
+      event =
+        DiscourseEvent.track(:before_system_message_sent) do
+          SystemMessage.create(
+            user,
+            :plugin_notice,
+            message_title: "Custom notice",
+            message_raw: "Custom outcome.",
+            body_suffix_key: "system_messages.private_topic_title",
+            id: 42,
+          )
+        end
+
+      expect(Post.last.raw).to eq(expected_raw)
+      expect(event[:params].first[:post_creator_args].last[:raw]).to eq(expected_raw)
+    end
+
     it "creates the expected post" do
       system_message = SystemMessage.new(user)
       post = system_message.create(:welcome_invite)
@@ -24,7 +46,7 @@ RSpec.describe SystemMessage do
     end
 
     it "can create a post from system user in user selected locale" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       user_de = Fabricate(:user, locale: "de")
       system_user = Discourse.system_user
 
@@ -42,6 +64,28 @@ RSpec.describe SystemMessage do
       expect(topic.allowed_users.pluck(:user_id)).to contain_exactly(user_de.id, system_user.id)
 
       expect(UserArchivedMessage.where(user_id: system_user.id, topic_id: topic.id).count).to eq(0)
+    end
+
+    it "renders email_preview in the recipient locale" do
+      SiteSetting.allowed_user_locales = "all"
+      user_de = Fabricate(:user, locale: "de")
+      I18n.exists?("system_messages.welcome_invite.preview", :de)
+      I18n.backend.store_translations(
+        :de,
+        system_messages: {
+          welcome_invite: {
+            text_body_template: "Preview: %{email_preview}",
+          },
+        },
+      )
+
+      post = SystemMessage.create_from_system_user(user_de, :welcome_invite)
+
+      expect(post.raw).to eq(
+        "Preview: #{I18n.t("system_messages.welcome_invite.preview", locale: :de, site_name: SiteSetting.title)}",
+      )
+    ensure
+      I18n.reload!
     end
 
     it "allows message_title and message_raw ops to override content" do

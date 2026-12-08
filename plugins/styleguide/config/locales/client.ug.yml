@@ -38,12 +38,21 @@ ug:
             delete: "ئۆچۈر"
         multi_select:
           title: "كۆپ تاللاش"
+        reorderable_list:
+          policies_pinned: "چوققىلاندى"
+          policies_required: "زۆرۈر"
+          table_field: "بۆلەك"
+          table_type: "تىپى"
+          cross_list_primary: "ئاساسىي"
         toasts:
           title: "ئۇچۇر رامكىسى"
         font_scale:
           title: "خەت نۇسخا سىستېمىسى"
         colors:
           title: "رەڭ"
+        design_variables:
+          type: "تىپى"
+          default: "كۆڭۈلدىكى"
         dialog:
           title: "سۆزلەشكۈ"
         icons:

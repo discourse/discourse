@@ -429,9 +429,16 @@ class TopicView
 
   def summary(opts = {})
     return nil if desired_post.blank?
+    return nil if desired_post.hidden? && !guardian.can_see_hidden_post?(desired_post)
     # TODO, this is actually quite slow, should be cached in the post table
     excerpt = desired_post.excerpt(500, opts.merge(strip_links: true, text_entities: true))
     (excerpt || "").gsub(/\n/, " ").strip
+  end
+
+  def first_post_excerpt
+    first_post = @topic.first_post
+    return nil if first_post&.hidden? && !guardian.can_see_hidden_post?(first_post)
+    @topic.plain_text_excerpt
   end
 
   def read_time
@@ -589,11 +596,13 @@ class TopicView
   end
 
   def has_deleted?
-    @predelete_filtered_posts
-      .with_deleted
-      .where.not(deleted_at: nil)
-      .where("posts.post_number > 1")
-      .exists?
+    return @has_deleted if defined?(@has_deleted)
+    @has_deleted =
+      @predelete_filtered_posts
+        .with_deleted
+        .where.not(deleted_at: nil)
+        .where("posts.post_number > 1")
+        .exists?
   end
 
   def topic_user
@@ -658,7 +667,7 @@ class TopicView
 
   def participant_count
     @participant_count ||=
-      if participants.size == MAX_PARTICIPANTS
+      if is_mega_topic? || participants.size == MAX_PARTICIPANTS
         if @topic.posts_count > MAX_POSTS_COUNT_PARTICIPANTS
           @topic.participant_count
         else
@@ -776,7 +785,14 @@ class TopicView
 
   def pending_posts
     @pending_posts ||=
-      ReviewableQueuedPost.pending.where(target_created_by: @user, topic: @topic).order(:created_at)
+      if @user&.admin? && defined?(@queued_posts_count) && @queued_posts_count == 0
+        ReviewableQueuedPost.none
+      else
+        ReviewableQueuedPost
+          .pending
+          .where(target_created_by: @user, topic: @topic)
+          .order(:created_at)
+      end
   end
 
   def post_action_type_view
@@ -940,7 +956,13 @@ class TopicView
   end
 
   def queued_posts_count
-    ReviewableQueuedPost.viewable_by(@user).where(topic_id: @topic.id).pending.count
+    return @queued_posts_count if defined?(@queued_posts_count)
+    @queued_posts_count =
+      ReviewableQueuedPost
+        .viewable_by(@user, preload: false)
+        .where(topic_id: @topic.id)
+        .pending
+        .count
   end
 
   def published_page
@@ -996,7 +1018,7 @@ class TopicView
 
   def calculate_page
     posts_count =
-      is_mega_topic? ? @post_number : unfiltered_posts.where("post_number <= ?", @post_number).count
+      is_mega_topic? ? @post_number : unfiltered_posts.where(post_number: ..@post_number).count
     ((posts_count - 1) / @limit) + 1
   end
 
@@ -1065,6 +1087,12 @@ class TopicView
     @posts
   end
 
+  TOPIC_LOADER =
+    JoinLoader.compile(Topic, %i[category shared_draft user last_poster nested_topic]) do |params|
+      Topic.with_deleted.where(id: params.bind)
+    end
+  private_constant :TOPIC_LOADER
+
   def find_topic(topic_or_topic_id)
     if topic_or_topic_id.is_a?(Topic)
       if SiteSetting.content_localization_enabled &&
@@ -1079,18 +1107,19 @@ class TopicView
     end
 
     # with_deleted covered in #check_and_raise_exceptions
-    tags_include =
-      if SiteSetting.tagging_enabled && SiteSetting.content_localization_enabled
-        { tags: :localizations }
-      elsif SiteSetting.tagging_enabled
-        :tags
-      end
-    nested_topic_include = :nested_topic if SiteSetting.nested_replies_enabled
-    localizations_include = :localizations if SiteSetting.content_localization_enabled
-    Topic
-      .with_deleted
-      .includes(:category, nested_topic_include, tags_include, localizations_include)
-      .find_by(id: topic_or_topic_id)
+    topic = TOPIC_LOADER.take(topic_or_topic_id)
+    return nil if !topic
+
+    preloads = []
+    if SiteSetting.tagging_enabled
+      preloads << (SiteSetting.content_localization_enabled ? { tags: :localizations } : :tags)
+    end
+    preloads << :localizations if SiteSetting.content_localization_enabled
+    if preloads.any?
+      ActiveRecord::Associations::Preloader.new(records: [topic], associations: preloads).call
+    end
+
+    topic
   end
 
   def find_post_replies_ids(post_id)

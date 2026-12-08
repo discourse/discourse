@@ -39,12 +39,21 @@ vi:
             delete: "Xóa"
         multi_select:
           title: "Chọn nhiều mục"
+        reorderable_list:
+          policies_pinned: "Đã ghim"
+          policies_required: "Bắt buộc"
+          table_field: "Trường"
+          table_type: "Loại"
+          cross_list_primary: "Chính"
         toasts:
           title: "Thông báo nổi (Toasts)"
         font_scale:
           title: "Hệ thống phông chữ"
         colors:
           title: "Màu sắc"
+        design_variables:
+          type: "Loại"
+          default: "Mặc định"
         dialog:
           title: "Hộp thoại thông báo"
         drag_and_drop:

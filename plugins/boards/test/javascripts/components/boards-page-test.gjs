@@ -51,6 +51,17 @@ module("Integration | Component | BoardsPage", function (hooks) {
       .hasText("Past work", "Archived combines with search");
   });
 
+  test("shows a board description excerpt when present", async function (assert) {
+    this.boards[0].description_excerpt = "Tracks the launch plan";
+
+    await render(<template><BoardsPage @boards={{this.boards}} /></template>);
+
+    assert
+      .dom(".discourse-boards-board-card__description")
+      .exists({ count: 1 })
+      .hasText("Tracks the launch plan");
+  });
+
   test("keeps the status filter available when every board is archived", async function (assert) {
     this.boards = [this.boards[1]];
     await render(<template><BoardsPage @boards={{this.boards}} /></template>);
@@ -61,5 +72,55 @@ module("Integration | Component | BoardsPage", function (hooks) {
     assert
       .dom(".discourse-boards-board-card__name")
       .hasText("Past work", "the archived board is reachable");
+  });
+
+  test("shows board owners as pluralized avatar groups", async function (assert) {
+    this.boards = [
+      new BoardsFabricators(getOwner(this)).board({
+        id: 1,
+        name: "Personal board",
+        owners: [
+          {
+            username: "alice",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/a/13edae/{size}.png",
+          },
+        ],
+      }),
+      new BoardsFabricators(getOwner(this)).board({
+        id: 2,
+        name: "Shared board",
+        owners: [
+          {
+            username: "alice",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/a/13edae/{size}.png",
+          },
+          {
+            username: "bob",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/b/3be4f8/{size}.png",
+          },
+        ],
+      }),
+    ];
+
+    await render(<template><BoardsPage @boards={{this.boards}} /></template>);
+
+    assert
+      .dom(
+        ".discourse-boards-board-card:nth-child(1) .discourse-boards-board-card__owners"
+      )
+      .includesText("Owner", "one owner uses the singular label");
+    assert
+      .dom(
+        ".discourse-boards-board-card:nth-child(2) .discourse-boards-board-card__owners"
+      )
+      .includesText("Owners", "multiple owners use the plural label");
+    assert
+      .dom(".discourse-boards-board-card__owner")
+      .exists({ count: 3 }, "each owner has a profile link");
+    assert.dom(".discourse-boards-board-card__owner[href='/u/alice']").exists();
+    assert.dom(".discourse-boards-board-card__owner[href='/u/bob']").exists();
   });
 });

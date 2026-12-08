@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import PreferenceCheckbox from "discourse/components/preference-checkbox";
@@ -14,7 +13,7 @@ import {
   HEADER_INDICATOR_PREFERENCE_ONLY_MENTIONS,
 } from "discourse/plugins/chat/discourse/lib/chat-constants";
 import {
-  CHAT_SOUNDS,
+  chatSoundOptions,
   normalizeChatSoundName,
 } from "discourse/plugins/chat/discourse/services/chat-audio-manager";
 
@@ -44,10 +43,7 @@ export default class ChatNotifications extends Component {
   }
 
   get chatSounds() {
-    return Object.keys(CHAT_SOUNDS).map((value) => ({
-      name: i18n(`chat.sounds.${value}`),
-      value,
-    }));
+    return chatSoundOptions();
   }
 
   get headerIndicatorOptions() {

@@ -55,7 +55,7 @@ class WorkflowShowPage extends Component {
           <WorkflowTagsEditor @workflow={{this.workflow}} />
         </div>
 
-        <Stats @stats={{this.stats}} />
+        <Stats @stats={{this.stats}} @workflow={{this.workflow}} />
       </div>
 
       <div class="workflows-show-nav">
@@ -68,6 +68,10 @@ class WorkflowShowPage extends Component {
           <DNavItem
             @label="discourse_workflows.tabs.executions"
             @route="adminPlugins.show.discourse-workflows.show.executions"
+          />
+          <DNavItem
+            @label="discourse_workflows.tabs.workflow_variables"
+            @route="adminPlugins.show.discourse-workflows.show.variables"
           />
           <DNavItem
             @label="discourse_workflows.tabs.settings"

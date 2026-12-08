@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";
@@ -18,18 +17,18 @@ import round from "discourse/lib/round";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import pollBounds from "discourse/plugins/poll/lib/poll-bounds";
-import PollBreakdownModal from "../components/modal/poll-breakdown";
+import PollBreakdownModal from "../components/modal/poll-breakdown.gjs";
 import {
   MULTIPLE_POLL_TYPE,
   PIE_CHART_TYPE,
   REGULAR_POLL_TYPE,
-} from "../components/modal/poll-ui-builder";
-import PollButtonsDropdown from "../components/poll-buttons-dropdown";
-import PollInfo from "../components/poll-info";
-import PollOptions from "../components/poll-options";
-import PollResultsPie from "../components/poll-results-pie";
-import PollResultsTabs from "../components/poll-results-tabs";
-import PollVotedChoices from "../components/poll-voted-choices";
+} from "../components/modal/poll-ui-builder.gjs";
+import PollButtonsDropdown from "../components/poll-buttons-dropdown.gjs";
+import PollInfo from "../components/poll-info.gjs";
+import PollOptions from "../components/poll-options.gjs";
+import PollResultsPie from "../components/poll-results-pie.gjs";
+import PollResultsTabs from "../components/poll-results-tabs.gjs";
+import PollVotedChoices from "../components/poll-voted-choices.gjs";
 
 const FETCH_VOTERS_COUNT = 25;
 const STAFF_ONLY = "staff_only";
@@ -258,22 +257,7 @@ export default class PollComponent extends Component {
   }
 
   get options() {
-    let enrichedOptions = this.poll.options;
-
-    if (this.isRankedChoice) {
-      enrichedOptions.forEach((candidate) => {
-        const chosenIdx = this.vote.findIndex(
-          (object) => object.digest === candidate.id
-        );
-        if (chosenIdx === -1) {
-          candidate.rank = 0;
-        } else {
-          candidate.rank = this.vote[chosenIdx].rank;
-        }
-      });
-    }
-
-    return enrichedOptions;
+    return this.poll.options;
   }
 
   get voters() {
@@ -787,11 +771,6 @@ export default class PollComponent extends Component {
       },
     })
       .then(({ poll }) => {
-        if (this.poll.type === RANKED_CHOICE) {
-          poll.options.forEach((option) => {
-            option.rank = 0;
-          });
-        }
         this.vote = Object.assign([]);
         this.hasSavedVote = false;
         if (this.args.post.polls_votes) {

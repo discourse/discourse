@@ -373,6 +373,35 @@ module("Unit | Utility | url", function (hooks) {
     }
   });
 
+  test("routeTo loads the page for links that preview a theme or turn on safe mode", function (assert) {
+    sinon.stub(DiscourseURL, "redirectTo");
+    sinon.stub(DiscourseURL, "handleURL");
+
+    for (const path of [
+      "/?preview_theme_id=3",
+      "/latest?preview_color_scheme_id=5&preview_dark_color_scheme_id=6",
+      "http://test.localhost/?preview_base_font=inter",
+      "/t/some-topic/1?preview_heading_font=lora",
+      "/?preview_component_ids=12",
+      "/categories?safe_mode=no_themes",
+    ]) {
+      DiscourseURL.redirectTo.resetHistory();
+      DiscourseURL.routeTo(path);
+
+      assert.true(
+        DiscourseURL.redirectTo.calledWith(path),
+        `${path} is loaded from the server`
+      );
+    }
+
+    DiscourseURL.redirectTo.resetHistory();
+    DiscourseURL.routeTo("/latest?order=preview_theme_id");
+    assert.false(
+      DiscourseURL.redirectTo.called,
+      "a value that only mentions a preview stays in the app"
+    );
+  });
+
   test("routeTo redirects paths registered as server-rendered homepages", function (assert) {
     const site = Site.current();
     const originalOptions = site.homepage_options;
@@ -448,6 +477,43 @@ module("Unit | Utility | url", function (hooks) {
     assert.true(
       DiscourseURL.replaceState.calledWith("#heading1"),
       "in-page anchors call replaceState with the url fragment"
+    );
+  });
+
+  test("handleURL restores the anchor after the transition", async function (assert) {
+    let redirected = false;
+    sinon.stub(DiscourseURL, "routerService").get(() => ({
+      transitionTo: () => ({
+        promise: Promise.resolve(),
+        followRedirects: () =>
+          new Promise((resolve) =>
+            setTimeout(() => {
+              redirected = true;
+              resolve();
+            }, 0)
+          ),
+      }),
+    }));
+    sinon.stub(DiscourseURL, "jumpToElement");
+    sinon.stub(DiscourseURL, "replaceState");
+
+    await DiscourseURL.handleURL("/t/some-topic/123#heading1");
+
+    assert.true(redirected, "waits for redirects before restoring");
+    assert.true(
+      DiscourseURL.replaceState.calledWith("#heading1"),
+      "the anchor is put back on the URL once the route has settled"
+    );
+    assert.true(
+      DiscourseURL.jumpToElement.calledWith("heading1"),
+      "the anchor is scrolled to"
+    );
+
+    DiscourseURL.replaceState.resetHistory();
+    await DiscourseURL.handleURL("/t/some-topic/123");
+    assert.false(
+      DiscourseURL.replaceState.called,
+      "no replaceState without an anchor"
     );
   });
 

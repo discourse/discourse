@@ -1,6 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import {
   associateDestroyableChild,
+  isDestroying,
   registerDestructor,
 } from "@ember/destroyable";
 import { action } from "@ember/object";
@@ -25,6 +26,27 @@ export const EMOJI_ALLOWED_PRECEDING_CHARS_REGEXP =
   /[\s.…?,@/#!%&*;:\[\]{}=\-_()+]/;
 
 /**
+ * @template [T=unknown]
+ * @typedef {Object} AutocompleteOptions
+ * @property {string} [key]
+ * @property {(term: string) => T[] | "skip" | "__CANCELLED" | null | undefined | PromiseLike<T[] | "skip" | "__CANCELLED" | null | undefined>} [dataSource]
+ * @property {(data: { options: T[] }) => string} [template]
+ * @property {unknown} [component]
+ * @property {(result: T, event: Event | undefined) => string | null | undefined | PromiseLike<string | null | undefined>} [transformComplete]
+ * @property {(text: string, event: Event | undefined) => void} [afterComplete]
+ * @property {boolean} [debounced]
+ * @property {boolean} [preserveKey]
+ * @property {boolean} [autoSelectFirstSuggestion]
+ * @property {(element: HTMLElement, context: { backSpace?: boolean, inCodeBlock: () => boolean | Promise<boolean>, inLink: () => boolean | Promise<boolean> }) => boolean | undefined | PromiseLike<boolean | undefined>} [triggerRule]
+ * @property {(text: string, caretPosition: number) => string[] | null | undefined} [onKeyUp]
+ * @property {boolean} [fixedTextareaPosition]
+ * @property {number} [offset]
+ * @property {boolean} [forceRefresh]
+ * @property {(results: T[]) => void} [onRender]
+ * @property {() => void} [onClose]
+ */
+
+/**
  * Class-based modifier for adding autocomplete functionality to input elements
  * Preserves exact CSS structure for backward compatibility
  *
@@ -47,10 +69,11 @@ export default class DAutocompleteModifier extends Modifier {
   /**
    * Static helper function to set up autocomplete on any element
    *
-   * @param {Object} owner - Ember owner
+   * @template T
+   * @param {import("@ember/owner").default} owner - Ember owner
    * @param {HTMLElement} element - The element to modify with autocomplete functionality
-   * @param {Object} autocompleteHandler - Handler for text operations
-   * @param {Object} options - Autocomplete options
+   * @param {import("discourse/lib/composer/text-manipulation").AutocompleteHandler} autocompleteHandler - Handler for text operations
+   * @param {AutocompleteOptions<T>} options - Autocomplete options
    */
   static setupAutocomplete(owner, element, autocompleteHandler, options) {
     const modifier = new DAutocompleteModifier(owner, {
@@ -75,13 +98,22 @@ export default class DAutocompleteModifier extends Modifier {
   @tracked results = [];
   @tracked selectedIndex = -1;
   @tracked searchTerm = "";
+
+  /** @type {number | null} */
   @tracked completeStart = null;
+
+  /** @type {number | null} */
   @tracked completeEnd = null;
   @tracked pendingSpaceSearch = false;
 
   // Internal state
+  /** @type {string | null} */
   previousTerm = null;
+
+  /** @type {import("@ember/runloop").Timer | null} */
   debouncedSearch = null;
+
+  /** @type {HTMLElement | null} */
   targetElement = null;
 
   // Constants
@@ -187,6 +219,9 @@ export default class DAutocompleteModifier extends Modifier {
     try {
       // Use requestAnimationFrame for better performance than setTimeout - less flickering
       await new Promise((resolve) => requestAnimationFrame(resolve));
+      if (isDestroying(this) || !this.targetElement) {
+        return;
+      }
       await this.performAutocomplete(event);
     } catch (e) {
       // eslint-disable-next-line no-console
@@ -197,6 +232,9 @@ export default class DAutocompleteModifier extends Modifier {
   @action
   async handleGlobalClick() {
     try {
+      if (isDestroying(this) || !this.targetElement) {
+        return;
+      }
       if (this.expanded) {
         await this.closeAutocomplete();
       }
@@ -257,9 +295,16 @@ export default class DAutocompleteModifier extends Modifier {
 
     document.removeEventListener("click", this.handleGlobalClick);
     this.menu.close("d-autocomplete");
+    this.targetElement = null;
+    this.options = {};
+    this.results = [];
   }
 
   async performAutocomplete() {
+    if (isDestroying(this) || !this.targetElement) {
+      return;
+    }
+
     const caretPosition = this.getCaretPosition();
     const value = this.getValue();
     const key = value[caretPosition - 1];
@@ -330,9 +375,16 @@ export default class DAutocompleteModifier extends Modifier {
   }
 
   async handleBackspace() {
+    if (isDestroying(this) || !this.targetElement) {
+      return;
+    }
+
     try {
       if (this.completeStart === null && this.options.key) {
         const position = await this.guessCompletePosition({ backSpace: true });
+        if (isDestroying(this) || !this.targetElement) {
+          return;
+        }
         if (position.completeStart !== null) {
           this.completeStart = position.completeStart;
           this.completeEnd = this.getCaretPosition() - 1;
@@ -346,7 +398,7 @@ export default class DAutocompleteModifier extends Modifier {
   }
 
   async performSearch(term) {
-    if (this.isDestroying) {
+    if (isDestroying(this) || !this.targetElement) {
       return;
     }
 
@@ -367,6 +419,9 @@ export default class DAutocompleteModifier extends Modifier {
       this.pendingSpaceSearch = true;
       if (term.slice(-1) === " ") {
         await this.closeAutocomplete({ resetSearchState: false });
+        if (isDestroying(this) || !this.targetElement) {
+          return;
+        }
       }
     }
 
@@ -386,6 +441,9 @@ export default class DAutocompleteModifier extends Modifier {
         const resolvedResults = await results;
         this.updateResults(resolvedResults || []);
       } catch (e) {
+        if (isDestroying(this) || !this.targetElement) {
+          return;
+        }
         if (e.name !== "AbortError") {
           // eslint-disable-next-line no-console
           console.error("[autocomplete] performSearch: ", e);
@@ -401,6 +459,8 @@ export default class DAutocompleteModifier extends Modifier {
 
   updateResults(results) {
     if (
+      isDestroying(this) ||
+      !this.targetElement ||
       this.completeStart === null ||
       results === SKIP ||
       results === CANCELLED_STATUS
@@ -429,8 +489,13 @@ export default class DAutocompleteModifier extends Modifier {
   }
 
   async openAutocomplete() {
+    if (isDestroying(this) || !this.targetElement) {
+      return;
+    }
+
     this.pendingSpaceSearch = false;
     this.selectedIndex = this.autoSelectFirstSuggestion ? 0 : -1;
+    const onClose = this.options.onClose;
     try {
       // Create virtual element with appropriate positioning
       const virtualElement = this.options.fixedTextareaPosition
@@ -457,7 +522,7 @@ export default class DAutocompleteModifier extends Modifier {
         modalForMobile: false,
         onClose: () => {
           this.expanded = false;
-          this.options.onClose?.();
+          onClose?.();
         },
       };
 
@@ -474,6 +539,10 @@ export default class DAutocompleteModifier extends Modifier {
       }
 
       await this.menu.show(virtualElement, menuOptions);
+      if (isDestroying(this) || !this.targetElement) {
+        this.menu.close("d-autocomplete");
+        return;
+      }
       this.expanded = true;
     } catch (e) {
       // eslint-disable-next-line no-console
@@ -558,6 +627,10 @@ export default class DAutocompleteModifier extends Modifier {
         });
         return;
       }
+
+      if (isDestroying(this) || !this.targetElement) {
+        return;
+      }
     }
 
     if (!term) {
@@ -574,6 +647,9 @@ export default class DAutocompleteModifier extends Modifier {
     // Specifically this may happen due to uploads which inject a placeholder
     // which is later replaced with a different length string.
     const pos = await this.guessCompletePosition({ completeTerm: true });
+    if (isDestroying(this) || !this.targetElement) {
+      return;
+    }
     let completeEnd;
     let completeStart;
 
@@ -619,6 +695,9 @@ export default class DAutocompleteModifier extends Modifier {
       if (stopFound) {
         prev = this.getValue()[caretPos - 1];
         const shouldTrigger = await this.shouldTrigger({ backSpace });
+        if (isDestroying(this) || !this.targetElement) {
+          return { completeStart: null, completeEnd: null, term: undefined };
+        }
 
         // For emoji autocomplete (key === ':'), use a more permissive check that includes
         // common punctuation like comma, period, etc. that can appear before emoji

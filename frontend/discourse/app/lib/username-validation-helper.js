@@ -20,7 +20,11 @@ function validResult(attrs) {
 
 export default class UsernameValidationHelper {
   @tracked usernameValidationResult;
+
+  /** @type {string | null | undefined} */
   checkedUsername = null;
+
+  #usernameCheckSequence = 0;
 
   constructor({
     getAccountEmail,
@@ -105,12 +109,17 @@ export default class UsernameValidationHelper {
 
   async checkUsernameAvailability() {
     const accountUsername = this.getAccountUsername();
+    const sequence = ++this.#usernameCheckSequence;
     const result = await User.checkUsername(
       accountUsername,
       this.getAccountEmail()
     );
 
-    if (this.isInvalid()) {
+    if (
+      this.isInvalid() ||
+      sequence !== this.#usernameCheckSequence ||
+      accountUsername !== this.getAccountUsername()
+    ) {
       return;
     }
 

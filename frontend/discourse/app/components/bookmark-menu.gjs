@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import BookmarkModal from "discourse/components/modal/bookmark";
@@ -30,6 +29,8 @@ export default class BookmarkMenu extends Component {
 
   timezone = this.currentUser?.user_option?.timezone || moment.tz.guess();
   timeShortcuts = timeShortcuts(this.timezone);
+
+  /** @type {Promise<void> | null} */
   bookmarkCreatePromise = null;
 
   get bookmarkManager() {

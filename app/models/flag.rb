@@ -1,13 +1,14 @@
 # frozen_string_literal: true
 
 class Flag < ActiveRecord::Base
-  DEFAULT_VALID_APPLIES_TO = %w[Post Topic]
+  DEFAULT_VALID_APPLIES_TO = %w[Post Topic UserProfile]
   MAX_SYSTEM_FLAG_ID = 1000
   MAX_NAME_LENGTH = 200
   MAX_DESCRIPTION_LENGTH = 1000
   scope :enabled, -> { where(enabled: true) }
   scope :system, -> { where("id < 1000") }
   scope :custom, -> { where("id >= 1000") }
+  scope :applicable_to, ->(type) { where("? = ANY(applies_to)", type) }
 
   before_save :set_position
   before_save :set_name_key

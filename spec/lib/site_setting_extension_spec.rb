@@ -336,12 +336,12 @@ RSpec.describe SiteSettingExtension do
 
   describe "string setting" do
     before do
-      settings.setting(:test_str, "str")
+      settings.setting(:test_str, +"str")
       settings.refresh!
     end
 
     it "returns the string default" do
-      expect(settings.test_str).to eq("str")
+      expect(settings.test_str).to eq("str").and be_frozen
     end
 
     context "when overridden" do
@@ -1594,6 +1594,15 @@ RSpec.describe SiteSettingExtension do
         SiteSetting.refresh!
       end
 
+      it "ignores stored groups in the generated getter when the change becomes permanent" do
+        Fabricate(:site_setting_group, name: setting_name, group_ids: "10|11")
+        expect(SiteSetting.enable_upload_debug_mode_groups_map).to eq([10, 11])
+
+        mock_upcoming_change_metadata(setting_name => { status: :permanent })
+
+        expect(SiteSetting.enable_upload_debug_mode_groups_map).to eq([])
+      end
+
       it "returns the stored value when it differs from the default" do
         SiteSetting.public_send("#{setting_name}=", !default_value)
         expect(SiteSetting.public_send(setting_name)).to eq(!default_value)
@@ -1882,6 +1891,17 @@ RSpec.describe SiteSettingExtension do
       expect(SiteSetting.emoji_deny_list_map).to eq(%w[smile frown])
     end
 
+    it "returns independent mutable copies from cached _map getters and updates when changed" do
+      SiteSetting.emoji_deny_list = "smile|frown"
+      first = SiteSetting.emoji_deny_list_map
+      expect(first).to all(be_frozen)
+      first << "mutated"
+      expect(SiteSetting.emoji_deny_list_map).to eq(%w[smile frown])
+
+      SiteSetting.emoji_deny_list = "wink"
+      expect(SiteSetting.emoji_deny_list_map).to eq(%w[wink])
+    end
+
     it "handles splitting tag_list settings" do
       SiteSetting.digest_suppress_tags = "blah|blah2"
       expect(SiteSetting.digest_suppress_tags_map).to eq(%w[blah blah2])
@@ -1948,6 +1968,16 @@ RSpec.describe SiteSettingExtension do
 
     it "handles mixed case in setting names" do
       expect(SiteSetting.humanized_name(:opengraph_image)).to eq("OpenGraph image")
+    end
+
+    it "removes the configured unit when it matches the end of the label" do
+      settings.setting(:dm_retention_days, 90, unit: "days")
+      settings.setting(:dm_retention_weekdays, 90, unit: "days")
+      settings.setting(:dm_retention_days_minimum, 90, unit: "days")
+
+      expect(settings.humanized_name(:dm_retention_days)).to eq("DM retention")
+      expect(settings.humanized_name(:dm_retention_weekdays)).to eq("DM retention weekdays")
+      expect(settings.humanized_name(:dm_retention_days_minimum)).to eq("DM retention days minimum")
     end
   end
 
@@ -2236,6 +2266,36 @@ RSpec.describe SiteSettingExtension do
           "changed",
           { details: "Updated via Rails console via test plugin" },
         ).once
+      end
+    end
+  end
+
+  describe "linked upcoming change group setting registration" do
+    it "normalizes the group setting name when loading YAML metadata" do
+      Tempfile.create(%w[linked-upcoming-change .yml]) do |file|
+        file.write(<<~YAML)
+          test:
+            linked_feature:
+              default: false
+              client: true
+              hidden: true
+              upcoming_change:
+                status: experimental
+                impact: feature,all_members
+                group_setting: linked_feature_groups
+            linked_feature_groups:
+              default: "3|12"
+              type: group_list
+        YAML
+        file.flush
+
+        settings.load_settings(file.path)
+        settings.refresh!
+
+        expect(settings.upcoming_change_metadata[:linked_feature][:group_setting]).to eq(
+          :linked_feature_groups,
+        )
+        expect(settings.linked_feature_groups_map).to contain_exactly(3, 12)
       end
     end
   end

@@ -5,6 +5,11 @@
 # https://translate.discourse.org/
 
 sv:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_local_dates: "Discourse Local Dates"
   js:
     discourse_local_dates:
       relative_dates:
@@ -14,6 +19,7 @@ sv:
         countdown:
           passed: datumet har passerats
       title: Ange datum/tid
+      edit: Redigera datum / tid
       edit_date: Redigera %{date}
       create:
         form:

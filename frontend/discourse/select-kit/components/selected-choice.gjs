@@ -1,7 +1,5 @@
 /* eslint-disable ember/no-classic-components */
 import Component from "@ember/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { computed } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import { tagName } from "@ember-decorators/component";
@@ -12,9 +10,16 @@ import { i18n } from "discourse-i18n";
 @tagName("")
 @selectKitPropUtils
 export default class SelectedChoice extends Component {
+  /** @type {unknown} */
   item = null;
+
+  /** @type {import("discourse/select-kit/components/select-kit").SelectKitState | null} */
   selectKit = null;
+
+  /** @type {string | null | undefined} */
   extraClass = null;
+
+  /** @type {string | null} */
   id = null;
 
   init() {

@@ -9,13 +9,6 @@ RSpec.shared_context "with prosemirror editor" do
     )
   end
 
-  fab!(:tag)
-  fab!(:category_with_emoji) do
-    Fabricate(:category, slug: "cat", emoji: "cat", style_type: "emoji")
-  end
-  fab!(:category_with_icon) { Fabricate(:category, icon: "bell", style_type: "icon") }
-  fab!(:category_without_icon, :category)
-
   let(:cdp) { PageObjects::CDP.new }
   let(:composer) { PageObjects::Components::Composer.new }
   let(:rich) { composer.rich_editor }
@@ -39,10 +32,24 @@ RSpec.shared_context "with prosemirror editor" do
     expect(composer).to have_no_in_progress_uploads
     expect(rich).to have_css(".composer-image-node img", count: 1)
     expect(rich).to have_no_css(".composer-image-node img[src='/images/transparent.png']")
-    expect(rich).to have_no_css("img[data-placeholder='true']")
+    expect(rich).to have_no_css("img[data-placeholder]")
 
     rich.find(".composer-image-node img").click
 
     expect(rich).to have_css(".composer-image-node .fk-d-menu", count: 2)
+  end
+
+  private
+
+  def reset_composer
+    composer.toggle_rich_editor if composer.editor_toggle_switch["data-rich-editor"]
+    composer.clear_content
+    expect(composer).to have_value("")
+    composer.toggle_rich_editor
+    expect(rich).to have_css("p", count: 1)
+    expect(rich.text).to eq("")
+    composer.send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "z"])
+    expect(rich.text).to eq("")
+    composer.focus
   end
 end

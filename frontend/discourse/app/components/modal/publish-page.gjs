@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
@@ -28,7 +27,11 @@ export default class PublishPageModal extends Component {
   @service store;
 
   @tracked state = States.initializing;
+
+  /** @type {string | null | undefined} */
   @tracked reason = null;
+
+  /** @type {import("discourse/models/published-page").default | null} */
   @tracked publishedPage = null;
 
   constructor() {

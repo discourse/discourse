@@ -3,12 +3,14 @@ import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { cancel, next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
+import discourseLater from "discourse/lib/later";
 import { NotificationLevels } from "discourse/lib/notification-levels";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
@@ -25,22 +27,25 @@ import ChatPaneState from "discourse/plugins/chat/discourse/lib/chat-pane-state"
 import DatesSeparatorsPositioner from "discourse/plugins/chat/discourse/lib/dates-separators-positioner";
 import { extractCurrentTopicInfo } from "discourse/plugins/chat/discourse/lib/extract-current-topic-info";
 import {
+  maintainScrollPosition,
   scrollListToBottom,
   scrollListToMessage,
   scrollListToTop,
 } from "discourse/plugins/chat/discourse/lib/scroll-helpers";
 import ChatMessage from "discourse/plugins/chat/discourse/models/chat-message";
 import UserChatThreadMembership from "discourse/plugins/chat/discourse/models/user-chat-thread-membership";
-import ChatComposerThread from "./chat/composer/thread";
-import ChatScrollToBottomArrow from "./chat/scroll-to-bottom-arrow";
-import ChatSelectionManager from "./chat/selection-manager";
-import ChatChannelPreviewCard from "./chat-channel-preview-card";
-import Message from "./chat-message";
-import ChatMessagesContainer from "./chat-messages-container";
-import ChatMessagesScroller from "./chat-messages-scroller";
-import ChatSkeleton from "./chat-skeleton";
-import ChatThreadHeading from "./chat-thread-heading";
-import ChatUploadDropZone from "./chat-upload-drop-zone";
+import ChatComposerThread from "./chat/composer/thread.js";
+import ChatScrollToBottomArrow from "./chat/scroll-to-bottom-arrow.gjs";
+import ChatSelectionManager from "./chat/selection-manager.gjs";
+import ChatChannelPreviewCard from "./chat-channel-preview-card.gjs";
+import Message from "./chat-message.gjs";
+import ChatMessagesContainer from "./chat-messages-container.gjs";
+import ChatMessagesScroller from "./chat-messages-scroller.gjs";
+import ChatSkeleton from "./chat-skeleton.gjs";
+import ChatThreadHeading from "./chat-thread-heading.gjs";
+import ChatUploadDropZone from "./chat-upload-drop-zone.gjs";
+
+const ACTIVE_THREAD_MESSAGE_OWNERS = new WeakMap();
 
 export default class ChatThread extends Component {
   @service capabilities;
@@ -91,9 +96,13 @@ export default class ChatThread extends Component {
   setup(element) {
     this.uploadDropZone = element;
 
-    this.messagesManager.clear();
+    if (this.messagesManager) {
+      ACTIVE_THREAD_MESSAGE_OWNERS.set(this.messagesManager, this);
+      this.messagesManager.clear();
+    }
     if (this.currentUser) {
       this.args.thread.draft =
+        this.args.initialDraft ||
         this.chatDraftsManager.get(
           this.args.thread.channel?.id,
           this.args.thread.id
@@ -108,16 +117,38 @@ export default class ChatThread extends Component {
   }
 
   @action
+  onTargetMessageIdChange() {
+    if (this.args.targetMessageId) {
+      this.highlightOrFetchMessage(this.args.targetMessageId);
+    }
+  }
+
+  @action
   teardown() {
+    this.messagesLoader.cancel();
     this.paneState.teardown();
     this.subscriptionManager.teardown();
     cancel(this._debouncedFillPaneAttemptHandler);
     cancel(this._debouncedUpdateLastReadMessageHandler);
+
+    if (
+      this.messagesManager &&
+      ACTIVE_THREAD_MESSAGE_OWNERS.get(this.messagesManager) === this
+    ) {
+      ACTIVE_THREAD_MESSAGE_OWNERS.delete(this.messagesManager);
+      this.messagesManager.clear();
+    }
+    this.scroller = null;
+    this.uploadDropZone = null;
   }
 
   @action
   onScroll(state) {
     next(() => {
+      if (!this.#isActive()) {
+        return;
+      }
+
       if (this.#flushIgnoreNextScroll()) {
         return;
       }
@@ -147,6 +178,10 @@ export default class ChatThread extends Component {
 
   @action
   onScrollEnd(state) {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this.isScrolling = false;
     this.atBottom = state.atBottom;
     this.paneState.updateLiveEdgeFromScrollState(state);
@@ -186,6 +221,10 @@ export default class ChatThread extends Component {
 
   @bind
   updateLastReadMessage() {
+    if (!this.scroller) {
+      return;
+    }
+
     if (!this.paneState.shouldMarkRead()) {
       return;
     }
@@ -224,12 +263,20 @@ export default class ChatThread extends Component {
     this.subscriptionManager = new ChatChannelThreadSubscriptionManager(
       this,
       this.args.thread,
-      { onNewMessage: this.onNewMessage }
+      {
+        onNewMessage: this.onNewMessage,
+        onRemoveMessage: (message) =>
+          this.messagesLoader.releaseMessage(message),
+      }
     );
   }
 
   @action
   didResizePane() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this._ignoreNextScroll = true;
     this.debounceFillPaneAttempt();
     this.maybeDebouncedUpdateLastReadMessage();
@@ -259,7 +306,7 @@ export default class ChatThread extends Component {
     }
 
     const result = await this.messagesLoader.load(findArgs);
-    if (!result) {
+    if (!result || !this.#canApplyMessages()) {
       return;
     }
 
@@ -283,8 +330,24 @@ export default class ChatThread extends Component {
     }
 
     const result = await this.messagesLoader.loadMore({ direction });
-    if (!result) {
+    if (!result || !this.#canApplyMessages()) {
       return;
+    }
+
+    // messages held while newer history was unloaded are part of this page
+    if (direction === FUTURE && !this.messagesLoader.canLoadMoreFuture) {
+      this.paneState.clearPendingMessages();
+    }
+
+    this.paneState.updatePendingContentFromScrollerPosition({
+      scroller: this.scroller,
+      fetchedOnce: this.messagesLoader.fetchedOnce,
+      canLoadMoreFuture: this.messagesLoader.canLoadMoreFuture,
+    });
+
+    // a request for newer messages made while this page loaded was dropped
+    if (direction === PAST && this.paneState.isAtLiveEdge) {
+      this.fetchMoreMessages({ direction: FUTURE });
     }
 
     const [messages, meta] = this.processMessages(this.args.thread, result);
@@ -292,15 +355,16 @@ export default class ChatThread extends Component {
       return;
     }
 
-    this.messagesManager.addMessages(messages);
+    if (direction === FUTURE) {
+      maintainScrollPosition(this.scroller, () =>
+        this.messagesManager.addMessages(messages)
+      );
+    } else {
+      this.messagesManager.addMessages(messages);
+    }
     this.args.thread.details = meta;
 
-    if (direction === FUTURE) {
-      this.scrollToMessageId(messages[0].id, {
-        position: "end",
-        behavior: "auto",
-      });
-    } else if (direction === PAST) {
+    if (direction === PAST) {
       this.scrollToMessageId(messages.at(-1).id);
     }
 
@@ -309,6 +373,10 @@ export default class ChatThread extends Component {
 
   @action
   async scrollToLatestMessage() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     if (this.messagesLoader.canLoadMoreFuture) {
       await this.fetchMessages({
         target_message_id: this.args.thread.lastMessageId,
@@ -323,7 +391,9 @@ export default class ChatThread extends Component {
       return;
     }
 
-    this._debouncedFillPaneAttemptHandler = discourseDebounce(
+    // Waits for the initial scroll to settle, so it must not be shortened.
+    cancel(this._debouncedFillPaneAttemptHandler);
+    this._debouncedFillPaneAttemptHandler = discourseLater(
       this,
       this.fillPaneAttempt,
       500
@@ -331,6 +401,10 @@ export default class ChatThread extends Component {
   }
 
   async fillPaneAttempt() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     // safeguard
     if (this.messagesManager.messages.length > 200) {
       return;
@@ -352,6 +426,10 @@ export default class ChatThread extends Component {
     messageId,
     opts = { highlight: false, position: "start", autoExpand: false }
   ) {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this._ignoreNextScroll = true;
     const message = this.messagesManager.findMessage(messageId);
     scrollListToMessage(this.scroller, message, opts);
@@ -360,6 +438,7 @@ export default class ChatThread extends Component {
   @bind
   onNewMessage(message) {
     const isOwnMessage = message.user.id === this.currentUser.id;
+    this.messagesLoader.trackLiveMessage(message);
 
     if (!isOwnMessage) {
       this.chatNewMessageAnnouncer.notify(message, {
@@ -368,12 +447,21 @@ export default class ChatThread extends Component {
       });
     }
 
+    // the load in flight, or the one that already ran, brings it in
+    if (
+      !this.messagesLoader.fetchedOnce ||
+      this.messagesManager.findMessage(message.id)
+    ) {
+      return;
+    }
+
     this.paneState.handleIncomingMessage({
       scroller: this.scroller,
       shouldAutoScroll: this.paneState.shouldAutoScrollIncomingMessage({
         isAtLiveEdge: this.paneState.isAtLiveEdge,
         isOwnMessage,
       }),
+      canLoadMoreFuture: this.messagesLoader.canLoadMoreFuture,
       addMessage: () => this.messagesManager.addMessages([message]),
       onAutoAdd: () => this.maybeDebouncedUpdateLastReadMessage(),
       isOwnMessage,
@@ -470,8 +558,15 @@ export default class ChatThread extends Component {
 
   @action
   async scrollToBottom() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this._ignoreNextScroll = true;
     await scrollListToBottom(this.scroller);
+    if (this.isDestroying) {
+      return;
+    }
     if (this.paneState.shouldMarkRead()) {
       this.debouncedUpdateLastReadMessage();
     }
@@ -480,6 +575,10 @@ export default class ChatThread extends Component {
 
   @action
   async scrollToTop() {
+    if (!this.#isActive()) {
+      return;
+    }
+
     this._ignoreNextScroll = true;
     await scrollListToTop(this.scroller);
   }
@@ -493,10 +592,7 @@ export default class ChatThread extends Component {
     this.chatApi
       .sendMessage(this.args.thread.channel.id, {
         cooked: stagedMessage.cooked,
-        message: stagedMessage.message,
-        upload_ids: stagedMessage.uploads.map((upload) => upload.id),
-        staged_id: stagedMessage.id,
-        thread_id: this.args.thread.id,
+        ...this.#sendMessagePayload(stagedMessage),
       })
       .catch((error) => {
         stagedMessage.setSendError(error);
@@ -504,6 +600,17 @@ export default class ChatThread extends Component {
       .finally(() => {
         this.chatThreadPane.sending = false;
       });
+  }
+
+  #sendMessagePayload(message) {
+    return {
+      message: message.message,
+      in_reply_to_id: message.inReplyTo?.id ?? null,
+      upload_ids: message.uploads.map((upload) => upload.id),
+      staged_id: message.id,
+      thread_id: this.args.thread.id,
+      broadcast: message.broadcasted,
+    };
   }
 
   async #sendNewMessage(message) {
@@ -524,12 +631,7 @@ export default class ChatThread extends Component {
       const response = await this.chatApi.sendMessage(
         this.args.thread.channel.id,
         {
-          message: message.message,
-          in_reply_to_id: null,
-          staged_id: message.id,
-          upload_ids: message.uploads.map((upload) => upload.id),
-          thread_id: message.thread.id,
-          client_created_at: message.createdAt.toISOString(),
+          ...this.#sendMessagePayload(message),
           ...extractCurrentTopicInfo(this),
         }
       );
@@ -593,6 +695,17 @@ export default class ChatThread extends Component {
     return prev;
   }
 
+  #canApplyMessages() {
+    return (
+      this.#isActive() &&
+      ACTIVE_THREAD_MESSAGE_OWNERS.get(this.messagesManager) === this
+    );
+  }
+
+  #isActive() {
+    return !this.isDestroying && !!this.scroller;
+  }
+
   <template>
     <div
       class={{dConcatClass
@@ -602,6 +715,7 @@ export default class ChatThread extends Component {
       }}
       data-id={{@thread.id}}
       {{didInsert this.setup}}
+      {{didUpdate this.onTargetMessageIdChange @targetMessageId}}
       {{willDestroy this.teardown}}
     >
       <ChatMessagesScroller

@@ -48,6 +48,7 @@ export default class SettingFieldCategoryList extends Component {
         <CategorySelector
           @categories={{this.selectedCategories}}
           @onChange={{this.onChangeCategories}}
+          @options={{hash disabled=@field.disabled}}
         />
       </div>
     </@field.Control>

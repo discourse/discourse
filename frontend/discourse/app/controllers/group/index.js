@@ -15,12 +15,21 @@ export default class GroupIndexController extends Controller {
   @service currentUser;
   @service dialog;
 
+  /** @type {import("discourse/models/user").default[] | null} */
   @autoTrackedArray bulkSelection = null;
 
   queryParams = ["order", "asc", "filter"];
+
+  /** @type {string | null} */
   order = null;
+
+  /** @type {boolean} */
   asc = true;
+
+  /** @type {string | null} */
   filter = null;
+
+  /** @type {string | null} */
   filterInput = null;
   loading = false;
   isBulk = false;
@@ -265,9 +274,10 @@ export default class GroupIndexController extends Controller {
 
   @action
   updateOrder(field, asc) {
+    // Descending must be an explicit `false`: a null query param serializes to an absent one.
     this.setProperties({
       order: field,
-      asc,
+      asc: asc === true,
     });
   }
 

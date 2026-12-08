@@ -1,14 +1,15 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
+import { assert } from "@ember/debug";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { service } from "@ember/service";
-import type { TrustedHTML } from "@ember/template";
+import { type TrustedHTML, trustHTML } from "@ember/template";
 import { waitForPromise } from "@ember/test-waiters";
 import { modifier as modifierFn } from "ember-modifier";
 import htmlClass from "discourse/helpers/html-class";
+import EscapeLayer from "discourse/lib/-internals/escape-layer";
 import { waitForAnimationEnd } from "discourse/lib/animation-utils";
 import { lock, unlock } from "discourse/lib/body-scroll-lock";
 import {
@@ -20,7 +21,6 @@ import type Site from "discourse/models/site";
 import type AppEventsService from "discourse/services/app-events";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import type ModalService from "discourse/services/modal";
-import { and, not, or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";
 import DFlashMessage, {
@@ -189,8 +189,11 @@ export default class DModal extends Component<DModalSignature> {
   @service declare site: Site;
 
   @tracked animating = false;
+
+  /** How many modals are open below this one, which stacks it above them. */
+  @tracked stackDepth = 0;
   registerModalContainer = modifierFn((el: HTMLElement) => {
-    this.#modalContainer = el;
+    this.#modalContainerElement = el;
   });
   setupModalBody = modifierFn((el: HTMLElement) => {
     if (this.site.desktopView) {
@@ -222,9 +225,17 @@ export default class DModal extends Component<DModalSignature> {
       }
     };
   });
-  #modalContainer: HTMLElement;
+  #escapeLayer = new EscapeLayer(this, () => !this.args.hidden);
+  #modalContainerElement?: HTMLElement;
   #lockedScrollY?: number;
   @tracked _wrapperElement?: HTMLElement;
+
+  /** Registered on insert; every reader runs after the modal has rendered. */
+  get #modalContainer(): HTMLElement {
+    const element = this.#modalContainerElement;
+    assert("DModal: the container is read before it was registered", element);
+    return element;
+  }
 
   get autofocus() {
     return this.args.autofocus ?? true;
@@ -256,6 +267,12 @@ export default class DModal extends Component<DModalSignature> {
     return this.site.mobileView && this.dismissable;
   }
 
+  get stackStyle() {
+    if (this.stackDepth) {
+      return trustHTML(`--d-modal-depth: ${this.stackDepth}`);
+    }
+  }
+
   @action
   resetDocumentScrollOnIOS(visible: boolean) {
     // iOS scrolls the page to the focused input when the keyboard opens
@@ -277,6 +294,18 @@ export default class DModal extends Component<DModalSignature> {
     );
 
     this._wrapperElement = el;
+
+    if (!this.args.inline) {
+      // Modals render into one shared container, so the ones before this are open below it.
+      let sibling = el.previousElementSibling;
+      while (sibling) {
+        if (sibling.classList.contains("d-modal")) {
+          this.stackDepth++;
+        }
+        sibling = sibling.previousElementSibling;
+      }
+    }
+
     this.animating = true;
 
     this.#modalContainer.classList.add("is-entering");
@@ -401,6 +430,10 @@ export default class DModal extends Component<DModalSignature> {
       return;
     }
 
+    if (event.key === "Escape" && !this.#escapeLayer.isTop(event)) {
+      return;
+    }
+
     // Prevent keyboard events from leaking to elements behind the modal.
     // Allow events when focus is inside another modal stacked above this one,
     // or inside a float-kit portal (menu/tooltip) opened from this modal,
@@ -458,12 +491,31 @@ export default class DModal extends Component<DModalSignature> {
       (event.target as HTMLElement)?.closest("form") ||
       document.activeElement?.closest("form") ||
       document.activeElement?.closest(ENTER_HANDLING_CONTROLS) ||
-      document.activeElement?.closest(".select-kit")
+      document.activeElement?.closest(".select-kit") ||
+      this.#focusedComboboxClaimsEnter()
     ) {
       return false;
     }
 
     return true;
+  }
+
+  /**
+   * A select-only combobox opens or picks on Enter. A text-entry combobox picks
+   * only while its list is open; closed, it is a text field like any other and
+   * the modal keeps the key.
+   */
+  #focusedComboboxClaimsEnter() {
+    const combobox = document.activeElement?.closest('[role="combobox"]');
+    if (!combobox) {
+      return false;
+    }
+
+    const isTextEntry =
+      combobox instanceof HTMLInputElement ||
+      combobox instanceof HTMLTextAreaElement;
+
+    return !isTextEntry || combobox.getAttribute("aria-expanded") === "true";
   }
 
   #animateBackdropOpacity(position: number) {
@@ -561,9 +613,11 @@ export default class DModal extends Component<DModalSignature> {
         class={{dConcatClass
           "modal d-modal"
           (if this.animating "is-animating")
+          (if this.stackDepth "--nested")
         }}
         data-keyboard="false"
         role="dialog"
+        style={{this.stackStyle}}
         ...attributes
         {{didInsert this.setupModal}}
         {{willDestroy this.cleanupModal}}
@@ -687,7 +741,11 @@ export default class DModal extends Component<DModalSignature> {
       {{#unless @inline}}
         {{! eslint-disable ember/template-no-pointer-down-event-binding }}
         <div
-          class="d-modal__backdrop"
+          class={{dConcatClass
+            "d-modal__backdrop"
+            (if this.stackDepth "--nested")
+          }}
+          style={{this.stackStyle}}
           {{dSwipe
             onDidSwipe=this.handleSwipe
             onDidEndSwipe=this.handleSwipeEnded

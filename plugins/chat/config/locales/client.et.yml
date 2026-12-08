@@ -10,6 +10,17 @@ et:
       site_settings:
         categories:
           chat: Vestlus
+        sections:
+          chat_general: "Üldine"
+        units:
+          messages:
+            one: "sõnum"
+            other: "sõnumid"
+        chat_preferred_index:
+          channels: "Kanalid"
+        chat_archive_destination_topic_status:
+          open: "Ava"
+          closed: "Suletud"
   js:
     admin:
       site_settings:
@@ -42,8 +53,6 @@ et:
       pinned: "Esiletõstetud"
       browse_all_channels: "Sirvi kõiki kanaleid"
       channel_settings:
-        edit: "Muuda"
-        add: "Lisa"
         close_channel: "Sulge kanal"
         open_channel: "Ava kanal"
         archive_channel: "Arhiveeri kanal"
@@ -89,13 +98,14 @@ et:
       search_view:
         filter_placeholder: Otsi sõnumeid
       about_view:
-        title: Pealkiri
         name: Nimi
         description: Kirjeldus
       channel_info:
         back_to_channel: "Tagasi"
+        nav_label: "Kanali info"
         tabs:
           members: Liikmed
+          preferences: Eelistused
           settings: Sätted
           search: Otsi
         remove_member: "Eemalda"
@@ -129,9 +139,6 @@ et:
         save: "Salvesta"
         saved: "Salvestatud"
         unfollow: "Lahku"
-        admin_title: "Admin"
-        settings_title: "Sätted"
-        info_title: "Kanali info"
         category_label: "Foorum"
         history_label: "Ajalugu"
         members_label: "Liikmed"
@@ -175,9 +182,6 @@ et:
         short:
           one: "%{count} päev"
           other: "%{count} päeva"
-      emoji_picker:
-        objects: "Objektid"
-        flags: "Tähised"
       thread:
         title: "Pealkiri"
         replies:
@@ -221,6 +225,8 @@ et:
       chat_message_created:
         channel_id: "Kanal"
       send_chat_message:
+        targets:
+          channel: "Kanal"
         channel_id: "Kanal"
         message: "Sõnum"
       chat_approval:

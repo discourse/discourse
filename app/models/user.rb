@@ -10,6 +10,8 @@ class User < ActiveRecord::Base
 
   DEFAULT_FEATURED_BADGE_COUNT = 3
   MAX_SIMILAR_USERS = 10
+  MAX_FILTER_TERMS = 50
+  ONE_TIME_PASSWORD_LIFETIME = 10.minutes
   STAFF_REASON_SANITIZER = Rails::Html::SafeListSanitizer.new
   STAFF_REASON_ALLOWED_TAGS = %w[a br].freeze
   STAFF_REASON_ALLOWED_ATTRIBUTES = %w[href rel target].freeze
@@ -75,11 +77,11 @@ class User < ActiveRecord::Base
           class_name: "AnonymousUser",
           dependent: :destroy,
           strict_loading: false
+  # Retain the shadow marker after master deletion to prevent independent login.
   has_one :anonymous_user_shadow,
           ->(record) { where(active: true) },
           foreign_key: :master_user_id,
-          class_name: "AnonymousUser",
-          dependent: :destroy
+          class_name: "AnonymousUser"
   has_many :anonymous_user_shadows, foreign_key: :master_user_id, class_name: "AnonymousUser"
   has_one :invited_user, dependent: :destroy
   has_one :user_notification_schedule, dependent: :destroy
@@ -161,7 +163,11 @@ class User < ActiveRecord::Base
   validate :name_validator, if: :will_save_change_to_name?
   validates :name, user_full_name: true, if: :will_save_change_to_name?, length: { maximum: 255 }
   validates :ip_address, allowed_ip_address: { on: :create }
+  validate :locale_is_allowed, if: :will_save_change_to_locale?
   validates :primary_email, presence: true, unless: :skip_email_validation
+  validates :email,
+            email: true,
+            if: -> { will_save_change_to_staged?(from: true, to: false) && !skip_email_validation }
   validates :validatable_user_fields_values,
             watched_words: true,
             unless: :should_skip_user_fields_validation?
@@ -179,6 +185,9 @@ class User < ActiveRecord::Base
   before_save :match_primary_group_changes
   before_save :check_if_title_is_badged_granted
   before_save :apply_watched_words, unless: :should_skip_user_fields_validation?
+  around_save :with_password_change_revocation,
+              if: -> { @raw_password && persisted? },
+              prepend: true
   after_create :create_email_token
   after_create :create_user_stat
   after_create :create_user_option
@@ -196,17 +205,33 @@ class User < ActiveRecord::Base
   after_update :trigger_user_automatic_group_refresh, if: :saved_change_to_staged?
   after_update :change_display_name, if: :saved_change_to_name?
 
+  before_destroy :revoke_credentials_before_destroy, prepend: true
+  after_destroy :reassign_acl_ownership, unless: :new_record?
   after_destroy :clear_acls
+  after_destroy :clear_username_site_settings
+
+  def reassign_acl_ownership
+    AccessControlList::ReassignDeletedUserOwnership.call!(
+      guardian: Discourse.system_user.guardian,
+      params: {
+        user_id: id,
+        username: username,
+        deleted_at: Time.current,
+      },
+    )
+  end
 
   def clear_acls
     Jobs.enqueue(:cleanup_acls_for_deleted, user_id: id)
   end
 
-  after_save :expire_tokens_if_password_changed
+  after_save :clear_raw_password, if: -> { @raw_password }
   after_save :clear_global_notice_if_needed
   after_save :refresh_avatar
   after_save :badge_grant
   after_save :index_search
+  after_save :rename_in_username_site_settings,
+             if: -> { saved_change_to_username? && !previously_new_record? }
   after_save :check_site_contact_username
 
   after_save do
@@ -255,8 +280,17 @@ class User < ActiveRecord::Base
   attr_accessor :skip_email_validation
   attr_accessor :enforce_username_restrictions
 
+  # DiscourseConnect is authoritative for usernames, so watched words must not block SSO users.
+  attr_accessor :skip_username_watched_words_validation
+
   # Whether we need to be sending a system message after creation
   attr_accessor :send_welcome_message
+
+  # Set before saving a new password to also revoke the user's authorized apps
+  attr_accessor :revoke_connected_apps_on_password_change
+
+  # Counts of apps revoked by the last password change, when it revoked them
+  attr_reader :revoked_connected_apps
 
   # This is just used to pass some information into the serializer
   attr_accessor :notification_channel_position
@@ -286,6 +320,8 @@ class User < ActiveRecord::Base
         end
 
   scope :bot_users, -> { where("users.id <= 0") }
+  scope :interactive_bots,
+        -> { bot_users.where(interactive_bot: true).where.not(id: Discourse::SYSTEM_USER_ID) }
 
   scope :human_users,
         ->(allowed_bot_user_ids: nil) do
@@ -323,7 +359,12 @@ class User < ActiveRecord::Base
   scope :filter_by_username,
         ->(filter) do
           if filter.is_a?(Array)
-            where("username_lower ~* ?", "(#{filter.join("|")})")
+            terms = filter.map(&:to_s).reject(&:blank?)
+            raise Discourse::InvalidParameters.new(:filter) if terms.size > MAX_FILTER_TERMS
+
+            patterns = terms.map { |term| "%#{ActiveRecord::Base.sanitize_sql_like(term)}%" }
+
+            patterns.empty? ? all : where("username_lower ILIKE ANY (ARRAY[:patterns])", patterns:)
           else
             where("username_lower ILIKE ?", "%#{filter}%")
           end
@@ -341,9 +382,16 @@ class User < ActiveRecord::Base
           users = joins(:primary_email)
 
           if filter.is_a?(Array)
+            terms = filter.map(&:to_s).reject(&:blank?)
+            raise Discourse::InvalidParameters.new(:filter) if terms.size > MAX_FILTER_TERMS
+            return users if terms.empty?
+
+            patterns = terms.map { |term| "%#{ActiveRecord::Base.sanitize_sql_like(term)}%" }
+
             users.where(
-              "username_lower ~* :filter OR lower(user_emails.email) SIMILAR TO :filter",
-              filter: "(#{filter.join("|")})",
+              "username_lower ILIKE ANY (ARRAY[:patterns]) OR lower(user_emails.email) IN (:emails)",
+              patterns:,
+              emails: terms.map(&:downcase),
             )
           else
             users.where(
@@ -498,8 +546,16 @@ class User < ActiveRecord::Base
     !human?
   end
 
+  def interactive_bot?
+    super && !id.nil? && bot? && !is_system_user?
+  end
+
+  def locale_allowed?
+    locale.blank? || SiteSetting.allowed_user_locale_values.include?(locale)
+  end
+
   def effective_locale
-    if SiteSetting.allow_user_locale && locale.present? && I18n.locale_available?(locale)
+    if locale.present? && locale_allowed? && I18n.locale_available?(locale)
       locale
     else
       SiteSetting.default_locale
@@ -573,19 +629,20 @@ class User < ActiveRecord::Base
 
     return true if everyone_shortcut || logged_in_shortcut
 
+    # Array#intersect? avoids allocating an intersection; it only accepts Arrays.
+    group_ids = group_ids.to_a unless group_ids.is_a?(Array)
+
     # Sometimes the system user doesn't have their auto groups
     # from some strange edge case, this handles it.
     if is_system_user? &&
          (
-           (
-             Group.auto_groups_between(:admins, :trust_level_4) -
-               [Group::AUTO_GROUPS[:anonymous_users]]
-           ) & group_ids
-         ).any?
+           Group.auto_groups_between(:admins, :trust_level_4) -
+             [Group::AUTO_GROUPS[:anonymous_users]]
+         ).intersect?(group_ids)
       return true
     end
 
-    (group_ids & belonging_to_group_ids).any?
+    group_ids.intersect?(belonging_to_group_ids)
   end
 
   def belonging_to_group_ids
@@ -645,7 +702,7 @@ class User < ActiveRecord::Base
 
   # tricky, we need our bus to be subscribed from the right spot
   def sync_notification_channel_position
-    @unread_notifications_by_type = nil
+    @notification_feed = nil
     self.notification_channel_position = MessageBus.last_id("/notification/#{id}")
   end
 
@@ -680,12 +737,7 @@ class User < ActiveRecord::Base
   end
 
   def reload(options = nil)
-    @unread_notifications = nil
-    @all_unread_notifications_count = nil
-    @unread_total_notifications = nil
-    @unread_pms = nil
-    @unread_bookmarks = nil
-    @unread_high_prios = nil
+    @notification_feed = nil
     @ignored_user_ids = nil
     @muted_user_ids = nil
     @belonging_to_group_ids = nil
@@ -694,88 +746,59 @@ class User < ActiveRecord::Base
   end
 
   def ignored_user_ids
-    @ignored_user_ids ||= ignored_users.pluck(:id)
+    @ignored_user_ids ||=
+      if new_record? || association(:ignored_users).loaded?
+        ignored_users.pluck(:id)
+      else
+        DB.query_single(<<~SQL, user_id: id)
+          SELECT u.id
+          FROM ignored_users ig
+          INNER JOIN users u ON u.id = ig.ignored_user_id
+          WHERE ig.user_id = :user_id
+        SQL
+      end
   end
 
   def muted_user_ids
-    @muted_user_ids ||= muted_users.pluck(:id)
+    @muted_user_ids ||=
+      if new_record? || association(:muted_users).loaded?
+        muted_users.pluck(:id)
+      else
+        DB.query_single(<<~SQL, user_id: id)
+          SELECT u.id
+          FROM muted_users m
+          INNER JOIN users u ON u.id = m.muted_user_id
+          WHERE m.user_id = :user_id
+        SQL
+      end
+  end
+
+  def notification_feed
+    @notification_feed ||= Notification::Feed.new(self)
   end
 
   def unread_notifications_of_type(notification_type, since: nil)
-    # perf critical, much more efficient than AR
-    sql = <<~SQL
-        SELECT COUNT(*)
-          FROM notifications n
-     LEFT JOIN topics t ON t.id = n.topic_id
-         WHERE t.deleted_at IS NULL
-           AND n.notification_type = :notification_type
-           AND n.user_id = :user_id
-           AND NOT read
-           #{since ? "AND n.created_at > :since" : ""}
-    SQL
-
-    # to avoid coalesce we do to_i
-    DB.query_single(sql, user_id: id, notification_type: notification_type, since: since)[0].to_i
+    unread = notification_feed.notifications(types: [notification_type], state: :unread)
+    unread = unread.where("notifications.created_at > ?", since) if since
+    unread.count
   end
 
-  def unread_notifications_of_priority(high_priority:)
-    # perf critical, much more efficient than AR
-    sql = <<~SQL
-        SELECT COUNT(*)
-          FROM notifications n
-     LEFT JOIN topics t ON t.id = n.topic_id
-         WHERE t.deleted_at IS NULL
-           AND n.high_priority = :high_priority
-           AND n.user_id = :user_id
-           AND NOT read
-    SQL
-
-    # to avoid coalesce we do to_i
-    DB.query_single(sql, user_id: id, high_priority: high_priority)[0].to_i
+  def available_notification_types
+    notification_feed.types
   end
 
-  MAX_UNREAD_BACKLOG = 400
   def grouped_unread_notifications
-    results = DB.query(<<~SQL, user_id: id, limit: MAX_UNREAD_BACKLOG)
-      SELECT X.notification_type AS type, COUNT(*) FROM (
-        SELECT n.notification_type
-        FROM notifications n
-        LEFT JOIN topics t ON t.id = n.topic_id
-        WHERE t.deleted_at IS NULL
-          AND n.user_id = :user_id
-          AND NOT n.read
-        LIMIT :limit
-      ) AS X
-      GROUP BY X.notification_type
-    SQL
-    results.map! { |row| [row.type, row.count] }
-    results.to_h
+    notification_feed.counts.grouped
   end
 
   def unread_high_priority_notifications
-    @unread_high_prios ||= unread_notifications_of_priority(high_priority: true)
+    notification_feed.counts.high_priority
   end
 
   def new_personal_messages_notifications_count
-    args = {
-      user_id: id,
-      seen_notification_id: seen_notification_id,
-      private_message: Notification.types[:private_message],
-    }
-
-    DB.query_single(<<~SQL, args).first
-      SELECT COUNT(*)
-      FROM notifications
-      WHERE user_id = :user_id
-      AND id > :seen_notification_id
-      AND NOT read
-      AND notification_type = :private_message
-    SQL
+    notification_feed.counts.unseen_of_type(Notification.types[:private_message])
   end
 
-  # PERF: This safeguard is in place to avoid situations where
-  # a user with enormous amounts of unread data can issue extremely
-  # expensive queries
   MAX_UNREAD_NOTIFICATIONS = 99
 
   def self.max_unread_notifications
@@ -787,63 +810,11 @@ class User < ActiveRecord::Base
   end
 
   def unread_notifications
-    @unread_notifications ||=
-      begin
-        # perf critical, much more efficient than AR
-        sql = <<~SQL
-        SELECT COUNT(*) FROM (
-          SELECT 1 FROM
-          notifications n
-          LEFT JOIN topics t ON t.id = n.topic_id
-           WHERE t.deleted_at IS NULL AND
-            n.high_priority = FALSE AND
-            n.user_id = :user_id AND
-            n.id > :seen_notification_id AND
-            NOT read
-          LIMIT :limit
-        ) AS X
-      SQL
-
-        DB.query_single(
-          sql,
-          user_id: id,
-          seen_notification_id: seen_notification_id,
-          limit: User.max_unread_notifications,
-        )[
-          0
-        ].to_i
-      end
+    notification_feed.counts.unseen_low_priority
   end
 
   def all_unread_notifications_count
-    @all_unread_notifications_count ||=
-      begin
-        sql = <<~SQL
-        SELECT COUNT(*) FROM (
-          SELECT 1 FROM
-          notifications n
-          LEFT JOIN topics t ON t.id = n.topic_id
-           WHERE t.deleted_at IS NULL AND
-            n.user_id = :user_id AND
-            n.id > :seen_notification_id AND
-            NOT read
-          LIMIT :limit
-        ) AS X
-      SQL
-
-        DB.query_single(
-          sql,
-          user_id: id,
-          seen_notification_id: seen_notification_id,
-          limit: User.max_unread_notifications,
-        )[
-          0
-        ].to_i
-      end
-  end
-
-  def total_unread_notifications
-    @unread_total_notifications ||= notifications.where("read = false").count
+    notification_feed.counts.unseen
   end
 
   def reviewable_count
@@ -851,14 +822,17 @@ class User < ActiveRecord::Base
   end
 
   def bump_last_seen_notification!
-    query = notifications.visible
-    query = query.where("notifications.id > ?", seen_notification_id) if seen_notification_id
-    if max_notification_id = query.maximum(:id)
-      update!(seen_notification_id: max_notification_id)
-      true
-    else
-      false
-    end
+    newest_id = notification_feed.counts.newest_id
+    return false if !newest_id || newest_id <= seen_notification_id.to_i
+
+    self
+      .class
+      .where(id:)
+      .where("seen_notification_id < ?", newest_id)
+      .update_all(seen_notification_id: newest_id)
+    self.seen_notification_id = newest_id
+    clear_attribute_changes([:seen_notification_id])
+    true
   end
 
   def bump_last_seen_reviewable!
@@ -886,54 +860,18 @@ class User < ActiveRecord::Base
     seen_notification_id != 0 || user_option.skip_new_user_tips
   end
 
+  NOTIFICATIONS_STATE_LOCK_SECONDS = 5
+
   def publish_notifications_state
-    return if !allow_live_notifications?
+    @notification_feed = nil
+    return if !interactive_bot? && !allow_live_notifications?
 
-    # publish last notification json with the message so we can apply an update
-    notification = notifications.visible.order("notifications.created_at desc").first
-    json = NotificationSerializer.new(notification).as_json if notification
-
-    sql = <<~SQL
-       SELECT * FROM (
-         SELECT n.id, n.read FROM notifications n
-         LEFT JOIN topics t ON n.topic_id = t.id
-         WHERE
-          t.deleted_at IS NULL AND
-          n.high_priority AND
-          n.user_id = :user_id AND
-          NOT read
-        ORDER BY n.id DESC
-        LIMIT 20
-      ) AS x
-      UNION ALL
-      SELECT * FROM (
-       SELECT n.id, n.read FROM notifications n
-       LEFT JOIN topics t ON n.topic_id = t.id
-       WHERE
-        t.deleted_at IS NULL AND
-        (n.high_priority = FALSE OR read) AND
-        n.user_id = :user_id
-       ORDER BY n.id DESC
-       LIMIT 20
-      ) AS y
-    SQL
-
-    recent = DB.query(sql, user_id: id).map! { |r| [r.id, r.read] }
-
-    payload = {
-      unread_notifications: unread_notifications,
-      unread_high_priority_notifications: unread_high_priority_notifications,
-      read_first_notification: read_first_notification?,
-      last_notification: json,
-      recent: recent,
-      seen_notification_id: seen_notification_id,
-    }
-
-    payload[:all_unread_notifications_count] = all_unread_notifications_count
-    payload[:grouped_unread_notifications] = grouped_unread_notifications
-    payload[:new_personal_messages_notifications_count] = new_personal_messages_notifications_count
-
-    MessageBus.publish("/notification/#{id}", payload, user_ids: [id])
+    DistributedMutex.synchronize(
+      "notifications_state_#{id}",
+      validity: NOTIFICATIONS_STATE_LOCK_SECONDS,
+    ) { publish_stored_notifications_state }
+  rescue Discourse::ReadOnly
+    publish_stored_notifications_state
   end
 
   def publish_do_not_disturb(ends_at: nil)
@@ -985,6 +923,20 @@ class User < ActiveRecord::Base
 
   def remove_password
     raise Discourse::InvalidAccess if !can_remove_password?
+
+    # Removing a password restores the nil salt that login tokens issued while
+    # the account was passwordless are bound to, so wait until any issued
+    # before this password was added have expired.
+    if user_password && user_password.created_at > ONE_TIME_PASSWORD_LIFETIME.ago
+      raise Discourse::InvalidAccess.new(
+              nil,
+              nil,
+              custom_message: "remove_password_too_soon",
+              custom_message_params: {
+                count: ONE_TIME_PASSWORD_LIFETIME.in_minutes.to_i,
+              },
+            )
+    end
 
     user_password.destroy if user_password
   end
@@ -1042,9 +994,8 @@ class User < ActiveRecord::Base
   end
 
   def password_expired?(password)
-    return false if user_password.nil? || user_password.password_expired_at.nil?
-    user_password.password_hash ==
-      hash_password(password, user_password.password_salt, user_password.password_algorithm)
+    return false unless user_password&.password_expired_at
+    user_password.matches_password?(password)
   end
 
   def confirm_password?(password)
@@ -1053,7 +1004,7 @@ class User < ActiveRecord::Base
   end
 
   def new_user_posting_on_first_day?
-    return false if staff?
+    return false if staff? || interactive_bot?
     return false if trust_level >= TrustLevel[2]
     return false if created_at <= 24.hours.ago
     true
@@ -1103,8 +1054,12 @@ class User < ActiveRecord::Base
     user_visits.find_by(visited_at: date)
   end
 
-  def update_visit_record!(date)
-    create_visit_record!(date) unless visit_record_for(date)
+  def update_visit_record!(date, mobile: false)
+    if visit = visit_record_for(date)
+      visit.update_columns(mobile: true) if mobile && !visit.mobile
+    else
+      create_visit_record!(date, mobile:)
+    end
   rescue ActiveRecord::RecordNotUnique
     # concurrent "Updating Last Seen" defer block already inserted
   end
@@ -1202,13 +1157,13 @@ class User < ActiveRecord::Base
     )
   end
 
-  def update_last_seen!(now = Time.zone.now, force: false)
+  def update_last_seen!(now = Time.zone.now, force: false, mobile: false)
     if !force
       return if !User.should_update_last_seen?(id, now)
     end
 
     previous_seen_at = last_seen_at
-    update_previous_visit(now)
+    update_previous_visit(now, mobile:)
     # using update_column to avoid the AR transaction
     update_column(:last_seen_at, now)
     update_column(:first_seen_at, now) unless first_seen_at
@@ -1233,12 +1188,12 @@ class User < ActiveRecord::Base
   end
 
   def self.username_hash(username)
-    username
-      .each_char
-      .reduce(0) do |result, char|
-        [((result << 5) - result) + char.ord].pack("L").unpack("l").first
-      end
-      .abs
+    result = 0
+    username.each_codepoint do |cp|
+      result = (((result << 5) - result) + cp) & 0xFFFFFFFF
+      result -= 0x100000000 if result >= 0x80000000
+    end
+    result.abs
   end
 
   def self.default_template(username)
@@ -1257,23 +1212,42 @@ class User < ActiveRecord::Base
     UserAvatar.local_avatar_template(hostname, username.downcase, uploaded_avatar_id)
   end
 
+  SYSTEM_AVATAR_PLACEHOLDER_REGEX = /\{(?:color|username|first_letter|hostname)\}/
+  private_constant :SYSTEM_AVATAR_PLACEHOLDER_REGEX
+
   def self.system_avatar_template(username)
     normalized_username = normalize_username(username)
+    external_url = SiteSetting.external_system_avatars_url
 
     # TODO it may be worth caching this in a distributed cache, should be benched
-    if SiteSetting.external_system_avatars_url.present?
-      url = SiteSetting.external_system_avatars_url.dup
-      url = +"#{Discourse.base_path}#{url}" unless url =~ %r{\Ahttps?://}
-      url.gsub! "{color}", letter_avatar_color(normalized_username)
-      url.gsub! "{username}", UrlHelper.encode_component(username)
-      url.gsub! "{first_letter}",
-                UrlHelper.encode_component(normalized_username.grapheme_clusters.first)
-      url.gsub! "{hostname}", Discourse.current_hostname
-      url
+    if external_url.present?
+      base_url =
+        if external_url.start_with?("http://", "https://")
+          external_url
+        else
+          "#{Discourse.base_path}#{external_url}"
+        end
+
+      base_url.gsub(SYSTEM_AVATAR_PLACEHOLDER_REGEX) do |match|
+        case match
+        when "{color}"
+          letter_avatar_color(normalized_username)
+        when "{username}"
+          UrlHelper.encode_component(username)
+        when "{first_letter}"
+          UrlHelper.encode_component(normalized_username&.[](/\X/))
+        when "{hostname}"
+          Discourse.current_hostname
+        end
+      end
     else
       "#{Discourse.base_path}/letter_avatar/#{normalized_username}/{size}/#{LetterAvatar.version}.png"
     end
   end
+
+  LETTER_AVATAR_HEX_COLORS =
+    LetterAvatar::COLORS.map { |r, g, b| format("%02x%02x%02x", r, g, b).dedup }.freeze
+  private_constant :LETTER_AVATAR_HEX_COLORS
 
   def self.letter_avatar_color(username)
     username ||= ""
@@ -1285,13 +1259,12 @@ class User < ActiveRecord::Base
       index = (num * hex_length) + num
       colors[index, hex_length]
     else
-      color = LetterAvatar::COLORS[color_index(username, LetterAvatar::COLORS.length)]
-      color.map { |c| c.to_s(16).rjust(2, "0") }.join
+      LETTER_AVATAR_HEX_COLORS[color_index(username, LETTER_AVATAR_HEX_COLORS.length)]
     end
   end
 
   def self.color_index(username, length)
-    Digest::MD5.hexdigest(username)[0...15].to_i(16) % length
+    (Digest::MD5.digest(username).unpack1("Q>") >> 4) % length
   end
 
   def is_system_user?
@@ -1395,9 +1368,7 @@ class User < ActiveRecord::Base
   def delete_posts_in_batches(guardian, batch_size = 20)
     raise Discourse::InvalidAccess unless guardian.can_delete_all_posts? self
 
-    reviewable_ids = Reviewable.where(created_by_id: id).select(:id)
-    ReviewableNote.where(reviewable_id: reviewable_ids).delete_all
-    Reviewable.where(created_by_id: id).delete_all
+    Reviewable.delete_all_created_solely_by(self)
 
     posts
       .order("post_number desc")
@@ -1515,7 +1486,11 @@ class User < ActiveRecord::Base
   end
 
   def username_format_validator
-    UsernameValidator.perform_validation(self, "username")
+    UsernameValidator.perform_validation(
+      self,
+      "username",
+      skip_watched_words: skip_username_watched_words_validation,
+    )
   end
 
   def email_confirmed?
@@ -1523,8 +1498,8 @@ class User < ActiveRecord::Base
       single_sign_on_record&.external_email&.downcase == email
   end
 
-  def activate
-    email_token = email_tokens.create!(email: email, scope: EmailToken.scopes[:signup])
+  def activate(activation_email = email)
+    email_token = email_tokens.create!(email: activation_email, scope: EmailToken.scopes[:signup])
     EmailToken.confirm(email_token.token, scope: EmailToken.scopes[:signup])
     reload
   end
@@ -1600,7 +1575,14 @@ class User < ActiveRecord::Base
       if admin? && !SiteSetting.suppress_secured_categories_from_admin
         Category.unscoped.where(read_restricted: true)
       else
-        secure_categories.references(:categories)
+        Category.where(id: secure_categories.select(:id)).or(
+          Category.where(
+            id:
+              CategoryGroup.where(group_id: Group::AUTO_GROUPS[:logged_in_users]).select(
+                :category_id,
+              ),
+          ),
+        )
       end
 
     cats.pluck("categories.id").sort
@@ -1685,6 +1667,25 @@ class User < ActiveRecord::Base
 
   USER_FIELD_PREFIX = "user_field_"
 
+  def clear_public_profile_fields!
+    removed_fields = DB.query(<<~SQL, user_id: id, prefix: USER_FIELD_PREFIX)
+      DELETE FROM user_custom_fields AS stored USING user_fields AS field
+      WHERE stored.user_id = :user_id AND stored.name = :prefix || field.id
+        AND field.show_on_profile
+      RETURNING stored.value, stored.updated_at, field.field_type_enum
+    SQL
+    return if removed_fields.empty?
+
+    clear_custom_fields
+    SearchIndexer.index(self, force: true)
+    removed_fields
+      .filter_map do |field|
+        type = UserField.field_type_enums.key(field.field_type_enum)
+        field.updated_at if UserField.cast_value(type, field.value).present?
+      end
+      .max
+  end
+
   def user_fields(field_ids = nil)
     fields =
       if field_ids.nil?
@@ -1693,18 +1694,9 @@ class User < ActiveRecord::Base
         UserField.where(id: field_ids).pluck(:id, :field_type)
       end
 
-    fields
-      .map do |fid, ftype|
-        value =
-          if ftype == "confirm"
-            !!Helpers::CUSTOM_FIELD_TRUE.include?(custom_fields["#{USER_FIELD_PREFIX}#{fid}"])
-          else
-            custom_fields["#{USER_FIELD_PREFIX}#{fid}"]
-          end
-
-        [fid.to_s, value]
-      end
-      .to_h
+    fields.to_h do |id, type|
+      [id.to_s, UserField.cast_value(type, custom_fields["#{USER_FIELD_PREFIX}#{id}"])]
+    end
   end
 
   def validatable_user_fields_values
@@ -1783,6 +1775,39 @@ class User < ActiveRecord::Base
 
   def anonymous?
     SiteSetting.allow_anonymous_mode && trust_level >= 1 && !!anonymous_user_master
+  end
+
+  # An inactive or orphaned shadow is still a shadow, even when anonymous mode
+  # is disabled. Credential decisions must not use a cached association here.
+  def anonymous_shadow?
+    AnonymousUser.exists?(user_id: id)
+  end
+
+  # Lock separately from self: callers can have unsaved changes. Read the marker
+  # even for historical shadows; a nil identity means the master was deleted.
+  def with_credential_lock
+    User.transaction { User.uncached { yield lock_credential_identity } }
+  end
+
+  # A one-time login token is bound to the password salt, so changing the
+  # password invalidates it. See #remove_password for a passwordless account.
+  def one_time_password_payload
+    { user_id: id, password_salt: user_password&.password_salt }.to_json
+  end
+
+  def one_time_password_payload_valid?(payload)
+    payload["user_id"] == id && payload["password_salt"] == user_password&.password_salt
+  end
+
+  def has_connected_apps?
+    UserApiKey.active.where(user_id: id).exists? ||
+      McpOauthAuthorization.where(user_id: id, revoked_at: nil).exists?
+  end
+
+  # Revoke browser sessions, their push subscriptions, and legacy shadow keys.
+  # The master's own authorized apps retain their independent lifecycle.
+  def revoke_family_sessions!
+    with_credential_lock { |identity| revoke_credentials!(family: identity) }
   end
 
   def is_singular_admin?
@@ -2000,7 +2025,7 @@ class User < ActiveRecord::Base
   end
 
   def display_name
-    if SiteSetting.prioritize_username_in_ux?
+    if !SiteSetting.enable_names? || SiteSetting.prioritize_username_in_ux?
       username
     else
       name.presence || username
@@ -2066,6 +2091,19 @@ class User < ActiveRecord::Base
 
   protected
 
+  def notifications_state
+    {
+      unread_notifications:,
+      unread_high_priority_notifications:,
+      read_first_notification: read_first_notification?,
+      seen_notification_id:,
+      all_unread_notifications_count:,
+      grouped_unread_notifications:,
+      available_notification_types:,
+      new_personal_messages_notifications_count:,
+    }
+  end
+
   def badge_grant
     BadgeGranter.queue_badge_grant(Badge::Trigger::UserChange, user: self)
   end
@@ -2098,26 +2136,6 @@ class User < ActiveRecord::Base
 
   def create_email_token
     email_tokens.create!(email: email, scope: EmailToken.scopes[:signup])
-  end
-
-  def expire_tokens_if_password_changed
-    # NOTE: setting raw password is the only valid way of changing a password
-    # the password field in the DB is actually hashed, nobody should be amending direct
-    if @raw_password
-      # Association in model may be out-of-sync
-      UserAuthToken.where(user_id: id).destroy_all
-
-      email_tokens.where("not expired").update_all(expired: true) if !saved_change_to_id?
-
-      # We should not carry this around after save
-      @raw_password = nil
-      @password_required = false
-    end
-  end
-
-  def hash_password(password, salt, algorithm)
-    raise StandardError.new("password is too long") if password.size > User.max_password_length
-    PasswordHasher.hash_password(password: password, salt: salt, algorithm: algorithm)
   end
 
   def add_trust_level
@@ -2166,9 +2184,7 @@ class User < ActiveRecord::Base
 
           errors.add(:username, I18n.t(:"user.username.unique")) if existing.present? && !same_user
 
-          if confirm_password?(username) || confirm_password?(username.downcase)
-            errors.add(:username, :same_as_password)
-          end
+          errors.add(:username, :same_as_password) if matches_password_or_lowercase?(username)
         end
       end
   end
@@ -2176,10 +2192,12 @@ class User < ActiveRecord::Base
   def name_validator
     if name.present?
       name_pw = name[0...User.max_password_length]
-      if confirm_password?(name_pw) || confirm_password?(name_pw.downcase)
-        errors.add(:name, :same_as_password)
-      end
+      errors.add(:name, :same_as_password) if matches_password_or_lowercase?(name_pw)
     end
+  end
+
+  def matches_password_or_lowercase?(value)
+    user_password&.matches_password?(value) || user_password&.matches_password?(value.downcase)
   end
 
   def set_default_categories_preferences
@@ -2293,6 +2311,85 @@ class User < ActiveRecord::Base
 
   private
 
+  def publish_stored_notifications_state
+    self.class.uncached do
+      stored = self.class.find_by(id:)
+      next if !stored
+
+      MessageBus.publish("/notification/#{id}", stored.notifications_state, user_ids: [id])
+    end
+  end
+
+  # Called inside the transaction that needs the lock. If the master is gone,
+  # serialize local cleanup on the orphan itself, but never yield it as a master.
+  def lock_credential_identity
+    master_id = AnonymousUser.where(user_id: id).pick(:master_user_id)
+    identity = User.lock.find_by(id: master_id || id)
+    User.lock.find_by(id: id) if master_id && !identity
+    identity
+  end
+
+  def with_password_change_revocation
+    @revoked_connected_apps = nil
+    with_credential_lock do |identity|
+      next unless yield
+
+      # A shadow shares the lock, but a password change is local maintenance.
+      revoke_credentials!(
+        family: identity == self ? identity : nil,
+        include_connected_apps: revoke_connected_apps_on_password_change,
+      )
+      email_tokens.where("not expired").update_all(expired: true)
+    end
+  end
+
+  def clear_raw_password
+    @raw_password = nil
+    @password_required = false
+  end
+
+  def revoke_credentials_before_destroy
+    # Hold the same lock as an exchange until the deletion commits. On shadow
+    # deletion the dependent associations remove only that shadow's credentials.
+    with_credential_lock { |identity| revoke_credentials!(family: identity) if identity == self }
+  end
+
+  def revoke_credentials!(family:, include_connected_apps: false)
+    # Without a family identity, revoke only credentials owned by this shadow.
+    shadow_ids = family ? family.anonymous_user_shadows.pluck(:user_id) : [id]
+    user_ids = family ? [family.id, *shadow_ids] : shadow_ids
+
+    UserAuthToken.where(user_id: user_ids).find_each(&:destroy!)
+    if shadow_ids.present?
+      UserApiKey.where(user_id: shadow_ids, revoked_at: nil).update_all(revoked_at: Time.current)
+    end
+    revoke_connected_apps!(user_ids:, owner_ids: user_ids - shadow_ids) if include_connected_apps
+    PushSubscription.where(user_id: user_ids).delete_all
+  end
+
+  # Authorized apps (user API keys and MCP authorizations) as listed under
+  # Preferences > Security. Revoking an MCP authorization also stops its
+  # outstanding codes, since code exchange checks the authorization.
+  def revoke_connected_apps!(user_ids:, owner_ids:)
+    now = Time.current
+    user_api_keys = UserApiKey.active.where(user_id: owner_ids).update_all(revoked_at: now)
+
+    mcp_authorizations =
+      McpOauthAuthorization.where(user_id: user_ids, revoked_at: nil).order(:id).lock.to_a
+    mcp_authorizations.each do |authorization|
+      authorization.revoke!(by_user: self, reason: "password_reset")
+    end
+
+    @revoked_connected_apps = {
+      user_api_keys: user_api_keys,
+      mcp_authorizations: mcp_authorizations.size,
+    }
+  end
+
+  def locale_is_allowed
+    errors.add(:locale, :invalid) if !locale_allowed?
+  end
+
   def deactivate_anonymous_shadow_users!
     update_anonymous_shadow_users!(active: false)
   end
@@ -2387,8 +2484,8 @@ class User < ActiveRecord::Base
     seen_before? && (last_seen_at < (timestamp - SiteSetting.previous_visit_timeout_hours.hours))
   end
 
-  def update_previous_visit(timestamp)
-    update_visit_record!(timestamp.to_date)
+  def update_previous_visit(timestamp, mobile: false)
+    update_visit_record!(timestamp.to_date, mobile:)
     update_column(:previous_visit_at, last_seen_at) if previous_visit_at_update_required?(timestamp)
   end
 
@@ -2410,6 +2507,29 @@ class User < ActiveRecord::Base
     primary_email.skip_validate_email = !should_validate_email_address? if primary_email
 
     true
+  end
+
+  # Shadowed settings are skipped because their values come from the global config and can't be changed.
+  def self.username_site_setting_names(username)
+    normalized_username = normalize_username(username)
+
+    SiteSetting.current.filter_map do |name, value|
+      next if SiteSetting.type_supervisor.get_type(name) != :username
+      next if SiteSetting.shadowed_settings.include?(name)
+      name if normalize_username(value) == normalized_username
+    end
+  end
+
+  # Username settings store a name, so a freed name must not stay there for a new account to claim.
+  def rename_in_username_site_settings
+    User
+      .username_site_setting_names(username_before_last_save)
+      .each { |name| SiteSetting.set_and_log(name, username) }
+  end
+
+  # Blank behaves like a missing user, whereas some defaults (e.g. "system") would grant more.
+  def clear_username_site_settings
+    User.username_site_setting_names(username).each { |name| SiteSetting.set_and_log(name, "") }
   end
 
   def check_site_contact_username
@@ -2451,6 +2571,7 @@ end
 #  first_seen_at             :datetime
 #  flag_level                :integer          default(0), not null
 #  group_locked_trust_level  :integer
+#  interactive_bot           :boolean          default(FALSE), not null
 #  ip_address                :inet
 #  last_emailed_at           :datetime
 #  last_posted_at            :datetime

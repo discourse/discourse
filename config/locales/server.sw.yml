@@ -16,9 +16,11 @@ sw:
       location: "Sehemu"
   mcp:
     errors:
+      category_not_found: "Kategoria haijapatikana"
       topic_not_found: "Mada haijapatikana"
     oauth:
       approve: "Idhini"
+      cancel: "Batili"
   llms_txt:
     sections:
       optional: "Sio Muhimu"
@@ -443,6 +445,7 @@ sw:
     admin_confirm:
       title: "Thibitisha Akaunti ya Kiongozi"
       grant: "Toa ufikivu wa Kiongozi"
+      cancel: "Batili"
       complete: "<b>%{target_username}</b>ni msimamizi."
       back_to: "Rudi kwenye %{title}"
   reviewable_score_types:
@@ -842,7 +845,6 @@ sw:
     disabled: "imezuiwa"
     censored_words: "Maneno ambayo yatabadilishwa kuwa &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Futa machapisho yote ambayo yatakuwa yamefichwa baada ya siku 30."
-    allow_user_locale: "Waruhusu watumiaji wachague lugha ya kutumia au kuwasiliana"
     max_post_length: "Kiwango cha juu cha herufi za chapisho zinazokubaliwa"
     show_topic_featured_link_in_digest: "Onyesha kiungo cha mada kwenye barua pepe."
     min_topic_title_length: "Kichwa cha mada kinatakiwa kuwa na zaidi ya herufi"
@@ -954,7 +956,6 @@ sw:
     auto_handle_queued_age: "Shughulikia rekodi zinazosubirishwa baada ya siku hizi. Bendera zitapuuzwa . Machapisho kwenye foleni na watumiaji watakataliwa. Weka namba 0 kusitisha hiki kipengele."
     display_name_on_posts: "Onyesha jina lote kwenye machapisho zaidi ya @jinalamtumiaji"
     show_time_gap_days: "Kama machapisho mawili yametengenezwa baada ya siku hizi kupita, onyesha utofauti wa mda kwenye mada."
-    short_progress_text_threshold: "Baada ya namba za machapisho kupita namba hii, indiketa ya maendeleo kijaonyesha namba ya machapisho ya karibuni tu. Ukibadilisha upana wa indiketa ya maendeleo, itabidi ubadilishe hii namba."
     embed_support_markdown: "Ruhusu umbizo wa Markdown kwa ajili ya machapisho yaliyoambatanishwa."
     embed_post_limit: "Kiwango cha juu cha machapisho yakuambatanisha."
     embed_username_required: "Jina la mtumiaji kwa ajili ya kutengeneza mada linahitajika."
@@ -1650,12 +1651,6 @@ sw:
     account_suspended_forever:
       title: "Akaunti Imesimamishwa"
       subject_template: "[%{email_prefix}] Akaunti yako imesimamishwa"
-    account_silenced:
-      title: "Akaunti imenyamazishwa"
-      subject_template: "[%{email_prefix}] Akaunti yako imenyamazishwa"
-    account_silenced_forever:
-      title: "Akaunti imenyamazishwa"
-      subject_template: "[%{email_prefix}] Akaunti yako imenyamazishwa"
     account_exists:
       title: "Akaunti tayari ipo"
       subject_template: "[%{email_prefix}] Akaunti tayari ipo"
@@ -1789,7 +1784,6 @@ sw:
     store_failure: "Tumeshindwa kutunza upakiaji #%{upload_id} wa mtumiaji #%{user_id}."
     file_missing: "Samahani, inabidi uweke faili la kupakiwa."
     empty: "Samahani, ila faili uliloweka halina kitu."
-    png_to_jpg_conversion_failure_message: "Hitilafu imetokea wakati wa kubadilisha kutoka PNG kwenda JPG."
     attachments:
       too_large: "Samahani, faili unalojaribu kupakia ni kubwa sana (kiwangu cha juu ni KB %{max_size_kb})."
     images:
@@ -2038,10 +2032,14 @@ sw:
     google_meet:
       meeting_code: "Kodi:"
     github:
+      header:
+        success: "Mafanikio"
       closed: "imefungwa"
-      status_date:
-        approved: "wamekubaliwa"
-        closed: "imefungwa"
+      pr_status:
+        draft: "Rasimu"
+        open: "Fungua"
+        approved: "Wamekubaliwa"
+        closed: "Imefungwa"
   discourse_push_notifications:
     popup:
       mentioned: '%{jina la mtumiaji} amekutaja kwenye "%{mada}" - %{jina la_tovuti}'
@@ -2058,6 +2056,10 @@ sw:
     sensitivity:
       disabled: "Imezuiwa"
     actions:
+      answer_yes:
+        title: "Ndio"
+      answer_no:
+        title: "Hapana"
       agree:
         title: "Ndio"
       agree_and_suspend:

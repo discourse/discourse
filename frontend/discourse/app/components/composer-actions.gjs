@@ -1,8 +1,6 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { registerDestructor } from "@ember/destroyable";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action, get } from "@ember/object";
 import { service } from "@ember/service";
 import DMenu from "discourse/float-kit/components/d-menu";
@@ -22,7 +20,6 @@ import {
   PRIVATE_MESSAGE,
   REPLY,
 } from "discourse/models/composer";
-import { or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DTextField from "discourse/ui-kit/d-text-field";
@@ -118,7 +115,7 @@ export default class ComposerActions extends Component {
     } else if (currentAction === REPLY && this.composerModel?.whisper) {
       iconName = "far-eye-slash";
     } else {
-      iconName = "share";
+      iconName = "reply";
     }
 
     const availableActions = this._computeAvailableActions();

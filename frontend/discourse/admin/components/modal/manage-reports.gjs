@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import ManageableRowListItem from "discourse/admin/components/manageable-row-list-item";
 import ToggleableOrderedList from "discourse/admin/lib/toggleable-ordered-list";
@@ -20,10 +19,14 @@ const VISIBLE_CAP = 10;
 const SEARCH_DEBOUNCE_MS = 200;
 const ARIA_LABEL_PREFIX = "admin.dashboard.reports_section.modal";
 
+// TODO (ui-kit-reorderable-list-cleanup) delete this file once
+// `enable_new_reordering_controls` ships; `manage-reports-reorderable.gjs` replaces it.
 export default class ManageReports extends Component {
   @tracked allKeys = [];
   @tracked providers = [];
   @tracked search = "";
+
+  /** @type {{ title: string, key: string } | null} */
   @tracked nextCursor = null;
   @tracked hasMore = false;
   @tracked loading = true;

@@ -1,12 +1,11 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import dCategoryLink from "discourse/ui-kit/helpers/d-category-link";
 import { i18n } from "discourse-i18n";
-import getTagName from "../lib/utilities";
+import getTagName from "../lib/utilities.js";
 
 export default class RuleRow extends Component {
   @service siteSettings;

@@ -1,6 +1,5 @@
 /* eslint-disable ember/no-classic-components, ember/no-observers */
 import Component, { Input } from "@ember/component";
-import { fn } from "@ember/helper";
 import { action, computed } from "@ember/object";
 import { tagName } from "@ember-decorators/component";
 import { observes, on } from "@ember-decorators/object";
@@ -12,7 +11,12 @@ import {
   specialShortcutOptions,
   TIME_SHORTCUT_TYPES,
 } from "discourse/lib/time-shortcut";
-import { laterToday, now, parseCustomDatetime } from "discourse/lib/time-utils";
+import {
+  laterToday,
+  now,
+  oneHour,
+  parseCustomDatetime,
+} from "discourse/lib/time-utils";
 import DRelativeTimePicker from "discourse/ui-kit/d-relative-time-picker";
 import DTapTile from "discourse/ui-kit/d-tap-tile";
 import DTapTileGrid from "discourse/ui-kit/d-tap-tile-grid";
@@ -46,26 +50,45 @@ const BINDINGS = {
 
 @tagName("")
 export default class DTimeShortcutPicker extends Component {
+  /** @type {string | null | undefined} */
   userTimezone = null;
 
+  /** @type {((type: string, datetime: import("moment").Moment | null | undefined) => void) | null | undefined} */
   onTimeSelected = null;
 
+  /** @type {string | null} */
   selectedShortcut = null;
   selectedTime = null;
   selectedDate = null;
+
+  /** @type {import("moment").Moment | null | undefined} */
   selectedDatetime = null;
+
+  /** @type {import("moment").Moment | Date | string | null | undefined} */
   prefilledDatetime = null;
+
+  /** @type {number | null | undefined} */
   selectedDurationMins = null;
 
+  /** @type {string[] | null | undefined} */
   hiddenOptions = null;
-  customOptions = null;
 
+  /** @type {string | null} */
   lastCustomDate = null;
+
+  /** @type {string | null} */
   lastCustomTime = null;
+
+  /** @type {import("moment").Moment | null} */
   parsedLastCustomDatetime = null;
+
+  /** @type {string | null} */
   customDate = null;
+
+  /** @type {string | null} */
   customTime = null;
 
+  /** @type {{ bind: (keys: string | string[], callback: (event: KeyboardEvent, combo: string) => unknown) => unknown, unbind: (keys: string | string[]) => unknown } | null} */
   _itsatrap = null;
 
   @computed("selectedShortcut")
@@ -78,6 +101,7 @@ export default class DTimeShortcutPicker extends Component {
     return this.selectedShortcut === TIME_SHORTCUT_TYPES.RELATIVE;
   }
 
+  /** @returns {string | null} */
   @computed("customDate", "customTime")
   get customDatetimeFilled() {
     return this.customDate && this.customTime;
@@ -182,18 +206,14 @@ export default class DTimeShortcutPicker extends Component {
 
   @action
   selectShortcut(type) {
-    if (
-      this.options
-        .filter((opt) => opt.hidden)
-        .map((item) => item.id)
-        .includes(type)
-    ) {
+    const option = this.options.find((opt) => opt.id === type);
+    if (!option || option.hidden) {
       return;
     }
 
     let dateTime = null;
     if (type === TIME_SHORTCUT_TYPES.CUSTOM) {
-      const defaultCustomDateTime = this._defaultCustomDateTime();
+      const defaultCustomDateTime = oneHour(this.userTimezone);
       this.set(
         "customDate",
         this.customDate || defaultCustomDateTime.format("YYYY-MM-DD")
@@ -216,7 +236,7 @@ export default class DTimeShortcutPicker extends Component {
         this.keyValueStore.lastCustomDate = this.customDate;
       }
     } else {
-      dateTime = this.options.find((option) => option.id === type).time;
+      dateTime = option.time;
     }
 
     this.setProperties({
@@ -234,7 +254,6 @@ export default class DTimeShortcutPicker extends Component {
     this.setProperties({
       userTimezone: this.currentUser.user_option.timezone,
       hiddenOptions: this.hiddenOptions || [],
-      customOptions: this.customOptions || [],
       customLabels: this.customLabels || {},
     });
 
@@ -280,18 +299,6 @@ export default class DTimeShortcutPicker extends Component {
         option.label = customLabels[option.id];
       }
     });
-  }
-
-  _formatTime(options) {
-    options.forEach((option) => {
-      if (option.time && option.timeFormatKey) {
-        option.timeFormatted = option.time.format(i18n(option.timeFormatKey));
-      }
-    });
-  }
-
-  _defaultCustomDateTime() {
-    return moment.tz(this.userTimezone).add(1, "hour");
   }
 
   <template>

@@ -1,7 +1,20 @@
 # frozen_string_literal: true
 module DiscourseAi::Completions
   class OpenAiMessageProcessor
-    attr_reader :prompt_tokens, :completion_tokens, :cache_read_tokens, :cache_write_tokens
+    attr_reader :prompt_tokens,
+                :completion_tokens,
+                :cache_read_tokens,
+                :cache_write_tokens,
+                :stop_reason,
+                :reasoning_tokens
+
+    # An unparseable call degrades to empty parameters so the tool's own
+    # validation reports it to the model instead of aborting the completion.
+    def self.parse_tool_arguments(arguments)
+      ToolArgumentsParser.parse(arguments)
+    rescue JSON::ParserError
+      {}
+    end
 
     def initialize(partial_tool_calls: false)
       @tools = {}
@@ -11,6 +24,10 @@ module DiscourseAi::Completions
       @cache_read_tokens = nil
       @cache_write_tokens = nil
       @partial_tool_calls = partial_tool_calls
+    end
+
+    def output_limit_reached
+      @stop_reason == "length"
     end
 
     def process_message(json)
@@ -25,11 +42,12 @@ module DiscourseAi::Completions
           id = tool_call.dig(:id)
           name = tool_call.dig(:function, :name)
           arguments = tool_call.dig(:function, :arguments)
-          parameters = ToolArgumentsParser.parse(arguments)
+          parameters = self.class.parse_tool_arguments(arguments)
           result << ToolCall.new(id: id, name: name, parameters: parameters)
         end
       end
 
+      @stop_reason = json.dig(:choices, 0, :finish_reason) || @stop_reason
       update_usage(json)
 
       result
@@ -99,6 +117,7 @@ module DiscourseAi::Completions
       result.concat(finish) if finished_tools
       # Content and tool calls may share a delta; preserve whitespace-only text.
       result.unshift(content) if !content.to_s.empty?
+      @stop_reason = json.dig(:choices, 0, :finish_reason) || @stop_reason
       update_usage(json)
 
       result.length > 1 ? result : result.first
@@ -144,7 +163,9 @@ module DiscourseAi::Completions
       end
 
       def finish
-        @tool.parameters = ToolArgumentsParser.parse(@arguments) if @arguments.present?
+        if @arguments.present?
+          @tool.parameters = OpenAiMessageProcessor.parse_tool_arguments(@arguments)
+        end
         @tool.partial = false
         @tool
       end
@@ -155,6 +176,9 @@ module DiscourseAi::Completions
       usage = json.dig(:usage)
       return if !usage
 
+      @reasoning_tokens = usage.dig(:completion_tokens_details, :reasoning_tokens) if usage[
+        :completion_tokens_details
+      ]&.key?(:reasoning_tokens)
       token_details = usage[:prompt_tokens_details] || {}
       cached_tokens = (token_details[:cached_tokens] || usage[:prompt_cache_hit_tokens]).to_i
       cache_write_tokens = token_details[:cache_write_tokens].to_i

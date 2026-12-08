@@ -27,8 +27,13 @@ bs_BA:
           one: "%{count} odgovor"
           few: "%{count} odgovora"
           other: "%{count} odgovora"
+        owners:
+          one: "Vlasnik"
+          few: "Vlasnici"
+          other: "Vlasnici"
       manage:
         name: "Ime"
+        board_description: "Opis"
         constraint_categories: "Kategorije"
         constraint_tags: "Oznake"
         columns:

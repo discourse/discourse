@@ -45,11 +45,9 @@ module PageObjects
         end
 
         def click_add_data_table
-          if page.has_css?(".workflows-empty-state", wait: 5)
-            find(".workflows-empty-state .btn-primary").click
-          else
-            find(".workflows-admin-table__toolbar .btn-primary").click
-          end
+          find(
+            ".workflows-empty-state .btn-primary, .workflows-admin-table__toolbar .btn-primary",
+          ).click
           self
         end
 
@@ -81,6 +79,32 @@ module PageObjects
 
         def click_add_row
           find(".workflows-data-table-viewer__add-row .btn-transparent").click
+          self
+        end
+
+        def has_column_names?(names)
+          page.has_css?(".workflows-data-table-viewer thead tr") do |header|
+            header.all(".workflows-data-table-viewer__col-name").map(&:text) == names
+          end
+        end
+
+        def click_column_menu_item(column_name, key)
+          menu =
+            PageObjects::Components::DMenu.new(
+              find(".workflows-data-table-viewer__th", text: column_name).find(
+                ".workflows-data-table-viewer__col-menu",
+              ),
+              "workflows-data-table-column-menu",
+            )
+          menu.expand
+          within(menu.portal_with_identifier_selector) do
+            find(".btn", text: I18n.t("js.discourse_workflows.data_tables.#{key}")).click
+          end
+          self
+        end
+
+        def fill_column_name(name)
+          find(".workflows-data-table-viewer__col-name-input").fill_in(with: "#{name}\n")
           self
         end
       end

@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat, fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action, get } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -11,7 +10,6 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { isTesting } from "discourse/lib/environment";
 import { allowsImages, validateUploadedFile } from "discourse/lib/uploads";
 import { findAll as findLoginMethods } from "discourse/models/login-method";
-import { eq, or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
@@ -45,6 +43,8 @@ export default class AvatarSelectorModal extends Component {
 
   @tracked gravatarRefreshDisabled = false;
   @tracked gravatarFailed = false;
+
+  /** @type {string | null} */
   @tracked _selected = null;
   @tracked _pendingFile;
   @tracked _filePreview;
@@ -469,7 +469,7 @@ export default class AvatarSelectorModal extends Component {
               <:action>
                 {{#if this.deferSave}}
                   <DPickFilesButton
-                    @acceptedFormatsOverride=".png,.jpg,.jpeg,.gif,.svg,.ico,.heic,.heif,.webp,.avif,.jxl"
+                    @acceptedFormatsOverride=".png,.jpg,.jpeg,.gif,.svg,.ico,.webp,.jxl"
                     @currentUser={{hash staff=false}}
                     @fileInputClass="hidden-upload-field"
                     @fileInputId="deferred-avatar-upload"

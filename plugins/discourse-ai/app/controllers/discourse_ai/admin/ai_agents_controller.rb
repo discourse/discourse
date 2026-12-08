@@ -7,20 +7,22 @@ module DiscourseAi
 
       requires_plugin PLUGIN_NAME
 
-      before_action :find_ai_agent, only: %i[edit update destroy create_user export]
+      before_action :find_ai_agent,
+                    only: %i[edit external update destroy create_user export generate_api_key]
 
       def index
-        ai_agents =
+        agents =
           AiAgent
             .ordered
             .includes(:user, :uploads, :rag_document_sources, ai_agent_mcp_servers: :ai_mcp_server)
-            .map { |agent| LocalizedAiAgentSerializer.new(agent, root: false) }
+            .to_a
+        external_setups = external_setups_for(agents)
+        ai_agents = agents.map { |agent| serialize_agent(agent, external_setups:) }
 
         tools =
-          (
-            DiscourseAi::Agents::Agent.all_available_tools +
-              DiscourseAi::Agents::Agent.external_tools
-          ).map { |tool| AiToolSerializer.new(tool, root: false) }
+          DiscourseAi::Agents::Agent.all_available_tools.map do |tool|
+            AiToolSerializer.new(tool, root: false)
+          end
 
         AiTool
           .where(enabled: true)
@@ -64,6 +66,13 @@ module DiscourseAi
                    mcp_servers: mcp_servers,
                    settings: {
                      rag_images_enabled: SiteSetting.ai_rag_images_enabled,
+                     tool_discovery: {
+                       minimum_tools: DiscourseAi::Agents::ToolDiscovery::MINIMUM_SELECTED_TOOLS,
+                       token_count:
+                         DiscourseAi::Tokenizer::OpenAiCl100kTokenizer.size(
+                           DiscourseAi::Agents::Tools::ToolDiscovery.signature.to_json,
+                         ),
+                     },
                    },
                  },
                }
@@ -76,7 +85,48 @@ module DiscourseAi
         render_ai_agent_resource(@ai_agent)
       end
 
+      def external
+        raise Discourse::NotFound unless @ai_agent.external_bot?
+
+        render_ai_agent_resource(@ai_agent, ai_bot_feature: bot_feature.as_json)
+      end
+
+      def generate_api_key
+        key = AiBot::ExternalBotConnection.new(@ai_agent, guardian).generate_api_key!
+        render_ai_agent_resource(@ai_agent, status: :created, generated_api_key: key.key)
+      rescue ActiveRecord::RecordInvalid => error
+        render_json_error error.record
+      end
+
+      def bot_candidates
+        bots =
+          User
+            .interactive_bots
+            .where(active: true, admin: false, moderator: false)
+            .where.not(id: LlmModel.with_user.select(:user_id))
+            .order(:username_lower)
+            .to_a
+        bot_ids = bots.map(&:id)
+        agents = AiAgent.where(user_id: bot_ids).pluck(:user_id, :name).to_h
+        with_key = ApiKey.active.where(user_id: bot_ids).distinct.pluck(:user_id).to_set
+
+        render json: {
+                 bot_candidates:
+                   bots.map do |bot|
+                     BasicUserSerializer
+                       .new(bot, root: false)
+                       .as_json
+                       .merge(has_api_key: with_key.include?(bot.id), agent_name: agents[bot.id])
+                   end,
+                 ai_bot_feature: bot_feature.as_json,
+               }
+      end
+
       def create
+        if ActiveModel::Type::Boolean.new.cast(ai_agent_payload[:external_bot])
+          return create_external_bot
+        end
+
         params = ai_agent_params
         mcp_server_ids = params.delete(:ai_mcp_server_ids)
         mcp_server_tool_names = params.delete(:mcp_server_tool_names) || {}
@@ -99,13 +149,15 @@ module DiscourseAi
       end
 
       def create_user
-        raise Discourse::InvalidAccess if !@ai_agent.supports_bot_user?
+        raise Discourse::InvalidAccess if @ai_agent.external_bot? || !@ai_agent.supports_bot_user?
 
         user = @ai_agent.create_user!
         render json: BasicUserSerializer.new(user, root: "user")
       end
 
       def update
+        return update_external_bot if @ai_agent.external_bot?
+
         params = ai_agent_params
         mcp_server_ids = params.delete(:ai_mcp_server_ids)
         mcp_server_tool_names = params.delete(:mcp_server_tool_names) || {}
@@ -117,7 +169,10 @@ module DiscourseAi
           if mcp_server_ids
             sync_mcp_server_assignments(@ai_agent, mcp_server_ids, mcp_server_tool_names)
           end
-          RagDocumentFragment.update_target_uploads(@ai_agent, attached_upload_ids(@ai_agent))
+          if params.key?(:rag_uploads) || params.key?(:rag_chunk_tokens) ||
+               params.key?(:rag_chunk_overlap_tokens)
+            RagDocumentFragment.update_target_uploads(@ai_agent, attached_upload_ids(@ai_agent))
+          end
           log_ai_agent_update(@ai_agent, initial_attributes)
           log_ai_spam_model_update(initial_spam_settings)
 
@@ -136,16 +191,24 @@ module DiscourseAi
           description: @ai_agent.description,
         }
 
-        if @ai_agent.destroy
-          log_ai_agent_deletion(agent_details)
-          head :no_content
+        if @ai_agent.external_bot?
+          revoke_api_keys = ActiveModel::Type::Boolean.new.cast(params[:revoke_api_keys])
+          AiBot::ExternalBotConnection
+            .new(@ai_agent, guardian)
+            .disconnect!(revoke_api_keys:) { log_ai_agent_deletion(agent_details) }
         else
-          render_json_error @ai_agent
+          @ai_agent.destroy!
+          log_ai_agent_deletion(agent_details)
         end
+        head :no_content
+      rescue ActiveRecord::RecordNotDestroyed => error
+        render_json_error error.record
       end
 
       def export
-        agent = AiAgent.find(params[:id])
+        agent = @ai_agent
+        raise Discourse::InvalidAccess if agent.external_bot?
+
         exporter = DiscourseAi::AgentExporter.new(agent: agent)
 
         response.headers[
@@ -167,10 +230,12 @@ module DiscourseAi
 
           if existing_agent && force_update
             agent = importer.import!(overwrite: true)
+            ensure_ai_agent_user(agent)
             log_ai_agent_update(agent, initial_attributes)
             render_ai_agent_resource(agent)
           else
             agent = importer.import!(overwrite: force_update)
+            ensure_ai_agent_user(agent)
             log_ai_agent_creation(agent)
             render_ai_agent_resource(agent, status: :created)
           end
@@ -215,6 +280,7 @@ module DiscourseAi
           DiscourseAi::AiBot::ResponseHttpStreamer.queue_streamed_reply(
             io: io,
             agent: nil,
+            llm_model: nil,
             user: nil,
             topic: nil,
             query: "",
@@ -233,6 +299,7 @@ module DiscourseAi
         return render_json_error(I18n.t("discourse_ai.errors.agent_not_found")) if agent.nil?
 
         return render_json_error(I18n.t("discourse_ai.errors.agent_disabled")) if !agent.enabled
+        raise Discourse::InvalidAccess if agent.external_bot?
 
         if agent.default_llm.blank? && SiteSetting.ai_default_llm_model.blank?
           return render_json_error(I18n.t("discourse_ai.errors.no_default_llm"))
@@ -265,17 +332,33 @@ module DiscourseAi
         if topic_id > 0
           topic = Topic.find(topic_id)
 
-          if topic.topic_allowed_users.where(user_id: user.id).empty?
+          # Only a conversation that already includes the named user and the agent's bot can be
+          # continued, otherwise any participant's username would unlock an unrelated PM.
+          if !DiscourseAi::AiBot::StreamReplyParticipation.bot_membership_id(
+               topic.id,
+               user_id: user.id,
+               bot_user_id: agent.user_id,
+             )
             return render_json_error(I18n.t("discourse_ai.errors.user_not_allowed"))
           end
         end
+
+        route =
+          DiscourseAi::AiBot::ConversationRoute.resolve(
+            authorization_user: current_user,
+            modality: :streaming,
+            agent_id: agent.id,
+            selection_source: :snapshot,
+            allow_general_fallback: false,
+          )
 
         hijack = request.env["rack.hijack"]
         io = hijack.call
 
         DiscourseAi::AiBot::ResponseHttpStreamer.queue_streamed_reply(
           io: io,
-          agent: agent,
+          agent: route.agent_record,
+          llm_model: route.model,
           user: user,
           topic: topic,
           query: params[:query].to_s,
@@ -283,15 +366,94 @@ module DiscourseAi
           current_user: current_user,
           custom_tools: custom_tools,
         )
+      rescue DiscourseAi::AiBot::ConversationRoute::Error => error
+        render_json_error error.message
       end
 
       private
 
       AI_STREAM_CONVERSATION_UNIQUE_ID = "ai-stream-conversation-unique-id"
       MAX_STREAM_REPLY_CUSTOM_TOOLS = 20
-      MAX_STREAM_REPLY_TOOL_RESULTS = 20
+      MAX_STREAM_REPLY_TOOL_RESULTS =
+        DiscourseAi::AiBot::StreamReplyCustomToolsSession::MAX_TOOL_RESULTS
       MAX_STREAM_REPLY_CUSTOM_TOOL_DEFINITION_BYTES = 10_000
       MAX_STREAM_REPLY_TOOL_RESULT_CONTENT_BYTES = 100 * 1024
+
+      def create_external_bot
+        attributes = external_agent_params
+        boolean = ActiveModel::Type::Boolean.new
+        create_bot = boolean.cast(attributes.delete(:create_bot))
+        generate_api_key = boolean.cast(attributes.delete(:generate_api_key))
+        agent = AiAgent.new(**attributes, external_bot: true)
+        return create_external_bot_with_new_user(agent, generate_api_key:) if create_bot
+
+        key =
+          AiBot::ExternalBotConnection
+            .new(agent, guardian)
+            .connect_existing_bot!(generate_api_key:) { log_ai_agent_creation(agent) }
+        render_external_bot_created(agent, key)
+      rescue ActiveRecord::RecordInvalid => error
+        render_json_error error.record
+      end
+
+      def create_external_bot_with_new_user(agent, generate_api_key:)
+        User::CreateBot.rate_limit!(current_user)
+        raise Discourse::InvalidParameters.new(:user_id) if agent.user_id.present?
+
+        payload = ai_agent_payload
+        trust_level = payload.fetch(:bot_trust_level, 2)
+        if !%w[1 2 3 4].include?(trust_level.to_s)
+          raise Discourse::InvalidParameters.new(:bot_trust_level)
+        end
+        username =
+          if payload.key?(:bot_username)
+            payload.permit(:bot_username)[:bot_username]
+          else
+            UserNameSuggester.suggest("#{agent.name}_bot")
+          end
+
+        AiBot::ExternalBotConnection
+          .new(agent, guardian)
+          .connect_new_bot(
+            username:,
+            trust_level:,
+            generate_api_key:,
+            on_connect: -> { log_ai_agent_creation(agent) },
+          ) do
+            on_success { |api_key: nil| render_external_bot_created(agent, api_key) }
+            on_failed_policy(:can_create_bot) { raise Discourse::InvalidAccess }
+            on_failed_policy(:site_not_archived) { raise Discourse::SiteArchived }
+            on_failed_contract { |contract| render_json_error(contract.errors.full_messages) }
+            on_model_errors(:user) { |user| render_json_error(user) }
+            on_model_errors(:api_key) { |key| render_json_error(key) }
+            %i[bot_id user api_key].each do |name|
+              on_model_not_found(name) { |result| raise(result.exception || Discourse::NotFound) }
+            end
+          end
+      end
+
+      def render_external_bot_created(agent, key)
+        render_ai_agent_resource(
+          agent,
+          status: :created,
+          **(key ? { generated_api_key: key.key } : {}),
+        )
+      end
+
+      def update_external_bot
+        initial_attributes = @ai_agent.attributes.dup
+        @ai_agent.update!(external_agent_params)
+        log_ai_agent_update(@ai_agent, initial_attributes)
+        render_ai_agent_resource(@ai_agent)
+      rescue ActiveRecord::RecordInvalid => error
+        render_json_error error.record
+      end
+
+      def external_agent_params
+        fields = %i[name description enabled title_llm_model_id]
+        fields += %i[user_id create_bot generate_api_key] if action_name == "create"
+        ai_agent_payload.permit(*fields, allowed_group_ids: [])
+      end
 
       def stage_user
         unique_id = params[:user_unique_id].to_s
@@ -395,8 +557,8 @@ module DiscourseAi
 
         raw_results.map do |tool_result|
           hash = normalize_hash_param(tool_result, key: :tool_results)
-          id = hash["tool_call_id"].presence || hash["id"].presence
-          if id.blank?
+          id = DiscourseAi::AiBot::StreamReplyCustomToolsSession.tool_result_id(hash)
+          if id.nil?
             raise ArgumentError,
                   I18n.t("discourse_ai.errors.invalid_tool_results", details: "tool_call_id")
           end
@@ -421,7 +583,7 @@ module DiscourseAi
                   )
           end
 
-          { "tool_call_id" => id.to_s, "content" => content }
+          { "tool_call_id" => id, "content" => content }
         rescue JSON::GeneratorError
           raise ArgumentError,
                 I18n.t("discourse_ai.errors.invalid_tool_results", details: "content")
@@ -449,6 +611,8 @@ module DiscourseAi
       end
 
       def attached_upload_ids(agent)
+        return agent.uploads.pluck(:id) unless ai_agent_params.key?(:rag_uploads)
+
         manual_upload_ids = ai_agent_params[:rag_uploads].to_a.map { |upload| upload[:id] }
         source_upload_ids = agent.rag_document_sources.where.not(upload_id: nil).pluck(:upload_id)
 
@@ -456,14 +620,7 @@ module DiscourseAi
       end
 
       def ensure_ai_agent_user(agent)
-        return if agent.system? || agent.user_id.present? || !agent_needs_user?(agent)
-
-        agent.create_user!
-      end
-
-      def agent_needs_user?(agent)
-        agent.force_default_llm? || agent.allow_topic_mentions? ||
-          agent.allow_chat_direct_messages? || agent.allow_chat_channel_mentions?
+        agent.ensure_user! if agent.needs_user?
       end
 
       def ai_agent_params
@@ -544,9 +701,32 @@ module DiscourseAi
         end
       end
 
-      def render_ai_agent_resource(agent, status: :ok)
-        serialized = LocalizedAiAgentSerializer.new(agent, root: false)
-        render json: { ai_agent: serialized }, status: status
+      def render_ai_agent_resource(agent, status: :ok, **extra)
+        external_setups = external_setups_for([agent])
+        render json: { ai_agent: serialize_agent(agent, external_setups:), **extra }, status:
+      end
+
+      def serialize_agent(agent, external_setups:)
+        if agent.external_bot?
+          ExternalAiAgentSerializer.new(agent, root: false, setup: external_setups.fetch(agent.id))
+        else
+          LocalizedAiAgentSerializer.new(agent, root: false)
+        end
+      end
+
+      def external_setups_for(agents)
+        external_agents = agents.select(&:external_bot?)
+        return {} if external_agents.empty?
+
+        ExternalAiAgentSerializer.setup_for(
+          external_agents,
+          site_groups: bot_feature.allowed_groups,
+          user: current_user,
+        )
+      end
+
+      def bot_feature
+        @bot_feature ||= AiBot::BotFeature.new
       end
 
       def permit_tools(tools)
@@ -632,6 +812,8 @@ module DiscourseAi
             selected_tool_names: mcp_server_tool_names[assignment.ai_mcp_server_id.to_s],
           )
         end
+
+        ai_agent.bump_cache
       end
 
       def hidden_disabled_mcp_server_ids(ai_agent, submitted_server_ids)
@@ -678,6 +860,10 @@ module DiscourseAi
           top_p: {
           },
           user_id: {
+          },
+          external_bot: {
+          },
+          title_llm_model_id: {
           },
           vision_enabled: {
           },

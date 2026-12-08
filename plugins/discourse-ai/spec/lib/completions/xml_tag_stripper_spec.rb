@@ -1,9 +1,22 @@
 # frozen_string_literal: true
 
-describe DiscourseAi::Completions::PromptMessagesBuilder do
+RSpec.describe DiscourseAi::Completions::XmlTagStripper do
   let(:tag_stripper) { DiscourseAi::Completions::XmlTagStripper.new(%w[thinking results]) }
 
   before { enable_current_plugin }
+
+  describe "#finish_visible" do
+    it "drops unclosed stripped blocks, including their dangling tag tails" do
+      expect(tag_stripper << "<thinking>Hidden<res").to be_nil
+      expect(tag_stripper.finish_visible).to eq("")
+      expect(tag_stripper.finish).to eq("<thinking>Hidden<res")
+    end
+
+    it "returns a dangling tag prefix outside stripped blocks" do
+      expect(tag_stripper << "<thinking>Hidden</thinking><res").to be_nil
+      expect(tag_stripper.finish_visible).to eq("<res").and be_frozen
+    end
+  end
 
   it "strips tags correctly in simple cases" do
     result = tag_stripper << "x<thinking>hello</thinki"
@@ -75,5 +88,17 @@ describe DiscourseAi::Completions::PromptMessagesBuilder do
     expect(result).to eq(nil)
 
     expect(tag_stripper.finish).to eq("<thinking")
+  end
+
+  it "streams many chunks inside a stripped tag linearly and preserves unclosed content on finish" do
+    streamed = +""
+    streamed << (tag_stripper << "<thin").to_s
+    streamed << (tag_stripper << "king>").to_s
+    200.times { |i| streamed << (tag_stripper << " step #{i} <other>").to_s }
+    streamed << (tag_stripper << "</thinking>visible reply").to_s
+
+    expect(streamed).to eq("visible reply")
+    expect(tag_stripper.finish).to eq("")
+    expect(tag_stripper.finish_visible).to eq("")
   end
 end

@@ -2,14 +2,11 @@
 
 RSpec.describe DiscourseAi::Agents::Tools::EditPost do
   fab!(:llm_model)
-  let(:bot_user) { DiscourseAi::AiBot::EntryPoint.find_user_from_model(llm_model.name) }
+  fab!(:bot_user, :admin)
   let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
   fab!(:post) { Fabricate(:post, raw: "Original content") }
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-  end
+  include_context "with AI bot enabled"
 
   def tool(params = nil, **kwargs)
     params ||= kwargs
@@ -17,6 +14,63 @@ RSpec.describe DiscourseAi::Agents::Tools::EditPost do
   end
 
   let(:context) { DiscourseAi::Agents::BotContext.new }
+
+  it "previews content and title changes using the linked post and shared diff fields" do
+    post.topic.update!(title: "A [draft] *topic*")
+    post_tool =
+      tool(
+        post_id: post.id,
+        raw: "<script>alert('test')</script>\nUpdated content",
+        title: "New title",
+        edit_reason: "Requested by admin",
+      )
+    heading = Nokogiri::HTML5.fragment(Chat::Message.cook(post_tool.approval_title))
+    expect(heading.at_css("a").text).to eq("#{post.topic.title} · post ##{post.post_number}")
+    expect(heading.at_css("a")["href"]).to eq(post.url)
+    expect(post_tool.approval_changes).to eq(
+      [
+        {
+          label: "Changing content:",
+          before: post.raw,
+          after: "<script>alert('test')</script>\nUpdated content",
+        },
+        { label: "Changing topic title:", before: post.topic.title, after: "New title" },
+      ],
+    )
+    expect(post_tool.approval_parameters).to be_empty
+    expect(post.reload.raw).to eq("Original content")
+    expect(post.topic.reload.title).to eq("A [draft] *topic*")
+
+    title_tool = tool(post_id: post.id, title: "Another title", edit_reason: "Testing")
+    expect(title_tool.approval_changes).to eq(
+      [{ label: "Changing topic title:", before: post.topic.title, after: "Another title" }],
+    )
+  end
+
+  it "falls back to the generic preview when the requester cannot see the post" do
+    private_category = Fabricate(:private_category, group: Group[:staff])
+    hidden_post =
+      Fabricate(:post, raw: "Secret", topic: Fabricate(:topic, category: private_category))
+    requester_context = DiscourseAi::Agents::BotContext.new(user: Fabricate(:user))
+    post_tool =
+      described_class.new(
+        { post_id: hidden_post.id, raw: "Changed", edit_reason: "Testing" },
+        bot_user: bot_user,
+        llm: llm,
+        context: requester_context,
+      )
+
+    expect(post_tool.approval_title).to eq(post_tool.summary)
+    expect(post_tool.approval_changes).to be_empty
+  end
+
+  it "falls back to the generic preview when the post's topic was deleted" do
+    post.topic.trash!(Discourse.system_user)
+    post_tool = tool(post_id: post.id, raw: "Changed", edit_reason: "Testing")
+
+    expect(post_tool.approval_title).to eq(post_tool.summary)
+    expect(post_tool.approval_changes).to be_empty
+  end
 
   it "edits the post content" do
     result = tool(post_id: post.id, raw: "Updated content", edit_reason: "Fixing typo").invoke
@@ -82,5 +136,37 @@ RSpec.describe DiscourseAi::Agents::Tools::EditPost do
 
     expect(result[:status]).to eq("error")
     expect(result[:error]).to include("not allowed")
+  end
+
+  it "does not change the topic title when the context user can edit a post but not the topic" do
+    wiki_post = Fabricate(:post, wiki: true)
+    original_title = wiki_post.topic.title
+    wiki_editor = Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true)
+    own_reply = Fabricate(:post, topic: wiki_post.topic, user: wiki_editor)
+    ctx = DiscourseAi::Agents::BotContext.new(user: wiki_editor)
+
+    first_post_result =
+      described_class.new(
+        { post_id: wiki_post.id, title: "Renamed by the tool", edit_reason: "test" },
+        bot_user: bot_user,
+        llm: llm,
+        context: ctx,
+      ).invoke
+    described_class.new(
+      {
+        post_id: own_reply.id,
+        raw: "Reply edited",
+        title: "Renamed by the tool",
+        edit_reason: "test",
+      },
+      bot_user: bot_user,
+      llm: llm,
+      context: ctx,
+    ).invoke
+
+    expect(first_post_result[:error]).to eq(
+      I18n.t("discourse_ai.ai_bot.edit_post.errors.title_not_allowed"),
+    )
+    expect(wiki_post.topic.reload.title).to eq(original_title)
   end
 end

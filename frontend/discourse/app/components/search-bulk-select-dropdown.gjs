@@ -1,6 +1,5 @@
 /* eslint-disable ember/no-side-effects */
 import Component from "@glimmer/component";
-import { array } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import TopicBulkSelectDropdown from "discourse/components/topic-list/topic-bulk-select-dropdown";
@@ -12,6 +11,7 @@ import { i18n } from "discourse-i18n";
 export default class SearchBulkSelectDropdown extends Component {
   @service dialog;
 
+  /** @type {import("discourse/lib/bulk-select-helper").default | null} */
   _bulkSelectHelper = null;
 
   get topics() {
@@ -24,6 +24,7 @@ export default class SearchBulkSelectDropdown extends Component {
     return Array.from(topics.values());
   }
 
+  /** @returns {BulkSelectHelper} */
   get topicBulkSelectHelper() {
     if (!this._bulkSelectHelper) {
       this._bulkSelectHelper = new BulkSelectHelper(this, this.topics);

@@ -6,7 +6,7 @@ RSpec.describe "Ideas Category Type Setup" do
   let(:category_page) { PageObjects::Pages::Category.new }
   let(:form) { PageObjects::Components::FormKit.new(".form-kit") }
   let(:category_type_card) { PageObjects::Components::CategoryTypeCard.new }
-  let(:banner) { PageObjects::Components::AdminChangesBanner.new }
+  let(:banner) { PageObjects::Components::DFloatingControlBar.new }
   let(:dialog) { PageObjects::Components::Dialog.new }
   let(:toast) { PageObjects::Components::Toasts.new }
 
@@ -18,18 +18,12 @@ RSpec.describe "Ideas Category Type Setup" do
     expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "ideas"))
 
     expect(form.field("name").value).to eq("Ideas")
-    expect(
-      form.field("style_type").find(".form-kit__control-radio[type='radio'][value='emoji']")[
-        "checked"
-      ],
-    ).to eq(true)
-    expect(form.field("style_type").find("#control-emoji").find("img.emoji")["title"]).to eq("bulb")
+    expect(category_page).to have_style_emoji("bulb")
 
     expect(banner).to be_visible
     banner.click_save
 
-    expect(page).to have_content(I18n.t("js.category.edit_dialog_title", categoryName: "Ideas"))
-    expect(page).to have_css(".d-nav-submenu__tabs .edit-category-ideas")
+    expect(page).to have_current_path(%r{\A/c/ideas/\d+\z})
     expect(SiteSetting.topic_voting_enabled).to eq(true)
     category = Category.find_by(name: "Ideas")
     expect(Category.can_vote?(category.id)).to eq(true)
@@ -48,7 +42,7 @@ RSpec.describe "Ideas Category Type Setup" do
     category_type_selector.remove_selected_option("Ideas")
     banner.click_save
 
-    expect(page).to have_no_css(".d-nav-submenu__tabs .edit-category-ideas")
+    expect(page).to have_current_path(%r{\A/c/no-longer-ideas/\d+\z})
     category = Category.find_by(name: "No longer ideas")
     expect(category.category_types.keys).to eq(%i[discussion])
     expect(Category.can_vote?(category.id)).to eq(false)
@@ -67,7 +61,7 @@ RSpec.describe "Ideas Category Type Setup" do
       )
 
       banner.click_save
-      expect(page).to have_content(I18n.t("js.category.edit_dialog_title", categoryName: "Ideas"))
+      expect(page).to have_current_path(%r{\A/c/ideas/\d+\z})
 
       expect(SiteSetting.topic_voting_tl0_vote_limit).to eq(10)
       expect(
@@ -80,13 +74,13 @@ RSpec.describe "Ideas Category Type Setup" do
   end
 
   context "when there is an ideas category already configured" do
-    fab!(:category)
-
-    before do
-      DiscourseTopicVoting::Categories::Types::Ideas.configure_category(
-        category,
-        guardian: admin.guardian,
-      )
+    fab!(:category) do
+      Fabricate(:category).tap do |category|
+        DiscourseTopicVoting::Categories::Types::Ideas.configure_category(
+          category,
+          guardian: admin.guardian,
+        )
+      end
     end
 
     it "does not preload basic data for the ideas category type" do
@@ -95,33 +89,40 @@ RSpec.describe "Ideas Category Type Setup" do
 
       expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "ideas"))
       expect(form.field("name").value).to eq("")
-      expect(
-        form.field("style_type").find(".form-kit__control-radio[type='radio'][value='emoji']")[
-          "checked"
-        ],
-      ).to eq(nil)
+      expect(category_page).to have_no_style_emoji
     end
 
-    it "can edit the settings of the ideas category in a tab" do
+    it "hides limit fields when limits are turned off and lets the admin save voter visibility" do
       visit("/c/#{category.slug}/edit/ideas")
 
+      expect(form.field("category_type_site_settings.topic_voting_show_who_voted").value).to eq(
+        true,
+      )
+      expect(form).to have_field_with_name(
+        "category_type_site_settings.topic_voting_tl0_vote_limit",
+      )
+      expect(form).to have_field_with_name(
+        "category_type_site_settings.topic_voting_alert_votes_left",
+      )
+
+      form.field("category_type_site_settings.topic_voting_enable_vote_limits").toggle
+      expect(form).to have_no_field_with_name(
+        "category_type_site_settings.topic_voting_tl0_vote_limit",
+      )
+      expect(form).to have_no_field_with_name(
+        "category_type_site_settings.topic_voting_alert_votes_left",
+      )
+
+      form.field("category_type_site_settings.topic_voting_enable_vote_limits").toggle
+      expect(form).to have_field_with_name(
+        "category_type_site_settings.topic_voting_tl0_vote_limit",
+      )
       form.field("category_type_site_settings.topic_voting_show_who_voted").toggle
 
       banner.click_save
       expect(toast).to have_success(I18n.t("js.saved"))
 
       expect(SiteSetting.topic_voting_show_who_voted).to eq(false)
-    end
-
-    it "hides vote limit settings when limit member votes is unchecked" do
-      visit("/c/#{category.slug}/edit/ideas")
-
-      expect(page).to have_field("category_type_site_settings.topic_voting_tl0_vote_limit")
-
-      form.field("category_type_site_settings.topic_voting_enable_vote_limits").toggle
-
-      expect(page).to have_no_field("category_type_site_settings.topic_voting_tl0_vote_limit")
-      expect(page).to have_no_field("category_type_site_settings.topic_voting_alert_votes_left")
     end
   end
 

@@ -6,16 +6,17 @@ module DiscourseMcp
   module Tools
     class CurrentUser
       REQUIRED_SCOPES = [DiscourseMcp::INITIAL_SCOPE].freeze
+      INPUT_SCHEMA = SchemaDefinition::EMPTY_INPUT
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          username: OutputSchema::STRING,
-          name: OutputSchema::STRING_OR_NULL,
-          trust_level: OutputSchema::INTEGER,
-          admin: OutputSchema::BOOLEAN,
-          moderator: OutputSchema::BOOLEAN,
-          scopes: OutputSchema::STRING_ARRAY,
-          resource: OutputSchema::STRING,
+        SchemaDefinition.object(
+          id: SchemaDefinition.integer,
+          username: SchemaDefinition.string,
+          name: SchemaDefinition.string(nullable: true),
+          trust_level: SchemaDefinition.integer,
+          admin: SchemaDefinition::BOOLEAN,
+          moderator: SchemaDefinition::BOOLEAN,
+          scopes: SchemaDefinition.array(items: SchemaDefinition.string),
+          resource: SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)
@@ -33,12 +34,250 @@ module DiscourseMcp
       end
     end
 
+    class ListUsers
+      REQUIRED_SCOPES = [Scopes::USERS_READ].freeze
+      QUERIES = %w[active new staff suspended silenced pending staged].freeze
+      ORDERS = %w[created last_emailed seen username trust_level days_visited posts].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: [],
+          query: SchemaDefinition.string(enum: QUERIES, default: "active"),
+          filter: SchemaDefinition.string(min_length: 1, max_length: 500),
+          order: SchemaDefinition.string(enum: ORDERS),
+          ascending: {
+            type: "boolean",
+            default: false,
+          },
+          include_emails: {
+            type: "boolean",
+            default: false,
+          },
+          page: SchemaDefinition.integer(minimum: 0, default: 0),
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 100, default: 100),
+        )
+      OUTPUT_SCHEMA =
+        SchemaDefinition.object(
+          users: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          meta: SchemaDefinition::OBJECT,
+        )
+
+      def self.call(arguments:, request_context:)
+        guardian = request_context.guardian
+        raise Discourse::InvalidAccess if !guardian.is_staff?
+
+        page = arguments.fetch("page", 0)
+        limit = arguments.fetch("limit", 100)
+        include_emails = arguments.fetch("include_emails", false) && guardian.can_check_emails?(nil)
+        query =
+          AdminUserIndexQuery.new(
+            {
+              query: arguments.fetch("query", "active"),
+              filter: arguments["filter"],
+              order: arguments["order"],
+              asc: arguments.fetch("ascending", false),
+              show_emails: include_emails ? "true" : nil,
+            },
+            guardian:,
+          )
+        users_query = query.find_users_query
+        users_query = users_query.preload(:primary_email) if include_emails
+        users = users_query.offset(page * limit).limit(limit + 1).to_a
+        has_more = users.length > limit
+        users = users.first(limit)
+
+        if include_emails
+          StaffActionLogger.new(guardian.user).log_show_emails(users, context: "MCP user listing")
+        end
+
+        rows = users.map { |user| user_json(user, guardian, include_emails:) }
+        ToolHelpers.text_and_structured(
+          users: rows,
+          meta: {
+            page:,
+            limit:,
+            returned: rows.length,
+            has_more:,
+            next_page: has_more ? page + 1 : nil,
+          },
+        )
+      end
+
+      def self.user_json(user, guardian, include_emails:)
+        {
+          id: user.id,
+          username: user.username,
+          name: (SiteSetting.enable_names? || guardian.is_admin?) ? user.name : nil,
+          email: include_emails && guardian.can_check_emails?(user) ? user.email : nil,
+          avatar_template: user.avatar_template,
+          trust_level: user.trust_level,
+          created_at: user.created_at.iso8601,
+          last_seen_at: user.last_seen_at&.iso8601,
+          active: user.active?,
+          approved: user.approved?,
+          admin: user.admin?,
+          moderator: user.moderator?,
+          suspended: user.suspended?,
+          silenced: user.silenced?,
+          staged: user.staged?,
+        }
+      end
+      private_class_method :user_json
+    end
+
+    class CreateUser
+      REQUIRED_SCOPES = [Scopes::USERS_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[username email name password],
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          email: SchemaDefinition.string(format: "email", max_length: 508),
+          name: SchemaDefinition.string(min_length: 1, max_length: 255),
+          password: SchemaDefinition.string(min_length: 1, max_length: 200),
+          invite_code: SchemaDefinition.string(max_length: 1000),
+          user_fields: {
+            type: "object",
+            additionalProperties: false,
+            patternProperties: {
+              "^[1-9][0-9]*$" => {
+                oneOf: [
+                  SchemaDefinition.string(max_length: 2048),
+                  SchemaDefinition.array(
+                    items: SchemaDefinition.string(max_length: 2048),
+                    max_items: 2048,
+                  ),
+                ],
+              },
+            },
+          },
+          active: {
+            type: "boolean",
+            default: true,
+          },
+          approved: {
+            type: "boolean",
+            default: true,
+          },
+          upload_id: SchemaDefinition.integer(minimum: 1),
+        )
+      OUTPUT_SCHEMA =
+        SchemaDefinition.object(
+          created: SchemaDefinition::BOOLEAN,
+          user_id: SchemaDefinition.integer,
+          username: SchemaDefinition.string,
+          name: SchemaDefinition.string(nullable: true),
+          email: SchemaDefinition.string,
+          active: SchemaDefinition::BOOLEAN,
+          approved: SchemaDefinition::BOOLEAN,
+          avatar_updated: SchemaDefinition::BOOLEAN,
+        )
+
+      def self.call(arguments:, request_context:)
+        user = UserCreator.create(request_context.guardian, arguments)
+        if !user.persisted? || user.errors.present?
+          message =
+            user.errors.full_messages.to_sentence.presence ||
+              I18n.t("mcp.errors.user_create_failed")
+          raise ToolError, message
+        end
+
+        ToolHelpers.text_and_structured(
+          created: true,
+          user_id: user.id,
+          username: user.username,
+          name: user.name,
+          email: user.email,
+          active: user.active?,
+          approved: user.approved?,
+          avatar_updated: arguments["upload_id"].present?,
+        )
+      rescue UserCreator::UploadNotFound
+        raise ToolError, I18n.t("mcp.errors.upload_not_found")
+      end
+    end
+
+    class ManageUserActivation
+      REQUIRED_SCOPES = [Scopes::USERS_WRITE].freeze
+      ACTIONS = %w[activate approve activate_and_approve deactivate].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          action: SchemaDefinition.string(enum: ACTIONS),
+          confirm: {
+            const: true,
+          },
+        )
+      OUTPUT_SCHEMA =
+        SchemaDefinition.object(
+          success: SchemaDefinition::BOOLEAN,
+          username: SchemaDefinition.string,
+          requested_action: SchemaDefinition.string,
+          completed_actions: SchemaDefinition.array(items: SchemaDefinition.string),
+          active: SchemaDefinition::BOOLEAN,
+          approved: SchemaDefinition::BOOLEAN,
+        )
+
+      def self.call(arguments:, request_context:)
+        user = User.find_by_username(arguments.fetch("username"))
+        raise ToolError, I18n.t("mcp.errors.user_not_found") if user.blank?
+
+        action = arguments.fetch("action")
+        completed_actions = action == "activate_and_approve" ? %w[activate approve] : [action]
+        User.transaction do
+          completed_actions.each do |completed_action|
+            perform_action(completed_action, request_context.guardian, user)
+          end
+        end
+        user.reload
+        ToolHelpers.text_and_structured(
+          success: true,
+          username: user.username,
+          requested_action: action,
+          completed_actions:,
+          active: user.active?,
+          approved: user.approved?,
+        )
+      rescue UserDeactivator::PendingReview
+        raise ToolError, I18n.t("mcp.errors.user_deactivation_pending_review")
+      end
+
+      def self.perform_action(action, guardian, user)
+        case action
+        when "activate"
+          UserActivator.activate(guardian, user)
+        when "approve"
+          UserApprover.approve(guardian, user)
+        when "deactivate"
+          UserDeactivator.deactivate(guardian, user, context: { context: "MCP user activation" })
+        end
+      end
+      private_class_method :perform_action
+    end
+
     class ListDirectoryItems
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       PAGE_SIZE = ::DirectoryItemsQuery::PAGE_SIZE
       PAGE_LIMIT = ::DirectoryItemsQuery::PAGE_LIMIT
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[period],
+          period: SchemaDefinition.string(enum: %w[daily weekly monthly quarterly yearly all]),
+          order: SchemaDefinition.string(pattern: "^[a-z0-9_]+$"),
+          ascending: SchemaDefinition::BOOLEAN,
+          group: SchemaDefinition.string(min_length: 1),
+          page: SchemaDefinition.integer(minimum: 0, maximum: PAGE_LIMIT, default: 0),
+          limit: SchemaDefinition.integer(minimum: 1, maximum: PAGE_SIZE, default: PAGE_SIZE),
+          name: SchemaDefinition.string,
+          username: SchemaDefinition.string,
+          exclude_groups:
+            SchemaDefinition.array(items: SchemaDefinition.string(min_length: 1), max_items: 50),
+          exclude_usernames:
+            SchemaDefinition.array(items: SchemaDefinition.string(min_length: 1), max_items: 100),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(directory_items: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          directory_items: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
         unless SiteSetting.enable_user_directory?
@@ -121,16 +360,18 @@ module DiscourseMcp
 
     class GetUser
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(username: SchemaDefinition.string(min_length: 1, max_length: 60))
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          username: OutputSchema::STRING,
-          name: OutputSchema::STRING_OR_NULL,
-          trust_level: OutputSchema::INTEGER,
-          created_at: OutputSchema::STRING,
-          bio: OutputSchema::STRING,
-          admin: OutputSchema::BOOLEAN,
-          moderator: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          id: SchemaDefinition.integer,
+          username: SchemaDefinition.string,
+          name: SchemaDefinition.string(nullable: true),
+          trust_level: SchemaDefinition.integer,
+          created_at: SchemaDefinition.string,
+          bio: SchemaDefinition.string,
+          admin: SchemaDefinition::BOOLEAN,
+          moderator: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)
@@ -152,8 +393,18 @@ module DiscourseMcp
 
     class ListUserPosts
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[username],
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          page: SchemaDefinition.integer(minimum: 0),
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 50),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(posts: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          posts: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -197,29 +448,31 @@ module DiscourseMcp
         can_see_summary_stats
         can_see_user_actions
       ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(username: SchemaDefinition.string(min_length: 1, max_length: 60))
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          username: OutputSchema::STRING,
-          likes_given: OutputSchema::ANY,
-          likes_received: OutputSchema::ANY,
-          topics_entered: OutputSchema::ANY,
-          posts_read_count: OutputSchema::ANY,
-          days_visited: OutputSchema::ANY,
-          topic_count: OutputSchema::ANY,
-          post_count: OutputSchema::ANY,
-          time_read: OutputSchema::ANY,
-          recent_time_read: OutputSchema::ANY,
-          bookmark_count: OutputSchema::ANY,
-          can_see_summary_stats: OutputSchema::ANY,
-          can_see_user_actions: OutputSchema::ANY,
-          top_topics: OutputSchema::OBJECT_ARRAY,
-          top_replies: OutputSchema::OBJECT_ARRAY,
-          top_links: OutputSchema::OBJECT_ARRAY,
-          most_liked_by_users: OutputSchema::OBJECT_ARRAY,
-          most_liked_users: OutputSchema::OBJECT_ARRAY,
-          most_replied_to_users: OutputSchema::OBJECT_ARRAY,
-          top_categories: OutputSchema::OBJECT_ARRAY,
-          badges: OutputSchema::OBJECT_ARRAY,
+        SchemaDefinition.object(
+          username: SchemaDefinition.string,
+          likes_given: SchemaDefinition::ANY,
+          likes_received: SchemaDefinition::ANY,
+          topics_entered: SchemaDefinition::ANY,
+          posts_read_count: SchemaDefinition::ANY,
+          days_visited: SchemaDefinition::ANY,
+          topic_count: SchemaDefinition::ANY,
+          post_count: SchemaDefinition::ANY,
+          time_read: SchemaDefinition::ANY,
+          recent_time_read: SchemaDefinition::ANY,
+          bookmark_count: SchemaDefinition::ANY,
+          can_see_summary_stats: SchemaDefinition::ANY,
+          can_see_user_actions: SchemaDefinition::ANY,
+          top_topics: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          top_replies: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          top_links: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          most_liked_by_users: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          most_liked_users: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          most_replied_to_users: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          top_categories: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          badges: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
         )
 
       def self.call(arguments:, request_context:)
@@ -260,11 +513,25 @@ module DiscourseMcp
         "linked" => 17,
       }.freeze
       ACTION_NAMES = ACTION_TYPES.invert.freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[username],
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          acting_username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          action_types:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(enum: ACTION_TYPES.keys),
+              min_items: 1,
+              unique_items: true,
+            ),
+          offset: SchemaDefinition.integer(minimum: 0),
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 100),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          actions: OutputSchema::OBJECT_ARRAY,
-          categories: OutputSchema::OBJECT_ARRAY,
-          meta: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          actions: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          categories: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          meta: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -357,13 +624,28 @@ module DiscourseMcp
         profile_background_upload_url
         card_background_upload_url
       ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[username],
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          name: SchemaDefinition.string(max_length: 255),
+          bio_raw: SchemaDefinition.string(max_length: 3_000),
+          location: SchemaDefinition.string(max_length: 1_000),
+          website: SchemaDefinition.string(max_length: 2_048),
+          title: SchemaDefinition.string(max_length: 255),
+          date_of_birth: SchemaDefinition.string(format: "date"),
+          locale: SchemaDefinition.string(max_length: 20),
+          profile_background_upload_url: SchemaDefinition.string(max_length: 2_048),
+          card_background_upload_url: SchemaDefinition.string(max_length: 2_048),
+          upload_id: SchemaDefinition.integer(minimum: 1),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          success: OutputSchema::BOOLEAN,
-          username: OutputSchema::STRING,
-          updated_fields: OutputSchema::STRING_ARRAY,
-          avatar_updated: OutputSchema::BOOLEAN,
-          user: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          success: SchemaDefinition::BOOLEAN,
+          username: SchemaDefinition.string,
+          updated_fields: SchemaDefinition.array(items: SchemaDefinition.string),
+          avatar_updated: SchemaDefinition::BOOLEAN,
+          user: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -380,7 +662,7 @@ module DiscourseMcp
         User.transaction do
           updated = UserUpdater.new(request_context.user, user).update(attributes)
           raise ToolError, user.errors.full_messages.join(", ") if !updated
-          user.pick_avatar!(upload.id, type: :custom) if upload
+          UserAvatarUpdater.update(request_context.guardian, user, upload) if upload
         end
 
         user.reload
@@ -405,15 +687,10 @@ module DiscourseMcp
 
       def self.avatar_upload(upload_id, user, guardian)
         return if upload_id.blank?
-        if SiteSetting.discourse_connect_overrides_avatar || SiteSetting.auth_overrides_avatar ||
-             !user.in_any_groups?(SiteSetting.uploaded_avatars_allowed_groups_map)
-          raise Discourse::InvalidAccess
-        end
-
+        guardian.ensure_can_pick_avatar_source!(user, "custom")
         upload = Upload.find_by(id: upload_id, user_id: user.id)
         raise ToolError, I18n.t("mcp.errors.upload_not_found") if upload.blank?
 
-        guardian.ensure_can_pick_avatar!(user.user_avatar || user.build_user_avatar, upload)
         upload
       end
       private_class_method :avatar_upload
@@ -433,7 +710,20 @@ module DiscourseMcp
 
     class SetUserStatus
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
-      OUTPUT_SCHEMA = OutputSchema.object(success: OutputSchema::BOOLEAN)
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: [],
+          clear: SchemaDefinition::BOOLEAN,
+          description: SchemaDefinition.string(max_length: 100),
+          emoji: SchemaDefinition.string(max_length: 100),
+          ends_at: SchemaDefinition.string(format: "date-time"),
+        ).merge(
+          oneOf: [
+            { properties: { clear: { const: true } }, required: %w[clear] },
+            { properties: { clear: { enum: [false] } }, required: %w[description emoji] },
+          ],
+        )
+      OUTPUT_SCHEMA = SchemaDefinition.object(success: SchemaDefinition::BOOLEAN)
 
       def self.call(arguments:, request_context:)
         user = request_context.user or raise Discourse::InvalidAccess

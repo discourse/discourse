@@ -39,12 +39,21 @@ de:
             delete: "Löschen"
         multi_select:
           title: "Mehrfachauswahl"
+        reorderable_list:
+          policies_pinned: "Angeheftet"
+          policies_required: "Erforderlich"
+          table_field: "Feld"
+          table_type: "Typ"
+          cross_list_primary: "Primär"
         toasts:
           title: "Toasts"
         font_scale:
           title: "Schrift"
         colors:
           title: "Farben"
+        design_variables:
+          type: "Typ"
+          default: "Standard"
         dialog:
           title: "Dialog"
         drag_and_drop:

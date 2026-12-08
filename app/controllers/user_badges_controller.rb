@@ -2,23 +2,25 @@
 
 class UserBadgesController < ApplicationController
   MAX_BADGES = 96 # This was limited in PR#2360 to make it divisible by 8
+  MAX_INDEX_LIMIT = 400
+  MAX_BADGE_IDS = 100
 
   before_action :ensure_badges_enabled
   before_action :ensure_logged_in, only: %i[create destroy toggle_favorite]
 
   def index
-    params.permit %i[granted_before offset username]
+    params.permit %i[
+                    granted_before
+                    offset
+                    username
+                    badge_id
+                    badge_name
+                    badge_ids
+                    badge_type_id
+                    limit
+                  ]
 
-    badge = fetch_badge_from_params
-    user_badges = badge.user_badges.order("granted_at DESC, id DESC").limit(MAX_BADGES)
-    user_badges =
-      user_badges.includes(
-        :user,
-        :granted_by,
-        badge: :badge_type,
-        post: :topic,
-        user: %i[primary_group flair_group],
-      )
+    user_badges = scoped_user_badges
 
     grant_count = nil
 
@@ -26,10 +28,23 @@ class UserBadgesController < ApplicationController
       user = fetch_user_from_params(include_inactive: true)
       raise Discourse::NotFound unless guardian.can_see_profile?(user)
 
-      user_id = user.id
-      user_badges = user_badges.where(user_id: user_id)
-      grant_count = badge.user_badges.where(user_id: user_id).count
+      user_badges = user_badges.where(user_id: user.id)
+      grant_count = user_badges.count
+    else
+      user_badges = user_badges.with_visible_profiles(guardian)
     end
+
+    user_badges =
+      user_badges
+        .order("user_badges.granted_at DESC, user_badges.id DESC")
+        .limit(index_limit)
+        .includes(
+          :user,
+          :granted_by,
+          badge: :badge_type,
+          post: :topic,
+          user: %i[primary_group flair_group],
+        )
 
     offset = fetch_int_from_params(:offset, default: 0)
     user_badges = user_badges.offset(offset) if offset > 0
@@ -48,7 +63,8 @@ class UserBadgesController < ApplicationController
       UserBadgesSerializer,
       root: :user_badge_info,
       include_long_description: true,
-      allowed_user_badge_topic_ids: guardian.can_see_topic_ids(topic_ids: user_badges_topic_ids),
+      allowed_user_badge_topic_ids:
+        guardian.can_discover_topic_ids(topic_ids: user_badges_topic_ids),
     )
   end
 
@@ -76,7 +92,8 @@ class UserBadgesController < ApplicationController
     render_serialized(
       user_badges,
       DetailedUserBadgeSerializer,
-      allowed_user_badge_topic_ids: guardian.can_see_topic_ids(topic_ids: user_badges_topic_ids),
+      allowed_user_badge_topic_ids:
+        guardian.can_discover_topic_ids(topic_ids: user_badges_topic_ids),
       root: :user_badges,
     )
   end
@@ -101,22 +118,8 @@ class UserBadgesController < ApplicationController
 
       guardian.ensure_can_see!(post)
       post_id = post.id
-    elsif params[:reason].present?
-      unless is_badge_reason_valid? params[:reason]
-        return(
-          render json: failed_json.merge(message: I18n.t("invalid_grant_badge_reason_link")),
-                 status: :bad_request
-        )
-      end
-
-      if route = Discourse.route_for(params[:reason])
-        if (route[:controller] == "topics" && route[:action] == "show") ||
-             route[:controller] == "nested_topics"
-          topic_id = (route[:id] || route[:topic_id]).to_i
-          post_number = route[:post_number] || 1
-          post_id = Post.find_by(topic_id: topic_id, post_number: post_number)&.id if topic_id > 0
-        end
-      end
+    else
+      post_id = BadgeGranter.post_for_reason(params[:reason], guardian:)&.id
     end
 
     grant_opts_from_params =
@@ -133,6 +136,8 @@ class UserBadgesController < ApplicationController
     user_badge = BadgeGranter.grant(badge, user, grant_opts_from_params)
 
     render_serialized(user_badge, DetailedUserBadgeSerializer, root: "user_badge")
+  rescue BadgeGranter::InvalidReason => error
+    render json: failed_json.merge(message: error.message), status: :bad_request
   end
 
   def destroy
@@ -171,6 +176,67 @@ class UserBadgesController < ApplicationController
 
   private
 
+  def scoped_user_badges
+    ids = selected_badge_ids
+
+    scope =
+      if ids
+        UserBadge.where(badge: Badge.enabled).where(badge_id: ids)
+      else
+        UserBadge.where(badge: Badge.enabled.where(listable: true))
+      end
+
+    if params[:badge_type_id].present?
+      type_id = fetch_int_from_params(:badge_type_id, default: nil, min: 1)
+      scope = scope.joins(:badge).where(badges: { badge_type_id: type_id })
+    end
+
+    scope
+  end
+
+  def selected_badge_ids
+    return parse_badge_ids(params[:badge_ids]) if params.key?(:badge_ids)
+
+    if params.key?(:badge_name)
+      badge = Badge.find_by(name: params[:badge_name], enabled: true)
+      raise Discourse::NotFound if badge.blank?
+
+      return [badge.id]
+    end
+
+    if params.key?(:badge_id)
+      params.require(:badge_id)
+      badge = Badge.find_by(id: params[:badge_id], enabled: true)
+      raise Discourse::NotFound if badge.blank?
+
+      return [badge.id]
+    end
+
+    nil
+  end
+
+  def parse_badge_ids(raw)
+    return nil if raw.blank?
+
+    tokens = raw.is_a?(Array) ? raw.flatten : raw.to_s.split(/[,|\s+]/)
+    ids =
+      tokens
+        .flat_map { |token| token.to_s.split(/[,|\s+]/) }
+        .filter_map { |token| Integer(token, exception: false) }
+        .select(&:positive?)
+        .uniq
+    raise Discourse::InvalidParameters.new(:badge_ids) if ids.length > MAX_BADGE_IDS
+
+    ids
+  end
+
+  def index_limit
+    limit = fetch_int_from_params(:limit, default: nil, min: 1)
+    return MAX_BADGES if limit.nil?
+
+    [limit, MAX_INDEX_LIMIT].min
+  end
+
   # Get the badge from either the badge name or id specified in the params.
   def fetch_badge_from_params
     badge = nil
@@ -198,14 +264,5 @@ class UserBadgesController < ApplicationController
 
   def ensure_badges_enabled
     raise Discourse::NotFound unless SiteSetting.enable_badges?
-  end
-
-  def is_badge_reason_valid?(reason)
-    route = Discourse.route_for(reason)
-    route &&
-      (
-        route[:controller] == "posts" || route[:controller] == "topics" ||
-          route[:controller] == "nested_topics"
-      )
   end
 end

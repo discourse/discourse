@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import { action, computed, set } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -32,6 +31,7 @@ export default class GroupCardContents extends CardContentsBase {
   avatarDataAttrKey = "groupCard";
   mentionSelector = "a.mention-group";
 
+  /** @type {import("discourse/models/group").default | null} */
   group = null;
 
   @computed("topic.postStream")

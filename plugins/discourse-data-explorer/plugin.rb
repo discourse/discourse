@@ -34,6 +34,8 @@ end
 require_relative "lib/discourse_data_explorer/engine"
 
 after_initialize do
+  register_seedfu_fixtures(Rails.root.join("plugins/discourse-data-explorer/db/fixtures"))
+
   require_relative "lib/discourse_data_explorer/mcp_tools"
 
   register_mcp_tool(
@@ -42,17 +44,7 @@ after_initialize do
     description:
       "Returns the definition of a saved Data Explorer query. Requires an admin account.",
     implementation: DiscourseDataExplorer::McpTools::GetQuery,
-    input_schema: {
-      type: "object",
-      properties: {
-        id: {
-          type: "integer",
-          minimum: 1,
-        },
-      },
-      required: ["id"],
-      additionalProperties: false,
-    },
+    input_schema: DiscourseDataExplorer::McpTools::GetQuery::INPUT_SCHEMA,
     output_schema: DiscourseDataExplorer::McpTools::GetQuery::OUTPUT_SCHEMA,
     required_scopes: DiscourseDataExplorer::McpTools::GetQuery::REQUIRED_SCOPES,
     annotations: {
@@ -70,29 +62,7 @@ after_initialize do
     title: "Run Data Explorer query",
     description: "Runs a saved Data Explorer query that the authenticated user can access.",
     implementation: DiscourseDataExplorer::McpTools::RunQuery,
-    input_schema: {
-      type: "object",
-      properties: {
-        id: {
-          type: "integer",
-        },
-        params: {
-          type: "object",
-        },
-        limit: {
-          anyOf: [
-            { type: "integer", minimum: 1, maximum: DiscourseDataExplorer::QUERY_RESULT_MAX_LIMIT },
-            { const: "ALL" },
-          ],
-        },
-        explain: {
-          type: "boolean",
-          default: false,
-        },
-      },
-      required: ["id"],
-      additionalProperties: false,
-    },
+    input_schema: DiscourseDataExplorer::McpTools::RunQuery::INPUT_SCHEMA,
     output_schema: DiscourseDataExplorer::McpTools::RunQuery::OUTPUT_SCHEMA,
     required_scopes: DiscourseDataExplorer::McpTools::RunQuery::REQUIRED_SCOPES,
     annotations: {
@@ -103,6 +73,101 @@ after_initialize do
     },
     availability: -> { SiteSetting.data_explorer_enabled },
   )
+
+  query_properties = {
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 255,
+      pattern: "\\S",
+    },
+    sql: {
+      type: "string",
+      minLength: 1,
+      maxLength: 100_000,
+      pattern: "\\S",
+    },
+    description: {
+      type: "string",
+      maxLength: 10_000,
+    },
+    group_ids: {
+      type: "array",
+      maxItems: 100,
+      uniqueItems: true,
+      items: {
+        type: "integer",
+        minimum: 0,
+      },
+    },
+    confirm_save: {
+      const: true,
+    },
+  }
+  {
+    "discourse_create_query" => {
+      title: "Create Data Explorer query",
+      description:
+        "Saves a query without running its SQL. Group access allows members to run the query and read its results. Requires an admin account and explicit confirmation.",
+      implementation: DiscourseDataExplorer::McpTools::CreateQuery,
+      properties: query_properties,
+      required: %w[name sql confirm_save],
+      destructive: false,
+      idempotent: false,
+    },
+    "discourse_update_query" => {
+      title: "Update Data Explorer query",
+      description:
+        "Updates only supplied fields without running SQL. Group access allows members to read query results; an empty group_ids array removes group access. Requires an admin account and explicit confirmation.",
+      implementation: DiscourseDataExplorer::McpTools::UpdateQuery,
+      properties: query_properties.merge(id: { type: "integer", minimum: 1 }),
+      required: %w[id confirm_save],
+      destructive: true,
+      idempotent: true,
+    },
+    "discourse_delete_query" => {
+      title: "Delete Data Explorer query",
+      description:
+        "Hides a saved query and removes it from the admin dashboard. Requires an admin account and explicit confirmation.",
+      implementation: DiscourseDataExplorer::McpTools::DeleteQuery,
+      properties: {
+        id: {
+          type: "integer",
+          minimum: 1,
+        },
+        confirm_delete: {
+          const: true,
+        },
+      },
+      required: %w[id confirm_delete],
+      destructive: true,
+      idempotent: false,
+    },
+  }.each do |identifier, config|
+    implementation = config.fetch(:implementation)
+    register_mcp_tool(
+      identifier,
+      title: config.fetch(:title),
+      description: config.fetch(:description),
+      implementation:,
+      input_schema: {
+        type: "object",
+        properties: config.fetch(:properties),
+        required: config.fetch(:required),
+        additionalProperties: false,
+      },
+      output_schema: implementation::OUTPUT_SCHEMA,
+      required_scopes: implementation::REQUIRED_SCOPES,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: config.fetch(:destructive),
+        idempotentHint: config.fetch(:idempotent),
+        openWorldHint: false,
+      },
+      risk: :administration,
+      availability: -> { SiteSetting.data_explorer_enabled },
+    )
+  end
 
   GlobalSetting.add_default(:max_data_explorer_api_reqs_per_10_seconds, 2)
 
@@ -281,6 +346,23 @@ after_initialize do
     require_relative "lib/discourse_data_explorer/tools/run_sql"
     require_relative "lib/discourse_data_explorer/tools/submit_query"
     require_relative "lib/discourse_data_explorer/ai_query_generator"
+    require_relative "lib/discourse_data_explorer/query_generation"
+    require_relative "lib/discourse_data_explorer/admin_assistant/capability"
+    require_relative "lib/discourse_data_explorer/admin_assistant/query_draft"
+    require_relative "lib/discourse_data_explorer/admin_assistant/generate_query"
+    require_relative "lib/discourse_data_explorer/admin_assistant/create_query"
+
+    admin_assistant_tools = [
+      DiscourseDataExplorer::AdminAssistant::GenerateQuery,
+      DiscourseDataExplorer::AdminAssistant::CreateQuery,
+    ]
+
+    register_modifier(:admin_assistant_tools) { |tools, _agent| tools + admin_assistant_tools }
+    DiscourseAi.register_admin_assistant_unavailable_explanation do |context|
+      DiscourseDataExplorer::AdminAssistant::Capability.unavailable_explanation(context&.user)
+    end
+
+    DiscourseAi.register_tools(admin_assistant_tools, plugin: self)
 
     DiscourseAi.register_feature(
       module_name: :data_explorer,
@@ -288,6 +370,10 @@ after_initialize do
       agent_klass: DiscourseDataExplorer::AiQueryGenerator,
       enabled_by_setting: "data_explorer_ai_queries_enabled",
       plugin: self,
+      entry_point: {
+        path: "/admin/plugins/discourse-data-explorer/queries/new",
+        label: "explorer.new_query",
+      },
     )
   end
 

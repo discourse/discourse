@@ -3,14 +3,11 @@
 RSpec.describe DiscourseAi::Agents::Tools::LoadDiscourseWebsitePage do
   fab!(:llm_model)
 
-  let(:bot_user) { DiscourseAi::AiBot::EntryPoint.find_user_from_model(llm_model.name) }
+  fab!(:bot_user, :admin)
   let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
   let(:tool) { described_class.new({ page_name: "pricing" }, bot_user: bot_user, llm: llm) }
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-  end
+  include_context "with AI bot enabled"
 
   it "exposes the configured page names to the model" do
     expect(described_class.signature[:parameters]).to contain_exactly(

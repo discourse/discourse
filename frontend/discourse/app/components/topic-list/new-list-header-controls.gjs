@@ -1,6 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
@@ -39,6 +37,7 @@ export default class NewListHeaderControls extends Component {
 
   <template>
     <button
+      aria-pressed={{if this.allActive "true" "false"}}
       class={{dConcatClass
         "topics-replies-toggle --all"
         (if this.allActive "active")
@@ -50,6 +49,7 @@ export default class NewListHeaderControls extends Component {
     </button>
 
     <button
+      aria-pressed={{if this.topicsActive "true" "false"}}
       class={{dConcatClass
         "topics-replies-toggle --topics"
         (if this.topicsActive "active")
@@ -61,6 +61,7 @@ export default class NewListHeaderControls extends Component {
     </button>
 
     <button
+      aria-pressed={{if this.repliesActive "true" "false"}}
       class={{dConcatClass
         "topics-replies-toggle --replies"
         (if this.repliesActive "active")

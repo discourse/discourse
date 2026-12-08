@@ -10,6 +10,19 @@ de:
       site_settings:
         categories:
           chat: Chat
+        sections:
+          chat_general: "Allgemein"
+        units:
+          messages:
+            one: "Senden"
+            other: "Nachrichten"
+        chat_preferred_index:
+          channels: "Kanäle"
+          my_threads: "Meine Threads"
+        chat_archive_destination_topic_status:
+          archived: "Archiviert"
+          open: "Offen"
+          closed: "Geschlossen"
   js:
     admin:
       site_settings:
@@ -96,8 +109,6 @@ de:
           other: "Bist du sicher, dass du diese %{count} Nachrichten löschen willst?"
       channel_settings:
         title: "Kanaleinstellungen"
-        edit: "Bearbeiten"
-        add: "Hinzufügen"
         star_channel: "Kanal mit Sternchen markieren"
         unstar_channel: "Sternchen von Kanal entfernen"
         close_channel: "Kanal schließen"
@@ -106,10 +117,11 @@ de:
         open_channel_disabled_read_only: "Schreibgeschützte Kanäle können nicht wieder geöffnet werden."
         archive_channel: "Kanal archivieren"
         delete_channel: "Kanal löschen"
+        danger_zone:
+          title: "Gefahrenzone"
         join_channel: "Kanal beitreten"
         leave_channel: "Kanal verlassen"
         leave_groupchat_info: "Wenn du den Gruppenchat verlässt, hast du keinen Zugriff mehr darauf und erhältst keine Benachrichtigungen mehr. Um wieder teilzunehmen, musst du von einem Mitglied des Gruppenchats erneut eingeladen werden."
-        notification_settings: "Benachrichtigungseinstellungen"
         notification_settings_context: "Benachrichtigungen"
         join: "Beitreten"
         leave: "Verlassen"
@@ -341,6 +353,7 @@ de:
         ethereal: "Luftiges Glas"
       title: "Chat"
       title_capitalized: "Chat"
+      chat_with_user: "Chatte mit %{username}"
       disabled:
         title: "Du hast den Chat deaktiviert"
         body: "Aktiviere ihn erneut, um Kanäle und Nachrichten anzuzeigen."
@@ -388,21 +401,22 @@ de:
       members_view:
         filter_placeholder: Mitglieder finden
         add_member: Mitglied hinzufügen
-        back_to_settings: "Zurück zu den Einstellungen"
       about_view:
         associated_topic: Verknüpftes Thema
         associated_category: Verknüpfte Kategorie
-        title: Titel
         name: Name
         description: Beschreibung
       channel_info:
         back_to_all_channels: "Alle Kanäle"
         back_to_channel: "Zurück"
+        nav_label: "Kanal-Info"
         tabs:
           members: Mitglieder
+          preferences: Einstellungen
           settings: Einstellungen
           search: Suche
         remove_member: "Entfernen"
+        members_title: "%{channel} mitglieder"
       new_message_modal:
         title: Nachricht senden
         add_user_long: <kbd>Umschalt + Klick</kbd> oder <kbd>Umschalt + Eingabe</kbd><span>@%{username} hinzufügen</span>
@@ -422,7 +436,6 @@ de:
         create_new_group_chat: "Gruppenchat erstellen"
         group_with_too_many_members: "hat zu viele Mitglieder (%{membersCount})"
       channel_edit_name_slug_modal:
-        title: Kanal bearbeiten
         input_placeholder: Einen Namen hinzufügen
         slug_description: In der URL wird anstelle des Kanalnamens ein Kanal-Kürzel verwendet
         name: Kanalname
@@ -430,9 +443,7 @@ de:
         emoji: Kanal-Emoji
         reset_emoji: Emoji zurücksetzen
       channel_edit_description_modal:
-        title: Beschreibung bearbeiten
         input_placeholder: Beschreibung hinzufügen
-        description: Sag den Leuten, worum es in diesem Kanal geht
       direct_message_creator:
         add_to_channel: "Zum Kanal hinzufügen"
         title: Neue Nachricht
@@ -548,7 +559,6 @@ de:
         always: "Für alle Aktivitäten"
       settings:
         channel_wide_mentions_label: "@all- und @here-Erwähnungen zulassen"
-        channel_wide_mentions_description: "Erlaube Benutzern, alle Mitglieder von #%{channel} mit @all zu benachrichtigen oder nur diejenigen, die gerade aktiv sind, mit @here"
         channel_threading_label: "Threading"
         channel_threading_description: "Wenn Threading aktiviert ist, wird durch Antworten auf eine Chat-Nachricht eine separate Unterhaltung erstellt, die neben dem Hauptkanal existiert."
         auto_join_users_label: "Benutzer automatisch hinzufügen"
@@ -560,6 +570,9 @@ de:
         followed: "Beigetreten"
         mute: "Kanal stummschalten"
         unmute: "Stummschaltung des Kanals aufgeben"
+        muted_until_hint: "bis %{until}"
+        mute_options:
+          "off": "Aus"
         threading_enabled: "Aktiviert"
         threading_disabled: "Deaktiviert"
         muted_on: "An"
@@ -569,9 +582,6 @@ de:
         save: "Speichern"
         saved: "Gespeichert"
         unfollow: "Verlassen"
-        admin_title: "Administrator"
-        settings_title: "Einstellungen"
-        info_title: "Kanal-Info"
         category_label: "Kategorie"
         history_label: "Verlauf"
         members_label: "Mitglieder"
@@ -692,19 +702,6 @@ de:
         notify_moderators: "Diese Nachricht erfordert die Aufmerksamkeit des Teams aus einem anderen, oben nicht aufgeführten Grund."
       flagging:
         action: "Nachricht melden"
-      emoji_picker:
-        favorites: "Häufig verwendet"
-        smileys_&_emotion: "Smileys und Emotionen"
-        objects: "Objekte"
-        people_&_body: "Mensch und Körper"
-        travel_&_places: "Reisen und Orte"
-        animals_&_nature: "Tiere und Natur"
-        food_&_drink: "Essen und Trinken"
-        activities: "Aktivitäten"
-        flags: "Flaggen"
-        symbols: "Symbole"
-        search_placeholder: "Nach Emoji-Namen und -Alias suchen …"
-        no_results: "Keine Ergebnisse"
       thread:
         title: "Titel"
         view_thread: Thread aufrufen
@@ -846,15 +843,19 @@ de:
         "action:chat_approval": "Chat-Genehmigung"
         "trigger:chat_message_created": "Chat-Nachricht erstellt"
       node_descriptions:
-        "action:send_chat_message": "Eine Nachricht an einen Chat-Kanal senden"
         "action:chat_approval": "Eine Genehmigungsanfrage an einen Chat-Kanal senden und auf eine Antwort warten"
         "trigger:chat_message_created": "Wird ausgelöst, wenn eine neue Chat-Nachricht erstellt wird"
       chat_message_created:
         channel_id: "Kanal"
         channel_id_description: "Leer lassen, damit die Funktion für alle Chat-Kanäle ausgelöst wird."
       send_chat_message:
+        target: "Senden an"
+        targets:
+          channel: "Kanal"
         channel_id: "Kanal"
+        target_usernames: "Empfänger"
         message: "Nachricht"
+        actor_username: "Absender"
       chat_approval:
         message: "Nachricht"
         buttons: "Buttons"

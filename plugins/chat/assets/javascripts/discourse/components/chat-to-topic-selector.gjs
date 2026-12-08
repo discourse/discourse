@@ -1,13 +1,11 @@
 /* eslint-disable ember/no-classic-components */
 import Component from "@ember/component";
-import { fn } from "@ember/helper";
-import { computed, set } from "@ember/object";
+import { action, computed, set } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import { tagName } from "@ember-decorators/component";
 import ChooseTopic from "discourse/components/choose-topic";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import TagChooser from "discourse/select-kit/components/tag-chooser";
-import { and } from "discourse/truth-helpers";
 import DRadioButton from "discourse/ui-kit/d-radio-button";
 import DTextField from "discourse/ui-kit/d-text-field";
 import { i18n } from "discourse-i18n";
@@ -78,6 +76,11 @@ export default class ChatToTopicSelector extends Component {
     return trustHTML(this.instructionLabels[NEW_MESSAGE_SELECTION]);
   }
 
+  @action
+  changeTags(tags) {
+    this.set("tags", tags);
+  }
+
   <template>
     <div class="chat-to-topic-selector" ...attributes>
       <div class="radios">
@@ -85,6 +88,7 @@ export default class ChatToTopicSelector extends Component {
           <DRadioButton
             @id="move-to-new-topic"
             @name="move-to-entity"
+            @onChange={{fn (mut this.selection)}}
             @selection={{this.selection}}
             @value={{this.newTopicSelection}}
           />
@@ -95,6 +99,7 @@ export default class ChatToTopicSelector extends Component {
           <DRadioButton
             @id="move-to-existing-topic"
             @name="move-to-entity"
+            @onChange={{fn (mut this.selection)}}
             @selection={{this.selection}}
             @value={{this.existingTopicSelection}}
           />
@@ -106,6 +111,7 @@ export default class ChatToTopicSelector extends Component {
             <DRadioButton
               @id="move-to-new-message"
               @name="move-to-entity"
+              @onChange={{fn (mut this.selection)}}
               @selection={{this.selection}}
               @value={{this.newMessageSelection}}
             />
@@ -142,6 +148,7 @@ export default class ChatToTopicSelector extends Component {
             <TagChooser
               @categoryId={{this.categoryId}}
               @filterable={{true}}
+              @onChange={{this.changeTags}}
               @tags={{this.tags}}
             />
           {{/if}}
@@ -174,7 +181,11 @@ export default class ChatToTopicSelector extends Component {
 
           {{#if this.canTagMessages}}
             <label>{{i18n "tagging.tags"}}</label>
-            <TagChooser @filterable={{true}} @tags={{this.tags}} />
+            <TagChooser
+              @filterable={{true}}
+              @onChange={{this.changeTags}}
+              @tags={{this.tags}}
+            />
           {{/if}}
         </form>
       {{/if}}

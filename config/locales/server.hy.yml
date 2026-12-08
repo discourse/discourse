@@ -16,10 +16,11 @@ hy:
       location: "Տեղակայություն"
   mcp:
     errors:
+      category_not_found: "Կատեգորիան չի գտնվել"
       topic_not_found: "Թեման չի գտնվել"
     oauth:
-      deny: "Մերժել"
       approve: "Նույնականացնել"
+      cancel: "Չեղարկել"
   llms_txt:
     sections:
       optional: "Ընտրովի"
@@ -602,6 +603,7 @@ hy:
     admin_confirm:
       title: "Հաստատել Ադմինի Հաշիվը"
       grant: "Շնորհել Ադմինի Հասանելիություն"
+      cancel: "Չեղարկել"
       complete: "<b>%{target_username}</b>-ը այժմ ադմինիստրատոր է:"
       back_to: "Վերադառնալ դեպի %{title}"
   reviewable_score_types:
@@ -716,7 +718,6 @@ hy:
     otp_confirmation:
       confirm_title: Շարունակել դեպի %{site_name}
       logging_in_as: Մուտք գործել որպես %{username}
-      confirm_button: Ավարտել Մուտքը
     no_trust_level: "Ներողություն, Դուք չունեք օգտատիրոջ API -ի համար պահանջվող վստահության մակարդակը "
     generic_error: "Ներողություն, մենք չկարողացանք թողարկել օգտատիրոջ API key-եր, հնարավոր է՝ այս հատկանիշը անջատված է կայքի ադմինի կողմից:"
     scopes:
@@ -1125,7 +1126,6 @@ hy:
       host_names: "Ձեր config/database.yml ֆայլը օգտագործում է լռելյայն localhost հոսթի անուն: Թարմացրեք այն Ձեր կայքի հոսթի անունով:"
       queue_size: "Սպասող job-երի քանակը %{queue_size} է, ինչը բարձր է: Սա կարող է խնդիր առաջացնել Sidekiq գործընթաց(ներ)ի հետ, կամ հնարավոր է՝ կարիք լինի ավելացնելու ավելի շատ Sidekiq աշխատողների:"
       ram: "Ձեր սերվերն աշխատում է 1 ԳԲ-ից քիչ ընդհանուր հիշողությամբ: Խորհուրդ է տրվում առնվազն 1 ԳԲ հիշողություն:"
-      image_magick: 'Սերվերը կարգավորված է ստեղծելու մեծ նկարների փոքրապատկերներ, սակայն ImageMagick -ը տեղադրված չէ: Տեղադրեք ImageMagick՝ օգտագործելով Ձեր նախընտրելի package manager-ը կամ <a href="https://www.imagemagick.org/script/download.php" target="_blank">ներբեռնեք վերջին թողարկումը</a>:'
       failing_emails: 'Կան %{num_failed_jobs}էլ. հասցեի ձախողված job-եր: Ստուգեք Ձեր app.yml -ը և համոզվեք, որ փոստի սերվերի կարգավորումները ճիշտ են: <a href="%{base_path}/sidekiq/retries" target="_blank">Դիտեք ձախողված job-երը Sidekiq-ում</a>:'
       subfolder_ends_in_slash: "Ձեր ենթաթղթապանակի տեղակայումը սխալ է; DISCOURSE_RELATIVE_URL_ROOT -ը վերջանում է թեք գծով (slash):"
       email_polling_errored_recently:
@@ -1140,7 +1140,6 @@ hy:
     disabled: "անջատված"
     censored_words: "Բառերը, որոնք ավտոմատ կերպով կփոխարինվեն &#9632;&#9632;&#9632;&#9632; -ով"
     delete_old_hidden_posts: "Ավտոմատ ջնջել ցանկացած թաքցրած գրառում, որը թաքցրած է մնում ավելի քան 30 օր:"
-    allow_user_locale: "Թույլատրել օգտատերերին ընտրել ինտերֆեյսի լեզվի իրենց սեփական նախընտրությունը"
     max_post_length: "Գրառման առավելագույն թույլատրելի երկարությունը սիմվոլներով"
     show_topic_featured_link_in_digest: "Ցուցադրել թեմային կապված հղումը դայջեսթ-նամակում:"
     min_topic_title_length: "Թեմայի վերնագրի նվազագույն թույլատրելի երկարությունը սիմվոլներով"
@@ -1431,7 +1430,6 @@ hy:
     enable_names: "Ցուցադրել օգտատիրոջ ամբողջական անունը իր պրոֆիլում, քարտում և էլ. նամակներում: Անջատեք՝ ամբողջական անունը ամենուրեք թաքցնելու համար:"
     display_name_on_posts: "Ցուցադրել օգտատիրոջ ամբողջական անունը իր գրառումներում՝ ի հավելումն իր @օգտանվան:"
     show_time_gap_days: "Եթե երկու գրառում կատարվում են այսքան օր տարբերությամբ, ցուցադրել ժամանակի տարբերությունը թեմայում:"
-    short_progress_text_threshold: "Թեմայի պատասխանների քանակը այս թվին գերազանցելուց հետո առաջընթացի բարը կցուցադրի միայն ընթացիկ գրառման համարը: Եթե փոփոխեք առաջընթացի բարի լայնությունը, հնարավոր է՝ պետք լինի նաև փոխել այս արժեքը:"
     embed_support_markdown: "Ապահովել Markdown ֆորմատավորումը զետեղված գրառումների համար:"
     allowed_embed_selectors: "ստորակետներով անջատված CSS տարրերի ցանկ, որոնք թույլատրված են ներկառուցումներում:"
     allowed_href_schemes: "Հղումներում http-ից և https -ից բացի թույլատրվող սխեմաները:"
@@ -1480,7 +1478,6 @@ hy:
     suppress_overlapping_tags_in_list: "Եթե թեգերը համընկնում են թեմաների վերնագրերի կոնկրետ բառերի, չցուցադրել թեգը"
     force_lowercase_tags: "Պարտադրել, որ բոլոր նոր թեգերը լինեն ամբողջովին փոքրատառ:"
     shared_drafts_category: "Միացնել Կիսված Սևագրեր հատկանիշը՝ կանխորոշելով կատեգորիա թեմաների սևագրերի համար: Այս կատեգորիայի թեմաները կթաքցվեն թեմաների ցանկերից անձնակազմի օգտատերերի համար:"
-    dashboard_general_tab_activity_metrics: "Ընտրել հաշվետվությունները, որոնք կցուցադրվեն որպես ակտիվության չափանիշ ընդհանուր ներդիրում:"
     errors:
       invalid_email: "Անվավեր էլ. հասցե:"
       invalid_username: "Այդ օգտանվամբ օգտատեր չկա:"
@@ -1497,13 +1494,14 @@ hy:
       pop3_polling_password_is_empty: "Դուք պետք է սահմանեք 'pop3 polling գաղտնաբառ' ՝ մինչ POP3 polling-ը միացնելը:"
       pop3_polling_authentication_failed: "POP3 նույնականացումը ձախողվեց: Խնդրում ենք հաստատել Ձեր pop3 տվյալները:"
       reply_by_email_address_is_empty: "Դուք պետք է սահմանեք 'պատասխան ըստ էլ. հասցի' ՝ մինչ ըստ էլ. հասցեի պատասխանը միացնելը:"
-      user_locale_not_enabled: "Դուք պետք է սկզբում միացնեք 'allow user locale' ՝ մինչև այս կարգավորումը միացնելը"
       invalid_regex: "Կարգավորումը անվավեր է կամ անթույլատրելի:"
       email_editable_enabled: "Դուք պետք է անջատեք 'email editable'մինչև այս կարգավորումը միացնելը:"
       staged_users_disabled: "Դուք պետք է սկզբում միացնեք 'staged users' ՝ մինչև այս կարգավորումը միացնելը"
       reply_by_email_disabled: "Դուք պետք է սկզբում միացնեք 'reply by email'' ՝ մինչև այս կարգավորումը միացնելը"
       enable_local_logins_disabled: "Դուք պետք է սկզբում միացնեք 'enable local logins' ՝ մինչև այս կարգավորումը միացնելը"
       invalid_hex_value: "Գույների արժեքները պետք է լինեն 6-նիշանոց տասնվեցերորդական կոդեր:"
+    keywords:
+      company_url: "վեբ կայք"
     placeholder:
       discourse_connect_provider_secrets:
         key: "www.example.com"
@@ -2341,12 +2339,6 @@ hy:
     account_suspended_forever:
       title: "Հաշիվը Սառեցված է"
       subject_template: "[%{email_prefix}] Ձեր հաշիվը սառեցվել է"
-    account_silenced:
-      title: "Հաշիվը Լռեցված է"
-      subject_template: "[%{email_prefix}] Ձեր հաշիվը լռեցված է"
-    account_silenced_forever:
-      title: "Հաշիվը Լռեցված է"
-      subject_template: "[%{email_prefix}] Ձեր հաշիվը լռեցված է"
     account_exists:
       title: "Հաշիվը արդեն գոյություն ունի"
       subject_template: "[%{email_prefix}] Հաշիվը արդեն գոյություն ունի"
@@ -2478,7 +2470,6 @@ hy:
     store_failure: " #%{upload_id} վերբեռնումը #%{user_id}օգտատիրոջ համար ձախողվեց:"
     file_missing: "Ներողություն, Դուք պետք է վերբեռնման համար տրամադրեք ֆայլ:"
     empty: " Ներողություն, բայց Ձեր տրամադրած ֆայլը դատարկ է:"
-    png_to_jpg_conversion_failure_message: "PNG -ն JPG -ի փոխարկելիս տեղի է ունեցել սխալ:"
     attachments:
       too_large: "Ներողություն, ֆայլը, որ Դուք փորձում եք վերբեռնել, չափազանց մեծ է (առավելագույն չափը %{max_size_kb}ԿԲ է):"
     images:
@@ -2794,6 +2785,11 @@ hy:
   design_wizard:
     palette_pairs:
       default: "Լռելյայն"
+      neutral: "Նեյտրալ"
+      shades_of_blue: "Կապույտի Երանգներ"
+      summer: "Ամառ"
+      grey_amber: "Մոխրագույն Սաթ"
+      latte: "Լատտե"
   wizard:
     title: "Discourse Տեղադրում"
     step:
@@ -2810,13 +2806,29 @@ hy:
   search_logs:
     graph_title: "Որոնումների Քանակ"
   onebox:
+    discourse:
+      recurrence:
+        ordinals:
+          last: "օգտագործել ամսաթվի և ժամանակի վերջին գրառումը  "
+        weekdays:
+          sunday: "Կիրակի"
+          monday: "Երկուշաբթի"
+          tuesday: "Երեքշաբթի"
+          wednesday: "Չորեքշաբթի"
+          thursday: "Հինգշաբթի"
+          friday: "Ուրբաթ"
+          saturday: "Շաբաթ"
     google_meet:
       meeting_code: "Կոդ:"
     github:
+      header:
+        success: "Հաջողություն"
       closed: "փակված"
-      status_date:
-        approved: "հաստատված է"
-        closed: "փակված է"
+      pr_status:
+        draft: "Սևագրել"
+        open: "Բացել"
+        approved: "Հաստատված է"
+        closed: "Փակված է"
   discourse_push_notifications:
     popup:
       mentioned: '%{username} -ը նշել է Ձեզ այստեղ՝ "%{topic}" - %{site_title}'
@@ -2852,6 +2864,10 @@ hy:
         one: "%{count} վայրկյան"
         other: "%{count} վայրկյան"
     actions:
+      answer_yes:
+        title: "Այո"
+      answer_no:
+        title: "Ոչ"
       agree:
         title: "Այո"
       agree_and_suspend:
@@ -2883,6 +2899,8 @@ hy:
       approve_post:
         title: "Այո"
         complete: "Գրառումը հաստատվել է."
+      deny_and_delete_post:
+        complete: "Գրառումը ջնջված է."
       approve_post_closed:
         title: "Այո"
         complete: "Գրառումը հաստատվել է."

@@ -3,6 +3,8 @@
 module PageObjects
   module Pages
     class Category < PageObjects::Pages::Base
+      TOPIC_TITLE_PLACEHOLDER_ID = "category-topic-title-placeholder"
+
       def visit(category)
         page.visit("/c/#{category.id}")
         self
@@ -30,6 +32,14 @@ module PageObjects
       def visit_edit_template(category)
         page.visit("/c/#{category.slug}/edit/topic-template")
         self
+      end
+
+      def fill_topic_title_placeholder(value)
+        fill_in TOPIC_TITLE_PLACEHOLDER_ID, with: value
+      end
+
+      def has_topic_title_placeholder?(value)
+        has_field?(TOPIC_TITLE_PLACEHOLDER_ID, with: value)
       end
 
       def visit_edit_localizations(category)
@@ -71,9 +81,23 @@ module PageObjects
         self
       end
 
+      def set_style_color(color)
+        find(".category-style-trigger").click
+        find(".category-style-content input[name='color']").fill_in(with: color)
+        find(".category-style-trigger").click
+      end
+
+      def has_style_emoji?(name)
+        has_css?(".category-style-trigger img.emoji[title='#{name}']")
+      end
+
+      def has_no_style_emoji?
+        has_css?(".category-style-trigger") && has_no_css?(".category-style-trigger img.emoji")
+      end
+
       def save_settings
-        if page.has_css?(".admin-changes-banner", wait: 0)
-          find(".admin-changes-banner .btn-primary").click
+        if page.has_css?(".d-floating-control-bar", wait: 0)
+          find(".d-floating-control-bar .btn-primary").click
         else
           find("#save-category").click
         end
@@ -185,7 +209,7 @@ module PageObjects
       end
 
       def has_changes_banner?
-        page.has_css?(".admin-changes-banner")
+        page.has_css?(".d-floating-control-bar")
       end
 
       def has_powered_by_discourse?
@@ -194,7 +218,7 @@ module PageObjects
 
       def changes_banner_is_clear_of_powered_by_discourse?
         page.evaluate_script(<<~JS)
-          document.querySelector(".admin-changes-banner").getBoundingClientRect().bottom <=
+          document.querySelector(".d-floating-control-bar").getBoundingClientRect().bottom <=
             document.querySelector(".powered-by-discourse").getBoundingClientRect().top
         JS
       end

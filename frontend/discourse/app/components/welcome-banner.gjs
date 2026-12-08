@@ -8,13 +8,13 @@ import { modifier } from "ember-modifier";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import SearchMenu from "discourse/components/search-menu";
 import bodyClass from "discourse/helpers/body-class";
-import getURL from "discourse/lib/get-url";
+import helperFn from "discourse/helpers/helper-fn";
+import getURL, { getURLWithCDN } from "discourse/lib/get-url";
 import { headerOffset } from "discourse/lib/offset-calculator";
 import { prioritizeNameFallback } from "discourse/lib/settings";
 import { sanitize } from "discourse/lib/text";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import { defaultHomepage, escapeExpression } from "discourse/lib/utilities";
-import { not } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import I18n, { i18n } from "discourse-i18n";
@@ -116,7 +116,7 @@ export default class WelcomeBanner extends Component {
     return () => element.removeEventListener("focusin", onFocusin);
   });
 
-  handleKeyboardShortcut = modifier(() => {
+  handleKeyboardShortcut = helperFn((_, on) => {
     if (!this.site.can_search) {
       return;
     }
@@ -131,7 +131,7 @@ export default class WelcomeBanner extends Component {
       }
     };
     this.appEvents.on("header:keyboard-trigger", cb);
-    return () => this.appEvents.off("header:keyboard-trigger", cb);
+    on.cleanup(() => this.appEvents.off("header:keyboard-trigger", cb));
   });
 
   constructor() {
@@ -267,7 +267,7 @@ export default class WelcomeBanner extends Component {
     if (this.siteSettings.welcome_banner_image) {
       return trustHTML(
         `background-image:url(${escapeExpression(
-          this.siteSettings.welcome_banner_image
+          getURLWithCDN(this.siteSettings.welcome_banner_image)
         )});`
       );
     }
@@ -338,6 +338,7 @@ export default class WelcomeBanner extends Component {
   <template>
     {{bodyClass this.bodyClasses}}
     {{#if this.shouldDisplay}}
+      {{this.handleKeyboardShortcut}}
       <div
         class={{dConcatClass
           "welcome-banner"
@@ -346,7 +347,6 @@ export default class WelcomeBanner extends Component {
         }}
         {{this.checkViewport}}
         {{this.handoffFocus}}
-        {{this.handleKeyboardShortcut}}
       >
         <div
           class="custom-search-banner-wrap welcome-banner__wrap"

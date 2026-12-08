@@ -17,5 +17,10 @@ bg:
         chat_usage:
           author: Вие
           author_others: "%{username}"
+          status_online: "● на линия"
+        live_usage:
+          minutes:
+            one: "%{count} минута"
+            other: "%{count} минути"
         writing_analysis:
           menu_other: Други

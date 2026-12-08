@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
@@ -84,8 +83,6 @@ export default class AdminConfigAreasAbout extends Component {
     return {
       companyName: this.#lookupSettingFromData("company_name"),
       companyURL: this.#lookupSettingFromData("company_url"),
-      governingLaw: this.#lookupSettingFromData("governing_law"),
-      cityForDisputes: this.#lookupSettingFromData("city_for_disputes"),
     };
   }
 

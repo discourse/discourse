@@ -5,6 +5,19 @@
 # https://translate.discourse.org/
 
 bs_BA:
+  admin_js:
+    admin:
+      site_settings:
+        sections:
+          chat_general: "General"
+        units:
+          messages:
+            one: "privatna Poruka"
+            few: "poruke"
+            other: "poruke"
+        chat_archive_destination_topic_status:
+          open: "Otvori"
+          closed: "Zatvoreno"
   js:
     admin:
       site_settings:
@@ -25,8 +38,6 @@ bs_BA:
         title: "Zakačena"
       pinned: "Zakačena"
       channel_settings:
-        edit: "Edit"
-        add: "Add"
         notification_settings_context: "Obavijest"
         join: "Učlani se"
         leave: "Napusti"
@@ -66,13 +77,13 @@ bs_BA:
       search_view:
         filter_placeholder: Pretraži poruke
       about_view:
-        title: Naslov
         name: Ime
         description: Opis
       channel_info:
         back_to_channel: "Prethodno"
         tabs:
           members: Članovi
+          preferences: Postavke
           settings: Postavke
           search: Pretraži
         remove_member: "Ukloni"
@@ -97,6 +108,7 @@ bs_BA:
       settings:
         follow: "Učlani se"
         followed: "Pridružio se"
+        muted_until_hint: "do %{until}"
         threading_enabled: "Omogućen"
         threading_disabled: "Neomogućen"
         notifications: "Obavijest"
@@ -104,8 +116,6 @@ bs_BA:
         save: "Save"
         saved: "Spašeno"
         unfollow: "Napusti"
-        admin_title: "Admin"
-        settings_title: "Postavke"
         category_label: "Kategorija"
         history_label: "Historija"
         members_label: "Članovi"
@@ -140,11 +150,6 @@ bs_BA:
           title: "Move to Existing Topic"
         new_message:
           title: "Premjesti u novu poruku"
-      emoji_picker:
-        objects: "Objekti"
-        activities: "Aktivnosti"
-        flags: "Flags"
-        symbols: "Simboli"
       thread:
         title: "Naslov"
         replies:

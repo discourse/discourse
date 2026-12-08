@@ -1,12 +1,11 @@
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { makeArray } from "discourse/lib/helpers";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DButton from "discourse/ui-kit/d-button";
-import ComboBoxField, { DynamicOptionsComboBox } from "./combo-box";
-import ExpressionWrapper from "./expression-wrapper";
+import ComboBoxField, { DynamicOptionsComboBox } from "./combo-box.gjs";
+import ExpressionWrapper from "./expression-wrapper.gjs";
 
 export class DynamicOptionsGroupChooser extends GroupChooser {
   search(filter) {

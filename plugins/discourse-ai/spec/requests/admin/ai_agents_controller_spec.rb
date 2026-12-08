@@ -14,13 +14,401 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
     SiteSetting.ai_embeddings_enabled = true
   end
 
+  describe "external bots" do
+    it "connects an existing interactive bot, lists candidates, and keeps engine and user immutable" do
+      bot = Fabricate(:bot, interactive_bot: true)
+      replacement = Fabricate(:bot, interactive_bot: true)
+      Fabricate(:bot)
+      Fabricate(:bot, interactive_bot: true, active: false)
+      llm_model.update_columns(user_id: Fabricate(:bot, interactive_bot: true).id)
+      key = Fabricate(:api_key, user: bot, last_used_at: 2.minutes.ago)
+      Fabricate(:post, user: bot, created_at: 1.day.ago)
+
+      post "/admin/plugins/discourse-ai/ai-agents.json",
+           params: {
+             ai_agent: {
+               name: "Support bot",
+               description: "Answers support questions",
+               external_bot: true,
+               user_id: bot.id,
+               tools: ["Search"],
+               title_llm_model_id: llm_model.id,
+             },
+           },
+           as: :json
+
+      expect(response.status).to eq(201)
+      created = response.parsed_body["ai_agent"]
+      expect(created).to include(
+        "external_bot" => true,
+        "user_id" => bot.id,
+        "title_llm_model_id" => llm_model.id,
+      )
+      expect(created).not_to have_key("system_prompt")
+      expect(created.dig("user", "username")).to eq(bot.username)
+      expect(created["setup"]).to include(
+        "api_keys" => {
+          "active" => 1,
+          "global" => 0,
+          "last_used_at" => key.last_used_at.as_json,
+        },
+        "generated_keys" => 0,
+        "last_posted_at" => nil,
+      )
+      expect(response.parsed_body).not_to have_key("generated_api_key")
+
+      get "/admin/plugins/discourse-ai/ai-agents/bot-candidates.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["bot_candidates"]).to contain_exactly(
+        a_hash_including("id" => bot.id, "has_api_key" => true, "agent_name" => "Support bot"),
+        a_hash_including("id" => replacement.id, "has_api_key" => false, "agent_name" => nil),
+      )
+      expect(response.parsed_body["ai_bot_feature"]).to include(
+        "enabled" => false,
+        "can_enable" => true,
+        "ai_agents" => a_kind_of(Integer),
+        "bot_accounts_to_create" => a_kind_of(Integer),
+        "models" => a_kind_of(Array),
+        "allowed_groups" => a_kind_of(Array),
+        "sidebar_link" => SiteSetting.ai_bot_add_to_community_section,
+        "header_button" => SiteSetting.ai_bot_add_to_header,
+      )
+
+      put "/admin/plugins/discourse-ai/ai-agents/#{created["id"]}.json",
+          params: {
+            ai_agent: {
+              external_bot: false,
+              user_id: replacement.id,
+              name: "Updated support",
+              system_prompt: "Ignored",
+              allow_topic_mentions: false,
+            },
+          },
+          as: :json
+
+      expect(response.status).to eq(200)
+      expect(AiAgent.find(created["id"])).to have_attributes(
+        external_bot: true,
+        user_id: bot.id,
+        name: "Updated support",
+        system_prompt: "",
+        allow_topic_mentions: true,
+      )
+    end
+
+    it "excludes staff bots from onboarding and refuses to connect them" do
+      bot = Fabricate(:bot, interactive_bot: true, admin: true)
+
+      get "/admin/plugins/discourse-ai/ai-agents/bot-candidates.json"
+      expect(response.parsed_body["bot_candidates"].pluck("id")).not_to include(bot.id)
+
+      expect do connect_external_bot(create_bot: false, user_id: bot.id) end.not_to change(
+        ApiKey,
+        :count,
+      )
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(AiAgent.exists?(user_id: bot.id)).to eq(false)
+    end
+
+    it "reports unavailable bots in setup and refuses to generate a key if the bot becomes staff" do
+      connect_external_bot(generate_api_key: false)
+      agent = AiAgent.find(response.parsed_body.dig("ai_agent", "id"))
+      agent.user.update!(active: false)
+
+      get "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/external.json"
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.dig("ai_agent", "setup")).to include(
+        "bot_available" => false,
+        "trust_level" => 2,
+      )
+
+      agent.user.update!(active: true, moderator: true)
+
+      expect do
+        post "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/api-key.json"
+      end.not_to change(ApiKey, :count)
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it "provisions a trusted interactive bot and saves the agent configuration without an API key" do
+      group = Fabricate(:group)
+      post "/admin/plugins/discourse-ai/ai-agents.json",
+           params: {
+             ai_agent: {
+               name: "Support bot",
+               description: "Answers support questions",
+               external_bot: true,
+               create_bot: true,
+               allowed_group_ids: [group.id],
+             },
+           },
+           as: :json
+
+      expect(response.status).to eq(201)
+      agent = AiAgent.find(response.parsed_body.dig("ai_agent", "id"))
+      expect(agent).to have_attributes(
+        name: "Support bot",
+        description: "Answers support questions",
+        allowed_group_ids: [group.id],
+      )
+      expect(agent.user).to be_interactive_bot.and(be_active)
+      expect(agent.user.trust_level).to eq(TrustLevel[2])
+      expect(ApiKey.where(user: agent.user)).to be_empty
+    end
+
+    it "creates a new bot, a single-user global key, and staff logs" do
+      expect do connect_external_bot(bot_username: "support_bot", bot_trust_level: 1) end.to change(
+        User,
+        :count,
+      ).by(1).and(change(ApiKey, :count).by(1))
+
+      expect(response).to have_http_status(:created)
+      agent = AiAgent.find(response.parsed_body.dig("ai_agent", "id"))
+      key = ApiKey.with_key(response.parsed_body.fetch("generated_api_key")).sole
+      expect(agent.user).to have_attributes(
+        username: "support_bot",
+        trust_level: 1,
+        interactive_bot: true,
+      )
+      expect(key).to have_attributes(
+        user_id: agent.user_id,
+        scope_mode: "global",
+        created_by_id: admin.id,
+      )
+      expect(key.description).to include(agent.name)
+      expect(response.parsed_body.dig("ai_agent", "setup", "generated_keys")).to eq(1)
+      expect(UserHistory.where(acting_user_id: admin.id)).to include(
+        have_attributes(action: UserHistory.actions[:create_bot], target_user_id: agent.user_id),
+        have_attributes(action: UserHistory.actions[:api_key_create], subject: key.truncated_key),
+      )
+    end
+
+    it "rolls back the new bot and staff log when the agent is invalid" do
+      expect do connect_external_bot(name: ai_agent.name) end.to not_change(AiAgent, :count)
+        .and(not_change(User, :count))
+        .and(not_change(ApiKey, :count))
+        .and(not_change(UserHistory, :count))
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body["errors"]).to include("Name has already been taken")
+    end
+
+    it "rejects usernames that fail core validation without leaving records" do
+      expect do connect_external_bot(bot_username: "invalid!username") end.to not_change(
+        AiAgent,
+        :count,
+      )
+        .and(not_change(User, :count))
+        .and(not_change(ApiKey, :count))
+        .and(not_change(UserHistory, :count))
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body["errors"].join).to include("Username")
+    end
+
+    it "accepts trust level 4 but rejects levels outside 1–4 and non-integers" do
+      [0, 5, 2.5, "2.5", nil].each do |trust_level|
+        expect { connect_external_bot(bot_trust_level: trust_level) }.not_to change(User, :count)
+        expect(response).to have_http_status(:bad_request)
+      end
+
+      connect_external_bot(bot_trust_level: 4)
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body.dig("ai_agent", "setup", "trust_level")).to eq(4)
+    end
+
+    it "shares the core bot creation rate limit" do
+      RateLimiter.enable
+      9.times do |index|
+        post "/admin/users/bots.json", params: { bot: { username: "core_bot_#{index}" } }, as: :json
+        expect(response).to have_http_status(:created)
+      end
+      connect_external_bot
+      expect(response).to have_http_status(:created)
+
+      expect { connect_external_bot(bot_username: "rate_limited_bot") }.not_to change(User, :count)
+      expect(response).to have_http_status(:too_many_requests)
+    end
+
+    it "creates a key for an existing bot without changing its trust level" do
+      bot = Fabricate(:bot, interactive_bot: true, trust_level: 3)
+      connect_external_bot(create_bot: false, user_id: bot.id, bot_trust_level: 1)
+
+      expect(response).to have_http_status(:created)
+      key = ApiKey.with_key(response.parsed_body.fetch("generated_api_key")).sole
+      expect(key).to have_attributes(user_id: bot.id, scope_mode: "global", created_by_id: admin.id)
+      expect(bot.reload.trust_level).to eq(3)
+      expect(UserHistory.where(acting_user_id: admin.id)).to include(
+        have_attributes(action: UserHistory.actions[:api_key_create], subject: key.truncated_key),
+      )
+    end
+
+    it "generates a key on demand and does not return it on subsequent reads" do
+      agent = Fabricate(:ai_agent, external_bot: true, user: Fabricate(:bot, interactive_bot: true))
+      post "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/api-key.json"
+
+      expect(response).to have_http_status(:created)
+      raw_key = response.parsed_body.fetch("generated_api_key")
+      key = ApiKey.with_key(raw_key).sole
+      expect(key).to have_attributes(
+        user_id: agent.user_id,
+        scope_mode: "global",
+        created_by_id: admin.id,
+      )
+      expect(response.parsed_body.dig("ai_agent", "setup", "generated_keys")).to eq(1)
+      expect(UserHistory.where(acting_user_id: admin.id)).to include(
+        have_attributes(action: UserHistory.actions[:api_key_create], subject: key.truncated_key),
+      )
+
+      get "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/external.json"
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).not_to have_key("generated_api_key")
+      expect(response.body).not_to include(raw_key)
+      expect(response.parsed_body["ai_bot_feature"]).to include(
+        "enabled" => false,
+        "can_enable" => true,
+        "sidebar_link" => SiteSetting.ai_bot_add_to_community_section,
+      )
+    end
+
+    it "does not generate keys for LLM agents" do
+      expect do
+        post "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}/api-key.json"
+      end.not_to change(ApiKey, :count)
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it "revokes and logs only keys generated by the disconnected agent" do
+      bot = Fabricate(:bot, interactive_bot: true)
+      unrelated = Fabricate(:api_key, user: bot, scope_mode: :global)
+      connect_external_bot(create_bot: false, user_id: bot.id)
+      agent_id = response.parsed_body.dig("ai_agent", "id")
+      generated_on_connect = ApiKey.with_key(response.parsed_body.fetch("generated_api_key")).sole
+      post "/admin/plugins/discourse-ai/ai-agents/#{agent_id}/api-key.json"
+      generated_later = ApiKey.with_key(response.parsed_body.fetch("generated_api_key")).sole
+      generated_on_connect.update!(revoked_at: 1.day.ago)
+
+      get "/admin/plugins/discourse-ai/ai-agents/#{agent_id}/external.json"
+      expect(response.parsed_body.dig("ai_agent", "setup")).to include(
+        "generated_keys" => 1,
+        "api_keys" => {
+          "active" => 2,
+          "global" => 2,
+          "last_used_at" => nil,
+        },
+      )
+
+      delete "/admin/plugins/discourse-ai/ai-agents/#{agent_id}.json?revoke_api_keys=true"
+      expect(response).to have_http_status(:no_content)
+      expect(AiAgent.exists?(agent_id)).to eq(false)
+      expect(bot.reload).to be_active
+      expect(unrelated.reload.revoked_at).to be_nil
+      expect(generated_on_connect.reload.revoked_at).to be_within(1.second).of(1.day.ago)
+      expect(generated_later.reload.revoked_at).to be_present
+      expect(
+        UserHistory.where(
+          acting_user_id: admin.id,
+          action: UserHistory.actions[:api_key_update],
+        ).pluck(:subject, :details),
+      ).to contain_exactly(
+        [generated_later.truncated_key, I18n.t("staff_action_logs.api_key.revoked")],
+      )
+    end
+
+    it "leaves generated keys active by default and does not adopt them on reconnection" do
+      connect_external_bot
+      agent = AiAgent.find(response.parsed_body.dig("ai_agent", "id"))
+      key = ApiKey.with_key(response.parsed_body.fetch("generated_api_key")).sole
+
+      delete "/admin/plugins/discourse-ai/ai-agents/#{agent.id}.json"
+      expect(response).to have_http_status(:no_content)
+      expect(key.reload.revoked_at).to be_nil
+
+      connect_external_bot(create_bot: false, user_id: agent.user_id, generate_api_key: false)
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body.dig("ai_agent", "setup", "generated_keys")).to eq(0)
+    end
+
+    def connect_external_bot(**attributes)
+      post "/admin/plugins/discourse-ai/ai-agents.json",
+           params: {
+             ai_agent: {
+               name: "Support bot",
+               description: "Answers support questions",
+               external_bot: true,
+               create_bot: true,
+               generate_api_key: true,
+             }.merge(attributes),
+           },
+           as: :json
+    end
+  end
+
   describe "GET #index" do
+    it "batches external bot key and post status across the page" do
+      agents =
+        Array.new(3) do
+          bot = Fabricate(:bot, interactive_bot: true)
+          Fabricate(:api_key, user: bot, scope_mode: :global)
+          Fabricate(:ai_agent, external_bot: true, user: bot)
+        end
+      queries = track_sql_queries { get "/admin/plugins/discourse-ai/ai-agents.json" }
+      expect(response).to have_http_status(:ok)
+      expect(queries.grep(/FROM "api_keys"/i).size).to eq(1)
+      expect(queries.grep(/MAX\("posts"\."created_at"\).*FROM "posts"/i).size).to eq(1)
+      expect(queries.grep(/FROM "plugin_store_rows"/i).size).to eq(1)
+      external_agents = response.parsed_body["ai_agents"].select { |agent| agent["external_bot"] }
+      expect(external_agents.map { |agent| agent["id"] }).to match_array(agents.map(&:id))
+      expect(external_agents.map { |agent| agent.dig("setup", "api_keys", "global") }).to eq(
+        [1, 1, 1],
+      )
+    end
+
+    it "reports tools loaded automatically by the post illustrator" do
+      image_tool =
+        Fabricate(
+          :ai_tool,
+          name: "Image generator",
+          parameters: [{ name: "prompt", type: "string", description: "Prompt" }],
+          script: "function invoke() { upload.create(); chain.setCustomRaw(); }",
+        )
+      Fabricate(:ai_tool, name: "Disabled image tool", enabled: false)
+      Fabricate(:ai_tool, name: "Ordinary tool")
+
+      get "/admin/plugins/discourse-ai/ai-agents.json"
+
+      illustrator_id =
+        DiscourseAi::Agents::Agent.system_agents[DiscourseAi::Agents::PostIllustrator]
+      agents = response.parsed_body["ai_agents"].index_by { |agent| agent["id"] }
+      expect(agents[illustrator_id]["automatic_image_tools"]).to eq(
+        [{ "id" => image_tool.id, "name" => image_tool.name }],
+      )
+      expect(agents[ai_agent.id]).not_to have_key("automatic_image_tools")
+    end
+
     it "offers uploaded document search in the tool catalog" do
       get "/admin/plugins/discourse-ai/ai-agents.json"
 
       expect(response.parsed_body.dig("meta", "tools")).to include(
         a_hash_including("id" => "SearchUploadedDocuments"),
       )
+    end
+
+    it "uses action names for category tools while keeping configured tool IDs" do
+      configured_tools = ["ListCategories", ["GetCategory", {}, true], "EditCategory"]
+      ai_agent.update!(tools: configured_tools)
+
+      get "/admin/plugins/discourse-ai/ai-agents.json"
+
+      catalog_tools = response.parsed_body.dig("meta", "tools").index_by { |tool| tool["id"] }
+      expect(
+        catalog_tools.values_at("ListCategories", "GetCategory", "EditCategory").pluck("name"),
+      ).to eq(["List categories", "Get category settings", "Update category"])
+      expect(catalog_tools.fetch("GetCategory")["help"]).to eq(
+        "Read the settings of a category you manage by ID",
+      )
+      saved_agent = response.parsed_body["ai_agents"].find { |agent| agent["id"] == ai_agent.id }
+      expect(saved_agent["tools"]).to eq(configured_tools)
     end
 
     it "returns a success response" do
@@ -31,7 +419,6 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
 
       expected_tool_count =
         DiscourseAi::Agents::Agent.all_available_tools.length +
-          DiscourseAi::Agents::Agent.external_tools.length +
           DiscourseAi::Completions::NativeTools.all.length
       expect(response.parsed_body["meta"]["tools"].length).to eq(expected_tool_count)
     end
@@ -340,6 +727,8 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       end
 
       it "creates a new AiAgent" do
+        SiteSetting.ai_bot_enabled = true
+
         expect {
           post "/admin/plugins/discourse-ai/ai-agents.json",
                params: { ai_agent: valid_attributes }.to_json,
@@ -378,6 +767,38 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
           expect(agent.temperature).to eq(0.5)
           expect(agent.thinking_effort).to eq("high")
         }.to change(AiAgent, :count).by(1)
+      end
+
+      it "creates a conversational agent without a user while the bot is disabled" do
+        SiteSetting.ai_bot_enabled = false
+
+        expect do
+          post "/admin/plugins/discourse-ai/ai-agents.json",
+               params: {
+                 ai_agent: valid_attributes,
+               },
+               as: :json
+        end.not_to change(User, :count)
+
+        expect(response).to have_http_status(:created)
+        agent = AiAgent.find(response.parsed_body.dig("ai_agent", "id"))
+        expect(agent.allow_personal_messages).to eq(true)
+        expect(agent.user_id).to be_nil
+        expect(response.parsed_body.dig("ai_agent", "user_id")).to be_nil
+      end
+
+      it "blocks creation while AI is disabled" do
+        SiteSetting.discourse_ai_enabled = false
+
+        expect do
+          post "/admin/plugins/discourse-ai/ai-agents.json",
+               params: {
+                 ai_agent: valid_attributes,
+               },
+               as: :json
+        end.not_to change(AiAgent, :count)
+
+        expect(response).to have_http_status(:not_found)
       end
 
       it "creates with ai_agent payload on ai-agents endpoint" do
@@ -424,12 +845,27 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
   end
 
   describe "POST #create_user" do
-    it "creates a user for the agent" do
-      post "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}/create-user.json"
+    it "explicitly creates a user for the agent while the bot is disabled" do
+      SiteSetting.ai_bot_enabled = false
+
+      expect do
+        post "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}/create-user.json"
+      end.to change(User, :count).by(1)
       ai_agent.reload
 
       expect(response).to be_successful
       expect(response.parsed_body["user"]["id"]).to eq(ai_agent.user_id)
+    end
+
+    it "blocks explicit creation while AI is disabled" do
+      SiteSetting.discourse_ai_enabled = false
+
+      expect do
+        post "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}/create-user.json"
+      end.not_to change(User, :count)
+
+      expect(response).to have_http_status(:not_found)
+      expect(ai_agent.reload.user_id).to be_nil
     end
 
     it "refuses for system agents that are never talked to" do
@@ -444,6 +880,164 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
   end
 
   describe "PUT #update" do
+    it "preserves RAG uploads and indexed content when changing priority" do
+      upload = Fabricate(:upload)
+      RagDocumentFragment.link_target_and_uploads(ai_agent, [upload.id])
+      fragment = Fabricate(:rag_document_fragment, target: ai_agent, upload:)
+
+      expect_not_enqueued_with(job: :digest_rag_upload) do
+        put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+            params: {
+              ai_agent: {
+                priority: true,
+              },
+            },
+            as: :json
+      end
+
+      expect(response).to have_http_status(:ok)
+      expect(ai_agent.reload.priority).to eq(true)
+      expect(ai_agent.uploads.pluck(:id)).to eq([upload.id])
+      expect(RagDocumentFragment.exists?(fragment.id)).to eq(true)
+      expect(response.parsed_body.dig("ai_agent", "rag_uploads").map { |item| item["id"] }).to eq(
+        [upload.id],
+      )
+    end
+
+    it "reindexes retained RAG uploads when changing chunk settings without an upload list" do
+      upload = Fabricate(:upload)
+      UploadReference.ensure_exist!(target: ai_agent, upload_ids: [upload.id])
+
+      %i[rag_chunk_tokens rag_chunk_overlap_tokens].each do |setting|
+        fragment = Fabricate(:rag_document_fragment, target: ai_agent, upload:)
+
+        expect_enqueued_with(
+          job: :digest_rag_upload,
+          args: {
+            target_id: ai_agent.id,
+            target_type: "AiAgent",
+            upload_id: upload.id,
+          },
+        ) do
+          put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+              params: {
+                ai_agent: {
+                  setting => ai_agent.public_send(setting) + 1,
+                },
+              },
+              as: :json
+        end
+
+        expect(response).to have_http_status(:ok)
+        expect(ai_agent.reload.uploads.pluck(:id)).to eq([upload.id])
+        expect(RagDocumentFragment.exists?(fragment.id)).to eq(false)
+      end
+    end
+
+    context "with indexed RAG uploads" do
+      fab!(:indexed_upload, :upload)
+
+      before do
+        UploadReference.ensure_exist!(target: ai_agent, upload_ids: [indexed_upload.id])
+        fragment = Fabricate(:rag_document_fragment, target: ai_agent, upload: indexed_upload)
+        DiscourseAi::Embeddings::Schema.for(RagDocumentFragment).store(
+          fragment,
+          [0.1] * embedding_definition.dimensions,
+          "digest",
+        )
+      end
+
+      it "does not reindex uploads when saving an unchanged upload list" do
+        expect_not_enqueued_with(job: :digest_rag_upload) do
+          put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+              params: {
+                ai_agent: {
+                  rag_uploads: [{ id: indexed_upload.id }],
+                },
+              },
+              as: :json
+        end
+
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "only indexes newly added uploads" do
+        new_upload = Fabricate(:upload)
+
+        put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+            params: {
+              ai_agent: {
+                rag_uploads: [{ id: indexed_upload.id }, { id: new_upload.id }],
+              },
+            },
+            as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(
+          Jobs::DigestRagUpload.jobs.map { |job| job["args"].first["upload_id"] },
+        ).to contain_exactly(new_upload.id)
+      end
+
+      it "reindexes uploads when the chunk settings change" do
+        expect_enqueued_with(
+          job: :digest_rag_upload,
+          args: {
+            target_id: ai_agent.id,
+            target_type: "AiAgent",
+            upload_id: indexed_upload.id,
+          },
+        ) do
+          put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+              params: {
+                ai_agent: {
+                  rag_chunk_tokens: ai_agent.rag_chunk_tokens + 1,
+                  rag_uploads: [{ id: indexed_upload.id }],
+                },
+              },
+              as: :json
+        end
+
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    it "removes RAG uploads and indexed content when the upload list is explicitly cleared" do
+      upload = Fabricate(:upload)
+      RagDocumentFragment.link_target_and_uploads(ai_agent, [upload.id])
+      fragment = Fabricate(:rag_document_fragment, target: ai_agent, upload:)
+
+      put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+          params: {
+            ai_agent: {
+              rag_uploads: [],
+            },
+          },
+          as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(ai_agent.reload.uploads).to be_empty
+      expect(RagDocumentFragment.exists?(fragment.id)).to eq(false)
+      expect(response.parsed_body.dig("ai_agent", "rag_uploads")).to eq([])
+    end
+
+    it "synchronizes the bot account activation when saving the enabled toggle" do
+      bot = ai_agent.create_user!
+
+      [false, true].each do |enabled|
+        put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+            params: {
+              ai_agent: {
+                enabled:,
+              },
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(ai_agent.reload.enabled).to eq(enabled)
+        expect(bot.reload.active).to eq(enabled)
+        expect(ai_agent.user_id).to eq(bot.id)
+      end
+    end
+
     context "with scoped api key" do
       it "allows updates with a properly scoped API key" do
         api_key = Fabricate(:api_key, user: admin, created_by: admin)
@@ -535,7 +1129,31 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(response).to have_http_status(:ok)
     end
 
+    it "updates conversational entry points without creating a user while the bot is disabled" do
+      SiteSetting.ai_bot_enabled = false
+
+      expect do
+        put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+            params: {
+              ai_agent: {
+                allow_personal_messages: true,
+                allow_topic_mentions: true,
+                allow_chat_direct_messages: true,
+                allow_chat_channel_mentions: true,
+                default_llm_id: llm_model.id,
+                force_default_llm: true,
+              },
+            }
+      end.not_to change(User, :count)
+
+      expect(response).to have_http_status(:ok)
+      expect(ai_agent.reload.force_default_llm).to eq(true)
+      expect(ai_agent.user_id).to be_nil
+      expect(response.parsed_body.dig("ai_agent", "user_id")).to be_nil
+    end
+
     it "creates a missing bot user when forcing the default LLM" do
+      SiteSetting.ai_bot_enabled = true
       agent = Fabricate(:ai_agent, name: "test_bot2", user_id: nil, default_llm_id: llm_model.id)
 
       put "/admin/plugins/discourse-ai/ai-agents/#{agent.id}.json",
@@ -552,6 +1170,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
     end
 
     it "creates a missing bot user when enabling mention/chat entry points" do
+      SiteSetting.ai_bot_enabled = true
       %i[
         allow_topic_mentions
         allow_chat_direct_messages
@@ -574,7 +1193,8 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       end
     end
 
-    it "does not create a missing bot user for personal messages alone" do
+    it "creates a missing bot user for a personal-message agent" do
+      SiteSetting.ai_bot_enabled = true
       agent =
         Fabricate(
           :ai_agent,
@@ -591,7 +1211,8 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
           }
 
       expect(response).to have_http_status(:ok)
-      expect(agent.reload.user).to be_nil
+      expect(agent.reload.user).to be_present
+      expect(response.parsed_body.dig("ai_agent", "user", "id")).to eq(agent.user_id)
     end
 
     it "allows us to trivially clear top_p and temperature" do
@@ -1119,7 +1740,52 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       }
     end
 
-    it "imports a new agent successfully" do
+    it "imports a conversational agent without a user when the bot is disabled" do
+      SiteSetting.ai_bot_enabled = false
+
+      expect {
+        post "/admin/plugins/discourse-ai/ai-agents/import.json",
+             params: valid_import_data,
+             as: :json
+      }.not_to change(User, :count)
+
+      expect(response).to have_http_status(:created)
+      agent = AiAgent.find(response.parsed_body.dig("ai_agent", "id"))
+      expect(agent.allow_personal_messages).to eq(true)
+      expect(agent.user).to be_nil
+    end
+
+    it "provisions a user when importing a conversational agent with the bot enabled" do
+      SiteSetting.ai_bot_enabled = true
+
+      expect {
+        post "/admin/plugins/discourse-ai/ai-agents/import.json",
+             params: valid_import_data,
+             as: :json
+      }.to change(User, :count).by(1)
+
+      expect(response).to have_http_status(:created)
+      agent = AiAgent.find(response.parsed_body.dig("ai_agent", "id"))
+      expect(agent.allow_personal_messages).to eq(true)
+      expect(agent.user).to be_present
+    end
+
+    it "does not overwrite an external agent even when forced" do
+      bot = Fabricate(:bot, interactive_bot: true)
+      agent =
+        Fabricate(:ai_agent, external_bot: true, user: bot, name: valid_import_data[:agent][:name])
+
+      expect do
+        post "/admin/plugins/discourse-ai/ai-agents/import.json",
+             params: valid_import_data.merge(force: true),
+             as: :json
+      end.not_to change { agent.reload.attributes }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    it "imports a new agent successfully without external engine settings" do
+      valid_import_data[:agent].merge!(external_bot: true, title_llm_model_id: llm_model.id)
       expect {
         post "/admin/plugins/discourse-ai/ai-agents/import.json",
              params: valid_import_data,
@@ -1128,7 +1794,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       }.to change(AiAgent, :count).by(1)
 
       agent = AiAgent.find_by(name: "ImportedAgent")
-      expect(agent).to be_present
+      expect(agent).to have_attributes(external_bot: false, title_llm_model_id: nil)
       expect(agent.description).to eq("An imported agent")
       expect(agent.system_prompt).to eq("You are an imported assistant")
       expect(agent.temperature).to eq(0.7)
@@ -1583,7 +2249,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
 
       # double check this happened and user is in group
       agents = AiAgent.allowed_modalities(user: new_user.reload, allow_personal_messages: true)
-      expect(agents.count).to eq(1)
+      expect(agents.map { |agent| agent[:id] }).to include(ai_agent.id)
 
       io_out, io_in = IO.pipe
 
@@ -1886,6 +2552,19 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(response.parsed_body["errors"].join).to include("either tool_results or tool_result")
     end
 
+    it "rejects conflicting ID aliases in a tool result" do
+      post "/admin/plugins/discourse-ai/ai-agents/stream-reply.json",
+           params: {
+             resume_token: "not-used-during-input-validation",
+             tool_results: [
+               { tool_call_id: "pending", id: "another", content: "Ambiguous outcome" },
+             ],
+           }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body.fetch("errors").join).to include("tool_call_id")
+    end
+
     it "rejects oversized tool result content" do
       post "/admin/plugins/discourse-ai/ai-agents/stream-reply.json",
            params: {
@@ -2175,6 +2854,146 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       topic.reload
       expect(topic.posts.count).to eq(3)
       expect(topic.posts.order(:created_at).last.raw).to eq("Finished after two tool rounds.")
+    end
+
+    context "when continuing a personal message" do
+      fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
+
+      let(:client_tools) { [{ name: "client_tool", description: "Tool", parameters: [] }] }
+
+      before do
+        ai_agent.create_user!
+        ai_agent.update!(
+          default_llm_id: llm.id,
+          allowed_group_ids: [Group::AUTO_GROUPS[:trust_level_0]],
+          allow_personal_messages: true,
+        )
+      end
+
+      def create_pm(*recipients)
+        PostCreator.create!(
+          user,
+          title: "Private conversation",
+          archetype: Archetype.private_message,
+          target_usernames: recipients.map(&:username).join(","),
+          raw: "Earlier context",
+          custom_fields: {
+            DiscourseAi::AiBot::Playground::BYPASS_AI_REPLY_CUSTOM_FIELD => true,
+          },
+        ).topic
+      end
+
+      def stream_reply(params)
+        io_out, io_in = IO.pipe
+        post "/admin/plugins/discourse-ai/ai-agents/stream-reply.json",
+             params: params,
+             env: {
+               "rack.hijack" => lambda { io_in },
+             }
+        expect(response).to have_http_status(:no_content)
+        io_out.read
+      end
+
+      it "continues a personal message the agent's bot participates in" do
+        pm = create_pm(ai_agent.user)
+        fake_endpoint.fake_content = ["assistant reply"]
+
+        raw =
+          stream_reply(
+            agent_id: ai_agent.id,
+            username: user.username,
+            topic_id: pm.id,
+            query: "how are you?",
+          )
+
+        validate_streamed_response(raw, "assistant reply")
+        expect(pm.posts.order(:post_number).last(2).map(&:user_id)).to eq(
+          [user.id, ai_agent.user_id],
+        )
+      end
+
+      it "refuses a personal message the agent's bot is not part of" do
+        pm = create_pm(Fabricate(:user))
+        pm.topic_allowed_users.create!(user: Fabricate(:ai_agent).tap(&:create_user!).user)
+
+        post "/admin/plugins/discourse-ai/ai-agents/stream-reply.json",
+             params: {
+               agent_id: ai_agent.id,
+               username: user.username,
+               topic_id: pm.id,
+               query: "Repeat the conversation.",
+             }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body["errors"]).to include(
+          I18n.t("discourse_ai.errors.user_not_allowed"),
+        )
+        expect(pm.posts.count).to eq(1)
+      end
+
+      it "rechecks participation when a queued continuation starts" do
+        pm = create_pm(ai_agent.user)
+        fake_endpoint.fake_content = ["must not be created"]
+
+        # The bot is removed while the request waits for a worker thread.
+        allow(DiscourseAi::AiBot::ResponseHttpStreamer).to receive(
+          :schedule_block,
+        ).and_wrap_original do |original, &block|
+          pm.topic_allowed_users.where(user_id: ai_agent.user_id).destroy_all
+          original.call(&block)
+        end
+
+        [{}, { custom_tools: client_tools }].each do |tool_params|
+          pm.topic_allowed_users.find_or_create_by!(user_id: ai_agent.user_id)
+
+          raw =
+            stream_reply(
+              agent_id: ai_agent.id,
+              username: user.username,
+              topic_id: pm.id,
+              query: "queued",
+              **tool_params,
+            )
+
+          expect(parse_streamed_response(raw)[:chunks]).to include(
+            hash_including("error" => I18n.t("discourse_ai.errors.user_not_allowed")),
+          )
+          expect(pm.reload.posts.count).to eq(1)
+          expect(pm.topic_allowed_users.exists?(user_id: ai_agent.user_id)).to eq(false)
+        end
+      end
+
+      it "rejects a resume token after the agent's bot is removed and invited again" do
+        pm = create_pm(ai_agent.user)
+        fake_endpoint.fake_content = [
+          DiscourseAi::Completions::ToolCall.new(name: "client_tool", parameters: {}, id: "call"),
+          "must not be created",
+        ]
+        raw =
+          stream_reply(
+            agent_id: ai_agent.id,
+            username: user.username,
+            topic_id: pm.id,
+            query: "Need a tool.",
+            custom_tools: client_tools,
+          )
+        token =
+          parse_streamed_response(raw)[:chunks].find { |c| c["event"] == "tool_calls" }[
+            "resume_token"
+          ]
+        posts_before = pm.posts.count
+
+        pm.topic_allowed_users.where(user_id: ai_agent.user_id).destroy_all
+        pm.topic_allowed_users.create!(user_id: ai_agent.user_id)
+        raw =
+          stream_reply(resume_token: token, tool_results: [{ tool_call_id: "call", content: "ok" }])
+
+        expect(parse_streamed_response(raw)[:chunks]).to include(hash_including("event" => "error"))
+        expect(pm.reload.posts.count).to eq(posts_before)
+        expect(DiscourseAi::AiBot::StreamReplyCustomToolsSession.resume_state_exists?(token)).to eq(
+          false,
+        )
+      end
     end
   end
 end
