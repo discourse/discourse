@@ -63,7 +63,7 @@ bg:
   posts: "публикации"
   views: "преглеждания"
   loading: "Зареждане"
-  sign_up: "Регистрирай се"
+  sign_up: "Регистрирайте се"
   log_in: "Вход"
   submit: "Изпрати"
   purge_reason: "Автоматично изтрит като изоставен, неактивен акаунт"
@@ -184,8 +184,8 @@ bg:
     start_discussion: "Започване на дискусия "
     continue: "Продължаване на дискусия"
     more_replies:
-      one: "още един отговор"
-      other: "%{count} повече отговори"
+      one: "още %{count} отговор"
+      other: "още %{count} отговора"
     permalink: "Постоянен адрес"
     imported_from: "Това е упътваща дискусионна тема за първоначалното влизане в %{link}"
     in_reply_to: "▶ %{username}"
@@ -1163,6 +1163,8 @@ bg:
     welcome_user:
       preview: "Добре дошли в %{site_name}!"
       subject_template: "Добре дошли в %{site_name}!"
+    welcome_tl1_user:
+      subject_template: "Благодарим ти, че прекарваш време с нас"
     welcome_invite:
       preview: "Добре дошли в %{site_name}!"
       subject_template: "Добре дошли в %{site_name}!"
@@ -1210,7 +1212,7 @@ bg:
   user_notifications:
     previous_discussion: "Предишни Отговори"
     in_reply_to: "В отговор до"
-    posted_by: "Публикувано от &{username} на %{post_date}"
+    posted_by: "Публикувано от %{username} на %{post_date}"
     user_replied:
       title: "Потребителят е отговорил"
     digest:
@@ -1277,13 +1279,13 @@ bg:
       name: Редактор
       description: ' Редактиране на първа публикация'
     basic_user:
-      name: Основно
+      name: Начинаещ
     member:
       name: Член
     regular:
       name: Редовен
     leader:
-      name: лидер
+      name: Лидер
     welcome:
       name: Добре дошли
       description: Получил харесване
@@ -1385,7 +1387,7 @@ bg:
     initial_post_raw: Тази тема съдържа дневните репорти за производителноста на твоя сайт.
     initial_topic_title: Репорти за производителноста на сайта
   tags:
-    title: "Тагове"
+    title: "Етикети"
     limited_to_one_tag_from_group: "Етикетите %{tags} не могат да се използват едновременно. Моля, включете само един от тях."
   finish_installation:
     register:

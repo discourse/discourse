@@ -403,6 +403,15 @@ uk:
         skipped: "Завантаження %{upload_id} (%{filename}) не надіслано: %{message}"
     tools:
       custom_name: "%{name} (користувацький)"
+      catalog_names:
+        change_topic_category: "Змінити категорію теми"
+        create_category: "Створити категорію"
+        create_tag: "Створити тег"
+        delete_category: "Видалити категорію"
+        edit_category: "Оновити категорію"
+        list_categories: "Список категорій"
+        list_tags: "Список тегів"
+        set_category_permissions: "Налаштувати дозволи категорії"
       presets:
         browse_web_jina:
           name: "Перегляд веб-сторінок (jina.ai)"
@@ -1364,6 +1373,9 @@ uk:
         errors:
           no_query: "Потрібна назва категорії або слуг."
           not_allowed: "Пошук категорій доступний лише для людей, які керують категоріями, у приватних розмовах."
+      get_category:
+        errors:
+          not_found: "Розділ не знайдено."
       set_category_permissions:
         errors:
           unavailable: "Зміна дозволів категорії недоступна на цьому сайті."

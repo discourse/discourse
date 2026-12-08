@@ -182,6 +182,11 @@ he:
     unknown_model: "דגם בינה מלאכותית לא ידוע"
     tools:
       custom_name: "%{name} (מותאם אישית)"
+      catalog_names:
+        create_category: "יצירת קטגוריה"
+        delete_category: "מחיקת קטגוריה"
+        list_categories: "הצגת קטגוריות"
+        list_tags: "הצגת תגיות"
       presets:
         browse_web_jina:
           name: "גלישה באינטרנט (jina.ai)"
@@ -547,6 +552,9 @@ he:
         errors:
           not_found: "הנושא לא נמצא."
       edit_category:
+        errors:
+          not_found: "לא נמצאה קטגוריה."
+      get_category:
         errors:
           not_found: "לא נמצאה קטגוריה."
       set_category_permissions:

@@ -47,6 +47,9 @@ be:
             never: "Ніколі"
           tree:
             select: "Выбраць"
+        pill:
+          neutral: "заўтра"
+          category_name: "Персанал"
         tooltips:
           description: "Апісанне"
           header: "Header"

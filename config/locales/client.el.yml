@@ -20,6 +20,10 @@ el:
         go: "Εμπρός"
       fold:
         to: "προς"
+      liquid:
+        sections:
+          tags: "ετικέτες"
+          filters: "Φίλτρα"
     user_api_key:
       title: 'Εξουσιοδότηση "%{application_name}"'
       authorize: "Εξουσιοδότηση"
@@ -2933,10 +2937,6 @@ el:
       composer_title: "Εισαγωγή GIF"
       no_results: "Εισαγάγετε μια λέξη-κλειδί παραπάνω για να αναζητήσετε GIF."
       browse_categories: "Περιήγηση ανά κατηγορία"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Μεταδεδομένα"
     composer:
       autocomplete:
         username_missing: "Λείπει το όνομα χρήστη από το επιλεγμένο αποτέλεσμα αυτόματης συμπλήρωσης."

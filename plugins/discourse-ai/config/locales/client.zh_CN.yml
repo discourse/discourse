@@ -1074,9 +1074,6 @@ zh_CN:
           selection_summary:
             other: "已选择 %{count} 个工具，共 %{total} 个"
           empty: "没有工具符合此筛选条件。"
-        tool_severity_medium: "中等容量"
-        tool_severity_high: "高容量"
-        tool_severity_too_many: "工具过多"
         tool_tokens_warning: "过多的工具会占用宝贵的对话内存，从而降低 AI 的性能。请考虑移除非必要的工具。"
         tool_count_warning: "每个工具的定义都会在每次请求时发送给模型。工具过多会增加 token 的使用量，并可能使模型感到困惑，从而导致工具选择质量下降。因此，请仅保留此智能体实际需要的工具。"
         forced_tools: "强制工具"

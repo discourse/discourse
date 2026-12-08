@@ -13,6 +13,9 @@ th:
         close: "ปิด"
       fold:
         to: "ถึง"
+      liquid:
+        sections:
+          tags: "ป้าย"
     user_api_key:
       deny: "ยกเลิก"
       copied: "คัดลอกแล้ว!"

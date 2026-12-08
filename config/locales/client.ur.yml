@@ -25,6 +25,10 @@ ur:
         close: "بند کریں"
       fold:
         to: "کیلئے"
+      liquid:
+        sections:
+          tags: "ٹیگز"
+          filters: "فِلٹر"
     user_api_key:
       title: '"%{application_name} " کو مجاز بنائیں'
       authorize: "مجاز بنائیں"
@@ -3138,25 +3142,6 @@ ur:
       powered_by: "بدولت Klipy"
       no_results: "GIFs کی تلاش کے لیے اوپر ایک لفظ درج کریں۔"
       browse_categories: "زمرہ کے مطابق براؤز کریں"
-    codemirror:
-      expression:
-        sections:
-          recommended: "تجویز کردہ"
-          properties: "خصوصیات"
-          methods: "طریقہ ہائے کار"
-          metadata: "میٹا ڈیٹا"
-          globals: "عناصر العامہ"
-        methods:
-          string:
-            length: "سٹرنگ میں حروف کی تعداد۔"
-          array:
-            join: "تمام عناصر کی اسٹرنگ بناتا ہے"
-          date:
-            getFullYear: "یہ سال کو چار ہندسوں کی شکل میں لوٹاتا ہے۔"
-            getMonth: "مہینہ واپس کریں (0-11)۔"
-            getDate: "مہینہ کے دن (1-31) واپس کریں۔"
-            getHours: "گھنٹہ (0-23) واپس کریں۔"
-            getMinutes: "منٹ (0-59) واپس کریں۔"
     composer:
       autocomplete:
         username_missing: "منتخب کردہ خودکار تکمیل کا نتیجہ اسمِ صارف سے عاری ہے۔"

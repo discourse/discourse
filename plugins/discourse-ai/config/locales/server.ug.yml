@@ -12,6 +12,10 @@ ug:
       title: "😐 بىتەرەپ"
   discourse_ai:
     tools:
+      catalog_names:
+        delete_category: "سەھىپە ئۆچۈر"
+        list_categories: "سەھىپە تىزىمىنى كۆرسەت"
+        list_tags: "بەلگە تىزىمىنى كۆرسىتىدۇ"
       presets:
         image_generation_custom:
           name: "ئىختىيارى"
@@ -152,6 +156,9 @@ ug:
         errors:
           not_found: "تېما تېپىلمىدى."
       edit_category:
+        errors:
+          not_found: "سەھىپە تېپىلمىدى."
+      get_category:
         errors:
           not_found: "سەھىپە تېپىلمىدى."
       set_category_permissions:

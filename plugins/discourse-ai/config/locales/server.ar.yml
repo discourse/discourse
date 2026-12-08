@@ -254,6 +254,12 @@ ar:
           no_llm_configured: "لم تتم تهيئة أي نموذج لغة كبير (LLM) للوكيل \"%{agent}\". حدِّد نموذج اللغة الكبير (LLM) أو قم بتهيئة نموذج اللغة الكبير (LLM) الافتراضي للوكيل/الموقع."
     tools:
       custom_name: "%{name} (custom)"
+      catalog_names:
+        create_category: "إنشاء فئة"
+        delete_category: "احذف الفئة"
+        edit_category: "حدِّث الفئة"
+        list_categories: "إدراج الفئات"
+        list_tags: "إدراج الوسوم"
       presets:
         browse_web_jina:
           name: "تصفح الويب (jina.ai)"
@@ -894,6 +900,9 @@ ar:
         errors:
           tagging_disabled: "الوسوم غير مفعّلة في هذا الموقع."
       edit_category:
+        errors:
+          not_found: "لم يتم العثور على الفئة."
+      get_category:
         errors:
           not_found: "لم يتم العثور على الفئة."
       set_category_permissions:
