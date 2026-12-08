@@ -60,7 +60,15 @@ module("Integration | Component | Modal | RawEmail", function (hooks) {
     await click('[data-d-tab="html_part"]');
     assert
       .dom("iframe[sandbox='']")
-      .hasAttribute("srcdoc", email.html_part, "the HTML preview is sandboxed");
+      .hasAttribute(
+        "src",
+        "/posts/42/raw-email/preview",
+        "the sandboxed frame loads the protected preview"
+      )
+      .doesNotHaveAttribute(
+        "srcdoc",
+        "the frame uses the preview response policy"
+      );
     await waitFor(`${toolbar} a[target='_blank']`);
     assert.dom(downloadButton).exists("download sits next to the tabs");
     assert

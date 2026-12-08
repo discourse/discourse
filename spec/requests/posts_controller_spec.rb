@@ -5627,9 +5627,13 @@ RSpec.describe PostsController do
       expect(response.headers["Content-Security-Policy"].split("; ")).to include(
         "sandbox allow-modals",
         "default-src 'none'",
+        "img-src data:",
+        "style-src 'unsafe-inline'",
+        "frame-ancestors 'self'",
       )
       expect(response.headers["Cache-Control"]).to include("no-store")
       expect(response.headers["Referrer-Policy"]).to eq("no-referrer")
+      expect(response.headers["X-DNS-Prefetch-Control"]).to eq("off")
     end
 
     it "returns 404 for an email without an HTML part" do

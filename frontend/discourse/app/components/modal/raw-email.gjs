@@ -226,7 +226,7 @@ export default class RawEmailComponent extends Component {
                     <iframe
                       class="incoming-email-html-part"
                       sandbox=""
-                      srcdoc={{email.html_part}}
+                      src={{this.previewUrl}}
                       title={{i18n "post.raw_email.displays.html_part.title"}}
                     />
                   </tabs.Tab>

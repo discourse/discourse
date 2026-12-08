@@ -152,11 +152,12 @@ class PostsController < ApplicationController
     _, html = Email.extract_parts(raw_email_for_post)
     return head :not_found if html.blank?
 
-    # The email is its own document. Isolate its origin and allow browser printing.
+    # Both HTML views allow embedded images and printing without contacting the sender.
     response.headers[
       "Content-Security-Policy"
-    ] = "sandbox allow-modals; default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    ] = "sandbox allow-modals; default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
     response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-DNS-Prefetch-Control"] = "off"
     no_store
     render body: html, content_type: "text/html"
   end
