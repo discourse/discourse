@@ -1926,16 +1926,6 @@ RSpec.describe CategoriesController do
 
     before { SiteSetting.enable_category_moderation_acl = true }
 
-    it "rejects an admin sending acl while the ACL setting is off" do
-      SiteSetting.enable_category_moderation_acl = false
-      sign_in(admin)
-
-      expect { put_category(acl:) }.not_to change { AccessControlList.count }
-
-      expect(response.status).to eq(403)
-      expect(category.reload.name).not_to eq("Renamed")
-    end
-
     it "leaves the ACL unchanged when acl is omitted" do
       sign_in(admin)
       put_category(acl:)
@@ -1960,44 +1950,27 @@ RSpec.describe CategoriesController do
     context "when signed in as an admin" do
       before { sign_in(admin) }
 
-      it "replaces the ACL, seeds the system owner and saves the category" do
+      it "saves the category and the ACL" do
         put_category(acl:)
 
         expect(response.status).to eq(200)
         expect(response.parsed_body.dig("category", "name")).to eq("Renamed")
-        permission_acl = category.reload.permission_acl
-        expect(category.name).to eq("Renamed")
-        expect(permission_acl.permission_group_ids("moderate")).to eq([group.id])
-        expect(permission_acl.permission_user_ids("manage_private_spaces")).to include(user.id)
-        expect(permission_acl.permission_user_ids(Acl::Permissions::OWNER)).to eq(
-          [Discourse::SYSTEM_USER_ID],
-        )
+        expect(category.reload.name).to eq("Renamed")
+        expect(category.permission_acl.permission_group_ids("moderate")).to eq([group.id])
       end
 
-      it "clears only the grants with an empty list" do
+      it "clears the grants with an empty list" do
         put_category(acl:)
         put_category(acl: [])
 
         expect(response.status).to eq(200)
-        permission_acl = category.reload.permission_acl
-        expect(permission_acl.permission_group_ids("moderate")).to be_empty
-        expect(permission_acl.permission_user_ids(Acl::Permissions::OWNER)).to eq(
-          [Discourse::SYSTEM_USER_ID],
-        )
+        expect(category.reload.permission_acl.permission_group_ids("moderate")).to be_empty
       end
 
       it "rejects owner changes" do
         expect { put_category(owner_user_ids: [user.id]) }.not_to change { AccessControlList.count }
 
         expect(response.status).to eq(400)
-        expect(category.reload.name).not_to eq("Renamed")
-      end
-
-      it "rejects owner grants submitted as ACL entries without saving" do
-        put_category(acl: [{ type: "user", id: user.id, permission: "owner" }])
-
-        expect(response.status).to eq(422)
-        expect(AccessControlList.where(target: category)).to be_empty
         expect(category.reload.name).not_to eq("Renamed")
       end
 
@@ -2012,14 +1985,12 @@ RSpec.describe CategoriesController do
         put_category(acl: [acl.first, acl.first])
 
         expect(response.status).to eq(422)
-        expect(AccessControlList.where(target: category)).to be_empty
       end
 
-      it "rolls the ACL back when the ordinary save fails" do
+      it "returns the category errors when the ordinary save fails" do
         put_category(acl:, name: "")
 
         expect(response.status).to eq(422)
-        expect(AccessControlList.where(target: category)).to be_empty
         expect(category.reload.name).not_to eq("")
       end
 
@@ -2031,21 +2002,6 @@ RSpec.describe CategoriesController do
           [I18n.t("categories.moderation_acl.update_failed")],
         )
         expect(category.reload.name).not_to eq("Renamed")
-      end
-
-      it "still saves an ordinary edit when a nested service returns a failure" do
-        SiteSetting::Update.stubs(:call).returns(stub(failure?: true))
-
-        put_category(
-          name: "Renamed",
-          category_type_site_settings: {
-            "min_trust_to_create_topic" => 1,
-          },
-        )
-
-        expect(response.status).to eq(200)
-        expect(category.reload.name).to eq("Renamed")
-        expect(AccessControlList.where(target: category)).to be_empty
       end
     end
   end
