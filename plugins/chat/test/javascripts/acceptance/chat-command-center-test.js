@@ -544,6 +544,7 @@ acceptance("Chat | Command center prefixes", function (needs) {
             title: "@alice",
             chatable_type: "DirectMessage",
             chatable_id: 2,
+            last_message: { id: 101, created_at: "2026-01-01T00:00:00Z" },
             meta: { message_bus_last_ids: {} },
             current_user_membership: { following: true },
             chatable: {
@@ -565,6 +566,7 @@ acceptance("Chat | Command center prefixes", function (needs) {
             chatable_type: "DirectMessage",
             chatable_id: 3,
             memberships_count: 3,
+            last_message: { id: 102, created_at: "2026-01-02T00:00:00Z" },
             meta: { message_bus_last_ids: {} },
             current_user_membership: { following: true },
             chatable: {
