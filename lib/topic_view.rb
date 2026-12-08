@@ -61,6 +61,7 @@ class TopicView
     :include_suggested,
     :include_related,
   )
+  attr_writer :desired_post
 
   # Generic store for plugins to stash per-post preloaded data (keyed by post_id)
   # on the TopicView rather than on Post objects. Cleared automatically when the
@@ -141,6 +142,11 @@ class TopicView
     @message_bus_last_id = MessageBus.last_id("/topic/#{@topic.id}")
 
     options.each { |key, value| instance_variable_set(:"@#{key}", value) }
+
+    if @skip_post_loading_if_nested && @topic.nested_view?
+      @skip_post_loading = true
+      @skip_custom_fields = true
+    end
 
     @post_number = [@post_number.to_i, 1].max
 
@@ -407,7 +413,7 @@ class TopicView
   end
 
   def desired_post
-    return @desired_post if @desired_post.present?
+    return @desired_post if defined?(@desired_post)
     return nil if posts.blank?
 
     @desired_post = posts.detect { |p| p.post_number == @post_number }
@@ -950,6 +956,8 @@ class TopicView
   end
 
   def current_post_number
+    return @desired_post&.post_number if @skip_post_loading
+
     if highest_post_number.present?
       post_number > highest_post_number ? highest_post_number : post_number
     end
