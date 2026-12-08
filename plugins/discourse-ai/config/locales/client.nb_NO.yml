@@ -199,6 +199,18 @@ nb_NO:
           list_status:
             disabled: "Deaktivert"
             active: "Aktiv"
+        tool_groups:
+          moderation: "Moderering"
+          appearance: "Utseende"
+          users: "Brukere"
+        tool_summary:
+          more: "+%{count} mer"
+          fewer: "Vis færre"
+        tools_modal:
+          group: "Gruppe"
+          selected: "valgte (%{count})"
+          all_groups: "Alle grupper"
+          group_count: "%{name} (%{count})"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"

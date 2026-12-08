@@ -131,6 +131,7 @@ module DiscourseAi
           tools = [
             Tools::ListCategories,
             Tools::FindCategory,
+            Tools::GetCategory,
             Tools::ListUsers,
             Tools::Time,
             Tools::Search,
@@ -465,6 +466,14 @@ module DiscourseAi
       end
 
       def prepare_next_completion(prompt:, context:, llm:)
+        return if !context.tool_discovery
+
+        tools = context.tool_discovery.active_tools
+        return if tools == context.runtime_tools
+
+        context.runtime_tools = tools
+        context.runtime_tools_llm_model_id = llm&.llm_model&.id
+        prompt.tools = tools.map(&:signature)
       end
 
       # Explanations for features this agent can't offer in the context.
@@ -474,6 +483,12 @@ module DiscourseAi
 
       def craft_prompt(context, llm: nil)
         available_tools = runtime_tools(llm: llm, context: context)
+        context.tool_discovery =
+          if context.allow_tool_discovery && context.server_owned_tools &&
+               @ai_agent&.tools.to_a.size >= ToolDiscovery::MINIMUM_SELECTED_TOOLS
+            ToolDiscovery.for(available_tools, forced_tools: force_tool_use)
+          end
+        available_tools = context.tool_discovery.active_tools if context.tool_discovery
         context.runtime_tools = available_tools
         context.runtime_tools_llm_model_id = llm&.llm_model&.id
         messages = delegated_vision_messages(context, llm)

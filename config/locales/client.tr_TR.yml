@@ -363,6 +363,7 @@ tr_TR:
       removed: "%{label} kaldırıldı"
       move_up: "Yukarı taşı"
       move_down: "Aşağı taşı"
+      move_to: "şuraya taşı"
       position: "%{position} / %{total}"
     emails_are_disabled: "Giden tüm e-postalar bir yönetici tarafından devre dışı bırakıldı. Herhangi bir e-posta bildirimi gönderilmeyecek."
     emails_are_disabled_no_smtp: "SMTP sunucusu yapılandırılmadığı için giden tüm e-postalar devre dışı bırakılmıştır. Hiçbir tür e-posta gönderilemez."

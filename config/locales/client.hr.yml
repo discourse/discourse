@@ -358,6 +358,7 @@ hr:
       removed: "Uklonjen/a je  %{label}"
       move_up: "Pomakni gore"
       move_down: "Pomakni dolje"
+      move_to: "premjestiti u"
       position: "%{position} od %{total}"
     emails_are_disabled: "Administrator je globalno onemogućio sav odlazni e-mail. Neće se slati nikakve obavijesti putem e-maila."
     emails_are_disabled_no_smtp: "Sva odlazna e-pošta je onemogućena jer nije konfiguriran SMTP poslužitelj. Nije moguće slati e-poštu bilo koje vrste."

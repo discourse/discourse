@@ -1270,7 +1270,6 @@ gl:
       queue_size: "O número de tarefas na cola é de %{queue_size}, que é unha cifra alta. Isto pode indicar un problema co(s) proceso(s) de Sidekiq ou ten que engadir máis traballadores de Sidekiq."
       ram: "O seu servidor está a funcionar con menos de 1 GB de memoria total. Recoméndase polo menos unha memoria de 1 GB."
       s3_cdn: 'O servidor está configurado para cargar ficheiros en S3, pero non hai ningún CDN S3 configurado. Isto pode supoñer elevados custos de S3 e un rendemento do sitio máis lento. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Vexa «Usar o almacenamento de obxectos para cargas» para saber máis</a>.'
-      image_magick: 'O servidor está configurado para crear miniaturas de imaxes grandes, pero ImageMagick non está instalado. Instáleo utilizando o administrador de paquetes que lle guste ou <a href="https://www.imagemagick.org/script/download.php" target="_blank"> descargue a última versión</a>.'
       failing_emails: 'Hai %{num_failed_jobs} procesos de correo electrónico que fallaron. Comprobe o seu app.yml e asegúrese de que a configuración do servidor de correo é correcta. <a href="%{base_path}/sidekiq/retries" target="_blank">Revise os procesos que fallaron en Sidekiq</a>.'
       subfolder_ends_in_slash: "A configuración do subcartafol non é correcta; o campo DISCOURSE_RELATIVE_URL_ROOT remata cunha barra."
       email_polling_errored_recently:
@@ -3017,7 +3016,6 @@ gl:
     store_failure: "Erro ao almacenar a carga #%{upload_id} para o usuario #%{user_id}."
     file_missing: "Sentímolo, debe facilitar un ficheiro para subir."
     empty: "Sentímolo, mais o ficheiro que facilitou está baleiro."
-    png_to_jpg_conversion_failure_message: "Produciuse un erro ao converter de PNG a JPG."
     optimize_failure_message: "Produciuse un erro ao optimizar a imaxe subida."
     attachments:
       too_large: "Sentímolo, o ficheiro que tenta subir é grande de máis (o tamaño máximo é de %{max_size_kb} KB)."

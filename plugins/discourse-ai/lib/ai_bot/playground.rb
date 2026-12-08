@@ -492,6 +492,7 @@ module DiscourseAi
                 instruction_message: instruction_message,
               ),
             user: message.user,
+            allow_tool_discovery: true,
             skip_show_thinking: true,
             cancel_manager: DiscourseAi::Completions::CancelManager.new,
           )
@@ -691,6 +692,7 @@ module DiscourseAi
             guardian: visibility_guardian,
             custom_instructions: custom_instructions,
             feature_name: feature_name.presence || "bot",
+            allow_tool_discovery: feature_name.blank? || feature_name == "bot",
             feature_context: feature_context,
             messages:
               DiscourseAi::Completions::PromptMessagesBuilder.messages_from_post(

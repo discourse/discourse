@@ -144,6 +144,8 @@ class ApplicationController < ActionController::Base
   end
 
   rescue_from RenderEmpty do
+    # Rescued responses skip after_action callbacks.
+    add_noindex_header if !SiteSetting.allow_index_in_robots_txt
     with_resolved_locale { render "default/empty" }
   end
 
@@ -1092,7 +1094,7 @@ class ApplicationController < ActionController::Base
     canonical = @canonical_url || @default_canonical
     if canonical.present? && canonical != request.url &&
          !SiteSetting.allow_indexing_non_canonical_urls
-      response.headers["X-Robots-Tag"] ||= "noindex"
+      response.headers["X-Robots-Tag"] ||= noindex_header_value
     end
   end
 

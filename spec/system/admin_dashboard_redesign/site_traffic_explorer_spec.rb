@@ -375,10 +375,7 @@ RSpec.describe "Admin Dashboard Redesign | Site Traffic Explorer" do
       "/admin/dashboard/site-traffic-explorer?country=US&end_date=2026-05-12&ip=192.0.2.1&range=custom&start_date=2026-05-01&top_url=%2Ftop",
     )
 
-    # The filter assertions wait for the explorer without blocking on unrelated page assets.
-    page.driver.with_playwright_page do |browser_page|
-      browser_page.reload(waitUntil: "domcontentloaded")
-    end
+    page.refresh
 
     expect(traffic).to have_filter_pill(dimension: "country", label: "United States")
     expect(traffic).to have_filter_pill(dimension: "top_url", label: "/top")

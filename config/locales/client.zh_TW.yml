@@ -363,6 +363,7 @@ zh_TW:
       removed: "%{label}移除"
       move_up: "上移"
       move_down: "下移"
+      move_to: "移動到"
       position: "%{position} / %{total}"
     emails_are_disabled: "管理員已停用了全域的外部信件功能。將不再寄出任何類型的電子郵件。"
     emails_are_disabled_no_smtp: "由於尚未設定 SMTP 伺服器，所有外寄電子郵件均已停用。無法傳送任何電子郵件。"

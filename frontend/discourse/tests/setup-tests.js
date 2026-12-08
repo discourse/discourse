@@ -197,7 +197,10 @@ export default async function setupTests(config) {
 
   disableCloaking();
 
-  setupDeprecationCounter({ QUnit, origin: target });
+  const deprecationCounter = setupDeprecationCounter({
+    QUnit,
+    origin: target,
+  });
 
   QUnit.config.hidepassed = true;
   QUnit.config.testTimeout = 60_000;
@@ -440,6 +443,7 @@ export default async function setupTests(config) {
 
   if (config.RAISE_ON_DEPRECATION ?? (isCoreTest || isPreinstalledPluginTest)) {
     configureRaiseOnDeprecation();
+    deprecationCounter.failTestsThatCountDeprecations(QUnit);
   }
 }
 

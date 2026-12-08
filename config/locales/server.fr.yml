@@ -93,6 +93,7 @@ fr:
   redirect_warning: "Nous n'avons pas été en mesure de vérifier que le lien que vous avez sélectionné a bien été publié sur le forum. Si vous souhaitez quand même continuer, sélectionnez le lien ci-dessous."
   on_another_topic: "Sur un autre sujet"
   topic_category_changed: "De %{from} à %{to}"
+  topic_category_changed_from: "De %{from}"
   topic_tag_changed:
     added_and_removed: "Ajout de %{added} et suppression de %{removed}"
     added: "Ajout de %{added}"
@@ -1787,7 +1788,6 @@ fr:
       ram: "Votre serveur dispose de moins de 1 Go de mémoire vive. Au moins 1 Go de RAM est recommandé."
       github_onebox_backoff: "GitHub limite le débit du serveur, de sorte que les liens GitHub peuvent ne pas être prévisualisés tant que la limite n'est pas réinitialisée. La configuration de {{setting:github_onebox_access_tokens}} augmente la limite de manière significative."
       s3_cdn: 'Le serveur est configuré pour envoyer les fichiers à S3, mais aucun CDN S3 n''est configuré. Cela peut entraîner des coûts S3 élevés et réduire les performances du site. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Consultez « Utiliser un espace de stockage d''objets pour les envois » pour en savoir plus</a>.'
-      image_magick: 'Le serveur est configuré pour créer des aperçus des grandes images, mais ImageMagick n''est pas installé. Installez ImageMagick en utilisant votre gestionnaire de paquets favori ou <a href="https://www.imagemagick.org/script/download.php" target="_blank">téléchargez directement la dernière version</a>.'
       failing_emails: 'Il y a %{num_failed_jobs} tâches d''envoi d''e-mail échouées. Vérifiez votre fichier app.yml et assurez-vous de la conformité des paramètres du serveur de messagerie. <a href="%{base_path}/sidekiq/retries" target="_blank">Consultez également les processus en échec dans Sidekiq</a>.'
       subfolder_ends_in_slash: "Votre configuration de sous-répertoire est erronée ; DISCOURSE_RELATIVE_URL_ROOT se termine avec une barre oblique."
       translation_overrides: "Certaines de vos modifications de traduction ne sont pas à jour. Veuillez vérifier vos <a href='%{base_path}/admin/customize/site_texts?outdated=true'>personnalisations de texte</a>."
@@ -4652,7 +4652,6 @@ fr:
     file_missing: "Nous sommes désolés, vous devez fournir un fichier à envoyer."
     empty: "Nous sommes désolés, mais le fichier que vous avez fourni est vide."
     failed: "Le téléversement a échoué. Nous vous prions de réessayer."
-    png_to_jpg_conversion_failure_message: "Une erreur est survenue lors de la conversion du format PNG en JPG."
     optimize_failure_message: "Une erreur est survenue lors de l'optimisation de l'image envoyée."
     download_failure: "Le téléchargement du fichier depuis la source externe a échoué."
     size_mismatch_failure: "La taille du fichier chargé vers S3 ne correspondait pas à la taille prévue pour le téléversement externe. %{additional_detail}"

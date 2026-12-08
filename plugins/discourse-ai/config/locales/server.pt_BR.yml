@@ -324,7 +324,6 @@ pt_BR:
         empty_value: "Vazio"
         unexpected_error: "ocorreu um erro inesperado."
       agents:
-        cannot_have_duplicate_tools: "Não pode haver ferramentas duplicadas"
         github_helper:
           name: "Ajudante do GitHub"
           description: "Bot de IA especializado em auxiliar em tarefas e perguntas relacionadas ao GitHub"

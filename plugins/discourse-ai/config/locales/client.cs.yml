@@ -270,6 +270,22 @@ cs:
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          content: "Obsah"
+          categories_tags: "Kategorie a štítky"
+          moderation: "Moderování"
+          site_settings: "Nastavení webu"
+          appearance: "Vzhled"
+          users: "Uživatelé"
+        tool_summary:
+          more: "+%{count} další"
+          fewer: "Ukázat méně"
+        tools_modal:
+          group: "Skupina"
+          tool: "Nástroj"
+          selected: "vybráno (%{count})"
+          all_groups: "Všechny skupiny"
+          group_count: "%{name} (%{count})"
         name: "Jméno"
         edit: "Upravit"
         export: "Export"

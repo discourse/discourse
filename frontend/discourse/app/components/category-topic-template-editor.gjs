@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -89,7 +88,8 @@ export default class CategoryTopicTemplateEditor extends Component {
   }
 
   @action
-  handleTopicTitlePlaceholderChange(value) {
+  handleTopicTitlePlaceholderChange(event) {
+    const value = event.target.value;
     this.topicTitlePlaceholder = value;
     if (this.args.onChange) {
       this.args.onChange("topic_title_placeholder", value);
@@ -116,9 +116,9 @@ export default class CategoryTopicTemplateEditor extends Component {
       </label>
       <DTextField
         @id="category-topic-title-placeholder"
-        @onChange={{this.handleTopicTitlePlaceholderChange}}
         @placeholderKey="category.topic_title_placeholder_placeholder"
         @value={{this.topicTitlePlaceholder}}
+        {{on "input" this.handleTopicTitlePlaceholderChange}}
       />
     </div>
     {{#if this.siteSettings.enable_form_templates}}

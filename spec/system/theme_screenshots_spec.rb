@@ -228,8 +228,6 @@ describe "Theme screenshots" do
     end
   end
 
-  # The `:mobile` metadata is what triggers the global `before(:each)` hook in
-  # rails_helper to switch the Capybara driver to the mobile WebKit driver.
   # Marker specs don't tag themselves `:mobile`, so we stamp it on at runtime
   # when we're in the mobile leg of the matrix.
   def apply_device_metadata(groups, device)

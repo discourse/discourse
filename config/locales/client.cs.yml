@@ -403,6 +403,7 @@ cs:
       removed: "Odebráno %{label}"
       move_up: "Posunout nahoru"
       move_down: "Posunout dolů"
+      move_to: "přesunout do"
       position: "%{position} z %{total}"
     emails_are_disabled: "Všechny odchozí e-maily byly globálně zakázány správcem. Nebudou zasílána žádná e-mailová oznámení jakéhokoli druhu."
     emails_are_disabled_non_staff: "Odchozí e-maily byly zakázány pro uživatele, kteří nejsou členy redakce."

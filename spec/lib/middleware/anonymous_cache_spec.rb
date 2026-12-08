@@ -54,6 +54,20 @@ RSpec.describe Middleware::AnonymousCache do
       end
     end
 
+    describe "per scheme cache" do
+      it "keys on the effective scheme rather than the raw forwarded headers" do
+        https_keys =
+          [
+            { "HTTP_X_FORWARDED_PROTO" => "https" },
+            { "HTTP_X_FORWARDED_SCHEME" => "https" },
+            { "HTTP_X_FORWARDED_SSL" => "on" },
+          ].map { |headers| new_helper(headers).cache_key }
+
+        expect(https_keys.uniq.size).to eq(1)
+        expect(https_keys.first).not_to eq(new_helper.cache_key)
+      end
+    end
+
     describe "per theme cache" do
       it "handles theme keys" do
         theme = Fabricate(:theme, user_selectable: true)
@@ -476,6 +490,39 @@ RSpec.describe Middleware::AnonymousCache do
 
       _, _, victim_body = app.call(env("ANON_CACHE_DURATION" => 10))
       expect(victim_body.join).not_to include("poisoned-content")
+    end
+  end
+
+  describe "XHR cache partitioning" do
+    before { Middleware::AnonymousCache.clear_all_cache! }
+    after { Middleware::AnonymousCache.clear_all_cache! }
+
+    it "keeps XHR and non-XHR responses in separate cache partitions" do
+      global_setting :anon_cache_store_threshold, 1
+
+      app =
+        Middleware::AnonymousCache.new(
+          lambda do |environment|
+            # Mimic ActionDispatch::Request#xhr?, which matches "XMLHttpRequest" anywhere
+            # in the header value, not just as a whole string.
+            is_xhr = /XMLHttpRequest/i.match?(environment["HTTP_X_REQUESTED_WITH"])
+            type = is_xhr ? "application/rss+xml" : "text/html"
+            [200, { "Content-Type" => type }, [type]]
+          end,
+        )
+
+      # "not-XMLHttpRequest" contains "XMLHttpRequest", so Rails xhr? returns true,
+      # causing the controller to render differently (e.g. RSS instead of HTML).
+      xhr_env = env("ANON_CACHE_DURATION" => 10, "HTTP_X_REQUESTED_WITH" => "not-XMLHttpRequest")
+
+      app.call(xhr_env.dup)
+      _, headers, body = app.call(xhr_env.dup)
+      expect(headers["X-Discourse-Cached"]).to eq("true")
+      expect(body.join).to eq("application/rss+xml")
+
+      # A plain (non-XHR) request must not receive the cached XHR response.
+      _, _headers, body = app.call(env("ANON_CACHE_DURATION" => 10))
+      expect(body.join).to eq("text/html")
     end
   end
 

@@ -417,7 +417,6 @@ de:
       agents:
         cannot_delete_system_agent: "System-Agenten können nicht gelöscht werden, bitte deaktiviere ihn stattdessen"
         cannot_edit_system_agent: "System-Agenten können nur umbenannt werden. Du darfst keine Tools oder die System-Eingabeaufforderung bearbeiten, sondern musst ihn deaktivieren und eine Kopie erstellen"
-        cannot_have_duplicate_tools: "Es kann keine doppelten Werkzeuge geben"
         native_tool_requires_forced_llm: "Anbietereigene Tools benötigen ein Standard-LLM mit aktivierter Option „Standard-LLM erzwingen“."
         native_tool_unsupported_by_llm: "Das ausgewählte Standard-LLM unterstützt eines der aktivierten anbietereigenen Tools nicht"
         admin_dashboard_highlights:

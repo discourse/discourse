@@ -7,24 +7,14 @@ class CategoryCreator
     new(guardian, attributes).create
   end
 
-  def initialize(guardian, attributes)
-    @guardian = guardian
-    @attributes = attributes.to_h.with_indifferent_access
-  end
-
-  def create
-    guardian.ensure_can_create!(Category)
-
+  def self.prepare(user, attributes)
+    attributes = attributes.with_indifferent_access
     category = Category.new
     begin
-      category.assign_attributes(attributes.merge(user: guardian.user))
+      category.assign_attributes(attributes.merge(user:))
     rescue ArgumentError => error
       category.errors.add(:base, error.message)
       return category
-    end
-
-    if category.parent_category_id.present? && category.parent_category.present?
-      guardian.ensure_can_edit!(category.parent_category)
     end
 
     if attributes[:description].present? && attributes[:description].length > MAX_DESCRIPTION_LENGTH
@@ -32,8 +22,21 @@ class CategoryCreator
         :base,
         I18n.t("category.errors.description_too_long", count: MAX_DESCRIPTION_LENGTH),
       )
-      return category
     end
+
+    category
+  end
+
+  def initialize(guardian, attributes)
+    @guardian = guardian
+    @attributes = attributes.to_h.with_indifferent_access
+  end
+
+  def create
+    guardian.ensure_can_create!(Category)
+    category = self.class.prepare(guardian.user, attributes)
+    guardian.ensure_can_edit!(category.parent_category) if category.parent_category
+    return category if category.errors.present?
 
     Category.transaction do
       if category.save

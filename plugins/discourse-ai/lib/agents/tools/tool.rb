@@ -38,7 +38,11 @@ module DiscourseAi
           end
 
           def help
-            I18n.t("discourse_ai.ai_bot.tool_help.#{signature[:name]}")
+            I18n.t("discourse_ai.ai_bot.tool_help.#{translation_key || signature[:name]}")
+          end
+
+          def translation_key
+            nil
           end
 
           def custom_system_message
@@ -116,11 +120,11 @@ module DiscourseAi
         end
 
         def summary
-          I18n.t("discourse_ai.ai_bot.tool_summary.#{name}")
+          I18n.t("discourse_ai.ai_bot.tool_summary.#{translation_key}")
         end
 
         def details
-          I18n.t("discourse_ai.ai_bot.tool_description.#{name}", description_args)
+          I18n.t("discourse_ai.ai_bot.tool_description.#{translation_key}", description_args)
         end
 
         def approval_title
@@ -199,7 +203,7 @@ module DiscourseAi
         end
 
         def help
-          I18n.t("discourse_ai.ai_bot.tool_help.#{name}")
+          I18n.t("discourse_ai.ai_bot.tool_help.#{translation_key}")
         end
 
         def options
@@ -383,6 +387,10 @@ module DiscourseAi
 
         def guardian
           Guardian.new(context.user || acting_user)
+        end
+
+        def translation_key
+          self.class.translation_key || name
         end
 
         def reason
