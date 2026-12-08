@@ -37,6 +37,7 @@ module DiscourseAi
                 ),
               token_count:
                 DiscourseAi::Tokenizer::OpenAiCl100kTokenizer.size(tool.signature.to_json),
+              deferable: tool.deferable?,
             }
           end
 

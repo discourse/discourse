@@ -9,8 +9,11 @@ module DiscourseAi
       MAX_CANDIDATES = 4
       MAX_DESCRIPTION_LENGTH = 180
       MAX_LOADED_TOOLS = 16
+      TERM_PATTERN = /[[:alnum:]][[:alnum:]\p{M}]*/u
 
-      def self.deferable?(tool)
+      def self.deferable?(tool, custom_tools: {})
+        return custom_tools[tool.tool_id]&.deferable? == true if tool <= Tools::Custom
+
         # registered tools can retain their original base class after a reload
         tool != Tools::SearchUploadedDocuments && tool != Tools::ViewImage &&
           !(tool <= Tools::SpawnAgent) && !(tool <= Tools::Mcp) &&
@@ -19,8 +22,15 @@ module DiscourseAi
       end
 
       def self.for(available_tools, forced_tools:)
+        custom_tool_ids =
+          (available_tools - forced_tools).filter_map do |tool|
+            tool.tool_id if tool <= Tools::Custom
+          end
+        custom_tools = AiTool.where(id: custom_tool_ids).select(:id, :script).index_by(&:id)
         deferred, eager =
-          available_tools.partition { |tool| deferable?(tool) && !forced_tools.include?(tool) }
+          available_tools.partition do |tool|
+            !forced_tools.include?(tool) && deferable?(tool, custom_tools:)
+          end
         return if deferred.empty?
 
         catalog =
@@ -82,12 +92,16 @@ module DiscourseAi
           return { query:, error: "The tool loading limit for this reply was reached." }
         end
 
-        terms = query.scan(/[[:alnum:]]+/).uniq
+        substring_terms, word_terms =
+          query
+            .scan(TERM_PATTERN)
+            .uniq
+            .partition { |term| term.match?(/[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}]/u) }
         matches =
           @catalog.filter_map do |name, entry|
-            name_terms = name.scan(/[[:alnum:]]+/)
-            description_terms = entry[:description].downcase.scan(/[[:alnum:]]+/)
-            score = (terms & name_terms).length * 3 + (terms & description_terms).length
+            score =
+              matching_term_count(name, word_terms, substring_terms) * 3 +
+                matching_term_count(entry[:description].downcase, word_terms, substring_terms)
             [score, entry] if score.positive?
           end
         candidates =
@@ -100,6 +114,11 @@ module DiscourseAi
               candidate
             end
         { query:, candidates: }
+      end
+
+      def matching_term_count(text, word_terms, substring_terms)
+        (word_terms & text.scan(TERM_PATTERN)).length +
+          substring_terms.count { |term| text.include?(term) }
       end
     end
   end
