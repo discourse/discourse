@@ -37,6 +37,22 @@ module CachedCounting
     clear_flush_to_db_lock!
   end
 
+  def self.after_fork
+    QUEUE.clear
+    @thread = nil
+    @last_ensure_thread = nil
+    @flush = false
+  end
+
+  def self.drain_to_redis(timeout: 5)
+    @enabled = false
+    if @thread&.alive?
+      @thread.wakeup
+      @thread.join(timeout)
+    end
+    flush_in_memory
+  end
+
   ENSURE_THREAD_COOLDOWN_SECONDS = 5
 
   def self.ensure_thread!

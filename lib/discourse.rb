@@ -1058,6 +1058,7 @@ module Discourse
   # be in a bad state
   def self.before_fork
     DiscourseVips.before_fork
+    Aws.empty_connection_pools! if defined?(Aws) && Aws.respond_to?(:empty_connection_pools!)
 
     if GlobalSetting.mini_racer_single_threaded
       ObjectSpace.each_object(MiniRacer::Context) { |c| c.low_memory_notification }
@@ -1066,6 +1067,68 @@ module Discourse
       ObjectSpace.each_object(MiniRacer::Context) { |c| c.dispose }
     end
   end
+
+  def self.safe_to_refork?
+    return false if !GlobalSetting.mini_racer_single_threaded
+    return false if Discourse.readonly_mode?
+    return false if Scheduler::Defer.busy?
+    return false if FinalDestination::Resolver.busy?
+    return false if ObjectSpace.each_object(Scheduler::ThreadPool).any?(&:busy?)
+
+    true
+  end
+
+  def self.after_mold_fork
+    @warmed_mold = true
+    discard_inherited_message_bus_clients
+    CachedCounting.after_fork
+    Scheduler::Defer.after_fork
+    FinalDestination::Resolver.after_fork
+    ObjectSpace.each_object(Scheduler::ThreadPool, &:after_fork)
+    reset_worker_db_variables_overrides
+    ActiveRecord::Base.connection_handler.clear_all_connections!(:all)
+    Sidekiq.redis_pool.reload(&:close)
+    Pitchfork::Info.close_all_ios! if defined?(Pitchfork::Info)
+  end
+
+  def self.before_worker_exit
+    Scheduler::Defer.stop!(finish_work: true, timeout: 5)
+    CachedCounting.drain_to_redis(timeout: 5)
+    close_message_bus_clients
+  rescue => e
+    Rails.logger.warn("Error in Discourse.before_worker_exit: #{e}\n#{e.backtrace.join("\n")}")
+  end
+
+  def self.detach_message_bus_clients
+    connection_managers = ObjectSpace.each_object(MessageBus::ConnectionManager).to_a
+    ObjectSpace.each_object(MessageBus::Client) do |client|
+      connection_managers.each do |manager|
+        manager.remove_client(client) if manager.lookup_client(client.client_id).equal?(client)
+      end
+      yield client
+    end
+  end
+  private_class_method :detach_message_bus_clients
+
+  def self.discard_inherited_message_bus_clients
+    detach_message_bus_clients do |client|
+      if (io = client.io) && !io.closed?
+        io.reopen(File::NULL)
+        io.close
+      end
+      client.io = nil
+    end
+  end
+  private_class_method :discard_inherited_message_bus_clients
+
+  def self.close_message_bus_clients
+    Timeout.timeout(1) do
+      detach_message_bus_clients { |client| client.synchronize { client.close } if !client.closed? }
+    end
+  rescue Timeout::Error
+    Rails.logger.warn("Worker exited before all MessageBus streams closed")
+  end
+  private_class_method :close_message_bus_clients
 
   # Called in web worker processes after fork to apply worker-specific
   # database variable overrides (e.g. a stricter statement_timeout for
@@ -1083,19 +1146,36 @@ module Discourse
       end
     end
 
-    if variables_overrides.any?
-      ActiveRecord::Base.configurations =
-        Rails.application.config.database_configuration(variables_overrides:)
-      ActiveRecord::Base.connection_handler.clear_all_connections!(:all)
-      ActiveRecord::Base.establish_connection
-    end
+    reload_database_configuration(variables_overrides:) if variables_overrides.any?
   end
+
+  def self.reset_worker_db_variables_overrides
+    reload_database_configuration(variables_overrides: {})
+  end
+
+  def self.reload_database_configuration(variables_overrides:)
+    RailsMultisite::ConnectionManagement.establish_connection(db: "default")
+    ActiveRecord::Base.configurations =
+      Rails.application.config.database_configuration(variables_overrides:)
+    ActiveRecord::Base.connection_handler.clear_all_connections!(:all)
+    ActiveRecord::Base.establish_connection
+  end
+  private_class_method :reload_database_configuration
 
   # all forking servers must call this
   # after fork, otherwise Discourse will be
   # in a bad state
   def self.after_fork
     Demon::DiscourseVips.release_inherited_worker if defined?(Demon::DiscourseVips)
+    CachedCounting.after_fork
+    Scheduler::Defer.after_fork
+    FinalDestination::Resolver.after_fork
+    ObjectSpace.each_object(Scheduler::ThreadPool, &:after_fork)
+
+    if @warmed_mold
+      I18n.clear_cached_overrides!
+      ExtraLocalesController.clear_cache!(all_sites: true)
+    end
 
     # note: some of this reconnecting may no longer be needed per https://github.com/redis/redis-rb/pull/414
     MessageBus.after_fork

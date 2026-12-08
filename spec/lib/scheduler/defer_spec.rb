@@ -116,6 +116,20 @@ RSpec.describe Scheduler::Defer do
     expect(s).to eq("good")
   end
 
+  it "tracks busy state and discards queued jobs on after_fork" do
+    @defer.pause
+    expect(@defer.busy?).to eq(false)
+
+    ran = false
+    @defer.later { ran = true }
+    expect(@defer.busy?).to eq(true)
+
+    @defer.after_fork
+    expect(@defer.busy?).to eq(false)
+    expect(@defer.length).to eq(0)
+    expect(ran).to eq(false)
+  end
+
   describe "#later" do
     let!(:ivar) { Concurrent::IVar.new }
     let!(:responses) { Thread::Queue.new }

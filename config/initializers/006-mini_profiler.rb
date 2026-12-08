@@ -23,7 +23,8 @@ if defined?(Rack::MiniProfiler) && defined?(Rack::MiniProfiler::Config)
   # namespacing gets complex, cause mini profiler is in the rack chain way before multisite
   Rack::MiniProfiler.config.storage_instance =
     Rack::MiniProfiler::RedisStore.new(
-      connection: DiscourseRedis.new(nil, namespace: false),
+      connection:
+        DiscourseRedis.new(namespace: false, raw_redis: Discourse.redis.without_namespace),
       expires_in: ENV["DISCOURSE_MINI_PROFILER_STORAGE_EXPIRY_SECONDS"]&.to_i,
     )
 

@@ -2,6 +2,21 @@
 
 class FinalDestination::Resolver
   @mutex = Mutex.new
+
+  def self.busy?
+    @mutex.locked?
+  end
+
+  def self.after_fork
+    @mutex = Mutex.new
+    @queue = nil
+    @thread = nil
+    @result = nil
+    @error = nil
+    @lookup = nil
+    @parent = nil
+  end
+
   def self.lookup(addr, timeout: nil)
     timeout ||= default_dns_query_timeout
 

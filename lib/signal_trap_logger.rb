@@ -24,6 +24,7 @@ class SignalTrapLogger
   end
 
   def after_fork
+    @queue = Queue.new
     ensure_logging_thread_running
   end
 

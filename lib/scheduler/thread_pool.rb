@@ -39,12 +39,30 @@ module Scheduler
       @mutex = Mutex.new
       @new_work = ConditionVariable.new
       @shutdown = false
+      @pid = Process.pid
 
       # Initialize minimum number of threads
       @min_threads.times { spawn_thread }
     end
 
+    def busy?
+      return false if @pid != Process.pid
+
+      @mutex.synchronize { @queue.size > 0 || !@busy_threads.empty? }
+    end
+
+    def after_fork
+      @pid = Process.pid
+      @threads = Set.new
+      @busy_threads = Set.new
+      @queue = Queue.new
+      @mutex = Mutex.new
+      @new_work = ConditionVariable.new
+      @shutdown = false
+    end
+
     def post(&block)
+      after_fork if @pid != Process.pid
       raise ShutdownError, "Cannot post work to a shutdown ThreadPool" if shutdown?
 
       db = RailsMultisite::ConnectionManagement.current_db

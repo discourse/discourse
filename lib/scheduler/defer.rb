@@ -25,6 +25,27 @@ module Scheduler
       @timeout = DEFAULT_TIMEOUT
       @stats = LruRedux::ThreadSafeCache.new(STATS_CACHE_SIZE)
       @finish = false
+      @running = false
+    end
+
+    def busy?
+      @running || @queue.size > 0
+    end
+
+    def after_fork
+      @queue =
+        WorkQueue::ThreadSafeWrapper.new(
+          WorkQueue::FairQueue.new(:site, 500) do
+            WorkQueue::FairQueue.new(:user, 100) { WorkQueue::BoundedQueue.new(50) }
+          end,
+        )
+      @mutex = Mutex.new
+      @stats_mutex = Mutex.new
+      @paused = false
+      @thread = nil
+      @reactor = nil
+      @finish = false
+      @running = false
     end
 
     def timeout=(t)
@@ -73,11 +94,11 @@ module Scheduler
       end
     end
 
-    def stop!(finish_work: false)
+    def stop!(finish_work: false, timeout: nil)
       if finish_work
         @finish = true
         @queue.push({ finish: true }, force: true)
-        @thread&.join
+        timeout ? @thread&.join(timeout) : @thread&.join
       end
       @thread.kill if @thread&.alive?
       @thread = nil
@@ -124,6 +145,7 @@ module Scheduler
 
       return if finish
 
+      @running = true
       start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       db ||= RailsMultisite::ConnectionManagement::DEFAULT
 
@@ -145,6 +167,7 @@ module Scheduler
     rescue => ex
       Discourse.handle_job_exception(ex, message: "Processing deferred code queue")
     ensure
+      @running = false
       if ActiveRecord::Base.connection&.verify!
         ActiveRecord::Base.connection_handler.clear_active_connections!
       end

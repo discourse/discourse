@@ -110,5 +110,37 @@ RSpec.describe CachedCounting do
 
       expect(RailsCacheCounter.cache_data).to eq(expected)
     end
+
+    it "clears only the local queue on after_fork without deleting Redis counters" do
+      RailsCacheCounter.cache_data.clear
+      CachedCounting.clear_flush_to_db_lock!
+      RailsCacheCounter.perform_increment!("shared", async: true)
+      CachedCounting.flush_in_memory
+
+      RailsCacheCounter.perform_increment!("local_only", async: true)
+      CachedCounting.after_fork
+
+      expect(CachedCounting::QUEUE.length).to eq(0)
+      CachedCounting.flush_to_db
+      expect(RailsCacheCounter.cache_data.keys.map(&:first)).to eq(["shared"])
+    ensure
+      RailsCacheCounter.cache_data.clear
+      CachedCounting.clear_flush_to_db_lock!
+    end
+
+    it "drains local counts to Redis on drain_to_redis" do
+      RailsCacheCounter.cache_data.clear
+      CachedCounting.clear_flush_to_db_lock!
+      RailsCacheCounter.perform_increment!("before_exit", async: true)
+      CachedCounting.drain_to_redis(timeout: 2)
+
+      expect(CachedCounting::QUEUE.length).to eq(0)
+      CachedCounting.flush_to_db
+      expect(RailsCacheCounter.cache_data.keys.map(&:first)).to eq(["before_exit"])
+    ensure
+      RailsCacheCounter.cache_data.clear
+      CachedCounting.clear_flush_to_db_lock!
+      CachedCounting.enable
+    end
   end
 end

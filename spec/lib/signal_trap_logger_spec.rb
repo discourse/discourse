@@ -17,5 +17,21 @@ RSpec.describe SignalTrapLogger do
       expect(fake_logger.errors).to eq(["message 1"])
       expect(fake_logger.infos).to eq(["message 2"])
     end
+
+    it "clears queued messages on after_fork" do
+      fake_logger = FakeLogger.new
+      logger = SignalTrapLogger.instance
+      thread = logger.instance_variable_get(:@thread)
+      thread&.kill
+      thread&.join
+
+      logger.log(fake_logger, "parent only", level: :info)
+      logger.after_fork
+      logger.log(fake_logger, "child message", level: :info)
+
+      wait_for { fake_logger.infos.include?("child message") }
+
+      expect(fake_logger.infos).to eq(["child message"])
+    end
   end
 end

@@ -44,4 +44,13 @@ describe FinalDestination::Resolver do
 
     expect(FinalDestination::Resolver.lookup("example.com")).to eq(%w[1.1.1.1 2.2.2.2])
   end
+
+  it "resets worker state cleanly on after_fork" do
+    Addrinfo.stubs(:getaddrinfo).with { |addr| addr == "example.com" }.returns(mock_response)
+
+    expect(FinalDestination::Resolver.lookup("example.com")).to eq(%w[1.1.1.1 2.2.2.2])
+    FinalDestination::Resolver.after_fork
+    expect(FinalDestination::Resolver.busy?).to eq(false)
+    expect(FinalDestination::Resolver.lookup("example.com")).to eq(%w[1.1.1.1 2.2.2.2])
+  end
 end

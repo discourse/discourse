@@ -53,5 +53,13 @@ RSpec.describe "Multisite SiteSettings", type: :multisite do
 
       expect(cache1.hash).to eq("default" => true)
     end
+
+    it "clears cached values lazily when Process.pid changes" do
+      cache1["stale"] = true
+      expect(cache1.hash).to eq("stale" => true)
+
+      cache1.instance_variable_set(:@cache_pid, Process.pid - 1)
+      expect(cache1.hash).to eq({})
+    end
   end
 end

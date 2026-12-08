@@ -239,4 +239,23 @@ RSpec.describe Scheduler::ThreadPool, type: :multisite do
       expect(results.sort).to eq((0...task_count).to_a)
     end
   end
+
+  describe "fork recovery" do
+    it "resets dead thread state when Process.pid changes" do
+      pool = Scheduler::ThreadPool.new(min_threads: 1, max_threads: 2, idle_time: 0.1)
+      # Simulate a fork where inherited thread objects are dead
+      old_threads = pool.instance_variable_get(:@threads).to_a
+      old_threads.each(&:kill)
+      old_threads.each(&:join)
+      pool.instance_variable_set(:@pid, Process.pid - 1)
+
+      done = Queue.new
+      pool.post { done << :ran }
+
+      Timeout.timeout(2) { expect(done.pop).to eq(:ran) }
+    ensure
+      pool&.shutdown
+      pool&.wait_for_termination(timeout: 2)
+    end
+  end
 end

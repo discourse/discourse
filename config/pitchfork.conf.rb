@@ -26,7 +26,8 @@ else
   logger console_logger
 end
 
-worker_processes (ENV["UNICORN_WORKERS"] || 3).to_i
+web_workers = (ENV["UNICORN_WORKERS"] || 3).to_i
+worker_processes web_workers
 
 # stree-ignore
 listen ENV["UNICORN_LISTENER"] || "#{ENV["UNICORN_BIND_ALL"] ? "" : "127.0.0.1:"}#{(ENV["UNICORN_PORT"] || 3000).to_i}", reuseport: true
@@ -76,12 +77,46 @@ after_mold_fork do |server, mold|
         end
       end
     end
+  else
+    Discourse.after_mold_fork
   end
 
   Discourse.redis.close
   DiscourseVips::Client.use_shared_worker
   Discourse.before_fork
   Process.warmup
+end
+
+refork_after_env = ENV["APP_SERVER_REFORK_AFTER"]
+if refork_after_env && !refork_after_env.empty?
+  raw_limits = refork_after_env.split(",", -1).map(&:strip)
+  if raw_limits.empty? ||
+       raw_limits.any? { |limit| limit != "false" && !limit.match?(/\A[1-9][0-9]*\z/) }
+    raise "APP_SERVER_REFORK_AFTER must contain positive request counts or false"
+  end
+
+  if web_workers < 2
+    warn "Ignoring APP_SERVER_REFORK_AFTER because reforking requires at least two web workers"
+  elsif !Pitchfork::REFORKING_AVAILABLE
+    raise "APP_SERVER_REFORK_AFTER requires Pitchfork reforking support"
+  else
+    limits = raw_limits.map { |v| v == "false" ? false : Integer(v, 10) }
+    condition_class =
+      Class.new(Pitchfork::ReforkCondition::RequestsCount) do
+        def met?(worker, logger)
+          super && Discourse.safe_to_refork?
+        end
+      end
+    set[:refork_condition] = condition_class.new(limits)
+  end
+end
+
+before_worker_exit { |_server, _worker| Discourse.before_worker_exit }
+
+before_service_worker_exit do |_server, _service_worker|
+  Demon::Sidekiq.stop if defined?(Demon::Sidekiq)
+  Demon::DiscourseVips.stop if defined?(Demon::DiscourseVips)
+  DiscoursePluginRegistry.demon_processes.each(&:stop)
 end
 
 after_worker_fork do |server, worker|

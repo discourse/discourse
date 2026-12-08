@@ -30,6 +30,10 @@ module I18n
       @requires_reload = true
     end
 
+    def clear_cached_overrides!
+      @overrides_by_site = {}
+    end
+
     LOAD_MUTEX = Mutex.new
 
     def load_locale(locale)
@@ -281,7 +285,7 @@ module I18n
         @loaded_locales = []
         @cache = nil
         @caches_by_backend = nil
-        @overrides_by_site = {}
+        clear_cached_overrides!
 
         reload_no_cache!
         ensure_all_loaded!
