@@ -431,6 +431,15 @@ export default class ComposerEditor extends Component {
   }
 
   @action
+  showMentionWarning(body) {
+    this.appEvents.trigger("composer-messages:create", {
+      extraClass: "custom-body",
+      templateName: "education",
+      body,
+    });
+  }
+
+  @action
   onExpandPopupMenuOptions(toolbarEvent) {
     const selected = toolbarEvent.selected;
     toolbarEvent.selectText(selected.start, selected.end - selected.start);
@@ -1111,6 +1120,7 @@ export default class ComposerEditor extends Component {
         @forcePreview={{this.forcePreview}}
         @loading={{this.composer.loading}}
         @markdownOptions={{this.markdownOptions}}
+        @onMentionWarning={{this.showMentionWarning}}
         @onPopupMenuAction={{this.composer.onPopupMenuAction}}
         @onSetup={{this.setupEditor}}
         @outletArgs={{lazyHash

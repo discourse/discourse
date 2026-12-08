@@ -3,7 +3,7 @@ import { module, test } from "qunit";
 import ProsemirrorEditor from "discourse/static/prosemirror/components/prosemirror-editor";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 
-// chat's rules: no heading, hr or html
+// a host that cooks no headings, rules or html
 const RULES = ["list", "backticks", "fence", "emphasis", "link", "newline"];
 
 // two parsers for a token, neither taking it

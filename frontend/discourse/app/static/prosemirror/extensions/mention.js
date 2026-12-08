@@ -18,6 +18,7 @@ const extension = {
     mention: {
       attrs: { name: {} },
       inline: true,
+      leafText: (node) => `@${node.attrs.name}`,
       group: "inline",
       draggable: true,
       selectable: false,
@@ -139,8 +140,10 @@ const extension = {
                   return;
                 }
 
-                const hereMention =
-                  context.siteSettings.here_mention.toLowerCase();
+                const everyone = [
+                  context.siteSettings.here_mention,
+                  ...(context.globalMentions ?? []),
+                ].map((name) => name.toLowerCase());
                 const tr = view.state.tr;
                 // Edits during the lookup may have moved or replaced mentions.
                 view.state.doc.descendants((node, pos) => {
@@ -148,7 +151,10 @@ const extension = {
                     return;
                   }
                   const name = node.attrs.name.toLowerCase();
-                  if (name !== hereMention && validity.get(name) === false) {
+                  if (
+                    !everyone.includes(name) &&
+                    validity.get(name) === false
+                  ) {
                     const start = tr.mapping.map(pos);
                     tr.replaceWith(
                       start,
@@ -194,7 +200,9 @@ async function fetchMentions(names, context, validity) {
       response.users.includes(lowerName) || !!response.groups[lowerName]
     );
 
-    checkMentionWarning(name, response, context);
+    if (context.onMentionWarning) {
+      checkMentionWarning(name, response, context);
+    }
   });
 }
 
@@ -256,11 +264,7 @@ function checkMentionWarning(name, response, context) {
   }
 
   if (body) {
-    context.appEvents.trigger("composer-messages:create", {
-      extraClass: "custom-body",
-      templateName: "education",
-      body,
-    });
+    context.onMentionWarning(body);
   }
 }
 
