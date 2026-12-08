@@ -12,6 +12,11 @@ import DButton from "discourse/ui-kit/d-button";
 import DTextField from "discourse/ui-kit/d-text-field";
 import { i18n } from "discourse-i18n";
 
+/** A word as the server stores it: trimmed, with each run of wildcards as one. */
+function normalizeWord(word) {
+  return (word ?? "").trim().replace(/\*+/g, "*");
+}
+
 export default class WatchedWordForm extends Component {
   @service siteSettings;
 
@@ -62,22 +67,18 @@ export default class WatchedWordForm extends Component {
   }
 
   get isUniqueWord() {
-    const existingWords = this.args.filteredContent || [];
-    const filtered = existingWords.filter(
+    return !this.words.some((word) => this.#existsAlready(word));
+  }
+
+  /**
+   * Every word this action already watches, including any the page's search hides.
+   *
+   * @returns {{ word: string, action: string, case_sensitive: boolean }[]}
+   */
+  get #existingWords() {
+    return (this.args.existingWords ?? []).filter(
       (content) => content.action === this.args.actionKey
     );
-
-    const duplicate = filtered.find((content) => {
-      if (content.case_sensitive === true) {
-        return this.words?.includes(content.word);
-      } else {
-        return this.words
-          ?.map((w) => w.toLowerCase())
-          ?.includes(content.word.toLowerCase());
-      }
-    });
-
-    return !duplicate;
   }
 
   @action
@@ -144,6 +145,22 @@ export default class WatchedWordForm extends Component {
           this.formSubmitted = false;
         });
     }
+  }
+
+  /**
+   * Whether the action already watches the word, matched as the server matches it: exactly for a
+   * case-sensitive word, in any case otherwise.
+   */
+  #existsAlready(word) {
+    const typed = normalizeWord(word);
+    if (!typed) {
+      return false;
+    }
+    return this.#existingWords.some((content) =>
+      content.case_sensitive
+        ? content.word === typed
+        : content.word.toLowerCase() === typed.toLowerCase()
+    );
   }
 
   <template>
