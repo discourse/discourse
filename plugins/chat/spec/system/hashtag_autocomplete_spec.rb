@@ -24,15 +24,14 @@ describe "Using #hashtag autocompletion to search for and lookup channels" do
     category.update!(slug: channel2.slug)
     user.user_option.update!(composition_mode: UserOption.composition_mode_types[:markdown])
     topic_page.visit_topic_and_open_composer(topic)
-    chat_page.prefers_drawer
-    chat_page.open_from_header
-    PageObjects::Pages::ChatDrawer.new.open_channel(channel1)
-
     post_input = find("#reply-control textarea.d-editor-input")
     post_input.send_keys("Topic ##{channel2.slug}")
     expect(page).to have_css(".hashtag-autocomplete__link", text: category.name)
     post_input.send_keys(:escape)
 
+    chat_page.prefers_drawer
+    chat_page.open_from_header
+    PageObjects::Pages::ChatDrawer.new.open_channel(channel1)
     chat_channel_page.composer.toggle_editor
     PageObjects::CDP.new.copy_paste(
       "##{channel2.slug} ",
