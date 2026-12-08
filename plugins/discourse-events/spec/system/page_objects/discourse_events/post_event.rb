@@ -158,6 +158,8 @@ module PageObjects
         end
 
         def select_occurrence(position)
+          toggle = find(".event-occurrences-picker__toggle")
+          toggle.click if toggle["aria-expanded"] == "false"
           find(".event-occurrences__date:nth-child(#{position})").click
           self
         end

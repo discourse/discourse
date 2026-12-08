@@ -62,6 +62,7 @@ module DiscourseEvents
           starts_at: start.utc.iso8601(3),
           ends_at: date[:ends_at]&.utc&.iso8601(3),
           current: start == @event.starts_at,
+          started: start <= Time.current,
           ended:,
         }
       end

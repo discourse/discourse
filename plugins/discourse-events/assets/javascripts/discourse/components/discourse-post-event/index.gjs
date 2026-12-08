@@ -48,6 +48,12 @@ const InfoSection = <template>
   </section>
 </template>;
 
+const RecurrenceLabel = <template>
+  <InfoSection class="event-recurrence" @icon="arrows-rotate">
+    {{@label}}
+  </InfoSection>
+</template>;
+
 const OccurrenceDate = <template>
   <InfoSection class="event-dates --occurrence" @icon="calendar-day">
     <time datetime={{@startsAt}}>{{@label}}</time>
@@ -114,6 +120,7 @@ export default class DiscoursePostEvent extends Component {
   @tracked occurrences = [];
   @tracked occurrenceLoadError;
   @tracked selectedReference;
+  @tracked datesExpanded = false;
   @tracked savingAttendance = false;
 
   setupMessageBus = helperFn((_, on) => {
@@ -234,6 +241,12 @@ export default class DiscoursePostEvent extends Component {
     );
   }
 
+  get hasFutureDates() {
+    return this.occurrences.some(
+      (date) => !date.started && !date.ended && date !== this.selectedOccurrence
+    );
+  }
+
   get occurrenceDates() {
     const locale = getCurrentBcp47Locale();
     const timeZone = this.event.allDay
@@ -250,15 +263,17 @@ export default class DiscoursePostEvent extends Component {
       month: "short",
       timeZone,
     });
-    return this.occurrences.map(({ starts_at, occurrence_key }) => {
-      const start = new Date(starts_at);
-      return {
-        starts_at,
-        reference: occurrence_key ?? starts_at,
-        weekday: weekday.format(start),
-        dateLabel: date.format(start),
-      };
-    });
+    return this.occurrences
+      .filter((item) => !item.started && !item.ended)
+      .map(({ starts_at, occurrence_key }) => {
+        const start = new Date(starts_at);
+        return {
+          starts_at,
+          reference: occurrence_key ?? starts_at,
+          weekday: weekday.format(start),
+          dateLabel: date.format(start),
+        };
+      });
   }
 
   get selectedDateLabel() {
@@ -416,6 +431,11 @@ export default class DiscoursePostEvent extends Component {
         }
       }
     }
+  }
+
+  @action
+  toggleDates() {
+    this.datesExpanded = !this.datesExpanded;
   }
 
   @action
@@ -679,51 +699,75 @@ export default class DiscoursePostEvent extends Component {
                 }}
                   <info.Dates />
                 {{/unless}}
-                {{#if event.recurrence}}
-                  <InfoSection class="event-recurrence" @icon="arrows-rotate">
-                    {{this.recurrenceLabel}}
-                  </InfoSection>
+                {{#if
+                  (and
+                    event.recurrence
+                    (or (not this.selectedOccurrence) (not this.hasFutureDates))
+                  )
+                }}
+                  <RecurrenceLabel @label={{this.recurrenceLabel}} />
                 {{/if}}
                 {{#if this.selectedOccurrence}}
-                  {{#if
-                    (and
-                      this.selectedOccurrence.ended
-                      (eq this.occurrences.length 1)
-                    )
-                  }}
-                    <OccurrenceDate
-                      @label={{this.selectedDateLabel}}
-                      @startsAt={{this.selectedOccurrence.starts_at}}
-                    />
-                  {{else}}
-                    <div
-                      aria-label={{i18n
-                        "discourse_post_event.occurrences.dates"
-                      }}
-                      class="event-occurrences"
-                      role="group"
-                    >
-                      {{#each this.occurrenceDates key="reference" as |date|}}
-                        <DButton
-                          class="event-occurrences__date btn-flat"
-                          @action={{fn this.selectOccurrence date.reference}}
-                          @ariaPressed={{eq
-                            this.selectedOccurrence.starts_at
-                            date.starts_at
-                          }}
-                        >
-                          <span
-                            class="event-occurrences__weekday"
-                          >{{date.weekday}}</span>
-                          <span
-                            class="event-occurrences__day"
-                          >{{date.dateLabel}}</span>
-                        </DButton>
-                      {{/each}}
+                  <OccurrenceDate
+                    @label={{this.selectedDateLabel}}
+                    @startsAt={{this.selectedOccurrence.starts_at}}
+                  />
+                  {{#each this.selectedDates key="starts_at" as |date|}}
+                    <Dates @event={{event}} @occurrence={{date}} />
+                  {{/each}}
+                  {{#if this.hasFutureDates}}
+                    <div class="event-occurrences-picker">
+                      <DButton
+                        class="event-occurrences-picker__toggle btn-link"
+                        @action={{this.toggleDates}}
+                        @ariaExpanded={{this.datesExpanded}}
+                      >
+                        {{i18n "discourse_post_event.occurrences.future_dates"}}
+                        {{dIcon "chevron-right"}}
+                      </DButton>
+                      <div
+                        class="event-occurrences-picker__panel
+                          {{if this.datesExpanded 'is-open'}}"
+                        inert={{unless this.datesExpanded true}}
+                      >
+                        <div class="event-occurrences-picker__clip">
+                          <div
+                            aria-label={{i18n
+                              "discourse_post_event.occurrences.dates"
+                            }}
+                            class="event-occurrences"
+                            role="group"
+                          >
+                            {{#each
+                              this.occurrenceDates key="reference"
+                              as |date|
+                            }}
+                              <DButton
+                                class="event-occurrences__date btn-flat"
+                                @action={{fn
+                                  this.selectOccurrence
+                                  date.reference
+                                }}
+                                @ariaPressed={{eq
+                                  this.selectedOccurrence.starts_at
+                                  date.starts_at
+                                }}
+                              >
+                                <span
+                                  class="event-occurrences__weekday"
+                                >{{date.weekday}}</span>
+                                <span
+                                  class="event-occurrences__day"
+                                >{{date.dateLabel}}</span>
+                              </DButton>
+                            {{/each}}
+                          </div>
+                          <RecurrenceLabel @label={{this.recurrenceLabel}} />
+                        </div>
+                      </div>
                     </div>
                   {{/if}}
                   {{#each this.selectedDates key="starts_at" as |date|}}
-                    <Dates @event={{event}} @occurrence={{date}} />
                     {{#if this.showStatus}}
                       <info.Status
                         @attendanceLabel={{i18n

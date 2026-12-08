@@ -41,7 +41,7 @@ describe "Anonymous user RSVPing to an event" do
     start = event.starts_at + 1.week
 
     visit(topic.url)
-    find(".event-occurrences__date:nth-child(2)").click
+    post_event_page.select_occurrence(2)
     post_event_page.going
     expect(login_page).to be_open
 

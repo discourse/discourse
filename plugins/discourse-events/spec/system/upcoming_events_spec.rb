@@ -91,7 +91,7 @@ describe "Upcoming Events" do
       upcoming_events.click_event_on("2026-05-21")
       post_event_page.follow_title_link
       expect(page).to have_current_path(post.relative_url, ignore_query: true)
-      expect(page).to have_css(".event-occurrences__date[aria-pressed='true']", text: "May 21")
+      expect(page).to have_css(".event-dates time[datetime]:not([hidden])", text: "May 21")
       post_event_page.going
       expect(post_event_page).to have_pressed_status(:going)
       expect(

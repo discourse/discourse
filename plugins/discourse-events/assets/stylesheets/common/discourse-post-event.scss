@@ -714,6 +714,45 @@ $show-interested: inherit;
   }
 }
 
+.event-occurrences-picker {
+  &__toggle.btn {
+    margin-inline-start: var(--space-3);
+    min-height: 2rem;
+    font-size: var(--font-down-1);
+
+    .d-icon {
+      font-size: 0.75em;
+    }
+
+    &[aria-expanded="true"] .d-icon {
+      transform: rotate(90deg);
+    }
+  }
+
+  &__panel {
+    display: grid;
+    grid-template-rows: 0fr;
+
+    &.is-open {
+      grid-template-rows: 1fr;
+    }
+  }
+
+  &__clip {
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &__panel {
+      transition: grid-template-rows 160ms ease-out;
+    }
+
+    &__toggle .d-icon {
+      transition: transform 160ms ease-out;
+    }
+  }
+}
+
 .event-occurrences {
   display: flex;
   gap: var(--space-2);

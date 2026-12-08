@@ -450,6 +450,7 @@ en:
         copy_link: "Copy link to this date"
         link_copied: "Link copied"
         dates: "Choose a date"
+        future_dates: "Future dates"
         attendance: "RSVP for %{date}"
         load_error: "Couldn’t load the dates for this event."
         unavailable: "This date is no longer on the event schedule."

@@ -459,7 +459,7 @@ describe "Post event" do
     expect(page).to have_no_css(".going-button")
 
     visit(link.call)
-    expect(page).to have_css(".event-occurrences__date[aria-pressed=true]", text: "Sep 8")
+    expect(page).to have_css(".event-dates time[datetime]:not([hidden])", text: "September 8")
     expect(post_event_page).to have_going_button
   end
 
@@ -475,7 +475,7 @@ describe "Post event" do
     first_date_link = "#{post.topic.url}?event_occurrence=#{post.id}_2026-09-01T10:00:00.000Z"
     freeze_time Time.utc(2026, 9, 1, 11)
     visit(first_date_link)
-    expect(page).to have_css(".event-occurrences__date[aria-pressed=true]", text: "Sep 1")
+    expect(page).to have_css(".event-dates time[datetime]:not([hidden])", text: "September 1")
     expect(page).to have_css(".status.expired")
     expect(page).to have_no_css(".event-status .going-button")
 
@@ -536,8 +536,8 @@ describe "Post event" do
 
         if expected_month && expected_day
           expect(page).to have_css(
-            ".event-occurrences__date[aria-pressed='true'] .event-occurrences__day",
-            text: /#{expected_month} #{expected_day}\b/i,
+            ".event-dates time[datetime]:not([hidden])",
+            text: /#{expected_month}[a-z]* #{expected_day}\b/i,
           )
         end
         expect(page).to have_css(".discourse-local-date", text: expected_time)

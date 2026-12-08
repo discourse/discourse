@@ -54,6 +54,7 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
       avatar_template: "/letter_avatar_proxy/v4/letter/l/{size}.png",
     };
     const dates = [
+      { starts_at: "2026-05-28T14:00:00Z", started: true, ended: true },
       { starts_at: event.startsAt, going: 0, sample_users: [] },
       { starts_at: "2026-06-11T14:00:00Z", going: 995, sample_users: [user] },
     ];
@@ -64,6 +65,11 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
     });
     await render(<template><DiscoursePostEvent @event={{event}} /></template>);
 
+    assert
+      .dom(".event-occurrences-picker__toggle")
+      .hasAttribute("aria-expanded", "false");
+    await click(".event-occurrences-picker__toggle");
+    assert.dom(".event-occurrences__date").exists({ count: 2 });
     await click(".event-occurrences__date:nth-child(2)");
     assert
       .dom(".event-occurrences__attendance [data-user-card='lucas']")
@@ -139,6 +145,7 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
     assert
       .dom('.event-occurrences__date[aria-pressed="true"]')
       .includesText("Jun 4", "the current date is selected");
+    await click(".event-occurrences-picker__toggle");
     await click(".event-occurrences__date:nth-child(2)");
     const imageLink = find(".event-image a").href;
     assert.strictEqual(imageLink, find(".event-info .name a").href);
@@ -190,8 +197,8 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
     });
     await render(<template><DiscoursePostEvent @event={{event}} /></template>);
     assert
-      .dom('.event-occurrences__date[aria-pressed="true"]')
-      .exists("the series has a selected date");
+      .dom(".event-dates time")
+      .exists("the only date is displayed directly");
     event.recurrence = null;
     await rerender();
     assert.dom(".event-date").exists("the ordinary date badge is restored");
@@ -299,9 +306,10 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
     });
     await render(<template><DiscoursePostEvent @event={{event}} /></template>);
     assert.dom(".event-occurrences__weekday").hasText("Wednesday");
-    assert.dom(".event-dates").includesText("2:00 PM");
+    assert.dom(".event-dates + .event-dates").includesText("2:00 PM");
+    await click(".event-occurrences-picker__toggle");
     await click(".event-occurrences__date:nth-child(2)");
-    assert.dom(".event-dates").includesText("3:00 PM");
+    assert.dom(".event-dates + .event-dates").includesText("3:00 PM");
   });
 
   test("an all-day calendar entry opens on its civil date", async function (assert) {
@@ -331,7 +339,7 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
     assert
       .dom('.event-occurrences__date[aria-pressed="true"]')
       .includesText("Jun 11", "the original calendar date is selected");
-    assert.dom(".event-dates").hasText("All day");
+    assert.dom(".event-dates span").hasText("All day");
   });
 
   test("read-only mode keeps the card but drops its controls", async function (assert) {
