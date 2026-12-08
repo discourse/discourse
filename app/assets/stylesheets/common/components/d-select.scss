@@ -46,13 +46,13 @@
       // content stays as wide as when focused. The input keeps a token grow factor because only a
       // growable item counts its own width there; the value's negative margin cancels the one
       // extra gap.
-      .d-select__presentation:is(.--beside-input, :has(> .d-skeleton)) {
+      .d-select__presentation:is(.--beside-input, .--loading) {
         flex: 1 1 0;
         contain: inline-size;
         margin-inline-end: calc(-1 * var(--d-select-trigger-gap));
       }
 
-      .d-select__presentation:is(.--beside-input, :has(> .d-skeleton))
+      .d-select__presentation:is(.--beside-input, .--loading)
         + .d-select__input {
         flex: 0.001 1 0;
         min-width: 0;
@@ -175,9 +175,9 @@
     margin-inline-end: var(--d-select-trigger-gap);
     white-space: nowrap;
 
-    // Alone before the caret, it grows so the caret stays pinned right.
-    &:has(+ .d-select__caret, + .d-select__pending-icon) {
-      flex-grow: 1;
+    // Alone before the caret, it pushes the caret to the far edge.
+    + :is(.d-select__caret, .d-select__pending-icon) {
+      margin-inline-start: auto;
     }
   }
 
@@ -274,7 +274,7 @@
     min-height: 0;
     max-height: var(--d-select-panel-max-height, min(32em, 70dvh));
 
-    > :not(.d-virtual-list, .d-select__listbox--loading) {
+    > :not(.d-virtual-list, .d-select__listbox.--loading) {
       flex-shrink: 0;
     }
 
@@ -289,7 +289,7 @@
     .fk-d-menu-modal & {
       --d-select-sheet-gutter: var(--space-1);
 
-      > :is(.d-virtual-list, .d-select__listbox--loading) {
+      > :is(.d-virtual-list, .d-select__listbox.--loading) {
         margin-inline: var(--d-select-sheet-gutter);
       }
 
@@ -394,7 +394,7 @@
   // also carries d-select__listbox but must not scroll); the first-load skeleton renders in
   // a plain ul that scrolls itself.
   &__panel .d-virtual-list,
-  &__listbox--loading {
+  &__listbox.--loading {
     flex: 0 1 auto;
     min-height: 0;
     max-height: 20em;
@@ -776,9 +776,7 @@
 
     // A disabled field takes no text, so its input only fills what the chips leave and never
     // wraps onto a line of its own.
-    .d-select__trigger.--typeahead.--disabled
-      &:has(.d-select__chip)
-      > .d-select__input {
+    .d-select__trigger.--typeahead.--disabled.--has-value & > .d-select__input {
       flex-basis: 0;
       min-width: 0;
       margin-inline-start: -0.25em;
@@ -907,7 +905,7 @@
 
     // A chip still loading is drawn by its placeholder alone: the chip's own fill around it
     // would frame the bar as a box within a box.
-    &:has(.d-skeleton) {
+    &.--loading {
       padding: 0;
 
       &,
@@ -961,7 +959,7 @@
     min-width: 0;
 
     > .d-virtual-list,
-    > .d-select__listbox--loading {
+    > .d-select__listbox.--loading {
       min-height: 0;
       max-height: var(--d-select-list-max-height, 20em);
       overflow-y: auto;

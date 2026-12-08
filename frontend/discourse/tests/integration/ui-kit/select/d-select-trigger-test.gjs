@@ -917,6 +917,9 @@ module(
         .dom(".d-select__chip")
         .exists({ count: 2 }, "the disabled selection remains unchanged");
       assert
+        .dom(".d-select__trigger")
+        .hasClass("--has-value", "the trigger is marked as holding values");
+      assert
         .dom("[role='listbox']")
         .doesNotExist("the locked multi select stays closed");
     });
@@ -1367,7 +1370,8 @@ module(
           "aria-label",
           "Category",
           "an empty select names only the field"
-        );
+        )
+        .doesNotHaveClass("--has-value", "nor is it marked as holding one");
     });
   }
 );

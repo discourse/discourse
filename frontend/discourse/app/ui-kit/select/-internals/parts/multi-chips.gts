@@ -414,7 +414,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
         <DAsyncContent @asyncData={{@selection}}>
           <:loading>
             {{#each (this.visibleChips this.chipSkeletons) key="key" as |row|}}
-              <li class="d-select__chip" data-key={{row.key}}>
+              <li class="d-select__chip --loading" data-key={{row.key}}>
                 {{#if @hasSelectionLoadingBlock}}
                   {{yield to="selectionLoading"}}
                 {{else}}
@@ -509,7 +509,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
               {{/let}}
             {{/each}}
             {{#if (this.showsPasteChip chips)}}
-              <li class="d-select__chip">
+              <li class="d-select__chip --loading">
                 {{#if @hasSelectionLoadingBlock}}
                   {{yield to="selectionLoading"}}
                 {{else}}

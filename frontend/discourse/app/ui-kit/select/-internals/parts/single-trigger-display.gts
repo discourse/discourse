@@ -108,7 +108,7 @@ const SingleTriggerDisplay: TemplateOnlyComponent<SingleTriggerDisplaySignature>
           <DAsyncContent @asyncData={{@resolveSelection}} @context={{@value}}>
             <:loading>
               {{#unless @editing}}
-                <span class="d-select__presentation">
+                <span class="d-select__presentation --loading">
                   {{~#if @hasSelectionLoadingBlock~}}
                     {{yield to="selectionLoading"}}
                   {{~else~}}
@@ -161,7 +161,7 @@ const SingleTriggerDisplay: TemplateOnlyComponent<SingleTriggerDisplaySignature>
             <:loading>
               {{#if (and (not @editing) (or @pending (not @triggerFocused)))}}
                 <span
-                  class="d-select__presentation --beside-input"
+                  class="d-select__presentation --beside-input --loading"
                   id={{@selectionId}}
                 >
                   {{~#if @hasSelectionLoadingBlock~}}
@@ -214,7 +214,7 @@ const SingleTriggerDisplay: TemplateOnlyComponent<SingleTriggerDisplaySignature>
         <DAsyncContent @asyncData={{@resolveSelection}} @context={{@value}}>
           <:loading>
             {{#unless @editing}}
-              <span class="d-select__presentation">
+              <span class="d-select__presentation --loading">
                 {{#if @hasSelectionLoadingBlock}}
                   {{yield to="selectionLoading"}}
                 {{else}}

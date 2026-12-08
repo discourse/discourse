@@ -87,11 +87,7 @@ const LoadingList: TemplateOnlyComponent<LoadingListSignature> = <template>
   {{! The skeleton scrolls itself, and its rows are inert placeholders, so it would be
   adopted as a tab stop by a browser with keyboard-focusable scrollers — a stop onto
   nothing, in a panel the reader is still waiting on. }}
-  <ul
-    aria-busy="true"
-    class="d-select__listbox d-select__listbox--loading"
-    tabindex="-1"
-  >
+  <ul aria-busy="true" class="d-select__listbox --loading" tabindex="-1">
     {{#if @engine.config.loadingStatus}}
       <li class="d-select__loading-status" role="status">
         {{dIcon "spinner" class="d-select__pending-icon"}}

@@ -104,6 +104,9 @@ export default class VariantPresenter
     if (this.isDisabled) {
       classes.push("--disabled");
     }
+    if (this.#engine.hasValue) {
+      classes.push("--has-value");
+    }
     return classes.join(" ");
   }
 

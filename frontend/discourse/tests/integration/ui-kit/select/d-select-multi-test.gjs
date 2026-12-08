@@ -1007,12 +1007,12 @@ module(
       await dSelect().open();
       try {
         paste(".d-select__filter", "Apple|Cherry");
-        await waitFor(".d-select__listbox--loading", { timeout: 2000 });
+        await waitFor(".d-select__listbox.--loading", { timeout: 2000 });
         assert
           .dom("[role='option']")
           .doesNotExist("the rows give way to loading placeholders");
         assert
-          .dom(".d-select__listbox--loading")
+          .dom(".d-select__listbox.--loading")
           .hasAttribute("aria-busy", "true");
         find(".d-select__filter").dispatchEvent(
           new KeyboardEvent("keydown", {
@@ -1054,7 +1054,7 @@ module(
       await dSelect().open();
       try {
         paste(".d-select__filter", "Apple|Cherry");
-        await waitFor(".d-select__listbox--loading", { timeout: 2000 });
+        await waitFor(".d-select__listbox.--loading", { timeout: 2000 });
         const input = find(".d-select__filter");
         input.value = "Ban";
         input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -1098,8 +1098,8 @@ module(
           .dom(".d-select__chip:first-child .d-select__chip-label")
           .hasText("Banana", "the held chip is still drawn");
         assert
-          .dom(".d-select__chip:last-child .d-skeleton")
-          .exists("the placeholder comes after it");
+          .dom(".d-select__chip.--loading:last-child .d-skeleton")
+          .exists("the placeholder comes after it, marked as loading");
       } finally {
         parsed.resolve([FRUIT[0], FRUIT[2]]);
         await settled();

@@ -653,6 +653,9 @@ module(
           .dom(".d-select__trigger .d-skeleton")
           .exists("the value slot shows the loading skeleton");
         assert
+          .dom(".d-select__presentation")
+          .hasClass("--loading", "the loading value is marked for styling");
+        assert
           .dom(".d-select__trigger")
           .hasAttribute("aria-busy", "true", "the trigger region is busy");
         assert
@@ -666,6 +669,9 @@ module(
       assert
         .dom("input[role='combobox']")
         .hasValue("Banana", "the new value shows once the update ends");
+      assert
+        .dom(".d-select__presentation.--loading")
+        .doesNotExist("the loading mark goes with the skeleton");
       assert.dom(".d-select__caret").exists("the caret is back");
       assert.dom(".d-select__pending-icon").doesNotExist("the spinner is gone");
       assert
@@ -792,8 +798,8 @@ module(
       await click("[role='combobox']");
       await duringUpdate(gate, click(optionWithText("Suggest")), () => {
         assert
-          .dom(".d-select__chip .d-skeleton")
-          .exists("the chips show the loading skeleton");
+          .dom(".d-select__chip.--loading .d-skeleton")
+          .exists("the chips show the loading skeleton, marked for styling");
         assert
           .dom(".d-select__chip-list")
           .doesNotIncludeText(
@@ -811,6 +817,9 @@ module(
           "Cherry pie",
           "the added chip shows once the update ends"
         );
+      assert
+        .dom(".d-select__chip.--loading")
+        .doesNotExist("no chip keeps the loading mark");
       assert
         .dom(".d-select__chip-list")
         .includesText("Apple", "the held chips come back");
@@ -2166,11 +2175,11 @@ module(
       await click(QUERY);
       const picked = click(requireOption("Suggest tags"));
       await waitUntil(() => release);
-      await waitFor(".d-select__listbox--loading .d-select__skeleton");
+      await waitFor(".d-select__listbox.--loading .d-select__skeleton");
 
       assert
         .dom(
-          "ul[role='listbox']:not(.d-select__listbox--loading) .d-select__skeleton"
+          "ul[role='listbox']:not(.d-select__listbox.--loading) .d-select__skeleton"
         )
         .doesNotExist("a swap is not more rows for the same query");
 
