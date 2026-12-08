@@ -404,10 +404,21 @@ in one of the three group settings, or the drafts category is rejected.
 - Articles, listings, feed, sitemap, redirects, and topic canonicals use the same
   publication visibility query. A topic moved out of the Blog category disappears
   from the blog; it can become available again if restored while still published.
-- Public responses use `private, no-store` in v1 so visibility revocation takes
-  effect on the next request. Do not add a CDN cache without a purge/revocation
-  design. Already delivered pages, feeds, screenshots, and search copies cannot
-  be recalled.
+- **Anonymous cache warning:** Public articles, listings, About and the feed use
+  Discourse’s one-minute anonymous response cache when requested without a query
+  string; the sitemap does not. The forum root (`/`) is
+  excluded when it displays the blog as the site homepage. Content that was public
+  may still appear to anonymous readers for up to one minute after a discussion
+  is hidden, deleted, or moved to a restricted category. Publish, republish,
+  and unpublish through the blog editor invalidate the blog cache automatically.
+  Blog configuration and theme changes also invalidate it. To invalidate all
+  anonymous blog entries immediately for the current site, run
+  `Blog::AnonymousResponses.expire!` in the Rails console. On multisite, select
+  the site by its configured database key:
+  `RailsMultisite::ConnectionManagement.with_connection("site_db") { Blog::AnonymousResponses.expire! }`.
+  This does not clear the forum’s anonymous cache. `_bypass_cache` skips the cache only for
+  the request that sends the cookie. Responses still say `private, no-store`;
+  do not cache them at a CDN. Already delivered copies cannot be recalled.
 - Preview is authenticated on the community, `noindex` and `no-store`; it does not change
   Guardian permissions or enable anonymous share tokens.
 - **Secure uploads, login-required sites, and sites that prohibit anonymous file
