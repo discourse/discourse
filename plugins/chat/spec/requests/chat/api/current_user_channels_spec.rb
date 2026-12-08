@@ -171,9 +171,14 @@ describe Chat::Api::CurrentUserChannelsController do
           channel.membership_for(current_user).mark_read!(seen_reply.id)
         end
 
-        def reply_in_thread(user, message)
+        def reply_in_thread(user, message, staged_id: nil)
           sign_in(user)
-          post "/chat/#{channel.id}.json", params: { message: message, thread_id: thread.id }
+          post "/chat/#{channel.id}.json",
+               params: {
+                 message: message,
+                 thread_id: thread.id,
+                 staged_id: staged_id,
+               }
           expect(response.status).to eq(200)
         end
 
@@ -195,7 +200,10 @@ describe Chat::Api::CurrentUserChannelsController do
         it "does not count replies posted after the thread's original message was trashed" do
           trash_original_message
           Group.refresh_automatic_groups_for_user!(current_user)
-          events = MessageBus.track_publish { reply_in_thread(admin, "reply in a trashed thread") }
+          events =
+            MessageBus.track_publish do
+              reply_in_thread(admin, "reply in a trashed thread", staged_id: "pending-reply")
+            end
           watcher =
             MessageBus::Client.new(
               client_id: "watcher",
@@ -209,6 +217,15 @@ describe Chat::Api::CurrentUserChannelsController do
                 event.channel.start_with?("/chat/#{channel.id}/")
             end
           expect(channel_events.select { |event| watcher.allowed?(event) }).to be_empty
+
+          sent =
+            channel_events.find do |event|
+              event.channel == "/chat/#{channel.id}/thread/#{thread.id}" &&
+                event.data["type"] == "sent"
+            end
+          expect(sent).to be_present
+          expect(sent.user_ids).to include(admin.id)
+          expect(sent.data["staged_id"]).to eq("pending-reply")
 
           sign_in(current_user)
           get "/chat/api/channels/#{channel.id}/threads/#{thread.id}/messages"
