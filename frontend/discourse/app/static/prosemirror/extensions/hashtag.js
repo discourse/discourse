@@ -237,22 +237,20 @@ async function fetchHashtags(hashtags, context) {
     return;
   }
 
-  const cache = getHashtagAutocompleteCache();
-  if (cache) {
-    const cachedItems = Object.values(cache).flat().filter(Boolean);
-    cachedItems.forEach((item) => {
-      if (slugs.includes(item.ref)) {
-        VALID_HASHTAGS.set(cacheKey(context, item.ref), item);
-        slugs.splice(slugs.indexOf(item.ref), 1);
-      }
-    });
-  }
+  const order = context.site.hashtag_configurations[hashtagContext(context)];
+  const cache = getHashtagAutocompleteCache(order);
+  const cachedItems = [...cache.values()].flat().filter(Boolean);
+  cachedItems.forEach((item) => {
+    if (slugs.includes(item.ref)) {
+      VALID_HASHTAGS.set(cacheKey(context, item.ref), item);
+      slugs.splice(slugs.indexOf(item.ref), 1);
+    }
+  });
 
   if (!slugs.length) {
     return;
   }
 
-  const order = context.site.hashtag_configurations[hashtagContext(context)];
   const response = await ajax("/hashtags", { data: { slugs, order } });
 
   const validTags = Object.values(response || {})

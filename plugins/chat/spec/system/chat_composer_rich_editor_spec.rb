@@ -40,6 +40,38 @@ RSpec.describe "Chat composer rich editor" do
     JS
   end
 
+  it "keeps the open post editor's preview when switching chat to rich text" do
+    topic = Fabricate(:post).topic
+    current_user.user_option.update!(composition_mode: UserOption.composition_mode_types[:markdown])
+    PageObjects::Pages::Topic.new.visit_topic_and_open_composer(topic)
+    find("#reply-control textarea.d-editor-input").fill_in(with: "Post draft")
+    expect(page).to have_css("#reply-control .d-editor-preview", text: "Post draft")
+
+    chat_page.prefers_drawer
+    chat_page.open_from_header
+    PageObjects::Pages::ChatDrawer.new.open_channel(channel_1)
+    channel_page.composer.toggle_editor
+
+    expect(channel_page.composer).to have_rich_editor
+    expect(page).to have_css("#reply-control .d-editor-preview", text: "Post draft")
+    expect(page).to have_css("#reply-control .toggle-preview")
+  end
+
+  it "preserves list item boundaries when pasting a table cell into chat" do
+    chat_page.visit_channel(channel_1)
+    channel_page.composer.input.click
+    page.execute_script(<<~JS)
+      const data = new DataTransfer();
+      data.setData("text/html", "<table><tr><td>Colors<ul><li>Red</li><li><span>Bl</span>ue</li></ul>Done</td></tr></table>");
+      document.querySelector(".chat-composer__input").dispatchEvent(
+        new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true })
+      );
+    JS
+    expect(page).to have_css(".chat-composer__input :is(td,th)", exact_text: "Colors Red Blue Done")
+    channel_page.click_send_message
+    expect(page).to have_css(".chat-message-text :is(td,th)", exact_text: "Colors Red Blue Done")
+  end
+
   it "keeps the markdown editor while the upcoming change is off" do
     SiteSetting.enable_composer_picker_and_rich_chat = false
     chat_page.visit_channel(channel_1)
@@ -295,7 +327,8 @@ RSpec.describe "Chat composer rich editor" do
     chat_page.visit_channel(channel_1)
     channel_page.composer.input.send_keys(":grimac")
     find(".emoji-shortname", text: "grimacing").click
-    channel_page.composer.input.send_keys("@#{other_user.username}")
+    expect(page).to have_css(".chat-composer__input:focus")
+    page.send_keys("@#{other_user.username}")
     find(".autocomplete.ac-user", text: other_user.username).click
 
     expect(channel_page.composer).to have_value(":grimacing: @#{other_user.username} ")

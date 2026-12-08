@@ -577,16 +577,28 @@ const extension = {
 
     function unwrapInlineHtml(fragment) {
       const children = [];
+      let previousWasList = false;
       fragment.forEach((node) => {
-        if (shouldUnwrap(node)) {
-          unwrapInlineHtml(node.content).forEach((child) =>
-            children.push(child)
-          );
-        } else {
-          children.push(
-            node.isLeaf ? node : node.copy(unwrapInlineHtml(node.content))
-          );
+        const unwrap = shouldUnwrap(node);
+        const child = node.isLeaf
+          ? node
+          : node.copy(unwrapInlineHtml(node.content));
+        const content = unwrap ? child.content : Fragment.from(child);
+        if (!content.size) {
+          return;
         }
+
+        const isList = unwrap && DOM_PARSED_IN_CELL.includes(node.attrs.tag);
+        if (
+          (previousWasList || isList) &&
+          children.length &&
+          !/\s$/.test(children.at(-1).text ?? "") &&
+          !/^\s/.test(content.firstChild.text ?? "")
+        ) {
+          children.push(node.type.schema.text(" "));
+        }
+        content.forEach((item) => children.push(item));
+        previousWasList = isList;
       });
       return Fragment.fromArray(children);
     }
