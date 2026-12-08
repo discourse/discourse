@@ -67,7 +67,7 @@ div.poll-outer,
         padding: 0.5em;
 
         // A flat button, as the menu it replaces was.
-        .ranked-choice-poll-option__rank.d-select {
+        &__rank.d-select {
           flex: none;
           width: auto;
           min-height: auto;
