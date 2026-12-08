@@ -1130,28 +1130,55 @@ module("Integration | ui-kit | DModal", function (hooks) {
     });
   });
 
-  module("Escape in the modal's own search field", function (innerHooks) {
+  module("Escape in the modal's own list search", function (innerHooks) {
     innerHooks.beforeEach(function () {
       this.closed = 0;
       this.closeModal = () => this.closed++;
     });
 
-    test("text in the field keeps the modal open until the field is empty", async function (assert) {
+    test("a search field driving a listbox keeps the modal open while it holds text", async function (assert) {
       await render(
         <template>
           <DModal @closeModal={{this.closeModal}} @inline={{true}}>
-            <:body><input class="own-search" type="search" /></:body>
+            <:body>
+              <input
+                aria-autocomplete="list"
+                aria-controls="own-options"
+                class="own-search"
+                type="search"
+              />
+              <ul id="own-options" role="listbox"></ul>
+            </:body>
           </DModal>
         </template>
       );
 
       await fillIn(".own-search", "app");
       await triggerKeyEvent(".own-search", "keydown", "Escape");
-      assert.strictEqual(this.closed, 0, "the modal stays open");
+      assert.strictEqual(this.closed, 0, "the field's list keeps the key");
 
       await fillIn(".own-search", "");
       await triggerKeyEvent(".own-search", "keydown", "Escape");
       assert.strictEqual(this.closed, 1, "an empty field closes the modal");
+    });
+
+    test("a plain search field with text does not hold Escape", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body><input class="plain-search" type="search" /></:body>
+          </DModal>
+        </template>
+      );
+
+      await fillIn(".plain-search", "app");
+      await triggerKeyEvent(".plain-search", "keydown", "Escape");
+
+      assert.strictEqual(
+        this.closed,
+        1,
+        "browsers differ on clearing it, so the modal closes as before"
+      );
     });
 
     test("a plain text field with text does not hold Escape", async function (assert) {
@@ -1552,11 +1579,19 @@ module("Integration | ui-kit | DModal", function (hooks) {
       assert.strictEqual(this.closed.lower, 1, "the one below stays open");
     });
 
-    test("Escape closes a top modal while a search field below it holds text", async function (assert) {
+    test("Escape closes a top modal while a list search below it holds text", async function (assert) {
       await render(
         <template>
           <DModal @closeModal={{this.closeLower}} @inline={{true}}>
-            <:body><input class="lower-search" type="search" /></:body>
+            <:body>
+              <input
+                aria-autocomplete="list"
+                aria-controls="lower-options"
+                class="lower-search"
+                type="search"
+              />
+              <ul id="lower-options" role="listbox"></ul>
+            </:body>
           </DModal>
           {{#if this.upperOpen.value}}
             <DModal

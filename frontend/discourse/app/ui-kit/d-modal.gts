@@ -536,35 +536,42 @@ export default class DModal extends Component<DModalSignature> {
    * while that listbox is rendered.
    */
   #focusedListFieldClaimsEnter() {
+    return !!this.#focusedListField();
+  }
+
+  /**
+   * A search field in this modal that drives a listbox clears its own query on Escape, so the
+   * first Escape empties the search and only the next one closes the modal. Plain search fields
+   * don't hold the key: not every browser clears them on Escape. A field in a layer below does
+   * not hold this modal open.
+   */
+  #focusedSearchClaimsEscape() {
+    const field = this.#focusedListField();
+    return (
+      !!field && field.value !== "" && !!this._wrapperElement?.contains(field)
+    );
+  }
+
+  /**
+   * The focused field when it drives a rendered listbox through `aria-autocomplete` and
+   * `aria-controls`, or `null`.
+   */
+  #focusedListField(): HTMLInputElement | null {
     const field = document.activeElement;
     if (
       !(field instanceof HTMLInputElement) ||
       !field.hasAttribute("aria-autocomplete")
     ) {
-      return false;
+      return null;
     }
 
-    return (field.getAttribute("aria-controls") ?? "")
+    const controlsListbox = (field.getAttribute("aria-controls") ?? "")
       .split(/\s+/)
       .some(
         (id) =>
           id && document.getElementById(id)?.getAttribute("role") === "listbox"
       );
-  }
-
-  /**
-   * A search field in this modal that holds text clears it on Escape, as browsers do, so the
-   * first Escape empties the search and only the next one closes the modal. A field in a layer
-   * below does not hold this modal open.
-   */
-  #focusedSearchClaimsEscape() {
-    const field = document.activeElement;
-    return (
-      field instanceof HTMLInputElement &&
-      field.type === "search" &&
-      field.value !== "" &&
-      !!this._wrapperElement?.contains(field)
-    );
+    return controlsListbox ? field : null;
   }
 
   #animateBackdropOpacity(position: number) {
