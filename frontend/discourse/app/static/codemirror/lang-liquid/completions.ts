@@ -1,20 +1,41 @@
 // `findContext` and `pathOf` are based on @codemirror/lang-liquid, Copyright (C)
 // 2018-2023 by Marijn Haverbeke and others, MIT License
 
+import type {
+  Completion,
+  CompletionContext,
+  CompletionSection,
+  CompletionSource,
+} from "@codemirror/autocomplete";
 import {
   insertCompletionText,
   pickedCompletion,
   startCompletion,
 } from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
+import type { EditorState } from "@codemirror/state";
+import type { SyntaxNode } from "@lezer/common";
 import { IterMode } from "@lezer/common";
+import type { LiquidOptions } from "discourse/lib/liquid-language";
 import { i18n } from "discourse-i18n";
 import {
   FILTER_ARGUMENTS,
   LOOP_OBJECTS,
   TAG_ARGUMENTS,
   TAG_BLOCKS,
-} from "./syntax.js";
+} from "./syntax.ts";
+
+type Scope = Record<string, unknown>;
+type Aliases = Record<string, string[] | null | undefined>;
+interface Names {
+  scope: Scope;
+  aliases: Aliases;
+}
+type CursorContext =
+  | { type: "filter"; from: number }
+  | { type: "tag"; from: number }
+  | { type: "expression"; from: number; node: SyntaxNode }
+  | { type: "property"; from: number; node: SyntaxNode; target: SyntaxNode };
 
 // Built per editor rather than at import, so they follow the current locale.
 function liquidSections() {
@@ -42,7 +63,10 @@ const ARRAY_PROPERTIES = ["first", "last", "size"].map((label) => ({
   type: "property",
 }));
 
-function tagOptions(names, section) {
+function tagOptions(
+  names: readonly string[],
+  section: CompletionSection
+): Completion[] {
   const labels = new Set(
     names.flatMap((name) => [name, ...(TAG_BLOCKS[name] ?? [])])
   );
@@ -61,7 +85,10 @@ function tagOptions(names, section) {
   });
 }
 
-function filterOptions(names, section) {
+function filterOptions(
+  names: readonly string[],
+  section: CompletionSection
+): Completion[] {
   return names.map((label) => ({
     label,
     type: "function",
@@ -72,18 +99,24 @@ function filterOptions(names, section) {
 
 // Names come from templates, so a name like `constructor` must not find a
 // built-in.
-function dictionary(entries = {}) {
+function scopeOf(entries: object): Scope {
   return Object.assign(Object.create(null), entries);
 }
 
-function isRecord(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
+function emptyAliases(): Aliases {
+  return Object.create(null);
+}
+
+const isArray: (value: unknown) => value is readonly unknown[] = Array.isArray;
+
+function isRecord(value: unknown): value is Scope {
+  return value !== null && typeof value === "object" && !isArray(value);
 }
 
 // Picking an object leaves the cursor after its dot, ready for a property. A
 // key that is not a name is read with a subscript in place of the dot; null
 // means it cannot be written at all.
-function keyApply(label, record) {
+function keyApply(label: string, record: boolean): Completion["apply"] | null {
   let text = label;
   const subscript = !IDENTIFIER.test(label);
   if (subscript) {
@@ -111,16 +144,21 @@ function keyApply(label, record) {
   };
 }
 
-const DECLARATIONS = ["assign", "capture", "for", "tablerow"];
+const DECLARATIONS: readonly (string | undefined)[] = [
+  "assign",
+  "capture",
+  "for",
+  "tablerow",
+];
 
-function declares(node) {
+function declares(node: SyntaxNode) {
   return (
     DECLARATIONS.includes(node.prevSibling?.name) ||
     (node.parent?.name === "AssignmentExpression" && !node.prevSibling)
   );
 }
 
-function findContext(context) {
+function findContext(context: CompletionContext): CursorContext | null {
   const { state, pos } = context;
   const node = syntaxTree(state)
     .resolveInner(pos, -1)
@@ -147,11 +185,14 @@ function findContext(context) {
   if (before === "{%") {
     return { type: "tag", from: pos };
   }
-  if (node.name === "PropertyName" && node.parent.name === "MemberExpression") {
-    return { type: "property", from: node.from, target: node.parent, node };
+  if (
+    node.name === "PropertyName" &&
+    node.parent!.name === "MemberExpression"
+  ) {
+    return { type: "property", from: node.from, target: node.parent!, node };
   }
-  if (node.name === "." && node.parent.name === "MemberExpression") {
-    return { type: "property", from: pos, target: node.parent, node };
+  if (node.name === "." && node.parent!.name === "MemberExpression") {
+    return { type: "property", from: pos, target: node.parent!, node };
   }
   if (node.name === "MemberExpression" && before === ".") {
     return { type: "property", from: pos, target: node, node };
@@ -173,7 +214,10 @@ function findContext(context) {
   return context.explicit ? { type: "expression", from: pos, node } : null;
 }
 
-function pathOf(state, node) {
+function pathOf(
+  state: EditorState,
+  node: SyntaxNode | null | undefined
+): string[] | null {
   const path = [];
 
   for (;;) {
@@ -211,7 +255,7 @@ function pathOf(state, node) {
 // The value at `path` and the path it has in the root scope, where a loop
 // variable reads as its collection and every list element as "[]". Lists in
 // the context are examples, so any element stands in for the rest.
-function resolve(scope, aliases, path) {
+function resolve(scope: Scope, aliases: Aliases, path: string[]) {
   const [name, ...keys] = path;
   if (!(name in scope)) {
     return undefined;
@@ -220,7 +264,7 @@ function resolve(scope, aliases, path) {
   let value = scope[name];
   const canonical = [...(aliases[name] ?? [name])];
   for (const key of keys) {
-    if (Array.isArray(value)) {
+    if (isArray(value)) {
       if (key === "size") {
         value = value.length;
         canonical.push(key);
@@ -229,7 +273,7 @@ function resolve(scope, aliases, path) {
       if (key === "last") {
         value = value.at(-1);
       } else if (key === "first" || key === "[]" || /^\d+$/.test(key)) {
-        value = value[key] ?? value[0];
+        value = value[key as keyof typeof value] ?? value[0];
       } else {
         return undefined;
       }
@@ -249,16 +293,21 @@ function resolve(scope, aliases, path) {
 // range or a filtered assign. It completes as a name without properties.
 const UNKNOWN = Symbol("unknown");
 
-function bind(names, name, value, path) {
+function bind(
+  names: Names,
+  name: string,
+  value: unknown,
+  path: string[] | null | undefined
+) {
   names.scope[name] = value;
   names.aliases[name] = path || null;
 }
 
 // `names` with the variables of each loop around `node` bound to an element
 // of its collection.
-function withLoops(state, names, node) {
+function withLoops(state: EditorState, names: Names, node: SyntaxNode): Names {
   const loops = [];
-  for (let parent = node; parent; parent = parent.parent) {
+  for (let parent: SyntaxNode | null = node; parent; parent = parent.parent) {
     const loop = LOOP_OBJECTS[parent.name];
     const tag = parent.firstChild;
     if (loop && tag?.name === "Tag" && node.from >= tag.to) {
@@ -271,7 +320,7 @@ function withLoops(state, names, node) {
   }
 
   // Inherited rather than copied, as this runs for every assign in a loop.
-  const result = {
+  const result: Names = {
     scope: Object.create(names.scope),
     aliases: Object.create(names.aliases),
   };
@@ -284,7 +333,7 @@ function withLoops(state, names, node) {
 
     const path = pathOf(state, collection);
     const found = path && resolve(result.scope, result.aliases, path);
-    const list = Array.isArray(found?.value) ? found.value : [];
+    const list = isArray(found?.value) ? found.value : [];
     bind(
       result,
       state.sliceDoc(binding.from, binding.to),
@@ -300,8 +349,8 @@ function withLoops(state, names, node) {
 // The root scope with what `assign` and `capture` set before `pos`, from the
 // end of an assign tag or of a capture block. An assign of a path reads as
 // that path.
-function withAssigns(state, root, pos) {
-  const names = { scope: dictionary(root), aliases: dictionary() };
+function withAssigns(state: EditorState, root: object, pos: number): Names {
+  const names: Names = { scope: scopeOf(root), aliases: emptyAliases() };
 
   syntaxTree(state).iterate({
     to: pos,
@@ -328,7 +377,7 @@ function withAssigns(state, root, pos) {
 
         const at = withLoops(state, names, node);
         const path = !node.getChild("Filter") && pathOf(state, value);
-        const found = path && resolve(at.scope, at.aliases, path);
+        const found = path ? resolve(at.scope, at.aliases, path) : undefined;
         bind(
           names,
           state.sliceDoc(target.from, target.to),
@@ -342,7 +391,12 @@ function withAssigns(state, root, pos) {
   return names;
 }
 
-function scopeAt(state, node, pos, root) {
+function scopeAt(
+  state: EditorState,
+  node: SyntaxNode,
+  pos: number,
+  root: object
+): Names {
   const names = withAssigns(state, root, pos);
   const scoped = withLoops(state, names, node);
   return {
@@ -351,7 +405,11 @@ function scopeAt(state, node, pos, root) {
   };
 }
 
-function contextOptions(object, { base, aliases = dictionary() }, describe) {
+function contextOptions(
+  object: Scope,
+  { base, aliases = emptyAliases() }: { base?: string[]; aliases?: Aliases },
+  describe: LiquidOptions["describe"]
+): Completion[] {
   const options = [];
 
   for (const [label, value] of Object.entries(object)) {
@@ -391,10 +449,10 @@ function contextOptions(object, { base, aliases = dictionary() }, describe) {
 
 /**
  * Completes Liquid tags, filters, and the paths of an example render context.
- *
- * @param {import("discourse/lib/liquid-language").LiquidOptions} [options]
  */
-export function liquidCompletionSource(options = {}) {
+export function liquidCompletionSource(
+  options: LiquidOptions = {}
+): CompletionSource {
   const sections = liquidSections();
   const tags = tagOptions(
     options.tags ?? Object.keys(TAG_BLOCKS),
@@ -411,13 +469,13 @@ export function liquidCompletionSource(options = {}) {
       return null;
     }
 
-    let result;
+    let result: Completion[] | undefined;
     if (cx.type === "tag") {
       result = tags;
     } else if (cx.type === "filter") {
       result = filters;
     } else {
-      const root =
+      const root: object =
         (typeof options.scope === "function"
           ? options.scope()
           : options.scope) ?? {};
@@ -433,7 +491,7 @@ export function liquidCompletionSource(options = {}) {
       } else {
         const path = pathOf(context.state, cx.target.getChild("Expression"));
         const found = path && resolve(scope, aliases, path);
-        if (Array.isArray(found?.value)) {
+        if (isArray(found?.value)) {
           result = ARRAY_PROPERTIES;
         } else if (isRecord(found?.value)) {
           result = contextOptions(

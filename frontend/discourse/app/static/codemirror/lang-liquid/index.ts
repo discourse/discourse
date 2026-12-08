@@ -1,6 +1,8 @@
 import { liquidLanguage } from "@codemirror/lang-liquid";
 import { Language, syntaxTree } from "@codemirror/language";
+import type { Extension } from "@codemirror/state";
 import { EditorState, Prec } from "@codemirror/state";
+import type { Input, SyntaxNode, TreeFragment } from "@lezer/common";
 import { parseMixed, Parser } from "@lezer/common";
 
 // Liquid has no line comments outside a tag, so a line is commented with a
@@ -9,9 +11,9 @@ export const LIQUID_COMMENT = {
   block: { open: "{% comment %}", close: "{% endcomment %}" },
 };
 
-function liquidTagAt(state, pos, side) {
+function liquidTagAt(state: EditorState, pos: number, side: -1 | 0 | 1) {
   for (
-    let node = syntaxTree(state).resolve(pos, side);
+    let node: SyntaxNode | null = syntaxTree(state).resolve(pos, side);
     node;
     node = node.parent
   ) {
@@ -26,7 +28,7 @@ function liquidTagAt(state, pos, side) {
 // renderer accepts that tag. The lines with the tag's own delimiters break if
 // commented on their own, so they are only commented along with the whole
 // tag, as a block.
-export function liquidStatementComments(lineComments) {
+export function liquidStatementComments(lineComments: boolean): Extension {
   return Prec.highest(
     EditorState.languageData.of((state, pos, side) => {
       const tag = liquidTagAt(state, pos, side);
@@ -59,25 +61,27 @@ export function liquidStatementComments(lineComments) {
 // space. Swapping one character for one keeps every offset in the document.
 const TRIM_MARKERS = /\{\{-|\{%-|-\}\}|-%\}/g;
 
-function blankDash(marker) {
+function blankDash(marker: string) {
   return marker.startsWith("-")
     ? ` ${marker.slice(1)}`
     : `${marker.slice(0, 2)} `;
 }
 
-class TrimInput {
-  #input;
-  #chunk;
-  #chunkFrom;
-  #chunkTo;
+class TrimInput implements Input {
+  declare readonly length: number;
+  declare readonly lineChunks: boolean;
+  #input: Input;
+  #chunk!: string;
+  #chunkFrom!: number;
+  #chunkTo?: number;
 
-  constructor(input) {
+  constructor(input: Input) {
     this.#input = input;
     this.length = input.length;
     this.lineChunks = input.lineChunks;
   }
 
-  read(from, to) {
+  read(from: number, to: number) {
     // Two characters either side catch a marker that the range splits.
     const start = Math.max(0, from - 2);
     const end = Math.min(this.length, to + 2);
@@ -89,7 +93,7 @@ class TrimInput {
 
   // A chunk can be a whole line, asked for again from each position the
   // parser resumes at. Keeping the last one makes those repeats free.
-  chunk(from) {
+  chunk(from: number) {
     const text = this.#input.chunk(from);
     const to = from + text.length;
     if (this.#chunkTo !== to || from < this.#chunkFrom) {
@@ -102,20 +106,24 @@ class TrimInput {
 }
 
 class TrimParser extends Parser {
-  #inner;
+  #inner: Parser;
 
-  constructor(inner) {
+  constructor(inner: Parser) {
     super();
     this.#inner = inner;
   }
 
-  createParse(input, fragments, ranges) {
+  createParse(
+    input: Input,
+    fragments: readonly TreeFragment[],
+    ranges: readonly { from: number; to: number }[]
+  ) {
     return this.#inner.createParse(new TrimInput(input), fragments, ranges);
   }
 }
 
 /** Liquid tags over `base`, which parses the text between them. */
-export function liquidOver(base) {
+export function liquidOver(base: Language): Language {
   const language = liquidLanguage.configure(
     {
       wrap: parseMixed((node) =>
