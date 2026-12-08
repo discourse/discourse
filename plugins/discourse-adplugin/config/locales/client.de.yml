@@ -59,6 +59,9 @@ de:
           tabs:
             ads: "Anzeigen"
             settings: "Einstellungen"
+          above_site_header:
+            title: "Über der Kopfzeile der Website"
+            description: "Anzeigen, die oben auf der Seite, über der Kopfzeile der Website, gezeigt werden sollen."
           topic_list_top:
             title: "Anzeigen oben bei der Themenliste"
             description: "Anzeigen, die oben auf den Themenlisten-Seiten gezeigt werden sollen."
