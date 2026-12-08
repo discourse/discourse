@@ -167,7 +167,12 @@ export default class UserProfileStats extends Component {
             <li class="user-profile-stats__stat stats-{{stat.key}}">
               <div class="user-profile-stats__label">{{stat.label}}</div>
               <div class="user-profile-stats__value">
-                {{#if stat.route}}
+                {{#if stat.model}}
+                  <LinkTo
+                    @model={{stat.model}}
+                    @route={{stat.route}}
+                  >{{stat.value}}</LinkTo>
+                {{else if stat.route}}
                   <LinkTo @route={{stat.route}}>{{stat.value}}</LinkTo>
                 {{else}}
                   <div>{{stat.value}}</div>
