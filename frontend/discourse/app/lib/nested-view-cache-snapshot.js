@@ -46,12 +46,12 @@ export function hydrateNestedModelData(store, snapshot) {
   delete topicSnapshot.details;
 
   const topic = createFreshRecord(store, "topic", topicSnapshot);
-  if (topicDetails) {
-    topic.details = topicDetails;
-  }
   topic.set("is_nested_view", true);
   setFreshPostStream(store, topic);
   topic.details.set("topic", topic);
+  if (topicDetails) {
+    topic.details.updateFromJson(topicDetails);
+  }
 
   return {
     topic,
