@@ -5,8 +5,11 @@ import bodyClass from "discourse/helpers/body-class";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import LegacyAiSearchDiscoveries from "../../components/legacy-ai-search-discoveries.gjs";
-import LegacyAiSearchDiscoveriesTooltip from "../../components/legacy-ai-search-discoveries-tooltip.gjs";
+import {
+  LegacyAiSearchDiscoveries,
+  LegacyAiSearchDiscoveriesTooltip,
+  loadLegacySearchUi,
+} from "../../components/ai-search/lazy-search-ui.js";
 
 export default class LegacyAiFullPageDiscobotDiscoveries extends Component {
   static shouldRender(args, { siteSettings, currentUser }) {
@@ -31,6 +34,7 @@ export default class LegacyAiFullPageDiscobotDiscoveries extends Component {
 
   constructor() {
     super(...arguments);
+    loadLegacySearchUi();
     this.#checkCredits();
   }
 

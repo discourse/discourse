@@ -5,7 +5,7 @@ import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
-import AskAiReportAnswer from "discourse/plugins/discourse-ai/admin/components/dashboard/ask-ai-report-answer";
+import showLazyModal from "../../../discourse/lib/show-lazy-modal.js";
 
 export default class AskAiReportQuestions extends Component {
   @service modal;
@@ -33,7 +33,7 @@ export default class AskAiReportQuestions extends Component {
 
   @action
   openAnswer(ask) {
-    this.modal.show(AskAiReportAnswer, {
+    showLazyModal(this.modal, () => import("./ask-ai-report-answer.gjs"), {
       model: {
         ask,
         reportId: this.args.reportId,

@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DButton from "discourse/ui-kit/d-button";
-import AiThemeTranslationModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-theme-translation-modal";
+import showLazyModal from "../../lib/show-lazy-modal.js";
 
 export default class AiThemeTranslate extends Component {
   static shouldRender(args, { siteSettings }) {
@@ -16,7 +16,11 @@ export default class AiThemeTranslate extends Component {
   @action
   translate() {
     const { theme, locale } = this.args.outletArgs;
-    this.modal.show(AiThemeTranslationModal, { model: { theme, locale } });
+    showLazyModal(
+      this.modal,
+      () => import("../../components/modal/ai-theme-translation-modal.gjs"),
+      { model: { theme, locale } }
+    );
   }
 
   <template>

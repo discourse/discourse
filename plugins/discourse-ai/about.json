@@ -5,5 +5,11 @@
       "discourse-solved",
       "chat"
     ]
+  },
+  "frontend": {
+    "staticModules": true,
+    "exports": {
+      "discourse/components/ai-full-page-search": "discourse/components/ai-full-page-search"
+    }
   }
 }

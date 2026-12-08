@@ -2,9 +2,9 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { waitForPromise } from "@ember/test-waiters";
 import { selectedRange } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
-import AiPostHelperMenu from "../../components/ai-post-helper-menu.gjs";
 import { showPostAIHelper } from "../../lib/show-ai-helper.js";
 
 export default class AiPostHelperTrigger extends Component {
@@ -108,6 +108,9 @@ export default class AiPostHelperTrigger extends Component {
     const markdownPromise = sourceQuoteState.markdown();
     const postId = sourceQuoteState.postId;
     const range = selectedRange();
+    const menuComponentPromise = waitForPromise(
+      import("../../components/ai-post-helper-menu.gjs")
+    );
 
     await this.currentMenu.close();
 
@@ -119,6 +122,8 @@ export default class AiPostHelperTrigger extends Component {
       post: this.args.outletArgs.post,
       selectedRange: range,
     };
+
+    const { default: AiPostHelperMenu } = await menuComponentPromise;
 
     await this.menu.show(this.currentMenu.trigger, {
       identifier: "ai-post-helper-menu",

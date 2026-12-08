@@ -2,7 +2,10 @@ import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import bodyClass from "discourse/helpers/body-class";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import AiSearchDiscoveries from "../../components/ai-search-discoveries.gjs";
+import {
+  AiSearchDiscoveries,
+  loadSearchUi,
+} from "../../components/ai-search/lazy-search-ui.js";
 import { SEARCH_TYPE_ASK_AI } from "../../lib/full-page-search-types.js";
 
 export default class AiFullPageDiscobotDiscoveries extends Component {
@@ -15,6 +18,11 @@ export default class AiFullPageDiscobotDiscoveries extends Component {
   }
 
   @service discobotDiscoveries;
+
+  constructor() {
+    super(...arguments);
+    loadSearchUi();
+  }
 
   // Asking is a search type here rather than a mode, so the answer belongs on
   // screen exactly while that type is the one selected.

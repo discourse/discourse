@@ -5,9 +5,9 @@ import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import TrackedMediaQuery from "discourse/lib/tracked-media-query";
 import DButton from "discourse/ui-kit/d-button";
-import AiSearchReferencesModal from "../../components/modal/ai-search-references-modal.gjs";
 import AiSearchCitedTopics from "../../lib/ai-search-cited-topics.js";
 import { combinedSearchActive } from "../../lib/ai-search-scope.js";
+import showLazyModal from "../../lib/show-lazy-modal.js";
 
 // matches the width below which core shows no timeline, and so no cited topics
 const TIMELINE_MIN_WIDTH = 925;
@@ -50,9 +50,13 @@ export default class AiSearchConversationReferencesButton extends Component {
 
   @action
   showReferences() {
-    this.modal.show(AiSearchReferencesModal, {
-      model: { citedTopics: this.#citedTopics },
-    });
+    showLazyModal(
+      this.modal,
+      () => import("../../components/modal/ai-search-references-modal.gjs"),
+      {
+        model: { citedTopics: this.#citedTopics },
+      }
+    );
   }
 
   <template>

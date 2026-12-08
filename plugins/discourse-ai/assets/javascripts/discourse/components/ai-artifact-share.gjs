@@ -5,7 +5,7 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import DButton from "discourse/ui-kit/d-button";
-import AiArtifactShareModal from "./modal/ai-artifact-share-modal.gjs";
+import showLazyModal from "../lib/show-lazy-modal.js";
 
 export default class AiArtifactShare extends Component {
   @service currentUser;
@@ -42,14 +42,18 @@ export default class AiArtifactShare extends Component {
 
   @action
   showShare() {
-    this.modal.show(AiArtifactShareModal, {
-      model: {
-        artifactId: this.args.artifactId,
-        artifactVersion: this.args.artifactVersion,
-        onShareChange: this.updateShare,
-        share: this.share,
-      },
-    });
+    showLazyModal(
+      this.modal,
+      () => import("./modal/ai-artifact-share-modal.gjs"),
+      {
+        model: {
+          artifactId: this.args.artifactId,
+          artifactVersion: this.args.artifactVersion,
+          onShareChange: this.updateShare,
+          share: this.share,
+        },
+      }
+    );
   }
 
   @action

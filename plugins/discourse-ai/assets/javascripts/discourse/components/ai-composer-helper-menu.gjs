@@ -8,10 +8,9 @@ import DToast from "discourse/float-kit/components/d-toast";
 import DToastInstance from "discourse/float-kit/lib/d-toast-instance";
 import { i18n } from "discourse-i18n";
 import AiHelperOptionsList from "../components/ai-helper-options-list.gjs";
-import ModalDiffModal from "../components/modal/diff-modal.gjs";
-import ThumbnailSuggestion from "../components/modal/thumbnail-suggestions.gjs";
 import AiTitleSuggestionsMenu from "../components/suggestion-menus/ai-title-suggestions-menu.gjs";
 import { MIN_CHARACTER_COUNT } from "../lib/ai-helper-suggestions.js";
+import showLazyModal from "../lib/show-lazy-modal.js";
 
 export default class AiComposerHelperMenu extends Component {
   @service modal;
@@ -129,28 +128,36 @@ export default class AiComposerHelperMenu extends Component {
     }
 
     if (option.name === "illustrate_post") {
-      return this.modal.show(ThumbnailSuggestion, {
-        model: {
-          mode: option.name,
-          selectedText: this.args.data.selectedText,
-          thumbnails: this.thumbnailSuggestions,
-        },
-      });
+      return showLazyModal(
+        this.modal,
+        () => import("../components/modal/thumbnail-suggestions.gjs"),
+        {
+          model: {
+            mode: option.name,
+            selectedText: this.args.data.selectedText,
+            thumbnails: this.thumbnailSuggestions,
+          },
+        }
+      );
     }
 
     const showResultAsDiff =
       option.prompt_type === "diff" && option.name !== "markdown_table";
 
-    return this.modal.show(ModalDiffModal, {
-      model: {
-        mode: option.name,
-        selectedText: this.args.data.selectedText,
-        revert: this.undoAiAction,
-        toolbarEvent: this.args.data.toolbarEvent,
-        customPromptValue: this.customPromptValue,
-        showResultAsDiff,
-      },
-    });
+    return showLazyModal(
+      this.modal,
+      () => import("../components/modal/diff-modal.gjs"),
+      {
+        model: {
+          mode: option.name,
+          selectedText: this.args.data.selectedText,
+          revert: this.undoAiAction,
+          toolbarEvent: this.args.data.toolbarEvent,
+          customPromptValue: this.customPromptValue,
+          showResultAsDiff,
+        },
+      }
+    );
   }
 
   @action

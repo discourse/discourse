@@ -1,5 +1,9 @@
 import { withPluginApi } from "discourse/lib/plugin-api";
-import AiToolArguments from "discourse/plugins/discourse-ai/admin/components/workflows/ai-tool-arguments";
+import lazyComponent from "discourse/plugins/discourse-ai/discourse/lib/lazy-component";
+
+const AiToolArguments = lazyComponent(
+  () => import("../../admin/components/workflows/ai-tool-arguments.gjs")
+);
 
 export default {
   name: "register-workflow-ai-tool",

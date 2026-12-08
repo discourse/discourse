@@ -4,6 +4,7 @@ import SiteSetting from "discourse/admin/models/site-setting";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import form from "discourse/tests/helpers/form-kit-helper";
 import { i18n } from "discourse-i18n";
+import AdminPluginsShowDiscourseAiFeaturesEditController from "discourse/plugins/discourse-ai/discourse/controllers/admin-plugins/show/discourse-ai-features/edit";
 import { getSettingGroupsForFeature } from "discourse/plugins/discourse-ai/discourse/lib/ai-feature-setting-groups";
 import FeatureEditor from "discourse/plugins/discourse-ai/discourse/templates/admin-plugins/show/discourse-ai-features/edit";
 
@@ -11,6 +12,13 @@ module(
   "Integration | Component | AI feature settings editor",
   function (hooks) {
     setupRenderingTest(hooks, { stubRouter: true });
+
+    hooks.beforeEach(function () {
+      this.owner.register(
+        "controller:admin-plugins/show/discourse-ai-features/edit",
+        AdminPluginsShowDiscourseAiFeaturesEditController
+      );
+    });
 
     test("keeps backend guidance beside the last active section using that backend", async function (assert) {
       const settings = [];

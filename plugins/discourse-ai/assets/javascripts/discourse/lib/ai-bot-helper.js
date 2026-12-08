@@ -1,7 +1,7 @@
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
-import ShareFullTopicModal from "../components/modal/share-full-topic-modal.gjs";
+import showLazyModal from "./show-lazy-modal.js";
 
 const MAX_AGENT_USER_ID = -1200;
 
@@ -60,7 +60,11 @@ export function isPostFromAiBot(post, currentUser) {
 export function showShareConversationModal(modal, topicId) {
   ajax(`/discourse-ai/ai-bot/shared-ai-conversations/preview/${topicId}.json`)
     .then((payload) => {
-      modal.show(ShareFullTopicModal, { model: payload });
+      showLazyModal(
+        modal,
+        () => import("../components/modal/share-full-topic-modal.gjs"),
+        { model: payload }
+      );
     })
     .catch(popupAjaxError);
 }

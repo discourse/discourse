@@ -1,6 +1,10 @@
 import Component from "@glimmer/component";
-import AiSplitTopicSuggester from "../../components/ai-split-topic-suggester.gjs";
+import lazyComponent from "../../lib/lazy-component.gjs";
 import { showPostAIHelper } from "../../lib/show-ai-helper.js";
+
+const AiSplitTopicSuggester = lazyComponent(
+  () => import("../../components/ai-split-topic-suggester.gjs")
+);
 
 export default class AiTitleSuggestion extends Component {
   static shouldRender(args, context) {

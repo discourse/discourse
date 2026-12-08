@@ -20,13 +20,13 @@ import {
   saveExternalAgent,
   updateBotFeatureOnList,
 } from "../lib/external-ai-agent.js";
+import showLazyModal from "../lib/show-lazy-modal.js";
 import {
   ExternalAgentIdentity,
   ExternalAgentOptions,
 } from "./ai-external-agent-fields.gjs";
 import AiExternalAgentInstructions from "./ai-external-agent-instructions.gjs";
 import AiExternalAgentSetup from "./ai-external-agent-setup.gjs";
-import AiExternalAgentDisconnect from "./modal/ai-external-agent-disconnect.gjs";
 
 export default class AiExternalAgentEditor extends Component {
   @service externalAiAgentKey;
@@ -123,12 +123,16 @@ export default class AiExternalAgentEditor extends Component {
 
   @action
   showDisconnect() {
-    this.modal.show(AiExternalAgentDisconnect, {
-      model: {
-        count: this.agent.setup.generated_keys,
-        onDisconnect: this.disconnect,
-      },
-    });
+    showLazyModal(
+      this.modal,
+      () => import("./modal/ai-external-agent-disconnect.gjs"),
+      {
+        model: {
+          count: this.agent.setup.generated_keys,
+          onDisconnect: this.disconnect,
+        },
+      }
+    );
   }
 
   @action

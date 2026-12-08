@@ -4,7 +4,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
-import AiSecretCreateModal from "./modal/ai-secret-create-modal.gjs";
+import showLazyModal from "../lib/show-lazy-modal.js";
 
 export default class AiSecretSelector extends Component {
   @service modal;
@@ -34,15 +34,19 @@ export default class AiSecretSelector extends Component {
 
   @action
   openCreateModal() {
-    this.modal.show(AiSecretCreateModal, {
-      model: {
-        onSave: (newSecret) => {
-          this.addedSecrets = [...this.addedSecrets, newSecret];
-          this.args.secrets?.push(newSecret);
-          this.args.onChange?.(newSecret.id);
+    showLazyModal(
+      this.modal,
+      () => import("./modal/ai-secret-create-modal.gjs"),
+      {
+        model: {
+          onSave: (newSecret) => {
+            this.addedSecrets = [...this.addedSecrets, newSecret];
+            this.args.secrets?.push(newSecret);
+            this.args.onChange?.(newSecret.id);
+          },
         },
-      },
-    });
+      }
+    );
   }
 
   <template>

@@ -1,7 +1,8 @@
+import { waitForPromise } from "@ember/test-waiters";
 import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
-import AiBotDockedComposer from "../components/ai-bot-docked-composer.gjs";
+import AiBotDockedComposerOutlet from "../components/ai-bot-docked-composer-outlet.gjs";
 import AiBotHeaderIcon from "../components/ai-bot-header-icon.gjs";
 import AiChatModelLabel from "../components/ai-chat-model-label.gjs";
 import AiAgentFlair from "../components/post/ai-agent-flair.gjs";
@@ -96,7 +97,35 @@ function initializeAIBotReplies(api) {
     }
   );
 
-  api.renderInOutlet("topic-area-bottom", AiBotDockedComposer);
+  api.renderInOutlet("topic-area-bottom", AiBotDockedComposerOutlet);
+
+  // Loads the bot PM UI before the topic renders, so it does not pop in.
+  api.modifyClass(
+    "route:topic.from-params",
+    (Superclass) =>
+      class extends Superclass {
+        afterModel() {
+          const result = super.afterModel(...arguments);
+
+          if (!this.modelFor("topic")?.is_bot_pm) {
+            return result;
+          }
+
+          if (!siteSettings.ai_bot_enable_docked_composer) {
+            waitForPromise(
+              import("../components/ai-agent-llm-selector.gjs")
+            ).catch(() => {});
+          }
+
+          return Promise.all([
+            result,
+            waitForPromise(
+              import("../components/ai-bot-docked-composer.gjs")
+            ).catch(() => {}),
+          ]);
+        }
+      }
+  );
 
   // Suppress MoreTopics tabs (Related Messages / Suggested) entirely on
   // bot PMs. Relying on CSS `display: none` on `.more-topics__container`
