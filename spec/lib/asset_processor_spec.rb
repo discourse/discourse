@@ -412,6 +412,52 @@ RSpec.describe AssetProcessor do
       expect(code).not_to include('"discourse/plugins/styleguide"')
     end
 
+    it "lists a route bundle whose chunk is shared with a module it imports on demand" do
+      tree = {
+        "discourse/things-route-map.js" => 'export default function () { this.route("things"); }',
+        "discourse/routes/things.js" => <<~JS,
+          import Route from "@ember/routing/route";
+          import shared from "../lib/shared";
+          export default class extends Route {
+            shared = shared;
+            lazy = () => import("../components/lazy.js");
+          }
+        JS
+        "discourse/lib/shared.js" => "export default 'shared';",
+        "discourse/components/lazy.js" =>
+          "import shared from '../lib/shared'; export default shared;",
+      }
+      modules = tree.keys
+      Plugin::JsManager::CORE_ROUTE_MAPS.each do |name, path|
+        tree["__core__/#{name}"] = File.read(Rails.root.join(path))
+      end
+
+      result =
+        AssetProcessor.new.rollup(
+          tree,
+          {
+            pluginName: "example",
+            frontendConfig: {
+              staticModules: true,
+            },
+            entrypoints: {
+              main: {
+                modules:,
+              },
+            },
+          },
+        )
+
+      route_chunk =
+        result.find do |_, chunk|
+          chunk["modules"].any? { it["id"] == "virtual:route:main:default" }
+        end
+
+      expect(entrypoint(result, "main")["routeBundles"]).to eq(
+        [{ "url" => "things/*", "fileName" => route_chunk.first }],
+      )
+    end
+
     it "can use themePrefix not in a template" do
       script = <<~JS.chomp
         export default function foo() {
