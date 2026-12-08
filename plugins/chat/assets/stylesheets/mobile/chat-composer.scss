@@ -57,7 +57,8 @@
   }
 }
 
-.chat-voice-recorder__send.-send {
+.chat-voice-recorder.is-active .chat-voice-recorder__send.-send {
+  border-radius: 50%;
   background-color: var(--tertiary-high);
 
   .d-icon {

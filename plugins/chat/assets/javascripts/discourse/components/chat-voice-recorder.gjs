@@ -462,7 +462,7 @@ export default class ChatVoiceRecorder extends Component {
     });
     this.pausedPreview = {
       src: URL.createObjectURL(blob),
-      waveform: normalizeAudioPeaks(this.#waveformPeaks),
+      waveform: normalizeAudioPeaks(this.#waveformPeaks, LIVE_WAVEFORM_BARS),
     };
   }
 
@@ -622,7 +622,7 @@ export default class ChatVoiceRecorder extends Component {
           <span class="chat-voice-recorder__status">
             {{#if this.pausedPreview}}
               <ChatAudioPlayer
-                @draftPreview={{true}}
+                @compact={{true}}
                 @durationMs={{this.duration}}
                 @src={{this.pausedPreview.src}}
                 @waveform={{this.pausedPreview.waveform}}
@@ -635,8 +635,8 @@ export default class ChatVoiceRecorder extends Component {
               <time class="chat-voice-recorder__duration">
                 {{this.durationLabel}}
               </time>
-              {{#if this.liveWaveform}}
-                <span class="chat-voice-recorder__track">
+              <span class="chat-voice-recorder__track">
+                {{#if this.liveWaveform}}
                   <svg
                     aria-hidden="true"
                     class="chat-voice-recorder__waveform"
@@ -645,8 +645,8 @@ export default class ChatVoiceRecorder extends Component {
                   >
                     <path d={{this.liveWaveform}} />
                   </svg>
-                </span>
-              {{/if}}
+                {{/if}}
+              </span>
             {{/if}}
           </span>
 

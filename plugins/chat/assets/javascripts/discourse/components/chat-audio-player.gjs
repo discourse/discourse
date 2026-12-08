@@ -292,6 +292,7 @@ export default class ChatAudioPlayer extends Component {
         "chat-audio-player"
         (if this.hasStoredWaveform "--voice-message")
         (if @draftPreview "--draft")
+        (if @compact "--compact")
       }}
       ...attributes
     >
@@ -311,7 +312,10 @@ export default class ChatAudioPlayer extends Component {
       ></audio>
 
       <DButton
-        class="btn-primary chat-audio-player__playback"
+        class={{dConcatClass
+          (if @compact "btn-transparent" "btn-primary")
+          "chat-audio-player__playback"
+        }}
         @action={{this.togglePlayback}}
         @disabled={{this.hasError}}
         @icon={{if this.isPlaying "pause" "play"}}
@@ -380,25 +384,35 @@ export default class ChatAudioPlayer extends Component {
             />
           </div>
           <span class="chat-audio-player__time">
-            {{#if this.showElapsedTime}}
-              <span>{{this.currentTimeLabel}}</span>
-              <span aria-hidden="true">/</span>
+            {{#if @compact}}
+              {{if
+                this.hasStartedPlayback
+                this.currentTimeLabel
+                this.durationLabel
+              }}
+            {{else}}
+              {{#if this.showElapsedTime}}
+                <span>{{this.currentTimeLabel}}</span>
+                <span aria-hidden="true">/</span>
+              {{/if}}
+              <span>{{this.durationLabel}}</span>
             {{/if}}
-            <span>{{this.durationLabel}}</span>
           </span>
         </div>
       {{/if}}
 
-      <DButton
-        class="btn-transparent chat-audio-player__speed"
-        @action={{this.chatPlaybackPreferences.cycleRate}}
-        @disabled={{this.hasError}}
-        @translatedAriaLabel={{this.playbackRateLabel}}
-        @translatedLabel={{this.playbackRateText}}
-        @translatedTitle={{this.playbackRateLabel}}
-      />
+      {{#unless @compact}}
+        <DButton
+          class="btn-transparent chat-audio-player__speed"
+          @action={{this.chatPlaybackPreferences.cycleRate}}
+          @disabled={{this.hasError}}
+          @translatedAriaLabel={{this.playbackRateLabel}}
+          @translatedLabel={{this.playbackRateText}}
+          @translatedTitle={{this.playbackRateLabel}}
+        />
+      {{/unless}}
 
-      {{#unless @draftPreview}}
+      {{#unless (or @draftPreview @compact)}}
         <DMenu
           @ariaLabel={{i18n "chat.audio_player.more_actions"}}
           @icon="ellipsis-vertical"

@@ -31,8 +31,11 @@
 
   &__indicator {
     flex: 0 0 auto;
-    inline-size: 0.65rem;
-    block-size: 0.65rem;
+
+    // Keeps the timer in place when the paused player's 2rem play button takes this slot.
+    margin-inline: 0.6875rem;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
     border-radius: 50%;
     background: var(--danger);
 
@@ -46,7 +49,14 @@
     flex: 1;
     justify-content: flex-end;
     min-inline-size: 0;
+    block-size: 1.875rem;
     overflow: hidden;
+    background: radial-gradient(
+        circle,
+        var(--primary-low-mid) 0 1px,
+        transparent 1.5px
+      )
+      right center / var(--chat-waveform-bar-pitch) 100% repeat-x;
   }
 
   &__waveform {
@@ -77,17 +87,27 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .chat-composer-button__wrapper {
+    align-self: center;
+    margin: 0;
+  }
+
   &__cancel,
   &__pause,
+  &__send,
   &__start {
     min-block-size: 2.75rem;
     min-inline-size: 2.75rem;
   }
 
-  &__cancel,
-  &__pause {
-    height: 2.75rem;
-    width: 2.75rem;
+  &.is-active .chat-composer-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    block-size: 2.75rem;
+    inline-size: 2.75rem;
+    margin: 0;
+    padding: 0;
     border-radius: var(--d-border-radius);
   }
 

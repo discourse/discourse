@@ -161,6 +161,29 @@ module("Component | ChatAudioPlayer", function (hooks) {
     assert.dom(".chat-audio-player__time").hasText("2:05");
   });
 
+  test("compact mode keeps playback on a single row", async function (assert) {
+    const waveform = Array(96).fill(128);
+    await render(
+      <template>
+        <ChatAudioPlayer
+          @compact={{true}}
+          @durationMs={{4000}}
+          @src="/uploads/clip.weba"
+          @waveform={{waveform}}
+        />
+      </template>
+    );
+
+    assert.dom(".chat-audio-player__time").hasText("0:04");
+    assert.dom(".chat-audio-player__speed").doesNotExist();
+    assert.dom(".chat-audio-player__more").doesNotExist();
+
+    await triggerEvent(".chat-audio-player__media", "play");
+    find(".chat-audio-player__media").currentTime = 1;
+    await triggerEvent(".chat-audio-player__media", "timeupdate");
+    assert.dom(".chat-audio-player__time").hasText("0:01");
+  });
+
   test("uses a neutral waveform without stored metadata", async function (assert) {
     await render(
       <template>
