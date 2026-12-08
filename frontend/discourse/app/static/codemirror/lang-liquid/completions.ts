@@ -99,10 +99,12 @@ function filterOptions(
 
 // Names come from templates, so a name like `constructor` must not find a
 // built-in.
-function dictionary(): Aliases;
-function dictionary(entries: object): Scope;
-function dictionary(entries: object = {}): Scope {
+function scopeOf(entries: object): Scope {
   return Object.assign(Object.create(null), entries);
+}
+
+function emptyAliases(): Aliases {
+  return Object.create(null);
 }
 
 const isArray: (value: unknown) => value is readonly unknown[] = Array.isArray;
@@ -348,7 +350,7 @@ function withLoops(state: EditorState, names: Names, node: SyntaxNode): Names {
 // end of an assign tag or of a capture block. An assign of a path reads as
 // that path.
 function withAssigns(state: EditorState, root: object, pos: number): Names {
-  const names: Names = { scope: dictionary(root), aliases: dictionary() };
+  const names: Names = { scope: scopeOf(root), aliases: emptyAliases() };
 
   syntaxTree(state).iterate({
     to: pos,
@@ -405,7 +407,7 @@ function scopeAt(
 
 function contextOptions(
   object: Scope,
-  { base, aliases = dictionary() }: { base?: string[]; aliases?: Aliases },
+  { base, aliases = emptyAliases() }: { base?: string[]; aliases?: Aliases },
   describe: LiquidOptions["describe"]
 ): Completion[] {
   const options = [];
