@@ -1,39 +1,52 @@
-#frozen_string_literal: true
+# frozen_string_literal: true
 
 module DiscourseAi
   module Agents
-    MAX_POSTS = 100
-
     module Tools
-      class Read < Tool
+      class Read < McpTopicReadTool
+        MCP_IDENTIFIER = "discourse_read_topic"
+        LEGACY_POST_LIMIT = 100
+
         def self.signature
           {
             name: name,
-            description: "Will read a topic or a post on this Discourse instance",
-            parameters: [
-              {
-                name: "topic_id",
-                description: "the id of the topic to read",
-                type: "integer",
-                required: true,
-              },
-              {
-                name: "post_numbers",
-                description: "the post numbers to read (optional)",
-                type: "array",
-                item_type: "integer",
-                required: false,
-              },
-            ],
+            description:
+              "Read a topic. Use post_numbers for an exact selection, or post_limit and start_post_number for a page. Pass the returned next_post_number as start_post_number for the next page.",
+            parameters:
+              workflow_parameters +
+                mcp_parameters(
+                  :post_limit,
+                  :start_post_number,
+                  descriptions: {
+                    post_limit: "Maximum number of posts per page.",
+                    start_post_number: "First post number to include.",
+                  },
+                ),
           }
+        end
+
+        def self.workflow_parameters
+          [
+            *mcp_parameters(:topic_id, descriptions: { topic_id: "ID of the topic to read." }),
+            {
+              name: "post_numbers",
+              description: "The post numbers to read",
+              type: "array",
+              item_type: "integer",
+            },
+          ]
         end
 
         def self.accepted_options
           [option(:read_private, type: :boolean)]
         end
 
-        def self.name
+        def self.legacy_name
           "read"
+        end
+
+        def self.translation_key
+          legacy_name
         end
 
         attr_reader :title, :url
@@ -47,26 +60,21 @@ module DiscourseAi
         end
 
         def invoke
-          not_found = { topic_id: topic_id, description: "Topic not found" }
-          guardian = Guardian.new(context.user) if options[:read_private] && context.user
-          guardian ||= Guardian.new
-
           @title = ""
-
-          topic = Topic.find_by(id: topic_id.to_i)
-          return not_found if !topic || !guardian.can_see?(topic)
-
+          guardian = read_guardian
+          topic = DiscourseMcp::ToolHelpers.find_visible_topic!(topic_id.to_i, guardian:)
           @title = topic.title
+          if parameters[:post_limit].present? || parameters[:start_post_number].present?
+            return read_page(topic, guardian)
+          end
 
           posts =
-            Post.secured(guardian).where(topic_id: topic_id).order(:post_number).limit(MAX_POSTS)
+            operation.visible_posts(topic:, guardian:, limit: LEGACY_POST_LIMIT, post_numbers:)
 
           post_number = 1
           post_number = post_numbers.first if post_numbers.present?
 
           @url = topic.relative_url(post_number)
-
-          posts = posts.where("post_number in (?)", post_numbers) if post_numbers.present?
 
           content = +<<~TEXT.strip
           title: #{topic.title}
@@ -99,12 +107,31 @@ module DiscourseAi
           result = { topic_id: topic_id, content: truncated_content }
           result[:post_numbers] = post_numbers if post_numbers.present?
           result
+        rescue DiscourseMcp::ToolError => error
+          { topic_id:, description: error.message }
         end
 
         protected
 
         def description_args
           { title: title, url: url }
+        end
+
+        private
+
+        def read_page(topic, guardian)
+          arguments = mcp_arguments
+          start_post_number = arguments.fetch("start_post_number", 1)
+          @url = topic.relative_url(start_post_number)
+          Completions::PostPage.new(
+            operation.read(
+              topic:,
+              guardian:,
+              limit: arguments.fetch("post_limit", 5),
+              start_post_number:,
+            ),
+            cursor: :next_post_number,
+          )
         end
       end
     end

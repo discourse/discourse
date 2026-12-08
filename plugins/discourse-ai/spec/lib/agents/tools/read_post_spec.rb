@@ -20,6 +20,18 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
   include_context "with AI bot enabled"
 
   describe "#invoke" do
+    it "reads a post by the MCP post ID with the usual excerpt options" do
+      result =
+        described_class.new(
+          { post_id: post.id, excerpt_query: "puppy stayed still" },
+          bot_user:,
+          llm:,
+        ).invoke
+
+      expect(described_class.name).to eq("discourse_read_post")
+      expect(result).to include(status: "ok", post_id: post.id, match_type: "exact_phrase")
+    end
+
     it "returns one exact post with structured identity and verbatim Markdown" do
       result = build_tool(excerpt_query: "puppy stayed still").invoke
 

@@ -31,7 +31,11 @@ module DiscourseAi
 
       def self.options
         built_ins.map do |tool|
-          { id: "builtin:#{tool.name}", name: AiToolSerializer.new(tool).name, custom: false }
+          {
+            id: "builtin:#{reference_name(tool)}",
+            name: AiToolSerializer.new(tool).name,
+            custom: false,
+          }
         end +
           custom_tools.map do |tool|
             {
@@ -48,13 +52,18 @@ module DiscourseAi
         source, id = reference.split(":", 2)
         case source
         when "builtin"
-          tool = built_ins.find { |candidate| candidate.name == id }
+          tool = built_ins.find { |candidate| reference_name(candidate) == id }
         when "custom"
           return if !id&.match?(/\A[1-9][0-9]*\z/)
           tool = custom_tools.find_by(id: id)
         end
         new(tool) if tool
       end
+
+      def self.reference_name(tool)
+        tool.legacy_name || tool.name
+      end
+      private_class_method :reference_name
 
       def initialize(tool)
         @tool = tool
@@ -65,8 +74,9 @@ module DiscourseAi
       end
 
       def arguments
+        parameters = custom? ? @tool.signature[:parameters] : @tool.workflow_parameters
         @arguments ||=
-          Array(@tool.signature[:parameters]).map do |parameter|
+          Array(parameters).map do |parameter|
             {
               name: parameter[:name].to_s,
               type: parameter[:type],

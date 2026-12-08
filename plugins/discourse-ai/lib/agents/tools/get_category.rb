@@ -12,7 +12,7 @@ module DiscourseAi
             name: name,
             description:
               "Read a category's settings by ID, including its description, colors, parent, and whether it can be deleted. Use Find category to look up an ID by name or slug.",
-            parameters: category_parameters(:category_id),
+            parameters: mcp_parameters(:category_id),
           }
         end
 

@@ -411,6 +411,23 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(saved_agent["tools"]).to eq(configured_tools)
     end
 
+    it "groups the shared read tools and retains saved read options" do
+      configured_tools = [["Read", { "read_private" => true }], "ReadPost"]
+      ai_agent.update!(tools: configured_tools)
+
+      get "/admin/plugins/discourse-ai/ai-agents.json"
+
+      catalog = response.parsed_body.dig("meta", "tools").index_by { |tool| tool["id"] }
+      expect(
+        catalog.values_at("Read", "ReadPost", "ReadTopicPosts", "GetPostReplies").pluck(
+          "catalog_group",
+        ),
+      ).to eq(%w[content content content content])
+      expect(catalog.fetch("Read").dig("options", "read_private", "name")).to eq("Read Private")
+      saved_agent = response.parsed_body["ai_agents"].find { |agent| agent["id"] == ai_agent.id }
+      expect(saved_agent["tools"]).to eq(configured_tools)
+    end
+
     it "returns a success response" do
       get "/admin/plugins/discourse-ai/ai-agents.json"
       expect(response).to be_successful
@@ -427,7 +444,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       get "/admin/plugins/discourse-ai/ai-agents.json"
 
       tool = response.parsed_body.dig("meta", "tools").find { |item| item["id"] == "ReadPost" }
-      expect(tool).to include("name" => "Read Post", "help" => "Read one exact post on the forum")
+      expect(tool).to include("name" => "Read post", "help" => "Read one exact post on the forum")
       expect(tool["options"].keys).to contain_exactly("read_private", "max_invocations")
     end
 

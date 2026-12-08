@@ -13,7 +13,7 @@ module DiscourseAi
             description:
               "Permanently deletes an empty category. Categories that still contain topics or subcategories cannot be deleted; the result explains what is left and links to the category's settings so the administrator can handle it.",
             parameters: [
-              *category_parameters(:category_id),
+              *mcp_parameters(:category_id),
               {
                 name: "reason",
                 description: "Short explanation of why the category is being deleted",

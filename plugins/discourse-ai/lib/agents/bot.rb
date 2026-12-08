@@ -783,7 +783,8 @@ module DiscourseAi
 
         prompt.push(**tool_call_message)
         prompt.push(**tool_message)
-        batch_evidence << tool.work_evidence(invocation_result)
+        post_page = invocation_result if invocation_result.is_a?(Completions::PostPage)
+        batch_evidence << [tool.work_evidence(invocation_result), post_page]
 
         raw_context << [
           tool_call_message[:content],
@@ -805,14 +806,15 @@ module DiscourseAi
 
         raw_entries = raw_entries.select { |entry| entry.is_a?(Array) && entry[2] == "tool" }
         guard
-          .cap(messages.map { |message| message[:content] })
+          .cap(messages.map { |message| message[:content] }, post_pages: evidence.map(&:last))
           .each_with_index do |content, index|
             messages[index][:content] = content
             raw_entry = raw_entries[index]
             raw_entry[0] = content if raw_entry && raw_entry[1] == messages[index][:id]
-            next if !evidence[index]
+            work_evidence = evidence[index]&.first
+            next if !work_evidence
             work_budget.debit(
-              [guard.capped_size(evidence[index]), guard.capped_size(content)].min,
+              [guard.capped_size(work_evidence), guard.capped_size(content)].min,
               event_id: "tool:#{SecureRandom.uuid}",
             )
           end

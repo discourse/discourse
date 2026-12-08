@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class AiToolSerializer < ApplicationSerializer
-  attributes :options, :id, :name, :help, :token_count, :deferable
+  attributes :options, :id, :name, :help, :token_count, :deferable, :catalog_group
 
   def include_options?
     object.accepted_options.present?
@@ -28,6 +28,14 @@ class AiToolSerializer < ApplicationSerializer
 
   def deferable
     DiscourseAi::Agents::ToolDiscovery.deferable?(object)
+  end
+
+  def catalog_group
+    object.catalog_group
+  end
+
+  def include_catalog_group?
+    catalog_group.present?
   end
 
   def options

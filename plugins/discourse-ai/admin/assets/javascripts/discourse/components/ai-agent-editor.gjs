@@ -431,6 +431,7 @@ export default class AgentEditor extends Component {
       return {
         id: toolId,
         name: tool?.name || toolId,
+        catalog_group: tool?.catalog_group,
         native: tool?.native,
         deferable: tool?.deferable === true,
         tokenCount: tool?.token_count || 0,

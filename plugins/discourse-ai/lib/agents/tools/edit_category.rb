@@ -14,7 +14,7 @@ module DiscourseAi
             description:
               "Edits an existing category's name, description, or colors. Only include fields the administrator explicitly asked to change; omit other fields. At least one editable field must be provided.",
             parameters: [
-              *category_parameters(:category_id, *EDITABLE_PARAMS),
+              *mcp_parameters(:category_id, *EDITABLE_PARAMS),
               {
                 name: "reason",
                 description: "Short explanation of why the category is being edited",

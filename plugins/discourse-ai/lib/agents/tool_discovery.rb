@@ -39,6 +39,11 @@ module DiscourseAi
       def initialize(eager, catalog)
         @eager = eager + [Tools::ToolDiscovery]
         @catalog = catalog
+        @legacy_names = {}
+        catalog.each_value do |entry|
+          name = entry[:tool].legacy_name
+          @legacy_names[name] = entry if name
+        end
         @loaded = []
       end
 
@@ -47,7 +52,7 @@ module DiscourseAi
       end
 
       def load_requested_tools(names)
-        requested_tools = names.filter_map { |name| @catalog[name.to_s.downcase]&.fetch(:tool) }
+        requested_tools = names.filter_map { |name| entry_for(name.to_s.downcase)&.fetch(:tool) }
         available_slots = [MAX_QUERIES, MAX_LOADED_TOOLS - @loaded.length].min
         new_tools = (requested_tools.uniq - active_tools).first(available_slots)
         @loaded.concat(new_tools)
@@ -71,8 +76,12 @@ module DiscourseAi
         @eager.include?(tool) || @loaded.include?(tool)
       end
 
+      def entry_for(name)
+        @catalog[name] || @legacy_names[name]
+      end
+
       def lookup_query(query)
-        if (exact_match = @catalog[query] || @catalog[query.tr(" ", "_")])
+        if (exact_match = entry_for(query) || entry_for(query.tr(" ", "_")))
           tool = exact_match[:tool]
           return { query:, available: exact_match[:name] } if active?(tool)
 

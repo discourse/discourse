@@ -138,6 +138,8 @@ module DiscourseAi
             Tools::SearchUploadedDocuments,
             Tools::Read,
             Tools::ReadPost,
+            Tools::ReadTopicPosts,
+            Tools::GetPostReplies,
             Tools::FlagPost,
             Tools::CloseTopic,
             Tools::SuspendUser,
@@ -680,17 +682,19 @@ module DiscourseAi
             end
           end
         tool_klass = exposed_tools.find { |tool| tool.signature.dig(:name) == function_name }
+        tool_klass ||= exposed_tools.find { |tool| tool.legacy_name == function_name }
         return nil if tool_klass.nil?
 
+        signature = tool_klass.signature
         arguments =
-          if tool_klass.signature[:json_schema]
+          if signature[:json_schema]
             tool_call.parameters
           else
-            coerce_tool_arguments(tool_klass.signature[:parameters].to_a, tool_call)
+            coerce_tool_arguments(signature[:parameters].to_a, tool_call)
           end
 
         tool_instance =
-          existing_tools.find { |t| t.name == function_name && t.tool_call_id == function_id }
+          existing_tools.find { |t| t.name == signature[:name] && t.tool_call_id == function_id }
 
         if tool_instance
           tool_instance.parameters = arguments

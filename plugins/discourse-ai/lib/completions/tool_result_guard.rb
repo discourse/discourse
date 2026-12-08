@@ -24,12 +24,20 @@ module DiscourseAi
 
       # @param results [Array<String>] contents of one batch of tool results
       # @return [Array<String>] the same contents in order, shortened where needed
-      def cap(results)
+      def cap(results, post_pages: [])
         return results if results.empty? || result_limit <= 0
 
         sizes = results.map { |text| capped_size(text) }
         limit = [batch_limit(sizes), notice_tokens].max
-        results.zip(sizes).map { |text, size| size > limit ? truncate(text, limit) : text }
+        results
+          .zip(sizes)
+          .map
+          .with_index do |(text, size), index|
+            next text if size <= limit
+
+            page = post_pages[index]
+            page ? page.fit(limit) { |encoded| capped_size(encoded) } : truncate(text, limit)
+          end
       end
 
       # Tokens the text can occupy once capped (result limit + 1 when over it).

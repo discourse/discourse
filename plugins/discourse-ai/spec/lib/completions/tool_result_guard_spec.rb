@@ -46,6 +46,46 @@ RSpec.describe DiscourseAi::Completions::ToolResultGuard do
     )
   end
 
+  it "moves a post page's continuation to the last whole post the model receives" do
+    posts =
+      [1, 3, 7].map do |number|
+        { id: number + 10, post_number: number, raw: numbered("Post #{number}", 190) }
+      end
+    page =
+      DiscourseAi::Completions::PostPage.new(
+        { posts:, meta: { has_more: false } },
+        cursor: :next_post_number,
+      )
+
+    capped = guard.cap([page.to_json], post_pages: [page]).first
+    result = JSON.parse(capped, symbolize_names: true)
+
+    expect(tokenizer.size(capped)).to be <= result_limit
+    expect(result[:posts].pluck(:post_number)).to eq([1, 3])
+    expect(result[:posts].pluck(:raw)).to eq(posts.first(2).pluck(:raw))
+    expect(result[:meta]).to include(returned: 2, has_more: true, next_post_number: 4)
+  end
+
+  it "identifies the post to read separately when no whole post fits" do
+    page =
+      DiscourseAi::Completions::PostPage.new(
+        {
+          posts: [{ id: 11, post_number: 1, raw: numbered("Long post", 1500) }],
+          meta: {
+            has_more: false,
+          },
+        },
+        cursor: :next_post_number,
+      )
+
+    capped = guard.cap([page.to_json], post_pages: [page]).first
+
+    expect(JSON.parse(capped)).to eq(
+      "error" => I18n.t("discourse_ai.ai_bot.topic_read.result_too_large"),
+      "post_id" => 11,
+    )
+  end
+
   it "never lets a single result exceed the absolute cap on large windows" do
     model.update!(max_prompt_tokens: 1_000_000, max_output_tokens: 8000)
 

@@ -86,6 +86,9 @@ function groupId(tool) {
   if (tool.id.startsWith("Workflow")) {
     return "workflows";
   }
+  if (Object.hasOwn(TOOL_GROUPS, tool.catalog_group)) {
+    return tool.catalog_group;
+  }
   return groupByToolId.get(tool.id) ?? "uncategorized";
 }
 

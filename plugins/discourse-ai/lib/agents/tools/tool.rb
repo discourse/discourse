@@ -15,6 +15,10 @@ module DiscourseAi
             raise NotImplemented
           end
 
+          def workflow_parameters
+            signature[:parameters]
+          end
+
           def name
             raise NotImplemented
           end
@@ -42,6 +46,14 @@ module DiscourseAi
           end
 
           def translation_key
+            nil
+          end
+
+          def legacy_name
+            nil
+          end
+
+          def catalog_group
             nil
           end
 

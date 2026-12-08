@@ -14,7 +14,7 @@ module DiscourseAi
             description:
               "Creates a new category and returns its ID and full URL to link to it. Copy the returned URL unchanged; it already includes the category ID, so never append an ID or number. Create parent categories before their subcategories, and use #{ListCategories.name} to find parent category IDs.",
             parameters: [
-              *category_parameters(*FIELDS),
+              *mcp_parameters(*FIELDS),
               {
                 name: "reason",
                 description: "Short explanation of why the category is being created",

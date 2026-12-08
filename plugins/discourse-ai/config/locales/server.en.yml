@@ -435,8 +435,12 @@ en:
         edit_tag: "Update tag"
         find_category: "Find categories"
         get_category: "Get category settings"
+        get_post_replies: "Get post replies"
         list_categories: "List categories"
         list_tags: "List tags"
+        read: "Read topic"
+        read_post: "Read post"
+        read_topic_posts: "Read selected topic posts"
         set_category_permissions: "Set category permissions"
       presets:
         browse_web_jina:
@@ -1047,6 +1051,9 @@ en:
         code_execution:
           name: "Code execution (native)"
           help: "Lets the model write and run Python code in the provider's sandbox, when the agent is forced to a supported Gemini LLM."
+      topic_read:
+        invalid_arguments: "The topic or post read arguments are invalid."
+        result_too_large: "No rows fit. Read the post by ID or narrow the request."
       tool_summary:
         load_admin_tools: "Load administration tools"
         tool_discovery: "Find and load tools"
@@ -1103,6 +1110,8 @@ en:
         google: "Search Google"
         read: "Read topic"
         read_post: "Read post"
+        discourse_read_topic_posts: "Read selected topic posts"
+        discourse_get_post_replies: "Get post replies"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Searching site settings"
@@ -1181,6 +1190,8 @@ en:
         google: "Search Google for a query"
         read: "Read public topic on the forum"
         read_post: "Read one exact post on the forum"
+        discourse_read_topic_posts: "Read a bounded selection of public topic posts"
+        discourse_get_post_replies: "Read reply relationships and posts for a public post"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Search site settings"
@@ -1242,6 +1253,8 @@ en:
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
         read: "Reading: <a href='%{url}'>%{title}</a>"
         read_post: "Reading post: <a href='%{url}'>%{title}</a>"
+        discourse_read_topic_posts: "Reading selected topic posts"
+        discourse_get_post_replies: "Reading post replies"
         time: "Time in %{timezone} is %{time}"
         summarize: "Summarized <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Set the final short topic summary"

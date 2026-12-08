@@ -42,13 +42,18 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
+        result =
+          read(arguments:, guardian: request_context.guardian, include_deleted: true) do |topic|
+            ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :read)
+          end
+        ToolHelpers.text_and_structured(result)
+      end
+
+      def self.read(arguments:, guardian:, include_deleted: false)
         validate_selection!(arguments)
-        topic = Topic.with_deleted.find_by(id: arguments.fetch("topic_id"))
-        guardian = request_context.guardian
-        if topic.blank? || !guardian.can_see?(topic)
-          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.topic_not_found")
-        end
-        ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :read)
+        topic =
+          ToolHelpers.find_visible_topic!(arguments.fetch("topic_id"), guardian:, include_deleted:)
+        yield topic if block_given?
 
         selection_mode = arguments.fetch("selection_mode")
         limit = arguments.fetch("limit", 20)
@@ -59,13 +64,13 @@ module DiscourseMcp
         if selection_mode == "post_ids"
           selected_ids = arguments.fetch("post_ids")
         elsif selection_mode == "around_post"
-          posts = around_posts(topic, arguments.fetch("post_number"), limit, request_context.user)
+          posts = around_posts(topic, arguments.fetch("post_number"), limit, guardian.user)
         else
-          stream_size, selected_ids = stream_selection(topic, arguments, request_context)
+          stream_size, selected_ids = stream_selection(topic, arguments, guardian)
         end
 
-        posts ||= posts_for_ids(topic, selected_ids, request_context.user, guardian)
-        ToolHelpers.text_and_structured(
+        posts ||= posts_for_ids(topic, selected_ids, guardian.user, guardian)
+        {
           topic_id: topic.id,
           selection_mode:,
           posts: posts.map { |post| ToolHelpers.evidence_post_json(post, include_raw: true) },
@@ -76,7 +81,7 @@ module DiscourseMcp
             max_requests: %w[post_ids around_post].include?(selection_mode) ? 1 : 2,
             exhaustive: false,
           },
-        )
+        }
       end
 
       def self.validate_selection!(arguments)
@@ -96,17 +101,13 @@ module DiscourseMcp
       end
       private_class_method :validate_selection!
 
-      def self.stream_selection(topic, arguments, request_context)
+      def self.stream_selection(topic, arguments, guardian)
         options = { limit: 1, include_suggested: false, include_related: false }
         if arguments.fetch("selection_mode") == "usernames"
           options[:username_filters] = arguments.fetch("usernames")
         end
-        topic_view = TopicView.new(topic, request_context.user, options)
-        posts =
-          request_context.guardian.filter_hidden_posts(
-            topic_view.filtered_posts,
-            category: topic.category,
-          )
+        topic_view = TopicView.new(topic, guardian.user, options)
+        posts = guardian.filter_hidden_posts(topic_view.filtered_posts, category: topic.category)
         stream_size = posts.count
         posts = posts.where("posts.post_number > 1") if arguments["replies_only"]
         limit = arguments.fetch("limit", 20)
@@ -186,8 +187,11 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
         post = ToolHelpers.visible_post!(arguments.fetch("post_id"), request_context)
+        ToolHelpers.text_and_structured(read(post:, arguments:, guardian: request_context.guardian))
+      end
+
+      def self.read(post:, arguments:, guardian:)
         mode = arguments.fetch("mode", "reply_ids")
         if MODES.exclude?(mode)
           raise DiscourseMcp::ToolError, I18n.t("mcp.errors.invalid_reply_mode")
@@ -197,12 +201,12 @@ module DiscourseMcp
 
         posts =
           if mode == "direct_replies"
-            direct_replies(post, arguments["after_post_number"], request_context)
+            direct_replies(post, arguments["after_post_number"], guardian)
           else
-            reply_history(post, request_context)
+            reply_history(post, guardian)
           end
 
-        ToolHelpers.text_and_structured(
+        {
           post_id: post.id,
           mode:,
           posts: posts.map { |reply| ToolHelpers.evidence_post_json(reply, include_raw: true) },
@@ -213,7 +217,7 @@ module DiscourseMcp
             upstream_limit:
               mode == "direct_replies" ? DIRECT_REPLIES_LIMIT : "site max_reply_history",
           },
-        )
+        }
       end
 
       def self.reply_ids_result(post, guardian)
@@ -228,7 +232,7 @@ module DiscourseMcp
             guardian.can_see?(reply_post)
           end
 
-        ToolHelpers.text_and_structured(
+        {
           post_id: post.id,
           mode: "reply_ids",
           replies: visible_replies,
@@ -237,44 +241,44 @@ module DiscourseMcp
             exhaustive: false,
             upstream_bounded: "recursive descendants up to depth 1000",
           },
-        )
+        }
       end
       private_class_method :reply_ids_result
 
-      def self.direct_replies(post, after_post_number, request_context)
+      def self.direct_replies(post, after_post_number, guardian)
         after_post_number = [after_post_number.to_i, 1].max
         post_ids =
           post
             .replies
-            .secured(request_context.guardian)
+            .secured(guardian)
             .where(post_number: after_post_number + 1..)
             .order(:post_number)
             .limit(DIRECT_REPLIES_LIMIT)
             .pluck(:id)
-        posts_for_ids(post.topic, post_ids, request_context)
+        posts_for_ids(post.topic, post_ids, guardian)
       end
       private_class_method :direct_replies
 
-      def self.reply_history(post, request_context)
+      def self.reply_history(post, guardian)
         topic_view =
           TopicView.new(
             post.topic,
-            request_context.user,
+            guardian.user,
             include_suggested: false,
             include_related: false,
             reply_history_for: post.id,
           )
-        topic_view.posts.select { |reply| request_context.guardian.can_see?(reply) }
+        topic_view.posts.select { |reply| guardian.can_see?(reply) }
       end
       private_class_method :reply_history
 
-      def self.posts_for_ids(topic, post_ids, request_context)
+      def self.posts_for_ids(topic, post_ids, guardian)
         return [] if post_ids.empty?
 
         topic_view =
           TopicView.new(
             topic,
-            request_context.user,
+            guardian.user,
             post_ids:,
             include_related: false,
             include_suggested: false,
@@ -282,7 +286,7 @@ module DiscourseMcp
         posts = topic_view.posts.index_by(&:id)
         post_ids.filter_map do |post_id|
           post = posts[post_id]
-          post if request_context.guardian.can_see?(post)
+          post if guardian.can_see?(post)
         end
       end
       private_class_method :posts_for_ids
@@ -426,38 +430,43 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        topic = Topic.find_by(id: arguments.fetch("topic_id").to_i)
-        if topic.blank? || !request_context.guardian.can_see?(topic)
-          raise DiscourseMcp::ToolError, I18n.t("mcp.errors.topic_not_found")
-        end
+        guardian = request_context.guardian
+        topic = ToolHelpers.find_visible_topic!(arguments.fetch("topic_id"), guardian:)
         ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :read)
 
         limit = arguments.fetch("post_limit", 5)
         start_post_number = arguments.fetch("start_post_number", 1)
-        posts =
-          Post
-            .secured(request_context.guardian)
-            .where(topic_id: topic.id)
-            .where(post_number: start_post_number..)
-            .order(:post_number)
-            .limit(limit + 1)
-            .includes(:topic, :user)
-            .to_a
-        has_more = posts.length > limit
-        posts = posts.first(limit)
-        visible_tag_ids = ToolHelpers.visible_tag_ids([topic], request_context.guardian)
-        result =
-          ToolHelpers.topic_json(topic, request_context.guardian, visible_tag_ids:).merge(
-            posts: posts.map { |post| ToolHelpers.evidence_post_json(post, include_raw: true) },
-            meta: {
-              start_post: start_post_number,
-              returned: posts.length,
-              has_more:,
-            },
-          )
+        result = read(topic:, guardian:, limit:, start_post_number:)
         plugin_data = ToolHelpers.topic_plugin_data([topic], request_context)
         result[:plugin_data] = plugin_data[topic.id] if plugin_data[topic.id].present?
         ToolHelpers.text_and_structured(result)
+      end
+
+      def self.visible_posts(topic:, guardian:, limit:, start_post_number: 1, post_numbers: nil)
+        posts =
+          Post
+            .secured(guardian)
+            .where(topic_id: topic.id, post_number: start_post_number..)
+            .order(:post_number)
+            .limit(limit)
+            .includes(:topic, :user)
+        posts = posts.where(post_number: post_numbers) if post_numbers.present?
+        posts.to_a
+      end
+
+      def self.read(topic:, guardian:, limit:, start_post_number:)
+        posts = visible_posts(topic:, guardian:, limit: limit + 1, start_post_number:)
+        has_more = posts.length > limit
+        posts = posts.first(limit)
+        visible_tag_ids = ToolHelpers.visible_tag_ids([topic], guardian)
+        ToolHelpers.topic_json(topic, guardian, visible_tag_ids:).merge(
+          posts: posts.map { |post| ToolHelpers.evidence_post_json(post, include_raw: true) },
+          meta: {
+            start_post: start_post_number,
+            returned: posts.length,
+            has_more:,
+          },
+        )
       end
     end
 

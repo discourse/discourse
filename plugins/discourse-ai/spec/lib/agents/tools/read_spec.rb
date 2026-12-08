@@ -31,6 +31,15 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
   include_context "with AI bot enabled"
 
   describe "#process" do
+    it "returns a page with a continuation for a bounded read" do
+      page =
+        described_class.new({ topic_id: topic_with_tags.id, post_limit: 1 }, bot_user:, llm:).invoke
+
+      expect(described_class.name).to eq("discourse_read_topic")
+      expect(page[:posts].pluck(:id)).to eq([post1.id])
+      expect(page[:meta]).to include(next_post_number: post2.post_number, has_more: true)
+    end
+
     it "uses usernames for authors when names are disabled" do
       SiteSetting.enable_names = false
       post1.user.update!(name: "Hidden Author")

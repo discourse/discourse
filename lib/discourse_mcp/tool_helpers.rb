@@ -141,17 +141,36 @@ module DiscourseMcp
     end
 
     def visible_post!(post_id, request_context, access: :read)
-      guardian = request_context.guardian
-      post = Post.with_deleted.find_by(id: post_id)
-      topic = Topic.with_deleted.find_by(id: post&.topic_id)
-      post.association(:topic).target = topic if post && topic
+      post =
+        find_visible_post!(
+          { id: post_id },
+          guardian: request_context.guardian,
+          include_deleted: true,
+        )
+      ensure_private_message_scope!(post.topic, request_context, access:)
+      post
+    end
 
+    def find_visible_post!(attributes, guardian:, include_deleted: false)
+      posts = include_deleted ? Post.with_deleted : Post.all
+      topics = include_deleted ? Topic.with_deleted : Topic.all
+      post = posts.find_by(attributes)
+      topic = topics.find_by(id: post&.topic_id)
+      post.association(:topic).target = topic if post && topic
       if post.blank? || topic.blank? || !guardian.can_see?(topic) || !guardian.can_see?(post)
         raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found")
       end
 
-      ensure_private_message_scope!(topic, request_context, access:)
       post
+    end
+
+    def find_visible_topic!(id, guardian:, include_deleted: false)
+      topics = include_deleted ? Topic.with_deleted : Topic.all
+      topic = topics.find_by(id:)
+      if topic.blank? || !guardian.can_see?(topic)
+        raise DiscourseMcp::ToolError, I18n.t("mcp.errors.topic_not_found")
+      end
+      topic
     end
 
     def ensure_private_message_scope!(topic, request_context, access:)

@@ -34,6 +34,53 @@ RSpec.describe DiscourseAi::Agents::Bot do
   end
 
   describe "#reply" do
+    it "uses the saved Read tool and discovers the shared post read tools" do
+      post = Fabricate(:post)
+      reply = Fabricate(:post, topic: post.topic)
+      hidden_reply = Fabricate(:post, topic: post.topic, hidden: true)
+      PostReply.create!(post:, reply:)
+      PostReply.create!(post:, reply: hidden_reply)
+      record = Fabricate(:ai_agent, tools: %w[Read ReadTopicPosts GetPostReplies])
+      agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: gpt_4)
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user:,
+          messages: [{ type: :user, content: "Read the topic and find the replies." }],
+          allow_tool_discovery: true,
+        )
+      calls =
+        [
+          ["read", { topic_id: post.topic_id }],
+          ["read", { topic_id: post.topic_id }],
+          [
+            "tool_discovery",
+            { queries: %w[discourse_read_topic_posts discourse_get_post_replies] },
+          ],
+          ["discourse_read_topic_posts", { topic_id: post.topic_id, selection_mode: "latest" }],
+          ["discourse_get_post_replies", { post_id: post.id, mode: "direct_replies" }],
+        ].map.with_index do |(name, parameters), index|
+          DiscourseAi::Completions::ToolCall.new(id: "read-#{index}", name:, parameters:)
+        end
+
+      stub_const(DiscourseAi::Agents::ToolDiscovery, :MINIMUM_SELECTED_TOOLS, 3) do
+        DiscourseAi::Completions::Llm.with_prepared_responses([*calls, "Done"]) do |_, _, prompts|
+          result = agent_bot.reply(context)
+          expect(prompts.first.tools.map(&:name)).to eq(["tool_discovery"])
+          expect(prompts[1].tools.map(&:name)).to include("discourse_read_topic")
+          results = result.select { |entry| entry[2] == "tool" }.index_by(&:fourth)
+          expect(JSON.parse(results.fetch("discourse_read_topic").first)["content"]).to include(
+            post.raw,
+          )
+          expect(
+            JSON.parse(results.fetch("discourse_read_topic_posts").first)["posts"].pluck("id"),
+          ).to contain_exactly(post.id, reply.id)
+          expect(
+            JSON.parse(results.fetch("discourse_get_post_replies").first)["posts"].pluck("id"),
+          ).to eq([reply.id])
+        end
+      end
+    end
+
     it "loads selected tools for one conversational turn without offering unavailable tools" do
       record =
         Fabricate(
