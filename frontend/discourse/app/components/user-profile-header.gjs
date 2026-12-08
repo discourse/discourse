@@ -212,17 +212,13 @@ export default class UserProfileHeader extends Component {
         </ul>
       {{/if}}
 
-      <div
-        class="user-profile-header__main
-          {{if this.hasProfileBackground '--has-background'}}"
-      >
+      <div class="user-profile-header__main">
         <div class="user-profile-header__media">
-          {{#if this.hasProfileBackground}}
-            <div
-              class="user-profile-header__background"
-              style={{this.backgroundStyle}}
-            ></div>
-          {{/if}}
+          <div
+            class="user-profile-header__background
+              {{unless this.hasProfileBackground '--no-background'}}"
+            style={{if this.hasProfileBackground this.backgroundStyle}}
+          ></div>
           <PluginOutlet
             @name="before-user-profile-avatar"
             @outletArgs={{lazyHash model=this.user}}

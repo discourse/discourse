@@ -1,7 +1,7 @@
 @use "lib/viewport";
 
 .user-profile-header {
-  --avatar-size: 5rem;
+  --avatar-size: 6.25rem;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -49,26 +49,24 @@
     display: flex;
     align-items: flex-end;
     gap: var(--space-4);
+    width: 17rem;
+    height: 7.5rem;
+    margin-block-end: calc(var(--avatar-size) / 4);
+    padding-inline-start: var(--space-4);
+    box-sizing: border-box;
 
-    .--has-background & {
-      width: 16rem;
-      height: 7rem;
-      margin-block-end: calc(var(--avatar-size) / 4);
-      padding-inline-start: var(--space-4);
-      box-sizing: border-box;
-
-      @include viewport.until(sm) {
-        width: 100%;
-      }
-
-      .user-profile-avatar {
-        margin-block-end: calc(var(--avatar-size) / -4);
-      }
+    @include viewport.until(sm) {
+      width: 100%;
     }
 
     .user-profile-avatar {
       position: relative;
       flex-shrink: 0;
+      margin-block-end: calc(var(--avatar-size) / -4);
+
+      .avatar-flair {
+        --avatar-flair-size: calc(var(--avatar-size) * 0.28);
+      }
     }
 
     .avatar {
@@ -124,6 +122,11 @@
     border-radius: var(--d-border-radius-large);
     background-size: cover;
     background-position: center;
+
+    &.--no-background {
+      background: var(--primary-very-low);
+      border: 1px dashed var(--primary-low-mid);
+    }
   }
 
   &__identity {
@@ -254,7 +257,8 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-4);
-    color: var(--token-color-text-subtle);
+    color: var(--token-color-text-default);
+    font-size: var(--font-down-1-rem);
 
     li {
       display: flex;
@@ -276,13 +280,14 @@
     }
 
     dt {
-      font-weight: var(--token-font-weight-bold);
+      color: var(--primary-medium);
     }
 
     dd {
       display: flex;
       flex-wrap: wrap;
       margin: 0;
+      color: var(--primary);
 
       > div:not(:last-child)::after {
         content: ",\00a0";
@@ -295,70 +300,91 @@
   &__list {
     @include unstyled-list;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(100%, max(10rem, calc((100% - 4 * var(--space-2)) / 5))), 1fr)
+    );
+    grid-auto-rows: 1fr;
     gap: var(--space-2);
   }
 
   &__stat {
+    --stat-color: var(--primary-medium);
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     gap: var(--space-1);
-    padding: var(--space-3);
-    border: 1px solid var(--content-border-color);
+    padding: var(--space-3) var(--space-4) var(--space-4);
     border-radius: var(--d-border-radius-large);
+    background: color-mix(in srgb, var(--stat-color) 6%, var(--secondary));
     text-align: center;
+
+    &.stats-visits {
+      --stat-color: var(--tertiary);
+    }
+
+    &.stats-topics-started,
+    &.stats-replies {
+      --stat-color: var(--quaternary);
+    }
+
+    &.stats-likes-per-post {
+      --stat-color: var(--love);
+    }
   }
 
-  &__label,
-  &__help {
-    color: var(--token-color-text-subtle);
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    align-self: stretch;
+    gap: var(--space-2);
+    margin-block-end: var(--space-1);
+    text-align: start;
+  }
+
+  &__label {
+    color: var(--primary);
     font-size: var(--font-down-1-rem);
   }
 
+  &__icon {
+    color: var(--stat-color);
+  }
+
   &__value {
-    font-size: var(--font-up-2);
+    color: var(--primary);
+    font-size: var(--font-up-4);
     font-weight: var(--token-font-weight-bold);
+    line-height: var(--line-height-small);
+
+    a {
+      color: inherit;
+    }
+  }
+
+  &__help {
+    margin-block-start: auto;
+    color: var(--token-color-text-subtlest);
+    font-size: var(--font-down-2-rem);
   }
 }
 
 .user-trust-level {
-  --trust-level-color: var(--primary);
-  background: hsl(from var(--trust-level-color) h s l / 10%);
-
-  &.--tl-0,
-  &.--tl-1 {
-    background: var(--primary-very-low);
-  }
-
   &.--tl-2 {
-    --trust-level-color: var(--bronze);
+    --stat-color: var(--bronze);
   }
 
   &.--tl-3 {
-    --trust-level-color: var(--silver);
+    --stat-color: var(--silver);
   }
 
   &.--tl-4 {
-    --trust-level-color: var(--gold);
-  }
-
-  &__name {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    font-size: var(--font-up-2);
-    font-weight: var(--token-font-weight-bold);
+    --stat-color: var(--gold);
   }
 
   &__label::first-letter {
     text-transform: uppercase;
-  }
-
-  &__icon {
-    color: var(--trust-level-color);
-    font-size: var(--font-down-1);
   }
 
   &__segments {
@@ -366,6 +392,7 @@
     display: flex;
     gap: var(--space-1);
     width: 100%;
+    max-width: 8rem;
 
     li {
       flex: 1;
@@ -374,7 +401,7 @@
       background: var(--primary-low);
 
       &.--filled {
-        background: var(--trust-level-color);
+        background: var(--stat-color);
       }
     }
   }
