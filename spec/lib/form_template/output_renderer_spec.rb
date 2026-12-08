@@ -31,20 +31,19 @@ RSpec.describe FormTemplate::OutputRenderer do
     end
 
     it "exposes number answers as numbers" do
-      source =
-        "{% if answers.seats > 2 %}group{% endif %} {{ answers.seats | plus: 1 }} {{ answers.seats }}"
+      source = "{% if answers.seats > 2 %}group{% endif %} {{ answers.seats }}"
 
       values.answers["seats"] = "3"
-      expect(described_class.render(values, source)).to eq("group 4 3")
+      expect(described_class.render(values, source)).to eq("group 3")
 
       values.answers["seats"] = "2.50"
-      expect(described_class.render(values, source)).to eq("group 3.5 2.5")
+      expect(described_class.render(values, source)).to eq("group 2.5")
 
       values.answers["seats"] = "3.0"
-      expect(described_class.render(values, source)).to eq("group 4 3")
+      expect(described_class.render(values, source)).to eq("group 3")
 
       values.answers["seats"] = ""
-      expect(described_class.render(values, source)).to eq(" 1 ")
+      expect(described_class.render(values, source)).to eq(" ")
     end
 
     it "accepts whole decimal answers where Liquid needs an integer" do
@@ -87,11 +86,17 @@ RSpec.describe FormTemplate::OutputRenderer do
       expect { described_class.render(values, source) }.to raise_error(Liquid::MemoryError)
     end
 
-    it "reports errors raised outside Liquid as Liquid errors" do
-      values.answers["seats"] = "-1#{"0" * 30}"
-      expect { described_class.render(values, "{{ 1.5 | round: answers.seats }}") }.to raise_error(
-        Liquid::Error,
-      )
+    it "rejects unsupported filters even in an unused assignment" do
+      source = "{% if false %}{% assign label = answers.description | upcase %}{% endif %}"
+      expect { described_class.parse(source) }.to raise_error(Liquid::SyntaxError, /upcase/)
+    end
+
+    it "checks joined byte length including separators before assigning the result" do
+      SiteSetting.max_post_length = 100
+      values.answers["games"] = %w[a b c]
+      values.answers["description"] = "é" * 100
+      source = "{% assign names = answers.games | join: answers.description %}done"
+      expect { described_class.render(values, source) }.to raise_error(Liquid::MemoryError)
     end
 
     it "does not interpret answer content" do

@@ -6,6 +6,8 @@ class FormTemplate::OutputRenderer
   RENDER_SCORE_LIMIT = 200_000
   ASSIGN_SCORE_LIMIT = 1.megabyte
 
+  SUPPORTED_FILTERS = %w[default join].freeze
+
   class Context < Liquid::Context
     def evaluate(object)
       value = super
@@ -13,11 +15,42 @@ class FormTemplate::OutputRenderer
       resource_limits.increment_render_score(value.size) if value.is_a?(Range)
       value
     end
+
+    def invoke(name, input, *arguments)
+      FormTemplate::OutputRenderer.validate_filter!(name)
+      return super unless name == "join"
+
+      separator = arguments.fetch(0, " ")
+      unless arguments.size <= 1 && separator.is_a?(String) && input.is_a?(Array) &&
+               input.all?(String)
+        raise Liquid::ArgumentError, "join requires a list of strings and a string separator"
+      end
+
+      bytes = input.sum(&:bytesize) + [input.size - 1, 0].max * separator.bytesize
+      if bytes > resource_limits.render_length_limit
+        raise Liquid::MemoryError, "join exceeds output limit"
+      end
+      input.join(separator)
+    end
   end
 
   # Lax parsing accepts templates that only fail once rendered.
   def self.parse(source)
-    Liquid::Template.parse(source, error_mode: :strict, line_numbers: true)
+    template = Liquid::Template.parse(source, error_mode: :strict, line_numbers: true)
+    Liquid::ParseTreeVisitor
+      .for(template.root)
+      .add_callback_for(Liquid::Variable) do |variable|
+        variable.filters.each { |name, *| validate_filter!(name) }
+        nil
+      end
+      .visit
+    template
+  end
+
+  def self.validate_filter!(name)
+    if SUPPORTED_FILTERS.exclude?(name)
+      raise Liquid::SyntaxError, "Unsupported form template filter: #{name}"
+    end
   end
 
   def self.render(field_values, source)

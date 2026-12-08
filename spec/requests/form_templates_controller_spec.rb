@@ -304,7 +304,7 @@ RSpec.describe FormTemplatesController do
     end
 
     it "does not log previews the output template fails to render" do
-      render_template.update!(output_template: "{{ 1 | divided_by: 0 }}")
+      render_template.update!(output_template: "{{ 1 | join }}")
       Discourse.expects(:warn_exception).never
 
       post "/form-templates/render.json",

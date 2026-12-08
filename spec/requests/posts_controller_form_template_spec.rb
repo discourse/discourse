@@ -51,7 +51,7 @@ RSpec.describe PostsController do
     end
 
     it "logs submissions the output template fails to render" do
-      form_template.update!(output_template: "{{ 1 | divided_by: 0 }}")
+      form_template.update!(output_template: "{{ 1 | join }}")
       Discourse
         .expects(:warn_exception)
         .with do |_, env:, **|
