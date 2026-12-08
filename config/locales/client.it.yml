@@ -20,6 +20,10 @@ it:
         go: "Vai"
       fold:
         to: "a"
+      liquid:
+        sections:
+          tags: "etichette"
+          filters: "Filtri"
     user_api_key:
       authorize: "Autorizza"
       deny: "Annulla"

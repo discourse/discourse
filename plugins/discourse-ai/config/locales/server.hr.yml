@@ -79,6 +79,9 @@ hr:
       edit_category:
         errors:
           not_found: "Kategorija nije pronađena."
+      get_category:
+        errors:
+          not_found: "Kategorija nije pronađena."
       set_category_permissions:
         errors:
           not_found: "Kategorija nije pronađena."

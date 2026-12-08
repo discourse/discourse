@@ -102,6 +102,9 @@ sr:
           title: "Ikonice zaglavlja"
         spinners:
           title: "Spineri"
+        pill:
+          neutral: "Sutra"
+          category_name: "Osoblje"
         tooltips:
           description: "Opis"
           header: "Header"

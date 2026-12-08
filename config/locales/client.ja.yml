@@ -20,6 +20,10 @@ ja:
         go: "開始"
       fold:
         to: "終了:"
+      liquid:
+        sections:
+          tags: "タグ"
+          filters: "フィルター"
     user_api_key:
       title: '「%{application_name}」の承認'
       authorize: "承認"
@@ -2712,10 +2716,6 @@ ja:
       publish: "共有の下書きを公開"
       confirm_publish: "この下書きを公開してもよろしいですか？"
       publishing: "トピックを公開中…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "メタデータ"
     composer:
       autocomplete:
         username_missing: "選択した自動補完候補にはユーザー名がありません。"

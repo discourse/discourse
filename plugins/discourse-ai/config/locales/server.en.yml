@@ -1051,6 +1051,7 @@ en:
         load_admin_tools: "Load administration tools"
         tool_discovery: "Find and load tools"
         theme_app_handoff: "Checking how to build themes with an AI app"
+        connect_ai_app: "Checking how to connect your AI app"
         install_popular_theme: "Install theme"
         enable_mcp_theme_access: "Let AI apps build themes"
         load_discourse_website_page: "Load Discourse website page"
@@ -1127,6 +1128,7 @@ en:
         load_admin_tools: "Load the administration tools needed for a request."
         tool_discovery: "Find and load selected tools for the current reply."
         theme_app_handoff: "Explain how to build themes with an AI app through the MCP server"
+        connect_ai_app: "Explain how to connect your own AI app to this site through the MCP server"
         install_popular_theme: "Install a ready-made theme maintained by Discourse without making it live"
         enable_mcp_theme_access: "Let AI apps build themes through the MCP server"
         load_discourse_website_page: "Load a named page from the official Discourse website"
@@ -1690,6 +1692,13 @@ en:
 
     mcp_app_setup:
       none: "none"
+      not_allowed: "Only administrators can connect their own AI apps here."
+      unavailable: "Connecting your own AI app isn't available here."
+      private_only: "This only works in a private conversation with the assistant, since it lists your connected apps."
+      server_locked: "A global setting keeps the MCP server off, so it can't be turned on here."
+      starter_messages:
+        site_setup: "Help me set up my Discourse site at %{site_url}. Call discourse_get_setup_guide, then show me a plan before changing anything."
+        general: "I'm an administrator of the Discourse site %{site_url}, and you're connected to it. Ask me what I'd like to do, then show me a plan before changing anything."
       notes:
         approved_domains: "Apps can only sign in from approved domains (%{domains}). If an app's sign-in page says the page is private, add its domain, for example claude.ai or chatgpt.com, under MCP settings: %{settings_url}"
         pre_registered_only: "Apps can only sign in once an administrator registers them, under MCP clients: %{clients_url}"

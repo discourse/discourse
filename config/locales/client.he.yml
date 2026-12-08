@@ -30,6 +30,10 @@ he:
         close: "סגירה"
       fold:
         to: "עד"
+      liquid:
+        sections:
+          tags: "תגיות"
+          filters: "מסננים"
     user_api_key:
       title: 'אישור של „%{application_name}”'
       authorize: "אישור"
@@ -3111,10 +3115,6 @@ he:
       publish: "פרסום טיוטה משותפת"
       confirm_publish: "לפרסם את הטיוטה הזו?"
       publishing: "נושא מתפרסם…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "נתוני על"
     composer:
       autocomplete:
         username_missing: "תוצאת ההשלמה האוטומטית שנבחרה היא שם משתמש חסר."

@@ -173,6 +173,7 @@ export const VALUE_TRANSFORMERS = Object.freeze([
   "topic-navigation-render-timeline",
   "topic-reply-count",
   "topic-show-footer-buttons",
+  "user-card-avatar-link",
   "user-field-components",
   "user-list-display-name",
   "user-list-display-username",

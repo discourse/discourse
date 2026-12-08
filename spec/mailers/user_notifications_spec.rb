@@ -2226,10 +2226,6 @@ RSpec.describe UserNotifications do
       after do
         TranslationOverride.revert!("de", [body_key, "email_from"])
         TranslationOverride.revert!(SiteSetting.default_locale.to_s, body_key)
-        TranslationOverride.revert!(
-          SiteSetting.default_locale.to_s,
-          "user_notifications.user_posted_pm_staged.text_body_template",
-        )
       end
 
       it "serves the text-only mail when only the default locale has a body override" do
@@ -2246,25 +2242,20 @@ RSpec.describe UserNotifications do
       end
 
       it "uses the fallback locale's customized body in both parts when the recipient locale has no translation" do
-        pm_topic = Fabricate(:private_message_topic)
-        pm_post = Fabricate(:post, topic: pm_topic)
-        staged = Fabricate(:staged, locale: "de")
-        pm_notification = Fabricate(:private_message_notification, user: staged, post: pm_post)
-        # user_posted_pm_staged.text_body_template has no translation in any non-en locale
         custom_body = "Customized fallback body"
-        TranslationOverride.upsert!(
-          SiteSetting.default_locale,
-          "user_notifications.user_posted_pm_staged.text_body_template",
-          custom_body,
+        TranslationOverride.upsert!(SiteSetting.default_locale, body_key, custom_body)
+
+        # Saving an override schedules a reload. Load German before removing its template.
+        I18n.with_locale(:de) { I18n.ensure_all_loaded! }
+        I18n.backend.store_translations(
+          :de,
+          user_notifications: {
+            user_mentioned: {
+              text_body_template: nil,
+            },
+          },
         )
 
-        mail =
-          UserNotifications.user_private_message(
-            staged,
-            post: pm_post,
-            notification_type: pm_notification.notification_type,
-            notification_data_hash: pm_notification.data_hash,
-          )
         renderer = Email::Renderer.new(mail)
 
         expect(renderer.text).to include(custom_body)

@@ -21,6 +21,10 @@ pt_BR:
         go: "Ir"
       fold:
         to: "para"
+      liquid:
+        sections:
+          tags: "etiquetas"
+          filters: "Filtros"
     user_api_key:
       title: 'Autorizar "%{application_name}"'
       authorize: "Autorizar"
@@ -2979,10 +2983,6 @@ pt_BR:
       publishing: "Publicando tópico…"
     gifs:
       powered_by: "Desenvolvido por Klipy"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Metadados"
     composer:
       autocomplete:
         username_missing: "Nome de usuário(a) ausente no resultado do preenchimento automático selecionado."

@@ -134,6 +134,11 @@ it:
           title: "Icone Intestazione"
         spinners:
           title: "Icone di Caricamento"
+        pill:
+          neutral: "Domani"
+          success: "Consegnati"
+          locked: "Sola lettura"
+          category_name: "Staff"
         empty_state:
           title: "Stato Vuoto"
         tooltips:
