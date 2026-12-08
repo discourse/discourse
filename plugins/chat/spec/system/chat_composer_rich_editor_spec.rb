@@ -44,13 +44,12 @@ RSpec.describe "Chat composer rich editor" do
     topic = Fabricate(:post).topic
     current_user.user_option.update!(composition_mode: UserOption.composition_mode_types[:markdown])
     PageObjects::Pages::Topic.new.visit_topic_and_open_composer(topic)
-    chat_page.prefers_drawer
-    chat_page.open_from_header
-    PageObjects::Pages::ChatDrawer.new.open_channel(channel_1)
-
     find("#reply-control textarea.d-editor-input").fill_in(with: "Post draft")
     expect(page).to have_css("#reply-control .d-editor-preview", text: "Post draft")
 
+    chat_page.prefers_drawer
+    chat_page.open_from_header
+    PageObjects::Pages::ChatDrawer.new.open_channel(channel_1)
     channel_page.composer.toggle_editor
 
     expect(channel_page.composer).to have_rich_editor
