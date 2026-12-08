@@ -286,6 +286,86 @@ describe Chat::ThreadUnreadsQuery do
             },
           )
         end
+
+        it "aggregates multiple unread mentions per thread while excluding read mentions" do
+          second_message = Fabricate(:chat_message, chat_channel: channel_1, thread: thread_1)
+          create_mention(second_message, channel_1, thread_1)
+          create_mention(message_2, channel_2, thread_3)
+          create_mention(message_3, channel_2, thread_4)
+          thread_4.membership_for(current_user).update!(last_read_message_id: message_3.id)
+
+          expect(query.map(&:to_h)).to match_array(
+            [
+              {
+                channel_id: channel_1.id,
+                thread_id: thread_1.id,
+                mention_count: 2,
+                unread_count: 2,
+                watched_threads_unread_count: 0,
+              },
+              {
+                channel_id: channel_1.id,
+                thread_id: thread_2.id,
+                mention_count: 0,
+                unread_count: 0,
+                watched_threads_unread_count: 0,
+              },
+              {
+                channel_id: channel_2.id,
+                thread_id: thread_3.id,
+                mention_count: 1,
+                unread_count: 1,
+                watched_threads_unread_count: 0,
+              },
+              {
+                channel_id: channel_2.id,
+                thread_id: thread_4.id,
+                mention_count: 0,
+                unread_count: 0,
+                watched_threads_unread_count: 0,
+              },
+            ],
+          )
+        end
+
+        it "returns normal-level threads with unread mentions when include_read is false" do
+          thread_1.membership_for(current_user).update!(notification_level: :normal)
+          thread_3.membership_for(current_user).update!(last_read_message_id: message_2.id)
+          thread_4.membership_for(current_user).update!(last_read_message_id: message_3.id)
+
+          result =
+            described_class.call(
+              channel_ids: channel_ids,
+              user: current_user,
+              include_read: false,
+            ).map(&:to_h)
+
+          expect(result).to eq(
+            [
+              {
+                channel_id: channel_1.id,
+                thread_id: thread_1.id,
+                mention_count: 1,
+                unread_count: 0,
+                watched_threads_unread_count: 0,
+              },
+            ],
+          )
+        end
+
+        it "returns zero mentions when candidate threads are in muted or non-threaded channels" do
+          create_mention(message_2, channel_2, thread_3)
+          channel_1.membership_for(current_user).update!(muted: true)
+          channel_2.update!(threading_enabled: false)
+
+          expect(query.map(&:to_h).map { |row| row[:mention_count] }).to all(eq(0))
+        end
+
+        it "returns empty when user has no thread memberships" do
+          Chat::UserChatThreadMembership.where(user_id: current_user.id).destroy_all
+
+          expect(query).to be_empty
+        end
       end
     end
 

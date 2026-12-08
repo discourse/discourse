@@ -107,6 +107,8 @@ export default class ChatComposerUploads extends Component {
   #recordingsByFile = new WeakMap();
   #previews = new WeakMap();
   #audioUploadKeys = new Map();
+  _pasteTarget = null;
+  _receivedUploads = null;
 
   get uploadTiles() {
     return [
@@ -153,6 +155,15 @@ export default class ChatComposerUploads extends Component {
 
   didReceiveAttrs() {
     super.didReceiveAttrs(...arguments);
+    this._listenForPaste(this.composerInputEl);
+
+    // switching editors swaps the input element; only a new draft resets uploads
+    const existingUploads = this.existingUploads ?? null;
+    if (this.uploads && this._receivedUploads === existingUploads) {
+      return;
+    }
+    this._receivedUploads = existingUploads;
+
     if (this.inProgressUploads?.length > 0) {
       this.uppyUpload.cancelAllUploads();
     }
@@ -170,19 +181,29 @@ export default class ChatComposerUploads extends Component {
 
   didInsertElement() {
     super.didInsertElement(...arguments);
+    this.onSetup?.({
+      addFiles: this.addFiles,
+      addRecording: this.addRecording,
+    });
+  }
 
-    this.composerInputEl?.addEventListener("paste", this._pasteEventListener);
-    this.onRegisterApi?.({ addRecording: this.addRecording });
+  // Declines files the uploader would reject as too many, since it then
+  // cancels every upload in the batch.
+  @bind
+  addFiles(files, opts) {
+    const limit = this.siteSettings.simultaneous_uploads;
+    const queued =
+      this.uppyUpload.uppyWrapper.uppyInstance?.getFiles().length ?? 0;
+    if (limit > 0 && queued + files.length > limit) {
+      return false;
+    }
+
+    this.uppyUpload.addFiles(files, opts);
   }
 
   willDestroyElement() {
     super.willDestroyElement(...arguments);
-
-    this.composerInputEl?.removeEventListener(
-      "paste",
-      this._pasteEventListener
-    );
-    this.onRegisterApi?.(null);
+    this._listenForPaste(null);
   }
 
   @action
@@ -276,9 +297,26 @@ export default class ChatComposerUploads extends Component {
     return JSON.stringify([upload.id, upload.file_name]);
   }
 
+  // The input element changes when the composer switches editors.
+  _listenForPaste(element) {
+    if (this._pasteTarget === element) {
+      return;
+    }
+
+    // capturing, to take a pasted file before a rich editor reads the paste
+    this._pasteTarget?.removeEventListener(
+      "paste",
+      this._pasteEventListener,
+      true
+    );
+    element?.addEventListener("paste", this._pasteEventListener, true);
+    this._pasteTarget = element;
+  }
+
   @bind
   _pasteEventListener(event) {
-    if (document.activeElement !== this.composerInputEl) {
+    // fields rendered inside the input, like an image's alt text, paste too
+    if (document.activeElement !== this._pasteTarget) {
       return;
     }
 
@@ -295,6 +333,8 @@ export default class ChatComposerUploads extends Component {
       this.uppyUpload.addFiles([...event.clipboardData.files], {
         pasted: true,
       });
+      // or a rich editor would insert the clipboard's HTML copy as well
+      event.preventDefault();
     }
   }
 

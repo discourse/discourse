@@ -12,6 +12,10 @@ module PageObjects
           @context = context
         end
 
+        def context_name
+          context.include?("thread") ? "thread" : "channel"
+        end
+
         def blank?
           has_value?("")
         end
@@ -36,17 +40,76 @@ module PageObjects
           find(context).find(SELECTOR)
         end
 
-        def fill_in(**args)
-          input.fill_in(**args)
+        def fill_in(with:)
+          if rich_editor?
+            input.click
+            input.send_keys([PLATFORM_KEY_MODIFIER, "a"], :backspace)
+            input.send_keys(with) if with.present?
+          else
+            input.fill_in(with: with)
+          end
+
           self
         end
 
+        def rich_editor?
+          input.tag_name != "textarea"
+        end
+
+        def has_rich_editor?
+          component.has_css?(".chat-composer__input.ProseMirror")
+        end
+
+        def has_markdown_editor?
+          component.has_css?("textarea.chat-composer__input")
+        end
+
         def value
-          input.value
+          return input.value unless rich_editor?
+
+          page.evaluate_script(
+            "Discourse.lookup('service:chat-#{context_name}-composer').editor?.value",
+          )
         end
 
         def has_value?(expected)
-          has_field?(input[:id], with: expected)
+          return has_field?(input[:id], with: expected) unless rich_editor?
+
+          try_until_success { expect(value).to eq(expected) }
+          true
+        rescue RSpec::Expectations::ExpectationNotMetError
+          false
+        end
+
+        def toggle_editor
+          rich = rich_editor?
+          click_dropdown_toggle("toggle-editor")
+          rich ? has_markdown_editor? : has_rich_editor?
+          self
+        end
+
+        def toggle_formatting_bar
+          shown = component.has_css?(".chat-composer__formatting-bar", wait: 0)
+          click_dropdown_toggle("toggle-formatting")
+          if shown
+            component.has_no_css?(".chat-composer__formatting-bar")
+          else
+            component.has_css?(".chat-composer__formatting-bar")
+          end
+          self
+        end
+
+        def open_dropdown
+          component.find(".chat-composer-dropdown__trigger-btn").click
+        end
+
+        def click_dropdown_toggle(id)
+          trigger = component.find(".chat-composer-dropdown__trigger-btn")
+          trigger.click
+          find(".chat-composer-dropdown__toggle.#{id} .d-toggle-switch__checkbox-slider").click
+          # toggles leave the menu open
+          trigger.click
+          has_no_css?(".chat-composer-dropdown__list")
         end
 
         def reply_to_last_message_shortcut
@@ -59,9 +122,12 @@ module PageObjects
           input.send_keys(%i[up])
         end
 
+        # The markdown editor inserts placeholder text for an empty selection;
+        # the rich editor only toggles the mark, so type the same text there.
         def emphasized_text_shortcut
           input.click
           input.send_keys([PLATFORM_KEY_MODIFIER, "i"])
+          input.send_keys(I18n.t("js.composer.italic_text")) if rich_editor?
         end
 
         def cancel_shortcut
@@ -77,6 +143,7 @@ module PageObjects
         def bold_text_shortcut
           input.click
           input.send_keys([PLATFORM_KEY_MODIFIER, "b"])
+          input.send_keys(I18n.t("js.composer.bold_text")) if rich_editor?
         end
 
         def open_emoji_picker
@@ -96,7 +163,7 @@ module PageObjects
         end
 
         def focus
-          input.click
+          component.find(".chat-composer__input-container").click
         end
 
         def focused?

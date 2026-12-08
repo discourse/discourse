@@ -22,6 +22,8 @@ module Chat
   # @param include_missing_memberships [Boolean] If true, will include channels
   #   and threads where the user does not have a UserChatXMembership record,
   #   with zeroed out unread counts.
+  # @param include_channels [Boolean] If true, will include channel tracking
+  #   state in the query.
   # @param include_threads [Boolean] If true, will include thread tracking
   #   state in the query, otherwise only channel tracking will be queried.
   # @param include_read [Boolean] If true, will include tracking state where
@@ -34,13 +36,14 @@ module Chat
       channel_ids: nil,
       thread_ids: nil,
       include_missing_memberships: false,
+      include_channels: true,
       include_threads: false,
       include_read: true,
       include_last_reply_details: false
     )
       report = ::Chat::TrackingStateReport.new
 
-      if channel_ids.blank?
+      if !include_channels || channel_ids.blank?
         report.channel_tracking = {}
       else
         report.channel_tracking =
