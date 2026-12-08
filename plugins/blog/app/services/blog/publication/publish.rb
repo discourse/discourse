@@ -157,6 +157,7 @@ class Blog::Publication::Publish
 
   def save_release(publication:)
     publication.save!
+    DB.after_commit { Blog::AnonymousResponses.expire! }
   end
 
   def record_path(publication:)
@@ -186,5 +187,6 @@ class Blog::Publication::Publish
 
   def sync_discussion_embedding
     Blog::DiscussionEmbedding.sync
+    DB.after_commit { Blog::AnonymousResponses.expire! }
   end
 end
