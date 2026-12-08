@@ -38,8 +38,8 @@ RSpec.describe "Recording a chat voice message" do
   it "keeps a failed voice recording playable and retries the original file" do
     start_recording
     pattern = %r{/uploads\.json(?:\?|$)}
-    page.driver.with_playwright_page do |browser|
-      browser.route(
+    page.driver.with_browser_page do |browser_page|
+      browser_page.route(
         pattern,
         ->(route, _request) do
           route.fulfill(
@@ -57,7 +57,7 @@ RSpec.describe "Recording a chat voice message" do
         expect(page).to have_css(".d-icon-pause")
       end
     ensure
-      browser.unroute(pattern)
+      browser_page.unroute(pattern)
     end
 
     original_url = page.evaluate_script("document.querySelector('.chat-composer-upload audio').src")
@@ -72,7 +72,7 @@ RSpec.describe "Recording a chat voice message" do
 
   it "plays the recorded audio while the upload is in progress" do
     start_recording
-    cdp.with_slow_upload do
+    cdp.with_paused_request(%r{/uploads\.json(?:\?|$)}) do
       find(".chat-voice-recorder__send").click
       within(".chat-composer-upload--in-progress") do
         find(".chat-audio-player__playback").click
@@ -99,7 +99,7 @@ RSpec.describe "Recording a chat voice message" do
 
   it "keeps the recording as a draft when text is typed before its upload finishes" do
     start_recording
-    cdp.with_slow_upload do
+    cdp.with_paused_request(%r{/uploads\.json(?:\?|$)}) do
       find(".chat-voice-recorder__send").click
       expect(page).to have_css(".chat-composer-upload--in-progress")
       channel_page.composer.fill_in(with: "about this")

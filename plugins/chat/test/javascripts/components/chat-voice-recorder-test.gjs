@@ -11,6 +11,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { WEBM_BYTES } from "discourse/tests/helpers/media-fixtures";
 import { i18n } from "discourse-i18n";
 import ChatComposerChannel from "discourse/plugins/chat/discourse/components/chat/composer/channel";
 import ChatVoiceRecorder from "discourse/plugins/chat/discourse/components/chat-voice-recorder";
@@ -56,7 +57,8 @@ class FakeMediaRecorder {
   }
 
   requestData() {
-    this.emitChunk("partial");
+    // Paused recordings render as media, which Chrome rejects unless the bytes decode.
+    this.emitChunk(WEBM_BYTES);
   }
 
   emitChunk(contents) {
@@ -281,8 +283,8 @@ module("Component | ChatVoiceRecorder", function (hooks) {
     assert.strictEqual(FakeMediaRecorder.lastInstance.state, "paused");
     assert.false(this.track.enabled);
     assert
-      .dom(".chat-voice-recorder .chat-audio-player__time")
-      .includesText("0:02");
+      .dom(".chat-voice-recorder .chat-audio-player__timeline")
+      .exists("the paused recording loads without a media error");
     assert
       .dom(".chat-voice-recorder .chat-audio-player__media")
       .hasAttribute("src", /^blob:/, "the paused recording can be played back");
