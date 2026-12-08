@@ -228,6 +228,37 @@ RSpec.describe Scheduler::ThreadPool, type: :multisite do
     end
   end
 
+  describe "fork recovery" do
+    it "resets internal state and runs tasks after Process.fork" do
+      completion_queue = Queue.new
+      pool.post { completion_queue << :parent }
+      expect(completion_queue.pop(timeout: 5)).to eq(:parent)
+
+      reader, writer = IO.pipe
+      pid =
+        Process.fork do
+          reader.close
+          child_queue = Queue.new
+          pool.post { child_queue << :child }
+          result = child_queue.pop(timeout: 5)
+          pool.shutdown
+          pool.wait_for_termination(timeout: 5)
+          writer.write(result.to_s)
+          writer.close
+          exit!(0)
+        end
+
+      writer.close
+      _, status = Process.waitpid2(pid)
+      expect(status.exitstatus).to eq(0)
+      expect(reader.read).to eq("child")
+      reader.close
+    ensure
+      reader&.close if reader && !reader.closed?
+      writer&.close if writer && !writer.closed?
+    end
+  end
+
   describe "stress test" do
     it "handles multiple task submissions correctly" do
       completion_queue = Queue.new

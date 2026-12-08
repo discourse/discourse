@@ -95,6 +95,18 @@ RSpec.describe Scheduler::Defer do
     expect(x).to eq(3)
   end
 
+  it "runs jobs queued while paused after resume" do
+    completed = Queue.new
+    @defer.pause
+    @defer.later { completed << :ran }
+
+    expect(@defer.length).to eq(1)
+
+    @defer.resume
+
+    expect(completed.pop(timeout: 5)).to eq(:ran)
+  end
+
   it "recovers from a crash / fork" do
     s = nil
     @defer.stop!

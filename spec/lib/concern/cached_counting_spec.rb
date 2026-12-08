@@ -84,6 +84,7 @@ RSpec.describe CachedCounting do
     end
 
     before do
+      RailsCacheCounter.clear_cache_data
       CachedCounting.reset
       CachedCounting.enable
     end
@@ -109,6 +110,24 @@ RSpec.describe CachedCounting do
       expected = { ["a,a", d1] => 21, ["b", d1] => 1, ["a,a", d2] => 1, ["d", d2] => 1 }
 
       expect(RailsCacheCounter.cache_data).to eq(expected)
+    end
+
+    it "stops the thread and flushes counts without dropping keys when stop_and_flush hits a deadline" do
+      RailsCacheCounter.clear_cache_data
+      freeze_time
+      date = Time.now.utc.to_date
+
+      RailsCacheCounter.perform_increment!("first", async: true)
+      RailsCacheCounter.perform_increment!("second", async: true)
+
+      expired_deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) - 1
+      expect(CachedCounting.stop_and_flush(deadline: expired_deadline)).to eq(false)
+
+      CachedCounting.enable
+      CachedCounting.clear_flush_to_db_lock!
+      expect(CachedCounting.stop_and_flush).to eq(true)
+
+      expect(RailsCacheCounter.cache_data).to eq({ ["first", date] => 1, ["second", date] => 1 })
     end
   end
 end

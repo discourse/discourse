@@ -10,13 +10,7 @@ module Scheduler
 
     def initialize
       @async = !Rails.env.test?
-      @queue =
-        WorkQueue::ThreadSafeWrapper.new(
-          WorkQueue::FairQueue.new(:site, 500) do
-            WorkQueue::FairQueue.new(:user, 100) { WorkQueue::BoundedQueue.new(50) }
-          end,
-        )
-
+      @queue = build_queue
       @mutex = Mutex.new
       @stats_mutex = Mutex.new
       @paused = false
@@ -25,6 +19,7 @@ module Scheduler
       @timeout = DEFAULT_TIMEOUT
       @stats = LruRedux::ThreadSafeCache.new(STATS_CACHE_SIZE)
       @finish = false
+      @pending_count = 0
     end
 
     def timeout=(t)
@@ -40,12 +35,15 @@ module Scheduler
     end
 
     def pause
+      @mutex.synchronize { @paused = true }
       stop!
-      @paused = true
     end
 
     def resume
-      @paused = false
+      @mutex.synchronize do
+        @paused = false
+        start_thread_locked if @async && !@queue.empty?
+      end
     end
 
     # for test and sidekiq
@@ -66,23 +64,106 @@ module Scheduler
       end
 
       if @async
-        start_thread if !@thread&.alive? && !@paused
-        @queue.push({ site: db, user: current_user, db: db, job: blk, desc: desc }, force: force)
+        @mutex.synchronize do
+          @queue.push({ site: db, user: current_user, db: db, job: blk, desc: desc }, force: force)
+          @pending_count += 1
+          start_thread_locked if !@paused
+        end
       else
         blk.call
       end
     end
 
     def stop!(finish_work: false)
-      if finish_work
-        @finish = true
-        @queue.push({ finish: true }, force: true)
-        @thread&.join
+      thread = nil
+      reactor = nil
+
+      @mutex.synchronize do
+        thread = @thread
+        reactor = @reactor
+
+        if finish_work && thread&.alive?
+          @finish = true
+          @queue.push({ finish: true }, force: true)
+        else
+          @thread = nil
+          @reactor = nil
+        end
       end
-      @thread.kill if @thread&.alive?
-      @thread = nil
-      @reactor&.stop
-      @reactor = nil
+
+      if finish_work && thread&.alive?
+        thread.join
+        @mutex.synchronize do
+          @thread = nil if @thread.equal?(thread)
+          @reactor = nil if @reactor.equal?(reactor)
+          @finish = false
+        end
+      elsif thread&.alive?
+        thread.kill
+        thread.join
+      end
+
+      reactor&.stop
+    end
+
+    def quiesce_for_fork(timeout: 0.2)
+      thread = nil
+      reactor = nil
+
+      @mutex.synchronize do
+        return false if @pending_count > 0 || !@queue.empty?
+
+        @paused = true
+        @finish = true
+        thread = @thread
+        reactor = @reactor
+        @thread = nil
+        @reactor = nil
+
+        @queue.push({ finish: true }, force: true) if thread&.alive?
+      end
+
+      if thread&.alive? && !thread.join(timeout)
+        @mutex.synchronize do
+          @thread = thread if thread.alive?
+          @reactor = reactor
+          @paused = false
+          @finish = false
+        end
+        return false
+      end
+
+      reactor&.stop
+
+      @mutex.synchronize do
+        if @pending_count > 0 || !@queue.empty?
+          @paused = false
+          @finish = false
+          start_thread_locked if @async
+          return false
+        end
+      end
+
+      true
+    end
+
+    def resume_after_fork(forked:)
+      if forked
+        @mutex = Mutex.new
+        @stats_mutex = Mutex.new
+        @queue = build_queue
+        @pending_count = 0
+        @thread = nil
+        @reactor = nil
+        @paused = false
+        @finish = false
+      else
+        @mutex.synchronize do
+          @paused = false
+          @finish = false
+          start_thread_locked if @async && (@pending_count > 0 || !@queue.empty?)
+        end
+      end
     end
 
     # test only
@@ -107,23 +188,37 @@ module Scheduler
 
     private
 
-    def start_thread
-      @mutex.synchronize do
-        @reactor = MessageBus::TimerThread.new if !@reactor
-        @thread =
-          Thread.new do
-            Thread.current.abort_on_exception = true if Rails.env.test?
-            do_work while !@finish || !@queue.empty?
-          end if !@thread&.alive?
-      end
+    def build_queue
+      WorkQueue::ThreadSafeWrapper.new(
+        WorkQueue::FairQueue.new(:site, 500) do
+          WorkQueue::FairQueue.new(:user, 100) { WorkQueue::BoundedQueue.new(50) }
+        end,
+      )
+    end
+
+    def start_thread_locked
+      @finish = false
+      @reactor ||= MessageBus::TimerThread.new
+      return if @thread&.alive?
+
+      @thread =
+        Thread.new do
+          Thread.current.name = "scheduler_defer"
+          Thread.current.abort_on_exception = true if Rails.env.test?
+          do_work while !@finish || (!@paused && !@queue.empty?)
+        end
     end
 
     # using non_block to match Ruby #deq
     def do_work(non_block = false)
-      db, job, desc, finish = @queue.shift(block: !non_block).values_at(:db, :job, :desc, :finish)
+      item = @queue.shift(block: !non_block)
+      return if !item
+
+      db, job, desc, finish = item.values_at(:db, :job, :desc, :finish)
 
       return if finish
 
+      ran_job = true
       start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       db ||= RailsMultisite::ConnectionManagement::DEFAULT
 
@@ -157,6 +252,7 @@ module Scheduler
           end
         end
       end
+      @mutex.synchronize { @pending_count -= 1 if @pending_count > 0 } if ran_job
     end
   end
 

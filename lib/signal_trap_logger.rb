@@ -16,6 +16,8 @@ class SignalTrapLogger
 
   def initialize
     @queue = Queue.new
+    @mutex = Mutex.new
+    @paused = false
     ensure_logging_thread_running
   end
 
@@ -27,15 +29,61 @@ class SignalTrapLogger
     ensure_logging_thread_running
   end
 
+  def quiesce_for_fork(timeout: 0.2)
+    thread =
+      @mutex.synchronize do
+        return false if !@queue.empty?
+
+        @paused = true
+        current_thread = @thread
+        @thread = nil
+        current_thread
+      end
+
+    if thread&.alive?
+      @queue << :stop
+      if !thread.join(timeout)
+        @mutex.synchronize do
+          @thread = thread if thread.alive?
+          @paused = false
+        end
+        return false
+      end
+    end
+
+    true
+  end
+
+  def resume_after_fork(forked:)
+    if forked
+      @mutex = Mutex.new
+      @queue = Queue.new
+      @thread = nil
+      @paused = false
+    else
+      @mutex.synchronize do
+        @paused = false
+        ensure_logging_thread_running_locked
+      end
+    end
+  end
+
   private
 
   def ensure_logging_thread_running
-    return if @thread&.alive?
+    @mutex.synchronize { ensure_logging_thread_running_locked }
+  end
+
+  def ensure_logging_thread_running_locked
+    return if @paused || @thread&.alive?
 
     @thread =
       Thread.new do
+        Thread.current.name = "signal_trap_logger"
         loop do
           log_entry = @queue.pop
+          break if log_entry == :stop
+
           log_entry[:logger].public_send(log_entry[:level], log_entry[:message])
         rescue => error
           Rails.logger.error(

@@ -852,6 +852,7 @@ module Discourse
 
       unless @threads[key]&.alive?
         @threads[key] = Thread.new do
+          Thread.current.name = "discourse_keep_readonly_mode"
           while @dbs.size > 0
             sleep ttl / 2
 
@@ -1065,6 +1066,22 @@ module Discourse
       # V8 does not support forking, make sure all contexts are disposed
       ObjectSpace.each_object(MiniRacer::Context) { |c| c.dispose }
     end
+  end
+
+  def self.close_connections_for_fork
+    if defined?(ActiveRecord::Base)
+      ActiveRecord::Base.connection_handler.clear_all_connections!(:all)
+    end
+    ObjectSpace.each_object(DiscourseRedis) { |redis| redis.close } if defined?(DiscourseRedis)
+
+    if defined?(Logster) && Logster.store.respond_to?(:redis) && Logster.store.redis
+      Logster.store.redis.close
+    end
+
+    Sidekiq.redis_pool.reload(&:close) if defined?(Sidekiq) && Sidekiq.respond_to?(:redis_pool)
+
+    Aws.empty_connection_pools! if defined?(Aws) && Aws.respond_to?(:empty_connection_pools!)
+    DiscourseVips.before_fork if defined?(DiscourseVips)
   end
 
   # Called in web worker processes after fork to apply worker-specific

@@ -35,6 +35,34 @@ class FinalDestination::Resolver
     end
   end
 
+  def self.quiesce_for_fork(timeout: 0.2)
+    return false if !@mutex.try_lock
+
+    begin
+      if @thread&.alive?
+        @queue << :stop
+        return false if !@thread.join(timeout)
+        @thread = nil
+      end
+
+      true
+    ensure
+      @mutex.unlock
+    end
+  end
+
+  def self.resume_after_fork(forked:)
+    return if !forked
+
+    @mutex = Mutex.new
+    @queue = nil
+    @thread = nil
+    @result = nil
+    @error = nil
+    @lookup = nil
+    @parent = nil
+  end
+
   private
 
   def self.default_dns_query_timeout
@@ -51,7 +79,8 @@ class FinalDestination::Resolver
     @thread =
       Thread.new do
         while true
-          @queue.deq
+          break if @queue.deq == :stop
+
           @error = nil
           begin
             @result = Addrinfo.getaddrinfo(@lookup, 80, nil, :STREAM).map(&:ip_address)

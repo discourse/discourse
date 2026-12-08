@@ -10,16 +10,23 @@ module CachedCounting
     return result
   LUA
 
-  QUEUE = Queue.new
   SLEEP_SECONDS = 1
   FLUSH_DB_ITERATIONS = 60
-  MUTEX = Mutex.new
+
+  def self.mutex
+    @mutex ||= Mutex.new
+  end
+
+  def self.queue_store
+    @queue ||= Queue.new
+  end
 
   def self.disable
     @enabled = false
-    if @thread && @thread.alive?
-      @thread.wakeup
-      @thread.join
+    thread = mutex.synchronize { @thread }
+    if thread&.alive?
+      wakeup_thread(thread)
+      thread.join
     end
   end
 
@@ -33,6 +40,7 @@ module CachedCounting
 
   def self.reset
     @last_ensure_thread = nil
+    @paused = false
     clear_queue!
     clear_flush_to_db_lock!
   end
@@ -40,9 +48,11 @@ module CachedCounting
   ENSURE_THREAD_COOLDOWN_SECONDS = 5
 
   def self.ensure_thread!
-    return if !enabled?
+    return if !enabled? || @paused
 
-    MUTEX.synchronize do
+    mutex.synchronize do
+      return if @paused
+
       now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       delta = @last_ensure_thread && (now - @last_ensure_thread)
 
@@ -54,16 +64,89 @@ module CachedCounting
       @last_ensure_thread = now
 
       @thread = nil if !@thread&.alive?
-      @thread ||= Thread.new { thread_loop }
+      @thread ||=
+        Thread.new do
+          Thread.current.name = "cached_counting"
+          thread_loop
+        end
     end
+  end
+
+  def self.quiesce_for_fork(timeout: 0.2)
+    thread =
+      mutex.synchronize do
+        @paused = true
+        @thread
+      end
+
+    if thread&.alive?
+      wakeup_thread(thread)
+
+      if !thread.join(timeout)
+        mutex.synchronize { @paused = false }
+        return false
+      end
+    end
+
+    mutex.synchronize { @thread = nil if @thread.equal?(thread) }
+    true
+  end
+
+  def self.resume_after_fork(forked:)
+    if forked
+      @mutex = Mutex.new
+      @queue = Queue.new
+      @thread = nil
+      @last_ensure_thread = nil
+      @paused = false
+      @flush = false
+    else
+      has_queued =
+        mutex.synchronize do
+          @paused = false
+          !queue_store.empty?
+        end
+
+      if enabled? && has_queued
+        @last_ensure_thread = nil
+        ensure_thread!
+      end
+    end
+  end
+
+  def self.stop_and_flush(deadline: nil)
+    thread =
+      mutex.synchronize do
+        @enabled = false
+        @thread
+      end
+
+    if thread&.alive?
+      wakeup_thread(thread)
+
+      if deadline
+        remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        return false if remaining <= 0 || !thread.join(remaining)
+      else
+        thread.join
+      end
+    end
+
+    mutex.synchronize { @thread = nil if @thread.equal?(thread) }
+
+    flush_in_memory
+    flush_to_db(deadline:)
+    true
   end
 
   def self.thread_loop
     iterations = 0
     while true
-      break if !enabled?
+      break if !enabled? || @paused
 
       sleep SLEEP_SECONDS
+      break if @paused
+
       flush_in_memory
       if (iterations >= FLUSH_DB_ITERATIONS) || @flush
         iterations = 0
@@ -87,31 +170,47 @@ module CachedCounting
   end
 
   def self.flush
-    if @thread && @thread.alive?
+    thread = mutex.synchronize { @thread }
+    if thread&.alive?
       @flush = true
-      @thread.wakeup
-      sleep 0.001 while @flush
-    else
+      wakeup_thread(thread)
+      sleep 0.001 while @flush && thread.alive?
+    end
+
+    if @flush || !thread&.alive?
       flush_in_memory
       flush_to_db
+      @flush = false
     end
   end
+
+  def self.wakeup_thread(thread)
+    thread.wakeup
+  rescue ThreadError
+  end
+  private_class_method :wakeup_thread
+
+  def self.deadline_exceeded?(deadline)
+    deadline && Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+  end
+  private_class_method :deadline_exceeded?
 
   COUNTER_REDIS_HASH = "CounterCacheHash"
 
   def self.flush_in_memory
     counts = nil
-    while QUEUE.length > 0
-      # only 1 consumer, no need to avoid blocking
-      key, klass, db, time = QUEUE.deq
+    loop do
+      key, klass, db, time = queue_store.deq(true)
       _redis_key = "#{klass},#{db},#{time.strftime("%Y%m%d")},#{key}"
       counts ||= Hash.new(0)
       counts[_redis_key] += 1
+    rescue ThreadError
+      break
     end
 
     if counts
-      counts.each do |redis_key, count|
-        Discourse.redis.without_namespace.hincrby(COUNTER_REDIS_HASH, redis_key, count)
+      Discourse.redis.without_namespace.pipelined do |pipeline|
+        counts.each { |redis_key, count| pipeline.hincrby(COUNTER_REDIS_HASH, redis_key, count) }
       end
     end
   end
@@ -119,13 +218,17 @@ module CachedCounting
   DB_FLUSH_COOLDOWN_SECONDS = 60
   DB_COOLDOWN_KEY = "cached_counting_cooldown"
 
-  def self.flush_to_db
+  def self.flush_to_db(deadline: nil)
+    return if deadline_exceeded?(deadline)
+
     redis = Discourse.redis.without_namespace
     DistributedMutex.synchronize("flush_counters_to_db", redis: redis, validity: 5.minutes) do
       if allowed_to_flush_to_db?
         redis
           .hkeys(COUNTER_REDIS_HASH)
           .each do |key|
+            break if deadline_exceeded?(deadline)
+
             val = LUA_HGET_DEL.eval(redis, [COUNTER_REDIS_HASH, key]).to_i
 
             # unlikely (protected by mutex), but protect just in case
@@ -166,11 +269,11 @@ module CachedCounting
   end
 
   def self.queue(key, klass)
-    QUEUE.push([key, klass, RailsMultisite::ConnectionManagement.current_db, Time.now.utc])
+    queue_store.push([key, klass, RailsMultisite::ConnectionManagement.current_db, Time.now.utc])
   end
 
   def self.clear_queue!
-    QUEUE.clear
+    queue_store.clear
     redis = Discourse.redis.without_namespace
     redis.del(COUNTER_REDIS_HASH)
   end
