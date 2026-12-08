@@ -52,9 +52,17 @@ class UpcomingChanges::Action::TrackStatusChanges < Service::ActionBase
   private
 
   def record_status_change(change_name, previous_status, current_status)
+    # Run permanent change handlers first so a failure leaves the transition pending.
     if current_status == :permanent
-      # Run permanent change handlers first so a failure leaves the transition pending.
-      DiscourseEvent.trigger(:upcoming_change_became_permanent, change_name)
+      begin
+        DiscourseEvent.trigger(:upcoming_change_became_permanent, change_name)
+      rescue => err
+        Discourse.warn_exception(
+          err,
+          message: "Failed to trigger upcoming_change_became_permanent for #{change_name}",
+        )
+        raise err
+      end
     end
 
     UpcomingChangeEvent.create!(
