@@ -66,6 +66,7 @@
       margin-left: 0;
     }
 
+    // TODO (select-kit-replacement-cleanup): Drop the :has() once only the new select renders here.
     &:has(> .d-select.--multiple) {
       max-width: var(--form-kit-max-input);
     }

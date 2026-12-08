@@ -124,6 +124,7 @@
     max-width: 100%;
   }
 
+  // TODO (select-kit-replacement-cleanup): Drop the :has() once only the new select renders here.
   .form-kit__container:has(.d-select),
   .form-kit__container-content:has(.d-select) {
     width: 100%;

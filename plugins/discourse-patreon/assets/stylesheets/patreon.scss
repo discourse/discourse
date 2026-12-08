@@ -39,6 +39,7 @@
   }
 }
 
+// TODO (select-kit-replacement-cleanup): Drop the :has() once only the new select renders here.
 // On a phone the group would squeeze the rewards, whose chips need an even share of the row.
 #patreon .new-filter td:has(> .rewards.d-select__trigger) {
   @include viewport.until(sm) {

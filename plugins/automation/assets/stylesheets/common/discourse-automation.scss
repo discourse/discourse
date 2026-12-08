@@ -207,6 +207,7 @@
       }
     }
 
+    // TODO (select-kit-replacement-cleanup): Drop the :has() once only the new select renders here.
     // Beside their labels the new selects would be half as wide as the screen.
     @include viewport.until(sm) {
       &:has(.d-select) {

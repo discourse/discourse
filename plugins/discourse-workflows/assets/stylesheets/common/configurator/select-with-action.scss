@@ -3,6 +3,7 @@
   align-items: center;
   gap: var(--space-2);
 
+  // TODO (select-kit-replacement-cleanup): Drop the :has() once only the new select renders here.
   &:has(.d-select) {
     flex-wrap: wrap;
   }
