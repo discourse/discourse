@@ -17,6 +17,13 @@ RSpec.describe "Chat composer picker" do
   context "when the upcoming change is enabled" do
     before { SiteSetting.enable_composer_picker_and_rich_chat = true }
 
+    it "disables the unified picker in a read-only channel" do
+      channel_1.read_only!(Discourse.system_user)
+      chat_page.visit_channel(channel_1)
+
+      expect(page).to have_css(".chat-composer-button.--emoji:disabled")
+    end
+
     it "inserts an emoji from the tabbed picker" do
       chat_page.visit_channel(channel_1)
       find(".chat-composer-button.--emoji").click

@@ -126,6 +126,22 @@ module("Unit | Lib | buildGifPickHandler", function () {
 });
 
 module("Unit | Lib | buildChatPickerSelectHandler", function () {
+  test("ignores a selection if the composer was disabled while the picker was open", function (assert) {
+    const composer = {
+      disabled: false,
+      onSelectEmoji: sinon.spy(),
+      sendPickedGif: sinon.spy(),
+    };
+    const select = buildChatPickerSelectHandler({ composer });
+
+    composer.disabled = true;
+    select("grinning", { id: "emoji" });
+    select("![gif](url)", { id: "gifs" });
+
+    assert.true(composer.onSelectEmoji.notCalled);
+    assert.true(composer.sendPickedGif.notCalled);
+  });
+
   test("inserts an emoji into the composer", function (assert) {
     const api = { sendChatMessage: sinon.stub().resolves() };
     const composer = {

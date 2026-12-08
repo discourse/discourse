@@ -26,6 +26,10 @@ export function buildGifPickHandler({ api, draft, isThread, currentUser }) {
 
 export function buildChatPickerSelectHandler({ api, composer, currentUser }) {
   return (value, tab) => {
+    if (composer.disabled) {
+      return;
+    }
+
     if (tab.id === "emoji") {
       composer.onSelectEmoji(value);
       return;
