@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { isEmpty, isNone } from "@ember/utils";
 import Category from "discourse/models/category";
+import { isValidInput } from "discourse/select-kit/lib/input-utils";
 import { categoryBadgeHTML } from "discourse/ui-kit/helpers/d-category-link";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dDirSpan from "discourse/ui-kit/helpers/d-dir-span";
@@ -245,14 +246,12 @@ export default class CategoryRow extends Component {
         this.args.selectKit.headerElement().focus();
         event.preventDefault();
         event.stopPropagation();
-      } else {
-        if (this._isValidInput(event.key)) {
-          this.args.selectKit.set("filter", event.key);
-          this.args.selectKit.triggerSearch();
-          this.args.selectKit.focusFilter();
-          event.preventDefault();
-          event.stopPropagation();
-        }
+      } else if (isValidInput(event.key)) {
+        this.args.selectKit.set("filter", event.key);
+        this.args.selectKit.triggerSearch();
+        this.args.selectKit.focusFilter();
+        event.preventDefault();
+        event.stopPropagation();
       }
     }
   }
@@ -262,15 +261,6 @@ export default class CategoryRow extends Component {
     return `${description.slice(0, limit)}${
       description.length > limit ? "&hellip;" : ""
     }`;
-  }
-
-  _isValidInput(eventKey) {
-    // relying on passing the event to the input is risky as it could not work
-    // dispatching the event won't work as the event won't be trusted
-    // safest solution is to filter event and prefill filter with it
-    const nonInputKeysRegex =
-      /F\d+|Arrow.+|Meta|Alt|Control|Shift|Delete|Enter|Escape|Tab|Space|Insert|Backspace/;
-    return !nonInputKeysRegex.test(eventKey);
   }
 
   <template>
