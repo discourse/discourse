@@ -26,7 +26,7 @@ export function reportMicAcquisitionFailure(error, { modal, toasts }) {
     showMicPermissionHelp(modal);
   } else {
     toasts.error({
-      duration: 8000,
+      duration: "extra-long",
       data: { message: i18n("live.room.mic_unavailable") },
     });
   }
@@ -37,7 +37,7 @@ export function reportMicAcquisitionFailure(error, { modal, toasts }) {
 // They stay in the call muted and can still listen or unmute later.
 export function reportJoinedWithoutMic(error, { toasts }) {
   toasts.default({
-    duration: 8000,
+    duration: "extra-long",
     data: {
       icon: "microphone-slash",
       message: i18n(
