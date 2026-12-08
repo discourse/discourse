@@ -66,6 +66,9 @@ class RagDocumentSource < ActiveRecord::Base
     with_target_lock do
       return if pending_upload_id != upload.id
 
+      status = RagDocumentFragment.indexing_status(target, [upload]).fetch(upload.id)
+      return unless status[:total].positive? && status[:left].zero?
+
       old_upload_id = upload_id
       UploadReference.find_or_create_by!(upload:, target:)
       update_columns(

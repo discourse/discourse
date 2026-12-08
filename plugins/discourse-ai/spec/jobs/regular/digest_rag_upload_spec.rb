@@ -30,11 +30,43 @@ describe Jobs::DigestRagUpload do
 
     WebMock.stub_request(:post, cloudflare_embedding_def.url).to_return(
       status: 200,
-      body: JSON.dump(expected_embedding),
+      body: JSON.dump(result: { data: [expected_embedding] }),
     )
   end
 
   describe "#execute" do
+    it "uses the latest chunk settings when an agent is saved during the download" do
+      agent.update!(rag_chunk_tokens: 400, rag_chunk_overlap_tokens: 1)
+      source =
+        RagDocumentSource.create!(
+          target: agent,
+          url: "https://example.com/docs",
+          pending_upload: upload,
+        )
+      body = ("board game " * 120).strip
+      Tempfile.create(%w[pending-upload .txt]) do |file|
+        file.write(body)
+        file.flush
+        store = Object.new
+        store.define_singleton_method(:download) do |*_args, **_opts|
+          source.target.update!(rag_chunk_tokens: 40)
+          file.path
+        end
+        Discourse.stubs(:store).returns(store)
+
+        job.execute(upload_id: upload.id, target_id: agent.id, target_type: "AiAgent")
+      end
+
+      fragments = RagDocumentFragment.where(target: agent, upload:)
+      expect(fragments.count).to be > 1
+      tokenizer = DiscourseAi::Embeddings::Vector.instance.tokenizer
+      expect(fragments.pluck(:fragment).map { |text| tokenizer.tokenize(text).length }).to all(
+        be <= 41,
+      )
+      Jobs::GenerateRagEmbeddings.new.execute(fragment_ids: fragments.pluck(:id))
+      expect(source.reload).to have_attributes(upload_id: upload.id, pending_upload_id: nil)
+    end
+
     context "when processing an image upload" do
       it "rejects indexing if the site setting is disabled" do
         SiteSetting.ai_rag_images_enabled = false

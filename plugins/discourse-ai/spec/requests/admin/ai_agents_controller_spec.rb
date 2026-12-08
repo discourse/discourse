@@ -1013,6 +1013,11 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
           pending_upload: upload,
         )
       fragment = Fabricate(:rag_document_fragment, target: source.target, upload:)
+      DiscourseAi::Embeddings::Schema.for(RagDocumentFragment).store(
+        fragment,
+        [0.1] * embedding_definition.dimensions,
+        "digest",
+      )
       save_uploads = -> do
         put "/admin/plugins/discourse-ai/ai-agents/#{agent_id}.json",
             params: {

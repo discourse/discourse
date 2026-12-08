@@ -16,10 +16,9 @@ module Jobs
       vector_rep = DiscourseAi::Embeddings::Vector.instance
 
       tokenizer = vector_rep.tokenizer
-      chunk_tokens = target.rag_chunk_tokens
-      overlap_tokens = target.rag_chunk_overlap_tokens
 
-      fragment_ids = RagDocumentFragment.where(target:, upload:).pluck(:id)
+      fragments = RagDocumentFragment.where(target:, upload:)
+      fragment_ids = fragments.pluck(:id)
 
       # Check if this is the first time we process this upload.
       if fragment_ids.empty?
@@ -28,15 +27,23 @@ module Jobs
 
         RagDocumentFragment.publish_status(upload, { total: 0, indexed: 0, left: 0 })
 
-        fragment_ids = []
         idx = 0
 
         ActiveRecord::Base.transaction do
+          if target.is_a?(AiAgent)
+            # Serialize fragment writes with chunk-setting changes after the download finishes.
+            target = AiAgent.lock.find_by(id: target.id)
+            return unless target
+
+            fragment_ids = RagDocumentFragment.uncached { fragments.pluck(:id) }
+            next if fragment_ids.present?
+          end
+
           chunk_document(
             file: document,
             tokenizer:,
-            chunk_tokens:,
-            overlap_tokens:,
+            chunk_tokens: target.rag_chunk_tokens,
+            overlap_tokens: target.rag_chunk_overlap_tokens,
           ) do |chunk, metadata|
             next if chunk.blank?
 
