@@ -207,6 +207,103 @@ module("Integration | Component | DAccessControl", function (hooks) {
       .exists("renders the generic group icon");
   });
 
+  test("announces each grantee it adds, with its permission", async function (assert) {
+    const a11y = this.owner.lookup("service:a11y");
+    const announced = () => a11y.announcementHistory.map(({ text }) => text);
+    const state = controlledState();
+
+    await render(
+      <template>
+        <DAccessControl
+          @acl={{state.acl}}
+          @groups={{GROUPS}}
+          @onChange={{state.onChange}}
+        />
+      </template>
+    );
+    const chooser = selectKit(".d-access-control__chooser");
+    await chooser.expand();
+    await chooser.selectRowByValue("group:42");
+
+    assert.true(
+      announced().includes("Added Team A as Editor"),
+      "a group is announced by the name its row shows"
+    );
+
+    await chooser.expand();
+    await chooser.selectRowByValue(`group:${AUTO_GROUPS.trust_level_0.id}`);
+
+    assert.true(
+      announced().includes("Added Trust level 0 as Viewer"),
+      "with the permission it was given"
+    );
+  });
+
+  test("announces a grantee's new permission", async function (assert) {
+    const a11y = this.owner.lookup("service:a11y");
+    const state = controlledState([
+      { type: "group", id: 1001, permission: "edit", display_name: "Alpha" },
+      { type: "group", id: 1002, permission: "edit", display_name: "Beta" },
+    ]);
+
+    await render(
+      <template>
+        <DAccessControl
+          @acl={{state.acl}}
+          @groups={{GROUPS}}
+          @onChange={{state.onChange}}
+        />
+      </template>
+    );
+    await selectPermission(
+      "view",
+      ".d-access-control__row[data-row-id='1002']"
+    );
+
+    assert.true(
+      a11y.announcementHistory.some(
+        ({ text }) => text === "Beta is now Viewer"
+      ),
+      "the change is announced by the row's name and the permission's label"
+    );
+  });
+
+  test("announces the grantee it removes", async function (assert) {
+    const a11y = this.owner.lookup("service:a11y");
+    const state = controlledState([
+      {
+        type: "group",
+        id: 999,
+        permission: "view",
+        display_name: "Some Group",
+      },
+      {
+        type: "group",
+        id: 1001,
+        permission: "edit",
+        display_name: "Another Group",
+      },
+    ]);
+
+    await render(
+      <template>
+        <DAccessControl
+          @acl={{state.acl}}
+          @groups={{GROUPS}}
+          @onChange={{state.onChange}}
+        />
+      </template>
+    );
+    await selectPermission("remove");
+
+    assert.true(
+      a11y.announcementHistory.some(
+        ({ text }) => text === "Removed Another Group"
+      ),
+      "the removed row is announced by the name it showed"
+    );
+  });
+
   test("a read-only default group is added with the view permission", async function (assert) {
     const state = controlledState();
 

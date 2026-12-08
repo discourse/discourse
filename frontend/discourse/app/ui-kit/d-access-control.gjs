@@ -74,6 +74,7 @@ function rowTypeSortOrder(type) {
 }
 
 export default class DAccessControl extends Component {
+  @service a11y;
   @service site;
 
   constructor() {
@@ -345,16 +346,29 @@ export default class DAccessControl extends Component {
     const next = [...this.acl, newPermission];
 
     this.args.onChange(next);
+    this.#announceAdded(newPermission);
   }
 
   @action
   onRowPermissionChange(granteeType, granteeId, permission) {
+    const row = this.rows.find(
+      (candidate) =>
+        candidate.type === granteeType && candidate.id === granteeId
+    );
+
     if (permission === REMOVE_ACTION.id) {
       this.args.onChange(
         this.acl.filter(
           (entry) => !(entry.type === granteeType && entry.id === granteeId)
         )
       );
+      if (row) {
+        this.a11y.announce(
+          i18n("access_control.manage.grantee_removed", {
+            name: row.display_name,
+          })
+        );
+      }
       return;
     }
 
@@ -365,6 +379,14 @@ export default class DAccessControl extends Component {
     );
 
     this.args.onChange(next);
+    if (row) {
+      this.a11y.announce(
+        i18n("access_control.manage.grantee_permission_changed", {
+          name: row.display_name,
+          permission: this.#permissionName(permission),
+        })
+      );
+    }
   }
 
   /**
@@ -415,6 +437,16 @@ export default class DAccessControl extends Component {
     return permissionOptions;
   }
 
+  /** Tells screen readers who was added, since the new row appears away from the add box. */
+  #announceAdded(grantee) {
+    this.a11y.announce(
+      i18n("access_control.manage.grantee_added", {
+        name: grantee.display_name,
+        permission: this.#permissionName(grantee.permission),
+      })
+    );
+  }
+
   #hydrateDisplayName(entry) {
     if (!isEmpty(entry.display_name)) {
       return entry;
@@ -428,6 +460,13 @@ export default class DAccessControl extends Component {
     }
 
     return entry;
+  }
+
+  #permissionName(permission) {
+    return (
+      this.buildPermissionOptions().find(({ id }) => id === permission)?.name ??
+      permission
+    );
   }
 
   <template>
