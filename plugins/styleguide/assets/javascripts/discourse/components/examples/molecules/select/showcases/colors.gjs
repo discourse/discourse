@@ -69,7 +69,7 @@ export default class ColorsSelectExample extends Component {
       @variant="button"
     >
       <:selection as |option|>
-        <span class="select-examples__row select-examples__row--glyph">
+        <span class="select-examples__row --glyph">
           <span aria-hidden="true" class="select-showcases__swatches">
             {{#each option.record.swatches key="@index" as |swatch|}}
               <span class="select-showcases__swatch" style={{swatch}}></span>
@@ -80,7 +80,7 @@ export default class ColorsSelectExample extends Component {
       </:selection>
 
       <:option as |option|>
-        <span class="select-examples__row select-examples__row--glyph">
+        <span class="select-examples__row --glyph">
           <span aria-hidden="true" class="select-showcases__swatches">
             {{#each option.record.swatches key="@index" as |swatch|}}
               <span class="select-showcases__swatch" style={{swatch}}></span>

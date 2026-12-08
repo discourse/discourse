@@ -37,7 +37,7 @@ export default class TopicGlyphSelectExample extends Component {
       @valueField="slug"
     >
       <:option as |option|>
-        <span class="select-examples__row select-examples__row--glyph">
+        <span class="select-examples__row --glyph">
           {{dIcon "tag"}}
           <span class="select-examples__primary">{{option.label}}</span>
           <span class="select-examples__meta">{{option.record.usesLabel}}</span>

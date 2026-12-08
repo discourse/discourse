@@ -79,7 +79,7 @@ export default class TagsSelectExample extends Component {
       @variant="button"
     >
       <:option as |option|>
-        <span class="select-examples__row select-examples__row--glyph">
+        <span class="select-examples__row --glyph">
           {{#unless option.create}}
             {{dIcon "tag"}}
           {{/unless}}

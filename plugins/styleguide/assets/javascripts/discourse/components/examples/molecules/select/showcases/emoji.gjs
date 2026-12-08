@@ -42,14 +42,14 @@ export default class EmojiSelectExample extends Component {
       @variant="button"
     >
       <:selection as |option|>
-        <span class="select-examples__row select-examples__row--glyph">
+        <span class="select-examples__row --glyph">
           {{dEmoji option.record.name}}
           {{option.label}}
         </span>
       </:selection>
 
       <:option as |option|>
-        <span class="select-examples__row select-examples__row--glyph">
+        <span class="select-examples__row --glyph">
           {{dEmoji option.record.name}}
           <span class="select-examples__primary">{{option.label}}</span>
           <code aria-hidden="true" class="select-showcases__shortcode">

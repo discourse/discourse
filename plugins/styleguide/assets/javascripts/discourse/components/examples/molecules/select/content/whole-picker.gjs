@@ -46,7 +46,7 @@ export default class WholePickerSelectExample extends Component {
       </:groupHeader>
       <:option as |option|>
         {{#let option.record as |person|}}
-          <span class="select-examples__row select-examples__row--identity">
+          <span class="select-examples__row --identity">
             <svg
               aria-hidden="true"
               class="select-examples__avatar"
@@ -67,7 +67,7 @@ export default class WholePickerSelectExample extends Component {
         {{/let}}
       </:option>
       <:selection as |option|>
-        <span class="select-examples__row select-examples__row--glyph">
+        <span class="select-examples__row --glyph">
           <svg
             aria-hidden="true"
             class="select-examples__avatar --small"

@@ -122,7 +122,7 @@ export default class SelectHero extends Component {
           >
             {{! No selection block: the chip is a tag name, which is exactly the default. }}
             <:option as |option|>
-              <span class="select-examples__row select-examples__row--glyph">
+              <span class="select-examples__row --glyph">
                 {{dIcon "tag"}}
                 <span class="select-examples__primary">{{option.label}}</span>
                 <span

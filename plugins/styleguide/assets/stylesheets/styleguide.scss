@@ -496,6 +496,218 @@
 // row intercepts the click meant for the one below it. Both failures are silent-ish.
 .select-examples {
   --styleguide-control-width: 28rem;
+
+  // A card whose subject is a difference keeps both specimens inside it, so the comparison is
+  // one claim rather than two half-claims in adjacent cards. Each slot keeps the page's control
+  // width and they drop to one column when the card is too narrow to hold both.
+  &__pair {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+
+  &__pair-item {
+    flex: 1 1 var(--styleguide-control-width);
+    min-width: 0;
+  }
+
+  &__pair-label {
+    margin-block-end: var(--space-2);
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
+  }
+
+  /* Row archetypes */
+
+  /* Three shapes, used across every example so ~50 demos read as one designed system rather
+     than fifty improvisations. Structural rows (group header, footer, limit, empty, error) are
+     the component's own chrome and are deliberately NOT restyled here. */
+
+  // A chip mirroring its row's glyph. The gap is the chip's own, not the row's: a chip sits
+  // inside the trigger's tighter rhythm.
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  // Trailing status, pushed to the far edge so it reads as a property of the row rather than as
+  // part of the name.
+  &__status {
+    margin-inline-start: auto;
+    color: var(--primary-medium);
+    flex: none;
+  }
+
+  // The debounce dispatch log: what the source was actually asked, in order.
+  &__query-log {
+    margin: 0.35rem 0 0;
+    padding-inline-start: 1.25rem;
+    font-family: var(--d-font-family--monospace);
+    font-size: var(--font-down-1);
+  }
+
+  &__alignment {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  &__aligned {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    color: var(--token-color-text-default);
+
+    &.--left {
+      text-align: start;
+    }
+
+    &.--center {
+      text-align: center;
+    }
+
+    &.--right {
+      text-align: end;
+    }
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    width: 100%;
+
+    // Leading glyph + label + optional trailing meta. The archetype most consumers copy.
+    &.--glyph {
+      .d-icon {
+        color: var(--primary-medium);
+        flex: none;
+      }
+    }
+
+    // Avatar + two lines + optional trailing badge. Expensive-looking, so used sparingly.
+    &.--identity {
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+  }
+
+  &__avatar {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+
+    // The trigger is one line tall, so a selection reuses the row markup at a size that fits it.
+    &.--small {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+
+  // A category colour as a leading dot, for rows where the category is context rather than the
+  // value being chosen.
+  &__bullet {
+    flex: none;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--bullet-color, var(--primary-medium));
+  }
+
+  &__group-header,
+  &__group-footer {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  &__footer-count {
+    color: var(--token-color-text-subtle);
+    font-size: var(--font-down-1);
+  }
+
+  &__error-message {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--token-color-text-subtle);
+
+    .d-icon {
+      color: var(--danger);
+    }
+  }
+
+  // Three specimens of one claim, side by side. Narrower than the paired layout because the
+  // comparison is between states rather than between two whole examples.
+  &__triple {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+
+    // A flex basis rather than a control width: three specimens rather than two, and these
+    // slots hold the select directly with no __control wrapper to size.
+    .select-examples__pair-item {
+      flex-basis: 16rem;
+    }
+  }
+
+  &__details {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__primary {
+    color: var(--token-color-text-default);
+    font-weight: var(--token-font-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  &__secondary,
+  &__meta {
+    color: var(--token-color-text-subtle);
+    font-size: var(--font-down-1);
+    overflow-wrap: anywhere;
+  }
+
+  &__meta {
+    margin-inline-start: auto;
+    flex: none;
+  }
+
+  &__timezone-offset {
+    display: inline-flex;
+    flex: none;
+    justify-content: center;
+    min-width: 1.25rem;
+    padding: 0.125rem 0.2rem;
+    border: 1px solid var(--token-color-border-default);
+    border-radius: var(--d-border-radius);
+    background: var(--token-color-surface-hovered);
+    color: var(--token-color-text-subtle);
+    font-family: var(--d-font-family--monospace);
+    font-size: var(--font-down-2);
+    line-height: var(--line-height-small);
+  }
+
+  &__list-panel {
+    width: min(28em, 90vw);
+
+    .form-kit {
+      gap: var(--space-4);
+      padding: var(--space-4);
+    }
+  }
+
+  &__list-clear {
+    align-self: flex-start;
+    padding-inline: 0;
+  }
 }
 
 // A control fills its card. The card's track already sets a sensible width, and a second cap
@@ -513,204 +725,6 @@
   .select-showcases__control {
     width: min(100%, var(--styleguide-control-width));
   }
-}
-
-// A card whose subject is a difference keeps both specimens inside it, so the comparison is one
-// claim rather than two half-claims in adjacent cards. Each slot keeps the page's control width
-// and they drop to one column when the card is too narrow to hold both.
-.select-examples__pair {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
-.select-examples__pair-item {
-  flex: 1 1 var(--styleguide-control-width);
-  min-width: 0;
-}
-
-.select-examples__pair-label {
-  margin-block-end: var(--space-2);
-  font-size: var(--font-down-1);
-  color: var(--primary-high);
-}
-
-/* Row archetypes */
-
-/* Three shapes, used across every example so ~50 demos read as one designed system rather
-   than fifty improvisations. Structural rows (group header, footer, limit, empty, error) are
-   the component's own chrome and are deliberately NOT restyled here. */
-
-// A chip mirroring its row's glyph. The gap is the chip's own, not the row's: a chip sits inside
-// the trigger's tighter rhythm.
-.select-examples__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-// Trailing status, pushed to the far edge so it reads as a property of the row rather than as
-// part of the name.
-.select-examples__status {
-  margin-inline-start: auto;
-  color: var(--primary-medium);
-  flex: none;
-}
-
-// The debounce dispatch log: what the source was actually asked, in order.
-.select-examples__query-log {
-  margin: 0.35rem 0 0;
-  padding-inline-start: 1.25rem;
-  font-family: var(--d-font-family--monospace);
-  font-size: var(--font-down-1);
-}
-
-.select-examples__alignment {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.select-examples__aligned {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  color: var(--token-color-text-default);
-
-  &.--left {
-    text-align: start;
-  }
-
-  &.--center {
-    text-align: center;
-  }
-
-  &.--right {
-    text-align: end;
-  }
-}
-
-.select-examples__row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  width: 100%;
-
-  // Leading glyph + label + optional trailing meta. The archetype most consumers copy.
-  &--glyph {
-    .d-icon {
-      color: var(--primary-medium);
-      flex: none;
-    }
-  }
-
-  // Avatar + two lines + optional trailing badge. Expensive-looking, so used sparingly.
-  &--identity {
-    align-items: flex-start;
-    gap: 0.75rem;
-  }
-}
-
-.select-examples__avatar {
-  flex: none;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-
-  // The trigger is one line tall, so a selection reuses the row markup at a size that fits it.
-  &.--small {
-    width: 1.25rem;
-    height: 1.25rem;
-  }
-}
-
-// A category colour as a leading dot, for rows where the category is context rather than the
-// value being chosen.
-.select-examples__bullet {
-  flex: none;
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
-  background: var(--bullet-color, var(--primary-medium));
-}
-
-.select-examples__group-header,
-.select-examples__group-footer {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
-.select-examples__footer-count {
-  color: var(--token-color-text-subtle);
-  font-size: var(--font-down-1);
-}
-
-.select-examples__error-message {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--token-color-text-subtle);
-
-  .d-icon {
-    color: var(--danger);
-  }
-}
-
-// Three specimens of one claim, side by side. Narrower than the paired layout because the
-// comparison is between states rather than between two whole examples.
-.select-examples__triple {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-
-  // A flex basis rather than a control width: three specimens rather than two, and these
-  // slots hold the select directly with no __control wrapper to size.
-  .select-examples__pair-item {
-    flex-basis: 16rem;
-  }
-}
-
-.select-examples__details {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.select-examples__primary {
-  color: var(--token-color-text-default);
-  font-weight: var(--token-font-weight-semibold);
-  overflow-wrap: anywhere;
-}
-
-.select-examples__secondary,
-.select-examples__meta {
-  color: var(--token-color-text-subtle);
-  font-size: var(--font-down-1);
-  overflow-wrap: anywhere;
-}
-
-.select-examples__meta {
-  margin-inline-start: auto;
-  flex: none;
-}
-
-.select-examples__timezone-offset {
-  display: inline-flex;
-  flex: none;
-  justify-content: center;
-  min-width: 1.25rem;
-  padding: 0.125rem 0.2rem;
-  border: 1px solid var(--token-color-border-default);
-  border-radius: var(--d-border-radius);
-  background: var(--token-color-surface-hovered);
-  color: var(--token-color-text-subtle);
-  font-family: var(--d-font-family--monospace);
-  font-size: var(--font-down-2);
-  line-height: var(--line-height-small);
 }
 
 /* Hero */
@@ -1795,20 +1809,6 @@
     color: var(--primary-high);
     font-size: var(--font-down-1);
   }
-}
-
-.select-examples__list-panel {
-  width: min(28em, 90vw);
-
-  .form-kit {
-    gap: var(--space-4);
-    padding: var(--space-4);
-  }
-}
-
-.select-examples__list-clear {
-  align-self: flex-start;
-  padding-inline: 0;
 }
 
 .styleguide-horizontal-form {

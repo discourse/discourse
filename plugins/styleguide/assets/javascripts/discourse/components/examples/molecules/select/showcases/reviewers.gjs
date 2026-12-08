@@ -45,7 +45,7 @@ export default class ReviewersSelectExample extends Component {
       @value={{this.value}}
     >
       <:selection as |option|>
-        <span class="select-examples__row select-examples__row--glyph">
+        <span class="select-examples__row --glyph">
           <svg
             aria-hidden="true"
             class="select-examples__avatar --small"
@@ -61,14 +61,14 @@ export default class ReviewersSelectExample extends Component {
       </:selection>
 
       <:unresolved as |option|>
-        <span class="select-examples__row select-examples__row--glyph">
+        <span class="select-examples__row --glyph">
           {{option.record.name}}
         </span>
       </:unresolved>
 
       <:option as |option|>
         {{#let option.record as |reviewer|}}
-          <span class="select-examples__row select-examples__row--identity">
+          <span class="select-examples__row --identity">
             <svg
               aria-hidden="true"
               class="select-examples__avatar"
@@ -93,7 +93,7 @@ export default class ReviewersSelectExample extends Component {
       </:option>
 
       <:skeleton>
-        <div class="select-examples__row select-examples__row--identity">
+        <div class="select-examples__row --identity">
           <DSkeleton @size="2rem" @variant="circle" />
           <div class="select-examples__details">
             <DSkeleton class="select-examples__primary" @width="8rem" />

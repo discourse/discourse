@@ -86,7 +86,7 @@ export default class BadgesSelectExample extends Component {
       @variant="button"
     >
       <:selection as |option|>
-        <span class="select-examples__row select-examples__row--glyph">
+        <span class="select-examples__row --glyph">
           <span class="select-showcases__badge-icon --{{option.record.rarity}}">
             {{dIconOrImage option.record}}
           </span>
@@ -95,7 +95,7 @@ export default class BadgesSelectExample extends Component {
       </:selection>
 
       <:option as |option|>
-        <span class="select-examples__row select-examples__row--glyph">
+        <span class="select-examples__row --glyph">
           <span class="select-showcases__badge-icon --{{option.record.rarity}}">
             {{dIconOrImage option.record}}
           </span>

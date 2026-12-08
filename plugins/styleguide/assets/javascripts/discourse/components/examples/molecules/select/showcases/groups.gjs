@@ -36,7 +36,7 @@ export default class GroupsSelectExample extends Component {
       @value={{this.value}}
     >
       <:option as |option|>
-        <span class="select-examples__row select-examples__row--glyph">
+        <span class="select-examples__row --glyph">
           <span class="select-examples__primary">{{option.label}}</span>
           {{#if option.record.automatic}}
             <span class="select-showcases__pill">
