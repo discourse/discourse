@@ -445,7 +445,7 @@ Our `RateLimiter` system is disabled by default in specs. However if you need to
 
 ## Advanced Chrome Interaction
 
-In certain cases you will need to use some advanced features of Chrome in your system specs. Some examples are interacting with the clipboard (copy and paste) and network manipulation (simulating slow connections). This is achieved using the [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/), and sometimes with native Capybara functionality.
+In certain cases you will need to use some advanced features of Chrome in your system specs. Some examples are interacting with the clipboard (copy and paste) and pausing network requests. This is achieved using the [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/), and sometimes with native Capybara functionality.
 
 These advanced interactions are all stored in the `PageObjects::CDP` class.
 
@@ -468,8 +468,8 @@ it "allows cancelling uploads" do
   expect(composer).to be_opened
 
   file_path_1 = file_from_fixtures("huge.jpg", "images").path
-  cdp.with_slow_upload do
-    attach_file(file_path_1) { composer.click_toolbar_button("upload") }
+  cdp.with_pending_requests(%r{/uploads\.json(?:\?|$)}) do
+    attach_file("file-uploader", file_path_1, make_visible: true)
     expect(composer).to have_in_progress_uploads
     find("#cancel-file-upload").click
 
