@@ -73,7 +73,8 @@ RSpec.describe "Chat composer formatting" do
       chat_page.visit_channel(channel_1)
       channel_page.composer.toggle_formatting_bar
 
-      channel_page.composer.input.send_keys("gone", [SystemHelpers::PLATFORM_KEY_MODIFIER, "a"])
+      channel_page.composer.input.click
+      page.send_keys("gone", [SystemHelpers::PLATFORM_KEY_MODIFIER, "a"])
       find(".chat-composer__formatting-bar .strikethrough").click
 
       expect(channel_page.composer).to have_value("~~gone~~")
@@ -103,8 +104,8 @@ RSpec.describe "Chat composer formatting" do
 
     it "formats a selection from the floating toolbar" do
       chat_page.visit_channel(channel_1)
-      channel_page.composer.input.send_keys("ship it now")
-      channel_page.composer.input.send_keys(*Array.new(3) { %i[shift left] })
+      channel_page.composer.input.click
+      page.send_keys("ship it now", *Array.new(3) { %i[shift left] })
 
       find(".fk-d-menu[data-identifier='composer-selection-toolbar'] .bold").click
 
