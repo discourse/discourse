@@ -106,7 +106,12 @@
     min-inline-size: 2.75rem;
   }
 
-  &.is-active &__panel .chat-composer-button {
+  // Specific enough to win over the composer's mobile button spacing.
+  &.is-active &__panel .chat-composer-button__wrapper {
+    margin: 0;
+  }
+
+  &.is-active &__panel .chat-composer-button__wrapper .chat-composer-button {
     display: flex;
     align-items: center;
     justify-content: center;
