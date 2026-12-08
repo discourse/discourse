@@ -25,6 +25,9 @@ const TOP_MENU_ICONS = {
   read: "check",
 };
 
+const PRIMARY_TOP_MENU_ORDER = ["latest", "new", "categories"];
+const PRIMARY_TOP_MENU_SET = new Set(PRIMARY_TOP_MENU_ORDER);
+
 function normalizeUrl(url) {
   if (!url) {
     return null;
@@ -153,11 +156,25 @@ function collectCoreDiscoveryItems(context) {
       url: getURL("/"),
       group: "navigation",
       modes: ["default"],
+      primaryNav: true,
       keywords: ["home", "homepage", "index", defaultHomepage()].filter(
         Boolean
       ),
     },
   ];
+
+  if (currentUser?.staff) {
+    items.push({
+      id: "nav:admin",
+      label: i18n("admin_title"),
+      icon: "wrench",
+      url: getURL("/admin"),
+      group: "navigation",
+      modes: ["default"],
+      primaryNav: true,
+      keywords: ["admin", "open admin", "settings", "dashboard"],
+    });
+  }
 
   const topMenuSetting =
     siteSettings?.top_menu || "latest|new|unread|hot|categories";
@@ -169,6 +186,8 @@ function collectCoreDiscoveryItems(context) {
   ];
   const allowedUserItems = site?.top_menu_items;
   const seenFilters = new Set();
+  const primaryFilterItems = new Map();
+  const otherFilterItems = [];
 
   for (const rawEntry of topMenuSetting.split("|")) {
     const filterType = rawEntry.split(",")[0].trim();
@@ -210,8 +229,9 @@ function collectCoreDiscoveryItems(context) {
         ? "filters.unified_new.help"
         : `filters.${keyPart}.help`;
     const helpText = I18n.lookup(helpKey);
+    const isPrimary = PRIMARY_TOP_MENU_SET.has(filterType);
 
-    items.push({
+    const item = {
       id: `nav:${filterType}`,
       label,
       subtitle: discoverySubtitle,
@@ -219,14 +239,29 @@ function collectCoreDiscoveryItems(context) {
       url,
       group: "navigation",
       modes: ["default"],
+      ...(isPrimary ? { primaryNav: true } : {}),
       keywords: [
         filterType,
         label,
         typeof helpText === "string" ? helpText : null,
         filterType === "latest" ? "topics" : null,
       ].filter(Boolean),
-    });
+    };
+
+    if (isPrimary) {
+      primaryFilterItems.set(filterType, item);
+    } else {
+      otherFilterItems.push(item);
+    }
   }
+
+  for (const filterType of PRIMARY_TOP_MENU_ORDER) {
+    const primaryItem = primaryFilterItems.get(filterType);
+    if (primaryItem) {
+      items.push(primaryItem);
+    }
+  }
+  items.push(...otherFilterItems);
 
   const extraNavArgs = {
     siteSettings: siteSettings?.top_menu

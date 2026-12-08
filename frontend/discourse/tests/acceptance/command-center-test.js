@@ -121,6 +121,46 @@ acceptance("Command Center - Enabled", function (needs) {
     await visit("/latest");
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
 
+    const initialGroupKeys = findAll(".command-center__group").map(
+      (element) => element.dataset.group
+    );
+    const navGroupIndex = initialGroupKeys.indexOf("navigation");
+    const actionsGroupIndex = initialGroupKeys.indexOf("actions");
+    assert.notStrictEqual(
+      navGroupIndex,
+      -1,
+      "renders Navigation group on empty query"
+    );
+    assert.notStrictEqual(
+      actionsGroupIndex,
+      -1,
+      "renders Actions group on empty query"
+    );
+    assert.true(
+      navGroupIndex < actionsGroupIndex,
+      "renders Navigation group ahead of Actions group on discovery routes"
+    );
+
+    const initialNavIds = findAll(
+      '[data-group="navigation"] .command-center__item'
+    ).map((element) => element.dataset.commandId);
+    assert.true(
+      initialNavIds.includes("nav:home"),
+      "includes Home in empty-query Navigation group"
+    );
+    assert.true(
+      initialNavIds.includes("nav:latest"),
+      "includes Latest in empty-query Navigation group"
+    );
+    assert.true(
+      initialNavIds.includes("nav:new"),
+      "includes New in empty-query Navigation group"
+    );
+    assert.true(
+      initialNavIds.includes("nav:categories"),
+      "includes Categories in empty-query Navigation group"
+    );
+
     await fillIn(".command-center__input", "home");
     assert
       .dom('[data-group="navigation"] [data-command-id="nav:home"]')
@@ -271,6 +311,35 @@ acceptance("Command Center - Admin Support", function (needs) {
   test("surfaces admin sidebar screens, reports, resolved settings, themes, and upcoming changes from forum pages", async function (assert) {
     await visit("/latest");
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    const emptyGroupKeys = findAll(".command-center__group").map(
+      (element) => element.dataset.group
+    );
+    const navGroupIndex = emptyGroupKeys.indexOf("navigation");
+    const actionsGroupIndex = emptyGroupKeys.indexOf("actions");
+    assert.notStrictEqual(navGroupIndex, -1, "renders Navigation group");
+    assert.notStrictEqual(actionsGroupIndex, -1, "renders Actions group");
+    assert.true(
+      navGroupIndex < actionsGroupIndex,
+      "places Navigation ahead of Actions for staff on forum routes"
+    );
+
+    const pinnedIds = findAll('[data-group="navigation"] .command-center__item')
+      .slice(0, 5)
+      .map((element) => element.dataset.commandId);
+    assert.deepEqual(
+      pinnedIds,
+      ["nav:home", "nav:admin", "nav:latest", "nav:new", "nav:categories"],
+      "pins Home, Admin, Latest, New, and Categories at the top of Navigation"
+    );
+
+    await fillIn(".command-center__input", "admin");
+    assert
+      .dom('[data-group="navigation"] [data-command-id="nav:admin"]')
+      .exists("shows Admin under Navigation when searching 'admin'");
+    assert
+      .dom('[data-group="admin"] [data-command-id="admin:page:admin_home"]')
+      .doesNotExist("avoids duplicate /admin dashboard entry in Admin group");
 
     await fillIn(".command-center__input", "backup logs");
     assert
@@ -471,5 +540,44 @@ acceptance("Command Center - Moderator Scoping", function (needs) {
     assert
       .dom('[data-group="reports"]')
       .doesNotExist("does not render Reports group for non-admin moderator");
+  });
+});
+
+acceptance("Command Center - Non-Staff Navigation", function (needs) {
+  needs.user({ admin: false, moderator: false });
+  needs.settings({ enable_command_center: true });
+
+  needs.pretender((server, helper) => {
+    server.get("/u/search/users", () =>
+      helper.response({ users: [], groups: [] })
+    );
+  });
+
+  test("omits Admin from Navigation while keeping primary discovery items first for non-staff", async function (assert) {
+    await visit("/latest");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    const groupKeys = findAll(".command-center__group").map(
+      (element) => element.dataset.group
+    );
+    const navIndex = groupKeys.indexOf("navigation");
+    const actionsIndex = groupKeys.indexOf("actions");
+    assert.notStrictEqual(navIndex, -1, "renders Navigation group");
+    assert.notStrictEqual(actionsIndex, -1, "renders Actions group");
+    assert.true(
+      navIndex < actionsIndex,
+      "places Navigation ahead of Actions for non-staff users"
+    );
+
+    assert
+      .dom('[data-command-id="nav:admin"]')
+      .doesNotExist("hides Admin navigation item from non-staff users");
+    assert.deepEqual(
+      findAll('[data-group="navigation"] .command-center__item')
+        .slice(0, 4)
+        .map((element) => element.dataset.commandId),
+      ["nav:home", "nav:latest", "nav:new", "nav:categories"],
+      "pins Home, Latest, New, and Categories first for non-staff users"
+    );
   });
 });

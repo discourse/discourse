@@ -33,8 +33,8 @@ const VALID_PREFIX_TYPES = new Set(["icon", "emoji", "image", "text"]);
 const GROUP_ORDER = [
   "contextual",
   "recent",
-  "actions",
   "navigation",
+  "actions",
   "user",
   "categories",
   "tags",
@@ -53,8 +53,8 @@ const ADMIN_GROUP_ORDER = [
   "admin",
   "reports",
   "admin_settings",
-  "actions",
   "navigation",
+  "actions",
   "user",
   "categories",
   "tags",
@@ -391,8 +391,8 @@ function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
     ...contextual,
     ...recentItems,
     ...admin,
-    ...actions,
     ...navigation,
+    ...actions,
     ...Array.from(pluginGroups.values()).flat(),
   ];
 }
@@ -579,7 +579,8 @@ export function getSyncItems({
       frecencyBonus(item.id, store.counts) +
       (item.group === "contextual" ? 15 : 0) +
       (effectiveContext.isAdmin && item.group === "admin" ? 20 : 0) +
-      (item.prioritized ? 20 : 0);
+      (item.prioritized ? 20 : 0) +
+      (item.primaryNav ? 10 : 0);
 
     scored.push({
       ...item,
@@ -706,7 +707,11 @@ export function groupItems(items, { isAdmin = false } = {}) {
 
     if (isDedupEligible && seenNavUrlItems.has(normalizedUrl)) {
       const existing = seenNavUrlItems.get(normalizedUrl);
-      if (existing.groupKey === "navigation" && groupKey !== "navigation") {
+      if (
+        existing.groupKey === "navigation" &&
+        groupKey !== "navigation" &&
+        !(existing.item.primaryNav && groupKey === "admin" && !isAdmin)
+      ) {
         const navGroup = groupsMap.get("navigation");
         if (navGroup) {
           const existingIndex = navGroup.items.indexOf(existing.item);

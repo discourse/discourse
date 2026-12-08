@@ -499,18 +499,6 @@ function buildGlobalActions(context) {
     perform: () => modal.show(KeyboardShortcutsHelp),
   });
 
-  if (currentUser?.staff) {
-    items.push({
-      id: "action:open-admin",
-      label: i18n("command_center.actions.open_admin"),
-      icon: "wrench",
-      url: getURL("/admin"),
-      group: "actions",
-      modes: ["default", "commands"],
-      keywords: ["admin", "settings", "dashboard"],
-    });
-  }
-
   if (currentUser) {
     items.push({
       id: "action:logout",

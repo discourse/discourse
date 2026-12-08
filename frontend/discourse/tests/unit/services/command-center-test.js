@@ -350,8 +350,8 @@ module("Unit | Service | command-center", function (hooks) {
     assert.deepEqual(
       groupItems(sampleItems).map((group) => group.key),
       [
-        "actions",
         "navigation",
+        "actions",
         "user",
         "categories",
         "tags",
@@ -369,8 +369,8 @@ module("Unit | Service | command-center", function (hooks) {
         "admin",
         "reports",
         "admin_settings",
-        "actions",
         "navigation",
+        "actions",
         "user",
         "categories",
         "tags",
@@ -427,8 +427,8 @@ module("Unit | Service | command-center", function (hooks) {
         "plugin-focus",
         "contextual",
         "recent",
-        "actions",
         "navigation",
+        "actions",
         "plugin-regular",
         "admin",
       ],
@@ -447,8 +447,8 @@ module("Unit | Service | command-center", function (hooks) {
         "contextual",
         "recent",
         "admin",
-        "actions",
         "navigation",
+        "actions",
         "plugin-regular",
       ],
       "places prioritized group ahead of admin group even on admin routes"
@@ -1332,6 +1332,196 @@ module("Unit | Service | command-center", function (hooks) {
       unknownType.prefixColor,
       undefined,
       "strips prefixColor when prefixType is invalid"
+    );
+  });
+
+  test("pins Home, Admin, Latest, New, Categories first in navigation on empty queries", function (assert) {
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.top_menu = "latest|new|unread|hot|top|categories";
+
+    const site = this.owner.lookup("service:site");
+    site.set("top_menu_items", [
+      "latest",
+      "new",
+      "unread",
+      "hot",
+      "top",
+      "categories",
+    ]);
+
+    updateCurrentUser({ id: 410, admin: true, moderator: false });
+    const staffGroups = groupItems(
+      getSyncItems({ query: "", context: buildContext(this.owner) })
+    );
+    const staffGroupKeys = staffGroups.map((group) => group.key);
+    const staffNavIndex = staffGroupKeys.indexOf("navigation");
+    const staffActionsIndex = staffGroupKeys.indexOf("actions");
+
+    assert.notStrictEqual(staffNavIndex, -1, "includes navigation group");
+    assert.notStrictEqual(staffActionsIndex, -1, "includes actions group");
+    assert.true(
+      staffNavIndex < staffActionsIndex,
+      "places navigation group ahead of actions group on empty queries"
+    );
+
+    const staffNavGroup = staffGroups[staffNavIndex];
+    assert.deepEqual(
+      staffNavGroup.items.slice(0, 5).map((item) => item.id),
+      ["nav:home", "nav:admin", "nav:latest", "nav:new", "nav:categories"],
+      "pins Home, Admin, Latest, New, and Categories inside the empty-query cap"
+    );
+
+    const adminNavItem = staffNavGroup.items.find(
+      (item) => item.id === "nav:admin"
+    );
+    assert.strictEqual(
+      adminNavItem.label,
+      "Admin",
+      "labels pinned Admin navigation item as Admin"
+    );
+    assert.strictEqual(
+      adminNavItem.subtitle,
+      undefined,
+      "avoids repeating Admin as a subtitle on nav:admin"
+    );
+
+    updateCurrentUser({ id: 411, admin: false, moderator: false });
+    const userItems = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    });
+    const userGroups = groupItems(userItems);
+    const userNavGroup = userGroups.find((group) => group.key === "navigation");
+
+    assert.false(
+      userItems.some((item) => item.id === "nav:admin"),
+      "omits Admin navigation item for non-staff users"
+    );
+    assert.deepEqual(
+      userNavGroup.items.slice(0, 4).map((item) => item.id),
+      ["nav:home", "nav:latest", "nav:new", "nav:categories"],
+      "pins Home, Latest, New, and Categories first for non-staff users"
+    );
+  });
+
+  test("preserves primaryNav Admin in navigation on forum routes while preferring admin dashboard on admin routes", function (assert) {
+    const adminSharedUrlItems = [
+      {
+        id: "nav:admin",
+        label: "Admin",
+        url: "/admin",
+        group: "navigation",
+        primaryNav: true,
+      },
+      {
+        id: "admin:page:admin_home",
+        label: "Dashboard",
+        url: "/admin",
+        group: "admin",
+      },
+      {
+        id: "nav:home",
+        label: "Home",
+        url: "/",
+        group: "navigation",
+        primaryNav: true,
+      },
+    ];
+
+    const forumGroups = groupItems(adminSharedUrlItems, { isAdmin: false });
+    const forumNavGroup = forumGroups.find(
+      (group) => group.key === "navigation"
+    );
+    const forumAdminGroup = forumGroups.find((group) => group.key === "admin");
+
+    assert.true(
+      forumNavGroup.items.some((item) => item.id === "nav:admin"),
+      "keeps primaryNav Admin item inside navigation outside admin routes"
+    );
+    assert.strictEqual(
+      forumAdminGroup,
+      undefined,
+      "deduplicates duplicate /admin dashboard entry outside admin routes"
+    );
+
+    const adminRouteGroups = groupItems(adminSharedUrlItems, { isAdmin: true });
+    const adminRouteNavGroup = adminRouteGroups.find(
+      (group) => group.key === "navigation"
+    );
+    const adminRouteAdminGroup = adminRouteGroups.find(
+      (group) => group.key === "admin"
+    );
+
+    assert.true(
+      adminRouteAdminGroup.items.some(
+        (item) => item.id === "admin:page:admin_home"
+      ),
+      "keeps admin dashboard inside admin group on admin routes"
+    );
+    assert.false(
+      adminRouteNavGroup.items.some((item) => item.id === "nav:admin"),
+      "deduplicates nav:admin in favor of admin dashboard on admin routes"
+    );
+  });
+
+  test("boosts primaryNav items in search scoring and orders navigation before actions", function (assert) {
+    registerCommandCenterProvider({
+      id: "primary-nav-score-test",
+      modes: ["default"],
+      getItems(query) {
+        if (!query.includes("primaryboost")) {
+          return [];
+        }
+
+        return [
+          {
+            id: "nav:primaryboost-secondary",
+            label: "Primaryboost Entry",
+            url: "/primaryboost-secondary",
+            group: "navigation",
+          },
+          {
+            id: "nav:primaryboost-primary",
+            label: "Primaryboost Entry",
+            url: "/primaryboost-primary",
+            group: "navigation",
+            primaryNav: true,
+          },
+        ];
+      },
+    });
+
+    const context = buildContext(this.owner);
+    const boostResults = getSyncItems({ query: "primaryboost", context });
+    const primaryItem = boostResults.find(
+      (item) => item.id === "nav:primaryboost-primary"
+    );
+    const secondaryItem = boostResults.find(
+      (item) => item.id === "nav:primaryboost-secondary"
+    );
+
+    assert.strictEqual(
+      primaryItem.score - secondaryItem.score,
+      10,
+      "adds +10 score bonus for primaryNav items"
+    );
+
+    const newResults = getSyncItems({ query: "new", context });
+    const groupedNew = groupItems(newResults);
+    const groupKeys = groupedNew.map((group) => group.key);
+    const navigationIndex = groupKeys.indexOf("navigation");
+    const actionsIndex = groupKeys.indexOf("actions");
+
+    assert.notStrictEqual(navigationIndex, -1, "includes navigation matches");
+    assert.notStrictEqual(actionsIndex, -1, "includes action matches");
+    assert.true(
+      navigationIndex < actionsIndex,
+      "orders navigation matches ahead of actions when searching"
+    );
+    assert.strictEqual(
+      groupedNew[navigationIndex].items[0].id,
+      "nav:new",
+      "ranks primary nav:new first inside navigation for query 'new'"
     );
   });
 });

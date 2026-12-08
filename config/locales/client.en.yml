@@ -6980,7 +6980,6 @@ en:
         color_mode_light: "Switch to light mode"
         color_mode_dark: "Switch to dark mode"
         color_mode_auto: "Switch to automatic color mode"
-        open_admin: "Open admin"
         log_out: "Log out"
         reply_to_topic: "Reply to topic"
         bookmark_topic: "Bookmark topic"
