@@ -1,7 +1,9 @@
 {
   "extends": "discourse/tsconfig-plugin",
   "include": [
-    "admin/assets/javascripts/admin/lib/workflows/expression-language/**/*"
+    "**/*.ts",
+    "**/*.gts",
+    "admin/assets/javascripts/admin/lib/workflows/expression-language/expression*.js"
   ],
   "references": [
     {

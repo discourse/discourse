@@ -1,4 +1,10 @@
-export function buildTheme({ cmLanguage, lezerHighlight }) {
+import type { Extension } from "@codemirror/state";
+import type { CodeEditorParams } from "discourse/lib/code-editor-languages";
+
+export function buildTheme({
+  cmLanguage,
+  lezerHighlight,
+}: Pick<CodeEditorParams, "cmLanguage" | "lezerHighlight">): Extension {
   const { HighlightStyle, syntaxHighlighting } = cmLanguage;
   const { tags } = lezerHighlight;
 
