@@ -1351,11 +1351,17 @@ export default class ComposerService extends Service {
           categoryId
         );
         if (
-          !result ||
           model !== this.model ||
           categoryId !== model.categoryId ||
           templateId !== model.formTemplateId
         ) {
+          return;
+        }
+        if (!result) {
+          this.set("lastValidatedAt", Date.now());
+          this.appEvents.trigger("composer-service:last-validated-at-updated", {
+            model,
+          });
           return;
         }
         model.setProperties({

@@ -1,5 +1,5 @@
-import { iconHTML } from "discourse/lib/icon-library";
 import { ajax } from "discourse/lib/ajax";
+import { iconHTML } from "discourse/lib/icon-library";
 import { i18n } from "discourse-i18n";
 
 const validatedFields = new WeakSet();
