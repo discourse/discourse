@@ -398,19 +398,19 @@ module("Integration | ui-kit | select | DSelect options", function (hooks) {
       .doesNotExist("option descriptions do not leak into chips");
   });
 
-  for (const field of [
-    "disabled",
-    "description",
-    "sticky",
-    "position",
-    "onSelect",
-    "__divider",
-    "__header",
-    "__none",
-    "__unresolved",
-    "__create",
-  ]) {
-    test(`bare ${field} data never drives option behaviour`, async function (assert) {
+  test("bare record data never drives option behaviour", async function (assert) {
+    for (const field of [
+      "disabled",
+      "description",
+      "sticky",
+      "position",
+      "onSelect",
+      "__divider",
+      "__header",
+      "__none",
+      "__unresolved",
+      "__create",
+    ]) {
       const actions = [];
       const fields = {
         disabled: true,
@@ -465,16 +465,18 @@ module("Integration | ui-kit | select | DSelect options", function (hooks) {
       assert.deepEqual(
         findAll("[role='option']").map((row) => row.dataset.value),
         options.map((fruit) => fruit.id),
-        "record data cannot hoist or replace ordinary rows"
+        `${field}: record data cannot hoist or replace ordinary rows`
       );
       const selector = `[role='option'][data-value='${pear.id}']`;
       const row = find(selector);
-      assert.dom(selector).exists("the colliding record is an ordinary option");
+      assert
+        .dom(selector)
+        .exists(`${field}: the colliding record is an ordinary option`);
       assert
         .dom(selector)
         .doesNotHaveAttribute(
           "aria-disabled",
-          "record data cannot disable a pick"
+          `${field}: record data cannot disable a pick`
         );
       for (const modifier of [
         "--sticky",
@@ -485,30 +487,33 @@ module("Integration | ui-kit | select | DSelect options", function (hooks) {
       ]) {
         assert
           .dom(selector)
-          .doesNotHaveClass(modifier, `${modifier} is not inferred from data`);
+          .doesNotHaveClass(
+            modifier,
+            `${field}: ${modifier} is not inferred from data`
+          );
       }
       assert
         .dom(".d-select__option-description")
-        .doesNotExist("description data is not presentation");
+        .doesNotExist(`${field}: description data is not presentation`);
       assert
         .dom(".d-select__divider, .d-select__group-header")
-        .doesNotExist("record markers cannot make structural rows");
+        .doesNotExist(`${field}: record markers cannot make structural rows`);
       const observed = seen.get(pear.id);
       assert.strictEqual(
         observed?.record,
         pear,
-        "the block gets the original record"
+        `${field}: the block gets the original record`
       );
       for (const key of ["disabled", "create"]) {
         assert.false(
           observed?.option[key],
-          `${key} stays false without settings`
+          `${field}: ${key} stays false without settings`
         );
       }
       assert.strictEqual(
         observed?.option.action,
         undefined,
-        "no action without settings"
+        `${field}: no action without settings`
       );
       if (row) {
         await dSelect().select(pear.id);
@@ -517,23 +522,36 @@ module("Integration | ui-kit | select | DSelect options", function (hooks) {
       assert.deepEqual(
         changes.map(([value]) => value),
         [pear.id],
-        "the ordinary pick emits its value"
+        `${field}: the ordinary pick emits its value`
       );
       assert.strictEqual(
         changes[0]?.[1],
         pear,
-        "the ordinary pick emits its record"
+        `${field}: the ordinary pick emits its record`
       );
       assert
         .dom(".fixture__held")
-        .hasText(pear.name, "the selection is resolved ordinary data");
+        .hasText(
+          pear.name,
+          `${field}: the selection is resolved ordinary data`
+        );
       assert
         .dom(".fixture__unresolved")
-        .doesNotExist("record markers cannot choose the unresolved block");
-      assert.deepEqual(actions, [], "a bare callback field never runs");
-      assert.deepEqual(pear, before, "the engine never mutates the record");
-    });
-  }
+        .doesNotExist(
+          `${field}: record markers cannot choose the unresolved block`
+        );
+      assert.deepEqual(
+        actions,
+        [],
+        `${field}: a bare callback field never runs`
+      );
+      assert.deepEqual(
+        pear,
+        before,
+        `${field}: the engine never mutates the record`
+      );
+    }
+  });
 
   test("disabled settings reject pointer and keyboard while an enabled neighbour selects", async function (assert) {
     const apple = { id: "apple", name: "Apple" };

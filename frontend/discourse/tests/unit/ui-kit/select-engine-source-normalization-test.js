@@ -623,7 +623,7 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
       );
     });
 
-    test("prepends creation before the surviving filtered groups", function (assert) {
+    test("prepends creation outside the surviving filtered groups", function (assert) {
       const engine = new SelectEngine({
         options: [
           { id: 1, name: "Apple", group: "Fruits" },
@@ -646,10 +646,20 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
         rows[0].flags.create,
         "the create row is prepended before the groups, never inside one"
       );
+      assert.strictEqual(
+        rows[0].groupOrdinal,
+        undefined,
+        "the create row belongs to no group"
+      );
       assert.deepEqual(
         opts.map((option) => option.flags.create),
         [true, false],
         "the create row, then the surviving option"
+      );
+      assert.strictEqual(
+        opts[1].groupOrdinal,
+        0,
+        "the surviving grouped option keeps its group tagging"
       );
       assert.deepEqual(
         opts.map((option) => option.posInSet),
@@ -753,52 +763,80 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
       );
     });
 
-    test("a nullish groupHeader turns that boundary into a splitter", function (assert) {
-      const engine = new SelectEngine({
-        options: [
-          { id: 1, name: "Apple", group: "Fruits" },
-          { id: 2, name: "Carrot", group: "Vegetables" },
-          { id: 3, name: "Oat", group: "Grains" },
+    test("a nullish groupHeader turns that boundary into a splitter while ordinals count every group", function (assert) {
+      for (const [name, labeled, expectedKinds, headerOrdinals, message] of [
+        [
+          "only the middle group labeled",
+          ["Vegetables"],
+          [1, "H:Vegetables", 2, "DIV", 3],
+          [1],
+          "unlabeled first boundary is suppressed; labeled boundary is a header; later unlabeled boundary is a splitter",
         ],
-        groupBy: "group",
-        groupHeader: (key) => (key === "Vegetables" ? key : null),
-      });
-      const rows = descriptors(engine);
+        [
+          "only the middle group unlabeled",
+          ["Fruits", "Grains"],
+          ["H:Fruits", 1, "DIV", 2, "H:Grains", 3],
+          [0, 2],
+          "labeled, unlabeled, and labeled boundaries render in order",
+        ],
+      ]) {
+        const engine = new SelectEngine({
+          options: [
+            { id: 1, name: "Apple", group: "Fruits" },
+            { id: 2, name: "Carrot", group: "Vegetables" },
+            { id: 3, name: "Oat", group: "Grains" },
+          ],
+          groupBy: "group",
+          groupHeader: (key) => (labeled.includes(key) ? key : null),
+        });
+        const rows = descriptors(engine);
 
-      assert.deepEqual(
-        kinds(rows),
-        [1, "H:Vegetables", 2, "DIV", 3],
-        "unlabeled first boundary is suppressed; labeled boundary is a header; later unlabeled boundary is a splitter"
-      );
-      assert.deepEqual(
-        rows
-          .filter((row) => row.flags.groupHeader)
-          .map((row) => row.groupOrdinal),
-        [1],
-        "a header takes its group's ordinal, which counts every group"
-      );
-      assert.deepEqual(
-        options(rows).map((option) => option.groupOrdinal),
-        [0, 1, 2],
-        "options carry their group's ordinal, headed or not"
-      );
+        assert.deepEqual(kinds(rows), expectedKinds, `${name}: ${message}`);
+        assert.deepEqual(
+          rows
+            .filter((row) => row.flags.groupHeader)
+            .map((row) => row.groupOrdinal),
+          headerOrdinals,
+          `${name}: a header takes its group's ordinal, which counts every group`
+        );
+        assert.deepEqual(
+          options(rows).map((option) => option.groupOrdinal),
+          [0, 1, 2],
+          `${name}: options carry their group's dense ordinal, headed or not`
+        );
+      }
     });
 
-    test("a labeled group may lead; the next unlabeled boundary is a splitter", function (assert) {
-      const engine = new SelectEngine({
-        options: [
-          { id: 1, name: "Apple", group: "Fruits" },
-          { id: 2, name: "Carrot", group: "Vegetables" },
+    test("a labeled group may lead, and only a nullish label is a splitter", function (assert) {
+      for (const [name, groupHeader, expectedKinds, message] of [
+        [
+          "a leading label",
+          (key) => (key === "Fruits" ? key : null),
+          ["H:Fruits", 1, "DIV", 2],
+          "a leading header renders; only splitters are suppressed at the head",
         ],
-        groupBy: "group",
-        groupHeader: (key) => (key === "Fruits" ? key : null),
-      });
+        [
+          "an empty-string label",
+          () => "",
+          ["H:", 1, "H:", 2],
+          "an empty string is a deliberate (if blank) header, never a splitter",
+        ],
+      ]) {
+        const engine = new SelectEngine({
+          options: [
+            { id: 1, name: "Apple", group: "Fruits" },
+            { id: 2, name: "Carrot", group: "Vegetables" },
+          ],
+          groupBy: "group",
+          groupHeader,
+        });
 
-      assert.deepEqual(
-        kinds(descriptors(engine)),
-        ["H:Fruits", 1, "DIV", 2],
-        "a leading header renders; only splitters are suppressed at the head"
-      );
+        assert.deepEqual(
+          kinds(descriptors(engine)),
+          expectedKinds,
+          `${name}: ${message}`
+        );
+      }
     });
 
     test("recomputes splitters from the filtered local list", function (assert) {
@@ -816,86 +854,6 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
         kinds(engine.buildRows(engine.filteredOptions)),
         [1, "DIV", 3],
         "one splitter separates the two surviving groups; none is orphaned"
-      );
-    });
-
-    test("keeps the create row outside filtered groups", function (assert) {
-      const engine = new SelectEngine({
-        options: [
-          { id: 1, name: "Apple", group: "Fruits" },
-          { id: 2, name: "Beet", group: "Vegetables" },
-        ],
-        groupBy: "group",
-        groupHeader: identityLabel,
-        allowCreate: true,
-        createOption: (filter) => ({
-          id: `new:${filter}`,
-          name: filter,
-          __create: true,
-        }),
-      });
-      engine.setFilter("Ap");
-      const rows = engine.buildRows(engine.filteredOptions);
-      const createRow = rows[0];
-
-      assert.true(createRow.flags.create, "the leading row is the create row");
-      assert.strictEqual(
-        createRow.groupOrdinal,
-        undefined,
-        "the create row belongs to no group"
-      );
-      assert.strictEqual(
-        options(rows)[1].groupOrdinal,
-        0,
-        "the surviving grouped option keeps its group tagging"
-      );
-    });
-
-    test("an empty-string label is a header; only a nullish label is a splitter", function (assert) {
-      const engine = new SelectEngine({
-        options: [
-          { id: 1, name: "Apple", group: "Fruits" },
-          { id: 2, name: "Carrot", group: "Vegetables" },
-        ],
-        groupBy: "group",
-        groupHeader: () => "",
-      });
-
-      assert.deepEqual(
-        kinds(descriptors(engine)),
-        ["H:", 1, "H:", 2],
-        "an empty string is a deliberate (if blank) header, never a splitter"
-      );
-    });
-
-    test("group ordinals stay dense across an interleaved splitter", function (assert) {
-      const engine = new SelectEngine({
-        options: [
-          { id: 1, name: "Apple", group: "Fruits" },
-          { id: 2, name: "Carrot", group: "Vegetables" },
-          { id: 3, name: "Oat", group: "Grains" },
-        ],
-        groupBy: "group",
-        groupHeader: (key) => (key === "Vegetables" ? null : key),
-      });
-      const rows = descriptors(engine);
-
-      assert.deepEqual(
-        kinds(rows),
-        ["H:Fruits", 1, "DIV", 2, "H:Grains", 3],
-        "labeled, unlabeled, and labeled boundaries render in order"
-      );
-      assert.deepEqual(
-        rows
-          .filter((row) => row.flags.groupHeader)
-          .map((row) => row.groupOrdinal),
-        [0, 2],
-        "the splitter-bounded group between them takes an ordinal too"
-      );
-      assert.deepEqual(
-        options(rows).map((option) => option.groupOrdinal),
-        [0, 1, 2],
-        "ordinals stay dense over every group"
       );
     });
 

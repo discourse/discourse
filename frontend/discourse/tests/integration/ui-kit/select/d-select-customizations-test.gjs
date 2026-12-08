@@ -200,44 +200,44 @@ module(
         .doesNotHaveClass("x-second");
     });
 
-    test("the legacy bridge matches @kind", async function (assert) {
-      withPluginApi((api) =>
-        api
-          .modifySelectKit("bridge-kind")
-          .prependContent(() => ({ id: "legacy", name: "Legacy row" }))
-      );
+    test("the legacy bridge matches @kind and ignores @identifier", async function (assert) {
+      withPluginApi((api) => {
+        for (const name of ["bridge-kind", "bridge-identifier"]) {
+          api
+            .modifySelectKit(name)
+            .prependContent(() => ({ id: "legacy", name: "Legacy row" }));
+        }
+      });
 
-      await render(
-        <template><DSelect @kind="bridge-kind" @options={{ITEMS}} /></template>
-      );
-      await click("[role='combobox']");
+      for (const { name, kind, identifier, reaches } of [
+        {
+          name: "a kind without an identifier reaches the bridge",
+          kind: "bridge-kind",
+          reaches: true,
+        },
+        {
+          name: "an identifier alone does not reach the bridge",
+          identifier: "bridge-identifier",
+          reaches: false,
+        },
+      ]) {
+        await render(
+          <template>
+            <DSelect
+              @identifier={{identifier}}
+              @kind={{kind}}
+              @options={{ITEMS}}
+            />
+          </template>
+        );
+        await click("[role='combobox']");
 
-      assert.notStrictEqual(
-        optionWithText("Legacy row"),
-        undefined,
-        "a kind without an identifier reaches the bridge"
-      );
-    });
-
-    test("the legacy bridge ignores @identifier", async function (assert) {
-      withPluginApi((api) =>
-        api
-          .modifySelectKit("bridge-identifier")
-          .prependContent(() => ({ id: "legacy", name: "Legacy row" }))
-      );
-
-      await render(
-        <template>
-          <DSelect @identifier="bridge-identifier" @options={{ITEMS}} />
-        </template>
-      );
-      await click("[role='combobox']");
-
-      assert.strictEqual(
-        optionWithText("Legacy row"),
-        undefined,
-        "an identifier alone does not reach the bridge"
-      );
+        assert.strictEqual(
+          optionWithText("Legacy row") !== undefined,
+          reaches,
+          name
+        );
+      }
     });
 
     test("@identifier still names the menu", async function (assert) {
@@ -518,33 +518,37 @@ module(
         .hasAttribute("aria-label", "Fruit picker", "the listbox is named");
     });
 
-    test("noneLabel renames the call site's none row", async function (assert) {
-      overrideOptions(() => ({ texts: { noneLabel: "Nothing" } }));
+    test("an extension's noneLabel names the call site's none row, or the none row its noneOption adds", async function (assert) {
+      let override;
+      overrideOptions(() => override);
 
-      await render(
-        <template>
-          <DSelect
-            @noneOption={{true}}
-            @options={{ITEMS}}
-            @texts={{hash noneLabel="None"}}
-          />
-        </template>
-      );
-      await click("[role='combobox']");
+      for (const { name, config, noneOption, texts } of [
+        {
+          name: "noneLabel renames the call site's none row",
+          config: { texts: { noneLabel: "Nothing" } },
+          noneOption: true,
+          texts: { noneLabel: "None" },
+        },
+        {
+          name: "noneOption adds a none row where the call site has none",
+          config: { noneOption: true, texts: { noneLabel: "Nothing" } },
+        },
+      ]) {
+        override = config;
 
-      assert.dom("[role='option'].--none").hasText("Nothing");
-    });
+        await render(
+          <template>
+            <DSelect
+              @noneOption={{noneOption}}
+              @options={{ITEMS}}
+              @texts={{texts}}
+            />
+          </template>
+        );
+        await click("[role='combobox']");
 
-    test("noneOption adds a none row where the call site has none", async function (assert) {
-      overrideOptions(() => ({
-        noneOption: true,
-        texts: { noneLabel: "Nothing" },
-      }));
-
-      await render(<template><DSelect @options={{ITEMS}} /></template>);
-      await click("[role='combobox']");
-
-      assert.dom("[role='option'].--none").hasText("Nothing");
+        assert.dom("[role='option'].--none").hasText("Nothing", name);
+      }
     });
 
     test("disabled locks the control", async function (assert) {
@@ -1843,20 +1847,21 @@ module(
         );
     });
 
-    for (const setting of ["description", "position"]) {
-      test(`the attributes cache invalidates changed ${setting} with the same record`, async function (assert) {
+    test("the attributes cache invalidates a changed description or position with the same record", async function (assert) {
+      let calls = 0;
+      customize((selects) =>
+        selects.forAll((spec) =>
+          spec.optionAttributes((attributes, context) => {
+            calls++;
+            attributes.title = `${context.option?.description}/${context.option?.position ?? "normal"}`;
+          })
+        )
+      );
+
+      for (const setting of ["description", "position"]) {
         const record = { id: 1, name: "Changing" };
         const original = selectOption(record, { description: "Before" });
         const options = tracked([original]);
-        let calls = 0;
-        customize((selects) =>
-          selects.forAll((spec) =>
-            spec.optionAttributes((attributes, context) => {
-              calls++;
-              attributes.title = `${context.option?.description}/${context.option?.position ?? "normal"}`;
-            })
-          )
-        );
 
         await render(
           <template><DSelect @options={{options.value}} /></template>
@@ -1867,7 +1872,7 @@ module(
           .hasAttribute(
             "title",
             "Before/normal",
-            "the attributes step reads the initial settings"
+            `${setting}: the attributes step reads the initial settings`
           );
         const initialCalls = calls;
         const replacement = original.with(
@@ -1878,30 +1883,30 @@ module(
         assert.strictEqual(
           replacement.record,
           record,
-          "the invalidation does not depend on changing records"
+          `${setting}: the invalidation does not depend on changing records`
         );
         options.value = [replacement];
         await settled();
 
         assert.true(
           calls > initialCalls,
-          "the changed setting runs the attributes step again"
+          `${setting}: the changed setting runs the attributes step again`
         );
         assert
           .dom("[role='option']")
           .hasAttribute(
             "title",
             setting === "description" ? "After/normal" : "Before/end",
-            "the new attributes reach the open list"
+            `${setting}: the new attributes reach the open list`
           );
         assert
           .dom(".d-select__option-description")
           .hasText(
             setting === "description" ? "After" : "Before",
-            "the description follows the same option"
+            `${setting}: the description follows the same option`
           );
-      });
-    }
+      }
+    });
 
     test("tracked content changes while open without a render error", async function (assert) {
       const first = Object.freeze({ id: 1, name: "First" });

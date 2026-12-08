@@ -610,9 +610,10 @@ module(
         .doesNotIncludeText(i18n("select_user.unknown_type"));
     });
 
-    for (const emails of [true, false]) {
-      test(`a pasted address is an email chip only where addresses are offered (${emails})`, async function (assert) {
-        stubUserSearch();
+    test("a pasted address is an email chip only where addresses are offered", async function (assert) {
+      stubUserSearch();
+
+      for (const emails of [true, false]) {
         const held = tracked([]);
         const change = (value) => (held.value = value);
 
@@ -631,18 +632,22 @@ module(
         await paste("ann@example.com");
         await select.close();
 
-        assert.dom(".d-select__chip .d-email-option").exists({
-          count: emails ? 1 : 0,
-        });
+        assert
+          .dom(".d-select__chip .d-email-option")
+          .exists(
+            { count: emails ? 1 : 0 },
+            `emails ${emails}: the email chip count`
+          );
         assert
           .dom(".d-select__chip")
           .includesText(
             emails
               ? i18n("select_user.email_type")
-              : i18n("select_user.unknown_type")
+              : i18n("select_user.unknown_type"),
+            `emails ${emails}: the chip's type`
           );
-      });
-    }
+      }
+    });
 
     test("leaves a single name, or any paste into a single select, to the browser", async function (assert) {
       stubUserSearch();
@@ -699,7 +704,7 @@ module(
       assert.dom("[role='option'] [role='button']").doesNotExist();
     });
 
-    test("an action row draws its icon property once", async function (assert) {
+    test("an action row draws its icon property once, and a record field named icon draws nothing", async function (assert) {
       stubUserSearch();
       withPluginApi((api) =>
         api.registerValueTransformer("select-customizations", ({ value }) =>
@@ -709,30 +714,12 @@ module(
                 { id: "invite", name: "Invite someone" },
                 { icon: "envelope", position: "sticky", onSelect() {} }
               ),
-              ...options,
-            ])
-          )
-        )
-      );
-
-      await render(<template><DSelectUser /></template>);
-      await new DSelect().open();
-
-      const row = find("[role='option'][data-value='invite']");
-      assert.dom(row).hasText("Invite someone");
-      assert
-        .dom(".d-icon-envelope", row)
-        .exists({ count: 1 }, "the row draws the resolved option's icon once");
-    });
-
-    test("an action row's record field named icon draws nothing", async function (assert) {
-      stubUserSearch();
-      withPluginApi((api) =>
-        api.registerValueTransformer("select-customizations", ({ value }) =>
-          value.forKind("select-user", (spec) =>
-            spec.content((options) => [
               selectOption(
-                { id: "invite", name: "Invite someone", icon: "envelope" },
+                {
+                  id: "invite-field",
+                  name: "Invite another",
+                  icon: "envelope",
+                },
                 { position: "sticky", onSelect() {} }
               ),
               ...options,
@@ -744,11 +731,29 @@ module(
       await render(<template><DSelectUser /></template>);
       await new DSelect().open();
 
-      const row = find("[role='option'][data-value='invite']");
-      assert.dom(row).hasText("Invite someone");
-      assert
-        .dom(".d-icon-envelope", row)
-        .doesNotExist("only the icon property is drawn");
+      for (const { name, id, text, icons } of [
+        {
+          name: "icon property",
+          id: "invite",
+          text: "Invite someone",
+          icons: 1,
+        },
+        {
+          name: "record field",
+          id: "invite-field",
+          text: "Invite another",
+          icons: 0,
+        },
+      ]) {
+        const row = find(`[role='option'][data-value='${id}']`);
+        assert.dom(row).hasText(text, `${name}: the row's text`);
+        assert
+          .dom(".d-icon-envelope", row)
+          .exists(
+            { count: icons },
+            `${name}: only the icon property is drawn, once`
+          );
+      }
     });
 
     test("sends search options from the call site and from customizations", async function (assert) {

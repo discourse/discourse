@@ -78,23 +78,75 @@ module(
         .doesNotExist("no keep-typing hint: any term searches");
     });
 
-    test("searches regular topics by title, URL or id with a term", async function (assert) {
+    test("searches topics by title, URL or id with a term, restricted to the archetype, and is named for it", async function (assert) {
+      const variants = [
+        {
+          name: "regular",
+          archetype: undefined,
+          request: {
+            term: "dogs ",
+            type_filter: "topic",
+            search_for_id: "true",
+            restrict_to_archetype: "regular",
+          },
+          label: "Topic",
+          placeholder: "Type a topic title, URL or ID",
+        },
+        {
+          name: "no archetype",
+          archetype: null,
+          request: {
+            term: "dogs ",
+            type_filter: "topic",
+            search_for_id: "true",
+          },
+          label: "Topic",
+          placeholder: "Type a topic title, URL or ID",
+        },
+        {
+          name: "messages",
+          archetype: "private_message",
+          request: {
+            term: "dogs ",
+            type_filter: "private_messages",
+            search_for_id: "true",
+            restrict_to_archetype: "private_message",
+          },
+          label: "Message",
+          placeholder: "Type a message title, URL or ID",
+        },
+      ];
+
       const requests = stubTopicSearch();
 
-      await render(<template><DSelectTopic /></template>);
-      const select = new DSelect();
-      await select.open();
-      await select.search("dogs");
+      for (const variant of variants) {
+        const { name, archetype } = variant;
+        requests.length = 0;
 
-      assert.deepEqual(requests, [
-        {
-          term: "dogs ",
-          type_filter: "topic",
-          search_for_id: "true",
-          restrict_to_archetype: "regular",
-        },
-      ]);
-      assert.deepEqual(optionTitles(), ["Dogs are great"]);
+        await render(
+          <template><DSelectTopic @archetype={{archetype}} /></template>
+        );
+        const select = new DSelect();
+        await select.open();
+        await select.search("dogs");
+
+        assert.deepEqual(requests, [variant.request], `${name}: the request`);
+        assert.deepEqual(
+          optionTitles(),
+          ["Dogs are great"],
+          `${name}: lists the match`
+        );
+        assert
+          .dom("[role='combobox']")
+          .hasAria("label", variant.label, `${name}: label`);
+        assert
+          .dom("[role='combobox']")
+          .hasAttribute(
+            "placeholder",
+            variant.placeholder,
+            `${name}: placeholder`
+          );
+      }
     });
 
     test("leaves out the excluded topics", async function (assert) {
@@ -136,43 +188,6 @@ module(
         search_for_id: "true",
         restrict_to_archetype: "regular",
       });
-    });
-
-    test("without an archetype, searches every topic the term finds", async function (assert) {
-      const requests = stubTopicSearch();
-
-      await render(<template><DSelectTopic @archetype={{null}} /></template>);
-      const select = new DSelect();
-      await select.open();
-      await select.search("dogs");
-
-      assert.deepEqual(requests, [
-        { term: "dogs ", type_filter: "topic", search_for_id: "true" },
-      ]);
-    });
-
-    test("searches messages, and is named for them", async function (assert) {
-      const requests = stubTopicSearch();
-
-      await render(
-        <template><DSelectTopic @archetype="private_message" /></template>
-      );
-      const select = new DSelect();
-      await select.open();
-      await select.search("dogs");
-
-      assert.deepEqual(requests, [
-        {
-          term: "dogs ",
-          type_filter: "private_messages",
-          search_for_id: "true",
-          restrict_to_archetype: "private_message",
-        },
-      ]);
-      assert.dom("[role='combobox']").hasAria("label", "Message");
-      assert
-        .dom("[role='combobox']")
-        .hasAttribute("placeholder", "Type a message title, URL or ID");
     });
 
     test("draws each topic's status, title and category", async function (assert) {

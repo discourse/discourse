@@ -743,54 +743,46 @@ module("Integration | ui-kit | select | DSelect create row", function (hooks) {
     });
   });
 
-  test("duplicate checks use the built item's configured key rather than the typed value", async function (assert) {
-    const items = [{ code: 5, text: "Apple" }];
-    const createOption = (filter) => ({
-      code: "5",
-      text: filter,
-    });
-
-    await render(
-      <template>
-        <DSelect
-          @allowCreate={{true}}
-          @createOption={{createOption}}
-          @labelField="text"
-          @options={{items}}
-          @valueField="code"
-        />
-      </template>
-    );
-    await fillIn("[role='combobox']", "ap");
-
-    assert
-      .dom("[role='option'].--create")
-      .doesNotExist(
-        "a constructed string key collides with the loaded numeric key even when the filter does not"
+  test("duplicate checks compare the built item's configured key, not the typed value", async function (assert) {
+    for (const { name, items, createOption, offered } of [
+      {
+        name: "a built string key matching a loaded numeric key",
+        items: [{ code: 5, text: "Apple" }],
+        createOption: (filter) => ({ code: "5", text: filter }),
+        offered: false,
+      },
+      {
+        name: "a loaded string key matching the query",
+        items: [{ code: "ap", text: "Apple" }],
+        createOption: (filter) => ({ code: `new:${filter}`, text: filter }),
+        offered: true,
+      },
+    ]) {
+      await render(
+        <template>
+          <DSelect
+            @allowCreate={{true}}
+            @createOption={{createOption}}
+            @labelField="text"
+            @options={{items}}
+            @valueField="code"
+          />
+        </template>
       );
-  });
+      await fillIn("[role='combobox']", "ap");
 
-  test("a source string value matching the query does not block a distinct create key", async function (assert) {
-    const items = [{ id: "ap", name: "Apple" }];
-    const createOption = (filter) => ({
-      id: `new:${filter}`,
-      name: filter,
-    });
-
-    await render(
-      <template>
-        <DSelect
-          @allowCreate={{true}}
-          @createOption={{createOption}}
-          @options={{items}}
-        />
-      </template>
-    );
-    await fillIn("[role='combobox']", "ap");
-
-    assert
-      .dom("[role='option'].--create")
-      .exists("a raw string value is not a duplicate of the built key");
+      if (offered) {
+        assert
+          .dom("[role='option'].--create")
+          .exists(`${name}: a raw value is not a duplicate of the built key`);
+      } else {
+        assert
+          .dom("[role='option'].--create")
+          .doesNotExist(
+            `${name}: the built key collides even when the filter does not`
+          );
+      }
+    }
   });
 
   test("an item block overrides create wording while data-name stays the item label", async function (assert) {
@@ -946,39 +938,32 @@ module(
     hooks.afterEach(() => disableVirtualization());
 
     test("an item description follows the mixed text direction setting", async function (assert) {
-      const items = [
-        selectOption({ id: 1, name: "Apple" }, { description: "שלום world" }),
-      ];
+      for (const { mixed, description } of [
+        { mixed: true, description: "שלום world" },
+        { mixed: false, description: "Fruit" },
+      ]) {
+        const items = [selectOption({ id: 1, name: "Apple" }, { description })];
 
-      this.siteSettings.support_mixed_text_direction = true;
-      await render(
-        <template><DSelect @options={{items}} @variant="static" /></template>
-      );
-      await click(".d-select__trigger");
-
-      assert
-        .dom(".d-select__option-description")
-        .hasAttribute(
-          "dir",
-          "auto",
-          "mixed-direction sites let each description pick its own direction"
+        this.siteSettings.support_mixed_text_direction = mixed;
+        await render(
+          <template><DSelect @options={{items}} @variant="static" /></template>
         );
-    });
+        await click(".d-select__trigger");
 
-    test("an item description has no direction override by default", async function (assert) {
-      const items = [
-        selectOption({ id: 1, name: "Apple" }, { description: "Fruit" }),
-      ];
-
-      this.siteSettings.support_mixed_text_direction = false;
-      await render(
-        <template><DSelect @options={{items}} @variant="static" /></template>
-      );
-      await click(".d-select__trigger");
-
-      assert
-        .dom(".d-select__option-description")
-        .doesNotHaveAttribute("dir", "the page direction applies");
+        if (mixed) {
+          assert
+            .dom(".d-select__option-description")
+            .hasAttribute(
+              "dir",
+              "auto",
+              "mixed: each description picks its own direction"
+            );
+        } else {
+          assert
+            .dom(".d-select__option-description")
+            .doesNotHaveAttribute("dir", "default: the page direction applies");
+        }
+      }
     });
 
     test("group, item description and cap share the option description without changing its name", async function (assert) {
@@ -1169,8 +1154,8 @@ module(
     const resolveValues = (values) =>
       ITEMS.filter((item) => values.includes(item.id));
 
-    for (const variant of ["typeahead", "button", "static"]) {
-      test(`${variant} describes every held label and exposes display-only text`, async function (assert) {
+    test("every variant describes every held label and exposes display-only text", async function (assert) {
+      for (const variant of ["typeahead", "button", "static"]) {
         const cap = tracked(1);
         await render(
           <template>
@@ -1191,21 +1176,26 @@ module(
         for (const text of ["Apple", "Banana", "Cherry pie", "Pick fruit"]) {
           assert.true(
             descriptions.includes(text),
-            `description includes ${text}`
+            `${variant}: description includes ${text}`
           );
         }
         assert
           .dom(".d-select__chip-label")
-          .doesNotHaveAttribute("aria-hidden", "visible label stays exposed");
+          .doesNotHaveAttribute(
+            "aria-hidden",
+            `${variant}: visible label stays exposed`
+          );
         await click(".d-select__chips-more");
         assert
           .dom("[role='listbox']")
-          .exists("badge click bubbles to the trigger");
+          .exists(`${variant}: badge click bubbles to the trigger`);
         assert
           .dom(".d-select__trigger .d-select__chip-remove")
-          .doesNotExist("display-only trigger has no remove buttons");
-      });
-    }
+          .doesNotExist(
+            `${variant}: display-only trigger has no remove buttons`
+          );
+      }
+    });
 
     test("disabled compact labels remain outside the named root", async function (assert) {
       const cap = tracked(0);
@@ -1286,8 +1276,8 @@ module(
         .exists({ count: 1 }, "picking again restores the latched strip");
     });
 
-    for (const key of ["ArrowUp", "ArrowDown", "Tab"]) {
-      test(`${key} returns from the compact strip to the input`, async function (assert) {
+    test("ArrowUp, ArrowDown and Shift+Tab return from the compact strip to the input", async function (assert) {
+      for (const key of ["ArrowUp", "ArrowDown", "Tab"]) {
         const cap = tracked(0);
         await render(
           <template>
@@ -1304,7 +1294,7 @@ module(
           .dom(document.activeElement)
           .hasClass(
             "d-select__strip-remove",
-            "inline Tab order reaches the strip"
+            `${key}: inline Tab order reaches the strip`
           );
         await triggerKeyEvent(document.activeElement, "keydown", key, {
           shiftKey: key === "Tab",
@@ -1312,13 +1302,13 @@ module(
         assert.strictEqual(
           document.activeElement,
           find(".d-select__input"),
-          "the query regains focus"
+          `${key}: the query regains focus`
         );
         assert
           .dom("[role='listbox']")
-          .exists("returning to the query keeps the panel open");
-      });
-    }
+          .exists(`${key}: returning to the query keeps the panel open`);
+      }
+    });
 
     test("strip focus suppresses the row indicator and outside focus closes", async function (assert) {
       const cap = tracked(0);
@@ -2163,8 +2153,11 @@ module(
       ({ recordOf } = await import("discourse/ui-kit/select/select-engine"));
     });
 
-    [false, true].forEach((multiple) => {
-      test(`share one record between ${multiple ? "chips" : "the trigger"} and list blocks and refresh together`, async function (assert) {
+    test("chips and the trigger share one record with list blocks and refresh together", async function (assert) {
+      // The loop's callbacks read a stable copy of the lazily imported helper.
+      const toRecord = recordOf;
+      for (const multiple of [false, true]) {
+        const surface = multiple ? "chips" : "the trigger";
         const state = trackedObject({ label: "Before" });
         const options = () => [
           { id: "a", name: state.label },
@@ -2175,12 +2168,12 @@ module(
         const selections = new Map();
         const listed = new Map();
         const showSelection = (input) => {
-          const record = recordOf(input);
+          const record = toRecord(input);
           selections.set(record.id, record);
           return record.name;
         };
         const showOption = (input) => {
-          const record = recordOf(input);
+          const record = toRecord(input);
           listed.set(record.id, record);
           return record.name;
         };
@@ -2207,28 +2200,35 @@ module(
         );
         assert
           .dom(".local-inputs__selection")
-          .hasText("Before", "the held surface renders before opening");
+          .hasText(
+            "Before",
+            `${surface}: the held surface renders before opening`
+          );
         const before = selections.get("a");
         await dSelect().open();
         assert
           .dom('[role="option"][data-value="a"]')
-          .hasAttribute("data-name", "Before");
+          .hasAttribute(
+            "data-name",
+            "Before",
+            `${surface}: the row's public label starts as the record's`
+          );
         assert.strictEqual(
           listed.get("a"),
           before,
-          "the list block and the held block receive the same local record"
+          `${surface}: the list block and the held block receive the same local record`
         );
         await dSelect().close();
         await dSelect().open();
         assert.strictEqual(
           listed.get("a"),
           before,
-          "reopening retains the local record"
+          `${surface}: reopening retains the local record`
         );
         assert.strictEqual(
           selections.get("a"),
           before,
-          "reopening retains the held record"
+          `${surface}: reopening retains the held record`
         );
 
         state.label = "After";
@@ -2238,55 +2238,55 @@ module(
           .dom(".local-inputs__selection")
           .hasText(
             "After",
-            "the held block refreshes from the tracked builder"
+            `${surface}: the held block refreshes from the tracked builder`
           );
         assert
           .dom('[role="option"][data-value="a"] .local-inputs__option')
-          .hasText("After", "the open list block refreshes too");
+          .hasText("After", `${surface}: the open list block refreshes too`);
         assert
           .dom('[role="option"][data-value="a"]')
           .hasAttribute(
             "data-name",
             "After",
-            "the row's public label follows the new record"
+            `${surface}: the row's public label follows the new record`
           );
         assert
           .dom(".d-select")
           .hasAttribute(
             "data-name",
             "After",
-            "the root's held label follows the new record"
+            `${surface}: the root's held label follows the new record`
           );
         assert
           .dom(multiple ? '.d-select__chip[data-value="a"]' : ".d-select")
           .hasAttribute(
             "data-name",
             "After",
-            "the held surface's public label follows the new record"
+            `${surface}: the held surface's public label follows the new record`
           );
         assert.notStrictEqual(
           after,
           before,
-          "the tracked change replaces the held record"
+          `${surface}: the tracked change replaces the held record`
         );
         assert.strictEqual(
           listed.get("a"),
           after,
-          "the refreshed list and held blocks share the new record"
+          `${surface}: the refreshed list and held blocks share the new record`
         );
         await dSelect().close();
         await dSelect().open();
         assert.strictEqual(
           listed.get("a"),
           after,
-          "later list reads retain the refreshed record"
+          `${surface}: later list reads retain the refreshed record`
         );
         assert.strictEqual(
           selections.get("a"),
           after,
-          "later held reads retain the refreshed record"
+          `${surface}: later held reads retain the refreshed record`
         );
-      });
+      }
     });
 
     test("reuse option attributes across filtering until a builder dependency changes", async function (assert) {
@@ -2969,8 +2969,11 @@ module("Integration | ui-kit | select | DSelect held view", function (hooks) {
         "the original request supplies the key's record"
       );
     });
+  });
 
-    test(`reload retries an unresolved ${multiple ? "chip" : "trigger"} and replaces its fallback`, async function (assert) {
+  test("reload retries an unresolved trigger or chip and replaces its fallback", async function (assert) {
+    for (const multiple of [false, true]) {
+      const surface = multiple ? "chip" : "trigger";
       const record = { id: "a", name: "Recovered record" };
       const resolve = sinon
         .stub()
@@ -3003,35 +3006,35 @@ module("Integration | ui-kit | select | DSelect held view", function (hooks) {
         .hasAttribute(
           "data-unresolved",
           "true",
-          "the first answer is an unresolved fallback"
+          `${surface}: the first answer is an unresolved fallback`
         );
       probedEngine().reload();
       await settled();
       assert.strictEqual(
         resolve.callCount,
         2,
-        "reload eviction retries the mounted held async data"
+        `${surface}: reload eviction retries the mounted held async data`
       );
       assert
         .dom(".d-select")
         .doesNotHaveAttribute(
           "data-unresolved",
-          "the retried record clears unresolved state"
+          `${surface}: the retried record clears unresolved state`
         );
       assert
         .dom(multiple ? ".d-select__chip-label" : ".d-select__value")
         .hasText(
           "Recovered resolved option",
-          "the retried answer's explicit label reaches the held surface"
+          `${surface}: the retried answer's explicit label reaches the held surface`
         );
       assert
         .dom(".d-select")
         .hasAttribute(
           "data-name",
           "Recovered resolved option",
-          "the retried resolved option names the trigger"
+          `${surface}: the retried resolved option names the trigger`
         );
-    });
+    }
   });
 
   [false, true].forEach((unresolved) => {
@@ -3363,9 +3366,11 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    for (const source of ["list", "valueRecords"]) {
-      for (const gesture of ["click", "keyboard Enter"]) {
-        test(`${gesture} refuses a row disabled by ${source}`, async function (assert) {
+    test("click and keyboard Enter refuse a row disabled by the list or by valueRecords", async function (assert) {
+      retainA11yAnnouncements();
+      for (const source of ["list", "valueRecords"]) {
+        for (const gesture of ["click", "keyboard Enter"]) {
+          const name = `${gesture} by ${source}`;
           const blocked = { id: "blocked", name: "Blocked" };
           const enabled = { id: "enabled", name: "Enabled" };
           const disabled = selectOption(blocked, { disabled: true });
@@ -3373,7 +3378,6 @@ module(
           const records = source === "valueRecords" ? [disabled] : [];
           const state = trackedState({ value: [] });
           const onChange = sinon.spy((value) => (state.value = value));
-          retainA11yAnnouncements();
           await render(
             <template>
               <DSelect
@@ -3392,14 +3396,16 @@ module(
             .hasAttribute(
               "aria-disabled",
               "true",
-              "the merged resolved option disables the actual option"
+              `${name}: the merged resolved option disables the actual option`
             );
           if (gesture === "click") {
             await click('[role="option"][data-value="blocked"]');
           } else {
             assert
               .dom("input.d-select__input")
-              .exists("the rendered typeahead supplies the keyboard target");
+              .exists(
+                `${name}: the rendered typeahead supplies the keyboard target`
+              );
             await triggerKeyEvent(
               "input.d-select__input",
               "keydown",
@@ -3409,27 +3415,35 @@ module(
               .dom('[role="option"][data-value="blocked"]')
               .hasClass(
                 "--active",
-                "keyboard navigation reaches the disabled row"
+                `${name}: keyboard navigation reaches the disabled row`
               );
             await triggerKeyEvent("input.d-select__input", "keydown", "Enter");
           }
           assert.strictEqual(
             onChange.callCount,
             0,
-            "activating the disabled row emits nothing"
+            `${name}: activating the disabled row emits nothing`
           );
-          assert.deepEqual(state.value, [], "the value stays unchanged");
-          assert.dom(".d-select__chip").doesNotExist("no chip is added");
-          assert.dom('[role="listbox"]').exists("refusal leaves the list open");
+          assert.deepEqual(
+            state.value,
+            [],
+            `${name}: the value stays unchanged`
+          );
+          assert
+            .dom(".d-select__chip")
+            .doesNotExist(`${name}: no chip is added`);
+          assert
+            .dom('[role="listbox"]')
+            .exists(`${name}: refusal leaves the list open`);
           assert
             .dom("#a11y-announcements-polite")
             .doesNotIncludeText(
               i18n("d_select.option_added", { item: blocked.name }),
-              "refusal never announces an addition"
+              `${name}: refusal never announces an addition`
             );
-        });
+        }
       }
-    }
+    });
 
     test("a closed control.select leaves no chip or add announcement", async function (assert) {
       const blocked = { id: "blocked", name: "Blocked" };

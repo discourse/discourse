@@ -127,43 +127,40 @@ module(
       assert.dSelect().hasName("Dracula");
     });
 
-    test("color palettes: a list mixing light and dark ones is grouped, light first", async function (assert) {
-      const palettes = [DRACULA, SOLARIZED_LIGHT, CLOVER_DARK, CLOVER];
-
-      await render(
-        <template><DSelectColorPalette @palettes={{palettes}} /></template>
-      );
-      await new DSelect().open();
-
-      assert.deepEqual(headings(), ["Light", "Dark"]);
-      assert
-        .dSelect()
-        .hasOptions([3, 4, 2, 5], "in the caller's order within each group");
-    });
-
-    test("color palettes: a list of one kind has no headings", async function (assert) {
-      const palettes = [DRACULA, CLOVER_DARK];
-
-      await render(
-        <template><DSelectColorPalette @palettes={{palettes}} /></template>
-      );
-      await new DSelect().open();
-
-      assert.deepEqual(headings(), []);
-      assert.dSelect().hasOptions([2, 5]);
-    });
-
-    test("color palettes: a palette that is neither light nor dark leads, without a heading", async function (assert) {
+    test("color palettes: a list mixing light and dark ones is grouped, light first, and a list of one kind has no headings", async function (assert) {
       const themeDefault = { id: -1, name: "Theme default", colors: [] };
-      const palettes = [themeDefault, SOLARIZED_LIGHT, DRACULA];
+      const cases = [
+        {
+          name: "light and dark",
+          palettes: [DRACULA, SOLARIZED_LIGHT, CLOVER_DARK, CLOVER],
+          headings: ["Light", "Dark"],
+          // In the caller's order within each group.
+          options: [3, 4, 2, 5],
+        },
+        {
+          name: "only dark",
+          palettes: [DRACULA, CLOVER_DARK],
+          headings: [],
+          options: [2, 5],
+        },
+        {
+          // A palette that is neither light nor dark leads, without a heading.
+          name: "neither light nor dark",
+          palettes: [themeDefault, SOLARIZED_LIGHT, DRACULA],
+          headings: ["Light", "Dark"],
+          options: [-1, 3, 2],
+        },
+      ];
 
-      await render(
-        <template><DSelectColorPalette @palettes={{palettes}} /></template>
-      );
-      await new DSelect().open();
+      for (const { name, palettes, headings: expected, options } of cases) {
+        await render(
+          <template><DSelectColorPalette @palettes={{palettes}} /></template>
+        );
+        await new DSelect().open();
 
-      assert.deepEqual(headings(), ["Light", "Dark"]);
-      assert.dSelect().hasOptions([-1, 3, 2]);
+        assert.deepEqual(headings(), expected, `${name}: headings`);
+        assert.dSelect().hasOptions(options, `${name}: options`);
+      }
     });
 
     test("color palettes: a search finds palettes by name", async function (assert) {
@@ -256,8 +253,12 @@ module(
       }
     });
 
-    test("color palettes: each row's strip shows its background, text, accent and selected colors", async function (assert) {
-      const palettes = [fullPalette(7, "Solarized Light")];
+    test("color palettes: each row's strip shows its background, text, accent and selected colors, and a palette missing one of them has no strip", async function (assert) {
+      const palettes = [
+        fullPalette(7, "Solarized Light"),
+        fullPalette(8, "Saved before selected", { selected: null }),
+        { id: -1, name: "Theme default", colors: [] },
+      ];
 
       await render(
         <template><DSelectColorPalette @palettes={{palettes}} /></template>
@@ -277,23 +278,12 @@ module(
       assert
         .dom(`${row(7)} .d-select-color-palette__swatches`)
         .hasAttribute("aria-hidden", "true");
-    });
-
-    test("color palettes: a palette missing one of the four colors has no strip", async function (assert) {
-      const palettes = [
-        fullPalette(7, "Solarized Light"),
-        fullPalette(8, "Saved before selected", { selected: null }),
-      ];
-
-      await render(
-        <template><DSelectColorPalette @palettes={{palettes}} /></template>
-      );
-      await new DSelect().open();
-
-      assert.strictEqual(swatchColors(row(7)).length, 4);
       assert
         .dom(`${row(8)} .d-select-color-palette__swatches`)
-        .doesNotExist("never a shorter strip");
+        .doesNotExist("a palette missing one color: never a shorter strip");
+      assert
+        .dom(`${row(-1)} .d-select-color-palette__swatches`)
+        .doesNotExist("a palette without colors has no strip");
     });
 
     test("color palettes: the closed field shows the held palette's strip", async function (assert) {
@@ -306,17 +296,6 @@ module(
       );
 
       assert.strictEqual(swatchColors(".d-select[data-trigger]").length, 4);
-    });
-
-    test("color palettes: a palette without colors has no strip", async function (assert) {
-      const palettes = [{ id: -1, name: "Theme default", colors: [] }];
-
-      await render(
-        <template><DSelectColorPalette @palettes={{palettes}} /></template>
-      );
-      await new DSelect().open();
-
-      assert.dom(`${row(-1)} .d-select-color-palette__swatches`).doesNotExist();
     });
 
     test("color palettes: a narrow field's list is wide enough to show whole names", async function (assert) {

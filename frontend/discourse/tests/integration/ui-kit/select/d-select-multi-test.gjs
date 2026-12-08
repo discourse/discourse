@@ -307,7 +307,7 @@ module(
     setupRenderingTest(hooks);
     setupLegacyBridgeCallbacks(hooks);
 
-    test("coerces held string ids when adding a native-id item", async function (assert) {
+    test("coerces held string ids when adding a native-id item and aligns the payload with them", async function (assert) {
       const onChange = sinon.spy();
       await render(
         <template>
@@ -319,7 +319,7 @@ module(
       await click(optionWithText("Banana"));
 
       assert.strictEqual(onChange.callCount, 1, "the selection emits once");
-      const emittedValue = onChange.firstCall.args[0];
+      const [emittedValue, payloadItems] = onChange.firstCall.args;
       assert.deepEqual(
         emittedValue,
         [1, 2],
@@ -333,6 +333,20 @@ module(
       assert.true(
         emittedValue.every(Number.isInteger),
         "every emitted numeric id remains an integer"
+      );
+      assert.deepEqual(
+        payloadItems,
+        [ITEMS[0], ITEMS[1]],
+        "the payload contains the items resolved for the emitted value"
+      );
+      assert.deepEqual(
+        payloadItems.map((item) => item.id),
+        emittedValue,
+        "payload item ids line up positionally with the coerced value"
+      );
+      assert.true(
+        payloadItems.every((item) => Number.isInteger(item.id)),
+        "payload ids retain their native numeric type"
       );
     });
 
@@ -396,40 +410,6 @@ module(
       assert.true(
         emittedValue.slice(1).every(Number.isInteger),
         "the resolved numeric ids remain integers"
-      );
-    });
-
-    test("aligns payload items with the coerced value", async function (assert) {
-      const onChange = sinon.spy();
-      await render(
-        <template>
-          <MultiValueCoercionHost @onChange={{onChange}} @value={{array "1"}} />
-        </template>
-      );
-
-      await click(".d-select__input");
-      await click(optionWithText("Banana"));
-
-      assert.strictEqual(onChange.callCount, 1, "the selection emits once");
-      const [emittedValue, payloadItems] = onChange.firstCall.args;
-      assert.deepEqual(
-        emittedValue,
-        [1, 2],
-        "the emitted value contains native source ids"
-      );
-      assert.deepEqual(
-        payloadItems,
-        [ITEMS[0], ITEMS[1]],
-        "the payload contains the items resolved for the emitted value"
-      );
-      assert.deepEqual(
-        payloadItems.map((item) => item.id),
-        emittedValue,
-        "payload item ids line up positionally with the coerced value"
-      );
-      assert.true(
-        payloadItems.every((item) => Number.isInteger(item.id)),
-        "payload ids retain their native numeric type"
       );
     });
 
@@ -700,45 +680,43 @@ module(
     ];
     const TRIGGER = ".d-select__trigger";
 
-    test("an empty mobile multi shows its placeholder", async function (assert) {
+    test("an empty mobile multi shows its placeholder, or the default text without one", async function (assert) {
       forceMobile();
       const empty = [];
 
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @options={{FRUITS}}
-            @texts={{hash placeholder="Pick fruit"}}
-            @value={{empty}}
-          />
-        </template>
-      );
+      for (const { name, texts, expected } of [
+        {
+          name: "with a placeholder",
+          texts: { placeholder: "Pick fruit" },
+          expected: "Pick fruit",
+        },
+        {
+          name: "without a placeholder",
+          texts: undefined,
+          expected: i18n("d_select.add_placeholder"),
+        },
+      ]) {
+        await render(
+          <template>
+            <DSelect
+              @multiple={{true}}
+              @options={{FRUITS}}
+              @texts={{texts}}
+              @value={{empty}}
+            />
+          </template>
+        );
 
-      assert
-        .dom(`${TRIGGER} .d-select__placeholder`)
-        .hasText("Pick fruit", "the trigger says what to do");
+        assert
+          .dom(`${TRIGGER} .d-select__placeholder`)
+          .hasText(expected, `${name}: the trigger says what to do`);
+      }
     });
 
-    test("an empty mobile multi falls back to the default text", async function (assert) {
-      forceMobile();
+    test("an empty desktop button or static multi shows its placeholder", async function (assert) {
       const empty = [];
 
-      await render(
-        <template>
-          <DSelect @multiple={{true}} @options={{FRUITS}} @value={{empty}} />
-        </template>
-      );
-
-      assert
-        .dom(`${TRIGGER} .d-select__placeholder`)
-        .hasText(i18n("d_select.add_placeholder"));
-    });
-
-    for (const variant of ["button", "static"]) {
-      test(`an empty desktop ${variant} multi shows its placeholder`, async function (assert) {
-        const empty = [];
-
+      for (const variant of ["button", "static"]) {
         await render(
           <template>
             <DSelect
@@ -751,9 +729,11 @@ module(
           </template>
         );
 
-        assert.dom(`${TRIGGER} .d-select__placeholder`).hasText("Pick fruit");
-      });
-    }
+        assert
+          .dom(`${TRIGGER} .d-select__placeholder`)
+          .hasText("Pick fruit", `${variant}: the trigger shows it`);
+      }
+    });
 
     test("a held value replaces the placeholder", async function (assert) {
       forceMobile();
@@ -1170,35 +1150,35 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    for (const { name, multiple, parsePaste, text, declined } of [
-      {
-        name: "a paste the parser declines is left alone",
-        multiple: true,
-        parsePaste: () => null,
-        text: "Apple",
-        declined: "default paste proceeds",
-      },
-      {
-        name: "a single name is pasted as text",
-        multiple: true,
-        text: "Apple",
-        declined: "default paste proceeds",
-      },
-      {
-        name: "a single-select leaves pastes alone",
-        multiple: false,
-        text: "Apple|Cherry",
-        declined: "default paste proceeds",
-      },
-      {
-        name: "a call site's parser replaces the default",
-        multiple: true,
-        parsePaste: () => null,
-        text: "Apple|Cherry",
-        declined: "the parser declined it",
-      },
-    ]) {
-      test(name, async function (assert) {
+    test("a paste the select does not parse is left to the browser", async function (assert) {
+      for (const { name, multiple, parsePaste, text, declined } of [
+        {
+          name: "a paste the parser declines is left alone",
+          multiple: true,
+          parsePaste: () => null,
+          text: "Apple",
+          declined: "default paste proceeds",
+        },
+        {
+          name: "a single name is pasted as text",
+          multiple: true,
+          text: "Apple",
+          declined: "default paste proceeds",
+        },
+        {
+          name: "a single-select leaves pastes alone",
+          multiple: false,
+          text: "Apple|Cherry",
+          declined: "default paste proceeds",
+        },
+        {
+          name: "a call site's parser replaces the default",
+          multiple: true,
+          parsePaste: () => null,
+          text: "Apple|Cherry",
+          declined: "the parser declined it",
+        },
+      ]) {
         const onChange = sinon.spy();
 
         await render(
@@ -1217,10 +1197,10 @@ module(
         const event = paste("[role='combobox']", text);
         await settled();
 
-        assert.false(event.defaultPrevented, declined);
-        assert.true(onChange.notCalled);
-      });
-    }
+        assert.false(event.defaultPrevented, `${name}: ${declined}`);
+        assert.true(onChange.notCalled, `${name}: nothing is selected`);
+      }
+    });
 
     test("a multi-select adds the pipe-separated names it lists", async function (assert) {
       const onChange = sinon.spy();
@@ -1387,11 +1367,11 @@ module(
       forceMobile();
     });
 
-    for (const [kind, multiple, field] of [
-      ["multiple", true, ".d-select__chips"],
-      ["single", false, ".d-select__search"],
-    ]) {
-      test(`the mobile modal's ${kind} search field lines up with the rows' content`, async function (assert) {
+    test("the mobile modal's search field lines up with the rows' content", async function (assert) {
+      for (const [kind, multiple, field] of [
+        ["multiple", true, ".d-select__chips"],
+        ["single", false, ".d-select__search"],
+      ]) {
         await render(
           <template>
             <StripHost @multiple={{multiple}} @variant="button" />
@@ -1409,14 +1389,14 @@ module(
         const end = parseFloat(style.paddingRight) * scale;
         assert.true(
           Math.abs(box.left - (row.left + start)) < 1,
-          `left edge ${box.left} vs ${row.left} + ${start}`
+          `${kind}: left edge ${box.left} vs ${row.left} + ${start}`
         );
         assert.true(
           Math.abs(box.right - (row.right - end)) < 1,
-          `right edge ${box.right} vs ${row.right} - ${end}`
+          `${kind}: right edge ${box.right} vs ${row.right} - ${end}`
         );
-      });
-    }
+      }
+    });
 
     test("the mobile modal lists held items inside the field", async function (assert) {
       await render(
@@ -1575,18 +1555,22 @@ module(
       assert.strictEqual(fieldChipButtons().length, 1);
     });
 
-    test("a single select has no strip", async function (assert) {
-      await render(<template><StripHost @value={{1}} /></template>);
-      await click(".d-select__trigger");
+    test("a single select, or a multi-select holding nothing, has no strip", async function (assert) {
+      for (const { name, multiple, value } of [
+        { name: "single", multiple: undefined, value: 1 },
+        { name: "empty multiple", multiple: true, value: undefined },
+      ]) {
+        await render(
+          <template>
+            <StripHost @multiple={{multiple}} @value={{value}} />
+          </template>
+        );
+        await click(".d-select__trigger");
 
-      assert.dom(`${MODAL} .d-select__strip`).doesNotExist();
-    });
-
-    test("a multi-select holding nothing has no strip", async function (assert) {
-      await render(<template><StripHost @multiple={{true}} /></template>);
-      await click(".d-select__trigger");
-
-      assert.dom(`${MODAL} .d-select__strip`).doesNotExist();
+        assert
+          .dom(`${MODAL} .d-select__strip`)
+          .doesNotExist(`${name}: there is no strip`);
+      }
     });
 
     test("the mobile modal is named after the field", async function (assert) {
@@ -1950,32 +1934,29 @@ module("Integration | ui-kit | select | DSelect action rows", function (hooks) {
     { id: 1, name: "Apple" },
   ];
 
-  test("action rows carry no selection marker in a multi-select", async function (assert) {
-    await render(
-      <template><DSelect @multiple={{true}} @options={{ROWS}} /></template>
-    );
-    await click("[role='combobox']");
+  test("action rows carry no selection marker in a multi- or single-select", async function (assert) {
+    for (const { name, multiple, value } of [
+      { name: "multi-select", multiple: true, value: undefined },
+      { name: "single-select", multiple: undefined, value: 1 },
+    ]) {
+      await render(
+        <template>
+          <DSelect @multiple={{multiple}} @options={{ROWS}} @value={{value}} />
+        </template>
+      );
+      await click("[role='combobox']");
 
-    assert
-      .dom("[role='option'][data-value='act'] .d-select__option-selected-icon")
-      .doesNotExist("an action never becomes a value, so it has no checkbox");
-    assert
-      .dom("[role='option'][data-value='1'] .d-select__option-selected-icon")
-      .exists("an ordinary row keeps its checkbox");
-  });
-
-  test("action rows carry no selection marker in a single-select", async function (assert) {
-    await render(
-      <template><DSelect @options={{ROWS}} @value={{1}} /></template>
-    );
-    await click("[role='combobox']");
-
-    assert
-      .dom("[role='option'][data-value='act'] .d-select__option-selected-icon")
-      .doesNotExist();
-    assert
-      .dom("[role='option'][data-value='1'] .d-select__option-selected-icon")
-      .exists();
+      assert
+        .dom(
+          "[role='option'][data-value='act'] .d-select__option-selected-icon"
+        )
+        .doesNotExist(
+          `${name}: an action never becomes a value, so it has no checkbox`
+        );
+      assert
+        .dom("[role='option'][data-value='1'] .d-select__option-selected-icon")
+        .exists(`${name}: an ordinary row keeps its checkbox`);
+    }
   });
 });
 
@@ -2588,15 +2569,38 @@ module(
       return held;
     }
 
-    test("the first query after opening says how many matches are selected", async function (assert) {
-      await renderBerries();
-      this.announce.resetHistory();
+    test("a query after opening says how many matches are selected, as @texts words it", async function (assert) {
+      for (const { name, texts, query, expected } of [
+        {
+          name: "first query",
+          query: "b",
+          expected: ["5 results for “b”, 3 of them selected"],
+        },
+        {
+          name: "nothing selected",
+          query: "bla",
+          expected: ["1 result for “bla”, none of them selected"],
+        },
+        {
+          name: "@texts rewords the selected part",
+          texts: { selectedOfResults: ({ count }) => `${count} picked` },
+          query: "b",
+          expected: ["5 results for “b”, 3 picked"],
+        },
+        {
+          name: "@texts empties the selected part",
+          texts: { selectedOfResults: "" },
+          query: "b",
+          expected: ["5 results"],
+        },
+      ]) {
+        await renderBerries({ texts });
+        this.announce.resetHistory();
 
-      await fillIn("[role='combobox']", "b");
+        await fillIn("[role='combobox']", query);
 
-      assert.deepEqual(countReports(this.announce), [
-        "5 results for “b”, 3 of them selected",
-      ]);
+        assert.deepEqual(countReports(this.announce), expected, name);
+      }
     });
 
     test("narrowing that moves the cursor still says it", async function (assert) {
@@ -2654,17 +2658,6 @@ module(
         .doesNotExist("the only match is selected, so nothing is seeded");
       assert.deepEqual(countReports(this.announce), [
         "1 result for “blu”, 1 of them selected",
-      ]);
-    });
-
-    test("matches with nothing selected say none of them are", async function (assert) {
-      await renderBerries();
-      this.announce.resetHistory();
-
-      await fillIn("[role='combobox']", "bla");
-
-      assert.deepEqual(countReports(this.announce), [
-        "1 result for “bla”, none of them selected",
       ]);
     });
 
@@ -2786,30 +2779,6 @@ module(
           "40 results for “Item”, 2 of them selected",
         ]);
       });
-    });
-
-    test("@texts rewords the selected part", async function (assert) {
-      await renderBerries({
-        texts: {
-          selectedOfResults: ({ count }) => `${count} picked`,
-        },
-      });
-      this.announce.resetHistory();
-
-      await fillIn("[role='combobox']", "b");
-
-      assert.deepEqual(countReports(this.announce), [
-        "5 results for “b”, 3 picked",
-      ]);
-    });
-
-    test("@texts emptying the selected part leaves the plain count", async function (assert) {
-      await renderBerries({ texts: { selectedOfResults: "" } });
-      this.announce.resetHistory();
-
-      await fillIn("[role='combobox']", "b");
-
-      assert.deepEqual(countReports(this.announce), ["5 results"]);
     });
 
     test("with @hideSelected the count keeps today's behaviour", async function (assert) {

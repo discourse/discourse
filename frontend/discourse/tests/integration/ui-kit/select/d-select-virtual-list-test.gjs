@@ -61,7 +61,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("the listbox is the inner container of a virtual-list viewport", async function (assert) {
+    test("the listbox is the inner container of a virtual-list viewport, with engine set metadata and no frontier skeletons", async function (assert) {
       await render(<template><DSelect @options={{CLIENT_ITEMS}} /></template>);
       await openSelect();
 
@@ -82,6 +82,25 @@ module(
         find(".d-virtual-list"),
         "the bare listbox is not mounted outside the virtual-list viewport"
       );
+      findAll("ul[role='listbox'] > [role='option']").forEach(
+        (option, index) => {
+          assert
+            .dom(option)
+            .hasAttribute(
+              "aria-posinset",
+              String(index + 1),
+              "the engine supplies the option's absolute position"
+            )
+            .hasAttribute(
+              "aria-setsize",
+              String(CLIENT_ITEMS.length),
+              "the engine supplies the client source's true size"
+            );
+        }
+      );
+      assert
+        .dom("ul[role='listbox'] > .d-select__skeleton")
+        .doesNotExist("a synchronous client list has no placeholder rows");
     });
 
     test("listbox attributes are forwarded to the inner container", async function (assert) {
@@ -105,32 +124,6 @@ module(
           "d-select__listbox",
           "the consumer class reaches the inner listbox"
         );
-    });
-
-    test("options retain engine-computed set metadata", async function (assert) {
-      await render(<template><DSelect @options={{CLIENT_ITEMS}} /></template>);
-      await openSelect();
-
-      const options = findAll("ul[role='listbox'] > [role='option']");
-      assert.strictEqual(
-        options.length,
-        CLIENT_ITEMS.length,
-        "the fully-mounted list contains every option"
-      );
-      options.forEach((option, index) => {
-        assert
-          .dom(option)
-          .hasAttribute(
-            "aria-posinset",
-            String(index + 1),
-            "the engine supplies the option's absolute position"
-          )
-          .hasAttribute(
-            "aria-setsize",
-            String(CLIENT_ITEMS.length),
-            "the engine supplies the client source's true size"
-          );
-      });
     });
 
     test("the virtual list has no reveal sentinel", async function (assert) {
@@ -288,15 +281,6 @@ module(
         });
         await settled();
       }
-    });
-
-    test("a resolved client source has no frontier skeletons", async function (assert) {
-      await render(<template><DSelect @options={{CLIENT_ITEMS}} /></template>);
-      await openSelect();
-
-      assert
-        .dom("ul[role='listbox'] > .d-select__skeleton")
-        .doesNotExist("a synchronous client list has no placeholder rows");
     });
   }
 );
@@ -635,7 +619,7 @@ module("Integration | ui-kit | select | DSelect grouping", function (hooks) {
     disableVirtualization();
   });
 
-  test("groupBy renders a presentational header before each group, outside the option set", async function (assert) {
+  test("groupBy renders a presentational header before each group, outside the option set and its contiguous indices", async function (assert) {
     await render(
       <template>
         <DSelect
@@ -670,19 +654,6 @@ module("Integration | ui-kit | select | DSelect grouping", function (hooks) {
       ["Vegetables", "Fruits"],
       "headers read the group keys in first-appearance order"
     );
-  });
-
-  test("options carry contiguous logical indices and absolute positions across headers", async function (assert) {
-    await render(
-      <template>
-        <DSelect
-          @groupBy="group"
-          @groupHeader={{identityLabel}}
-          @options={{GROUPED_ITEMS}}
-        />
-      </template>
-    );
-    await openSelect();
 
     const options = findAll(OPTION_SELECTOR);
     assert.deepEqual(
@@ -794,7 +765,7 @@ module("Integration | ui-kit | select | DSelect grouping", function (hooks) {
     }
   });
 
-  test("each option names its own group via aria-describedby on its header's label span", async function (assert) {
+  test("each option names its own group via aria-describedby on its header's label span, which owns the group id", async function (assert) {
     await render(
       <template>
         <DSelect
@@ -833,24 +804,12 @@ module("Integration | ui-kit | select | DSelect grouping", function (hooks) {
         expectedGroup[index],
         "the referenced label is the option's own group, so a screen reader names the group"
       );
+      assert.strictEqual(
+        document.querySelectorAll(`[id="${CSS.escape(headerId)}"]`).length,
+        1,
+        "the group id has a single owner, so the reference is unambiguous"
+      );
     });
-  });
-
-  test("the header label span owns the group id", async function (assert) {
-    await render(
-      <template>
-        <DSelect
-          @groupBy="group"
-          @groupHeader={{identityLabel}}
-          @options={{GROUPED_ITEMS}}
-        />
-      </template>
-    );
-    await openSelect();
-
-    assert
-      .dom(".d-select__group-labels")
-      .doesNotExist("no separate label store renders");
     assert.deepEqual(
       findAll(`${GROUP_HEADER_SELECTOR} [id]`).map((label) =>
         label.textContent.trim()
@@ -858,14 +817,6 @@ module("Integration | ui-kit | select | DSelect grouping", function (hooks) {
       ["Vegetables", "Fruits"],
       "each header carries one id-bearing label, in group order"
     );
-    findAll(OPTION_SELECTOR).forEach((option) => {
-      const headerId = option.getAttribute("aria-describedby");
-      assert.strictEqual(
-        document.querySelectorAll(`[id="${CSS.escape(headerId)}"]`).length,
-        1,
-        "the group id has a single owner, so the reference is unambiguous"
-      );
-    });
   });
 
   test("a kept-mounted header keeps descriptions resolvable after its group scrolls past the window", async function (assert) {
@@ -1829,7 +1780,7 @@ module("Integration | ui-kit | select | DSelect sticky rows", function (hooks) {
     assert.true(onSelect.calledOnce, "clicking it runs its action");
   });
 
-  test("a sticky row is the first option of the same listbox", async function (assert) {
+  test("a sticky row is the first option of the same listbox, and ArrowDown from it reaches the next row even when the list is scrolled far away", async function (assert) {
     await renderSticky();
 
     assert
@@ -1845,15 +1796,6 @@ module("Integration | ui-kit | select | DSelect sticky rows", function (hooks) {
       activeText(),
       "Sticky action",
       "opening seeds the cursor on the first row, the sticky one"
-    );
-  });
-
-  test("ArrowDown from a sticky row reaches the next row even when the list is scrolled far away", async function (assert) {
-    await renderSticky();
-    assert.strictEqual(
-      activeText(),
-      "Sticky action",
-      "the cursor starts on it"
     );
 
     await scrollViewport(viewport().scrollHeight);

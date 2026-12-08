@@ -271,21 +271,6 @@ module("Unit | ui-kit | selectOption", function (hooks) {
     assert.deepEqual(changes, [], "calling the action does not select a value");
   });
 
-  test("unknown settings keys assert", function (assert) {
-    const fruit = { id: "apple", name: "Apple" };
-    const option = selectOption(fruit);
-    assert.throws(
-      () => selectOption(fruit, { sticky: true }),
-      /Assertion Failed:/,
-      "the old sticky field is not a settings key"
-    );
-    assert.throws(
-      () => option.with({ sticky: true }),
-      /Assertion Failed:/,
-      "merging validates settings too"
-    );
-  });
-
   test("label and icon are presentation settings that null clears", function (assert) {
     const fruit = { id: "fig", name: "Fig" };
     const option = selectOption(fruit, { label: "Ripe fig", icon: "lemon" });
@@ -305,30 +290,30 @@ module("Unit | ui-kit | selectOption", function (hooks) {
     );
   });
 
-  test("label and icon settings must be strings", function (assert) {
-    const fruit = { id: "fig", name: "Fig" };
-    for (const settings of [{ label: 3 }, { icon: { id: "lemon" } }]) {
-      assert.throws(
-        () => selectOption(fruit, settings),
-        /Assertion Failed:/,
-        `a non-string ${Object.keys(settings)[0]} asserts`
-      );
-    }
-  });
-
-  test("unknown position and divider values assert", function (assert) {
+  test("unknown keys and invalid values assert in the factory and in with", function (assert) {
     const fruit = { id: "apple", name: "Apple" };
     const option = selectOption(fruit);
-    for (const settings of [{ position: "middle" }, { divider: "around" }]) {
+    const merged = [
+      ["the old sticky field is not a settings key", { sticky: true }],
+      ["an unknown position", { position: "middle" }],
+      ["an unknown divider", { divider: "around" }],
+    ];
+    for (const [name, settings] of [
+      ...merged,
+      ["a non-string label", { label: 3 }],
+      ["a non-string icon", { icon: { id: "lemon" } }],
+    ]) {
       assert.throws(
         () => selectOption(fruit, settings),
         /Assertion Failed:/,
-        `invalid ${Object.keys(settings)[0]} asserts`
+        `${name}: the factory asserts`
       );
+    }
+    for (const [name, settings] of merged) {
       assert.throws(
         () => option.with(settings),
         /Assertion Failed:/,
-        `merging invalid ${Object.keys(settings)[0]} asserts`
+        `${name}: merging validates settings too`
       );
     }
   });

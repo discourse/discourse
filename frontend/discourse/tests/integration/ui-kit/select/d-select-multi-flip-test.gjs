@@ -305,7 +305,7 @@ module("Integration | ui-kit | select | DSelect multi flip", function (hooks) {
 
   const REMOVE = ".d-select__chip-remove";
 
-  test("ArrowLeft at the start of the query enters the chip group; chips are not tab stops", async function (assert) {
+  test("ArrowLeft enters the chip group at the last chip; arrows move within it and past the last back to the input", async function (assert) {
     await render(<template><MultiHost @value={{array 1 2}} /></template>);
 
     const input = find(TRIGGER_INPUT);
@@ -328,27 +328,19 @@ module("Integration | ui-kit | select | DSelect multi flip", function (hooks) {
           "every chip remove button is out of the tab order — the input is the sole tab stop"
         )
     );
-  });
-
-  test("arrows move between chips; ArrowRight past the last returns focus to the input", async function (assert) {
-    await render(<template><MultiHost @value={{array 1 2}} /></template>);
-
-    const input = find(TRIGGER_INPUT);
-    input.focus();
-    await triggerKeyEvent(input, "keydown", "ArrowLeft");
-
-    const buttons = findAll(REMOVE);
-    assert.strictEqual(
-      document.activeElement,
-      buttons[1],
-      "entered on the last chip"
-    );
 
     await triggerKeyEvent(buttons[1], "keydown", "ArrowLeft");
     assert.strictEqual(
       document.activeElement,
       buttons[0],
       "ArrowLeft moves to the previous chip"
+    );
+
+    await triggerKeyEvent(buttons[0], "keydown", "ArrowLeft");
+    assert.strictEqual(
+      document.activeElement,
+      buttons[0],
+      "ArrowLeft at the left edge does not leave the group"
     );
 
     await triggerKeyEvent(buttons[0], "keydown", "ArrowRight");
@@ -366,67 +358,37 @@ module("Integration | ui-kit | select | DSelect multi flip", function (hooks) {
     );
   });
 
-  test("ArrowLeft at the first chip stays in the group", async function (assert) {
-    await render(<template><MultiHost @value={{array 1 2}} /></template>);
+  test("Backspace or Delete on a focused chip removes it and moves focus to the previous chip", async function (assert) {
+    for (const key of ["Backspace", "Delete"]) {
+      await render(<template><MultiHost @value={{array 1 2 3}} /></template>);
 
-    const input = find(TRIGGER_INPUT);
-    input.focus();
-    await triggerKeyEvent(input, "keydown", "ArrowLeft");
+      const input = find(TRIGGER_INPUT);
+      input.focus();
+      await triggerKeyEvent(input, "keydown", "ArrowLeft");
+      // Enter on the last chip, step to the middle one (Banana).
+      await triggerKeyEvent(findAll(REMOVE)[2], "keydown", "ArrowLeft");
+      // The accessible name leads with the item label, then the removal hint.
+      const labelledby = document.activeElement
+        .getAttribute("aria-labelledby")
+        .split(" ");
+      assert.true(
+        labelledby[0].endsWith("-label"),
+        `${key}: the chip announces the item before the removal hint`
+      );
 
-    const buttons = findAll(REMOVE);
-    await triggerKeyEvent(buttons[1], "keydown", "ArrowLeft");
-    assert.strictEqual(document.activeElement, buttons[0], "on the first chip");
+      await triggerKeyEvent(findAll(REMOVE)[1], "keydown", key);
 
-    await triggerKeyEvent(buttons[0], "keydown", "ArrowLeft");
-    assert.strictEqual(
-      document.activeElement,
-      buttons[0],
-      "ArrowLeft at the left edge does not leave the group"
-    );
-  });
-
-  test("Backspace on a focused chip removes it and moves focus to the previous chip", async function (assert) {
-    await render(<template><MultiHost @value={{array 1 2 3}} /></template>);
-
-    const input = find(TRIGGER_INPUT);
-    input.focus();
-    await triggerKeyEvent(input, "keydown", "ArrowLeft");
-    // Enter on the last chip, step to the middle one (Banana).
-    await triggerKeyEvent(findAll(REMOVE)[2], "keydown", "ArrowLeft");
-    // The accessible name leads with the item label, then the removal hint.
-    const labelledby = document.activeElement
-      .getAttribute("aria-labelledby")
-      .split(" ");
-    assert.true(
-      labelledby[0].endsWith("-label"),
-      "the chip announces the item before the removal hint"
-    );
-
-    await triggerKeyEvent(findAll(REMOVE)[1], "keydown", "Backspace");
-
-    assert
-      .dom(".d-select__chip")
-      .exists({ count: 2 }, "the focused chip is removed");
-    assert.dom(".d-select__chip-label").exists({ count: 2 });
-    const buttons = findAll(REMOVE);
-    assert.strictEqual(
-      document.activeElement,
-      buttons[0],
-      "focus moves to the previous chip (Apple)"
-    );
-  });
-
-  test("Delete on a focused chip removes it", async function (assert) {
-    await render(<template><MultiHost @value={{array 1 2}} /></template>);
-
-    const input = find(TRIGGER_INPUT);
-    input.focus();
-    await triggerKeyEvent(input, "keydown", "ArrowLeft");
-    await triggerKeyEvent(findAll(REMOVE)[1], "keydown", "Delete");
-
-    assert
-      .dom(".d-select__chip")
-      .exists({ count: 1 }, "Delete removes the focused chip");
+      assert
+        .dom(".d-select__chip")
+        .exists({ count: 2 }, `${key}: the focused chip is removed`);
+      assert.dom(".d-select__chip-label").exists({ count: 2 });
+      const buttons = findAll(REMOVE);
+      assert.strictEqual(
+        document.activeElement,
+        buttons[0],
+        `${key}: focus moves to the previous chip (Apple)`
+      );
+    }
   });
 
   test("removing the only chip via the keyboard returns focus to the input", async function (assert) {
@@ -552,8 +514,8 @@ module("Integration | ui-kit | select | DSelect multi flip", function (hooks) {
     );
   });
 
-  for (const modifier of ["altKey", "metaKey", "shiftKey", "ctrlKey"]) {
-    test(`ArrowLeft with ${modifier} stays with the browser`, async function (assert) {
+  test("ArrowLeft with a modifier stays with the browser", async function (assert) {
+    for (const modifier of ["altKey", "metaKey", "shiftKey", "ctrlKey"]) {
       await render(<template><MultiHost @value={{array 1 2}} /></template>);
 
       const input = find(TRIGGER_INPUT);
@@ -570,14 +532,14 @@ module("Integration | ui-kit | select | DSelect multi flip", function (hooks) {
       assert.strictEqual(
         document.activeElement,
         input,
-        "focus stays in the input"
+        `${modifier}: focus stays in the input`
       );
       assert.false(
         event.defaultPrevented,
-        "the browser keeps the key, such as Alt+Left for Back"
+        `${modifier}: the browser keeps the key, such as Alt+Left for Back`
       );
-    });
-  }
+    }
+  });
 
   test("a composing ArrowLeft does not enter the chips", async function (assert) {
     await render(<template><MultiHost @value={{array 1 2}} /></template>);

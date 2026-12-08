@@ -15,84 +15,65 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("fonts: lists the fonts by name, each in its own typeface", async function (assert) {
-      const noop = () => {};
-
-      await render(
-        <template>
-          <DSelectFont @fonts={{FONTS}} @onChange={{noop}} @value="arial" />
-        </template>
-      );
-
-      assert.dom(".d-select").hasAttribute("data-name", "Arial");
-      assert
-        .dom(".d-select")
-        .hasClass(
-          "body-font-arial",
-          "the held font's typeface is on the field"
-        );
-
-      await new DSelect(".d-select").open();
-
-      assert.deepEqual(
-        findAll("[role='option']").map((row) => row.dataset.name),
-        ["Arial", "Times New Roman"],
-        "sorted by name"
-      );
-      assert
-        .dom(
-          "[role='option'][data-value='times_new_roman'] .body-font-times-new-roman"
-        )
-        .hasText("Times New Roman", "each name is drawn in its font");
-    });
-
-    test("fonts: reports the picked font's value", async function (assert) {
-      const changes = [];
-      const onChange = (value) => changes.push(value);
-
-      await render(
-        <template>
-          <DSelectFont @fonts={{FONTS}} @onChange={{onChange}} @value="arial" />
-        </template>
-      );
-      await new DSelect(".d-select").select("times_new_roman");
-
-      assert.deepEqual(changes, ["times_new_roman"]);
-    });
-
-    test("fonts: lists fonts keyed by another field when given valueField", async function (assert) {
+    test("fonts: lists the fonts by name, each in its own typeface, and reports the picked font's value", async function (assert) {
       const keyed = [
         { key: "times_new_roman", name: "Times New Roman" },
         { key: "arial", name: "Arial" },
       ];
-      const changes = [];
-      const onChange = (value) => changes.push(value);
+      const cases = [
+        { name: "keyed by value", fonts: FONTS, valueField: undefined },
+        { name: "keyed by valueField", fonts: keyed, valueField: "key" },
+      ];
 
-      await render(
-        <template>
-          <DSelectFont
-            @fonts={{keyed}}
-            @onChange={{onChange}}
-            @value="arial"
-            @valueField="key"
-          />
-        </template>
-      );
+      for (const { name, fonts, valueField } of cases) {
+        const changes = [];
+        const onChange = (value) => changes.push(value);
 
-      assert.dom(".d-select").hasAttribute("data-name", "Arial");
-      assert.dom(".d-select").hasClass("body-font-arial");
+        await render(
+          <template>
+            <DSelectFont
+              @fonts={{fonts}}
+              @onChange={{onChange}}
+              @value="arial"
+              @valueField={{valueField}}
+            />
+          </template>
+        );
 
-      await new DSelect(".d-select").open();
+        assert
+          .dom(".d-select")
+          .hasAttribute("data-name", "Arial", `${name}: the held font's name`);
+        assert
+          .dom(".d-select")
+          .hasClass(
+            "body-font-arial",
+            `${name}: the held font's typeface is on the field`
+          );
 
-      assert
-        .dom(
-          "[role='option'][data-value='times_new_roman'] .body-font-times-new-roman"
-        )
-        .hasText("Times New Roman");
+        await new DSelect(".d-select").open();
 
-      await new DSelect(".d-select").select("times_new_roman");
+        assert.deepEqual(
+          findAll("[role='option']").map((row) => row.dataset.name),
+          ["Arial", "Times New Roman"],
+          `${name}: sorted by name`
+        );
+        assert
+          .dom(
+            "[role='option'][data-value='times_new_roman'] .body-font-times-new-roman"
+          )
+          .hasText(
+            "Times New Roman",
+            `${name}: each name is drawn in its font`
+          );
 
-      assert.deepEqual(changes, ["times_new_roman"]);
+        await new DSelect(".d-select").select("times_new_roman");
+
+        assert.deepEqual(
+          changes,
+          ["times_new_roman"],
+          `${name}: reports the picked font's value`
+        );
+      }
     });
 
     test("fonts: keeps the given order when not sorted by name", async function (assert) {

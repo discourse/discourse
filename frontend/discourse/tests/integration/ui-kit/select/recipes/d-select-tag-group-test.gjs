@@ -129,34 +129,33 @@ module(
         );
       });
 
-      test("single mode emits one name", async function (assert) {
-        const onChange = sinon.spy();
+      test("single mode emits one name, with or without @multiple", async function (assert) {
+        const cases = [
+          { name: "@multiple false", multiple: false, value: "Area" },
+          { name: "without @multiple", multiple: undefined, value: undefined },
+        ];
 
-        await render(
-          <template>
-            <DSelectTagGroup
-              @multiple={{false}}
-              @onChange={{onChange}}
-              @value="Area"
-            />
-          </template>
-        );
-        await click(".d-select__trigger");
-        await click(optionNamed("Kind"));
+        for (const variant of cases) {
+          const onChange = sinon.spy();
 
-        assert.strictEqual(onChange.lastCall.args[0], "Kind");
-      });
+          await render(
+            <template>
+              <DSelectTagGroup
+                @multiple={{variant.multiple}}
+                @onChange={{onChange}}
+                @value={{variant.value}}
+              />
+            </template>
+          );
+          await click(".d-select__trigger");
+          await click(optionNamed("Kind"));
 
-      test("without @multiple, a picker holds one group", async function (assert) {
-        const onChange = sinon.spy();
-
-        await render(
-          <template><DSelectTagGroup @onChange={{onChange}} /></template>
-        );
-        await click(".d-select__trigger");
-        await click(optionNamed("Kind"));
-
-        assert.strictEqual(onChange.lastCall.args[0], "Kind");
+          assert.strictEqual(
+            onChange.lastCall.args[0],
+            "Kind",
+            `${variant.name}: emits one name`
+          );
+        }
       });
 
       test("suppressFooter: no footer region without a caller footer", async function (assert) {
@@ -202,43 +201,45 @@ module(
         this.siteSettings.max_tag_search_results = 5;
       });
 
-      test("a single picker is named Tag group", async function (assert) {
+      test("a picker is named Tag group or Tag groups by how many groups it holds", async function (assert) {
         const accessibleName = await loadAccessibleName();
+        const cases = [
+          {
+            name: "a single picker",
+            multiple: undefined,
+            maximum: undefined,
+            label: i18n("tagging.tag_group_label"),
+          },
+          {
+            name: "a multiple picker",
+            multiple: true,
+            maximum: undefined,
+            label: i18n("tagging.tag_groups_label"),
+          },
+          {
+            name: "a multiple picker that holds one group",
+            multiple: true,
+            maximum: 1,
+            label: i18n("tagging.tag_group_label"),
+          },
+        ];
 
-        await render(<template><DSelectTagGroup /></template>);
+        for (const variant of cases) {
+          await render(
+            <template>
+              <DSelectTagGroup
+                @maximum={{variant.maximum}}
+                @multiple={{variant.multiple}}
+              />
+            </template>
+          );
 
-        assert.strictEqual(
-          accessibleName(find("[role='combobox']")),
-          i18n("tagging.tag_group_label")
-        );
-      });
-
-      test("a multiple picker is named Tag groups", async function (assert) {
-        const accessibleName = await loadAccessibleName();
-
-        await render(
-          <template><DSelectTagGroup @multiple={{true}} /></template>
-        );
-
-        assert.strictEqual(
-          accessibleName(find("[role='combobox']")),
-          i18n("tagging.tag_groups_label")
-        );
-      });
-
-      test("a multiple picker that holds one group is named Tag group", async function (assert) {
-        const accessibleName = await loadAccessibleName();
-
-        await render(
-          <template>
-            <DSelectTagGroup @maximum={{1}} @multiple={{true}} />
-          </template>
-        );
-
-        assert.strictEqual(
-          accessibleName(find("[role='combobox']")),
-          i18n("tagging.tag_group_label")
-        );
+          assert.strictEqual(
+            accessibleName(find("[role='combobox']")),
+            variant.label,
+            `${variant.name} is named ${variant.label}`
+          );
+        }
       });
 
       test("@ariaLabelledBy names it after a visible caption", async function (assert) {

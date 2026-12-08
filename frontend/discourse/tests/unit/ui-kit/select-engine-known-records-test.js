@@ -348,20 +348,68 @@ module("Unit | ui-kit | SelectEngine | known records", function (hooks) {
         );
       });
     }
-
-    test(`does not rescan array valueRecords for ${source} sources`, async function (assert) {
-      const counted = countedRecords(64);
-      const engine = new SelectEngine(
-        mergeArgs(
-          sourceArgs(source, () => []),
-          { valueField: "value", valueRecords: counted.records }
-        )
-      );
-      await engine.loadOptions(engine.loadContext);
-
-      assertNoRescans(assert, engine, counted, `${source} valueRecords`);
-    });
   }
+
+  test("does not rescan known records for any record source", async function (assert) {
+    const loadFirstPage = (engine) => engine.loadOptions(engine.loadContext);
+
+    for (const { name, argsFor, prepare } of [
+      {
+        name: "client valueRecords",
+        argsFor: (records) =>
+          mergeArgs(
+            sourceArgs("client", () => []),
+            { valueField: "value", valueRecords: records }
+          ),
+        prepare: loadFirstPage,
+      },
+      {
+        name: "paged valueRecords",
+        argsFor: (records) =>
+          mergeArgs(
+            sourceArgs("paged", () => []),
+            { valueField: "value", valueRecords: records }
+          ),
+        prepare: loadFirstPage,
+      },
+      {
+        name: "client options",
+        argsFor: (records) => ({
+          valueField: "value",
+          options: () => records,
+        }),
+        prepare: () => {},
+      },
+      {
+        name: "paged accumulator",
+        argsFor: (records) => ({
+          valueField: "value",
+          valueRecords: [],
+          load: (_filter, { page }) => ({
+            options:
+              page === 1
+                ? records.slice(0, records.length / 2)
+                : records.slice(records.length / 2),
+            hasMore: page === 1,
+          }),
+        }),
+        prepare: async (engine) => {
+          await loadFirstPage(engine);
+          assert.true(
+            engine.revealMore(),
+            "paged accumulator: both pages contribute to the accumulator"
+          );
+          await engine.loadOptions(engine.loadContext);
+        },
+      },
+    ]) {
+      const counted = countedRecords(64);
+      const engine = new SelectEngine(argsFor(counted.records));
+      await prepare(engine);
+
+      assertNoRescans(assert, engine, counted, name);
+    }
+  });
 
   test("keeps the first client option for a repeated key", async function (assert) {
     const first = { id: 1, name: "First" };
@@ -572,40 +620,6 @@ module("Unit | ui-kit | SelectEngine | known records", function (hooks) {
       [discarded.id, tail.id],
       "only discarded values need the resolver"
     );
-  });
-
-  test("does not rescan a stable function options array", function (assert) {
-    const counted = countedRecords(64);
-    const engine = new SelectEngine({
-      valueField: "value",
-      options: () => counted.records,
-    });
-
-    assertNoRescans(assert, engine, counted, "client options");
-  });
-
-  test("does not rescan the paged accumulator", async function (assert) {
-    const counted = countedRecords(64);
-    const midpoint = counted.records.length / 2;
-    const engine = new SelectEngine({
-      valueField: "value",
-      valueRecords: [],
-      load: (_filter, { page }) => ({
-        options:
-          page === 1
-            ? counted.records.slice(0, midpoint)
-            : counted.records.slice(midpoint),
-        hasMore: page === 1,
-      }),
-    });
-    await engine.loadOptions(engine.loadContext);
-    assert.true(
-      engine.revealMore(),
-      "both pages contribute to the accumulator"
-    );
-    await engine.loadOptions(engine.loadContext);
-
-    assertNoRescans(assert, engine, counted, "paged accumulator");
   });
 
   test("tracks an options array pushed in place inside a cached computation", function (assert) {

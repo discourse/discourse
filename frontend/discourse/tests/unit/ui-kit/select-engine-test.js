@@ -318,14 +318,6 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       );
     });
 
-    test("selecting in a single-select requests close", function (assert) {
-      let closed = 0;
-      const { engine } = controlled({ requestClose: () => closed++ });
-
-      engine.select({ id: 1 });
-      assert.strictEqual(closed, 1, "selecting closes a single-select");
-    });
-
     test("value is null with no selection", function (assert) {
       assert.strictEqual(controlled().engine.value, null);
     });
@@ -425,17 +417,6 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       );
       assert.true(engine.isSelected(b));
       assert.false(engine.isSelected(a));
-    });
-
-    test("does not request close on select", function (assert) {
-      let closed = 0;
-      const { engine } = controlled({
-        multiple: true,
-        requestClose: () => closed++,
-      });
-
-      engine.select({ id: 1 });
-      assert.strictEqual(closed, 0, "a multi-select stays open on select");
     });
 
     test("reports picks and removals as arrays, one call per change", function (assert) {
@@ -540,6 +521,23 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
         "no change is emitted for an empty selection"
       );
     });
+  });
+
+  test("selecting requests close in a single-select and not in a multi-select", function (assert) {
+    for (const [name, multiple, expected] of [
+      ["single-select", false, 1],
+      ["multi-select", true, 0],
+    ]) {
+      let closed = 0;
+      const { engine } = controlled({ multiple, requestClose: () => closed++ });
+
+      engine.select({ id: 1 });
+      assert.strictEqual(
+        closed,
+        expected,
+        `${name}: ${multiple ? "stays open" : "closes"} on select`
+      );
+    }
   });
 
   test("isSelected compares by valueField against the controlled value", function (assert) {
@@ -976,20 +974,6 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       );
     });
 
-    test("resolves a value from a client items source", function (assert) {
-      const engine = new SelectEngine({
-        options: [
-          { id: 1, name: "Apple" },
-          { id: 2, name: "Banana" },
-        ],
-      });
-      assert.strictEqual(
-        engine.resolveSelection(2)?.name,
-        "Banana",
-        "a client source resolves a value's item without a fetch"
-      );
-    });
-
     test("resolves a value from rows a server source already loaded", async function (assert) {
       let fetches = 0;
       const engine = new SelectEngine({
@@ -1032,17 +1016,56 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
   });
 
   module("unresolved fallback & batch resolution", function () {
-    test("a rejecting resolveValue yields a fallback, never rejects", async function (assert) {
-      const engine = new SelectEngine({
-        resolveValue: () => Promise.reject(new Error("403")),
-      });
+    test("a rejecting or throwing resolver yields fallbacks, never rejects or throws", async function (assert) {
+      const throws = (message) => () => {
+        throw new Error(message);
+      };
+      for (const { name, args, value, sync } of [
+        {
+          name: "a rejecting resolveValue",
+          args: { resolveValue: () => Promise.reject(new Error("403")) },
+          value: 7,
+        },
+        {
+          name: "a rejecting batch",
+          args: {
+            multiple: true,
+            resolveValues: () => Promise.reject(new Error("boom")),
+          },
+          value: [4, 5],
+        },
+        {
+          name: "a synchronously throwing resolveValue",
+          args: { resolveValue: throws("sync boom") },
+          value: 7,
+          sync: true,
+        },
+        {
+          name: "a synchronously throwing resolveValues",
+          args: { multiple: true, resolveValues: throws("sync boom") },
+          value: [4, 5],
+          sync: true,
+        },
+      ]) {
+        const engine = new SelectEngine(args);
+        const result = engine.resolveSelection(value);
+        assert.strictEqual(
+          typeof result?.then === "function",
+          !sync,
+          `${name}: answers ${sync ? "synchronously" : "through a promise"}`
+        );
+        const items = [].concat(sync ? result : await result);
 
-      const item = await engine.resolveSelection(7);
-      assert.true(
-        engine.isUnresolvedRecord(item),
-        "a rejected resolve degrades to a fallback"
-      );
-      assert.strictEqual(item.id, 7, "the fallback carries the value");
+        assert.true(
+          items.every((item) => engine.isUnresolvedRecord(item)),
+          `${name}: every uncached id degrades to a fallback instead of escaping`
+        );
+        assert.deepEqual(
+          items.map((item) => item.id),
+          [].concat(value),
+          `${name}: each fallback carries its value`
+        );
+      }
     });
 
     test("multi resolves the uncached ids in a single batch call", async function (assert) {
@@ -1071,19 +1094,6 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
         items.map((i) => engine.isUnresolvedRecord(i)),
         [false, false, true],
         "the omitted id becomes a fallback; the rest resolve"
-      );
-    });
-
-    test("a rejecting batch makes every uncached id a fallback", async function (assert) {
-      const engine = new SelectEngine({
-        multiple: true,
-        resolveValues: () => Promise.reject(new Error("boom")),
-      });
-
-      const items = await engine.resolveSelection([4, 5]);
-      assert.true(
-        items.every((i) => engine.isUnresolvedRecord(i)),
-        "a batch rejection degrades to fallbacks, never rejects"
       );
     });
 
@@ -1136,35 +1146,6 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       assert.false(
         engine.isUnresolvedRecord(landed),
         "the arriving record is resolved"
-      );
-    });
-
-    test("a synchronously throwing resolveValues yields fallbacks", function (assert) {
-      const engine = new SelectEngine({
-        multiple: true,
-        resolveValues: () => {
-          throw new Error("sync boom");
-        },
-      });
-
-      assert.true(
-        engine
-          .resolveSelection([4, 5])
-          .every((i) => engine.isUnresolvedRecord(i)),
-        "a synchronous throw degrades to fallbacks instead of escaping"
-      );
-    });
-
-    test("a synchronously throwing resolveValue yields a fallback", function (assert) {
-      const engine = new SelectEngine({
-        resolveValue: () => {
-          throw new Error("sync boom");
-        },
-      });
-
-      assert.true(
-        engine.isUnresolvedRecord(engine.resolveSelection(7)),
-        "a synchronous throw degrades to a fallback instead of escaping"
       );
     });
 
@@ -1279,52 +1260,34 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       { id: 3, name: "Three" },
     ];
 
-    test("in-flight resolve: concurrent resolves of the same ids fetch once", async function (assert) {
-      const { calls, resolveValues } = gatedResolver(PEOPLE);
-      const engine = new SelectEngine({ multiple: true, resolveValues });
+    test("in-flight resolve: a second resolve fetches only the ids not already pending", async function (assert) {
+      for (const [name, secondIds, expectedCalls, expectedNames] of [
+        ["the same ids", [1, 2], [[1, 2]], ["One", "Two"]],
+        ["overlapping ids", [2, 3], [[1, 2], [3]], ["Two", "Three"]],
+      ]) {
+        const { calls, resolveValues } = gatedResolver(PEOPLE);
+        const engine = new SelectEngine({ multiple: true, resolveValues });
 
-      const first = engine.resolveSelection([1, 2]);
-      const second = engine.resolveSelection([1, 2]);
-      calls.forEach((call) => call.gate.resolve());
+        const first = engine.resolveSelection([1, 2]);
+        const second = engine.resolveSelection(secondIds);
+        calls.forEach((call) => call.gate.resolve());
 
-      assert.deepEqual(
-        calls.map((call) => call.values),
-        [[1, 2]],
-        "the second resolve joins the pending request"
-      );
-      assert.deepEqual(
-        (await first).map((item) => item.name),
-        ["One", "Two"]
-      );
-      assert.deepEqual(
-        (await second).map((item) => item.name),
-        ["One", "Two"],
-        "both callers get the real items"
-      );
-    });
-
-    test("in-flight resolve: overlapping ids fetch only what is not pending", async function (assert) {
-      const { calls, resolveValues } = gatedResolver(PEOPLE);
-      const engine = new SelectEngine({ multiple: true, resolveValues });
-
-      const first = engine.resolveSelection([1, 2]);
-      const second = engine.resolveSelection([2, 3]);
-      calls.forEach((call) => call.gate.resolve());
-
-      assert.deepEqual(
-        calls.map((call) => call.values),
-        [[1, 2], [3]],
-        "id 2 joins the pending request; only id 3 is fetched"
-      );
-      assert.deepEqual(
-        (await first).map((item) => item.name),
-        ["One", "Two"]
-      );
-      assert.deepEqual(
-        (await second).map((item) => item.name),
-        ["Two", "Three"],
-        "the joined and the new results assemble in value order"
-      );
+        assert.deepEqual(
+          calls.map((call) => call.values),
+          expectedCalls,
+          `${name}: pending ids join the first request; only the rest are fetched`
+        );
+        assert.deepEqual(
+          (await first).map((item) => item.name),
+          ["One", "Two"],
+          `${name}: the first caller gets the real items`
+        );
+        assert.deepEqual(
+          (await second).map((item) => item.name),
+          expectedNames,
+          `${name}: the joined and the new results assemble in value order`
+        );
+      }
     });
 
     test("in-flight resolve: one caller aborting leaves the request for the other", async function (assert) {
@@ -1502,18 +1465,20 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       assert.strictEqual(calls, 1, "resolveValue is not called a second time");
     });
 
-    test("resolves a string value against a numeric client id", function (assert) {
-      const engine = new SelectEngine({
-        options: [
-          { id: 1, name: "Apple" },
-          { id: 2, name: "Banana" },
-        ],
-      });
-      assert.strictEqual(
-        engine.resolveSelection("2")?.name,
-        "Banana",
-        "a string value resolves the numeric-id item"
-      );
+    test("resolves a number or string value from a numeric client id without a fetch", function (assert) {
+      for (const value of [2, "2"]) {
+        const engine = new SelectEngine({
+          options: [
+            { id: 1, name: "Apple" },
+            { id: 2, name: "Banana" },
+          ],
+        });
+        assert.strictEqual(
+          engine.resolveSelection(value)?.name,
+          "Banana",
+          `${typeof value} value: a client source resolves the numeric-id item`
+        );
+      }
     });
   });
 
@@ -1636,65 +1601,53 @@ module("Unit | ui-kit | SelectEngine | setSize", function (hooks) {
     }));
   }
 
-  test("a partially-loaded server source with a declared total is sized by it", async function (assert) {
-    const load = () => ({ options: rows(10), total: 900 });
-    const engine = new SelectEngine({ load });
+  test("each source shape sizes the set by what it knows", async function (assert) {
+    for (const { name, args, loaded, total } of [
+      {
+        name: "a partially-loaded server source with a declared total",
+        args: { load: () => ({ options: rows(10), total: 900 }) },
+        loaded: 10,
+        total: 900,
+      },
+      {
+        name: "a complete server source",
+        args: { load: () => ({ options: rows(10), hasMore: false }) },
+        loaded: 10,
+        total: 10,
+      },
+      {
+        name: "a client source",
+        args: { options: rows(300) },
+        loaded: 300,
+        total: 300,
+      },
+    ]) {
+      const engine = new SelectEngine(args);
 
-    const loaded = await engine.loadOptions(engine.loadContext);
-    const [first] = engine.buildRows(loaded);
+      const options = await engine.loadOptions(engine.loadContext);
+      const [first] = engine.buildRows(options);
 
-    assert.strictEqual(
-      engine.total,
-      900,
-      "the declared total is still exposed for the result-count announcement"
-    );
-    assert.strictEqual(
-      first.setSize,
-      900,
-      "the declared total sizes the set while its tail loads"
-    );
-    assert.strictEqual(
-      first.posInSet,
-      1,
-      "each loaded row still carries its own known position"
-    );
-  });
-
-  test("a complete server source reports its true setSize", async function (assert) {
-    const load = () => ({ options: rows(10), hasMore: false });
-    const engine = new SelectEngine({ load });
-
-    const loaded = await engine.loadOptions(engine.loadContext);
-    const [first] = engine.buildRows(loaded);
-
-    assert.strictEqual(
-      first.setSize,
-      10,
-      "a source that declares it is complete sizes the set to what it holds"
-    );
-    assert.strictEqual(
-      first.posInSet,
-      1,
-      "positions are stamped from the start"
-    );
-  });
-
-  test("a client source reports its full, known setSize", async function (assert) {
-    const engine = new SelectEngine({ options: rows(300) });
-
-    const loaded = engine.loadOptions(engine.loadContext);
-    const [first] = engine.buildRows(loaded);
-
-    assert.strictEqual(
-      loaded.length,
-      300,
-      "the whole client list renders — no engine-side render window"
-    );
-    assert.strictEqual(
-      first.setSize,
-      300,
-      "a client source reports its full, known size"
-    );
+      assert.strictEqual(
+        options.length,
+        loaded,
+        `${name}: every loaded row renders, with no engine-side render window`
+      );
+      assert.strictEqual(
+        engine.total,
+        total,
+        `${name}: the total is exposed for the result-count announcement`
+      );
+      assert.strictEqual(
+        first.setSize,
+        total,
+        `${name}: the known total sizes the set, even while a tail loads`
+      );
+      assert.strictEqual(
+        first.posInSet,
+        1,
+        `${name}: each loaded row carries its own position from the start`
+      );
+    }
   });
 });
 
@@ -1721,39 +1674,7 @@ module("Unit | ui-kit | SelectEngine | refiltering", function (hooks) {
   // through filters it HAS seen, which is what made this reachable: the load key is
   // [filter, nonce, reveal], and resetting for a new query empties the accumulator while
   // leaving the settled-key pointing at a query that key can equal again.
-  test("re-fetches a filter that was already loaded once, after deleting back to it", async function (assert) {
-    const { load, filters } = recordingLoad(rowsFor);
-    const engine = new SelectEngine({ load });
-
-    engine.setFilter("12");
-    await engine.loadOptions(engine.loadContext);
-
-    engine.setFilter("123");
-    await engine.loadOptions(engine.loadContext);
-
-    assert.deepEqual(
-      filters,
-      ["12", "123"],
-      "typing forward fetches each new query"
-    );
-
-    // Backspace: back to a filter whose key was already settled.
-    engine.setFilter("12");
-    const items = await engine.loadOptions(engine.loadContext);
-
-    assert.deepEqual(
-      filters,
-      ["12", "123", "12"],
-      "deleting back to a previously-loaded query fetches it again"
-    );
-    assert.deepEqual(
-      recordsOf(items).map((item) => item.id),
-      ["12-a"],
-      "and returns that query's rows rather than the emptied accumulator"
-    );
-  });
-
-  test("stays correct across several deletions in a row", async function (assert) {
+  test("re-fetches each already-loaded filter across several deletions in a row", async function (assert) {
     const { load, filters } = recordingLoad(rowsFor);
     const engine = new SelectEngine({ load });
 
@@ -1762,6 +1683,13 @@ module("Unit | ui-kit | SelectEngine | refiltering", function (hooks) {
       await engine.loadOptions(engine.loadContext);
     }
 
+    assert.deepEqual(
+      filters,
+      ["1", "12", "123"],
+      "typing forward fetches each new query"
+    );
+
+    // Backspace: back to filters whose keys were already settled.
     for (const filter of ["12", "1"]) {
       engine.setFilter(filter);
       const items = await engine.loadOptions(engine.loadContext);
@@ -2617,38 +2545,45 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
     );
   });
 
-  test("a locked select ignores direct and control mutations", function (assert) {
-    const { engine, changes } = controlled({
-      options: [A, B, C],
-      multiple: true,
-      value: [1, 2],
-      locked: () => true,
-    });
+  test("a locked select ignores direct and control mutations, single or multiple", function (assert) {
+    for (const { name, args, mutate } of [
+      {
+        name: "multi-select",
+        args: { options: [A, B, C], multiple: true, value: [1, 2] },
+        mutate: (engine) => {
+          engine.select(C, { programmatic: true });
+          engine.toggle(A);
+          engine.deselect(A, { programmatic: true });
+          engine.deselectLast();
+          engine.clear();
+          engine.control.select(C);
+          engine.control.deselect(B);
+          engine.control.clear();
+        },
+      },
+      {
+        name: "single select",
+        args: { options: [A, B], value: 1 },
+        mutate: (engine) => {
+          engine.select(B, { programmatic: true });
+          engine.control.deselect(A);
+          engine.control.clear();
+        },
+      },
+    ]) {
+      const { engine, changes } = controlled({
+        ...args,
+        locked: () => true,
+      });
 
-    engine.select(C, { programmatic: true });
-    engine.toggle(A);
-    engine.deselect(A, { programmatic: true });
-    engine.deselectLast();
-    engine.clear();
-    engine.control.select(C);
-    engine.control.deselect(B);
-    engine.control.clear();
+      mutate(engine);
 
-    assert.strictEqual(changes.length, 0, "a locked select emits no change");
-  });
-
-  test("a locked single select ignores direct and control mutations", function (assert) {
-    const { engine, changes } = controlled({
-      options: [A, B],
-      value: 1,
-      locked: () => true,
-    });
-
-    engine.select(B, { programmatic: true });
-    engine.control.deselect(A);
-    engine.control.clear();
-
-    assert.strictEqual(changes.length, 0, "a locked select emits no change");
+      assert.strictEqual(
+        changes.length,
+        0,
+        `${name}: a locked select emits no change`
+      );
+    }
   });
 
   test("a change deferred by a customization does not commit once the select is locked", function (assert) {
@@ -3995,96 +3930,62 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
   const C = { id: 3, name: "Three" };
   const D = { id: 4, name: "Four" };
 
-  test("refuses deselect of a held locked value", function (assert) {
-    const value = [A.id, B.id];
-    const { engine, changes } = controlledWithChanges({
-      multiple: true,
-      options: [A, B],
-      value,
-      lockedValues: [A.id],
-    });
+  test("refuses removing a held locked value through every removal path", function (assert) {
+    for (const [name, value, remove] of [
+      ["deselect", [A.id, B.id], (engine) => engine.deselect(A)],
+      ["toggle", [A.id, B.id], (engine) => engine.toggle(A)],
+      ["activate", [A.id, B.id], (engine) => engine.activate(A)],
+      [
+        "EngineControl deselect",
+        [A.id, B.id],
+        (engine) => engine.control.deselect(A),
+      ],
+      // The locked value is last, so deselectLast must stop rather than skip to B.
+      ["deselectLast", [B.id, A.id], (engine) => engine.deselectLast()],
+    ]) {
+      const { engine, changes } = controlledWithChanges({
+        multiple: true,
+        options: [A, B],
+        value,
+        lockedValues: [A.id],
+      });
 
-    engine.deselect(A);
+      remove(engine);
 
-    assert.deepEqual(changes, [], "the refused removal emits nothing");
-    assert.deepEqual(engine.value, value, "every held value remains");
+      assert.deepEqual(
+        changes,
+        [],
+        `${name}: the refused removal emits nothing`
+      );
+      assert.deepEqual(
+        engine.value,
+        value,
+        `${name}: every held value remains`
+      );
+    }
   });
 
-  test("permits deselect of an unlocked value", function (assert) {
-    const lockedValues = [A.id];
-    const { engine, changes } = controlledWithChanges({
-      multiple: true,
-      options: [A, B],
-      value: [...lockedValues, B.id],
-      lockedValues,
-    });
+  test("permits removing an unlocked value through deselect and deselectLast", function (assert) {
+    for (const [name, remove] of [
+      ["deselect", (engine) => engine.deselect(B)],
+      ["deselectLast", (engine) => engine.deselectLast()],
+    ]) {
+      const lockedValues = [A.id];
+      const { engine, changes } = controlledWithChanges({
+        multiple: true,
+        options: [A, B],
+        value: [...lockedValues, B.id],
+        lockedValues,
+      });
 
-    engine.deselect(B);
+      remove(engine);
 
-    assert.deepEqual(
-      changes.map(([value, items]) => [value, items]),
-      [[lockedValues, [A]]],
-      "one change removes only the unlocked item and resolves the retained item"
-    );
-  });
-
-  test("refuses toggling a selected locked row", function (assert) {
-    const { engine, changes } = controlledWithChanges({
-      multiple: true,
-      options: [A, B],
-      value: [A.id, B.id],
-      lockedValues: [A.id],
-    });
-
-    engine.toggle(A);
-
-    assert.deepEqual(changes, [], "toggling the locked row emits nothing");
-  });
-
-  test("refuses activating a selected locked row", function (assert) {
-    const { engine, changes } = controlledWithChanges({
-      multiple: true,
-      options: [A, B],
-      value: [A.id, B.id],
-      lockedValues: [A.id],
-    });
-
-    engine.activate(A);
-
-    assert.deepEqual(changes, [], "activating the locked row emits nothing");
-  });
-
-  test("makes deselectLast stop at a locked last value", function (assert) {
-    const value = [B.id, A.id];
-    const { engine, changes } = controlledWithChanges({
-      multiple: true,
-      options: [A, B],
-      value,
-      lockedValues: [A.id],
-    });
-
-    engine.deselectLast();
-
-    assert.deepEqual(changes, [], "it does not remove or skip the last value");
-    assert.deepEqual(engine.value, value, "the earlier unlocked value remains");
-  });
-
-  test("permits deselectLast of an unlocked last value", function (assert) {
-    const lockedValues = [A.id];
-    const { engine, changes } = controlledWithChanges({
-      multiple: true,
-      options: [A, B],
-      value: [...lockedValues, B.id],
-      lockedValues,
-    });
-
-    engine.deselectLast();
-
-    assert.deepEqual(
-      changes.map(([value, items]) => [value, items]),
-      [[lockedValues, [A]]],
-      "the unlocked last value is removed in one change"
-    );
+      assert.deepEqual(
+        changes.map(([value, items]) => [value, items]),
+        [[lockedValues, [A]]],
+        `${name}: one change removes only the unlocked item and resolves the retained item`
+      );
+    }
   });
 
   test("clear retains every locked key in held order with reason clear", function (assert) {
@@ -4121,40 +4022,39 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
     assert.deepEqual(changes, [], "clearing only locked values emits nothing");
   });
 
-  test("protects programmatic EngineControl deselect", function (assert) {
-    const { engine, changes } = controlledWithChanges({
-      multiple: true,
-      options: [A, B],
-      value: [A.id, B.id],
-      lockedValues: [A.id],
-    });
+  test("programmatic clears through an action option or an update scope retain locked values", async function (assert) {
+    for (const [name, clear] of [
+      [
+        "an action option's EngineControl",
+        (engine) =>
+          engine.activate(
+            selectOption(
+              { id: "clear-action" },
+              { onSelect: (control) => control.clear() }
+            )
+          ),
+      ],
+      [
+        "an update scope",
+        (engine) => engine.control.update((scope) => scope.clear()),
+      ],
+    ]) {
+      const lockedValues = [A.id];
+      const { engine, changes } = controlledWithChanges({
+        multiple: true,
+        options: [A, B],
+        value: [...lockedValues, B.id],
+        lockedValues,
+      });
 
-    engine.control.deselect(A);
+      await clear(engine);
 
-    assert.deepEqual(changes, [], "the programmatic removal emits nothing");
-  });
-
-  test("protects clear through an action option's EngineControl", function (assert) {
-    const lockedValues = [A.id];
-    const { engine, changes } = controlledWithChanges({
-      multiple: true,
-      options: [A, B],
-      value: [...lockedValues, B.id],
-      lockedValues,
-    });
-
-    engine.activate(
-      selectOption(
-        { id: "clear-action" },
-        { onSelect: (control) => control.clear() }
-      )
-    );
-
-    assert.deepEqual(
-      changes.map(([value, items, change]) => [value, items, change.reason]),
-      [[lockedValues, [A], "clear"]],
-      "the action's programmatic clear retains the locked item"
-    );
+      assert.deepEqual(
+        changes.map(([value, items, change]) => [value, items, change.reason]),
+        [[lockedValues, [A], "clear"]],
+        `${name}: the programmatic clear cannot drop a locked key`
+      );
+    }
   });
 
   test("protects deselect through a customization's EngineControl", function (assert) {
@@ -4222,24 +4122,6 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
         ],
       ],
       "the scope adds alongside the locked value without emitting a removal"
-    );
-  });
-
-  test("scope clear retains locked values", async function (assert) {
-    const lockedValues = [A.id];
-    const { engine, changes } = controlledWithChanges({
-      multiple: true,
-      options: [A, B],
-      value: [...lockedValues, B.id],
-      lockedValues,
-    });
-
-    await engine.control.update((scope) => scope.clear());
-
-    assert.deepEqual(
-      changes.map(([value, items, change]) => [value, items, change.reason]),
-      [[lockedValues, [A], "clear"]],
-      "the scope's clear cannot drop a locked key"
     );
   });
 
@@ -4330,43 +4212,43 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
     });
   }
 
-  test("protects string-held numeric keys", function (assert) {
-    const value = [String(C.id), B.id];
-    const { engine, changes } = controlledWithChanges({
-      multiple: true,
-      options: [B, C],
-      value,
-      lockedValues: [C.id],
-    });
-
-    engine.deselect(C);
-
-    assert.deepEqual(
-      changes,
-      [],
-      "a numeric lock protects the same string key"
-    );
-    assert.deepEqual(engine.value, value, "the string-held id remains held");
-  });
-
-  test("applies normalizeKey to held and locked ids", function (assert) {
+  test("protects a locked key held in another form", function (assert) {
     const staff = { id: "staff", name: "Staff" };
-    const lockedValues = ["Staff"];
-    const { engine, changes } = controlledWithChanges({
-      multiple: true,
-      options: [staff, B],
-      value: [staff.id, B.id],
-      lockedValues,
-      normalizeKey: (key) => key.toLowerCase(),
-    });
+    for (const { name, args, target } of [
+      {
+        name: "a numeric lock on a string-held key",
+        args: {
+          options: [B, C],
+          value: [String(C.id), B.id],
+          lockedValues: [C.id],
+        },
+        target: C,
+      },
+      {
+        name: "a differently cased lock under normalizeKey",
+        args: {
+          options: [staff, B],
+          value: [staff.id, B.id],
+          lockedValues: ["Staff"],
+          normalizeKey: (key) => key.toLowerCase(),
+        },
+        target: staff,
+      },
+    ]) {
+      const { engine, changes } = controlledWithChanges({
+        multiple: true,
+        ...args,
+      });
 
-    engine.deselect(staff);
+      engine.deselect(target);
 
-    assert.deepEqual(
-      changes,
-      [],
-      "the differently cased locked key is protected"
-    );
+      assert.deepEqual(changes, [], `${name}: the removal is refused`);
+      assert.deepEqual(
+        engine.value,
+        args.value,
+        `${name}: the key stays held in its own form`
+      );
+    }
   });
 
   test("permits additions whose emitted ids retain normalized locked keys", function (assert) {
@@ -4532,70 +4414,58 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
     );
   });
 
-  test("asserts for a non-array input", function (assert) {
-    const value = [A.id, B.id];
-
-    assert.throws(
-      () => {
-        const { engine } = controlledWithChanges({
+  test("invalid lockedValues assert by the first public lock read", function (assert) {
+    for (const { name, args, read } of [
+      {
+        name: "a non-array pipe string",
+        args: {
           multiple: true,
           options: [A, B],
-          value,
-          lockedValues: value.join("|"),
-        });
-        engine.isLockedValue(A.id);
+          value: [A.id, B.id],
+          lockedValues: [A.id, B.id].join("|"),
+        },
+        read: A.id,
       },
-      /Assertion Failed:/,
-      "a pipe string asserts by the first public lock read"
-    );
-  });
-
-  test("asserts for a nonempty locked set on a single select", function (assert) {
-    assert.throws(
-      () => {
-        const { engine } = controlledWithChanges({
+      {
+        name: "a nonempty locked set on a single select",
+        args: {
           multiple: false,
           options: [A],
           value: A.id,
           lockedValues: [A.id],
-        });
-        engine.isLockedValue(A.id);
+        },
+        read: A.id,
       },
-      /Assertion Failed:/,
-      "nonempty lockedValues asserts by the first public lock read in single mode"
-    );
-  });
-
-  test("asserts when an undefined locked value is not held", function (assert) {
-    assert.throws(
-      () => {
-        const { engine } = controlledWithChanges({
+      {
+        name: "an undefined locked value that is not held",
+        args: {
           multiple: true,
           options: [A],
           value: [A.id],
           lockedValues: [undefined],
-        });
-        engine.isLockedValue(A.id);
+        },
+        read: A.id,
       },
-      /Assertion Failed:/,
-      "an unheld undefined entry breaks the subset contract too"
-    );
-  });
-
-  test("asserts when a locked key is not held", function (assert) {
-    assert.throws(
-      () => {
-        const { engine } = controlledWithChanges({
+      {
+        name: "a locked key that is not held",
+        args: {
           multiple: true,
           options: [A, B],
           value: [A.id],
           lockedValues: [B.id],
-        });
-        engine.isLockedValue(B.id);
+        },
+        read: B.id,
       },
-      /Assertion Failed:/,
-      "the subset contract asserts by the first public lock read"
-    );
+    ]) {
+      assert.throws(
+        () => {
+          const { engine } = controlledWithChanges(args);
+          engine.isLockedValue(read);
+        },
+        /Assertion Failed:/,
+        `${name} asserts`
+      );
+    }
   });
 
   test("revalidates the subset when the parent changes only the held value", function (assert) {

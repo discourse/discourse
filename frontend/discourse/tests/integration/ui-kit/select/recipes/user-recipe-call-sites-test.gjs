@@ -622,7 +622,7 @@ module(
         assert.strictEqual(data.contact_information.contact_group_name, "11");
       });
 
-      test("extra groups are saved as a list of ids", async function (assert) {
+      test("extra groups are saved as a list of ids, from a held group or none", async function (assert) {
         this.owner.lookup("service:site").groups = [
           { id: 10, name: "support" },
           { id: 11, name: "design" },
@@ -633,71 +633,58 @@ module(
           return response({});
         });
         const setting = (value) => ({ value });
-        const extraGroups = {
-          aboutPageExtraGroups: setting("10"),
-          aboutPageExtraGroupsInitialMembers: setting(4),
-          aboutPageExtraGroupsOrder: {
-            value: "order_of_creation",
-            choices: [],
-          },
-          aboutPageExtraGroupsShowDescription: setting("false"),
-        };
         const noop = () => {};
 
-        await render(
-          <template>
-            <AboutExtraGroups
-              @extraGroups={{extraGroups}}
-              @setGlobalSavingStatus={{noop}}
-            />
-          </template>
-        );
-        const select = new DSelect(".form-kit__field-custom .d-select");
-        assert.dom(".d-select__chip", select.element()).includesText("support");
-        await select.open();
-        await click(optionNamed("design"));
-        await formKit().submit();
-
-        assert.strictEqual(data.extra_groups.groups, "10|11");
-      });
-
-      test("an empty extra groups setting holds no groups", async function (assert) {
-        this.owner.lookup("service:site").groups = [
-          { id: 10, name: "support" },
-          { id: 11, name: "design" },
-        ];
-        let data;
-        pretender.put("/admin/config/about.json", (request) => {
-          data = parsePostData(request.requestBody);
-          return response({});
-        });
-        const setting = (value) => ({ value });
-        const extraGroups = {
-          aboutPageExtraGroups: setting(""),
-          aboutPageExtraGroupsInitialMembers: setting(4),
-          aboutPageExtraGroupsOrder: {
-            value: "order_of_creation",
-            choices: [],
+        for (const variant of [
+          {
+            name: "a held group",
+            value: "10",
+            chips: ["support"],
+            saved: "10|11",
           },
-          aboutPageExtraGroupsShowDescription: setting("false"),
-        };
-        const noop = () => {};
+          { name: "no groups", value: "", chips: [], saved: "11" },
+        ]) {
+          data = undefined;
+          const extraGroups = {
+            aboutPageExtraGroups: setting(variant.value),
+            aboutPageExtraGroupsInitialMembers: setting(4),
+            aboutPageExtraGroupsOrder: {
+              value: "order_of_creation",
+              choices: [],
+            },
+            aboutPageExtraGroupsShowDescription: setting("false"),
+          };
 
-        await render(
-          <template>
-            <AboutExtraGroups
-              @extraGroups={{extraGroups}}
-              @setGlobalSavingStatus={{noop}}
-            />
-          </template>
-        );
-        const select = new DSelect(".form-kit__field-custom .d-select");
-        assert.dom(".d-select__chip", select.element()).doesNotExist();
-        await select.open();
-        await click(optionNamed("design"));
-        await formKit().submit();
+          await render(
+            <template>
+              <AboutExtraGroups
+                @extraGroups={{extraGroups}}
+                @setGlobalSavingStatus={{noop}}
+              />
+            </template>
+          );
+          const select = new DSelect(".form-kit__field-custom .d-select");
+          const chips = [
+            ...select.element().querySelectorAll(".d-select__chip"),
+          ].map((chip) => chip.textContent);
+          // A chip reads as its group's name when its text includes it.
+          assert.deepEqual(
+            chips.map((text, index) =>
+              text.includes(variant.chips[index]) ? variant.chips[index] : text
+            ),
+            variant.chips,
+            `${variant.name}: shows a chip for each held group`
+          );
+          await select.open();
+          await click(optionNamed("design"));
+          await formKit().submit();
 
-        assert.strictEqual(data.extra_groups.groups, "11");
+          assert.strictEqual(
+            data.extra_groups.groups,
+            variant.saved,
+            `${variant.name}: saves ${variant.saved}`
+          );
+        }
       });
     });
   }

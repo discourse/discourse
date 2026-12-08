@@ -4495,8 +4495,8 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
   };
 
   for (const source of ["list", "valueRecords"]) {
-    for (const [path, pick] of Object.entries(paths)) {
-      test(`${path} refuses a bare record disabled by ${source} without staging it`, async function (assert) {
+    test(`every pick path refuses a bare record disabled by ${source} without staging it`, async function (assert) {
+      for (const [path, pick] of Object.entries(paths)) {
         const record = { id: "blocked", name: "Unaccepted record" };
         const authority = { id: record.id, name: "Authoritative record" };
         const disabled = selectOption(authority, { disabled: true });
@@ -4525,29 +4525,33 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
         assert.strictEqual(
           onChange.callCount,
           0,
-          "a merged disabled pick emits nothing"
+          `${path}: a merged disabled pick emits nothing`
         );
-        assert.deepEqual(state.value, [], "the controlled value stays empty");
+        assert.deepEqual(
+          state.value,
+          [],
+          `${path}: the controlled value stays empty`
+        );
         state.options = [];
         state.records = [];
         assert.strictEqual(
           engine.resolveSingleSync(record.id),
           undefined,
-          "refusal leaves no accepted sighting after its source disappears"
+          `${path}: refusal leaves no accepted sighting after its source disappears`
         );
         state.value = [record.id];
         assert.strictEqual(
           engine.resolveSingleSync(record.id),
           undefined,
-          "a later parent value cannot publish a refused staged record"
+          `${path}: a later parent value cannot publish a refused staged record`
         );
         assert.strictEqual(
           engine.resolvedOptionFor(record.id, { kind: "held" }),
           undefined,
-          "no refused input survives as a held resolved option"
+          `${path}: no refused input survives as a held resolved option`
         );
-      });
-    }
+      }
+    });
 
     test(`single selectMany continues after a bare record disabled by ${source}`, function (assert) {
       const blocked = { id: "blocked", name: "Blocked" };
@@ -5042,21 +5046,21 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
   }
 
   for (const content of ["replaceContent", "appendContent"]) {
-    for (const path of ["selectKit.select", "control.select"]) {
-      test(`${path} refuses a row shown disabled by legacy ${content}`, function (assert) {
-        const blocked = { id: "blocked", name: "Blocked" };
-        const enabled = { id: "enabled", name: "Enabled" };
-        let selectKit;
-        registerLegacyContent(content, (component, records) => {
-          selectKit = component.selectKit;
-          return content === "replaceContent"
-            ? records.map((record) =>
-                record.id === blocked.id
-                  ? { ...record, disabled: true }
-                  : record
-              )
-            : [{ ...blocked, disabled: true }];
-        });
+    test(`selectKit.select and control.select refuse a row shown disabled by legacy ${content}`, function (assert) {
+      const blocked = { id: "blocked", name: "Blocked" };
+      const enabled = { id: "enabled", name: "Enabled" };
+      let selectKit;
+      // Registered once: each path's engine re-points selectKit when it builds its rows.
+      registerLegacyContent(content, (component, records) => {
+        selectKit = component.selectKit;
+        return content === "replaceContent"
+          ? records.map((record) =>
+              record.id === blocked.id ? { ...record, disabled: true } : record
+            )
+          : [{ ...blocked, disabled: true }];
+      });
+
+      for (const path of ["selectKit.select", "control.select"]) {
         const state = trackedObject({ value: null });
         const onChange = sinon.spy((value) => (state.value = value));
         const engine = new SelectEngine(
@@ -5073,7 +5077,7 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
         const rows = engine.buildRows(engine.loadOptions());
         assert.true(
           rows.find((row) => row.value === blocked.id)?.flags.disabled,
-          "the built list shows the legacy row disabled"
+          `${path}: the built list shows the legacy row disabled`
         );
 
         if (path === "selectKit.select") {
@@ -5085,9 +5089,13 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
         assert.strictEqual(
           onChange.callCount,
           0,
-          "a pick of the displayed legacy disabled key emits nothing"
+          `${path}: a pick of the displayed legacy disabled key emits nothing`
         );
-        assert.strictEqual(state.value, null, "the caller's value stays empty");
+        assert.strictEqual(
+          state.value,
+          null,
+          `${path}: the caller's value stays empty`
+        );
 
         if (path === "selectKit.select") {
           selectKit.select(enabled.id);
@@ -5097,15 +5105,15 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
         assert.strictEqual(
           onChange.callCount,
           1,
-          "the same API still permits the enabled row"
+          `${path}: the same API still permits the enabled row`
         );
         assert.strictEqual(
           state.value,
           enabled.id,
-          "the caller accepts only the enabled key"
+          `${path}: the caller accepts only the enabled key`
         );
-      });
-    }
+      }
+    });
   }
 
   test("a held key omitted by the last build cannot enable an immediate pick after deselection", function (assert) {

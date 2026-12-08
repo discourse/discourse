@@ -35,19 +35,8 @@ module(
       assert.dSelect().hasOptions([3, 4, 2, 1]);
     });
 
-    test("form templates: offers only the given templates", async function (assert) {
-      const ids = [1, 2, 99];
-
-      await render(
-        <template><DSelectFormTemplate @formTemplateIds={{ids}} /></template>
-      );
-      await new DSelect().open();
-
-      assert.dSelect().hasOptions([2, 1], "an unknown id offers nothing");
-    });
-
-    test("form templates: a new set of ids changes the list without asking again", async function (assert) {
-      const ids = tracked([1, 2]);
+    test("form templates: offers only the given templates, and a new set of ids changes the list without asking again", async function (assert) {
+      const ids = tracked([1, 2, 99]);
 
       await render(
         <template>
@@ -55,7 +44,12 @@ module(
         </template>
       );
       await new DSelect().open();
-      assert.dSelect().hasOptions([2, 1]);
+      assert
+        .dSelect()
+        .hasOptions(
+          [2, 1],
+          "offers only the given templates, and an unknown id offers nothing"
+        );
 
       ids.value = [3, 4];
       await settled();

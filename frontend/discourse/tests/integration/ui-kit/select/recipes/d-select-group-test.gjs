@@ -63,21 +63,45 @@ module(
         .doesNotExist("a list of only groups has no group icon");
     });
 
-    test("sorts the groups by the name shown", async function (assert) {
-      const groups = [
-        { id: 20, name: "ants", full_name: "Zoo keepers" },
-        selectOption(
-          { id: 21, name: "bees", full_name: "Yoga" },
-          { label: "Gardeners" }
-        ),
-        { id: 22, name: "moths", full_name: null },
-        { id: 23, name: "wasps", full_name: "Écologie" },
+    test("lists the call site's own groups instead of the site's, under their labels, sorted by the name shown", async function (assert) {
+      const cases = [
+        {
+          name: "sorted by the name shown",
+          groups: [
+            { id: 20, name: "ants", full_name: "Zoo keepers" },
+            selectOption(
+              { id: 21, name: "bees", full_name: "Yoga" },
+              { label: "Gardeners" }
+            ),
+            { id: 22, name: "moths", full_name: null },
+            { id: 23, name: "wasps", full_name: "Écologie" },
+          ],
+          values: ["23", "21", "22", "20"],
+          labelled: { text: "bees", label: "Gardeners" },
+        },
+        {
+          name: "the call site's own groups",
+          groups: [
+            { id: 40, name: "partners", full_name: "Partners" },
+            selectOption(
+              { id: 41, name: "press", full_name: "Press" },
+              { label: "Press contacts" }
+            ),
+          ],
+          values: ["40", "41"],
+          labelled: { text: "Press", label: "Press contacts" },
+        },
       ];
 
-      await render(<template><DSelectGroup @options={{groups}} /></template>);
-      await new DSelect().open();
+      for (const { name, groups, values, labelled } of cases) {
+        await render(<template><DSelectGroup @options={{groups}} /></template>);
+        await new DSelect().open();
 
-      assert.deepEqual(optionValues(), ["23", "21", "22", "20"]);
+        assert.deepEqual(optionValues(), values, `${name}: options`);
+        assert
+          .dom(".d-group-option__name", optionNamed(labelled.text))
+          .hasText(labelled.label, `${name}: under the labels it gives them`);
+      }
     });
 
     test("leaves automatic, everyone, excluded and unlisted groups out when asked", async function (assert) {
@@ -235,24 +259,6 @@ module(
         ["sales"],
         "picking the row removes the held name instead of adding a second one"
       );
-    });
-
-    test("lists the call site's own groups instead of the site's", async function (assert) {
-      const groups = [
-        { id: 40, name: "partners", full_name: "Partners" },
-        selectOption(
-          { id: 41, name: "press", full_name: "Press" },
-          { label: "Press contacts" }
-        ),
-      ];
-
-      await render(<template><DSelectGroup @options={{groups}} /></template>);
-      await new DSelect().open();
-
-      assert.deepEqual(optionValues(), ["40", "41"]);
-      assert
-        .dom(".d-group-option__name", optionNamed("Press"))
-        .hasText("Press contacts", "under the labels it gives them");
     });
 
     test("@noneOption offers a first option that clears the group", async function (assert) {

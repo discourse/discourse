@@ -46,106 +46,57 @@ module(
     test("a client list renders every row with its true set metadata", async function (assert) {
       // 210 exceeds the retired 200-row client cap, so a rendered count of 210 proves the
       // engine no longer bounds the client list (DVirtualList windows the DOM elsewhere).
-      const items = buildItems(210);
+      for (const size of [210, 3]) {
+        const name = `${size} rows`;
+        const items = buildItems(size);
 
-      await render(<template><DSelect @options={{items}} /></template>);
-      await openSelect();
+        await render(<template><DSelect @options={{items}} /></template>);
+        await openSelect();
 
-      const options = findAll(OPTION_SELECTOR);
-      assert.strictEqual(
-        options.length,
-        210,
-        "every client row renders, past the retired cap"
-      );
-      assert
-        .dom(".d-select__narrow")
-        .doesNotExist("a fully rendered client list never pins a cap");
-      assert
-        .dom(options[0])
-        .hasAttribute("aria-posinset", "1", "the first row occupies position 1")
-        .hasAttribute(
-          "aria-setsize",
-          "210",
-          "the first row exposes the true client total"
+        const options = findAll(OPTION_SELECTOR);
+        assert.strictEqual(
+          options.length,
+          size,
+          `${name}: every client row renders, past the retired cap`
         );
-      assert
-        .dom(options[209])
-        .hasAttribute(
-          "aria-posinset",
-          "210",
-          "the last row occupies the final position"
-        )
-        .hasAttribute("aria-setsize", "210", "the set size is the whole list");
-    });
-
-    test("a fully rendered small client list keeps its set metadata", async function (assert) {
-      const items = buildItems(3);
-
-      await render(<template><DSelect @options={{items}} /></template>);
-      await openSelect();
-
-      assert
-        .dom(OPTION_SELECTOR)
-        .exists({ count: 3 }, "all small-list rows render");
-      assert
-        .dom(`${OPTION_SELECTOR}:last-child`)
-        .hasAttribute(
-          "aria-posinset",
-          "3",
-          "the last row has its true position"
-        )
-        .hasAttribute("aria-setsize", "3", "the small-list total is exposed");
-    });
-
-    test("a capped server list shows and announces the keep-filtering hint", async function (assert) {
-      // A server source caps only when it opts in with `@maxLoaded`: its accumulator stops there
-      // while the source still holds more, which is the one path that raises the narrow hint.
-      let engine;
-      const a11y = getOwner(this).lookup("service:a11y");
-      const announce = sinon.spy(a11y, "announce");
-      const allItems = buildItems(500);
-      const load = (_filter, { offset = 0 }) => ({
-        options: allItems.slice(offset, offset + 50),
-        total: allItems.length,
-      });
-
-      await render(
-        <template>
-          <EngineProbe @debounce={{false}} @load={{load}} @maxLoaded={{200}} />
-        </template>
-      );
-      await openSelect();
-      engine = probedEngine();
-
-      for (let index = 0; index < 6; index++) {
-        engine.revealMore();
-        await settled();
+        assert
+          .dom(".d-select__narrow")
+          .doesNotExist(
+            `${name}: a fully rendered client list never pins a cap`
+          );
+        assert
+          .dom(options[0])
+          .hasAttribute(
+            "aria-posinset",
+            "1",
+            `${name}: the first row occupies position 1`
+          )
+          .hasAttribute(
+            "aria-setsize",
+            String(size),
+            `${name}: the first row exposes the true client total`
+          );
+        assert
+          .dom(options[size - 1])
+          .hasAttribute(
+            "aria-posinset",
+            String(size),
+            `${name}: the last row occupies the final position`
+          )
+          .hasAttribute(
+            "aria-setsize",
+            String(size),
+            `${name}: the set size is the whole list`
+          );
       }
-
-      assert
-        .dom(OPTION_SELECTOR)
-        .exists({ count: 200 }, "the server accumulator fills the cap");
-      assert
-        .dom(".d-virtual-list + .d-select__narrow[role='status']")
-        .exists("the filter-to-narrow hint follows the capped list viewport");
-      assert
-        .dom("ul[role='listbox'] .d-select__narrow")
-        .doesNotExist("the hint is never an invalid listbox child");
-      assert.true(
-        announce
-          .getCalls()
-          .some(
-            ({ args }) =>
-              args[0] === i18n("d_select.max_loaded") && args[1] === "polite"
-          ),
-        "the hint is announced through the a11y service"
-      );
     });
 
+    // A server source caps only when it opts in with `@maxLoaded`: its accumulator stops there
+    // while the source still holds more, which is the one path that raises the narrow hint.
     // `#narrowAnnouncedFor` is keyed on the query so the hint does not re-read as the window
     // grows within one session. Closing resets the query to "", so without a reset on close the
     // key still matches on the next open and the hint is silent for the rest of the page's life.
-    test("reopening a capped list announces the keep-filtering hint again", async function (assert) {
+    test("a capped server list shows and announces the keep-filtering hint on every open", async function (assert) {
       let engine;
       const announce = sinon.spy(
         getOwner(this).lookup("service:a11y"),
@@ -174,6 +125,24 @@ module(
         announce.withArgs(i18n("d_select.max_loaded"), "polite", 5000)
           .callCount;
 
+      assert
+        .dom(OPTION_SELECTOR)
+        .exists({ count: 200 }, "the server accumulator fills the cap");
+      assert
+        .dom(".d-virtual-list + .d-select__narrow[role='status']")
+        .exists("the filter-to-narrow hint follows the capped list viewport");
+      assert
+        .dom("ul[role='listbox'] .d-select__narrow")
+        .doesNotExist("the hint is never an invalid listbox child");
+      assert.true(
+        announce
+          .getCalls()
+          .some(
+            ({ args }) =>
+              args[0] === i18n("d_select.max_loaded") && args[1] === "polite"
+          ),
+        "the hint is announced through the a11y service"
+      );
       assert.strictEqual(
         narrowCalls(),
         1,
@@ -379,47 +348,8 @@ module(
     // the set is sized by what has loaded — the rows the reader can actually reach — and becomes
     // exact the moment the source declares completeness. That last step must reach the template,
     // not merely the getter: a value already read in a render has to be invalidated to reach the
-    // DOM.
+    // DOM. Completing also announces the real count, not the loaded count.
     test("a cursor source sizes its set by what has loaded until it declares completeness", async function (assert) {
-      let engine;
-      const allItems = buildItems(5);
-      const load = (_filter, { offset = 0 }) =>
-        offset === 0
-          ? { options: allItems.slice(0, 3), hasMore: true }
-          : { options: allItems.slice(3, 5), hasMore: false };
-
-      await render(
-        <template><EngineProbe @debounce={{false}} @load={{load}} /></template>
-      );
-      await openSelect();
-      engine = probedEngine();
-
-      assert
-        .dom(findAll(OPTION_SELECTOR)[0])
-        .hasAttribute(
-          "aria-setsize",
-          "3",
-          "a source still paging sizes its set by the rows it has loaded"
-        );
-
-      engine.revealMore();
-      await settled();
-
-      const options = findAll(OPTION_SELECTOR);
-      assert.strictEqual(options.length, 5, "the final page is mounted");
-      options.forEach((option, index) => {
-        assert
-          .dom(option)
-          .hasAttribute(
-            "aria-setsize",
-            "5",
-            "completeness re-renders every row with the real set size"
-          )
-          .hasAttribute("aria-posinset", String(index + 1));
-      });
-    });
-
-    test("completing a cursor source announces the real count, not the loaded count", async function (assert) {
       let engine;
       const announce = sinon.spy(
         getOwner(this).lookup("service:a11y"),
@@ -436,6 +366,13 @@ module(
       );
       await openSelect();
 
+      assert
+        .dom(findAll(OPTION_SELECTOR)[0])
+        .hasAttribute(
+          "aria-setsize",
+          "3",
+          "a source still paging sizes its set by the rows it has loaded"
+        );
       // On open the seeded row carries the size, which for an unsized source is the rows loaded
       // so far. The count *announcement* below is the channel that must not pass 3 off as the
       // total — the two are deliberately different answers to different questions.
@@ -469,6 +406,19 @@ module(
         1,
         "the final page announces the true result count"
       );
+
+      const options = findAll(OPTION_SELECTOR);
+      assert.strictEqual(options.length, 5, "the final page is mounted");
+      options.forEach((option, index) => {
+        assert
+          .dom(option)
+          .hasAttribute(
+            "aria-setsize",
+            "5",
+            "completeness re-renders every row with the real set size"
+          )
+          .hasAttribute("aria-posinset", String(index + 1));
+      });
     });
 
     test("an uncapped server list pages past 200 rows with no narrow hint", async function (assert) {
@@ -943,75 +893,52 @@ module(
         );
     });
 
+    // A short outgoing list is distinguishable from a viewport-filling default. Mirroring an
+    // empty one exactly would render a blank panel, which reads as a broken list rather than a
+    // loading one, so that case alone gets a floor of one row.
     test("a reload's skeleton stands in for the list it replaces", async function (assert) {
-      let releaseQuery;
-      const allItems = buildItems(500);
-      let calls = 0;
-      const load = () => {
-        calls++;
-        if (calls === 1) {
-          // "Item 42" is unique in 1..500 only counting 42, 420-429 — take a small slice so the
-          // outgoing list is short enough to be distinguishable from a viewport-filling default.
-          return { options: allItems.slice(0, 4), total: 4 };
-        }
-        return new Promise((resolve) => (releaseQuery = resolve));
-      };
+      const cases = [
+        { name: "four outgoing rows", outgoing: 4, skeletons: 4 },
+        { name: "an empty outgoing list", outgoing: 0, skeletons: 1 },
+      ];
 
-      await render(
-        <template><DSelect @debounce={{false}} @load={{load}} /></template>
-      );
-      await openSelect();
-      assert.dom(OPTION_SELECTOR).exists({ count: 4 }, "four rows are showing");
+      for (const { name, outgoing, skeletons } of cases) {
+        let releaseQuery;
+        let calls = 0;
+        const load = () => {
+          calls++;
+          if (calls === 1) {
+            return { options: buildItems(outgoing), total: outgoing };
+          }
+          return new Promise((resolve) => (releaseQuery = resolve));
+        };
 
-      const querying = fillIn("[role='combobox']", "Item 4");
-      await waitUntil(() => Boolean(releaseQuery));
-      await waitUntil(() => find(".d-select__skeleton"));
-
-      assert
-        .dom(".d-select__skeleton")
-        .exists(
-          { count: 4 },
-          "the skeleton matches the outgoing row count rather than filling the viewport"
+        await render(
+          <template><DSelect @debounce={{false}} @load={{load}} /></template>
         );
+        await openSelect();
+        assert
+          .dom(OPTION_SELECTOR)
+          .exists(
+            { count: outgoing },
+            `${name}: the outgoing rows are showing`
+          );
 
-      releaseQuery({ options: allItems.slice(0, 2), total: 2 });
-      await querying;
-      await settled();
-    });
+        const querying = fillIn("[role='combobox']", "Item 4");
+        await waitUntil(() => Boolean(releaseQuery));
+        await waitUntil(() => find(".d-select__skeleton"));
 
-    test("a reload from an empty list still shows some skeleton", async function (assert) {
-      let releaseQuery;
-      let calls = 0;
-      const load = () => {
-        calls++;
-        if (calls === 1) {
-          return { options: [], total: 0 };
-        }
-        return new Promise((resolve) => (releaseQuery = resolve));
-      };
+        assert
+          .dom(".d-select__skeleton")
+          .exists(
+            { count: skeletons },
+            `${name}: the skeleton matches the outgoing row count, with a floor of one`
+          );
 
-      await render(
-        <template><DSelect @debounce={{false}} @load={{load}} /></template>
-      );
-      await openSelect();
-      assert.dom(OPTION_SELECTOR).doesNotExist("the first query found nothing");
-
-      const querying = fillIn("[role='combobox']", "Item 4");
-      await waitUntil(() => Boolean(releaseQuery));
-      await waitUntil(() => find(".d-select__skeleton"));
-
-      // Mirroring this one exactly would render a blank panel, which reads as a broken list
-      // rather than a loading one — the floor exists for this case alone.
-      assert
-        .dom(".d-select__skeleton")
-        .exists(
-          { count: 1 },
-          "an empty predecessor still gets a visible floor"
-        );
-
-      releaseQuery({ options: buildItems(2), total: 2 });
-      await querying;
-      await settled();
+        releaseQuery({ options: buildItems(2), total: 2 });
+        await querying;
+        await settled();
+      }
     });
 
     test("a slow re-query replaces the superseded rows with the skeleton", async function (assert) {
@@ -1143,80 +1070,90 @@ module("Integration | ui-kit | select | DSelect load timing", function (hooks) {
     await settled();
   });
 
-  test("a reveal fetches without waiting for the filter debounce", async function (assert) {
-    let engine;
-    const offsets = [];
-    const allItems = buildItems(100);
-    const load = (_filter, { offset = 0 }) => {
-      offsets.push(offset);
-      return Promise.resolve(pageOf(allItems, offset));
-    };
+  test("a reveal or a reload fetches without waiting for the filter debounce", async function (assert) {
+    const cases = [
+      {
+        name: "revealMore",
+        run: (engine) => engine.revealMore(),
+        expected: [0, 50],
+        message: "the next page is requested at once",
+      },
+      {
+        name: "reload",
+        run: (engine) => engine.reload(),
+        expected: [0, 0],
+        message: "the first page is requested again at once",
+      },
+    ];
 
-    await render(<template><EngineProbe @load={{load}} /></template>);
-    await openSelect();
-    engine = probedEngine();
+    for (const { name, run, expected, message } of cases) {
+      const offsets = [];
+      const allItems = buildItems(100);
+      const load = (_filter, { offset = 0 }) => {
+        offsets.push(offset);
+        return Promise.resolve(pageOf(allItems, offset));
+      };
 
-    engine.revealMore();
-    await rerender();
+      await render(<template><EngineProbe @load={{load}} /></template>);
+      await openSelect();
 
-    assert.deepEqual(offsets, [0, 50], "the next page is requested at once");
-    await settled();
-  });
+      run(probedEngine());
+      await rerender();
 
-  test("a reload fetches without waiting for the filter debounce", async function (assert) {
-    let engine;
-    const offsets = [];
-    const allItems = buildItems(100);
-    const load = (_filter, { offset = 0 }) => {
-      offsets.push(offset);
-      return Promise.resolve(pageOf(allItems, offset));
-    };
-
-    await render(<template><EngineProbe @load={{load}} /></template>);
-    await openSelect();
-    engine = probedEngine();
-
-    engine.reload();
-    await rerender();
-
-    assert.deepEqual(
-      offsets,
-      [0, 0],
-      "the first page is requested again at once"
-    );
-    await settled();
+      assert.deepEqual(offsets, expected, `${name}: ${message}`);
+      await settled();
+    }
   });
 
   test("a filter change still waits for the debounce", async function (assert) {
-    const filters = [];
-    const load = (filter) => {
-      filters.push(filter);
-      return Promise.resolve([{ id: 1, name: "One" }]);
-    };
+    const cases = [
+      {
+        name: "an async loader",
+        result: () => Promise.resolve([{ id: 1, name: "One" }]),
+        debounce: undefined,
+        message:
+          "the new query is not sent while the reader may still be typing",
+      },
+      {
+        name: "a synchronous loader with an explicit debounce",
+        result: () => [{ id: 1, name: "One" }],
+        debounce: true,
+        message: "the consumer's delay wins",
+      },
+    ];
 
-    await render(
-      <template><DSelect @load={{load}} @variant="button" /></template>
-    );
-    await click(".d-select__trigger");
+    for (const { name, result, debounce, message } of cases) {
+      const filters = [];
+      const load = (filter) => {
+        filters.push(filter);
+        return result();
+      };
 
-    // Dispatched raw: `fillIn` awaits `settled()`, which would wait out the debounce.
-    const input = find(".d-select__filter");
-    input.value = "on";
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    await rerender();
+      await render(
+        <template>
+          <DSelect @debounce={{debounce}} @load={{load}} @variant="button" />
+        </template>
+      );
+      await click(".d-select__trigger");
 
-    assert.false(
-      filters.includes("on"),
-      "the new query is not sent while the reader may still be typing"
-    );
+      // Dispatched raw: `fillIn` awaits `settled()`, which would wait out the debounce.
+      const input = find(".d-select__filter");
+      input.value = "on";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      await rerender();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await rerender();
 
-    await settled();
+      assert.false(filters.includes("on"), `${name}: ${message}`);
 
-    assert.strictEqual(
-      filters.at(-1),
-      "on",
-      "it is sent once the debounce ends"
-    );
+      await settled();
+
+      assert.strictEqual(
+        filters.at(-1),
+        "on",
+        `${name}: it is sent once the debounce ends`
+      );
+    }
   });
 
   test("a loader that answers synchronously filters without the debounce", async function (assert) {
@@ -1248,31 +1185,6 @@ module("Integration | ui-kit | select | DSelect load timing", function (hooks) {
       ["2"],
       "the list already shows its answer"
     );
-    await settled();
-  });
-
-  test("an explicit debounce still delays a synchronous loader", async function (assert) {
-    const filters = [];
-    const load = (filter) => {
-      filters.push(filter);
-      return [{ id: 1, name: "One" }];
-    };
-
-    await render(
-      <template>
-        <DSelect @debounce={{true}} @load={{load}} @variant="button" />
-      </template>
-    );
-    await click(".d-select__trigger");
-
-    const input = find(".d-select__filter");
-    input.value = "on";
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    await rerender();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    await rerender();
-
-    assert.false(filters.includes("on"), "the consumer's delay wins");
     await settled();
   });
 });

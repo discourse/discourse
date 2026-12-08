@@ -1463,8 +1463,9 @@ module(
       );
     });
 
-    for (const envelope of [false, true]) {
-      test(`load steps wrap ${envelope ? "envelope" : "array"} results between layers`, async function (assert) {
+    test("load steps wrap array and envelope results between layers", async function (assert) {
+      for (const envelope of [false, true]) {
+        const name = envelope ? "envelope" : "array";
         const base = {
           id: 1,
           name: "Base",
@@ -1488,8 +1489,10 @@ module(
           envelope
             ? { options, hasMore: false, total: 3, cursor: "last" }
             : options;
+        // Each variant targets its own select, since setups registered by an earlier
+        // variant stay registered for the rest of the test.
         customize((selects) =>
-          selects.forAll((spec) => {
+          selects.forIdentifier(name, (spec) => {
             spec.load((load) => async (query, request) => {
               const result = await load(query, request);
               seen.push(unpack(result));
@@ -1507,78 +1510,84 @@ module(
               assert.deepEqual(
                 envelope ? [result.cursor, result.total, result.hasMore] : [],
                 envelope ? ["last", 3, false] : [],
-                "wrapping retains envelope metadata"
+                `${name}: wrapping retains envelope metadata`
               );
               return result;
             });
           })
         );
-        const engine = new SelectEngine({ load: () => pack([base]) });
+        const engine = new SelectEngine({
+          identifier: name,
+          load: () => pack([base]),
+        });
         const options = await engine.loadOptions(engine.loadContext);
 
-        assert.strictEqual(seen.length, 2, "both loader layers ran");
+        assert.strictEqual(seen.length, 2, `${name}: both loader layers ran`);
         for (const entries of seen) {
           assert.true(
             entries.every(isSelectOption),
-            "the wrapped loader answers with options"
+            `${name}: the wrapped loader answers with options`
           );
         }
         assert.strictEqual(
           seen[0][0]?.record,
           base,
-          "the innermost step receives the original record wrapped"
+          `${name}: the innermost step receives the original record wrapped`
         );
         assert.deepEqual(
           seen[0][0]?.settings,
           {},
-          "base record fields are inert"
+          `${name}: base record fields are inert`
         );
         assert.strictEqual(
           seen[1][0]?.description,
           "First step",
-          "the next layer keeps explicit settings"
+          `${name}: the next layer keeps explicit settings`
         );
         assert.strictEqual(
           seen[1][1]?.record,
           added,
-          "a step's bare record is wrapped for the next layer"
+          `${name}: a step's bare record is wrapped for the next layer`
         );
         assert.deepEqual(
           seen[1][1]?.settings,
           {},
-          "a step's bare record fields are inert"
+          `${name}: a step's bare record fields are inert`
         );
         assert.strictEqual(
           seen[1][2]?.description,
           "Deliberate",
-          "a returned option keeps its settings"
+          `${name}: a returned option keeps its settings`
         );
         assert.strictEqual(
           options[0]?.record,
           base,
-          "final wrapping never copies the base record"
+          `${name}: final wrapping never copies the base record`
         );
         assert.deepEqual(
           options[1]?.settings,
           {},
-          "final wrapping does not infer legacy settings"
+          `${name}: final wrapping does not infer legacy settings`
         );
         assert.true(
           options[2]?.disabled,
-          "explicit disabled survives the whole chain"
+          `${name}: explicit disabled survives the whole chain`
         );
-      });
-    }
+      }
+    });
 
-    for (const multiple of [false, true]) {
-      test(`change records have ${multiple ? "multiple" : "single"} arity`, function (assert) {
+    test("change records have single and multiple arity", function (assert) {
+      for (const multiple of [false, true]) {
+        const name = multiple ? "multiple" : "single";
         const first = { id: 1, name: "First" };
         const second = { id: 2, name: "Second" };
         let held = multiple ? [1] : 1;
         const contexts = [];
         const payloads = [];
+        // Each variant targets its own select, since setups registered by an earlier
+        // variant stay registered for the rest of the test.
         customize((selects) =>
-          selects.forAll((spec) =>
+          selects.forIdentifier(name, (spec) =>
             spec.change((next, context) => {
               contexts.push(context);
               next();
@@ -1587,6 +1596,7 @@ module(
         );
         const engine = new SelectEngine(
           {
+            identifier: name,
             multiple,
             options: [selectOption(first, { description: "One" }), second],
             get value() {
@@ -1606,31 +1616,31 @@ module(
         assert.strictEqual(
           records?.[0],
           multiple ? first : second,
-          "the first payload entry is the caller's record"
+          `${name}: the first payload entry is the caller's record`
         );
         assert.strictEqual(
           records?.at(-1),
           second,
-          "the added record stays a record"
+          `${name}: the added record stays a record`
         );
         assert.strictEqual(
           proposed,
           payloads[0],
-          "middleware and the consumer share the record payload"
+          `${name}: middleware and the consumer share the record payload`
         );
         engine.clear();
         assert.deepEqual(
           contexts[1]?.records,
           multiple ? [] : null,
-          "clearing keeps select arity"
+          `${name}: clearing keeps select arity`
         );
         assert.strictEqual(
           contexts.length,
           2,
-          "middleware ran for selection and clear"
+          `${name}: middleware ran for selection and clear`
         );
-      });
-    }
+      }
+    });
 
     test("legacy callbacks and facade content receive records and preserve options by identity", function (assert) {
       const record = Object.freeze({

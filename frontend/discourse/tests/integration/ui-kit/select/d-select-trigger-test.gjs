@@ -287,22 +287,25 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("the caret shows by default", async function (assert) {
-      await render(<template><DSelect @options={{ITEMS}} /></template>);
+    test("the caret shows by default and @showCaret={{false}} suppresses it", async function (assert) {
+      for (const { name, showCaret, shown } of [
+        { name: "without @showCaret", showCaret: undefined, shown: true },
+        { name: "@showCaret={{false}}", showCaret: false, shown: false },
+      ]) {
+        await render(
+          <template>
+            <DSelect @options={{ITEMS}} @showCaret={{showCaret}} />
+          </template>
+        );
 
-      assert
-        .dom(".d-select__caret")
-        .exists("the trigger shows a caret without @showCaret");
-    });
-
-    test("@showCaret={{false}} suppresses the caret", async function (assert) {
-      await render(
-        <template><DSelect @options={{ITEMS}} @showCaret={{false}} /></template>
-      );
-
-      assert
-        .dom(".d-select__caret")
-        .doesNotExist("the caret is hidden when @showCaret is false");
+        if (shown) {
+          assert.dom(".d-select__caret").exists(`${name}: the caret shows`);
+        } else {
+          assert
+            .dom(".d-select__caret")
+            .doesNotExist(`${name}: the caret is hidden`);
+        }
+      }
     });
   }
 );
@@ -377,25 +380,34 @@ module(
 
     // Taking the label association is only half the job: having taken it, the sink owes the
     // field the behaviour a label normally provides.
-    test("a surrounding label focuses the query input without opening the panel", async function (assert) {
-      await render(
-        <template>
-          <label class="field-label">
-            <span class="field-text">Choice</span>
-            <FrameHost @value={{1}} />
-          </label>
-        </template>
-      );
+    // The button and static variants have no inner input, so the controller is the trigger.
+    test("a surrounding label focuses the controller without opening the panel", async function (assert) {
+      for (const { variant, focused } of [
+        { variant: undefined, focused: ".d-select__input" },
+        { variant: "button", focused: ".d-select__trigger" },
+      ]) {
+        const name = variant ?? "typeahead";
+        await render(
+          <template>
+            <label class="field-label">
+              <span class="field-text">Choice</span>
+              <FrameHost @value={{1}} @variant={{variant}} />
+            </label>
+          </template>
+        );
 
-      await click(".field-text");
-      assert.strictEqual(
-        document.activeElement,
-        find(".d-select__input"),
-        "the query input takes focus"
-      );
-      assert
-        .dom("[role='listbox']")
-        .doesNotExist("clicking the caption does not open the panel");
+        await click(".field-text");
+        assert.strictEqual(
+          document.activeElement,
+          find(focused),
+          `${name}: the controller takes focus`
+        );
+        assert
+          .dom("[role='listbox']")
+          .doesNotExist(
+            `${name}: clicking the caption does not open the panel`
+          );
+      }
     });
 
     // Focus alone would leave the caret wherever a programmatic focus drops it, and the
@@ -426,25 +438,6 @@ module(
         input.selectionEnd,
         input.value.length,
         "nothing is selected for overtype"
-      );
-    });
-
-    // The button and static variants have no inner input, so the controller is the trigger.
-    test("a surrounding label focuses a button trigger", async function (assert) {
-      await render(
-        <template>
-          <label class="field-label">
-            <span class="field-text">Choice</span>
-            <FrameHost @value={{1}} @variant="button" />
-          </label>
-        </template>
-      );
-
-      await click(".field-text");
-      assert.strictEqual(
-        document.activeElement,
-        find(".d-select__trigger"),
-        "the trigger takes focus"
       );
     });
 
@@ -1384,37 +1377,10 @@ module(
     // select-kit clears on Backspace-with-an-empty-filter unconditionally
     // (select-kit-filter.gjs), and DSelect's own multi path already matches it. Gating only the
     // single path behind the clear control left a picker a reader could reach a value in but not leave.
-    test("Backspace on an empty query clears a single selection in the default clear mode", async function (assert) {
-      await render(<template><Host @value={{2}} /></template>);
-
-      await click("[role='combobox']");
-      await fillIn("[role='combobox']", "");
-      await triggerKeyEvent("[role='combobox']", "keydown", "Backspace");
-
-      assert
-        .dom("[role='listbox']")
-        .exists("the list is still open after clearing");
-      assert
-        .dom("[role='option'][aria-selected='true']")
-        .doesNotExist("the held value is gone, matching select-kit's gesture");
-    });
-
-    test("Backspace with text still in the query only edits the query", async function (assert) {
-      await render(<template><Host @value={{2}} /></template>);
-
-      await click("[role='combobox']");
-      await fillIn("[role='combobox']", "Ban");
-      await triggerKeyEvent("[role='combobox']", "keydown", "Backspace");
-
-      assert
-        .dom("[role='option'][aria-selected='true']")
-        .exists("a non-empty query means Backspace is ordinary text editing");
-    });
-
     // The typeahead merges the value display and the query into ONE field, so unlike select-kit
     // (whose filter is a separate, always-empty input) the query is not empty while a value is
     // shown. Clearing is therefore a two-step gesture: empty the field, then Backspace.
-    test("the typeahead input holds the label, so clearing takes emptying it first", async function (assert) {
+    test("Backspace only clears a single selection once the query is empty", async function (assert) {
       await render(<template><Host @value={{2}} /></template>);
       await click("[role='combobox']");
 
@@ -1430,11 +1396,22 @@ module(
         .dom("[role='option'][aria-selected='true']")
         .exists("a Backspace aimed at the label text is ordinary editing");
 
-      await fillIn("[role='combobox']", "");
+      await fillIn("[role='combobox']", "Ban");
       await triggerKeyEvent("[role='combobox']", "keydown", "Backspace");
       assert
         .dom("[role='option'][aria-selected='true']")
-        .doesNotExist("once the query is empty, Backspace clears the value");
+        .exists("a non-empty query means Backspace is ordinary text editing");
+
+      await fillIn("[role='combobox']", "");
+      await triggerKeyEvent("[role='combobox']", "keydown", "Backspace");
+      assert
+        .dom("[role='listbox']")
+        .exists("the list is still open after clearing");
+      assert
+        .dom("[role='option'][aria-selected='true']")
+        .doesNotExist(
+          "once the query is empty, Backspace clears the value, matching select-kit's gesture"
+        );
     });
   }
 );
@@ -1447,53 +1424,38 @@ module(
     // The control variants have no text input, so the closed trigger IS the empty-query state.
     // Gating their Backspace behind the clear control left a static select with no way out at all —
     // not even the two-step gesture the typeahead offers.
-    test("Backspace on a closed static trigger clears the value in the default clear mode", async function (assert) {
-      await render(
-        <template><Host @value={{2}} @variant="static" /></template>
-      );
-
-      await focus(".d-select__trigger");
-      await triggerKeyEvent(".d-select__trigger", "keydown", "Backspace");
-
-      assert
-        .dom(".d-select__placeholder")
-        .exists("the trigger falls back to its placeholder once cleared");
-    });
-
-    test("Delete on a closed button trigger clears the value in the default clear mode", async function (assert) {
-      await render(
-        <template><Host @value={{2}} @variant="button" /></template>
-      );
-
-      await focus(".d-select__trigger");
-      await triggerKeyEvent(".d-select__trigger", "keydown", "Delete");
-
-      assert
-        .dom(".d-select__placeholder")
-        .exists("the same gesture works on the disclosure trigger");
-    });
-
     // Clearing a single select has no other signal: the row leaves the list's selected state and
     // the trigger's accessible name changes, neither of which a reader is reliably told about.
-    test("clearing a single selection is announced", async function (assert) {
+    test("Backspace or Delete on a closed control trigger clears the value in the default clear mode, and says so", async function (assert) {
       const announce = sinon.spy(
         getOwner(this).lookup("service:a11y"),
         "announce"
       );
 
-      await render(
-        <template><Host @value={{2}} @variant="static" /></template>
-      );
+      for (const { variant, key } of [
+        { variant: "static", key: "Backspace" },
+        { variant: "button", key: "Delete" },
+      ]) {
+        announce.resetHistory();
+        await render(
+          <template><Host @value={{2}} @variant={{variant}} /></template>
+        );
 
-      await focus(".d-select__trigger");
-      await triggerKeyEvent(".d-select__trigger", "keydown", "Backspace");
+        await focus(".d-select__trigger");
+        await triggerKeyEvent(".d-select__trigger", "keydown", key);
 
-      assert.strictEqual(
-        announce.withArgs(i18n("d_select.selection_cleared"), "polite")
-          .callCount,
-        1,
-        "the reader is told the value is gone"
-      );
+        assert
+          .dom(".d-select__placeholder")
+          .exists(
+            `${key} on ${variant}: the trigger falls back to its placeholder once cleared`
+          );
+        assert.strictEqual(
+          announce.withArgs(i18n("d_select.selection_cleared"), "polite")
+            .callCount,
+          1,
+          `${key} on ${variant}: the reader is told the value is gone`
+        );
+      }
     });
   }
 );
@@ -2836,7 +2798,7 @@ module(
       assert.strictEqual(nameOf(find(".d-select")), "Fruit, 2 selected");
     });
 
-    test("overflow shows N chips and the rest as +K", async function (assert) {
+    test("overflow shows N chips and the rest as +K, and a local button list relies on the checked list", async function (assert) {
       await render(
         <template>
           <CompactHost
@@ -2851,18 +2813,7 @@ module(
       assert.dom(`${TRIGGER} .d-select__chip`).hasText("Apple");
       assert.dom(".d-select__chips-more").hasText("+2");
       assert.strictEqual(nameOf(find(".d-select")), "Fruit, 3 selected");
-    });
 
-    test("overflow on a local button list relies on the checked list", async function (assert) {
-      await render(
-        <template>
-          <CompactHost
-            @maxVisibleChips={{1}}
-            @value={{array 1 2 3}}
-            @variant="button"
-          />
-        </template>
-      );
       await click(TRIGGER);
 
       assert
@@ -2876,7 +2827,7 @@ module(
         );
     });
 
-    test("the desktop typeahead compacts and lists held items in its panel", async function (assert) {
+    test("the desktop typeahead compacts, lists held items in its panel, and keeps typing when the strip is pressed", async function (assert) {
       await render(
         <template>
           <CompactHost @maxVisibleChips={{0}} @value={{array 1 2}} />
@@ -2898,6 +2849,13 @@ module(
 
       await click("[role='combobox']");
       assert.dom(".d-select__strip button").exists({ count: 2 });
+
+      await click(".d-select__strip");
+      assert.strictEqual(
+        document.activeElement,
+        find("[role='combobox']"),
+        "pressing the strip itself keeps focus in the search field"
+      );
     });
 
     test("ArrowLeft from the compact input reaches the strip", async function (assert) {
@@ -2971,22 +2929,6 @@ module(
       assert.true(
         chip.bottom <= box.bottom + 0.5,
         "the new chip's bottom is in view"
-      );
-    });
-
-    test("pressing the strip itself keeps typing in the search field", async function (assert) {
-      await render(
-        <template>
-          <CompactHost @maxVisibleChips={{0}} @value={{array 1 2}} />
-        </template>
-      );
-      await click("[role='combobox']");
-      await click(".d-select__strip");
-
-      assert.strictEqual(
-        document.activeElement,
-        find("[role='combobox']"),
-        "focus stays in the search field"
       );
     });
 
@@ -3924,11 +3866,12 @@ module("Integration | ui-kit | select | DSelect (menu item)", function (hooks) {
     }
   });
 
-  test("Up and Down wrap around a menu item's list", async function (assert) {
+  test("Up and Down wrap around a menu item's list, and the arrow back toward the row closes it", async function (assert) {
     await renderMenuItem();
     await focus(TRIGGER);
     await triggerKeyEvent(TRIGGER, "keydown", "ArrowRight");
 
+    assert.dSelect(".d-select").isOpen("the list is open");
     assert
       .dom(".d-select__option.--active[data-value='1']")
       .exists("the list opens on the held option");
@@ -3944,14 +3887,6 @@ module("Integration | ui-kit | select | DSelect (menu item)", function (hooks) {
     assert
       .dom(".d-select__option.--active[data-value='1']")
       .exists("Down from the last option moves to the first");
-  });
-
-  test("the arrow back toward the row closes a menu item's list", async function (assert) {
-    await renderMenuItem();
-    await focus(TRIGGER);
-    await triggerKeyEvent(TRIGGER, "keydown", "ArrowRight");
-
-    assert.dSelect(".d-select").isOpen("the list is open");
 
     await triggerKeyEvent(TRIGGER, "keydown", "ArrowLeft");
 

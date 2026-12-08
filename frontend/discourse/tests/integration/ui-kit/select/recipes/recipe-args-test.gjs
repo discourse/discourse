@@ -256,6 +256,15 @@ function comboboxOf(root) {
  * How each form field argument shows that a recipe passed it on: the arguments to render with
  * (beside the recipe's data), and the check.
  */
+/** Field arguments that only add attributes, so several fit in one render. */
+const ATTRIBUTE_FIELD_ARGS = new Set([
+  "ariaLabelledBy",
+  "ariaRequired",
+  "describedBy",
+  "id",
+  "invalid",
+]);
+
 const FIELD_PROBES = {
   ariaLabelledBy: {
     args: () => ({ ariaLabelledBy: "probe-label" }),
@@ -463,11 +472,24 @@ module(
     });
 
     for (const recipe of RECIPES.filter(({ field }) => field !== false)) {
-      for (const key of fieldArgsOf(recipe)) {
-        test(`${recipe.name} forwards the field's @${key}`, async function (assert) {
+      const keys = fieldArgsOf(recipe);
+      // Arguments that only name or describe the field don't change what it holds, so one
+      // render checks them all; the rest change the value or state and get a render each.
+      const renders = [
+        keys.filter((key) => ATTRIBUTE_FIELD_ARGS.has(key)),
+        ...keys
+          .filter((key) => !ATTRIBUTE_FIELD_ARGS.has(key))
+          .map((key) => [key]),
+      ].filter((group) => group.length);
+
+      for (const group of renders) {
+        test(`${recipe.name} forwards the field's ${group.map((key) => `@${key}`).join(", ")}`, async function (assert) {
           const Recipe = recipe.component;
           const data = recipe.data ?? {};
-          const probeArgs = FIELD_PROBES[key].args(recipe);
+          const probeArgs = Object.assign(
+            {},
+            ...group.map((key) => FIELD_PROBES[key].args(recipe))
+          );
 
           await render(
             <template>
@@ -492,10 +514,12 @@ module(
             </template>
           );
 
-          await FIELD_PROBES[key].check(
-            assert,
-            document.querySelector(".d-select")
-          );
+          for (const key of group) {
+            await FIELD_PROBES[key].check(
+              assert,
+              document.querySelector(".d-select")
+            );
+          }
         });
       }
     }
@@ -561,36 +585,36 @@ module(
         ...(recipe.legacyKind ? ["legacyKind"] : []),
       ];
 
-      for (const key of keys) {
-        test(`${recipe.name} forwards the shared @${key}`, async function (assert) {
-          const seen = watchIdentifier();
-          const value = recipe.single ? recipe.value() : recipe.values();
-          const lockedValues =
-            recipe.locked?.() ?? recipe.values?.().slice(0, 1);
-          const data = recipe.data ?? {};
-          const Recipe = recipe.component;
+      // The render is the same whichever argument is probed, so one render checks them all.
+      test(`${recipe.name} forwards the shared arguments`, async function (assert) {
+        const seen = watchIdentifier();
+        const value = recipe.single ? recipe.value() : recipe.values();
+        const lockedValues = recipe.locked?.() ?? recipe.values?.().slice(0, 1);
+        const data = recipe.data ?? {};
+        const Recipe = recipe.component;
 
-          await render(
-            <template>
-              <Recipe
-                @emit={{recipe.emit}}
-                @fonts={{data.fonts}}
-                @identifier={{IDENTIFIER}}
-                @instanceContext={{INSTANCE_CONTEXT}}
-                @legacyKind={{LEGACY_KIND}}
-                @lockedValues={{lockedValues}}
-                @multiple={{if recipe.single false true}}
-                @options={{data.options}}
-                @palettes={{data.palettes}}
-                @selectedIcon="star"
-                @value={{value}}
-              />
-            </template>
-          );
+        await render(
+          <template>
+            <Recipe
+              @emit={{recipe.emit}}
+              @fonts={{data.fonts}}
+              @identifier={{IDENTIFIER}}
+              @instanceContext={{INSTANCE_CONTEXT}}
+              @legacyKind={{LEGACY_KIND}}
+              @lockedValues={{lockedValues}}
+              @multiple={{if recipe.single false true}}
+              @options={{data.options}}
+              @palettes={{data.palettes}}
+              @selectedIcon="star"
+              @value={{value}}
+            />
+          </template>
+        );
 
+        for (const key of keys) {
           await PROBES[key](assert, { seen });
-        });
-      }
+        }
+      });
     }
 
     for (const recipe of RECIPES.filter(({ legacyKind }) => !legacyKind)) {

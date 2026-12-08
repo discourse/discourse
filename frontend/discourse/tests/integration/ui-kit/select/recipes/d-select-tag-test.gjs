@@ -199,7 +199,7 @@ module(
         assert.true(optionNamed("bug").classList.contains("x-select-tag"));
       });
 
-      test("an action row draws its icon property once", async function (assert) {
+      test("an action row draws its icon property once, and a record field named icon draws nothing", async function (assert) {
         stubSearch();
         withPluginApi((api) =>
           api.registerValueTransformer("select-customizations", ({ value }) => {
@@ -213,34 +213,9 @@ module(
                     onSelect() {},
                   }
                 ),
-                ...options,
-              ])
-            );
-          })
-        );
-
-        await render(<template><SelectTagHost @multiple={{true}} /></template>);
-        await click(".d-select__trigger");
-
-        const row = find("[role='option'][data-value='suggest']");
-        assert.dom(row).hasText("Suggest tags");
-        assert
-          .dom(".d-icon-discourse-sparkles", row)
-          .exists(
-            { count: 1 },
-            "the row draws the resolved option's icon once"
-          );
-      });
-
-      test("an action row's record field named icon draws nothing", async function (assert) {
-        stubSearch();
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) => {
-            value.forKind("select-tag", (spec) =>
-              spec.content((options) => [
                 selectOption(
                   {
-                    id: "suggest",
+                    id: "suggest-record",
                     name: "Suggest tags",
                     icon: "discourse-sparkles",
                   },
@@ -255,11 +230,31 @@ module(
         await render(<template><SelectTagHost @multiple={{true}} /></template>);
         await click(".d-select__trigger");
 
-        const row = find("[role='option'][data-value='suggest']");
-        assert.dom(row).hasText("Suggest tags");
-        assert
-          .dom(".d-icon-discourse-sparkles", row)
-          .doesNotExist("only the icon property is drawn");
+        const variants = [
+          {
+            name: "the icon property",
+            value: "suggest",
+            count: 1,
+            message: "the row draws the resolved option's icon once",
+          },
+          {
+            name: "a record field named icon",
+            value: "suggest-record",
+            count: 0,
+            message: "only the icon property is drawn",
+          },
+        ];
+
+        for (const variant of variants) {
+          const row = find(`[role='option'][data-value='${variant.value}']`);
+          assert.dom(row).hasText("Suggest tags", `${variant.name}: the label`);
+          assert
+            .dom(".d-icon-discourse-sparkles", row)
+            .exists(
+              { count: variant.count },
+              `${variant.name}: ${variant.message}`
+            );
+        }
       });
 
       test("emits tag objects and accepts held names", async function (assert) {
@@ -579,51 +574,47 @@ module(
         this.siteSettings.max_tag_search_results = 5;
       });
 
-      test("a single picker is named Tag, not by its placeholder", async function (assert) {
+      test("a picker is named Tag or Tags by how many tags it holds, not by its placeholder", async function (assert) {
         const accessibleName = await loadAccessibleName();
+        const variants = [
+          { name: "a single picker", expected: i18n("tagging.tag") },
+          {
+            name: "a multiple picker",
+            multiple: true,
+            expected: i18n("tagging.tags"),
+          },
+          {
+            name: "a multiple picker that holds one tag",
+            maximum: 1,
+            multiple: true,
+            expected: i18n("tagging.tag"),
+          },
+          {
+            name: "a multiple picker on a site that allows one tag",
+            multiple: true,
+            siteMaximum: 1,
+            expected: i18n("tagging.tag"),
+          },
+        ];
 
-        await render(<template><DSelectTag /></template>);
+        for (const variant of variants) {
+          this.siteSettings.max_tags_per_topic = variant.siteMaximum ?? 5;
 
-        assert.strictEqual(
-          accessibleName(find("[role='combobox']")),
-          i18n("tagging.tag")
-        );
-      });
+          await render(
+            <template>
+              <DSelectTag
+                @maximum={{variant.maximum}}
+                @multiple={{variant.multiple}}
+              />
+            </template>
+          );
 
-      test("a multiple picker is named Tags", async function (assert) {
-        const accessibleName = await loadAccessibleName();
-
-        await render(<template><DSelectTag @multiple={{true}} /></template>);
-
-        assert.strictEqual(
-          accessibleName(find("[role='combobox']")),
-          i18n("tagging.tags")
-        );
-      });
-
-      test("a multiple picker that holds one tag is named Tag", async function (assert) {
-        const accessibleName = await loadAccessibleName();
-
-        await render(
-          <template><DSelectTag @maximum={{1}} @multiple={{true}} /></template>
-        );
-
-        assert.strictEqual(
-          accessibleName(find("[role='combobox']")),
-          i18n("tagging.tag")
-        );
-      });
-
-      test("a multiple picker on a site that allows one tag is named Tag", async function (assert) {
-        this.siteSettings.max_tags_per_topic = 1;
-        const accessibleName = await loadAccessibleName();
-
-        await render(<template><DSelectTag @multiple={{true}} /></template>);
-
-        assert.strictEqual(
-          accessibleName(find("[role='combobox']")),
-          i18n("tagging.tag")
-        );
+          assert.strictEqual(
+            accessibleName(find("[role='combobox']")),
+            variant.expected,
+            `${variant.name}: is named ${variant.expected}`
+          );
+        }
       });
 
       test("@ariaLabelledBy names it after a visible caption", async function (assert) {

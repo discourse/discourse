@@ -61,13 +61,93 @@ module(
     });
 
     module("breadcrumbs", function () {
-      test("a top-level pick routes to the category", async function (assert) {
-        await render(
-          <template><BreadCrumbs @categories={{this.categories}} /></template>
-        );
-        await pick(TOP, 1);
+      test("a pick routes to the matching list", async function (assert) {
+        const variants = [
+          {
+            name: "a top-level pick",
+            selector: TOP,
+            value: 1,
+            url: "/c/bug/1",
+          },
+          {
+            name: "a subcategory pick",
+            category: 2,
+            selector: SUB,
+            value: 26,
+            url: "/c/feature/spec/26",
+          },
+          {
+            name: "no subcategories",
+            category: 2,
+            selector: SUB,
+            value: NO_CATEGORIES_ID,
+            url: "/c/feature/2/none",
+          },
+          {
+            name: "removing a subcategory filter",
+            category: 26,
+            selector: SUB,
+            value: ALL_CATEGORIES_ID,
+            url: "/c/feature/2",
+          },
+          {
+            name: "leaving a no-subcategories list",
+            category: 2,
+            noSubcategories: true,
+            selector: TOP,
+            value: 1,
+            url: "/c/bug/1",
+          },
+          {
+            name: "removing the filter at the top level",
+            category: 1,
+            selector: TOP,
+            value: ALL_CATEGORIES_ID,
+            url: "/",
+          },
+          {
+            name: "a pick with a current tag",
+            tag: { id: 7, name: "monkey", slug: "monkey" },
+            selector: TOP,
+            value: 1,
+            url: "/tags/c/bug/1/monkey/7",
+          },
+          {
+            name: "a pick while editing a category",
+            category: 1,
+            editingCategory: true,
+            editingCategoryTab: "settings",
+            selector: TOP,
+            value: 3,
+            url: "/c/meta/edit/settings",
+          },
+        ];
 
-        assert.true(this.routeToUrl.calledOnceWithExactly("/c/bug/1"));
+        for (const variant of variants) {
+          this.routeToUrl.resetHistory();
+          const category =
+            variant.category == null
+              ? undefined
+              : Category.findById(variant.category);
+          await render(
+            <template>
+              <BreadCrumbs
+                @categories={{this.categories}}
+                @category={{category}}
+                @editingCategory={{variant.editingCategory}}
+                @editingCategoryTab={{variant.editingCategoryTab}}
+                @noSubcategories={{variant.noSubcategories}}
+                @tag={{variant.tag}}
+              />
+            </template>
+          );
+          await pick(variant.selector, variant.value);
+
+          assert.true(
+            this.routeToUrl.calledOnceWithExactly(variant.url),
+            `${variant.name}: routes to ${variant.url}`
+          );
+        }
       });
 
       test("a lazy subcategory level asks the server once as its categories arrive", async function (assert) {
@@ -118,53 +198,6 @@ module(
         assert.strictEqual(requests.length, 1);
       });
 
-      test("a subcategory pick routes under its parent", async function (assert) {
-        const category = Category.findById(2);
-        await render(
-          <template>
-            <BreadCrumbs
-              @categories={{this.categories}}
-              @category={{category}}
-            />
-          </template>
-        );
-        await pick(SUB, 26);
-
-        assert.true(
-          this.routeToUrl.calledOnceWithExactly("/c/feature/spec/26")
-        );
-      });
-
-      test("no subcategories routes to the parent's own topics", async function (assert) {
-        const category = Category.findById(2);
-        await render(
-          <template>
-            <BreadCrumbs
-              @categories={{this.categories}}
-              @category={{category}}
-            />
-          </template>
-        );
-        await pick(SUB, NO_CATEGORIES_ID);
-
-        assert.true(this.routeToUrl.calledOnceWithExactly("/c/feature/2/none"));
-      });
-
-      test("removing a subcategory filter returns to the parent", async function (assert) {
-        const category = Category.findById(26);
-        await render(
-          <template>
-            <BreadCrumbs
-              @categories={{this.categories}}
-              @category={{category}}
-            />
-          </template>
-        );
-        await pick(SUB, ALL_CATEGORIES_ID);
-
-        assert.true(this.routeToUrl.calledOnceWithExactly("/c/feature/2"));
-      });
-
       test("a parent that lists no subcategories by default is asked for all of them", async function (assert) {
         const category = Category.findById(26);
         const parent = category.parentCategory;
@@ -189,22 +222,6 @@ module(
         }
       });
 
-      test("leaving a no-subcategories list includes subcategories again", async function (assert) {
-        const category = Category.findById(2);
-        await render(
-          <template>
-            <BreadCrumbs
-              @categories={{this.categories}}
-              @category={{category}}
-              @noSubcategories={{true}}
-            />
-          </template>
-        );
-        await pick(TOP, 1);
-
-        assert.true(this.routeToUrl.calledOnceWithExactly("/c/bug/1"));
-      });
-
       test("customizations reach the breadcrumbs' category drops by identifier", async function (assert) {
         withPluginApi((api) =>
           api.registerValueTransformer("select-customizations", ({ value }) => {
@@ -220,54 +237,6 @@ module(
         );
 
         assert.dom(`${TOP} .d-select__placeholder`).hasText("breadcrumb level");
-      });
-
-      test("removing the filter at the top level routes home", async function (assert) {
-        const category = Category.findById(1);
-        await render(
-          <template>
-            <BreadCrumbs
-              @categories={{this.categories}}
-              @category={{category}}
-            />
-          </template>
-        );
-        await pick(TOP, ALL_CATEGORIES_ID);
-
-        assert.true(this.routeToUrl.calledOnceWithExactly("/"));
-      });
-
-      test("the current tag stays in the route", async function (assert) {
-        const tag = { id: 7, name: "monkey", slug: "monkey" };
-        await render(
-          <template>
-            <BreadCrumbs @categories={{this.categories}} @tag={{tag}} />
-          </template>
-        );
-        await pick(TOP, 1);
-
-        assert.true(
-          this.routeToUrl.calledOnceWithExactly("/tags/c/bug/1/monkey/7")
-        );
-      });
-
-      test("while editing a category a pick opens the same settings tab", async function (assert) {
-        const category = Category.findById(1);
-        await render(
-          <template>
-            <BreadCrumbs
-              @categories={{this.categories}}
-              @category={{category}}
-              @editingCategory={{true}}
-              @editingCategoryTab="settings"
-            />
-          </template>
-        );
-        await pick(TOP, 3);
-
-        assert.true(
-          this.routeToUrl.calledOnceWithExactly("/c/meta/edit/settings")
-        );
       });
 
       test("a subcategory drop leaves out categories muted through their parent", async function (assert) {
@@ -432,18 +401,27 @@ module(
         this.nameOf = await loadAccessibleName();
       });
 
-      /** Asserts the picker in `container` is named by the caption found there. */
-      function assertNamedByCaption(assert, nameOf, container, caption) {
+      /**
+       * Asserts the picker in `container` is named by the caption found there.
+       * The message is `container`'s class, after `prefix` when one is given.
+       */
+      function assertNamedByCaption(
+        assert,
+        nameOf,
+        container,
+        caption,
+        prefix
+      ) {
         const control = container.querySelector("[role='combobox']");
         assert.strictEqual(
           nameOf(control),
           container.querySelector(caption).textContent.trim(),
-          container.className
+          prefix ? `${prefix}: ${container.className}` : container.className
         );
       }
 
-      for (const muteAll of [false, true]) {
-        test(`each preferences list is named by its caption (mute all: ${muteAll})`, async function (assert) {
+      test("each preferences list is named by its caption, with and without mute all", async function (assert) {
+        for (const muteAll of [false, true]) {
           this.siteSettings.mute_all_categories_by_default = muteAll;
           const model = {
             watchedCategories: [],
@@ -464,12 +442,22 @@ module(
           );
 
           const lists = findAll(".tracking-controls");
-          assert.strictEqual(lists.length, 4);
+          assert.strictEqual(
+            lists.length,
+            4,
+            `mute all ${muteAll}: four lists are drawn`
+          );
           for (const list of lists) {
-            assertNamedByCaption(assert, this.nameOf, list, "label");
+            assertNamedByCaption(
+              assert,
+              this.nameOf,
+              list,
+              "label",
+              `mute all ${muteAll}`
+            );
           }
-        });
-      }
+        }
+      });
 
       test("each group list is named by its caption", async function (assert) {
         const controller = {
@@ -512,8 +500,8 @@ module(
         );
       });
 
-      for (const type of ["category", "category_list"]) {
-        test(`a ${type} form field is named by its title`, async function (assert) {
+      test("category and category_list form fields are named by their title", async function (assert) {
+        for (const type of ["category", "category_list"]) {
           const definition = { key: "picked", label: "Picked here", type };
           await render(
             <template>
@@ -530,10 +518,11 @@ module(
             assert,
             this.nameOf,
             find(".form-kit__field"),
-            ".form-kit__container-title > span"
+            ".form-kit__container-title > span",
+            type
           );
-        });
-      }
+        }
+      });
 
       test("a category list site setting is named by its heading", async function (assert) {
         const setting = SiteSetting.create({
@@ -579,11 +568,11 @@ module(
         );
       });
 
-      for (const [kind, Filter, name] of [
-        ["category", ReportFilterCategory, "categories.category"],
-        ["category list", ReportFilterCategoryList, "categories.categories"],
-      ]) {
-        test(`a report's ${kind} filter is named for what it filters`, async function (assert) {
+      test("a report's category and category list filters are named for what they filter", async function (assert) {
+        for (const [kind, Filter, name] of [
+          ["category", ReportFilterCategory, "categories.category"],
+          ["category list", ReportFilterCategoryList, "categories.categories"],
+        ]) {
           const filter = { id: "category" };
           const noop = () => {};
           await render(
@@ -594,10 +583,11 @@ module(
 
           assert.strictEqual(
             this.nameOf(find("[role='combobox']")),
-            i18n(name)
+            i18n(name),
+            `${kind}: is named ${i18n(name)}`
           );
-        });
-      }
+        }
+      });
 
       test("the dashboard's activity by category filter is named for what it filters and how many it holds", async function (assert) {
         const activity = { total: 0, rows: [] };

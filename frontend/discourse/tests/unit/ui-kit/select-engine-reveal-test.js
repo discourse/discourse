@@ -37,14 +37,22 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
   setupTest(hooks);
 
   module("client source", function () {
-    test("renders the whole filtered list, not a bounded window", function (assert) {
-      const engine = new SelectEngine({ options: clientItems(5000) });
+    test("the whole filtered client list renders fresh, after a filter change and after reload", function (assert) {
+      for (const [name, act] of [
+        ["fresh", () => {}],
+        ["a filter matching every row", (engine) => engine.setFilter("Item")],
+        ["reload", (engine) => engine.reload()],
+      ]) {
+        const engine = new SelectEngine({ options: clientItems(5000) });
 
-      assert.strictEqual(
-        engine.loadOptions(engine.loadContext).length,
-        5000,
-        "the full client list renders — DVirtualList owns the render window now"
-      );
+        act(engine);
+
+        assert.strictEqual(
+          engine.loadOptions(engine.loadContext).length,
+          5000,
+          `${name}: the full client list renders, not a bounded window`
+        );
+      }
     });
 
     test("filteredOptions is frozen and cannot corrupt the source", function (assert) {
@@ -75,34 +83,28 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       );
     });
 
-    test("a short list renders whole and cannot reveal more", function (assert) {
-      const engine = new SelectEngine({ options: clientItems(3) });
+    test("a client list of any length renders whole and never reveals or caps", function (assert) {
+      for (const count of [3, 5000]) {
+        const engine = new SelectEngine({ options: clientItems(count) });
 
-      assert.strictEqual(engine.loadOptions(engine.loadContext).length, 3);
-      assert.false(engine.canRevealMore, "nothing left to reveal");
-      assert.false(engine.atCapWithMore, "not pinned at the cap");
-    });
-
-    test("a large client list never reveals and never caps", function (assert) {
-      const engine = new SelectEngine({ options: clientItems(5000) });
-
-      assert.false(
-        engine.canRevealMore,
-        "a fully-rendered client list has nothing left to reveal"
-      );
-      assert.false(
-        engine.revealMore(),
-        "revealMore is an inert no-op for a client source"
-      );
-      assert.strictEqual(
-        engine.loadOptions(engine.loadContext).length,
-        5000,
-        "the rendered set is unchanged by the no-op reveal"
-      );
-      assert.false(
-        engine.atCapWithMore,
-        "no client cap means the narrow hint never fires for a client source"
-      );
+        assert.false(
+          engine.canRevealMore,
+          `${count}: a fully-rendered client list has nothing left to reveal`
+        );
+        assert.false(
+          engine.revealMore(),
+          `${count}: revealMore is an inert no-op for a client source`
+        );
+        assert.strictEqual(
+          engine.loadOptions(engine.loadContext).length,
+          count,
+          `${count}: the rendered set is the whole list, unchanged by the no-op reveal`
+        );
+        assert.false(
+          engine.atCapWithMore,
+          `${count}: no client cap means the narrow hint never fires`
+        );
+      }
     });
 
     test("counts and displayed membership follow the filter independently of loading", function (assert) {
@@ -138,30 +140,6 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
         engine.filteredOptions.length,
         1,
         "the rendered set narrows with the filter"
-      );
-    });
-
-    test("changing the filter re-renders the full filtered list", function (assert) {
-      const engine = new SelectEngine({ options: clientItems(5000) });
-
-      engine.setFilter("Item");
-
-      assert.strictEqual(
-        engine.loadOptions(engine.loadContext).length,
-        5000,
-        "every row matches the term, so the whole filtered list renders"
-      );
-    });
-
-    test("reload re-renders the full list", function (assert) {
-      const engine = new SelectEngine({ options: clientItems(5000) });
-
-      engine.reload();
-
-      assert.strictEqual(
-        engine.loadOptions(engine.loadContext).length,
-        5000,
-        "a retry re-renders the whole list, not a bounded prefix"
       );
     });
 
@@ -249,6 +227,8 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
     });
 
     test("still accepts a bare array response", async function (assert) {
+      // Existing callers invoke loadItems(loadContext) with no second argument; reading
+      // opts.signal unguarded would throw here.
       const { load } = recordingLoad(() => clientItems(10));
       const engine = new SelectEngine({ load });
 
@@ -459,60 +439,43 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       assert.false(engine.canRevealMore, "the promised thirty are loaded");
     });
 
-    test("changing the filter discards the accumulated pages", async function (assert) {
-      const { load, calls } = recordingLoad((offset) => ({
-        options: Array.from({ length: 10 }, (_, i) => ({
-          id: offset + i + 1,
-          name: `Item ${offset + i + 1}`,
-        })),
-        hasMore: true,
-      }));
-      const engine = new SelectEngine({ load });
+    test("a filter change or a reload discards the accumulated pages", async function (assert) {
+      for (const [name, act] of [
+        ["a new search", (engine) => engine.setFilter("new search")],
+        ["a reload", (engine) => engine.reload()],
+      ]) {
+        const { load, calls } = recordingLoad((offset) => ({
+          options: Array.from({ length: 10 }, (_, i) => ({
+            id: offset + i + 1,
+            name: `Item ${offset + i + 1}`,
+          })),
+          hasMore: true,
+        }));
+        const engine = new SelectEngine({ load });
 
-      await engine.loadOptions(engine.loadContext);
-      engine.revealMore();
-      const accumulated = await engine.loadOptions(engine.loadContext);
-      assert.strictEqual(accumulated.length, 20, "two pages accumulated");
+        await engine.loadOptions(engine.loadContext);
+        engine.revealMore();
+        const accumulated = await engine.loadOptions(engine.loadContext);
+        assert.strictEqual(
+          accumulated.length,
+          20,
+          `${name}: two pages accumulated`
+        );
 
-      engine.setFilter("new search");
-      const result = await engine.loadOptions(engine.loadContext);
+        act(engine);
+        const result = await engine.loadOptions(engine.loadContext);
 
-      assert.strictEqual(
-        calls.at(-1).offset,
-        0,
-        "a new search re-pages from the start"
-      );
-      assert.strictEqual(
-        result.length,
-        10,
-        "the previous search's rows are gone"
-      );
-    });
-
-    test("reload discards the accumulated pages", async function (assert) {
-      const { load, calls } = recordingLoad((offset) => ({
-        options: Array.from({ length: 10 }, (_, i) => ({
-          id: offset + i + 1,
-          name: `Item ${offset + i + 1}`,
-        })),
-        hasMore: true,
-      }));
-      const engine = new SelectEngine({ load });
-
-      await engine.loadOptions(engine.loadContext);
-      engine.revealMore();
-      const accumulated = await engine.loadOptions(engine.loadContext);
-      assert.strictEqual(accumulated.length, 20, "two pages accumulated");
-
-      engine.reload();
-      const result = await engine.loadOptions(engine.loadContext);
-
-      assert.strictEqual(calls.at(-1).offset, 0, "a retry re-pages from zero");
-      assert.strictEqual(
-        result.length,
-        10,
-        "the stale accumulation is dropped"
-      );
+        assert.strictEqual(
+          calls.at(-1).offset,
+          0,
+          `${name}: re-pages from the start`
+        );
+        assert.strictEqual(
+          result.length,
+          10,
+          `${name}: the stale accumulation is dropped`
+        );
+      }
     });
 
     test("an aborted signal stops paging without corrupting the accumulator", async function (assert) {
@@ -554,17 +517,6 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
         engine.canRevealMore,
         "the list is still revealable after an abort"
       );
-    });
-
-    test("works when the caller passes no request at all", async function (assert) {
-      // Existing callers invoke loadItems(loadContext) with no second argument; reading
-      // opts.signal unguarded would throw here.
-      const { load } = recordingLoad(() => clientItems(10));
-      const engine = new SelectEngine({ load });
-
-      const result = await engine.loadOptions(engine.loadContext);
-
-      assert.strictEqual(result.length, 10, "resolves without an options bag");
     });
 
     test("revealMore refuses while a page is already in flight", async function (assert) {
@@ -685,38 +637,55 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       );
     });
 
-    test("one all-duplicate page does not end a legitimate source", async function (assert) {
-      // Zero new rows is how an offset-ignoring source is detected, but a real paginated
-      // source can serve a duplicate-heavy page and still have more after it.
-      const pages = [
-        clientItems(10),
-        clientItems(10),
-        Array.from({ length: 10 }, (_, i) => ({
-          id: i + 11,
-          name: `Item ${i + 11}`,
-        })),
-      ];
-      let call = 0;
-      const load = () =>
-        Promise.resolve({
-          options: pages[Math.min(call++, pages.length - 1)],
-          total: 20,
-        });
-      const engine = new SelectEngine({ load });
+    test("duplicate rows neither end a source nor strand rows its total promised", async function (assert) {
+      // A real paginated source can serve a duplicate-heavy page and still have more after
+      // it, even though zero new rows is how an offset-ignoring source is detected. And with
+      // pages that overlap by 5, the raw cursor reaches 20 after two pages while only 15
+      // distinct rows have accumulated, so comparing the cursor to the total would declare
+      // exhaustion 5 rows early.
+      for (const [name, ids] of [
+        [
+          "a fully duplicated page",
+          [
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            [11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+          ],
+        ],
+        [
+          "overlapping pages",
+          [
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            [6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+            [11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+          ],
+        ],
+      ]) {
+        let call = 0;
+        const load = () =>
+          Promise.resolve({
+            options: ids[Math.min(call++, ids.length - 1)].map((id) => ({
+              id,
+              name: `Item ${id}`,
+            })),
+            total: 20,
+          });
+        const engine = new SelectEngine({ load });
 
-      let result = [];
-      for (let i = 0; i < 12; i++) {
-        result = await engine.loadOptions(engine.loadContext);
-        if (!engine.revealMore()) {
-          break;
+        let result = [];
+        for (let i = 0; i < 12; i++) {
+          result = await engine.loadOptions(engine.loadContext);
+          if (!engine.revealMore()) {
+            break;
+          }
         }
-      }
 
-      assert.strictEqual(
-        result.length,
-        20,
-        "pagination survived a fully duplicated page"
-      );
+        assert.strictEqual(
+          result.length,
+          20,
+          `${name}: every row the total promised is reachable`
+        );
+      }
     });
 
     test("a failed load keeps failing rather than yielding an empty list", async function (assert) {
@@ -750,67 +719,6 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
         "the source was asked again, not short-circuited"
       );
     });
-
-    test("a source that declares nothing is never asked for a second page", async function (assert) {
-      // A source that cannot say whether more exists is not a paginated source, so the engine
-      // takes it at its word rather than probing. This is the whole reason the contract was
-      // inverted: the probe cost every such source two wasted round-trips, each one long
-      // enough to paint a loading placeholder.
-      const { load, calls } = recordingLoad(() => clientItems(10));
-      const engine = new SelectEngine({ load });
-
-      for (let i = 0; i < 6; i++) {
-        await engine.loadOptions(engine.loadContext);
-        if (!engine.revealMore()) {
-          break;
-        }
-      }
-
-      assert.false(engine.canRevealMore, "silence ends the paging");
-      assert.false(engine.revealMore(), "further reveals are refused");
-      assert.strictEqual(calls.length, 1, "no speculative refetch at all");
-      assert.strictEqual(
-        engine.total,
-        10,
-        "and what it returned is taken as the whole set"
-      );
-    });
-
-    test("the reported total is compared against deduped rows, not the raw cursor", async function (assert) {
-      // Exactly 20 distinct rows, served as 10-row pages that overlap the previous page by
-      // 5. The raw cursor therefore reaches 20 after two pages while only 15 distinct rows
-      // have accumulated — comparing the cursor to the total declares exhaustion 5 rows
-      // early and strands them.
-      const pages = [
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-        [6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-        [11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-      ];
-      let call = 0;
-      const load = () =>
-        Promise.resolve({
-          options: pages[Math.min(call++, pages.length - 1)].map((id) => ({
-            id,
-            name: `Item ${id}`,
-          })),
-          total: 20,
-        });
-      const engine = new SelectEngine({ load });
-
-      let result = [];
-      for (let i = 0; i < 12; i++) {
-        result = await engine.loadOptions(engine.loadContext);
-        if (!engine.revealMore()) {
-          break;
-        }
-      }
-
-      assert.strictEqual(
-        result.length,
-        20,
-        "every row the total promised is reachable"
-      );
-    });
   });
 
   module("hasMore vs total", function () {
@@ -821,23 +729,53 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       }));
     }
 
-    test("an explicit hasMore:false ends the source, same as silence", async function (assert) {
-      // Redundant with omitting the field, and deliberately still legal: a cursor API can
-      // forward its own flag straight through without having to strip the false case.
-      const { load, calls } = recordingLoad((offset) => ({
-        options: uniquePage(offset, 50),
-        hasMore: false,
-      }));
-      const engine = new SelectEngine({ load });
+    test("a source that declares completeness is fetched once and sized by its rows", async function (assert) {
+      // A source that cannot say whether more exists is not a paginated source, so the engine
+      // takes it at its word rather than probing, and its count is a truthful
+      // `aria-setsize` rather than the -1 unknown encoding. An explicit hasMore:false is
+      // deliberately still legal, so a cursor API can forward its own flag straight through.
+      // A single row never fills the listbox, so the reveal sentinel fires the moment
+      // anything lets it; only the declaration keeps that from becoming a second fetch.
+      for (const [name, response, size] of [
+        ["silence", () => clientItems(10), 10],
+        [
+          "an explicit hasMore:false",
+          (offset) => ({ options: uniquePage(offset, 50), hasMore: false }),
+          50,
+        ],
+        [
+          "hasMore:false on one row",
+          () => ({ options: [{ id: 1, name: "only" }], hasMore: false }),
+          1,
+        ],
+        ["an empty bare response", () => [], 0],
+      ]) {
+        const { load, calls } = recordingLoad(response);
+        const engine = new SelectEngine({ load });
 
-      await engine.loadOptions(engine.loadContext);
+        for (let i = 0; i < 6; i++) {
+          await engine.loadOptions(engine.loadContext);
+          if (!engine.revealMore()) {
+            break;
+          }
+        }
 
-      assert.false(
-        engine.canRevealMore,
-        "the source said there is no next page"
-      );
-      assert.false(engine.revealMore(), "further reveals are refused");
-      assert.strictEqual(calls.length, 1, "no speculative second fetch");
+        assert.false(engine.canRevealMore, `${name}: ends the paging`);
+        assert.false(
+          engine.revealMore(),
+          `${name}: further reveals are refused`
+        );
+        assert.strictEqual(
+          calls.length,
+          1,
+          `${name}: no speculative refetch at all`
+        );
+        assert.strictEqual(
+          engine.total,
+          size,
+          `${name}: what it returned is taken as the whole set`
+        );
+      }
     });
 
     test("hasMore:true keeps a SHORT page revealable", async function (assert) {
@@ -860,49 +798,14 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       );
     });
 
-    test("hasMore:false on a one-row first page fetches exactly once", async function (assert) {
-      // A single row never fills the listbox, so the reveal sentinel is in view from the
-      // start and fires the moment anything lets it. Only the source's own declaration keeps
-      // that from becoming a second fetch and a second loading placeholder.
-      const { load, calls } = recordingLoad(() => ({
-        options: [{ id: 1, name: "only" }],
-        hasMore: false,
-      }));
-      const engine = new SelectEngine({ load });
-
-      for (let i = 0; i < 4; i++) {
-        await engine.loadOptions(engine.loadContext);
-        if (!engine.revealMore()) {
-          break;
-        }
-      }
-
-      assert.strictEqual(calls.length, 1, "no second page is requested");
-    });
-
-    test("hasMore:false makes the loaded count the reportable total", async function (assert) {
-      // A cursor source that pages to completion knows its size only in retrospect. Without
-      // this the set size stays -1 forever, even once every row is in hand.
-      const { load } = recordingLoad(() => ({
-        options: uniquePage(0, 7),
-        hasMore: false,
-      }));
-      const engine = new SelectEngine({ load });
-
-      await engine.loadOptions(engine.loadContext);
-
-      assert.strictEqual(
-        engine.total,
-        7,
-        "a declared-complete source reports what it handed us"
-      );
-    });
-
-    test("hasMore:true never defeats the barren-page brake", async function (assert) {
+    test("the barren-page brake stops a source that claims more forever and never sizes the set", async function (assert) {
       // The termination proof. `hasMore` is a claim from the source, and a source that
       // ignores `offset` while hardcoding `hasMore: true` would otherwise re-fetch
       // identical rows forever: the accumulator stays flat, so the cap guard never arms,
-      // and every reveal mints a fresh load key past the per-key guard.
+      // and every reveal mints a fresh load key past the per-key guard. Sizing the set from
+      // where the brake happened to stop would announce "20 results", a paging stop
+      // condition promoted into a factual claim to assistive tech, from the one source
+      // already proven untrustworthy.
       const { load, calls } = recordingLoad(() => ({
         options: clientItems(20),
         hasMore: true,
@@ -918,8 +821,17 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
 
       assert.false(engine.canRevealMore, "the brake still stops it");
       assert.true(
+        calls.length > 1,
+        "the brake was what stopped it, not silence"
+      );
+      assert.true(
         calls.length <= 3,
         `terminated in a bounded number of pages (${calls.length})`
+      );
+      assert.strictEqual(
+        engine.total,
+        undefined,
+        "but it says nothing about how many results exist"
       );
     });
 
@@ -946,60 +858,42 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       );
     });
 
-    test("a source stopped by the brake never gets to size the set", async function (assert) {
-      // The one invariant this contract must hold. The barren-page brake is the "source is
-      // replaying rows" detector: this source claims more forever while serving the same 20
-      // rows behind a set of unknown size. Sizing the set from where the brake happened to
-      // stop would announce "20 results" — a paging stop condition promoted into a factual
-      // claim to assistive tech, from the one source already proven untrustworthy.
-      const { load, calls } = recordingLoad(() => ({
-        options: clientItems(20),
-        hasMore: true,
-      }));
-      const engine = new SelectEngine({ load });
+    test("a response overshooting the cap hints and reports no total", async function (assert) {
+      // A source handing over more than the cap in one response has its tail discarded,
+      // whether it declared completeness by staying silent or with hasMore:false. Rows were
+      // dropped, so the count is NOT a truthful set size and the user must be told the list
+      // is clipped rather than get exactly 200 rows with no hint, no total and no sentinel.
+      for (const [name, response] of [
+        [
+          "hasMore:false",
+          () => ({ options: uniquePage(0, 300), hasMore: false }),
+        ],
+        ["a bare array", () => uniquePage(0, 250)],
+      ]) {
+        const { load } = recordingLoad(response);
+        const engine = new SelectEngine({ load, maxLoaded: MAX_RENDERED });
 
-      for (let i = 0; i < 6; i++) {
-        await engine.loadOptions(engine.loadContext);
-        if (!engine.revealMore()) {
-          break;
-        }
+        const result = await engine.loadOptions(engine.loadContext);
+
+        assert.strictEqual(
+          result.length,
+          MAX_RENDERED,
+          `${name}: the render stays capped`
+        );
+        assert.false(
+          engine.canRevealMore,
+          `${name}: there is no second page to ask for`
+        );
+        assert.true(
+          engine.atCapWithMore,
+          `${name}: discarded rows are surfaced rather than silently dropped`
+        );
+        assert.strictEqual(
+          engine.total,
+          undefined,
+          `${name}: truncation withdraws the derived set size`
+        );
       }
-
-      assert.false(engine.canRevealMore, "the brake stopped the paging");
-      assert.true(
-        calls.length > 1,
-        "the brake was what stopped it, not silence"
-      );
-      assert.strictEqual(
-        engine.total,
-        undefined,
-        "but it says nothing about how many results exist"
-      );
-    });
-
-    test("a truncated declared-complete page still hints and reports no total", async function (assert) {
-      // 300 rows with `hasMore: false` both fills the cap and latches exhaustion. Without
-      // consulting truncation the user gets exactly 200 rows with no hint, no total and no
-      // sentinel: 100 results gone with zero signal.
-      const { load } = recordingLoad(() => ({
-        options: uniquePage(0, 300),
-        hasMore: false,
-      }));
-      const engine = new SelectEngine({ load, maxLoaded: MAX_RENDERED });
-
-      const result = await engine.loadOptions(engine.loadContext);
-
-      assert.strictEqual(
-        result.length,
-        MAX_RENDERED,
-        "the render stays capped"
-      );
-      assert.true(engine.atCapWithMore, "the narrow hint still shows");
-      assert.strictEqual(
-        engine.total,
-        undefined,
-        "the loaded count is not the set size when rows were discarded"
-      );
     });
 
     test("a declared-complete page outranks a larger reported total", async function (assert) {
@@ -1021,26 +915,47 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       );
     });
 
-    test("an overflow tail of duplicates is not truncation", async function (assert) {
+    test("a response that loses no row at the cap is complete, not clipped", async function (assert) {
       // Truncation must mean "a row we did not already hold was discarded at the cap", not
-      // "the page was longer than the room left". 250 rows whose last 50 repeat ids already
-      // held lose nothing, so the derived total survives.
-      const { load } = recordingLoad(() => ({
-        options: [
-          ...uniquePage(0, MAX_RENDERED),
-          ...uniquePage(0, 50).map((item) => ({ ...item })),
+      // "the page was longer than the room left". A bare page whose 200th row is the last one
+      // pushed discards nothing, and neither does a tail of 50 rows repeating ids already
+      // held. A "keep typing to narrow" hint here would be a lie.
+      for (const [name, response] of [
+        [
+          "a bare page landing exactly on the cap",
+          () => uniquePage(0, MAX_RENDERED),
         ],
-        hasMore: false,
-      }));
-      const engine = new SelectEngine({ load, maxLoaded: MAX_RENDERED });
+        [
+          "an overflow tail of duplicates",
+          () => ({
+            options: [
+              ...uniquePage(0, MAX_RENDERED),
+              ...uniquePage(0, 50).map((item) => ({ ...item })),
+            ],
+            hasMore: false,
+          }),
+        ],
+      ]) {
+        const { load } = recordingLoad(response);
+        const engine = new SelectEngine({ load, maxLoaded: MAX_RENDERED });
 
-      await engine.loadOptions(engine.loadContext);
+        const result = await engine.loadOptions(engine.loadContext);
 
-      assert.strictEqual(
-        engine.total,
-        MAX_RENDERED,
-        "nothing was lost, so completeness still bounds the set"
-      );
+        assert.strictEqual(
+          result.length,
+          MAX_RENDERED,
+          `${name}: every row is mounted`
+        );
+        assert.false(
+          engine.atCapWithMore,
+          `${name}: nothing was dropped, so no hint`
+        );
+        assert.strictEqual(
+          engine.total,
+          MAX_RENDERED,
+          `${name}: completeness still sizes the set`
+        );
+      }
     });
 
     test("the derived total counts deduped rows, not the raw cursor", async function (assert) {
@@ -1101,68 +1016,6 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
         engine.total,
         undefined,
         "reload() clears it as well as a filter change"
-      );
-    });
-
-    test("a bare source overshooting the cap hints instead of losing rows silently", async function (assert) {
-      // A source handing over more than the cap in one response has its tail discarded. It
-      // declared completeness by staying silent, but 50 rows were dropped, so the count is
-      // NOT a truthful set size and the user must be told the list is clipped.
-      const { load } = recordingLoad(() => uniquePage(0, 250));
-      const engine = new SelectEngine({ load, maxLoaded: MAX_RENDERED });
-
-      const result = await engine.loadOptions(engine.loadContext);
-
-      assert.strictEqual(result.length, MAX_RENDERED, "the cap holds");
-      assert.false(engine.canRevealMore, "there is no second page to ask for");
-      assert.true(
-        engine.atCapWithMore,
-        "discarded rows are surfaced rather than silently dropped"
-      );
-      assert.strictEqual(
-        engine.total,
-        undefined,
-        "and truncation withdraws the derived set size"
-      );
-    });
-
-    test("a bare page landing exactly on the cap is complete, not clipped", async function (assert) {
-      // The boundary the truncation flag exists to get right: the 200th row is the last one
-      // pushed, so nothing was discarded. A "keep typing to narrow" hint here would be a lie.
-      const { load } = recordingLoad(() => uniquePage(0, MAX_RENDERED));
-      const engine = new SelectEngine({ load, maxLoaded: MAX_RENDERED });
-
-      const result = await engine.loadOptions(engine.loadContext);
-
-      assert.strictEqual(result.length, MAX_RENDERED, "every row is mounted");
-      assert.false(engine.atCapWithMore, "nothing was dropped, so no hint");
-      assert.strictEqual(engine.total, MAX_RENDERED, "and the set is sized");
-    });
-
-    test("a bare array declares completeness and reports its count", async function (assert) {
-      // The inverted contract stated directly. A source that says nothing about paging is
-      // taken to have returned everything, which is what makes its count a truthful
-      // `aria-setsize` rather than the -1 unknown encoding.
-      const { load, calls } = recordingLoad(() => uniquePage(0, 10));
-      const engine = new SelectEngine({ load });
-
-      await engine.loadOptions(engine.loadContext);
-
-      assert.strictEqual(calls.length, 1, "one fetch, no probing");
-      assert.false(engine.canRevealMore, "nothing left to reveal");
-      assert.strictEqual(engine.total, 10, "the count is the set size");
-    });
-
-    test("an empty bare response reports a set size of zero, like a client source", async function (assert) {
-      const { load } = recordingLoad(() => []);
-      const engine = new SelectEngine({ load });
-
-      await engine.loadOptions(engine.loadContext);
-
-      assert.strictEqual(
-        engine.total,
-        0,
-        "an empty result set has a known size, not an unknown one"
       );
     });
   });
@@ -1591,10 +1444,12 @@ module(
       );
     });
 
-    test("starts a new filter and a reload without a cursor", async function (assert) {
+    test("a new filter and a reload start without a cursor and at page 1", async function (assert) {
       const cursors = [];
+      const pages = [];
       const load = (_filter, opts = {}) => {
         cursors.push(opts.cursor);
+        pages.push(opts.page);
         return Promise.resolve({
           options: page(cursors.length * 10, 10),
           hasMore: true,
@@ -1618,12 +1473,15 @@ module(
         [undefined, "after-1", undefined, undefined],
         "a new query and a reload never resume the previous query's cursor"
       );
+      assert.deepEqual(pages, [1, 2, 1, 1], "a new query starts again");
     });
 
-    test("keeps the last successful cursor after a failed page", async function (assert) {
+    test("the retry of a failed page keeps its cursor and its page number", async function (assert) {
       const cursors = [];
+      const pages = [];
       const load = (_filter, opts = {}) => {
         cursors.push(opts.cursor);
+        pages.push(opts.page);
         if (cursors.length === 2) {
           return Promise.reject(new Error("offline"));
         }
@@ -1647,6 +1505,7 @@ module(
         [undefined, "after-1", "after-1"],
         "the retry resumes from the page that last succeeded"
       );
+      assert.deepEqual(pages, [1, 2, 2], "a failure is not counted");
     });
 
     test("opts.page numbers settled pages from 1, barren ones included", async function (assert) {
@@ -1666,53 +1525,6 @@ module(
       await engine.loadOptions(engine.loadContext);
 
       assert.deepEqual(pages, [1, 2, 3], "each settled page advances by one");
-    });
-
-    test("opts.page restarts at 1 for a new filter and a reload", async function (assert) {
-      const pages = [];
-      const load = (_filter, opts = {}) => {
-        pages.push(opts.page);
-        return Promise.resolve({
-          options: page(pages.length * 10, 10),
-          hasMore: true,
-        });
-      };
-      const engine = new SelectEngine({ load });
-
-      await engine.loadOptions(engine.loadContext);
-      engine.revealMore();
-      await engine.loadOptions(engine.loadContext);
-
-      engine.setFilter("q");
-      await engine.loadOptions(engine.loadContext);
-
-      engine.reload();
-      await engine.loadOptions(engine.loadContext);
-
-      assert.deepEqual(pages, [1, 2, 1, 1], "a new query starts again");
-    });
-
-    test("opts.page repeats for the retry of a failed page", async function (assert) {
-      const pages = [];
-      const load = (_filter, opts = {}) => {
-        pages.push(opts.page);
-        if (pages.length === 2) {
-          return Promise.reject(new Error("offline"));
-        }
-        return Promise.resolve({
-          options: page(pages.length * 10, 10),
-          hasMore: true,
-        });
-      };
-      const engine = new SelectEngine({ load });
-
-      await engine.loadOptions(engine.loadContext);
-      engine.revealMore();
-      await assert.rejects(engine.loadOptions(engine.loadContext), /offline/);
-      engine.revealMore();
-      await engine.loadOptions(engine.loadContext);
-
-      assert.deepEqual(pages, [1, 2, 2], "a failure is not counted");
     });
 
     test("opts.page repeats for a re-ask after an aborted page", async function (assert) {

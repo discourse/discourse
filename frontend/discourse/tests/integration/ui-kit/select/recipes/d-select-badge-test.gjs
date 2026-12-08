@@ -215,42 +215,34 @@ module(
       assert.dom(".d-select__option-description", row(1)).doesNotExist();
     });
 
-    test("@descriptions cuts a long description short", async function (assert) {
-      const options = [
-        Badge.create({ id: 1, name: "Spark", description: "a".repeat(500) }),
-      ];
-
-      await render(
-        <template>
-          <DSelectBadge @descriptions={{true}} @options={{options}} />
-        </template>
-      );
-      await new DSelect().open();
-
-      assert
-        .dom(".d-select__option-description", row(1))
-        .hasText(`${"a".repeat(200)}…`);
-    });
-
-    test("@descriptions ends a cut description on a word, not a space", async function (assert) {
-      const options = [
-        Badge.create({
-          id: 1,
-          name: "Spark",
+    test("@descriptions cuts a long description short, ending on a word, not a space", async function (assert) {
+      const cases = [
+        {
+          name: "a long description",
+          description: "a".repeat(500),
+          expected: `${"a".repeat(200)}…`,
+        },
+        {
+          name: "a cut that falls on a space",
           description: `${"a".repeat(199)} ${"b".repeat(100)}`,
-        }),
+          expected: `${"a".repeat(199)}…`,
+        },
       ];
 
-      await render(
-        <template>
-          <DSelectBadge @descriptions={{true}} @options={{options}} />
-        </template>
-      );
-      await new DSelect().open();
+      for (const { name, description, expected } of cases) {
+        const options = [Badge.create({ id: 1, name: "Spark", description })];
 
-      assert
-        .dom(".d-select__option-description", row(1))
-        .hasText(`${"a".repeat(199)}…`);
+        await render(
+          <template>
+            <DSelectBadge @descriptions={{true}} @options={{options}} />
+          </template>
+        );
+        await new DSelect().open();
+
+        assert
+          .dom(".d-select__option-description", row(1))
+          .hasText(expected, name);
+      }
     });
 
     test("@descriptions lines a description up with the name, and every name up with the others", async function (assert) {

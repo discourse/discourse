@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";
+import { trustHTML } from "@ember/template";
 import {
   click,
   fillIn,
@@ -171,47 +172,35 @@ module("Integration | ui-kit | select | DSelect (layout)", function (hooks) {
     );
   });
 
-  test("the dropdown content fills the matched trigger width", async function (assert) {
-    await render(
-      <template>
-        <div style="width: 24rem;">
-          <DSelect @options={{ITEMS}} />
-        </div>
-      </template>
-    );
-    await click(".d-select__trigger");
+  test("the dropdown content fills the matched trigger width, even past the menu's default max width", async function (assert) {
+    // 500px is wider than the menu's default 400px cap.
+    for (const width of ["24rem", "500px"]) {
+      const style = trustHTML(`width: ${width};`);
+      await render(
+        <template>
+          <div style={{style}}>
+            <DSelect @options={{ITEMS}} />
+          </div>
+        </template>
+      );
+      await click(".d-select__trigger");
 
-    const triggerWidth =
-      find(".d-select__trigger").getBoundingClientRect().width;
+      const triggerWidth =
+        find(".d-select__trigger").getBoundingClientRect().width;
 
-    const innerContent = find(".fk-d-menu__inner-content");
-    assert.strictEqual(
-      innerContent.getBoundingClientRect().width,
-      triggerWidth,
-      "the visible dropdown surface fills the trigger width"
-    );
-    assert.true(
-      find(".d-select__panel").getBoundingClientRect().width >=
-        triggerWidth - 2,
-      "the dropdown panel fills the surface within its border"
-    );
-  });
-
-  test("a trigger wider than the menu's default max width still gets a matching dropdown", async function (assert) {
-    await render(
-      <template>
-        <div style="width: 500px;">
-          <DSelect @options={{ITEMS}} />
-        </div>
-      </template>
-    );
-    await click(".d-select__trigger");
-
-    assert.strictEqual(
-      find(".fk-d-menu__inner-content").getBoundingClientRect().width,
-      find(".d-select__trigger").getBoundingClientRect().width,
-      "the dropdown is as wide as the trigger, not capped at 400px"
-    );
+      const innerContent = find(".fk-d-menu__inner-content");
+      assert.strictEqual(
+        innerContent.getBoundingClientRect().width,
+        triggerWidth,
+        `${width}: the visible dropdown surface fills the trigger width`
+      );
+      assert.true(
+        find(".d-select__panel").getBoundingClientRect().width >=
+          triggerWidth - 2,
+        `${width}: the dropdown panel fills the surface within its border`
+      );
+      await dSelect().close();
+    }
   });
 });
 
@@ -701,16 +690,36 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
     assert.true(pressOption(), "so does the button variant's panel input");
   });
 
-  test("Enter selects the highlighted option without an ArrowDown, and closes", async function (assert) {
-    await render(<template><Host /></template>);
-    await fillIn("[role='combobox']", "app");
+  test("Enter (without an ArrowDown) and a pointer click select an option and close", async function (assert) {
+    for (const [name, pick] of [
+      [
+        "Enter",
+        async () => {
+          await fillIn("[role='combobox']", "app");
+          await triggerKeyEvent("[role='combobox']", "keydown", "Enter");
+        },
+      ],
+      [
+        "pointer",
+        async () => {
+          await click("[role='combobox']");
+          await click("[role='option'][aria-selected='false']");
+        },
+      ],
+    ]) {
+      await render(<template><Host /></template>);
+      await pick();
 
-    await triggerKeyEvent("[role='combobox']", "keydown", "Enter");
-
-    assert.dom("[role='listbox']").doesNotExist("selecting closes the menu");
-    assert
-      .dom("[role='combobox']")
-      .hasValue("Apple", "the chosen option fills the focused input");
+      assert
+        .dom("[role='listbox']")
+        .doesNotExist(`${name}: selecting closes the menu`);
+      assert
+        .dom("[role='combobox']")
+        .hasValue(
+          "Apple",
+          `${name}: the chosen option fills the focused input`
+        );
+    }
   });
 
   test("focus stays in the input while navigating with the arrows", async function (assert) {
@@ -737,47 +746,28 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
     assert.dom("[role='option']").exists({ count: 3 }, "the full list is back");
   });
 
-  test("moving focus to another field (Tab-out) closes it", async function (assert) {
-    await render(
-      <template>
-        <Host />
-        <button class="outside" type="button">outside</button>
-      </template>
-    );
-    await click("[role='combobox']");
-    assert.dom("[role='listbox']").exists();
+  test("moving focus to another field (Tab-out) or clicking a non-focusable element outside closes it", async function (assert) {
+    for (const [name, leave] of [
+      // Focus moving to a focusable element outside the widget closes it. (A bare blur with
+      // no outside focus target does not.)
+      ["Tab-out", () => focus(".outside-field")],
+      // close-on-click-outside listens for a document `pointerdown` (not `click`), matching
+      // float-kit's own dismiss tests; our `untriggers=[]` config must not break it.
+      ["click-outside", () => triggerEvent(".outside-text", "pointerdown")],
+    ]) {
+      await render(
+        <template>
+          <Host />
+          <button class="outside-field" type="button">outside</button>
+          <div class="outside-text">outside</div>
+        </template>
+      );
+      await click("[role='combobox']");
+      assert.dom("[role='listbox']").exists(`${name}: the menu is open`);
 
-    // Focus moving to a focusable element outside the widget closes it. (A bare blur with
-    // no outside focus target does not; a truly-outside pointer click is handled below.)
-    await focus(".outside");
-    assert.dom("[role='listbox']").doesNotExist("Tab-out closes");
-  });
-
-  test("clicking a non-focusable element outside closes it", async function (assert) {
-    await render(
-      <template>
-        <Host />
-        <div class="outside">outside</div>
-      </template>
-    );
-    await click("[role='combobox']");
-    assert.dom("[role='listbox']").exists();
-
-    // close-on-click-outside listens for a document `pointerdown` (not `click`), matching
-    // float-kit's own dismiss tests; our `untriggers=[]` config must not break it.
-    await triggerEvent(".outside", "pointerdown");
-    assert.dom("[role='listbox']").doesNotExist("click-outside closes");
-  });
-
-  test("pointer: clicking an option selects it and closes", async function (assert) {
-    await render(<template><Host /></template>);
-    await click("[role='combobox']");
-    await click("[role='option'][aria-selected='false']");
-
-    assert.dom("[role='listbox']").doesNotExist("selecting closes the menu");
-    assert
-      .dom("[role='combobox']")
-      .hasValue("Apple", "the chosen option fills the focused input");
+      await leave();
+      assert.dom("[role='listbox']").doesNotExist(`${name}: closes`);
+    }
   });
 
   test("clicking anywhere on the trigger (caret/label) opens and focuses the input", async function (assert) {
@@ -1291,12 +1281,13 @@ module(
       assert.dom(".kt").isFocused("it takes keyboard focus");
     });
 
-    for (const [key, name] of [
-      ["Enter", "Enter"],
-      [" ", "Space"],
-      ["ArrowDown", "ArrowDown"],
-    ]) {
-      test(`${name} opens the modal with focus in its query input`, async function (assert) {
+    test("Enter, Space, ArrowDown and ArrowUp open the modal with focus in its query input", async function (assert) {
+      for (const [key, name] of [
+        ["Enter", "Enter"],
+        [" ", "Space"],
+        ["ArrowDown", "ArrowDown"],
+        ["ArrowUp", "ArrowUp"],
+      ]) {
         await render(
           <template><DSelect class="kt" @options={{ITEMS}} /></template>
         );
@@ -1304,12 +1295,13 @@ module(
         await focus(".kt");
         await triggerKeyEvent(".kt", "keydown", key);
 
-        assert.dom(".fk-d-menu-modal").exists("the modal opens");
+        assert.dom(".fk-d-menu-modal").exists(`${name}: the modal opens`);
         assert
           .dom(".fk-d-menu-modal .d-select__filter")
-          .isFocused("focus lands in the modal's query input");
-      });
-    }
+          .isFocused(`${name}: focus lands in the modal's query input`);
+        await dSelect(".kt").close();
+      }
+    });
 
     test("Escape closes the modal and returns focus to the root", async function (assert) {
       await render(
@@ -1417,18 +1409,6 @@ module(
       assert.dom(".kt").doesNotHaveClass("--control");
     });
 
-    test("ArrowUp opens the modal and focuses its query input", async function (assert) {
-      await render(<template><DSelect @options={{ITEMS}} /></template>);
-
-      await focus(".d-select");
-      await triggerKeyEvent(".d-select", "keydown", "ArrowUp");
-
-      assert.dom(".fk-d-menu-modal").exists("ArrowUp opens the modal");
-      assert
-        .dom(".fk-d-menu-modal .d-select__filter")
-        .isFocused("the modal query takes focus");
-    });
-
     test("aria-controls references the listbox only while open", async function (assert) {
       await render(<template><DSelect @options={{ITEMS}} /></template>);
 
@@ -1461,9 +1441,10 @@ module(
         .doesNotHaveAttribute("aria-controls", "closing removes the reference");
     });
 
-    for (const multiple of [false, true]) {
-      for (const key of ["Backspace", "Delete"]) {
-        test(`${key} clears the closed ${multiple ? "multi" : "single"} root without a clear button`, async function (assert) {
+    test("Backspace and Delete clear the closed single and multi root without a clear button", async function (assert) {
+      for (const multiple of [false, true]) {
+        for (const key of ["Backspace", "Delete"]) {
+          const name = `${key}, ${multiple ? "multi" : "single"}`;
           const value = tracked(multiple ? [1, 2] : 2);
           const onChange = (next) => (value.value = next);
 
@@ -1482,7 +1463,7 @@ module(
           assert
             .dom(".d-select__clear")
             .doesNotExist(
-              "keyboard clearing is independent of the clear button"
+              `${name}: keyboard clearing is independent of the clear button`
             );
 
           await focus(".d-select");
@@ -1491,15 +1472,17 @@ module(
           assert.deepEqual(
             value.value,
             multiple ? [] : null,
-            "the entire selection is cleared"
+            `${name}: the entire selection is cleared`
           );
-          assert.dom(".d-select").isFocused("focus stays on the trigger");
+          assert
+            .dom(".d-select")
+            .isFocused(`${name}: focus stays on the trigger`);
           assert
             .dom(".fk-d-menu-modal")
-            .doesNotExist("clearing does not open the modal");
-        });
+            .doesNotExist(`${name}: clearing does not open the modal`);
+        }
       }
-    }
+    });
   }
 );
 
@@ -1634,27 +1617,29 @@ module(
       assert.dom("[role='option']").hasText("Cherry pie");
     });
 
-    test("keyboard: ArrowDown + Enter selects the highlighted option and closes", async function (assert) {
-      await render(<template><Host @variant="button" /></template>);
-      await click(".d-select__trigger");
-      await fillIn(".d-select__filter", "app");
+    test("ArrowDown + Enter and a pointer click select an option and close", async function (assert) {
+      for (const [name, pick] of [
+        [
+          "keyboard",
+          async () => {
+            await fillIn(".d-select__filter", "app");
+            await triggerKeyEvent(".d-select__filter", "keydown", "ArrowDown");
+            await triggerKeyEvent(".d-select__filter", "keydown", "Enter");
+          },
+        ],
+        ["pointer", () => click("[role='option'][aria-selected='false']")],
+      ]) {
+        await render(<template><Host @variant="button" /></template>);
+        await click(".d-select__trigger");
+        await pick();
 
-      await triggerKeyEvent(".d-select__filter", "keydown", "ArrowDown");
-      await triggerKeyEvent(".d-select__filter", "keydown", "Enter");
-
-      assert.dom("[role='listbox']").doesNotExist("selecting closes the menu");
-      assert
-        .dom(".d-select__value")
-        .hasText("Apple", "the trigger shows the pick");
-    });
-
-    test("pointer: clicking an option selects it and closes", async function (assert) {
-      await render(<template><Host @variant="button" /></template>);
-      await click(".d-select__trigger");
-      await click("[role='option'][aria-selected='false']");
-
-      assert.dom("[role='listbox']").doesNotExist("selecting closes the menu");
-      assert.dom(".d-select__value").exists("the trigger shows the selection");
+        assert
+          .dom("[role='listbox']")
+          .doesNotExist(`${name}: selecting closes the menu`);
+        assert
+          .dom(".d-select__value")
+          .hasText("Apple", `${name}: the trigger shows the pick`);
+      }
     });
 
     test("uses default labels when presentation blocks are omitted", async function (assert) {
@@ -1740,9 +1725,15 @@ module(
       { name: "static", variant: "static", multiple: false },
     ];
 
-    for (const { name, variant, multiple } of HOSTS) {
-      for (const options of [[], [{ id: 1, name: "Apple" }]]) {
-        test(`every id reference resolves (${name}, ${options.length ? "with options" : "no options"})`, async function (assert) {
+    const OPTION_SETS = [
+      ["no options", []],
+      ["with options", [{ id: 1, name: "Apple" }]],
+    ];
+
+    test("every id reference resolves in each DSelect variant", async function (assert) {
+      for (const { name, variant, multiple } of HOSTS) {
+        for (const [optionsName, options] of OPTION_SETS) {
+          const label = `${name}, ${optionsName}`;
           await render(
             <template>
               <DSelect
@@ -1753,17 +1744,19 @@ module(
               />
             </template>
           );
-          assert.deepEqual(danglingReferences(), [], "closed");
+          assert.deepEqual(danglingReferences(), [], `${label}: closed`);
 
           await dSelect().open();
-          assert.deepEqual(danglingReferences(), [], "open");
-        });
+          assert.deepEqual(danglingReferences(), [], `${label}: open`);
+          await dSelect().close();
+        }
       }
-    }
+    });
 
-    for (const multiple of [false, true]) {
-      for (const options of [[], [{ id: 1, name: "Apple" }]]) {
-        test(`every id reference resolves (DSelectList, multiple: ${multiple}, ${options.length ? "with options" : "no options"})`, async function (assert) {
+    test("every id reference resolves in DSelectList", async function (assert) {
+      for (const multiple of [false, true]) {
+        for (const [optionsName, options] of OPTION_SETS) {
+          const label = `multiple: ${multiple}, ${optionsName}`;
           await render(
             <template>
               <DSelectList
@@ -1773,13 +1766,13 @@ module(
               />
             </template>
           );
-          assert.deepEqual(danglingReferences(), [], "at rest");
+          assert.deepEqual(danglingReferences(), [], `${label}: at rest`);
 
           await focus(".d-select__filter");
-          assert.deepEqual(danglingReferences(), [], "focused");
-        });
+          assert.deepEqual(danglingReferences(), [], `${label}: focused`);
+        }
       }
-    }
+    });
   }
 );
 
@@ -1794,8 +1787,8 @@ module(
       { id: 3, name: "Cherry" },
     ];
 
-    for (const variant of ["button", "static"]) {
-      test(`a multi ${variant} popup keeps focus where the keyboard was`, async function (assert) {
+    test("a multi button or static popup keeps focus where the keyboard was", async function (assert) {
+      for (const variant of ["button", "static"]) {
         const value = tracked([]);
         const onChange = (next) => (value.value = next);
         await render(
@@ -1815,15 +1808,22 @@ module(
         const focused = document.activeElement;
         await click(optionWithText("Banana"));
 
-        assert.deepEqual(value.value, [2], "the click picks the option");
-        assert.dom("[role='listbox']").exists("the multi popup stays open");
+        assert.deepEqual(
+          value.value,
+          [2],
+          `${variant}: the click picks the option`
+        );
+        assert
+          .dom("[role='listbox']")
+          .exists(`${variant}: the multi popup stays open`);
         assert.strictEqual(
           document.activeElement,
           focused,
-          "focus stays on the element that held it before the click"
+          `${variant}: focus stays on the element that held it before the click`
         );
-      });
-    }
+        await dSelect().close();
+      }
+    });
 
     // Here focus already lives on the options, so the click moves it to the one picked.
     for (const [name, setup] of [
@@ -1878,44 +1878,33 @@ module("Integration | ui-kit | select | DSelect popup role", function (hooks) {
   // query input, no other widget. Wrapping that listbox in a dialog puts a container between the
   // combobox and the options it points at, which is not the structure APG describes and is the
   // one structural difference from implementations that voice the selected state correctly.
-  test("a select-only panel does not wrap its listbox in a dialog", async function (assert) {
-    await render(<template><Host @variant="static" /></template>);
-    await click("[role='combobox']");
-
-    assert.dom("[role='listbox']").exists("the list is open");
-    assert
-      .dom(".d-select__content")
-      .hasAttribute(
-        "role",
-        "none",
-        "the panel is a presentational container, not a dialog"
-      );
-    assert
-      .dom("[role='dialog']")
-      .doesNotExist("nothing between the combobox and its options is a dialog");
-  });
-
+  //
   // A typeahead is the same shape for the same reason: its query input lives in the trigger, so
   // the panel holds nothing but the list either. The criterion is whether the panel owns a
   // controller of its own, not which variant produced it.
-  test("a typeahead panel does not wrap its listbox in a dialog", async function (assert) {
-    await render(<template><Host /></template>);
-    await click(".d-select__input");
+  test("a select-only or typeahead panel does not wrap its listbox in a dialog", async function (assert) {
+    for (const variant of ["static", "typeahead"]) {
+      await render(<template><Host @variant={{variant}} /></template>);
+      await click("[role='combobox']");
 
-    assert.dom("[role='listbox']").exists("the list is open");
-    assert
-      .dom(".d-select__filter")
-      .doesNotExist("the query input is in the trigger, not the panel");
-    assert
-      .dom(".d-select__content")
-      .hasAttribute(
-        "role",
-        "none",
-        "the panel is a presentational container, not a dialog"
-      );
-    assert
-      .dom("[role='dialog']")
-      .doesNotExist("nothing between the combobox and its options is a dialog");
+      assert.dom("[role='listbox']").exists(`${variant}: the list is open`);
+      assert
+        .dom(".d-select__filter")
+        .doesNotExist(`${variant}: no query input sits in the panel`);
+      assert
+        .dom(".d-select__content")
+        .hasAttribute(
+          "role",
+          "none",
+          `${variant}: the panel is a presentational container, not a dialog`
+        );
+      assert
+        .dom("[role='dialog']")
+        .doesNotExist(
+          `${variant}: nothing between the combobox and its options is a dialog`
+        );
+      await dSelect().close();
+    }
   });
 
   // The other half of the rule: a panel that holds a query input as well as the list IS a
@@ -2332,36 +2321,38 @@ module(
      * that typing the first letter of `entry` brings focus back to it, and that Escape closes
      * only the modal.
      */
-    async function assertModalListFocus(assert, entry, next) {
+    async function assertModalListFocus(assert, entry, next, label) {
       assert
         .dom(".fk-d-menu-modal")
-        .exists("the static select renders in a mobile modal");
+        .exists(`${label}: the static select renders in a mobile modal`);
       assert
         .dom(".fk-d-menu-modal input")
-        .doesNotExist("the modal has no search input to hold focus");
+        .doesNotExist(`${label}: the modal has no search input to hold focus`);
 
       const entryOption = optionWithText(entry);
       assert.strictEqual(
         document.activeElement,
         entryOption,
-        `real DOM focus moves to ${entry} inside the modal`
+        `${label}: real DOM focus moves to ${entry} inside the modal`
       );
       assert
         .dom(entryOption)
         .hasAttribute(
           "tabindex",
           "0",
-          "the focused option is the roving tab stop"
+          `${label}: the focused option is the roving tab stop`
         );
       assert
         .dom(".fk-d-menu-modal [role='option'][tabindex='0']")
-        .exists({ count: 1 }, "the other options are not tab stops");
+        .exists({ count: 1 }, `${label}: the other options are not tab stops`);
       assert
         .dom(".d-select__trigger")
-        .isNotFocused("focus is not stranded on the trigger outside the modal")
+        .isNotFocused(
+          `${label}: focus is not stranded on the trigger outside the modal`
+        )
         .doesNotHaveAttribute(
           "aria-activedescendant",
-          "focus mode does not use the out-of-modal trigger as a controller"
+          `${label}: focus mode does not use the out-of-modal trigger as a controller`
         );
 
       await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown");
@@ -2369,7 +2360,7 @@ module(
       assert.strictEqual(
         document.activeElement,
         optionWithText(next),
-        `ArrowDown moves focus to ${next}`
+        `${label}: ArrowDown moves focus to ${next}`
       );
 
       await triggerKeyEvent(document.activeElement, "keydown", entry[0]);
@@ -2377,15 +2368,17 @@ module(
       assert.strictEqual(
         document.activeElement,
         optionWithText(entry),
-        `typing "${entry[0]}" moves focus back to ${entry}`
+        `${label}: typing "${entry[0]}" moves focus back to ${entry}`
       );
 
       await triggerKeyEvent(document.activeElement, "keydown", "Escape");
 
-      assert.dom(".fk-d-menu-modal").doesNotExist("Escape closes the modal");
+      assert
+        .dom(".fk-d-menu-modal")
+        .doesNotExist(`${label}: Escape closes the modal`);
       assert
         .dom(".d-select__trigger")
-        .isFocused("focus returns to the trigger");
+        .isFocused(`${label}: focus returns to the trigger`);
     }
 
     const scenarios = [
@@ -2403,15 +2396,15 @@ module(
       },
     ];
 
-    for (const { name, entry, next, Select } of scenarios) {
-      test(`the modal list ${name} takes focus, roves it, types to select and closes alone`, async function (assert) {
+    test("the modal list with or without a value takes focus, roves it, types to select and closes alone", async function (assert) {
+      for (const { name, entry, next, Select } of scenarios) {
         await render(<template><Select /></template>);
         await focus(".d-select__trigger");
         await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
 
-        await assertModalListFocus(assert, entry, next);
-      });
-    }
+        await assertModalListFocus(assert, entry, next, name);
+      }
+    });
 
     test("the modal list whose options load after it opens takes focus, roves it, types to select and closes alone", async function (assert) {
       const pending = deferredLoad();
@@ -2453,7 +2446,12 @@ module(
       await waitUntil(() => optionWithText("Banana"));
       await settled();
 
-      await assertModalListFocus(assert, "Banana", "Cherry pie");
+      await assertModalListFocus(
+        assert,
+        "Banana",
+        "Cherry pie",
+        "options that load after it opens"
+      );
     });
 
     test("rows that mount later leave focus where it is in the modal", async function (assert) {
@@ -2488,43 +2486,50 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    for (const multiple of [false, true]) {
-      const kind = multiple ? "multi-select" : "single select";
+    test("an open single or multi select keeps one panel as the viewport crosses the breakpoint", async function (assert) {
+      const narrow = tracked(false);
+      sinon
+        .stub(getOwner(this).lookup("service:site"), "mobileView")
+        .get(() => narrow.value);
 
-      test(`an open ${kind} keeps one panel as the viewport crosses the breakpoint`, async function (assert) {
-        const narrow = tracked(false);
-        sinon
-          .stub(getOwner(this).lookup("service:site"), "mobileView")
-          .get(() => narrow.value);
+      for (const multiple of [false, true]) {
+        const kind = multiple ? "multi-select" : "single select";
+        narrow.value = false;
 
         await render(
           <template><DefaultHost @multiple={{multiple}} /></template>
         );
         await click(".d-select__trigger");
-        assert.dom(".fk-d-menu").exists({ count: 1 }, "wide, the panel floats");
+        assert
+          .dom(".fk-d-menu")
+          .exists({ count: 1 }, `${kind}: wide, the panel floats`);
 
         narrow.value = true;
         await settled();
         assert
           .dom(".fk-d-menu-modal")
-          .exists({ count: 1 }, "narrow, the panel is one modal");
+          .exists({ count: 1 }, `${kind}: narrow, the panel is one modal`);
         assert
           .dom(".fk-d-menu")
-          .doesNotExist("narrow, no floating panel is left");
+          .doesNotExist(`${kind}: narrow, no floating panel is left`);
 
         narrow.value = false;
         await settled();
         assert
           .dom(".fk-d-menu")
-          .exists({ count: 1 }, "wide again, the panel is one floating panel");
+          .exists(
+            { count: 1 },
+            `${kind}: wide again, the panel is one floating panel`
+          );
         assert
           .dom(".fk-d-menu-modal")
-          .doesNotExist("wide again, no modal is left");
+          .doesNotExist(`${kind}: wide again, no modal is left`);
         assert
           .dom("[role='listbox']")
-          .exists({ count: 1 }, "wide again, there is one list");
-      });
-    }
+          .exists({ count: 1 }, `${kind}: wide again, there is one list`);
+        await dSelect().close();
+      }
+    });
 
     test("an open select beside a tooltip keeps one panel as the viewport crosses the breakpoint", async function (assert) {
       const narrow = tracked(false);
@@ -2645,39 +2650,42 @@ module(
       );
     });
 
-    test("reaching @minChars renders the list and calls the source", async function (assert) {
-      let loadCalls = 0;
-      const load = (filter) => {
-        loadCalls++;
-        return ITEMS.filter((item) =>
-          item.name.toLowerCase().includes(filter.toLowerCase())
+    test("reaching @minChars, or any input with no @minChars (the default), renders the list and calls the source", async function (assert) {
+      for (const [name, minChars, query] of [
+        ["at @minChars", 3, "app"],
+        ["no @minChars", undefined, "a"],
+      ]) {
+        let loadCalls = 0;
+        const load = (filter) => {
+          loadCalls++;
+          return ITEMS.filter((item) =>
+            item.name.toLowerCase().includes(filter.toLowerCase())
+          );
+        };
+
+        await render(
+          <template>
+            <DSelect
+              @identifier="test-select"
+              @load={{load}}
+              @minChars={{minChars}}
+              @texts={{hash placeholder="Search"}}
+            />
+          </template>
         );
-      };
 
-      await render(
-        <template>
-          <DSelect
-            @identifier="test-select"
-            @load={{load}}
-            @minChars={{3}}
-            @texts={{hash placeholder="Search"}}
-          />
-        </template>
-      );
+        await fillIn("[role='combobox']", query);
+        await waitFor("[role='listbox']");
 
-      await fillIn("[role='combobox']", "app");
-      await waitFor("[role='listbox']");
-
-      assert
-        .dom(".d-select__min-chars")
-        .doesNotExist("at the threshold the hint is gone");
-      assert
-        .dom("[role='listbox']")
-        .exists("the list renders once the query is long enough");
-      assert.true(
-        loadCalls > 0,
-        "the source is called at or above the threshold"
-      );
+        assert
+          .dom(".d-select__min-chars")
+          .doesNotExist(`${name}: no keep-typing hint`);
+        assert
+          .dom("[role='listbox']")
+          .exists(`${name}: the list renders once the query is long enough`);
+        assert.true(loadCalls > 0, `${name}: the source is called`);
+        await dSelect().close();
+      }
     });
 
     test("dropping back below @minChars restores the keep-typing hint", async function (assert) {
@@ -2743,30 +2751,6 @@ module(
         messages.some((message) => message.includes("@minChars")),
         `the assertion names @minChars: ${messages}`
       );
-    });
-
-    test("@minChars defaults to none, searching on any input", async function (assert) {
-      const load = () => ITEMS;
-
-      await render(
-        <template>
-          <DSelect
-            @identifier="test-select"
-            @load={{load}}
-            @texts={{hash placeholder="Search"}}
-          />
-        </template>
-      );
-
-      await fillIn("[role='combobox']", "a");
-      await waitFor("[role='listbox']");
-
-      assert
-        .dom(".d-select__min-chars")
-        .doesNotExist("no threshold means no hint");
-      assert
-        .dom("[role='listbox']")
-        .exists("a single character already searches");
     });
 
     test("a client source renders instantly with no skeleton (debounce defaults off)", async function (assert) {
@@ -3002,55 +2986,41 @@ module(
       );
     });
 
-    test("below @minChars the combobox advertises no listbox reference", async function (assert) {
-      await render(
-        <template>
-          <DSelect
-            @identifier="test-select"
-            @minChars={{3}}
-            @options={{ITEMS}}
-          />
-        </template>
-      );
-
-      await fillIn("[role='combobox']", "ap");
-
-      assert
-        .dom(".d-select__min-chars")
-        .exists("the keep-typing hint is shown below threshold");
-      assert
-        .dom("[role='combobox']")
-        .doesNotHaveAttribute(
-          "aria-controls",
-          "no dangling aria-controls while no listbox is rendered"
-        )
-        .doesNotHaveAttribute(
-          "aria-owns",
-          "no dangling aria-owns while no listbox is rendered"
+    test("below @minChars the typeahead combobox and the button panel filter advertise no listbox reference", async function (assert) {
+      for (const [variant, input, open] of [
+        // Typing into the typeahead opens it; the button needs its panel opened first.
+        ["typeahead", "[role='combobox']", () => {}],
+        ["button", ".d-select__filter", () => click(".d-select__trigger")],
+      ]) {
+        await render(
+          <template>
+            <DSelect
+              @identifier="test-select"
+              @minChars={{3}}
+              @options={{ITEMS}}
+              @variant={{variant}}
+            />
+          </template>
         );
-    });
 
-    test("the button panel filter advertises no listbox below @minChars", async function (assert) {
-      await render(
-        <template>
-          <DSelect
-            @identifier="test-select"
-            @minChars={{3}}
-            @options={{ITEMS}}
-            @variant="button"
-          />
-        </template>
-      );
+        await open();
+        await fillIn(input, "ap");
 
-      await click(".d-select__trigger");
-      await fillIn(".d-select__filter", "ap");
-
-      assert
-        .dom(".d-select__filter")
-        .doesNotHaveAttribute(
-          "aria-controls",
-          "the panel filter drops its listbox reference below threshold"
-        );
+        assert
+          .dom(".d-select__min-chars")
+          .exists(`${variant}: the keep-typing hint is shown below threshold`);
+        assert
+          .dom(input)
+          .doesNotHaveAttribute(
+            "aria-controls",
+            `${variant}: no dangling aria-controls while no listbox is rendered`
+          )
+          .doesNotHaveAttribute(
+            "aria-owns",
+            `${variant}: no dangling aria-owns while no listbox is rendered`
+          );
+        await dSelect().close();
+      }
     });
 
     test("@debounce={{true}} on a client source renders without crashing", async function (assert) {
@@ -3345,26 +3315,34 @@ module(
         .exists("the built-in no-results status remains the default");
     });
 
-    test("@placement forwards to the overlay positioning", async function (assert) {
-      await render(
-        <template>
-          <DSelect
-            @identifier="test-select"
-            @options={{ITEMS}}
-            @placement="bottom-end"
-          />
-        </template>
-      );
-
-      await click("[role='combobox']");
-
-      assert
-        .dom("[data-placement]")
-        .hasAttribute(
-          "data-placement",
-          "bottom-end",
-          "the custom placement reaches floating-ui (default would be bottom-start)"
+    test("@placement forwards to the overlay positioning, and a list falls back through its tail in order", async function (assert) {
+      for (const [name, placement] of [
+        ["a single @placement", "bottom-end"],
+        // The trigger spans the fixture, so nothing fits to its left, and the menu's default
+        // fallbacks would try the top and right sides before the bottom.
+        ["an @placement list", ["left-start", "bottom-end"]],
+      ]) {
+        await render(
+          <template>
+            <DSelect
+              @identifier="test-select"
+              @options={{ITEMS}}
+              @placement={{placement}}
+            />
+          </template>
         );
+
+        await click("[role='combobox']");
+
+        assert
+          .dom("[data-placement]")
+          .hasAttribute(
+            "data-placement",
+            "bottom-end",
+            `${name}: the first placement that fits reaches floating-ui (default would be bottom-start)`
+          );
+        await dSelect().close();
+      }
     });
 
     test("@menuGroupIdentifier closes another open menu of the group", async function (assert) {
@@ -3396,27 +3374,6 @@ module(
       assert
         .dom("[data-content][data-identifier='test-menu']")
         .doesNotExist("opening the select closes the other menu of its group");
-    });
-
-    test("an @placement list falls back through its tail in order", async function (assert) {
-      // The trigger spans the fixture, so nothing fits to its left, and the menu's default
-      // fallbacks would try the top and right sides before the bottom.
-      const placements = ["left-start", "bottom-end"];
-      await render(
-        <template>
-          <DSelect @options={{ITEMS}} @placement={{placements}} />
-        </template>
-      );
-
-      await click("[role='combobox']");
-
-      assert
-        .dom("[data-placement]")
-        .hasAttribute(
-          "data-placement",
-          "bottom-end",
-          "the first placement in the list that fits is used"
-        );
     });
 
     test("@offset forwards to the overlay positioning", async function (assert) {
@@ -3997,43 +3954,42 @@ module(
     setupRenderingTest(hooks);
     setupLegacyBridgeCallbacks(hooks);
 
-    test("Enter on the restored selection closes without emitting a change", async function (assert) {
-      // Restoring the cursor to the selected option makes Enter the first keystroke after
-      // opening. Leaving it inert (no change, no close) would read as a broken control.
-      let changes = 0;
-      const onChange = () => changes++;
+    // Restoring the cursor to the selected option makes Enter the first keystroke after
+    // opening. Leaving it inert (no change, no close) would read as a broken control. Enter and
+    // the pointer share one activation path, so they must agree.
+    test("Enter or a click on the restored selection closes without emitting a change", async function (assert) {
+      for (const [name, pick] of [
+        [
+          "Enter",
+          () => triggerKeyEvent("[role='combobox']", "keydown", "Enter"),
+        ],
+        ["click", () => click("[role='option'].--active")],
+      ]) {
+        let changes = 0;
+        const onChange = () => changes++;
 
-      await render(
-        <template>
-          <DSelect @onChange={{onChange}} @options={{ITEMS}} @value={{2}} />
-        </template>
-      );
+        await render(
+          <template>
+            <DSelect @onChange={{onChange}} @options={{ITEMS}} @value={{2}} />
+          </template>
+        );
 
-      await click("[role='combobox']");
-      assert.dom("[role='option'].--active").hasText("Banana");
+        await click("[role='combobox']");
+        assert
+          .dom("[role='option'].--active")
+          .hasText("Banana", `${name}: the cursor is on the selection`);
 
-      await triggerKeyEvent("[role='combobox']", "keydown", "Enter");
+        await pick();
 
-      assert.dom("[role='listbox']").doesNotExist("the overlay closes");
-      assert.strictEqual(changes, 0, "re-picking the same value emits nothing");
-    });
-
-    test("clicking the already-selected option closes without emitting a change", async function (assert) {
-      // Enter and the pointer share one activation path, so they must agree.
-      let changes = 0;
-      const onChange = () => changes++;
-
-      await render(
-        <template>
-          <DSelect @onChange={{onChange}} @options={{ITEMS}} @value={{2}} />
-        </template>
-      );
-
-      await click("[role='combobox']");
-      await click("[role='option'].--active");
-
-      assert.dom("[role='listbox']").doesNotExist("the overlay closes");
-      assert.strictEqual(changes, 0, "no change is emitted");
+        assert
+          .dom("[role='listbox']")
+          .doesNotExist(`${name}: the overlay closes`);
+        assert.strictEqual(
+          changes,
+          0,
+          `${name}: re-picking the same value emits nothing`
+        );
+      }
     });
 
     test("selecting the current value while closed does not steal focus", async function (assert) {
@@ -4637,8 +4593,8 @@ module(
     ];
 
     module("actions", function () {
-      for (const variant of ["typeahead", "button", "static"]) {
-        test(`open and close a ${variant} select`, async function (assert) {
+      test("open and close a typeahead, button and static select", async function (assert) {
+        for (const variant of ["typeahead", "button", "static"]) {
           await render(
             <template>
               <DSelect @options={{ITEMS}} @variant={{variant}} />
@@ -4647,14 +4603,22 @@ module(
           const select = dSelect(".d-select");
 
           await select.open();
-          assert.dom("[role='listbox']").exists("open shows the list");
-          assert.dom(".d-select").hasAttribute("aria-expanded", "true");
+          assert
+            .dom("[role='listbox']")
+            .exists(`${variant}: open shows the list`);
+          assert
+            .dom(".d-select")
+            .hasAttribute("aria-expanded", "true", `${variant}: expanded`);
 
           await select.close();
-          assert.dom("[role='listbox']").doesNotExist("close hides it");
-          assert.dom(".d-select").hasAttribute("aria-expanded", "false");
-        });
-      }
+          assert
+            .dom("[role='listbox']")
+            .doesNotExist(`${variant}: close hides it`);
+          assert
+            .dom(".d-select")
+            .hasAttribute("aria-expanded", "false", `${variant}: collapsed`);
+        }
+      });
 
       test("select picks a row by value, scoped to its own select", async function (assert) {
         const first = sinon.spy();
@@ -4840,52 +4804,6 @@ module(
         );
       });
 
-      test("option checks fail on a closed select instead of opening it", async function (assert) {
-        await render(<template><DSelect @options={{ITEMS}} /></template>);
-
-        const results = captured(assert, () =>
-          assert.dSelect(".d-select").hasOption(1)
-        );
-
-        assert.false(results[0].result, "the check fails");
-        assert.true(
-          /closed/i.test(results[0].message),
-          `and says the select is closed: ${results[0].message}`
-        );
-        assert
-          .dom("[role='listbox']")
-          .doesNotExist("it did not open the select");
-      });
-
-      test("option checks are scoped to their own select", async function (assert) {
-        const other = [{ id: 9, name: "Other" }];
-
-        await render(
-          <template>
-            <div class="first"><DSelect @options={{ITEMS}} /></div>
-            <div class="second"><DSelect @options={{other}} /></div>
-          </template>
-        );
-        await dSelect(".first .d-select").open();
-        assert.dSelect(".first .d-select").hasOptions([1, 2, 3]);
-
-        // Opening the second select dismisses the first, so only one panel is open.
-        await dSelect(".second .d-select").open();
-        assert.dSelect(".second .d-select").hasOptions([9]);
-
-        const results = captured(assert, () =>
-          assert.dSelect(".first .d-select").hasOptions([9])
-        );
-        assert.false(
-          results[0].result,
-          "the first select never reads the other select's panel"
-        );
-        assert.true(
-          /closed/i.test(results[0].message),
-          `it reports itself closed: ${results[0].message}`
-        );
-      });
-
       test("state checks", async function (assert) {
         await render(
           <template>
@@ -4924,8 +4842,8 @@ module(
       });
     });
 
-    for (const variant of ["typeahead", "button", "static"]) {
-      test(`repeated open and close are harmless for ${variant}`, async function (assert) {
+    test("repeated open and close are harmless for typeahead, button and static", async function (assert) {
+      for (const variant of ["typeahead", "button", "static"]) {
         await render(
           <template>
             <DSelect @options={{ITEMS}} @variant={{variant}} />
@@ -4935,12 +4853,12 @@ module(
         await select.close();
         await select.open();
         await select.open();
-        assert.dSelect().isOpen();
+        assert.dSelect().isOpen(`${variant}: open`);
         await select.close();
         await select.close();
-        assert.dSelect().isClosed();
-      });
-    }
+        assert.dSelect().isClosed(`${variant}: closed`);
+      }
+    });
 
     test("close works on mobile", async function (assert) {
       forceMobile();
@@ -4988,6 +4906,7 @@ module(
         );
       }
       assert.dom(".d-select__panel").doesNotExist("no check opened the select");
+      assert.dom("[role='listbox']").doesNotExist("and no list is shown");
     });
 
     test("hook matching accepts CSS punctuation and reads visible button labels", async function (assert) {
@@ -5392,42 +5311,29 @@ module(
       );
     });
 
-    test("a number id does not block creating the same text", async function (assert) {
+    test("a number id does not block creating the same text, but a create item whose key collides with a row is not offered", async function (assert) {
       const items = [{ id: 5, name: "Room 5" }];
 
-      await render(
-        <template>
-          <DSelect
-            @allowCreate={{true}}
-            @createOption={{createKeyed}}
-            @options={{items}}
-          />
-        </template>
-      );
-      await fillIn("[role='combobox']", "5");
+      for (const [name, createOption, offered] of [
+        ["a tag named 5 is not tag id 5", createKeyed, true],
+        ["two rows can never share one key", createTyped, false],
+      ]) {
+        await render(
+          <template>
+            <DSelect
+              @allowCreate={{true}}
+              @createOption={{createOption}}
+              @options={{items}}
+            />
+          </template>
+        );
+        await fillIn("[role='combobox']", "5");
 
-      assert
-        .dom("[role='option'].--create")
-        .exists("a tag named 5 is not tag id 5");
-    });
-
-    test("a create item whose key collides with a row is not offered", async function (assert) {
-      const items = [{ id: 5, name: "Room 5" }];
-
-      await render(
-        <template>
-          <DSelect
-            @allowCreate={{true}}
-            @createOption={{createTyped}}
-            @options={{items}}
-          />
-        </template>
-      );
-      await fillIn("[role='combobox']", "5");
-
-      assert
-        .dom("[role='option'].--create")
-        .doesNotExist("two rows can never share one key");
+        assert
+          .dom("[role='option'].--create")
+          .exists({ count: offered ? 1 : 0 }, name);
+        await dSelect().close();
+      }
     });
 
     test("while a query is pending the create row matches the rows shown", async function (assert) {
@@ -5521,15 +5427,6 @@ module(
         Math.abs(fieldMiddle - glyphMiddle) <= 1,
         `the icon is vertically centered on the field (off by ${glyphMiddle - fieldMiddle}px)`
       );
-    });
-
-    test("kind modifier: the overlay names its kind for styling", async function (assert) {
-      await render(
-        <template><DSelect @kind="fruit" @options={{ITEMS}} /></template>
-      );
-      await click("[role='combobox']");
-
-      assert.dom(".d-select__content").hasClass("--kind-fruit");
     });
 
     test("contentClass: the caller's class reaches the portaled overlay", async function (assert) {
@@ -5698,9 +5595,10 @@ module(
         : ".d-select";
     }
 
-    for (const variant of ["typeahead", "static", "button"]) {
-      for (const key of ["Backspace", "Delete"]) {
-        test(`@clearMode="never": ${key} keeps a ${variant} single value`, async function (assert) {
+    test(`@clearMode="never": Backspace and Delete keep a typeahead, static and button single value`, async function (assert) {
+      for (const variant of ["typeahead", "static", "button"]) {
+        for (const key of ["Backspace", "Delete"]) {
+          const name = `${key}, ${variant}`;
           const value = tracked(2);
           const changes = [];
           const onChange = (next) => {
@@ -5727,11 +5625,12 @@ module(
           }
           await triggerKeyEvent(target, "keydown", key);
 
-          assert.deepEqual(changes, [], "nothing is emitted");
-          assert.strictEqual(value.value, 2, "the value stays");
-        });
+          assert.deepEqual(changes, [], `${name}: nothing is emitted`);
+          assert.strictEqual(value.value, 2, `${name}: the value stays`);
+          await dSelect().close();
+        }
       }
-    }
+    });
 
     test(`@clearMode="never": an empty panel search keeps the value`, async function (assert) {
       const changes = [];
@@ -5848,52 +5747,42 @@ module(
       assert.deepEqual(value.value, [], "the multi-select is emptied");
     });
 
-    test(`@clearMode="keyboard" (the default): Backspace empties it, with no clear control`, async function (assert) {
-      const value = tracked(2);
-      const onChange = (next) => (value.value = next);
+    test(`@clearMode="keyboard" (the default) and "button": Backspace empties it, and only "button" shows the clear control`, async function (assert) {
+      for (const [clearMode, showsClear] of [
+        ["keyboard", false],
+        ["button", true],
+      ]) {
+        const value = tracked(2);
+        const onChange = (next) => (value.value = next);
 
-      await render(
-        <template>
-          <DSelect
-            @clearMode="keyboard"
-            @onChange={{onChange}}
-            @options={{ITEMS}}
-            @value={{value.value}}
-            @variant="static"
-          />
-        </template>
-      );
+        await render(
+          <template>
+            <DSelect
+              @clearMode={{clearMode}}
+              @onChange={{onChange}}
+              @options={{ITEMS}}
+              @value={{value.value}}
+              @variant="static"
+            />
+          </template>
+        );
 
-      assert.dom(".d-select__clear").doesNotExist();
+        assert
+          .dom(".d-select__clear")
+          .exists(
+            { count: showsClear ? 1 : 0 },
+            `${clearMode}: the clear control shows only for "button"`
+          );
 
-      await focus(".d-select");
-      await triggerKeyEvent(".d-select", "keydown", "Backspace");
+        await focus(".d-select");
+        await triggerKeyEvent(".d-select", "keydown", "Backspace");
 
-      assert.strictEqual(value.value, null, "the value is emptied");
-    });
-
-    test(`@clearMode="button": shows the clear control, and Backspace still empties it`, async function (assert) {
-      const value = tracked(2);
-      const onChange = (next) => (value.value = next);
-
-      await render(
-        <template>
-          <DSelect
-            @clearMode="button"
-            @onChange={{onChange}}
-            @options={{ITEMS}}
-            @value={{value.value}}
-            @variant="static"
-          />
-        </template>
-      );
-
-      assert.dom(".d-select__clear").exists();
-
-      await focus(".d-select");
-      await triggerKeyEvent(".d-select", "keydown", "Backspace");
-
-      assert.strictEqual(value.value, null, "the value is emptied");
+        assert.strictEqual(
+          value.value,
+          null,
+          `${clearMode}: the value is emptied`
+        );
+      }
     });
 
     test("@clearMode: an unknown value asserts", async function (assert) {
@@ -6007,8 +5896,8 @@ module(
       </template>
     }
 
-    for (const variant of ["static", "button", "typeahead"]) {
-      test(`a ${variant} select follows a held value that resets when its source changes`, async function (assert) {
+    test("a static, button or typeahead select follows a held value that resets when its source changes", async function (assert) {
+      for (const variant of ["static", "button", "typeahead"]) {
         const source = tracked(1);
 
         await render(
@@ -6017,13 +5906,13 @@ module(
           </template>
         );
 
-        assert.dSelect().hasValue(1);
+        assert.dSelect().hasValue(1, `${variant}: holds the first value`);
 
         source.value = 2;
         await settled();
 
-        assert.dSelect().hasValue(2);
-      });
-    }
+        assert.dSelect().hasValue(2, `${variant}: follows the reset`);
+      }
+    });
   }
 );

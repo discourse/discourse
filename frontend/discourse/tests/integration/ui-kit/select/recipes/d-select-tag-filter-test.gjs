@@ -296,54 +296,61 @@ module(
         }
       });
 
-      test("tag drop parity: the open trigger shows the focus ring", async function (assert) {
-        await render(
-          <template>
-            <div class="list-controls">
-              <span class="probe" style="color: var(--d-input-focused-color)">
-                probe
-              </span>
-              <DSelectTagFilter />
-            </div>
-          </template>
-        );
-        await click(".d-select__trigger");
-
-        const focused = getComputedStyle(find(".probe")).color;
-        const trigger = getComputedStyle(find(".d-select.tag-drop"));
-        assert.strictEqual(trigger.outlineStyle, "solid");
-        assert.strictEqual(trigger.outlineColor, focused);
-        assert.strictEqual(trigger.borderTopColor, focused);
-      });
-
-      test("tag drop parity: the modernized open trigger fills instead of ringing", async function (assert) {
-        await render(
-          <template>
-            <div class="uc-modernize-foundation-theme">
+      test("tag drop parity: the open trigger shows the focus ring, and the modernized one fills instead", async function (assert) {
+        const probeColor = (selector) => getComputedStyle(find(selector)).color;
+        const variants = [
+          {
+            name: "classic",
+            host: <template>
               <div class="list-controls">
-                <span class="fill" style="color: var(--primary-100)">
-                  fill
-                </span>
-                <span class="edge" style="color: var(--primary-300)">
-                  edge
+                <span class="probe" style="color: var(--d-input-focused-color)">
+                  probe
                 </span>
                 <DSelectTagFilter />
               </div>
-            </div>
-          </template>
-        );
-        await click(".d-select__trigger");
+            </template>,
+            expected: () => ({
+              outlineStyle: "solid",
+              outlineColor: probeColor(".probe"),
+              borderTopColor: probeColor(".probe"),
+            }),
+          },
+          {
+            name: "modernized",
+            host: <template>
+              <div class="uc-modernize-foundation-theme">
+                <div class="list-controls">
+                  <span class="fill" style="color: var(--primary-100)">
+                    fill
+                  </span>
+                  <span class="edge" style="color: var(--primary-300)">
+                    edge
+                  </span>
+                  <DSelectTagFilter />
+                </div>
+              </div>
+            </template>,
+            expected: () => ({
+              backgroundColor: probeColor(".fill"),
+              borderTopColor: probeColor(".edge"),
+              outlineStyle: "none",
+            }),
+          },
+        ];
 
-        const trigger = getComputedStyle(find(".d-select.tag-drop"));
-        assert.strictEqual(
-          trigger.backgroundColor,
-          getComputedStyle(find(".fill")).color
-        );
-        assert.strictEqual(
-          trigger.borderTopColor,
-          getComputedStyle(find(".edge")).color
-        );
-        assert.strictEqual(trigger.outlineStyle, "none");
+        for (const { name, host, expected } of variants) {
+          await render(host);
+          await click(".d-select__trigger");
+
+          const trigger = getComputedStyle(find(".d-select.tag-drop"));
+          for (const [property, value] of Object.entries(expected())) {
+            assert.strictEqual(
+              trigger[property],
+              value,
+              `${name}: ${property}`
+            );
+          }
+        }
       });
 
       test("exports the shortcut values", function (assert) {
@@ -640,30 +647,45 @@ module(
         assert.dom(".custom .d-select__placeholder").hasText("any label");
       });
 
-      test("the caret points right while closed and down while open", async function (assert) {
-        await render(<template><DSelectTagFilter /></template>);
+      test("the caret points right while closed and down while open, unless a customization replaces it", async function (assert) {
+        const variants = [
+          { name: "default", closed: "angle-right", open: "angle-down" },
+          {
+            name: "customized",
+            customize: () =>
+              withPluginApi((api) =>
+                api.registerValueTransformer(
+                  "select-customizations",
+                  ({ value }) => {
+                    value.forKind("select-tag-filter", (spec) =>
+                      spec.config(() => ({
+                        caretIcon: {
+                          open: "chevron-up",
+                          closed: "chevron-right",
+                        },
+                      }))
+                    );
+                  }
+                )
+              ),
+            closed: "chevron-right",
+            open: "chevron-up",
+          },
+        ];
 
-        assert.dom(".d-select__caret").hasClass("d-icon-angle-right");
-        await click(".d-select__trigger");
-        assert.dom(".d-select__caret").hasClass("d-icon-angle-down");
-      });
+        // The customization stays registered, so the default runs first.
+        for (const { name, customize, closed, open } of variants) {
+          customize?.();
+          await render(<template><DSelectTagFilter /></template>);
 
-      test("a customization can replace the caret", async function (assert) {
-        withPluginApi((api) =>
-          api.registerValueTransformer("select-customizations", ({ value }) => {
-            value.forKind("select-tag-filter", (spec) =>
-              spec.config(() => ({
-                caretIcon: { open: "chevron-up", closed: "chevron-right" },
-              }))
-            );
-          })
-        );
-
-        await render(<template><DSelectTagFilter /></template>);
-
-        assert.dom(".d-select__caret").hasClass("d-icon-chevron-right");
-        await click(".d-select__trigger");
-        assert.dom(".d-select__caret").hasClass("d-icon-chevron-up");
+          assert
+            .dom(".d-select__caret")
+            .hasClass(`d-icon-${closed}`, `${name}: closed`);
+          await click(".d-select__trigger");
+          assert
+            .dom(".d-select__caret")
+            .hasClass(`d-icon-${open}`, `${name}: open`);
+        }
       });
 
       test("the shortcuts lead browsing and leave a search", async function (assert) {
@@ -1134,8 +1156,12 @@ module(
       });
     });
 
-    for (const setting of ["label", "icon"]) {
-      test(`tag filter reloads when an option's ${setting} setting changes`, async function (assert) {
+    test("tag filter reloads when an option's label or icon setting changes", async function (assert) {
+      this.siteSettings.tagging_enabled = true;
+      this.siteSettings.max_tags_in_filter_list = 30;
+      this.siteSettings.max_tags_per_topic = 5;
+
+      for (const setting of ["label", "icon"]) {
         const bug = { id: 1, name: "bug" };
         const options = tracked([selectOption(bug, { [setting]: "first" })]);
         const loads = [];
@@ -1149,9 +1175,6 @@ module(
           }
         }
 
-        this.siteSettings.tagging_enabled = true;
-        this.siteSettings.max_tags_in_filter_list = 30;
-        this.siteSettings.max_tags_per_topic = 5;
         await render(
           <template>
             <CountingTagFilter
@@ -1169,17 +1192,17 @@ module(
         assert.strictEqual(
           loads.length,
           opened,
-          "an identical rebuild keeps the list"
+          `${setting}: an identical rebuild keeps the list`
         );
 
         options.value = [selectOption(bug, { [setting]: "second" })];
         await settled();
         assert.true(
           loads.length > opened,
-          `a changed ${setting} setting reloads the list`
+          `${setting}: a changed ${setting} setting reloads the list`
         );
-      });
-    }
+      }
+    });
 
     test("tag filter refreshes changed settings without reloading identical options", async function (assert) {
       const bug = { id: 1, name: "bug" };

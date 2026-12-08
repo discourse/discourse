@@ -205,17 +205,17 @@ module("Unit | ui-kit | select | texts", function (hooks) {
     );
   });
 
-  for (const form of ["string", "translation", "function"]) {
-    test(`every engine key accepts the ${form} form`, async function (assert) {
-      const keys = [
-        ...Object.keys(LOCALES),
-        "noResults",
-        "typeHint",
-        "compactCount",
-        "moreChips",
-        "noneLabel",
-        "loadingLabel",
-      ];
+  test("every engine key accepts the string, translation and function forms", async function (assert) {
+    const keys = [
+      ...Object.keys(LOCALES),
+      "noResults",
+      "typeHint",
+      "compactCount",
+      "moreChips",
+      "noneLabel",
+      "loadingLabel",
+    ];
+    for (const form of ["string", "translation", "function"]) {
       const texts = Object.fromEntries(
         keys.map((key) => [
           key,
@@ -231,11 +231,11 @@ module("Unit | ui-kit | select | texts", function (hooks) {
         assert.strictEqual(
           renderSelectText(options, key, VALUES),
           form === "translation" ? i18n("d_select.retry") : `custom ${key}`,
-          `${key} accepts ${form}`
+          `${form}: ${key} accepts ${form}`
         );
       }
-    });
-  }
+    }
+  });
 
   test("translation objects receive interpolation values and plural counts", async function (assert) {
     const options = await snapshot(this, {
@@ -252,30 +252,39 @@ module("Unit | ui-kit | select | texts", function (hooks) {
     }
   });
 
-  test("null and undefined defer while an empty string is a value", async function (assert) {
-    const options = await snapshot(this, {
-      kindTexts: {
-        nullText: "under null",
-        undefinedText: "under undefined",
-        emptyText: "under empty",
-      },
-      texts: { nullText: null, undefinedText: undefined, emptyText: "" },
-    });
-    assert.strictEqual(
-      renderSelectText(options, "nullText"),
-      "under null",
-      "null defers"
-    );
-    assert.strictEqual(
-      renderSelectText(options, "undefinedText"),
-      "under undefined",
-      "undefined defers"
-    );
-    assert.strictEqual(
-      renderSelectText(options, "emptyText"),
-      "",
-      "empty does not defer"
-    );
+  test("nullish texts and nullish function results defer while empty is final", async function (assert) {
+    for (const [name, wrap] of [
+      ["value", (text) => text],
+      ["function", (text) => () => text],
+    ]) {
+      const options = await snapshot(this, {
+        kindTexts: {
+          nullText: "lower null",
+          undefinedText: "lower undefined",
+          emptyText: "lower empty",
+        },
+        texts: {
+          nullText: wrap(null),
+          undefinedText: wrap(undefined),
+          emptyText: wrap(""),
+        },
+      });
+      assert.strictEqual(
+        renderSelectText(options, "nullText"),
+        "lower null",
+        `${name}: null hands back to the previous layer`
+      );
+      assert.strictEqual(
+        renderSelectText(options, "undefinedText"),
+        "lower undefined",
+        `${name}: undefined hands back too`
+      );
+      assert.strictEqual(
+        renderSelectText(options, "emptyText"),
+        "",
+        `${name}: an empty text is final`
+      );
+    }
   });
 
   test("function values receive values and the select context", async function (assert) {
@@ -306,36 +315,6 @@ module("Unit | ui-kit | select | texts", function (hooks) {
       renderSelectText(options, "recipeText"),
       "texts-unit-kind/texts-unit/true/undefined",
       "omitted values become an empty object"
-    );
-  });
-
-  test("a nullish function result defers and an empty result suppresses", async function (assert) {
-    const options = await snapshot(this, {
-      kindTexts: {
-        nullText: "lower null",
-        undefinedText: "lower undefined",
-        emptyText: "lower empty",
-      },
-      texts: {
-        nullText: () => null,
-        undefinedText: () => undefined,
-        emptyText: () => "",
-      },
-    });
-    assert.strictEqual(
-      renderSelectText(options, "nullText"),
-      "lower null",
-      "null hands back to the previous layer"
-    );
-    assert.strictEqual(
-      renderSelectText(options, "undefinedText"),
-      "lower undefined",
-      "undefined hands back too"
-    );
-    assert.strictEqual(
-      renderSelectText(options, "emptyText"),
-      "",
-      "an empty function result is final"
     );
   });
 
@@ -431,8 +410,8 @@ module("Unit | ui-kit | select | texts", function (hooks) {
     );
   });
 
-  for (const result of [null, undefined]) {
-    test(`a wrapper returning ${result} defers to final`, async function (assert) {
+  test("a wrapper returning null or undefined defers to final", async function (assert) {
+    for (const result of [null, undefined]) {
       const options = await snapshot(this, {
         kindTexts: { recipeText: "final" },
         wrappers: { recipeText: () => result },
@@ -440,25 +419,25 @@ module("Unit | ui-kit | select | texts", function (hooks) {
       assert.strictEqual(
         renderSelectText(options, "recipeText"),
         "final",
-        "a nullish wrapper result preserves final"
+        `${result}: a nullish wrapper result preserves final`
       );
-    });
-  }
+    }
+  });
 
-  for (const [name, makeText] of [
-    [
-      "a throwing function",
-      () => () => {
-        throw new Error("text failure");
-      },
-    ],
-    ["a non-string function result", () => () => 42],
-    [
-      "a real cycle between texts",
-      () => (_values, context) => context.text("sibling"),
-    ],
-  ]) {
-    test(`renderSelectText asserts for ${name}`, async function (assert) {
+  test("renderSelectText asserts for a throwing, non-string or cyclic text", async function (assert) {
+    for (const [name, makeText] of [
+      [
+        "a throwing function",
+        () => () => {
+          throw new Error("text failure");
+        },
+      ],
+      ["a non-string function result", () => () => 42],
+      [
+        "a real cycle between texts",
+        () => (_values, context) => context.text("sibling"),
+      ],
+    ]) {
       const invalid = tracked(false);
       const text = makeText();
       const options = await snapshot(this, {
@@ -472,21 +451,21 @@ module("Unit | ui-kit | select | texts", function (hooks) {
       assert.throws(
         () => renderSelectText(options, "recipeText"),
         /Assertion Failed/i,
-        "the renderer raises an Ember development assertion"
+        `${name}: the renderer raises an Ember development assertion`
       );
-    });
-  }
+    }
+  });
 
-  for (const [name, wrap] of [
-    [
-      "throws",
-      () => {
-        throw new Error("recipeText wrapper failure");
-      },
-    ],
-    ["returns a non-string", () => 42],
-  ]) {
-    test(`a wrapper that ${name} asserts`, async function (assert) {
+  test("a wrapper that throws or returns a non-string asserts", async function (assert) {
+    for (const [name, wrap] of [
+      [
+        "throws",
+        () => {
+          throw new Error("recipeText wrapper failure");
+        },
+      ],
+      ["returns a non-string", () => 42],
+    ]) {
       const options = await snapshot(this, {
         kindTexts: { recipeText: "valid" },
         wrappers: { recipeText: wrap },
@@ -494,10 +473,10 @@ module("Unit | ui-kit | select | texts", function (hooks) {
       assert.throws(
         () => renderSelectText(options, "recipeText"),
         /Assertion Failed/i,
-        "wrapper errors follow the function validation rule"
+        `${name}: wrapper errors follow the function validation rule`
       );
-    });
-  }
+    }
+  });
 });
 
 module("Unit | ui-kit | select | texts | locale", function () {
@@ -544,34 +523,30 @@ module("Unit | ui-kit | select | texts | fallback", function (hooks) {
     return { instance, reported };
   }
 
-  test("an empty required text falls back one layer", function (assert) {
-    const { instance, reported } = resolver([
-      { clear: "Erase" },
-      { clear: "" },
-    ]);
+  test("an empty required text falls back to the text below it", function (assert) {
+    for (const [name, layers, wrappers, expected] of [
+      [
+        "a lower layer",
+        [{ clear: "Erase" }, { clear: "" }],
+        undefined,
+        "Erase",
+      ],
+      ["no lower layer", [{ clear: "" }], undefined, i18n("d_select.clear")],
+      ["a wrapper", [{ clear: "Erase" }], { clear: () => "" }, "Erase"],
+    ]) {
+      const { instance, reported } = resolver(layers, { wrappers });
 
-    assert.strictEqual(
-      instance.render("clear"),
-      "Erase",
-      "the layer below the empty text wins"
-    );
-    assert.strictEqual(reported.length, 1, "the empty text is reported");
-  });
-
-  test("an empty required text with nothing below it falls back to the default", function (assert) {
-    const { instance, reported } = resolver([{ clear: "" }]);
-
-    assert.strictEqual(instance.render("clear"), i18n("d_select.clear"));
-    assert.strictEqual(reported.length, 1, "the empty text is reported");
-  });
-
-  test("a wrapper that empties a required text falls back to the text it wrapped", function (assert) {
-    const { instance, reported } = resolver([{ clear: "Erase" }], {
-      wrappers: { clear: () => "" },
-    });
-
-    assert.strictEqual(instance.render("clear"), "Erase");
-    assert.strictEqual(reported.length, 1, "the empty result is reported");
+      assert.strictEqual(
+        instance.render("clear"),
+        expected,
+        `${name}: the text below the empty one wins`
+      );
+      assert.strictEqual(
+        reported.length,
+        1,
+        `${name}: the empty text is reported`
+      );
+    }
   });
 
   test("a broken text is reported once per select", function (assert) {

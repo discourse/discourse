@@ -148,33 +148,6 @@ module(
         assert.dom(".d-select__caret").hasClass("d-icon-chevron-up");
       });
 
-      test("with no value it names the level", async function (assert) {
-        const parent = Category.findById(2);
-
-        await render(
-          <template>
-            <div class="top"><DSelectCategoryFilter /></div>
-            <div class="sub"><DSelectCategoryFilter
-                @parentCategory={{parent}}
-              /></div>
-            <div class="none"><DSelectCategoryFilter
-                @noSubcategories={{true}}
-                @parentCategory={{parent}}
-              /></div>
-          </template>
-        );
-
-        assert
-          .dom(select(".top").element())
-          .includesText(i18n("categories.categories_label"));
-        assert
-          .dom(select(".sub").element())
-          .includesText(i18n("categories.subcategories_label"));
-        assert
-          .dom(select(".none").element())
-          .includesText(i18n("categories.no_subcategories"));
-      });
-
       test("an empty level is named for what it filters and shows the level as its placeholder", async function (assert) {
         const parent = Category.findById(2);
 
@@ -235,6 +208,12 @@ module(
           NO_CATEGORIES_ID,
           "no subcategories is a held filter"
         );
+        assert
+          .dom(select(".none").element())
+          .includesText(
+            i18n("categories.no_subcategories"),
+            "no subcategories names the level"
+          );
       });
 
       test("a call site or a customization can replace the empty level's text", async function (assert) {
@@ -321,28 +300,6 @@ module(
         assert.dom(select(".all").element()).doesNotHaveClass("--filtering");
         assert.dom(select(".held").element()).hasClass("--filtering");
         assert.dom(select(".none").element()).hasClass("--filtering");
-      });
-
-      test("the held category shows its own badge", async function (assert) {
-        const parent = Category.findById(2);
-        const value = Category.findById(26);
-
-        await render(
-          <template>
-            <DSelectCategoryFilter
-              @parentCategory={{parent}}
-              @value={{value}}
-            />
-          </template>
-        );
-
-        assert.deepEqual(
-          [...select().element().querySelectorAll(".badge-category__name")].map(
-            (el) => el.textContent.trim()
-          ),
-          ["spec"],
-          "no parent badge"
-        );
       });
     });
 
@@ -621,37 +578,42 @@ module(
     });
 
     module("muted categories", function () {
-      test("a level leaves out categories muted through their parent", async function (assert) {
-        this.owner
-          .lookup("service:current-user")
-          .set("indirectly_muted_category_ids", [28]);
-        const parent = Category.findById(7);
-
-        await render(
-          <template>
-            <DSelectCategoryFilter @parentCategory={{parent}} />
-          </template>
-        );
-        await select().open();
-
-        assert.dom(optionFor(28)).doesNotExist("muted through its parent");
-        assert.dom(optionFor(27)).exists("its sibling stays");
-      });
-
-      test("a category muted directly stays listed", async function (assert) {
+      test("a level leaves out categories muted through their parent, not ones muted directly", async function (assert) {
         const currentUser = this.owner.lookup("service:current-user");
-        currentUser.set("muted_category_ids", [28]);
-        currentUser.set("indirectly_muted_category_ids", []);
         const parent = Category.findById(7);
 
-        await render(
-          <template>
-            <DSelectCategoryFilter @parentCategory={{parent}} />
-          </template>
-        );
-        await select().open();
+        for (const { name, setup, listed } of [
+          {
+            name: "muted through its parent",
+            setup: () => currentUser.set("indirectly_muted_category_ids", [28]),
+            listed: false,
+          },
+          {
+            name: "muted directly",
+            setup: () => {
+              currentUser.set("muted_category_ids", [28]);
+              currentUser.set("indirectly_muted_category_ids", []);
+            },
+            listed: true,
+          },
+        ]) {
+          setup();
+          await render(
+            <template>
+              <DSelectCategoryFilter @parentCategory={{parent}} />
+            </template>
+          );
+          await select().open();
 
-        assert.dom(optionFor(28)).exists();
+          assert
+            .dom(optionFor(28))
+            .exists(
+              { count: listed ? 1 : 0 },
+              `${name}: ${listed ? "stays listed" : "is left out"}`
+            );
+          assert.dom(optionFor(27)).exists(`${name}: its sibling stays`);
+          await select().close();
+        }
       });
 
       test("a search leaves out categories muted through their parent", async function (assert) {

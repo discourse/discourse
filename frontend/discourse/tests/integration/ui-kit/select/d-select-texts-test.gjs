@@ -886,6 +886,56 @@ const USES = [
  * Drives one public use, including held requests whose assertions must run before settledness.
  * `failed` stops a wait for loading feedback that an expected assertion keeps from rendering.
  */
+/**
+ * Rows that mount, open and act on the select the same way, so one render can check them all.
+ * A reveal row is observed at a moment its key decides, so it keeps a render of its own, and so
+ * does a row in a scenario whose texts replace or compose one another.
+ */
+const SEPARATE_ROWS = new Set(["bulk", "button", "filteredOpen", "reveal"]);
+
+const USE_GROUPS = (() => {
+  const groups = new Map();
+  for (const row of USES) {
+    const signature = JSON.stringify([
+      row.scenario,
+      Boolean(row.open),
+      row.action ?? null,
+      Boolean(row.touch),
+      SEPARATE_ROWS.has(row.scenario) ? row.key : null,
+    ]);
+    if (!groups.has(signature)) {
+      groups.set(signature, []);
+    }
+    groups.get(signature).push(row);
+  }
+  return [...groups.values()];
+})();
+
+/** Names a group of rows by how its select is driven. */
+function driveLabel(row) {
+  const parts = [row.scenario];
+  if (row.open) {
+    parts.push("open");
+  }
+  if (row.action) {
+    parts.push(`after ${row.action}`);
+  }
+  if (row.touch) {
+    parts.push("on touch");
+  }
+  if (SEPARATE_ROWS.has(row.scenario)) {
+    parts.push(row.key);
+  }
+  return parts.join(", ");
+}
+
+/** Makes the capabilities report touch when any row in the render needs it. */
+function stubTouch(owner, rows) {
+  if (rows.some((row) => row.touch)) {
+    sinon.stub(owner.lookup("service:capabilities"), "touch").get(() => true);
+  }
+}
+
 async function drive(row, configuration, observe, failed = () => false) {
   const loadingShown = () =>
     waitUntil(() => failed() || find(".d-select__skeleton"));
@@ -2039,42 +2089,52 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       );
     });
 
-    for (const row of USES) {
-      for (const source of [
-        "@texts",
-        "forIdentifier",
-        REQUIRED.has(row.key) ? "required empty" : "empty",
-      ]) {
-        test(`${row.key}: ${row.place} via ${source}`, async function (assert) {
-          if (row.touch) {
-            sinon
-              .stub(this.owner.lookup("service:capabilities"), "touch")
-              .get(() => true);
+    // Rows driven the same way share one render. Their texts come only through
+    // `forIdentifier`: that proves each place reads the merged texts, and the layering
+    // tests above prove `@texts` reaches the same layer.
+    for (const group of USE_GROUPS) {
+      const [first] = group;
+      const label = driveLabel(first);
+
+      test(`${label}: every text shown is the customized one`, async function (assert) {
+        stubTouch(this.owner, group);
+        const spies = {};
+        for (const row of group) {
+          spies[row.key] ??= sinon.spy(() => `Custom ${row.key}`);
+        }
+        forIdentifier({ ...spies });
+        await drive(first, {}, () => {
+          for (const row of group) {
+            assertUse(assert, row, `Custom ${row.key}`, this.announce);
+            assertValues(assert, row, spies[row.key]);
           }
-          const empty = source === "empty" || source === "required empty";
-          const expected = empty ? "" : `Custom ${row.key} / ${row.place}`;
-          const text = sinon.spy(() => expected);
-          const texts = { [row.key]: empty ? "" : text };
-          if (source === "forIdentifier") {
-            forIdentifier(texts);
-          }
-          const configuration = source === "forIdentifier" ? {} : { texts };
-          const action = () =>
-            drive(row, configuration, () => {
-              assertUse(assert, row, expected, this.announce);
-              if (!empty) {
-                assertValues(assert, row, text);
-              }
-            });
-          if (source === "required empty") {
-            await expectAssertion(
-              assert,
-              (failed) => drive(row, configuration, () => {}, failed),
-              new RegExp(row.key)
-            );
-          } else {
-            await action();
-          }
+        });
+      });
+
+      const optional = group.filter((row) => !REQUIRED.has(row.key));
+      if (optional.length) {
+        test(`${label}: an empty text leaves its place out`, async function (assert) {
+          stubTouch(this.owner, optional);
+          const texts = Object.fromEntries(
+            optional.map((row) => [row.key, ""])
+          );
+          await drive(first, { texts }, () => {
+            for (const row of optional) {
+              assertUse(assert, row, "", this.announce);
+            }
+          });
+        });
+      }
+
+      for (const row of group.filter((r) => REQUIRED.has(r.key))) {
+        test(`${row.key}: ${row.place} must not be empty`, async function (assert) {
+          stubTouch(this.owner, [row]);
+          const configuration = { texts: { [row.key]: "" } };
+          await expectAssertion(
+            assert,
+            (failed) => drive(row, configuration, () => {}, failed),
+            new RegExp(row.key)
+          );
         });
       }
     }

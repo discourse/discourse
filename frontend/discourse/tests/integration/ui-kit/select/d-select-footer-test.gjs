@@ -283,73 +283,74 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("suppressFooter drops a passed footer", async function (assert) {
-      await render(
-        <template>
-          <DSelect @options={{ITEMS}} @suppressFooter={{true}}>
-            <:footer>
-              <span class="test-footer">Footer</span>
-            </:footer>
-          </DSelect>
-        </template>
-      );
-      await click("[role='combobox']");
+    test("suppressFooter leaves no footer region when it drops or finds no footer", async function (assert) {
+      const variants = [
+        {
+          name: "suppressFooter drops a passed footer",
+          template: <template>
+            <DSelect @options={{ITEMS}} @suppressFooter={{true}}>
+              <:footer>
+                <span class="test-footer">Footer</span>
+              </:footer>
+            </DSelect>
+          </template>,
+        },
+        {
+          name: "suppressFooter false never adds a footer that was not passed",
+          template: <template>
+            <DSelect @options={{ITEMS}} @suppressFooter={{false}} />
+          </template>,
+        },
+        {
+          name: "a forwarding recipe skips the footer its caller did not pass",
+          template: <template><ForwardingSelect /></template>,
+        },
+      ];
 
-      assert.dom("[role='listbox']").exists("the panel is open");
-      assert.dom(".d-select__footer").doesNotExist("no footer region");
-      assert.dom(".test-footer").doesNotExist("no footer content");
+      for (const { name, template } of variants) {
+        await render(template);
+        await click("[role='combobox']");
+
+        assert.dom("[role='listbox']").exists(`${name}: the panel is open`);
+        assert
+          .dom(".d-select__footer")
+          .doesNotExist(`${name}: no empty footer region below the list`);
+        assert.dom(".test-footer").doesNotExist(`${name}: no footer content`);
+      }
     });
 
-    test("suppressFooter false keeps a passed footer", async function (assert) {
-      await render(
-        <template>
-          <DSelect @options={{ITEMS}} @suppressFooter={{false}}>
-            <:footer>
-              <span class="test-footer">Footer</span>
-            </:footer>
-          </DSelect>
-        </template>
-      );
-      await click("[role='combobox']");
+    test("suppressFooter keeps a footer that was passed", async function (assert) {
+      const variants = [
+        {
+          name: "suppressFooter false keeps a passed footer",
+          template: <template>
+            <DSelect @options={{ITEMS}} @suppressFooter={{false}}>
+              <:footer>
+                <span class="test-footer">Footer</span>
+              </:footer>
+            </DSelect>
+          </template>,
+        },
+        {
+          name: "suppressFooter keeps a footer forwarded from the caller",
+          template: <template>
+            <ForwardingSelect>
+              <:footer>
+                <span class="test-footer">Footer</span>
+              </:footer>
+            </ForwardingSelect>
+          </template>,
+        },
+      ];
 
-      assert.dom(".d-select__footer .test-footer").exists();
-    });
+      for (const { name, template } of variants) {
+        await render(template);
+        await click("[role='combobox']");
 
-    test("suppressFooter false never adds a footer that was not passed", async function (assert) {
-      await render(
-        <template>
-          <DSelect @options={{ITEMS}} @suppressFooter={{false}} />
-        </template>
-      );
-      await click("[role='combobox']");
-
-      assert.dom("[role='listbox']").exists("the panel is open");
-      assert.dom(".d-select__footer").doesNotExist();
-    });
-
-    test("suppressFooter lets a forwarding recipe skip the footer its caller did not pass", async function (assert) {
-      await render(<template><ForwardingSelect /></template>);
-      await click("[role='combobox']");
-
-      assert.dom("[role='listbox']").exists("the panel is open");
-      assert
-        .dom(".d-select__footer")
-        .doesNotExist("no empty footer region below the list");
-    });
-
-    test("suppressFooter keeps a footer forwarded from the caller", async function (assert) {
-      await render(
-        <template>
-          <ForwardingSelect>
-            <:footer>
-              <span class="test-footer">Footer</span>
-            </:footer>
-          </ForwardingSelect>
-        </template>
-      );
-      await click("[role='combobox']");
-
-      assert.dom(".d-select__footer .test-footer").exists();
+        assert
+          .dom(".d-select__footer .test-footer")
+          .exists(`${name}: the footer content renders in the footer region`);
+      }
     });
   }
 );

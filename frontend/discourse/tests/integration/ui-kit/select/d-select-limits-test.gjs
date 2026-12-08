@@ -441,34 +441,22 @@ module(
       );
     });
 
-    test("the chip remove button remains enabled at @maximum", async function (assert) {
-      const onChange = sinon.spy();
-      await render(
-        <template>
-          <MultiLimitsHost
-            @maximum={{2}}
-            @onChange={{onChange}}
-            @value={{array 1 2}}
-          />
-        </template>
-      );
-      await click(".d-select__chip .d-select__chip-remove");
-
-      assert.deepEqual(
-        onChange.firstCall.args[0],
-        [2],
-        "the chip remove button emits the value without the removed item"
-      );
-      assert
-        .dom(".d-select__chip")
-        .exists(
-          { count: 1 },
-          "the chip remove button removes one chip at the cap"
-        );
-    });
-
-    for (const key of ["Backspace", "Delete"]) {
-      test(`${key} on a chip remains enabled at @maximum`, async function (assert) {
+    test("chip removal remains enabled at @maximum", async function (assert) {
+      for (const { name, remove } of [
+        {
+          name: "the chip remove button",
+          remove: () => click(".d-select__chip .d-select__chip-remove"),
+        },
+        ...["Backspace", "Delete"].map((key) => ({
+          name: `chip ${key}`,
+          remove: () =>
+            triggerKeyEvent(
+              ".d-select__chip .d-select__chip-remove",
+              "keydown",
+              key
+            ),
+        })),
+      ]) {
         const onChange = sinon.spy();
         await render(
           <template>
@@ -479,19 +467,18 @@ module(
             />
           </template>
         );
-        await triggerKeyEvent(
-          ".d-select__chip .d-select__chip-remove",
-          "keydown",
-          key
-        );
+        await remove();
 
         assert.deepEqual(
           onChange.firstCall.args[0],
           [2],
-          `chip ${key} emits the value without the focused chip`
+          `${name} emits the value without the removed item`
         );
-      });
-    }
+        assert
+          .dom(".d-select__chip")
+          .exists({ count: 1 }, `${name} removes one chip at the cap`);
+      }
+    });
 
     test("Backspace on an empty query remains enabled at @maximum", async function (assert) {
       const onChange = sinon.spy();
@@ -513,19 +500,17 @@ module(
       );
     });
 
-    for (const { name, maximum, minimum, where } of [
-      {
-        name: "clear-all remains enabled at @maximum",
-        maximum: 2,
-        where: "at the cap",
-      },
-      {
-        name: "clear-all can go below @minimum to zero",
-        minimum: 3,
-        where: "below minimum",
-      },
-    ]) {
-      test(name, async function (assert) {
+    test("clear-all remains enabled at @maximum and below @minimum", async function (assert) {
+      for (const { maximum, minimum, where } of [
+        {
+          maximum: 2,
+          where: "at the cap",
+        },
+        {
+          minimum: 3,
+          where: "below minimum",
+        },
+      ]) {
         const onChange = sinon.spy();
         await render(
           <template>
@@ -548,8 +533,8 @@ module(
         assert
           .dom(".d-select__chip")
           .doesNotExist(`clear-all removes every chip ${where}`);
-      });
-    }
+      }
+    });
 
     test("a null value entry consumes a @maximum slot that removing its chip reclaims", async function (assert) {
       const onChange = sinon.spy();
@@ -837,19 +822,19 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    for (const { name, Host, opener } of [
-      {
-        name: "typeahead open at @maximum is inert until deliberate navigation",
-        Host: MultiLimitsHost,
-        opener: ".d-select__input",
-      },
-      {
-        name: "desktop static open at @maximum is inert until deliberate navigation",
-        Host: MultiLimitsStaticHost,
-        opener: ".d-select__trigger",
-      },
-    ]) {
-      test(name, async function (assert) {
+    test("opening at @maximum is inert until deliberate navigation", async function (assert) {
+      for (const { name, Host, opener } of [
+        {
+          name: "typeahead",
+          Host: MultiLimitsHost,
+          opener: ".d-select__input",
+        },
+        {
+          name: "desktop static",
+          Host: MultiLimitsStaticHost,
+          opener: ".d-select__trigger",
+        },
+      ]) {
         const onChange = sinon.spy();
         await render(
           <template>
@@ -867,10 +852,12 @@ module(
 
         assert
           .dom("[role='option'].--active")
-          .doesNotExist("opening at the cap does not auto-highlight an option");
+          .doesNotExist(
+            `${name}: opening at the cap does not auto-highlight an option`
+          );
         assert.false(
           Boolean(controller.getAttribute("aria-activedescendant")),
-          "opening at the cap leaves aria-activedescendant empty"
+          `${name}: opening at the cap leaves aria-activedescendant empty`
         );
 
         await triggerKeyEvent(controller, "keydown", "Enter");
@@ -878,13 +865,13 @@ module(
         assert.strictEqual(
           onChange.callCount,
           0,
-          "Enter without deliberate navigation emits no value change"
+          `${name}: Enter without deliberate navigation emits no value change`
         );
         assert
           .dom(".d-select__chip")
           .exists(
             { count: 2 },
-            "Enter without a highlight preserves both chips"
+            `${name}: Enter without a highlight preserves both chips`
           );
 
         await triggerKeyEvent(controller, "keydown", "ArrowDown");
@@ -893,23 +880,23 @@ module(
           .hasAttribute(
             "aria-selected",
             "true",
-            "deliberate navigation highlights a selected option"
+            `${name}: deliberate navigation highlights a selected option`
           );
         await triggerKeyEvent(controller, "keydown", "Enter");
 
         assert.strictEqual(
           onChange.callCount,
           1,
-          "Enter after deliberate navigation emits one deselection"
+          `${name}: Enter after deliberate navigation emits one deselection`
         );
         assert
           .dom(".d-select__chip")
           .exists(
             { count: 1 },
-            "deliberate navigation followed by Enter removes one chip"
+            `${name}: deliberate navigation followed by Enter removes one chip`
           );
-      });
-    }
+      }
+    });
 
     test("arrow navigation reaches every option at @maximum", async function (assert) {
       const items = [
@@ -1110,56 +1097,61 @@ module(
         );
     });
 
-    test("the maximum limit message renders as a status above the listbox", async function (assert) {
-      await render(
-        <template>
-          <MultiLimitsHost @maximum={{2}} @value={{array 1 2}} />
-        </template>
-      );
-      await click(".d-select__input");
-
-      const panel = find(".d-select__panel");
-      const limit = find(".d-select__limit");
-      const listbox = find("[role='listbox']");
-
-      assert
-        .dom(limit)
-        .hasAttribute("role", "status", "the cap message is a status region")
-        .hasText(
-          i18n("d_select.maximum", { count: 2 }),
-          "the cap status contains the resolved maximum message"
+    test("the limit message renders as a status above the listbox", async function (assert) {
+      for (const { name, maximum, minimum, value, message } of [
+        {
+          name: "at @maximum",
+          maximum: 2,
+          value: [1, 2],
+          message: i18n("d_select.maximum", { count: 2 }),
+        },
+        {
+          name: "below @minimum",
+          minimum: 2,
+          value: [1],
+          message: i18n("d_select.minimum", { count: 2 }),
+        },
+      ]) {
+        await render(
+          <template>
+            <MultiLimitsHost
+              @maximum={{maximum}}
+              @minimum={{minimum}}
+              @value={{value}}
+            />
+          </template>
         );
-      assert.true(
-        panel.contains(limit),
-        "the limit status is inside the panel"
-      );
-      assert.true(panel.contains(listbox), "the listbox is inside the panel");
-      assert.strictEqual(
-        limit.compareDocumentPosition(listbox),
-        Node.DOCUMENT_POSITION_FOLLOWING,
-        "the limit status precedes the listbox in panel DOM order"
-      );
-    });
+        await click(".d-select__input");
 
-    test("the minimum limit message renders below @minimum", async function (assert) {
-      await render(
-        <template>
-          <MultiLimitsHost @minimum={{2}} @value={{array 1}} />
-        </template>
-      );
-      await click(".d-select__input");
+        const panel = find(".d-select__panel");
+        const limit = find(".d-select__limit");
+        const listbox = find("[role='listbox']");
 
-      assert
-        .dom(".d-select__limit")
-        .hasAttribute(
-          "role",
-          "status",
-          "the below-minimum message is a status region"
-        )
-        .hasText(
-          i18n("d_select.minimum", { count: 2 }),
-          "the status contains the resolved minimum message"
+        assert
+          .dom(limit)
+          .hasAttribute(
+            "role",
+            "status",
+            `${name}: the limit message is a status region`
+          )
+          .hasText(
+            message,
+            `${name}: the status contains the resolved message`
+          );
+        assert.true(
+          panel.contains(limit),
+          `${name}: the limit status is inside the panel`
         );
+        assert.true(
+          panel.contains(listbox),
+          `${name}: the listbox is inside the panel`
+        );
+        assert.strictEqual(
+          limit.compareDocumentPosition(listbox),
+          Node.DOCUMENT_POSITION_FOLLOWING,
+          `${name}: the limit status precedes the listbox in panel DOM order`
+        );
+      }
     });
 
     test("single-select never renders a multi-limit message", async function (assert) {

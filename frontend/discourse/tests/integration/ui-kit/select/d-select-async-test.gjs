@@ -501,52 +501,40 @@ module("Integration | ui-kit | select | DSelect (async)", function (hooks) {
     );
   });
 
-  test("a custom createUnresolvedRecord names the fallback on every surface", async function (assert) {
+  test("createUnresolvedRecord names the fallback in the plain input", async function (assert) {
     const resolveValue = () => Promise.reject(new Error("404"));
-    const createUnresolvedRecord = (id) => ({ id, name: `Topic #${id}` });
+    const cases = [
+      {
+        name: "a custom builder",
+        createUnresolvedRecord: (id) => ({ id, name: `Topic #${id}` }),
+        expected: "Topic #123",
+        message:
+          "the named fallback reaches the plain input, with no generic suffix",
+      },
+      {
+        name: "a throwing builder",
+        createUnresolvedRecord: () => {
+          throw new Error("builder failed");
+        },
+        expected: "Unknown item (123)",
+        message: "the default fallback is used when the builder throws",
+      },
+    ];
 
-    await render(
-      <template>
-        <DSelect
-          @createUnresolvedRecord={{createUnresolvedRecord}}
-          @options={{(array)}}
-          @resolveValue={{resolveValue}}
-          @value={{123}}
-        />
-      </template>
-    );
-
-    assert
-      .dom("[role='combobox']")
-      .hasValue(
-        "Topic #123",
-        "the named fallback reaches the plain input, with no generic suffix"
+    for (const { name, createUnresolvedRecord, expected, message } of cases) {
+      await render(
+        <template>
+          <DSelect
+            @createUnresolvedRecord={{createUnresolvedRecord}}
+            @options={{(array)}}
+            @resolveValue={{resolveValue}}
+            @value={{123}}
+          />
+        </template>
       );
-  });
 
-  test("a throwing createUnresolvedRecord uses the default unavailable label", async function (assert) {
-    const resolveValue = () => Promise.reject(new Error("404"));
-    const createUnresolvedRecord = () => {
-      throw new Error("builder failed");
-    };
-
-    await render(
-      <template>
-        <DSelect
-          @createUnresolvedRecord={{createUnresolvedRecord}}
-          @options={{(array)}}
-          @resolveValue={{resolveValue}}
-          @value={{123}}
-        />
-      </template>
-    );
-
-    assert
-      .dom("[role='combobox']")
-      .hasValue(
-        "Unknown item (123)",
-        "the default fallback is used when the builder throws"
-      );
+      assert.dom("[role='combobox']").hasValue(expected, `${name}: ${message}`);
+    }
   });
 
   test("resolving a fallback label keeps the focused input mounted", async function (assert) {
@@ -654,8 +642,8 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    for (const multiple of [false, true]) {
-      test(`removing the select aborts its held value's request (multiple: ${multiple})`, async function (assert) {
+    test("removing the select aborts its held value's request", async function (assert) {
+      for (const multiple of [false, true]) {
         const shown = tracked(true);
         const signals = [];
         const pending = [];
@@ -689,12 +677,12 @@ module(
         }).catch(() => {});
         assert.true(
           signals.every((signal) => signal.aborted),
-          "no request outlives the select"
+          `multiple: ${multiple}: no request outlives the select`
         );
         pending.forEach((resolve) => resolve(null));
         await rendered;
-      });
-    }
+      }
+    });
   }
 );
 
@@ -906,34 +894,44 @@ module(
       },
     ];
 
-    for (const { name, Host, mobile } of cases) {
-      test(`a :selectionLoading block replaces the placeholder in ${name}`, async function (assert) {
-        if (mobile) {
-          forceMobile();
-        }
-
-        const rendering = render(<template><Host /></template>);
-        try {
-          await waitFor(".custom-selection-loading");
-
-          assert
-            .dom(".custom-selection-loading")
-            .exists("the block renders while the value resolves");
-          assert
-            .dom(".d-select__trigger .d-skeleton")
-            .doesNotExist("the default bar is replaced");
-        } finally {
-          // Settle the render even when an assertion above throws, so a failure stays in
-          // this test instead of leaving a pending render to break the ones after it.
-          releasePending();
-          await rendering;
-        }
+    async function assertSelectionLoading(assert, { name, Host }) {
+      release = undefined;
+      const rendering = render(<template><Host /></template>);
+      try {
+        await waitFor(".custom-selection-loading");
 
         assert
           .dom(".custom-selection-loading")
-          .doesNotExist("the block goes once the value resolves");
-      });
+          .exists(`${name}: the block renders while the value resolves`);
+        assert
+          .dom(".d-select__trigger .d-skeleton")
+          .doesNotExist(`${name}: the default bar is replaced`);
+      } finally {
+        // Settle the render even when an assertion above throws, so a failure stays in
+        // this test instead of leaving a pending render to break the ones after it.
+        releasePending();
+        await rendering;
+      }
+
+      assert
+        .dom(".custom-selection-loading")
+        .doesNotExist(`${name}: the block goes once the value resolves`);
     }
+
+    // `forceMobile()` cannot be undone mid-test, so the mobile surface gets its own test.
+    test("a :selectionLoading block replaces the placeholder on desktop surfaces", async function (assert) {
+      for (const surface of cases.filter(({ mobile }) => !mobile)) {
+        await assertSelectionLoading(assert, surface);
+      }
+    });
+
+    test("a :selectionLoading block replaces the placeholder in the mobile typeahead", async function (assert) {
+      forceMobile();
+
+      for (const surface of cases.filter(({ mobile }) => mobile)) {
+        await assertSelectionLoading(assert, surface);
+      }
+    });
   }
 );
 
@@ -1064,35 +1062,51 @@ module(
       },
     ];
 
-    for (const { name, Plain, Custom, mobile } of surfaces) {
-      test(`without :unresolved, ${name} shows the built-in label, not :selection`, async function (assert) {
+    // `forceMobile()` cannot be undone mid-test, so each check runs once over the desktop
+    // surfaces and once over the mobile one.
+    for (const mobile of [false, true]) {
+      const host = mobile ? "the mobile surface" : "desktop surfaces";
+      const group = surfaces.filter((surface) => !!surface.mobile === mobile);
+
+      test(`without :unresolved, ${host} show the built-in label, not :selection`, async function (assert) {
         if (mobile) {
           forceMobile();
         }
 
-        await render(<template><Plain /></template>);
+        for (const { name, Plain } of group) {
+          await render(<template><Plain /></template>);
 
-        assert
-          .dom(".custom-selection")
-          .doesNotExist(":selection never receives an unresolved item");
-        assert
-          .dom(".d-select__unresolved")
-          .hasText("Unknown item (2)", "the built-in label is used");
+          assert
+            .dom(".custom-selection")
+            .doesNotExist(
+              `${name}: :selection never receives an unresolved item`
+            );
+          assert
+            .dom(".d-select__unresolved")
+            .hasText("Unknown item (2)", `${name}: the built-in label is used`);
+        }
       });
 
-      test(`with :unresolved, ${name} renders that block`, async function (assert) {
+      test(`with :unresolved, ${host} render that block`, async function (assert) {
         if (mobile) {
           forceMobile();
         }
 
-        await render(<template><Custom /></template>);
+        for (const { name, Custom } of group) {
+          await render(<template><Custom /></template>);
 
-        assert
-          .dom(".custom-unresolved")
-          .hasText("Missing 2", "the block receives the unresolved item");
-        assert
-          .dom(".custom-selection")
-          .doesNotExist(":selection never receives an unresolved item");
+          assert
+            .dom(".custom-unresolved")
+            .hasText(
+              "Missing 2",
+              `${name}: the block receives the unresolved item`
+            );
+          assert
+            .dom(".custom-selection")
+            .doesNotExist(
+              `${name}: :selection never receives an unresolved item`
+            );
+        }
       });
     }
   }
@@ -1102,9 +1116,11 @@ module("Integration | ui-kit | select | DSelect (async)", function () {
   module("a pending update on mobile", function (hooks) {
     setupRenderingTest(hooks);
 
-    for (const multiple of [false, true]) {
-      test(`an empty mobile ${multiple ? "multi" : "single"} shows pending selection feedback`, async function (assert) {
-        forceMobile();
+    test("an empty mobile select shows pending selection feedback", async function (assert) {
+      forceMobile();
+
+      for (const multiple of [false, true]) {
+        const name = multiple ? "multi" : "single";
         let release;
         const gate = new Promise((resolve) => (release = resolve));
         const items = [
@@ -1135,13 +1151,17 @@ module("Integration | ui-kit | select | DSelect (async)", function () {
           await waitFor(".d-select__pending-icon", { timeout: 2000 });
           assert
             .dom(".d-select__trigger .d-skeleton")
-            .exists("an empty selection still has a loading slot");
+            .exists(`${name}: an empty selection still has a loading slot`);
           assert
             .dom(".d-select__trigger")
-            .hasAttribute("aria-busy", "true", "the mobile trigger is busy");
+            .hasAttribute(
+              "aria-busy",
+              "true",
+              `${name}: the mobile trigger is busy`
+            );
           assert
             .dom(".d-select__placeholder")
-            .doesNotExist("the placeholder is replaced");
+            .doesNotExist(`${name}: the placeholder is replaced`);
         } finally {
           release();
           await clicking;
@@ -1150,10 +1170,10 @@ module("Integration | ui-kit | select | DSelect (async)", function () {
           .dom(".d-select__trigger")
           .doesNotHaveAttribute(
             "aria-busy",
-            "the mobile trigger finishes loading"
+            `${name}: the mobile trigger finishes loading`
           );
-      });
-    }
+      }
+    });
   });
 });
 
@@ -1785,7 +1805,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    async function openWhilePending(assert, change) {
+    async function openWhilePending(assert, name, change) {
       const kindContext = tracked({ step: 1 });
       const placeholder = tracked("First");
       const releases = [];
@@ -1812,18 +1832,21 @@ module(
       await opening;
       await waitFor("[role='option']");
 
-      assert.strictEqual(releases.length, 1, "the page is asked for once");
-      assert.dom("[role='option']").hasText("One");
+      assert.strictEqual(
+        releases.length,
+        1,
+        `${name}: the page is asked for once`
+      );
+      assert
+        .dom("[role='option']")
+        .hasText("One", `${name}: the page's row renders`);
     }
 
-    test("a changed kind context keeps the page in flight", async function (assert) {
-      await openWhilePending(assert, ({ kindContext }) => {
+    test("a changed kind context or placeholder keeps the page in flight", async function (assert) {
+      await openWhilePending(assert, "kind context", ({ kindContext }) => {
         kindContext.value = { step: 2 };
       });
-    });
-
-    test("a changed placeholder keeps the page in flight", async function (assert) {
-      await openWhilePending(assert, ({ placeholder }) => {
+      await openWhilePending(assert, "placeholder", ({ placeholder }) => {
         placeholder.value = "Second";
       });
     });

@@ -252,67 +252,50 @@ module(
         assert.false(row.hasAttribute("title"), "the row's emoji has no title");
       });
 
-      test("a single picker is named Category, not by its placeholder", async function (assert) {
+      test("the name follows the mode and the cap, not the placeholder, unless @ariaLabel replaces it", async function (assert) {
         const accessibleName = await loadAccessibleName();
+        const variants = [
+          {
+            name: "a single picker",
+            texts: { placeholder: "All categories" },
+            expected: i18n("categories.category"),
+          },
+          {
+            name: "a multiple picker",
+            multiple: true,
+            texts: { placeholder: "All categories" },
+            expected: i18n("categories.categories"),
+          },
+          {
+            name: "a multiple picker that holds one category",
+            multiple: true,
+            maximum: 1,
+            expected: i18n("categories.category"),
+          },
+          {
+            name: "@ariaLabel",
+            texts: { ariaLabel: "Destination" },
+            expected: "Destination",
+          },
+        ];
 
-        await render(
-          <template>
-            <DSelectCategory @texts={{hash placeholder="All categories"}} />
-          </template>
-        );
+        for (const variant of variants) {
+          await render(
+            <template>
+              <DSelectCategory
+                @maximum={{variant.maximum}}
+                @multiple={{variant.multiple}}
+                @texts={{variant.texts}}
+              />
+            </template>
+          );
 
-        assert.strictEqual(
-          accessibleName(find("[role='combobox']")),
-          i18n("categories.category")
-        );
-      });
-
-      test("a multiple picker is named Categories, not by its placeholder", async function (assert) {
-        const accessibleName = await loadAccessibleName();
-
-        await render(
-          <template>
-            <DSelectCategory
-              @multiple={{true}}
-              @texts={{hash placeholder="All categories"}}
-            />
-          </template>
-        );
-
-        assert.strictEqual(
-          accessibleName(find("[role='combobox']")),
-          i18n("categories.categories")
-        );
-      });
-
-      test("a multiple picker that holds one category is named Category", async function (assert) {
-        const accessibleName = await loadAccessibleName();
-
-        await render(
-          <template>
-            <DSelectCategory @maximum={{1}} @multiple={{true}} />
-          </template>
-        );
-
-        assert.strictEqual(
-          accessibleName(find("[role='combobox']")),
-          i18n("categories.category")
-        );
-      });
-
-      test("@ariaLabel replaces the default name", async function (assert) {
-        const accessibleName = await loadAccessibleName();
-
-        await render(
-          <template>
-            <DSelectCategory @texts={{hash ariaLabel="Destination"}} />
-          </template>
-        );
-
-        assert.strictEqual(
-          accessibleName(find("[role='combobox']")),
-          "Destination"
-        );
+          assert.strictEqual(
+            accessibleName(find("[role='combobox']")),
+            variant.expected,
+            `${variant.name}: is named ${variant.expected}`
+          );
+        }
       });
 
       test("a caption on the page names it through @ariaLabelledBy", async function (assert) {
@@ -628,30 +611,52 @@ module(
         assert.true(optionValues().includes("1"));
       });
 
-      test("prioritize lists that subtree first, then everything else", async function (assert) {
-        this.siteSettings.allow_uncategorized_topics = true;
-        const total = Site.current().sortedCategories.length;
+      test("prioritize lists that subtree first, then everything else the uncategorized setting allows", async function (assert) {
+        const sorted = Site.current().sortedCategories;
+        const uncategorizedId = Site.current().uncategorized_category_id;
+        const variants = [
+          {
+            name: "uncategorized allowed",
+            allowUncategorized: true,
+            first: ["5", "22", "6", "21", "1"],
+            size: sorted.length,
+          },
+          {
+            name: "uncategorized not allowed",
+            allowUncategorized: false,
+            first: ["5", "22", "6", "21"],
+            size: sorted.filter((category) => category.id !== uncategorizedId)
+              .length,
+          },
+        ];
 
-        await render(
-          <template><Host @multiple={{false}} @prioritize={{5}} /></template>
-        );
-        await select().open();
+        for (const variant of variants) {
+          this.siteSettings.allow_uncategorized_topics =
+            variant.allowUncategorized;
 
-        assert.deepEqual(optionValues().slice(0, 5), [
-          "5",
-          "22",
-          "6",
-          "21",
-          "1",
-        ]);
-        assert.strictEqual(setSize(), total, "nothing is hidden");
+          await render(
+            <template><Host @multiple={{false}} @prioritize={{5}} /></template>
+          );
+          await select().open();
 
-        await select().search("bug");
-        assert.deepEqual(
-          optionValues(),
-          ["1"],
-          "search still finds categories"
-        );
+          assert.deepEqual(
+            optionValues().slice(0, variant.first.length),
+            variant.first,
+            `${variant.name}: the subtree first`
+          );
+          assert.strictEqual(
+            setSize(),
+            variant.size,
+            `${variant.name}: every allowed category counts, nothing else is hidden`
+          );
+
+          await select().search("bug");
+          assert.deepEqual(
+            optionValues(),
+            ["1"],
+            `${variant.name}: search still finds categories`
+          );
+        }
       });
 
       test("the read-only category is listed, disabled and described, despite scope and permission", async function (assert) {
@@ -734,31 +739,37 @@ module(
     });
 
     module("searching", function () {
-      test("single mode matches the name, ignoring case", async function (assert) {
-        await render(<template><Host @multiple={{false}} /></template>);
-        await select().open();
+      test("a search matches the name only, ignoring case, in either mode", async function (assert) {
+        const variants = [
+          { name: "single", multiple: false },
+          { name: "multiple", multiple: true, selectDescendants: false },
+        ];
 
-        await select().search("Bug");
-        assert.deepEqual(optionValues(), ["1"]);
+        for (const variant of variants) {
+          await render(
+            <template>
+              <Host
+                @multiple={{variant.multiple}}
+                @selectDescendants={{variant.selectDescendants}}
+              />
+            </template>
+          );
+          await select().open();
 
-        await select().search("feature");
-        assert.deepEqual(
-          optionValues(),
-          ["2"],
-          "a child no longer matches through its parent's name"
-        );
-      });
+          await select().search("Bug");
+          assert.deepEqual(
+            optionValues(),
+            ["1"],
+            `${variant.name}: matches ignoring case`
+          );
 
-      test("multiple mode matches the name only", async function (assert) {
-        await render(
-          <template>
-            <Host @multiple={{true}} @selectDescendants={{false}} />
-          </template>
-        );
-        await select().open();
-        await select().search("feature");
-
-        assert.deepEqual(optionValues(), ["2"]);
+          await select().search("feature");
+          assert.deepEqual(
+            optionValues(),
+            ["2"],
+            `${variant.name}: a child no longer matches through its parent's name`
+          );
+        }
       });
 
       test("search ignores accents", async function (assert) {
@@ -945,26 +956,37 @@ module(
     });
 
     module("placeholder", function () {
-      test("an explicit placeholder wins", async function (assert) {
-        await render(
-          <template>
-            <Host @multiple={{false}} @texts={{hash placeholder="Pick one"}} />
-          </template>
-        );
+      test("an explicit placeholder wins, translated or not", async function (assert) {
+        I18n.translations[I18n.locale].js.test = { root: "root none label" };
+        const variants = [
+          {
+            name: "a plain string",
+            placeholder: "Pick one",
+            expected: "Pick one",
+          },
+          {
+            name: "a translated none label",
+            placeholder: i18n("test.root"),
+            expected: "root none label",
+          },
+        ];
 
-        assert.strictEqual(placeholderText(), "Pick one");
-      });
+        for (const variant of variants) {
+          await render(
+            <template>
+              <Host
+                @multiple={{false}}
+                @texts={{hash placeholder=variant.placeholder}}
+              />
+            </template>
+          );
 
-      test("a read-only category asks to choose", async function (assert) {
-        this.siteSettings.allow_uncategorized_topics = true;
-
-        await render(
-          <template>
-            <Host @multiple={{false}} @readOnlyCategories={{2}} />
-          </template>
-        );
-
-        assert.strictEqual(placeholderText(), i18n("category.choose"));
+          assert.strictEqual(
+            placeholderText(),
+            variant.expected,
+            `${variant.name}: is the call site's placeholder`
+          );
+        }
       });
 
       test("the prompt shows its translation as written", async function (assert) {
@@ -982,59 +1004,71 @@ module(
         }
       });
 
-      test("allowed uncategorized shows its name", async function (assert) {
-        this.siteSettings.allow_uncategorized_topics = true;
+      test("the prompt follows the mode, the uncategorized setting and the default category", async function (assert) {
+        const initial = {
+          allow_uncategorized_topics:
+            this.siteSettings.allow_uncategorized_topics,
+          default_composer_category:
+            this.siteSettings.default_composer_category,
+        };
+        const variants = [
+          {
+            name: "allowed uncategorized",
+            multiple: false,
+            settings: { allow_uncategorized_topics: true },
+            expected: "uncategorized",
+          },
+          {
+            name: "a read-only category",
+            multiple: false,
+            readOnlyCategories: 2,
+            settings: { allow_uncategorized_topics: true },
+            expected: i18n("category.choose"),
+          },
+          {
+            name: "a default composer category",
+            multiple: false,
+            settings: {
+              allow_uncategorized_topics: false,
+              default_composer_category: 4,
+            },
+            expected: i18n("category.choose"),
+          },
+          {
+            name: "no uncategorized and no default category",
+            multiple: false,
+            settings: {
+              allow_uncategorized_topics: false,
+              default_composer_category: -1,
+            },
+            expected: i18n("category.choose"),
+          },
+          {
+            name: "multiple mode",
+            multiple: true,
+            settings: { allow_uncategorized_topics: true },
+            expected: i18n("d_select.add_placeholder"),
+          },
+        ];
 
-        await render(<template><Host @multiple={{false}} /></template>);
+        for (const variant of variants) {
+          Object.assign(this.siteSettings, initial, variant.settings);
 
-        assert.strictEqual(placeholderText(), "uncategorized");
-      });
+          await render(
+            <template>
+              <Host
+                @multiple={{variant.multiple}}
+                @readOnlyCategories={{variant.readOnlyCategories}}
+              />
+            </template>
+          );
 
-      test("a default composer category still asks to choose", async function (assert) {
-        this.siteSettings.allow_uncategorized_topics = false;
-        this.siteSettings.default_composer_category = 4;
-
-        await render(<template><Host @multiple={{false}} /></template>);
-
-        assert.strictEqual(
-          placeholderText(),
-          i18n("category.choose"),
-          "the trigger is never left blank"
-        );
-      });
-
-      test("otherwise it asks to choose", async function (assert) {
-        this.siteSettings.allow_uncategorized_topics = false;
-        this.siteSettings.default_composer_category = -1;
-
-        await render(<template><Host @multiple={{false}} /></template>);
-
-        assert.strictEqual(placeholderText(), i18n("category.choose"));
-      });
-
-      test("a translated none label is the call site's placeholder", async function (assert) {
-        I18n.translations[I18n.locale].js.test = { root: "root none label" };
-        const label = i18n("test.root");
-
-        await render(
-          <template>
-            <Host @multiple={{false}} @texts={{hash placeholder=label}} />
-          </template>
-        );
-
-        assert.strictEqual(placeholderText(), "root none label");
-      });
-
-      test("multiple mode keeps the select's own empty text", async function (assert) {
-        this.siteSettings.allow_uncategorized_topics = true;
-
-        await render(<template><Host @multiple={{true}} /></template>);
-
-        assert.strictEqual(
-          placeholderText(),
-          i18n("d_select.add_placeholder"),
-          "an empty multiple picker invites adding"
-        );
+          assert.strictEqual(
+            placeholderText(),
+            variant.expected,
+            `${variant.name}: the trigger is never left blank`
+          );
+        }
       });
     });
 
@@ -1349,63 +1383,85 @@ module(
         );
       });
 
-      test("picking the descendants row adds the category and every level below it", async function (assert) {
-        const onChange = sinon.spy();
+      test("picking the descendants row adds the category and every level below it that is not excluded", async function (assert) {
+        const variants = [
+          {
+            name: "nothing excluded",
+            exclude: undefined,
+            expected: [1001, 1002, 1003],
+          },
+          {
+            name: "a child excluded",
+            exclude: [1002],
+            expected: [1001, 1003],
+          },
+        ];
 
-        await render(
-          <template>
-            <Host @emit="ids" @multiple={{true}} @onChange={{onChange}} />
-          </template>
-        );
-        await select().open();
-        await select().search("Parent Category");
+        for (const variant of variants) {
+          const onChange = sinon.spy();
 
-        const rows = findAll("[role='option']");
-        assert.strictEqual(rows.length, 2);
-        await click(rows[1]);
+          await render(
+            <template>
+              <Host
+                @emit="ids"
+                @exclude={{variant.exclude}}
+                @multiple={{true}}
+                @onChange={{onChange}}
+              />
+            </template>
+          );
+          await select().open();
+          await select().search("Parent Category");
 
-        assert.deepEqual(onChange.lastCall.args[0], [1001, 1002, 1003]);
+          assert.deepEqual(
+            optionValues(),
+            ["1001", "category-descendants-1001"],
+            `${variant.name}: the family still gets its descendants row`
+          );
+          await click(findAll("[role='option']")[1]);
+
+          assert.deepEqual(
+            onChange.lastCall.args[0],
+            variant.expected,
+            `${variant.name}: adds every level below that is not excluded`
+          );
+        }
       });
 
-      test("descendants skip excluded categories", async function (assert) {
-        const onChange = sinon.spy();
-        const exclude = [1002];
+      test("no descendants rows in single mode or when subcategories are left out", async function (assert) {
+        const variants = [
+          { name: "single mode", multiple: false },
+          {
+            name: "subcategories left out",
+            multiple: true,
+            subcategories: false,
+          },
+        ];
 
-        await render(
-          <template>
-            <Host
-              @emit="ids"
-              @exclude={{exclude}}
-              @multiple={{true}}
-              @onChange={{onChange}}
-            />
-          </template>
-        );
-        await select().open();
-        await select().search("Parent Category");
-        await click(findAll("[role='option']")[1]);
+        for (const variant of variants) {
+          await render(
+            <template>
+              <Host
+                @multiple={{variant.multiple}}
+                @subcategories={{variant.subcategories}}
+              />
+            </template>
+          );
+          await select().open();
+          await select().search("Parent Category");
 
-        assert.deepEqual(onChange.lastCall.args[0], [1001, 1003]);
-      });
-
-      test("single mode never offers descendants rows", async function (assert) {
-        await render(<template><Host @multiple={{false}} /></template>);
-        await select().open();
-        await select().search("Parent Category");
-
-        assert.deepEqual(optionValues(), ["1001"], "only the name match");
-      });
-
-      test("no descendants rows when subcategories are left out", async function (assert) {
-        await render(
-          <template>
-            <Host @multiple={{true}} @subcategories={{false}} />
-          </template>
-        );
-        await select().open();
-        await select().search("Parent Category");
-
-        assert.deepEqual(optionValues(), ["1001"], "only the category itself");
+          assert.deepEqual(
+            optionValues(),
+            ["1001"],
+            `${variant.name}: only the name match`
+          );
+          assert.false(
+            findAll("[role='option']").some((row) =>
+              /all subcategories/i.test(row.textContent)
+            ),
+            `${variant.name}: no bulk action row`
+          );
+        }
       });
     });
 
@@ -1517,18 +1573,6 @@ module(
         await select(".excluded").open();
         await select(".excluded").search("Parent Category");
         assert.deepEqual(optionValues(), ["1001"], "nothing to add below it");
-      });
-
-      test("a family reached through an excluded child still gets a footer", async function (assert) {
-        const exclude = [1002];
-
-        await render(
-          <template><Host @exclude={{exclude}} @multiple={{true}} /></template>
-        );
-        await select().open();
-        await select().search("Parent Category");
-
-        assert.deepEqual(optionValues(), ["1001", "category-descendants-1001"]);
       });
 
       test("a disabled category gets no footer", async function (assert) {
@@ -1998,48 +2042,6 @@ module(
         );
       });
 
-      test("single searching matches names only, without an action row", async function (assert) {
-        await render(
-          <template><DSelectCategory @multiple={{false}} /></template>
-        );
-        await dSelect().open();
-        await dSelect().search("Parent Category");
-        assert.deepEqual(
-          optionValues(),
-          ["1001"],
-          "a child no longer matches through its parent's name"
-        );
-        assert.false(
-          findAll("[role='option']").some((row) =>
-            /all subcategories/i.test(row.textContent)
-          ),
-          "no bulk actions in single mode"
-        );
-      });
-
-      test("prioritizing a subtree still respects uncategorized", async function (assert) {
-        this.siteSettings.allow_uncategorized_topics = false;
-        await render(
-          <template>
-            <DSelectCategory @multiple={{false}} @prioritize={{5}} />
-          </template>
-        );
-        await dSelect().open();
-        assert.deepEqual(
-          optionValues().slice(0, 4),
-          ["5", "22", "6", "21"],
-          "the subtree first"
-        );
-        assert.strictEqual(
-          Number(find("[role='option']").getAttribute("aria-setsize")),
-          Site.current().sortedCategories.filter(
-            (category) =>
-              category.id !== Site.current().uncategorized_category_id
-          ).length,
-          "only allowed categories count"
-        );
-      });
-
       test("chips omit topic counts and forwarded maximum caps bulk selection", async function (assert) {
         const held = tracked([1001]);
         const onChange = (value) => (held.value = value);
@@ -2067,22 +2069,24 @@ module(
         );
       });
 
-      test("lazy category selection requests subsequent pages in server order", async function (assert) {
+      test("lazy search pages follow the server's page size until every match is reachable", async function (assert) {
         enableVirtualization();
         try {
           Site.current().set("lazy_load_categories", true);
-          const pages = [];
+          let current;
+          let pages;
           pretender.post("/categories/search", (request) => {
             const page = Number(
-              new URLSearchParams(request.requestBody).get("page")
+              new URLSearchParams(request.requestBody).get("page") || 1
             );
             pages.push(page);
+            const { idBase, pageSize, count } = current;
             return response({
-              categories_count: 40,
+              categories_count: count,
               categories: Array.from(
-                { length: page === 1 ? 25 : 15 },
+                { length: Math.min(pageSize, count - (page - 1) * pageSize) },
                 (_, index) => ({
-                  id: 9900 + (page - 1) * 25 + index,
+                  id: idBase + (page - 1) * pageSize + index,
                   name: `Remote ${page}-${index}`,
                   slug: `remote-${page}-${index}`,
                   permission: 1,
@@ -2092,23 +2096,53 @@ module(
               ancestors: [],
             });
           });
-          await render(
-            <template><DSelectCategory @multiple={{true}} /></template>
-          );
-          await dSelect().open();
-          await settled();
-          await dSelect().search("Remote");
-          await settled();
-          const list = find(".d-virtual-list");
-          list.scrollTop = list.scrollHeight;
-          await triggerEvent(list, "scroll");
-          await settledAfterFrame();
-          assert.true(pages.includes(2), "scroll loads the next page");
-          assert.strictEqual(
-            Number(find("[role='option']").getAttribute("aria-setsize")),
-            40,
-            "count stays global"
-          );
+          const variants = [
+            {
+              name: "twenty-five-row pages",
+              idBase: 9900,
+              pageSize: 25,
+              count: 40,
+              scrolls: 1,
+              lastPage: 2,
+            },
+            {
+              name: "twenty-row pages",
+              idBase: 99000,
+              pageSize: 20,
+              count: 45,
+              scrolls: 2,
+              lastPage: 3,
+            },
+          ];
+
+          for (const variant of variants) {
+            current = variant;
+            pages = [];
+
+            await render(
+              <template><DSelectCategory @multiple={{true}} /></template>
+            );
+            await dSelect().open();
+            await settled();
+            await dSelect().search("Remote");
+            await settled();
+            for (let scroll = 0; scroll < variant.scrolls; scroll++) {
+              const list = find(".d-virtual-list");
+              list.scrollTop = list.scrollHeight;
+              await triggerEvent(list, "scroll");
+              await settledAfterFrame();
+            }
+
+            assert.true(
+              pages.includes(variant.lastPage),
+              `${variant.name}: scrolling requests page ${variant.lastPage}`
+            );
+            assert.strictEqual(
+              setSize(),
+              variant.count,
+              `${variant.name}: the count stays global, so every match remains reachable`
+            );
+          }
         } finally {
           disableVirtualization();
         }
@@ -2616,53 +2650,6 @@ module(
             Array.isArray(emitted) ? emitted[0] : emitted,
             categories[234],
             "the final page emits its site record"
-          );
-        } finally {
-          disableVirtualization();
-        }
-      });
-
-      test("follows source continuation with twenty-row server pages", async function (assert) {
-        enableVirtualization();
-        try {
-          Site.current().set("lazy_load_categories", true);
-          const pages = [];
-          pretender.post("/categories/search", (request) => {
-            const page = Number(
-              new URLSearchParams(request.requestBody).get("page") || 1
-            );
-            pages.push(page);
-            return response({
-              categories_count: 45,
-              categories: Array.from(
-                { length: Math.min(20, 45 - (page - 1) * 20) },
-                (_, index) => ({
-                  id: 99000 + (page - 1) * 20 + index,
-                  name: `Remote ${index}`,
-                  slug: `remote-${index}`,
-                  permission: 1,
-                  has_children: false,
-                })
-              ),
-              ancestors: [],
-            });
-          });
-          await render(
-            <template><DSelectCategory @multiple={{true}} /></template>
-          );
-          await dSelect().open();
-          await dSelect().search("Remote");
-          for (let scroll = 0; scroll < 2; scroll++) {
-            const list = find(".d-virtual-list");
-            list.scrollTop = list.scrollHeight;
-            await triggerEvent(list, "scroll");
-            await settledAfterFrame();
-          }
-          assert.true(pages.includes(3), "the third server page is requested");
-          assert.strictEqual(
-            Number(find("[role='option']").getAttribute("aria-setsize")),
-            45,
-            "all forty-five matches remain reachable"
           );
         } finally {
           disableVirtualization();

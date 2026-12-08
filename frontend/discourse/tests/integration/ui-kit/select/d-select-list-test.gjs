@@ -205,6 +205,9 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       assert
         .dom(input())
         .hasAria("label", "Fruit", "the search is named by the label");
+      assert
+        .dom(listbox())
+        .hasAttribute("tabindex", "-1", "the list is out of the tab order");
       assert.notStrictEqual(
         document.activeElement,
         input(),
@@ -228,24 +231,6 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       assert
         .dom(".custom-empty")
         .hasText("No match for zzzz", "the block reads the search it is for");
-    });
-
-    test("DSelectList keeps its list out of the tab order", async function (assert) {
-      const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
-      const load = fruitLoader();
-      await render(
-        <template>
-          <DSelectList
-            @load={{load}}
-            @onChange={{setHeld}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
-
-      assert.dom(listbox()).hasAttribute("tabindex", "-1");
     });
 
     test("DSelectList ties aria-controls to a rendered listbox without disclosure semantics", async function (assert) {
@@ -581,6 +566,13 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         chipButtons().every((button) => button.tabIndex === -1),
         "chips are not Tab stops; the input is the field's only stop"
       );
+      for (const chip of chips()) {
+        assert.strictEqual(
+          chip.offsetHeight,
+          chip.querySelector(".d-select__chip-label").offsetHeight,
+          `${chip.dataset.name}: the remove target does not stretch the chip`
+        );
+      }
     });
 
     test("panel field: the search input is a search field driving the listbox", async function (assert) {
@@ -959,28 +951,6 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       assert
         .dom(input())
         .hasAria("activedescendant", activeRow().id, "a tap keeps the cursor");
-    });
-
-    test("panel field: desktop keeps the active descendant however focus arrives", async function (assert) {
-      const held = tracked([]);
-      await renderHeld(held);
-
-      await focus(input());
-      await type("an");
-      assert.dom(input()).hasAria("activedescendant", activeRow().id);
-    });
-
-    test("panel field: chips are only as tall as their label", async function (assert) {
-      const held = tracked([1, 2]);
-      await renderHeld(held);
-
-      for (const chip of chips()) {
-        assert.strictEqual(
-          chip.offsetHeight,
-          chip.querySelector(".d-select__chip-label").offsetHeight,
-          `${chip.dataset.name}: the remove target does not stretch the chip`
-        );
-      }
     });
 
     test("panel field: held values resolve one at a time through @resolveValue", async function (assert) {
@@ -1692,8 +1662,8 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
   });
 
   module("locked", function () {
-    for (const multiple of [true, false]) {
-      test(`DSelectList disabled locks the input and rows (multiple: ${multiple})`, async function (assert) {
+    test("DSelectList disabled locks the input and rows, multiple or single", async function (assert) {
+      for (const multiple of [true, false]) {
         const held = tracked(multiple ? [1] : 1);
         const onChange = sinon.spy();
         await render(
@@ -1709,17 +1679,23 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
           </template>
         );
 
-        assert.dom(input()).isDisabled();
-        assert.dom(rows()[0]).hasAria("disabled", "true");
+        assert.dom(input()).isDisabled(`multiple: ${multiple}: input disabled`);
+        assert
+          .dom(rows()[0])
+          .hasAria("disabled", "true", `multiple: ${multiple}: row disabled`);
         await click(rows()[1]);
-        assert.false(onChange.called, "a row press changes nothing");
-      });
-    }
+        assert.false(
+          onChange.called,
+          `multiple: ${multiple}: a row press changes nothing`
+        );
+      }
+    });
   });
 
   module("escape", function () {
-    for (const multiple of [true, false]) {
-      test(`a ${multiple ? "multi" : "single"} DSelectList clears its query on Escape, then leaves Escape to the page`, async function (assert) {
+    test("a multi or single DSelectList clears its query on Escape, then leaves Escape to the page", async function (assert) {
+      for (const multiple of [true, false]) {
+        const name = multiple ? "multi" : "single";
         const held = tracked([]);
         const setHeld = (next) => (held.value = next);
         await render(
@@ -1739,18 +1715,21 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         const clearing = await dispatched("keydown", () =>
           triggerKeyEvent(input(), "keydown", "Escape")
         );
-        assert.true(clearing?.defaultPrevented, "Escape is consumed to clear");
-        assert.dom(input()).hasValue("", "the query is cleared");
+        assert.true(
+          clearing?.defaultPrevented,
+          `${name}: Escape is consumed to clear`
+        );
+        assert.dom(input()).hasValue("", `${name}: the query is cleared`);
 
         const leaving = await dispatched("keydown", () =>
           triggerKeyEvent(input(), "keydown", "Escape")
         );
         assert.false(
           leaving?.defaultPrevented,
-          "Escape reaches the page unconsumed"
+          `${name}: Escape reaches the page unconsumed`
         );
-      });
-    }
+      }
+    });
 
     test("DSelectList lets a containing menu close on Escape", async function (assert) {
       const held = tracked([]);
@@ -2056,9 +2035,11 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       );
     });
 
-    test("a pick is spoken, as there is no trigger to read it back", async function (assert) {
+    test("the listbox allows one selection and a pick is spoken, as there is no trigger to read it back", async function (assert) {
       const held = tracked(null);
       await renderSingle(held);
+
+      assert.dom(listbox()).doesNotHaveAttribute("aria-multiselectable");
 
       this.announce.resetHistory();
       await click(rows()[0]);
@@ -2084,13 +2065,6 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         /unknown selection removal model/,
         "removal by value has nothing to press"
       );
-    });
-
-    test("the listbox allows one selection", async function (assert) {
-      const held = tracked(null);
-      await renderSingle(held);
-
-      assert.dom(listbox()).doesNotHaveAttribute("aria-multiselectable");
     });
   });
 

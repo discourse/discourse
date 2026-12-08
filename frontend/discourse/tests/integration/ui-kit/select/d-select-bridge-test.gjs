@@ -1598,33 +1598,61 @@ module(
       ].map((option) => option.getAttribute("aria-setsize"));
     }
 
-    test("a client list is sized by the rows a transformer keeps", async function (assert) {
+    test("a client list is sized by the rows a transformer keeps or adds", async function (assert) {
       const announce = spyAnnounce(this);
+      let transform;
       withPluginApi((api) => {
         api.registerValueTransformer(
           "select-customizations",
           ({ value: selects }) =>
-            selects.forAll((spec) => spec.content((items) => items.slice(0, 2)))
+            selects.forAll((spec) => spec.content((items) => transform(items)))
         );
       });
-      const items = numbered(5);
 
-      await render(
-        <template><DSelect @options={{items}} @variant="button" /></template>
-      );
-      await click(".d-select__trigger");
+      for (const { name, change, items, sizes, count, silent } of [
+        {
+          name: "kept rows",
+          change: (rows) => rows.slice(0, 2),
+          items: numbered(5),
+          sizes: ["2", "2"],
+          count: 2,
+          silent: [5],
+        },
+        {
+          name: "added rows",
+          change: (rows) => [
+            ...rows,
+            { id: "extra-1", name: "Extra 1" },
+            { id: "extra-2", name: "Extra 2" },
+          ],
+          items: numbered(3),
+          sizes: ["5", "5", "5", "5", "5"],
+          count: 5,
+          silent: [],
+        },
+      ]) {
+        transform = change;
+        announce.resetHistory();
 
-      assert.deepEqual(setSizes(), ["2", "2"], "both kept rows say 2");
-      assert.strictEqual(
-        countAnnounced(announce, "results_count", 2),
-        1,
-        "the announced count matches the set size"
-      );
-      assert.strictEqual(
-        countAnnounced(announce, "results_count", 5),
-        0,
-        "the source's own count is never announced"
-      );
+        await render(
+          <template><DSelect @options={{items}} @variant="button" /></template>
+        );
+        await click(".d-select__trigger");
+
+        assert.deepEqual(setSizes(), sizes, `${name}: every row says ${count}`);
+        assert.strictEqual(
+          countAnnounced(announce, "results_count", count),
+          1,
+          `${name}: the announced count matches the set size`
+        );
+        for (const sourceCount of silent) {
+          assert.strictEqual(
+            countAnnounced(announce, "results_count", sourceCount),
+            0,
+            `${name}: the source's own count is never announced`
+          );
+        }
+      }
     });
 
     test("a grouped client list is counted from its options, not its headers", async function (assert) {
@@ -1659,77 +1687,6 @@ module(
         countAnnounced(announce, "results_count", 2),
         1,
         "the count skips the header to find the set size"
-      );
-    });
-
-    test("rows a transformer adds count toward the set and the announcement", async function (assert) {
-      const announce = spyAnnounce(this);
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.content((items) => [
-                ...items,
-                { id: "extra-1", name: "Extra 1" },
-                { id: "extra-2", name: "Extra 2" },
-              ])
-            )
-        );
-      });
-      const items = numbered(3);
-
-      await render(
-        <template><DSelect @options={{items}} @variant="button" /></template>
-      );
-      await click(".d-select__trigger");
-
-      assert.deepEqual(
-        setSizes(),
-        ["5", "5", "5", "5", "5"],
-        "every row says 5"
-      );
-      assert.strictEqual(
-        countAnnounced(announce, "results_count", 5),
-        1,
-        "and so does the announcement"
-      );
-    });
-
-    test("a paged set is the declared total plus the transformer's net change", async function (assert) {
-      const announce = spyAnnounce(this);
-      withPluginApi((api) => {
-        api.registerValueTransformer(
-          "select-customizations",
-          ({ value: selects }) =>
-            selects.forAll((spec) =>
-              spec.content((options) =>
-                options.filter(({ record }) => record.id % 4 !== 0)
-              )
-            )
-        );
-      });
-      const load = (_filter, { offset = 0 }) => ({
-        options: numbered(20, offset),
-        total: 100,
-      });
-
-      await render(
-        <template>
-          <DSelect @debounce={{false}} @load={{load}} @variant="button" />
-        </template>
-      );
-      await click(".d-select__trigger");
-
-      assert.strictEqual(setSizes().length, 15, "fifteen of twenty rows show");
-      assert.true(
-        setSizes().every((size) => size === "95"),
-        "the set is 100 less the 5 hidden so far"
-      );
-      assert.strictEqual(
-        countAnnounced(announce, "results_count", 95),
-        1,
-        "the announcement says the same"
       );
     });
 
@@ -1788,7 +1745,7 @@ module(
       );
     });
 
-    test("paging does not re-announce an estimate that moved", async function (assert) {
+    test("a paged set is the declared total plus the transformer's net change, and paging does not re-announce an estimate that moved", async function (assert) {
       const announce = spyAnnounce(this);
       withPluginApi((api) => {
         api.registerValueTransformer(
@@ -1812,6 +1769,11 @@ module(
         </template>
       );
       await click(".d-select__trigger");
+      assert.strictEqual(setSizes().length, 15, "fifteen of twenty rows show");
+      assert.true(
+        setSizes().every((size) => size === "95"),
+        "the set is 100 less the 5 hidden so far"
+      );
       assert.strictEqual(
         countAnnounced(announce, "results_count", 95),
         1,
@@ -2678,14 +2640,17 @@ module(
       assert.deepEqual(changes, [], "opted-out onChange never runs");
     });
 
-    test("a default registration still bridges", async function (assert) {
+    test("a default registration still bridges, and an opted-out one beside it is skipped", async function (assert) {
+      const changes = [];
       withPluginApi((api) => {
         api
           .modifySelectKit("test-select")
-          .prependContent(() => ({ id: 99, name: "Bridged" }));
+          .prependContent(() => ({ id: 99, name: "Bridged" }))
+          .onChange(() => changes.push("bridged"));
         api
           .modifySelectKit("test-select", { bridge: false })
-          .prependContent(() => ({ id: 98, name: "Legacy only" }));
+          .prependContent(() => ({ id: 98, name: "Legacy only" }))
+          .onChange(() => changes.push("legacy-only"));
       });
 
       await render(<template><Host /></template>);
@@ -2693,21 +2658,7 @@ module(
 
       assert.dom("[role='listbox']").includesText("Bridged");
       assert.dom("[role='listbox']").doesNotIncludeText("Legacy only");
-    });
 
-    test("an opted-out onChange is skipped beside a bridged one", async function (assert) {
-      const changes = [];
-      withPluginApi((api) => {
-        api
-          .modifySelectKit("test-select")
-          .onChange(() => changes.push("bridged"));
-        api
-          .modifySelectKit("test-select", { bridge: false })
-          .onChange(() => changes.push("legacy-only"));
-      });
-
-      await render(<template><Host /></template>);
-      await click("[role='combobox']");
       await click(optionWithText("Apple"));
 
       assert.deepEqual(changes, ["bridged"]);

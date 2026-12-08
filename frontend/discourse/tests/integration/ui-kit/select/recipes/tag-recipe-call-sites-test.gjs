@@ -540,13 +540,22 @@ module(
         this.nameOf = await loadAccessibleName();
       });
 
-      /** Asserts the picker in `container` is named by the caption found there. */
-      function assertNamedByCaption(assert, nameOf, container, caption) {
+      /**
+       * Asserts the picker in `container` is named by the caption found there.
+       * The message is `container`'s class, after `prefix` when one is given.
+       */
+      function assertNamedByCaption(
+        assert,
+        nameOf,
+        container,
+        caption,
+        prefix
+      ) {
         const control = container.querySelector("[role='combobox']");
         assert.strictEqual(
           nameOf(control),
           container.querySelector(caption).textContent.trim(),
-          container.className
+          prefix ? `${prefix}: ${container.className}` : container.className
         );
       }
 
@@ -653,8 +662,8 @@ module(
         );
       });
 
-      for (const type of ["tag_list", "tag_group_list"]) {
-        test(`a ${type} site setting is named by its heading`, async function (assert) {
+      test("tag_list and tag_group_list site settings are named by their heading", async function (assert) {
+        for (const type of ["tag_list", "tag_group_list"]) {
           const setting = SiteSetting.create({
             category: "foo",
             default: "",
@@ -670,11 +679,14 @@ module(
 
           assert.strictEqual(
             this.nameOf(find(".setting [role='combobox']")),
-            "Picked here"
+            "Picked here",
+            `${type}: is named by its heading`
           );
-        });
+        }
+      });
 
-        test(`a ${type} form field is named by its title`, async function (assert) {
+      test("tag_list and tag_group_list form fields are named by their title", async function (assert) {
+        for (const type of ["tag_list", "tag_group_list"]) {
           const definition = { key: "picked", label: "Picked here", type };
           await render(
             <template>
@@ -691,10 +703,11 @@ module(
             assert,
             this.nameOf,
             find(".form-kit__field"),
-            ".form-kit__container-title > span"
+            ".form-kit__container-title > span",
+            type
           );
-        });
-      }
+        }
+      });
 
       test("a tags schema field is named by its label", async function (assert) {
         const setting = {};
