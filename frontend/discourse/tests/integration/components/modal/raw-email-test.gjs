@@ -1,4 +1,13 @@
-import { click, find, render, settled, waitFor } from "@ember/test-helpers";
+import {
+  click,
+  find,
+  focus,
+  render,
+  settled,
+  triggerKeyEvent,
+  waitFor,
+  waitUntil,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import RawEmail from "discourse/components/modal/raw-email";
@@ -64,6 +73,7 @@ module("Integration | Component | Modal | RawEmail", function (hooks) {
   });
 
   test("groups the two HTML actions in a narrow toolbar and keeps a single download direct", async function (assert) {
+    const download = sinon.stub(HTMLAnchorElement.prototype, "click");
     pretender.get("/posts/42/raw-email.json", () =>
       response({
         raw_email: "Subject: Test\n\nMessage source",
@@ -87,10 +97,75 @@ module("Integration | Component | Modal | RawEmail", function (hooks) {
         "the menu retains the native new-tab link"
       );
 
-    await click(menuTrigger);
+    await triggerKeyEvent(".dropdown-menu button", "keydown", "Enter");
+    assert.true(download.calledOnce, "Enter downloads the message once");
+    assert
+      .dom(".dropdown-menu")
+      .doesNotExist("the menu closes after a keyboard download");
     await click('[data-d-tab="raw"]');
     assert.dom(downloadButton).exists("the only action is directly accessible");
     assert.dom(menuTrigger).doesNotExist("a single action needs no menu");
+  });
+
+  test("preserves the focused action when the toolbar changes layout", async function (assert) {
+    pretender.get("/posts/42/raw-email.json", () =>
+      response({ raw_email: "Message source", html_part: "<p>Message</p>" })
+    );
+    await openModal(this.owner, { id: 42 });
+    const bar = find(toolbar);
+    const openHtml = `${toolbar} a[target='_blank']`;
+    bar.style.width = "48rem";
+    await click('[data-d-tab="html_part"]');
+    await waitFor(openHtml);
+    await focus(openHtml);
+
+    bar.style.width = "20rem";
+    await waitFor(menuTrigger);
+    assert.dom(menuTrigger).isFocused();
+
+    bar.style.width = "48rem";
+    await waitFor(openHtml);
+    assert.dom(openHtml).isFocused();
+
+    bar.style.width = "20rem";
+    await waitFor(menuTrigger);
+    await click(menuTrigger);
+    await focus(".dropdown-menu button");
+    bar.style.width = "48rem";
+    await waitFor(openHtml);
+    assert
+      .dom(downloadButton)
+      .isFocused("the focused menu item becomes the direct action");
+  });
+
+  test("distinguishes a pending or failed request from a missing email", async function (assert) {
+    let pending;
+    pretender.get(
+      "/posts/42/raw-email.json",
+      (request) => {
+        pending = request;
+        return [
+          503,
+          { "Content-Type": "application/json" },
+          JSON.stringify({ errors: ["Service unavailable"] }),
+        ];
+      },
+      true
+    );
+
+    await render(<template><ModalContainer /></template>);
+    this.owner.lookup("service:modal").show(RawEmail, { model: { id: 42 } });
+    await waitFor('.incoming-email-modal [role="status"]');
+    assert.dom(".d-modal__body").hasText(i18n("loading"));
+    await waitUntil(() => pending);
+    pretender.resolve(pending);
+    await settled();
+    assert
+      .dom('.incoming-email-modal [role="alert"]')
+      .includesText("Service unavailable");
+    assert
+      .dom(".d-modal__body")
+      .doesNotIncludeText(i18n("raw_email.not_available"));
   });
 
   test("downloads the stored message when the review queue supplies only raw source", async function (assert) {

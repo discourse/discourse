@@ -5,6 +5,7 @@ import {
   render,
   settled,
   triggerEvent,
+  triggerKeyEvent,
 } from "@ember/test-helpers";
 import hbs from "htmlbars-inline-precompile";
 import { module, test } from "qunit";
@@ -247,10 +248,12 @@ module("Integration | Component | Post", function (hooks) {
       showRawEmail: () => assert.step("show raw email called"),
     });
 
-    await click(".post-info.via-email");
+    const envelope = "button.post-info.via-email";
+    assert.dom(envelope).hasAria("label", i18n("raw_email.view"));
+    await triggerKeyEvent(envelope, "keydown", "Enter");
     assert.verifySteps(
       ["show raw email called"],
-      "clicking the envelope shows the raw email"
+      "pressing Enter on the envelope shows the raw email"
     );
   });
 
@@ -262,6 +265,7 @@ module("Integration | Component | Post", function (hooks) {
       showRawEmail: () => assert.step("show raw email called"),
     });
 
+    assert.dom("button.via-email").doesNotExist();
     await click(".post-info.via-email");
     assert.verifySteps([], "clicking the envelope doesn't show the raw email");
   });

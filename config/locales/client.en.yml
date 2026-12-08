@@ -6037,6 +6037,7 @@ en:
 
     raw_email:
       title: "Incoming email"
+      view: "View incoming email"
       formats: "Email format"
       download: "Download (.eml)"
       open_html: "Open HTML"
