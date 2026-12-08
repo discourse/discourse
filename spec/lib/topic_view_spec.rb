@@ -1658,4 +1658,24 @@ RSpec.describe TopicView do
       ).to be_empty
     end
   end
+
+  describe "#has_deleted?" do
+    fab!(:admin)
+
+    it "memoizes false and true results across repeated calls" do
+      topic_with_reply = Fabricate(:topic)
+      Fabricate(:post, topic: topic_with_reply)
+      reply = Fabricate(:post, topic: topic_with_reply)
+
+      tv_without_deleted = TopicView.new(topic_with_reply.id, admin)
+      queries = track_sql_queries { expect(tv_without_deleted.has_deleted?).to eq(false) }
+      expect(queries).to be_empty
+
+      reply.trash!(admin)
+
+      tv_with_deleted = TopicView.new(topic_with_reply.id, admin)
+      queries = track_sql_queries { expect(tv_with_deleted.has_deleted?).to eq(true) }
+      expect(queries).to be_empty
+    end
+  end
 end

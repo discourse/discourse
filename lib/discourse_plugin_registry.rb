@@ -311,6 +311,10 @@ class DiscoursePluginRegistry
     modifiers_for_name.delete_at(i)
   end
 
+  def self.has_modifier?(name)
+    !!@modifiers&.[](name)&.any?
+  end
+
   def self.apply_modifier(name, arg, *more_args)
     return arg if !@modifiers
 

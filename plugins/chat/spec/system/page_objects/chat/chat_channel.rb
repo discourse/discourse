@@ -67,6 +67,19 @@ module PageObjects
         find(message_by_id_selector(id))
       end
 
+      def has_message_in_view?(message)
+        has_css?(message_by_id_selector(message.id)) do |element|
+          page.evaluate_script(<<~JS, element)
+            (() => {
+              const message = arguments[0];
+              const bounds = message.getBoundingClientRect();
+              const scroller = message.closest(".chat-messages-scroller").getBoundingClientRect();
+              return bounds.top >= scroller.top - 1 && bounds.bottom <= scroller.bottom + 1;
+            })()
+          JS
+        end
+      end
+
       def has_last_visit_line_at_id?(id)
         find(".chat-message-separator[data-id=\"#{id}\"]").has_content?(
           I18n.t("js.chat.last_visit"),

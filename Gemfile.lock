@@ -122,10 +122,6 @@ GEM
       rack-test (>= 0.6.3)
       regexp_parser (>= 1.5, < 3.0)
       xpath (~> 3.2)
-    capybara-playwright-driver (0.5.10)
-      addressable
-      capybara
-      playwright-ruby-client (>= 1.16.0)
     cbor (0.6.2.2)
     certified (1.0.0)
     cgi (0.5.2)
@@ -162,7 +158,7 @@ GEM
       colored2 (>= 4.0)
       samovar (>= 2.5)
     discourse-emojis (1.0.48)
-    discourse-fonts (0.0.19)
+    discourse-fonts (0.0.20)
     discourse-seed-fu (2.3.12)
       activerecord (>= 3.1)
       activesupport (>= 3.1)
@@ -309,10 +305,12 @@ GEM
     messageformat-wrapper (1.1.0)
       mini_racer (>= 0.6.3)
     method_source (1.1.0)
-    mime-types (3.7.0)
-      logger
-      mime-types-data (~> 3.2025, >= 3.2025.0507)
-    mime-types-data (3.2026.1103)
+    mini_capybara_driver (0.1.5)
+      base64 (>= 0.2)
+      capybara (~> 3.40)
+      mini_mime (~> 1.0)
+      rubyzip (~> 3.0)
+      websocket-driver (~> 0.7)
     mini_mime (1.1.5)
     mini_progress (0.1.0)
       activesupport (>= 7.1)
@@ -442,10 +440,6 @@ GEM
     pitchfork (0.19.0)
       logger
       rack (>= 2.0)
-    playwright-ruby-client (1.64.0)
-      base64
-      concurrent-ruby (>= 1.1.6)
-      mime-types (>= 3.0)
     pp (0.6.4)
       prettyprint
     prettier_print (1.2.1)
@@ -750,6 +744,10 @@ GEM
       crack (>= 0.3.2)
       hashdiff (>= 0.4.0, < 2.0.0)
     webrick (1.9.2)
+    websocket-driver (0.9.0)
+      base64
+      websocket-extensions (>= 0.2.0)
+    websocket-extensions (0.2.0)
     wisper (2.0.1)
     xpath (3.2.0)
       nokogiri (~> 1.8)
@@ -798,7 +796,6 @@ DEPENDENCIES
   bootsnap
   bullet
   capybara
-  capybara-playwright-driver
   cbor
   certified
   cgi (>= 0.3.6)
@@ -853,6 +850,7 @@ DEPENDENCIES
   memory_profiler
   message_bus
   messageformat-wrapper
+  mini_capybara_driver
   mini_mime
   mini_progress
   mini_racer
@@ -981,7 +979,6 @@ CHECKSUMS
   bullet (8.3.1) sha256=e38418cc49c9cf3fae2a2a0f04ec152fec4b57f12752b6e678f54bf847baab53
   bundler (4.0.23) sha256=407ba8a1d928f412847f819aa5f8b6aef7c59fb51feb517112af8a165487287b
   capybara (3.40.0) sha256=42dba720578ea1ca65fd7a41d163dd368502c191804558f6e0f71b391054aeef
-  capybara-playwright-driver (0.5.10) sha256=e48e572d72bc1043c644fab44985be0a1e75d7d6917dc298355581848982a2c3
   cbor (0.6.2.2) sha256=e8b09d8d8e983956b7aac991aa53a4d8ce721ce0cc3d8f5c8b2b2d8ffb5b98cd
   certified (1.0.0) sha256=aa4cdf0e90e7ee96f6e0ce3daae39eaa8f0486124e0d92daf64d2105aeb9069c
   cgi (0.5.2) sha256=61ca30298171190fd4fa0d8018e57ada456eae9b7a2b78526debf7f0a0e6f8bb
@@ -1004,7 +1001,7 @@ CHECKSUMS
   digest (3.3.0) sha256=4444251235d992671247bd14d88683bd328bbfea8ca026e22cb87d0a205fb4c4
   discourse-disco-cli (0.3.0) sha256=549bcdbadb72a825aba8c2166dfbc71a23f0495d1ee2dca578da04a42aad46fe
   discourse-emojis (1.0.48) sha256=43599e626c490eebfb30c0de75604070fdc97beb3edf7e2148b0030c07077708
-  discourse-fonts (0.0.19) sha256=78d4ddd671615908303a675427039d8d787c935e6deae184c6e143c18c6e0033
+  discourse-fonts (0.0.20) sha256=4be0ab6cdb01431c054d44b2c439930490e67f2accadbdaafbc5a2251f7b67b7
   discourse-seed-fu (2.3.12) sha256=4f61d95c11ed54609046cd04eb3a51b531c5fa863fa86d1bea7d74264e5c75e4
   discourse_ai-tokenizers (0.4.2) sha256=61c2f254582a3ae69255115b2b072904361003612b5b0f52aa64773817aae413
   discourse_dev_assets (0.0.6) sha256=4dfe7946927aa3d61a4ba89b5aef39d6daaeb70e35d7125dc481806a5c0aea4e
@@ -1087,8 +1084,7 @@ CHECKSUMS
   message_bus (5.1.0) sha256=5d8cf364a102d7359ca5f8974b7e8b065b694b3e24285b4990e5ddcc334ec175
   messageformat-wrapper (1.1.0) sha256=ecea879626e412d1bc841c457dacfcbb1a62cf88ca83573e4ea34bb371f160bc
   method_source (1.1.0) sha256=181301c9c45b731b4769bc81e8860e72f9161ad7d66dd99103c9ab84f560f5c5
-  mime-types (3.7.0) sha256=dcebf61c246f08e15a4de34e386ebe8233791e868564a470c3fe77c00eed5e56
-  mime-types-data (3.2026.1103) sha256=cda7af94d895f1fd33e000acea800e6ed31e4c861e3d6c1a27c8b74f9e44dc64
+  mini_capybara_driver (0.1.5) sha256=6a2e558329e608d55b3a9936c41964e0300cdf6a6332c02abe1b688afaad57b5
   mini_mime (1.1.5) sha256=8681b7e2e4215f2a159f9400b5816d85e9d8c6c6b491e96a12797e798f8bccef
   mini_progress (0.1.0) sha256=cf8df51096085169e87a552da2ebd4f3cc867e39f3fbd29ef17ba925b2fc71a4
   mini_racer (0.22.2) sha256=6a5b0d1e8bfe296ce9005d7d2bdbed1709a79d071a04bcd0e6699d899bf23cca
@@ -1142,7 +1138,6 @@ CHECKSUMS
   pg (1.7.0-x86_64-linux) sha256=d0a24f448b3c874c8b2658d4efbbbefce7315c228ede84f6f6f42089d1d704b6
   pg (1.7.0-x86_64-linux-musl) sha256=0c9bc93b6e0aca2a5b07daef00b7ec4f9882bfe21ef3872b4371f8ecffe1f1e1
   pitchfork (0.19.0) sha256=07506b99206f54191abb448bceb414b8558a58dc7817ff69024eb70cbe276f9e
-  playwright-ruby-client (1.64.0) sha256=a30df6435a26a09dccb664260e1aaed49de2c2d97a67c7ee7b03ab84755af755
   pp (0.6.4) sha256=dfcb0fce700c41456265922884f9fe195d7fbb0674a3578e6c0f69588e82b570
   prettier_print (1.2.1) sha256=a72838b5f23facff21f90a5423cdcdda19e4271092b41f4ea7f50b83929e6ff9
   prettyprint (0.2.1) sha256=d555d57ea6d7cf001d4774b693546a6bd88bec1e778ddffb5c60b68ceec4b7d4
@@ -1280,6 +1275,8 @@ CHECKSUMS
   web-push (3.1.0) sha256=501ab00340c58fb70dabda59f28a86b3cccb0930c6f1f30721b2a5b24de7187d
   webmock (3.41.0) sha256=9648ac9f83881790f562130d04cf54d74c4bd5e90740c519535b14da0757ee74
   webrick (1.9.2) sha256=beb4a15fc474defed24a3bda4ffd88a490d517c9e4e6118c3edce59e45864131
+  websocket-driver (0.9.0) sha256=4dfcc6ac0ea1b6771daf5fb54cbbca131e4d5922ea0a65ba2da980370dadbe9f
+  websocket-extensions (0.2.0) sha256=6fb0d0f687aa8adc8eafa5ce68db36dfd6a8ebf232515040ce27c33c1291e589
   wisper (2.0.1) sha256=ce17bc5c3a166f241a2e6613848b025c8146fce2defba505920c1d1f3f88fae6
   xpath (3.2.0) sha256=6dfda79d91bb3b949b947ecc5919f042ef2f399b904013eb3ef6d20dd3a4082e
   yaml-lint (0.1.2) sha256=e3960b171766ae187338a169815e99fe10fcb0d9c22b1c539e8d57e114324c8a

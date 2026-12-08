@@ -266,11 +266,7 @@ shared_examples "social authentication scenarios" do
           mock_google_auth
 
           %w[/login /signup /].each do |path|
-            # The entry page can navigate away for external auth while Capybara's
-            # visit is still waiting for Ember. Wait for the resulting form instead.
-            page.driver.with_playwright_page do |browser_page|
-              browser_page.goto("#{page.server_url}#{path}", waitUntil: "commit")
-            end
+            visit path
 
             expect(signup_page).to be_open
             expect(signup_page).to have_no_password_input
@@ -286,11 +282,7 @@ shared_examples "social authentication scenarios" do
           SiteSetting.auth_immediately = false
           mock_google_auth
 
-          # /login starts a full-page OAuth redirect. Wait for the resulting signup
-          # form instead of probing for Ember boot on the transient login page.
-          page.driver.with_playwright_page do |pw_page|
-            pw_page.goto("#{page.server.base_url}/login", waitUntil: "commit")
-          end
+          visit "/login"
           expect(signup_page).to be_open
 
           visit("/")
@@ -328,15 +320,7 @@ shared_examples "social authentication scenarios" do
           SiteSetting.auth_immediately = true
           mock_google_auth
 
-          if is_mobile?
-            visit("/login")
-          else
-            # Auto-signup can replace the callback document during visit's Ember boot check.
-            # Start the navigation and let the assertion wait for the signed-in page instead.
-            page.driver.with_playwright_page do |pw_page|
-              pw_page.goto("#{page.server.base_url}/login", waitUntil: "commit")
-            end
-          end
+          visit "/login"
           expect(page).to have_css(".header-dropdown-toggle.current-user")
         end
       end
@@ -355,10 +339,8 @@ shared_examples "social authentication scenarios" do
         # These routes submit the OAuth form during boot. Wait for the callback's
         # document instead of running Capybara's boot check on the one it replaces.
         visit_auth_route = ->(path) do
-          page.driver.with_playwright_page do |browser_page|
-            browser_page.goto(URI.join(browser_page.url, path).to_s, waitUntil: "commit")
-            browser_page.locator("#data-authentication").wait_for(state: "attached")
-          end
+          visit path
+          find("#data-authentication", visible: :all)
         end
 
         visit_auth_route.call("/login")
@@ -426,13 +408,13 @@ shared_examples "social authentication scenarios" do
         signup_page.open
 
         # Manually set the destination_url, as if it were set by a plugin
-        page.driver.with_playwright_page do |pw_page|
-          pw_page.context.add_cookies(
-            [{ url: pw_page.url, name: :destination_url, value: category.url }],
+        page.driver.with_browser_page do |browser_page|
+          browser_page.context.add_cookies(
+            [{ url: browser_page.url, name: :destination_url, value: category.url }],
           )
 
           cookie_found =
-            pw_page.context.cookies.any? { |cookie| cookie["name"] == "destination_url" }
+            browser_page.context.cookies.any? { |cookie| cookie["name"] == "destination_url" }
           expect(cookie_found).not_to be_falsey
         end
 
@@ -440,9 +422,9 @@ shared_examples "social authentication scenarios" do
         expect(page).to have_current_path(category.url)
 
         # Ensure the destination_url cookie was removed after being used
-        page.driver.with_playwright_page do |pw_page|
+        page.driver.with_browser_page do |browser_page|
           cookie_found =
-            pw_page.context.cookies.any? { |cookie| cookie["name"] == "destination_url" }
+            browser_page.context.cookies.any? { |cookie| cookie["name"] == "destination_url" }
           expect(cookie_found).to be_falsey
         end
       end

@@ -83,12 +83,19 @@ module ::Blog
 
     # Copies rebaked discussion posts' HTML into their published articles.
     def self.refresh_rebaked!
-      joins(:published_revision, discussion_topic: :first_post)
-        .where("blog_revisions.data->>'raw' = posts.raw")
-        .where("blog_publications.cooked IS DISTINCT FROM posts.cooked")
-        .preload(:published_revision, :cover_upload, discussion_topic: %i[first_post image_upload])
-        .find_each
-        .count(&:refresh_article!)
+      refreshed =
+        joins(:published_revision, discussion_topic: :first_post)
+          .where("blog_revisions.data->>'raw' = posts.raw")
+          .where("blog_publications.cooked IS DISTINCT FROM posts.cooked")
+          .preload(
+            :published_revision,
+            :cover_upload,
+            discussion_topic: %i[first_post image_upload],
+          )
+          .find_each
+          .count(&:refresh_article!)
+      AnonymousResponses.expire! if refreshed.positive?
+      refreshed
     end
 
     def self.publicly_visible

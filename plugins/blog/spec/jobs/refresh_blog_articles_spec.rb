@@ -14,7 +14,9 @@ RSpec.describe Jobs::RefreshBlogArticles do
     it "copies a rebaked discussion post into its published article" do
       discussion_post.update_columns(cooked: "<p>Rebaked after a restore.</p>")
 
-      described_class.new.execute({})
+      expect { described_class.new.execute({}) }.to change {
+        Discourse.redis.get(Blog::AnonymousResponses::GENERATION_KEY)
+      }
 
       expect(publication.reload).to have_attributes(
         cooked: "<p>Rebaked after a restore.</p>",

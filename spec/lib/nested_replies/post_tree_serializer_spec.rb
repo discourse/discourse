@@ -117,4 +117,51 @@ RSpec.describe NestedReplies::PostTreeSerializer do
       end
     end
   end
+
+  describe "#serialize_tree" do
+    fab!(:root_post) { Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil) }
+    fab!(:child_post) do
+      Fabricate(:post, topic: topic, user: user, reply_to_post_number: root_post.post_number)
+    end
+    fab!(:grandchild_post) do
+      Fabricate(:post, topic: topic, user: user, reply_to_post_number: child_post.post_number)
+    end
+
+    it "serializes a normal tree unchanged" do
+      children_map = {
+        root_post.post_number => [child_post],
+        child_post.post_number => [grandchild_post],
+      }
+
+      json = serializer_for(user).serialize_tree(root_post, children_map, {})
+
+      expect(json[:post_number]).to eq(root_post.post_number)
+      expect(json[:children].map { |child| child[:post_number] }).to eq([child_post.post_number])
+      expect(json[:children].first[:children].map { |child| child[:post_number] }).to eq(
+        [grandchild_post.post_number],
+      )
+      expect(json[:children].first[:children].first[:children]).to eq([])
+    end
+
+    it "drops a post that is its own parent" do
+      children_map = { root_post.post_number => [root_post] }
+
+      json = serializer_for(user).serialize_tree(root_post, children_map, {})
+
+      expect(json[:post_number]).to eq(root_post.post_number)
+      expect(json[:children]).to eq([])
+    end
+
+    it "cuts off a multi-post cycle" do
+      children_map = {
+        root_post.post_number => [child_post],
+        child_post.post_number => [root_post],
+      }
+
+      json = serializer_for(user).serialize_tree(root_post, children_map, {})
+
+      expect(json[:children].map { |child| child[:post_number] }).to eq([child_post.post_number])
+      expect(json[:children].first[:children]).to eq([])
+    end
+  end
 end

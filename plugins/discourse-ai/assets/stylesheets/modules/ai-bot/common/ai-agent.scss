@@ -572,9 +572,13 @@
   font-size: var(--font-down-1);
 }
 
+.ai-agent-tool-summary__groups,
 .ai-agent-tool-summary__group-list {
   display: grid;
   gap: var(--space-2);
+}
+
+.ai-agent-tool-summary__group-list {
   margin: 0;
 }
 
@@ -612,11 +616,19 @@
 .ai-agent-tool-summary__settings {
   display: grid;
   gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.ai-agent-tool-summary__settings,
+.ai-agent-tool-summary__context-cost {
+  color: var(--primary-high);
+  font-size: var(--font-down-1);
+}
+
+.ai-agent-tool-summary__context-cost {
   border-top: 1px solid var(--content-border-color);
   margin-block-start: var(--space-4);
   padding-block-start: var(--space-4);
-  color: var(--primary-high);
-  font-size: var(--font-down-1);
 }
 
 .ai-agent-tools-modal__body {
@@ -894,51 +906,28 @@
   }
 }
 
-.ai-agent-tool-cost__warning-title {
-  display: inline-block;
-  color: var(--primary-high);
-  margin-inline-start: var(--space-2);
-}
+.ai-agent-tool-cost > .ai-agent-tool-cost__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  cursor: pointer;
 
-.ai-agent-tool-cost__bar {
-  display: block;
-  position: relative;
-  block-size: 0.35em;
-  margin-block: var(--space-4);
-  border-radius: var(--d-border-radius);
-  background: linear-gradient(in oklch to right, var(--success), var(--danger));
+  &::before {
+    content: none;
+  }
 
-  &:dir(rtl) {
-    background: linear-gradient(
-      in oklch to left,
-      var(--success),
-      var(--danger)
-    );
+  &::-webkit-details-marker {
+    display: none;
   }
 }
 
-.ai-agent-tool-cost__marker {
-  position: absolute;
-  inset-inline-start: clamp(
-    0.5em,
-    var(--tool-cost-marker-position),
-    calc(100% - 0.5em)
-  );
-  transform: translateX(-50%);
-  color: var(--primary-medium);
-  line-height: 1;
+.ai-agent-tool-cost__chevron {
+  flex-shrink: 0;
+}
 
-  &:dir(rtl) {
-    transform: translateX(50%);
-  }
-
-  &.--tokens {
-    inset-block-end: 100%;
-  }
-
-  &.--tools {
-    inset-block-start: 100%;
-  }
+.ai-agent-tool-cost[open] .ai-agent-tool-cost__chevron {
+  transform: rotate(180deg);
 }
 
 .ai-agent-tool-cost__warning {
@@ -956,11 +945,18 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding-block: var(--space-1);
-  border-block-end: 1px solid var(--content-border-color);
   overflow-wrap: anywhere;
+
+  &:not(:last-child) {
+    border-block-end: 1px solid var(--content-border-color);
+  }
 }
 
 .ai-agent-tool-cost__tokens {
   flex-shrink: 0;
   color: var(--primary-high);
+
+  &.--upfront {
+    font-weight: bold;
+  }
 }
