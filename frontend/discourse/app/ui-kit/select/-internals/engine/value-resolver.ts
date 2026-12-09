@@ -20,7 +20,7 @@ import {
 
 interface ValueResolverInit {
   args: SelectArgsView;
-  /** The local source's record for a key; empty for a server source. */
+  /** The local source's record for a key; `undefined` for a server source. */
   localRecord: (key: string) => SelectRecord | undefined;
   /** The record the extras give a key at rest, whatever the query. */
   extraRecord: (key: string) => SelectRecord | undefined;
@@ -37,11 +37,7 @@ export interface StagedPick {
   input: SelectOptionLike;
 }
 
-/**
- * Advanced whenever a sighting or fallback is written outside render. Only readers outside
- * async data consume it: a held value's async data reads the stores directly, so a page or an
- * answer landing never re-runs, and so never aborts, a resolve still in flight.
- */
+/** A tracked counter readers consume and writers advance. */
 class LedgerRevision {
   @tracked value = 0;
 }
@@ -61,10 +57,9 @@ type PendingResolution = {
  */
 export default class ValueResolver {
   /**
-   * Every real record seen, by identity, oldest first: a pick, a resolver answer, or a row a page
-   * added. A record answers for the key it names now, so an edit in place moves it. Plain, read
-   * through {@link LedgerRevision}: a synchronous resolver's answer is written during render,
-   * which a tracked write would fail.
+   * Every real record seen, oldest first: a pick, an answer or a page row. A record answers for
+   * the key it names now. Read through {@link LedgerRevision}, because a synchronous answer is
+   * written during render.
    */
   #seen = new Set<SelectRecord>();
 
@@ -98,6 +93,10 @@ export default class ValueResolver {
   /** The held keys the ledger last saw, so a key leaving them drops what was seen for it. */
   #observedHeld?: ReadonlySet<string | null>;
 
+  /**
+   * Advanced when a held key's record changes outside render. Async data never reads it, so a
+   * page or an answer landing never re-runs a resolve in flight.
+   */
   #revision = new LedgerRevision();
 
   /**
@@ -136,6 +135,10 @@ export default class ValueResolver {
     this.#heldKeys = opts.heldKeys;
   }
 
+  /**
+   * The records `value` stands for: `undefined` for no value, and a promise only when a fetch is
+   * needed. Never rejects.
+   */
   resolveSelection(
     value: SelectValue,
     opts: SelectLoadRequest = {}
@@ -158,13 +161,13 @@ export default class ValueResolver {
         : resolved[0]!;
     }
     const values = this.#args.dedupeValues(makeArray(value) as SelectId[]);
-    // Empty multi → undefined so the trigger shows its placeholder (not an empty list).
     if (values.length === 0) {
       return undefined;
     }
     return this.#resolveMany(values, opts);
   }
 
+  /** The single held value's record if it is known now, without fetching. */
   resolveSingleSync(value: SelectValue): SelectRecord | undefined {
     this.#observe();
     if (value == null || Array.isArray(value)) {
@@ -182,14 +185,17 @@ export default class ValueResolver {
     });
   }
 
+  /** Whether the record is a fallback for a held id nothing resolved. */
   isUnresolvedRecord(record: SelectRecord): boolean {
     return this.#unresolvedRecords.has(record);
   }
 
+  /** Whether the fallback came from `createUnresolvedRecord`. */
   isCustomUnresolvedRecord(record: SelectRecord): boolean {
     return this.#customUnresolvedRecords.has(record);
   }
 
+  /** Forgets every fallback, so held ids are resolved again. */
   evictUnresolved(): void {
     if (this.#fallbacks.size) {
       this.#fallbacks.clear();
@@ -275,11 +281,9 @@ export default class ValueResolver {
   }
 
   /**
-   * Asserts that a held value can be resolved at all. A server source that was never given a
-   * way to answer "what is this id" can only ever fabricate the unresolved fallback, so
-   * the trigger shows the value as unavailable for the life of the page. It looks correct in the
-   * session that picked the value, because the cache still holds it, and breaks on the next
-   * load. That is why it fails loudly rather than degrading. Stripped from production builds.
+   * Asserts that a held value can be resolved. A server source with no resolver and no
+   * `valueRecords` can only show the fallback after a reload, so it fails loudly. Stripped from
+   * production builds.
    *
    * @param value - The held value, named in the message.
    */
@@ -598,7 +602,7 @@ export default class ValueResolver {
     records: SelectRecord[],
     resolved: ReadonlyMap<string, SelectOptionLike>
   ): void {
-    // A pick the parent applied while this request was out is older than its answer.
+    // Accept a pick the parent applied meanwhile first, so this newer answer outranks it.
     this.#observe();
     values.forEach((value, index) => {
       const key = this.#args.valueKey(value);
@@ -751,7 +755,7 @@ export default class ValueResolver {
 
   /**
    * Stores a resolved record: a real one as the key's newest sighting, displacing the record the
-   * key held, and a fallback only while no real record is known. Returns whether a real record
+   * key held, and a fallback only while no sighting is known. Returns whether a real record
    * was stored.
    */
   #record(key: string, record: SelectRecord, fallback = false): boolean {
@@ -764,9 +768,8 @@ export default class ValueResolver {
     // A real answer can return the record a fallback was built from, which then stands resolved.
     this.#unresolvedRecords.delete(record);
     this.#customUnresolvedRecords.delete(record);
-    // Only the indexed owner is displaced, so a page costs one key read per row. A record moved
-    // onto this key unindexed stays behind, but the index hit and the newest-first walk both
-    // rank it below this one.
+    // Only the indexed owner is displaced, keeping a page at one key read per row. A record
+    // re-keyed onto this key stays, ranked below.
     const previous = this.#seenIndex.get(key);
     if (
       previous !== undefined &&
@@ -865,9 +868,7 @@ export default class ValueResolver {
     return map;
   }
 
-  // Builds the ordered array from the sync hits and the batch results, filling any id that
-  // still did not resolve with an unresolved fallback. Order follows `values`, not the
-  // response. Pure — caching the outcome is `#cacheOutcome`'s job, and only off-render.
+  /** Orders the records by `values`, filling each unresolved id with a fallback. Writes nothing to the ledger. */
   #assemble(
     values: SelectId[],
     synced: Array<SelectRecord | undefined>,
@@ -896,9 +897,7 @@ export default class ValueResolver {
    * ("Topic #123") with a record of its own for that id; otherwise it shows the bare id.
    */
   #unresolvedRecord(value: SelectId): SelectRecord {
-    // Catches a value set after mount that misses the cache. Here it runs inside the
-    // trigger's async data source, which turns the throw into a rejection, so the common
-    // case is also checked when the engine is built.
+    // Also checked at construction: here the throw becomes the async data's rejection.
     if (DEBUG) {
       this.assertCanResolve(value);
     }

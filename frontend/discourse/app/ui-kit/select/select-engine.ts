@@ -738,7 +738,7 @@ export default class SelectEngine {
    * its loading block does.
    *
    * Derived from tracked state rather than an imperative flag, because the flag would have
-   * to be raised synchronously inside `loadItems`, which runs during render, and so could
+   * to be raised synchronously inside `loadOptions`, which runs during render, and so could
    * never invalidate a consumer that had already read it — `aria-busy` would switch off
    * but never on.
    */

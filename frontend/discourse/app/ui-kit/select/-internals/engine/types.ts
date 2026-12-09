@@ -166,10 +166,9 @@ export interface SelectLoadResponse {
    * Whether another page exists. This applies only to this response and is not carried
    * forward. `true` promises the next requested offset will yield rows not already returned.
    *
-   * **Omitting it means `false`.** A source that paginates must say so; one that stays silent
-   * is taken at its word that the rows it returned are the whole set, and they are reported
-   * as such through `aria-setsize`. Passing `false` explicitly is equivalent and allowed, so
-   * a cursor API can forward its own flag unmodified.
+   * `false` always ends paging. `true` asks for another page until the loaded options reach a
+   * declared `total`. Omitted, a `total` above the loaded count asks for another page, and
+   * otherwise the rows returned are taken as the whole set.
    */
   hasMore?: boolean;
 }
@@ -376,7 +375,7 @@ export interface SelectEngineInit extends SelectPresentationArgs {
 
   /**
    * Client-filter field name or `(record, term, config) => boolean`. Defaults to a substring
-   * match on `labelField`.
+   * match on `labelField`. A function gets the query lowercased.
    */
   filterBy?:
     | string

@@ -96,11 +96,8 @@ export class PagedQuery {
   @tracked visiblyExhausted = false;
 
   /**
-   * Whether the source asserted that what it returned is the whole set — by declaring no
-   * more pages, or by staying silent, which the contract treats as the same claim. Kept
-   * distinct from {@link exhausted} because paging can also stop for reasons that say
-   * nothing about size (the barren-page brake, a reported ceiling), and those must never
-   * become a factual set size for assistive technology.
+   * Whether the source said this is the whole set, by declaring no more pages or by declaring
+   * nothing. Paging can also stop for other reasons, which never size the set.
    */
   @tracked complete = false;
 
@@ -165,24 +162,14 @@ interface CompletedLoad {
   reveal: number;
 }
 
-/**
- * Private, fixed-shape reactive state for a {@link SelectEngine}. Declaring the fields
- * on a small class (rather than a `trackedObject`) enforces the shape and keeps
- * standard `@tracked` semantics; the instance is held in a `#`-private field, so it is
- * unreachable from outside the engine. Note there is deliberately no `selection` here:
- * the value is controlled by the parent (see {@link SelectEngine}).
- */
+/** The engine's tracked state. The value is not here: the parent controls it. */
 export class SelectState {
   /** Mirrors only asynchronous updates so synchronous work never invalidates a render. */
   @tracked update: UpdateRecord | null = null;
 
-  /** The current filter/search term. */
   @tracked filter = "";
 
-  /**
-   * Bumped by {@link SelectEngine#reload} to force the list to re-fetch even when the
-   * filter is unchanged (e.g. an "AI suggestions" flow).
-   */
+  /** Bumped by {@link SelectEngine#reload} to refetch the current filter. */
   @tracked nonce = 0;
 
   /** The paged source's current query. */
@@ -241,6 +228,10 @@ export class PagedSource {
     return this.#answeredSynchronously;
   }
 
+  /**
+   * The size of the result set: `undefined` once the query is visibly exhausted, the loaded
+   * count when the source declared the set complete, and the declared total otherwise.
+   */
   total(): number | undefined {
     const { complete, loadedCount, total, truncated, visiblyExhausted } =
       this.#state.query;
@@ -254,6 +245,7 @@ export class PagedSource {
     return !this.pending() && this.mayGrow();
   }
 
+  /** Whether more options can still load for the query, below `@maxLoaded`. */
   mayGrow(): boolean {
     const maxLoaded = this.#getMaxLoaded();
     const query = this.#state.query;
@@ -279,6 +271,7 @@ export class PagedSource {
     );
   }
 
+  /** Whether a load is in flight that the last finished load did not answer. */
   pending(): boolean {
     const { completed } = this.#state;
     return (
@@ -300,6 +293,7 @@ export class PagedSource {
     return this.pending() && this.#sameQuery(this.#state.completed!);
   }
 
+  /** Whether the load in flight is for a new query rather than a reveal. */
   queryPending(): boolean {
     return (
       this.pending() && this.#state.completed!.filter !== this.#state.filter
@@ -397,13 +391,8 @@ export class PagedSource {
     });
     query.request = request;
     query.latestRequest = request;
-    // An abandoned request must not keep answering for the one that replaces it. The consumer
-    // aborts on teardown, so a panel closed mid-flight and reopened before the abort settles
-    // would otherwise hit the in-flight short-circuit above and be handed the accumulator —
-    // empty, on a first page — as a synchronous answer, leaving the query reading "no results"
-    // with nothing left to re-ask. Releasing the handle is enough: the query deliberately
-    // stays current, so the settle below still records the load as finished unless a retry
-    // has started since (see its comment).
+    // Release the handle on abort: a panel reopened before the abort settles would otherwise
+    // hit the in-flight short-circuit and get the empty buffer as its answer.
     opts.signal?.addEventListener(
       "abort",
       () => {
@@ -441,9 +430,9 @@ export class PagedSource {
       query.page++;
       const added = query.options.length - before;
 
-      // Reachable only under `hasMore: true`, since silence now ends paging on its own. It is
-      // the residual brake on a source that claims more forever: tolerating one barren page
-      // still supports overlapping pages, and the second stops it.
+      // Only a source that keeps declaring more (`hasMore: true`, or a `total` above what is
+      // loaded) gets here. One barren page is tolerated for overlapping pages; the second
+      // stops paging.
       query.barrenPages = added === 0 ? query.barrenPages + 1 : 0;
 
       // Against *deduped* rows: the raw cursor outruns them whenever pages overlap, and
@@ -451,9 +440,8 @@ export class PagedSource {
       const ceilingReached =
         knownTotal != null && query.options.length >= knownTotal;
 
-      // Silence means the set is complete, so only an affirmative signal buys another fetch.
-      // An explicit `hasMore: false` is terminal whatever `total` says: a source may report 99
-      // matches while permitting only 5, and those 5 are all the user can ever navigate to.
+      // Another page needs `hasMore: true`, or no `hasMore` and a total above the loaded count.
+      // `hasMore: false` always ends paging, whatever `total` says.
       const moreDeclared =
         hasMore === true ||
         (hasMore == null &&
@@ -479,16 +467,12 @@ export class PagedSource {
         query.request = undefined;
       }
       if (query === this.#state.query && query.latestRequest === request) {
-        // Completion covers rejection AND abort: this request is over either way. Skipping
-        // it on abort left the record behind the live load forever, pinning `aria-busy` on
-        // and making `canRevealMore` permanently false — the list could never be revealed
-        // again. Only the latest request stamps: an abandoned one that settles after its
-        // retry and a later reveal would otherwise move the record back to its own load.
+        // Rejection and abort finish the load too, or `aria-busy` stays on and reveal stops.
+        // Only the latest request stamps, so a late abandoned one can't move the record back.
         this.#state.completed = key;
         if (settled) {
-          // Only a success may authorise reusing the accumulator. Marking a failed reveal
-          // settled would make the next `loadItems` hand back the empty buffer instead of
-          // the rejection, replacing the error UI (and its retry) with an empty list.
+          // Only a success lets the next `loadOptions` answer from the buffer; a failed reveal
+          // must be asked again.
           query.settledReveal = key.reveal;
         }
       }

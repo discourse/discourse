@@ -92,6 +92,7 @@ function layerOver(
   return selectOption(record, { ...kept, ...changed, ...extra.settings });
 }
 
+/** Turns the source's options into the rows a list renders. */
 export default class ListComposer {
   #args: SelectArgsView;
   #getFilter: () => string;
@@ -109,7 +110,6 @@ export default class ListComposer {
   #keepOptions: (keys: ReadonlySet<string>) => void;
   #getContentContext: () => Omit<SelectContentContext, "filter" | "value">;
 
-  /** Runs the content steps. */
   #applyContent: (
     options: SelectOption[],
     context: SelectContentContext
@@ -211,8 +211,6 @@ export default class ListComposer {
     let options = this.#content(loaded);
     this.#noteVisible(options.length, rawCount);
 
-    // Every option now stands for its key's record, with its resolved option; what content changed on a
-    // copy is kept as presentation.
     const byOption = new Map<SelectOption, SelectResolvedOption>();
     const originals = new Map<SelectOption, SelectOption>();
     const before = this.#byKey(loaded);
@@ -294,8 +292,6 @@ export default class ListComposer {
 
     const none = this.#noneOption();
     const scrollingExtra = extra.filter((option) => option.position == null);
-    // The none option leads the scrolling extras and flows through the same counting path
-    // below, keeping its `posInSet`/`setSize`/`logicalIndex` in lockstep with the rest.
     const leading = none
       ? [...sticky, none, ...scrollingExtra]
       : [...sticky, ...scrollingExtra];
@@ -331,6 +327,7 @@ export default class ListComposer {
    * it never reflects a list built earlier.
    *
    * @param inputs - Options the source holds, as a list would be built from them.
+   * @returns Each option a paste can match, with its resolved option.
    */
   pasteOptions(inputs: readonly SelectOption[]): PasteOption[] {
     const byOption = new Map<SelectOption, SelectResolvedOption>();
@@ -366,6 +363,7 @@ export default class ListComposer {
    * @param inputs - One option per held key, over the key's record.
    * @param context - The content context at rest: an empty filter and an at-rest control.
    * @param extras - The extras at rest, wrapped.
+   * @returns The held options after the content steps.
    */
   heldOptions(
     inputs: readonly SelectOption[],
@@ -408,6 +406,7 @@ export default class ListComposer {
    * outside the data.
    *
    * @param records - The held records.
+   * @returns One frozen row per record.
    */
   describeRecords(records: SelectRecord[]): readonly SelectHeldRow[] {
     return Object.freeze(
@@ -426,6 +425,8 @@ export default class ListComposer {
   /**
    * The extra options as they stand at rest, for an empty query whatever the live one is, so a
    * held value an extra stands for resolves to it while the user types.
+   *
+   * @returns The extra options for an empty query.
    */
   extraOptionsAtRest(): SelectOption[] {
     // Built without reading the live filter, so typing never re-runs a held value's lookup.
@@ -475,7 +476,7 @@ export default class ListComposer {
 
   /**
    * Draws the rules the list asks for, at most one per gap: a group's splitter wins, then the
-   * next option's "before", then the previous option's "after". A rule needs an option on both
+   * next option's "before", then the previous option's "after". A rule needs a row on both
    * sides, so none sits at either edge; none sits at the sticky seam, which the last sticky
    * option draws itself, or before a text group header, which draws its own. A rule between two
    * sticky options pins with them.
@@ -484,7 +485,8 @@ export default class ListComposer {
     const out: PlacedRow[] = [];
     let splitters = 0;
     rows.forEach((row, index) => {
-      // A splitter once took a row of its own; counting it keeps a value-less row's key.
+      // A splitter stands where a header would, so it counts as a row: swapping one for the
+      // other rekeys nothing.
       const placed = {
         ...row,
         at: index + (row.splitter ? ++splitters : splitters),
@@ -588,13 +590,9 @@ export default class ListComposer {
   }
 
   /**
-   * Describes the leading options, create, the grouped source rows and the end options, with
-   * `besideSourceCount` options counted outside the source (leading and end, shown or held),
-   * and stamps each OPTION with its position in the whole result set. Positions come from the engine's own totals rather
-   * than the DOM index, so they stay correct while only a window is mounted, and they count
-   * options only: an interleaved header or divider shifts no option's `posInSet` and never enters
-   * `setSize`. A group's action header or footer is an option, so it is numbered and counted,
-   * but never by paging.
+   * Describes the rows. Positions come from the engine's totals, not the DOM index, so they hold
+   * while only a window is mounted. Headers and dividers take no position. A group's action
+   * header or footer is an option, so it is counted, but never by paging.
    */
   #describeList(
     rows: PlacedRow[],
@@ -606,18 +604,9 @@ export default class ListComposer {
     byOption: ReadonlyMap<SelectOption, SelectResolvedOption>
   ): readonly SelectRow[] {
     const total = this.#getTotal();
-    // `aria-setsize` describes the complete set rather than the rendered rows, so a source that
-    // declares its total has already answered; withholding it until the last page lands would
-    // report "unknown" about something known. Transformers change what the reader can reach, so
-    // their net change adjusts that total, floored at the rows shown.
-    //
-    // A source that declares no total is sized by what it has loaded, never by `-1`. That sentinel
-    // is unusable in practice: no two engines interpret it alike, and its own AAM tells user agents
-    // to substitute 1. The loaded rows are the ones the reader can reach anyway, and "there is
-    // more" is carried by the announcements that can express it.
-    //
-    // A client source is always sized by the rows shown: under a debounce its total already
-    // counts the next filter while the previous rows are still on screen.
+    // A declared total sizes the set, adjusted by content steps' net change and floored at the
+    // rows shown. Without one, and for client sources, the set is the rows shown. `-1` is never
+    // used: user agents disagree on it.
     const sourceTotal =
       !this.#args.fixed.isAsync || total == null
         ? sourceCount
@@ -625,8 +614,7 @@ export default class ListComposer {
     const setSize =
       besideSourceCount + sourceTotal + (create ? 1 : 0) + grouped.actions;
 
-    // Hoisted: the cap is a property of the selection, not of a row, and `#atMaximum` reads the
-    // deduped value array — so evaluating it per row would repeat that work for every option.
+    // Read once: the cap belongs to the selection, not to a row.
     const atMaximum = this.#getAtMaximum();
 
     let optionOrdinal = 0;
@@ -945,10 +933,8 @@ export default class ListComposer {
         sticky: placed.divider
           ? placed.divider.sticky
           : option.position === "sticky" && !structural && !boundary,
-        // At the cap only rows that could actually grow the selection are closed off. A
-        // selected option stays open (deselecting it is how the user gets back under the cap),
-        // and so do action options and structural rows, neither of which ever becomes a value.
-        // A group's action header or footer is the exception: it acts by adding the group.
+        // At the cap only rows that would add a value close, which includes a group's action
+        // header or footer.
         disabled: reasonDisabled || capDisabled || locked,
         reasonDisabled,
         capDisabled,
@@ -984,8 +970,8 @@ export default class ListComposer {
       return engineKey("none");
     }
     const key = this.#args.valueKey(value);
-    // A value-less row (a null-id extra option) has no natural key; its position is stable
-    // within the ordered leading options.
+    // A value-less row has no natural key, so it is keyed by position: stable among leading
+    // rows, not for end rows.
     return key == null
       ? engineKey(`row:${placed.at ?? index}`)
       : recordKey(key);
