@@ -980,7 +980,10 @@ module("Unit | ui-kit | select | SelectEngine | sticky rows", function (hooks) {
       selects.forAll((spec) =>
         spec.content((items) => [
           ...items,
-          { id: "act", name: "Action", sticky: makeSticky, onSelect() {} },
+          selectOption(
+            { id: "act", name: "Action" },
+            { position: makeSticky ? "sticky" : null, onSelect() {} }
+          ),
         ])
       )
     );
@@ -994,6 +997,7 @@ module("Unit | ui-kit | select | SelectEngine | sticky rows", function (hooks) {
       await engine.loadOptions(engine.loadContext)
     );
 
+    assert.strictEqual(stickyRows[0].record.id, "act", "the action is pinned");
     assert.deepEqual(
       stickyRows.map((row) => row.posInSet),
       [1, 2, 3, 4, 5],

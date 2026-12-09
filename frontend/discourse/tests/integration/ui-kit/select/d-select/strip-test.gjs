@@ -91,29 +91,43 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    for (const key of ["Enter", " "]) {
-      test(`${key === " " ? "Space" : key} removes once and focuses the input`, async function (assert) {
-        forceMobile();
-        await render(
-          <template>
-            <SupplementalStripHost @options={{ITEMS}} @value={{array 1 2 3}} />
-          </template>
+    test("pressing a chip's remove button removes it once and focuses the input", async function (assert) {
+      forceMobile();
+      await render(
+        <template>
+          <SupplementalStripHost @options={{ITEMS}} @value={{array 1 2 3}} />
+        </template>
+      );
+      await click(".d-select__trigger");
+      const buttons = findAll(".d-select__panel .d-select__chip-remove");
+      buttons[2].focus();
+      for (const key of ["Enter", " "]) {
+        const event = new KeyboardEvent("keydown", {
+          key,
+          bubbles: true,
+          cancelable: true,
+        });
+        buttons[2].dispatchEvent(event);
+        await settled();
+        assert.false(
+          event.defaultPrevented,
+          `${key === " " ? "Space" : key} is left to the button's native activation`
         );
-        await click(".d-select__trigger");
-        const buttons = findAll(".d-select__panel .d-select__chip-remove");
-        buttons[2].focus();
-        await triggerKeyEvent(buttons[2], "keydown", key);
-        await click(buttons[2]);
-        assert
-          .dom(".d-select__panel .d-select__chip-remove")
-          .exists({ count: 2 }, "one item was removed");
-        assert.strictEqual(
-          document.activeElement,
-          find(".d-select__filter"),
-          "activation returns to the input"
-        );
-      });
-    }
+      }
+      assert
+        .dom(".d-select__panel .d-select__chip-remove")
+        .exists({ count: 3 }, "the keydown alone removes nothing");
+
+      await click(buttons[2]);
+      assert
+        .dom(".d-select__panel .d-select__chip-remove")
+        .exists({ count: 2 }, "one item was removed");
+      assert.strictEqual(
+        document.activeElement,
+        find(".d-select__filter"),
+        "activation returns to the input"
+      );
+    });
 
     test("pointer removal keeps query focus", async function (assert) {
       forceMobile();

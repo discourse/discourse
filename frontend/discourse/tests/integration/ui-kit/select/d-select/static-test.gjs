@@ -301,6 +301,18 @@ module("Integration | ui-kit | select | DSelect | static", function (hooks) {
         find("[role='option']").id,
         "ArrowDown also activates the first option on open"
       );
+
+    await render(<template><Host @variant="static" /></template>);
+    await focus(".d-select__trigger");
+    await triggerKeyEvent(".d-select__trigger", "keydown", " ");
+
+    assert
+      .dom(".d-select__trigger")
+      .hasAttribute(
+        "aria-activedescendant",
+        find("[role='option']").id,
+        "Space opens the list and activates the first option"
+      );
   });
 
   test("a static select first drawn narrow gets the keyboard once the window widens", async function (assert) {

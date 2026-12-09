@@ -1476,6 +1476,22 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         .dom(".d-select.--list .d-select__empty")
         .exists("a query with no rows still says so");
     });
+
+    test("DSelectList's error is an alert only while the list has focus", async function (assert) {
+      const held = tracked([]);
+      const load = () => Promise.reject(new Error("offline"));
+      await renderList(held, { load });
+
+      assert
+        .dom(".d-select.--list .d-select__error")
+        .exists("the error shows")
+        .doesNotHaveAttribute("role", "an unfocused list interrupts no one");
+
+      await focus(input());
+      assert
+        .dom(".d-select.--list .d-select__error")
+        .hasAttribute("role", "alert", "a focused list reports it");
+    });
   });
 
   module("lifecycle and reload", function () {

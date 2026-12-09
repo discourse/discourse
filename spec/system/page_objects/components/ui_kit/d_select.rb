@@ -352,7 +352,7 @@ module PageObjects
         # the portaled overlay. A focus predicate has to accept either, because the typeahead
         # input sits in the trigger on desktop and inside the modal on mobile.
         def owned_scopes
-          @panel ? [@root, @panel] : [@root]
+          [@root, @panel || (@root_mode ? linked_panel_selector : nil)].compact
         end
 
         # A selector matching `descendant:focus` in either subtree this instance owns, as a
@@ -417,11 +417,13 @@ module PageObjects
         # Waiting matchers rather than an `activeElement` sample, for the reason `input_focused?`
         # documents: focus moves a beat after the keystroke that causes it.
         def panel_focused?
-          @panel ? page.has_css?("#{@panel}:focus, #{@panel} :focus") : false
+          panel = owned_scopes[1]
+          panel ? page.has_css?("#{panel}:focus, #{panel} :focus") : false
         end
 
         def panel_blurred?
-          @panel ? page.has_no_css?("#{@panel}:focus, #{@panel} :focus") : true
+          panel = owned_scopes[1]
+          panel ? page.has_no_css?("#{panel}:focus, #{panel} :focus") : true
         end
 
         # Whether focus rests on the windowed list's scroll viewport — the element a browser
@@ -560,7 +562,7 @@ module PageObjects
         def max_loaded_index
           page.evaluate_script(<<~JS)
             (function () {
-              const indices = [...document.querySelectorAll("#{option_selector}")]
+              const indices = [...document.querySelectorAll(#{option_selector.to_json})]
                 .map((el) => Number(el.dataset.index))
                 .filter((index) => Number.isInteger(index));
               return indices.length ? Math.max(...indices) : -1;
@@ -621,7 +623,7 @@ module PageObjects
         def active_option_index
           page.evaluate_script(<<~JS)
             (function () {
-              const root = "#{@root}";
+              const root = #{@root.to_json};
               const controller =
                 document.querySelector(root + " [role='combobox']") ||
                 document.querySelector(root + "[role='combobox']");

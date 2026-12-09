@@ -566,25 +566,6 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
       assert.false(engine.serverPending, "settled again");
     });
 
-    test("a rejected page clears the pending state", async function (assert) {
-      // Otherwise aria-busy stays pinned on and revealMore is dead until reload().
-      const engine = new SelectEngine({
-        load: () => Promise.reject(new Error("boom")),
-      });
-
-      engine.setFilter("q");
-      try {
-        await engine.loadOptions(engine.loadContext);
-      } catch {
-        // DAsyncContent owns surfacing the rejection; the engine must still settle.
-      }
-
-      assert.false(
-        engine.serverPending,
-        "a failed page is not still in flight"
-      );
-    });
-
     test("a reveal that rejects clears the pending state", async function (assert) {
       // Rejecting the FIRST load proves little: a fresh engine is deliberately not pending,
       // so `false` afterwards is the starting value, not a transition. This establishes
@@ -791,13 +772,10 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
       }
 
       assert.false(engine.canRevealMore, "the brake still stops it");
-      assert.true(
-        calls.length > 1,
-        "the brake was what stopped it, not silence"
-      );
-      assert.true(
-        calls.length <= 3,
-        `terminated in a bounded number of pages (${calls.length})`
+      assert.strictEqual(
+        calls.length,
+        3,
+        "the brake stopped it after the first barren page"
       );
       assert.strictEqual(
         engine.total,
@@ -823,10 +801,7 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
       }
 
       assert.false(engine.canRevealMore, "the reported total is a ceiling");
-      assert.true(
-        calls.length <= 3,
-        `stopped at the total (${calls.length} pages)`
-      );
+      assert.strictEqual(calls.length, 2, "two pages reach the total");
     });
 
     test("a response overshooting the cap hints and reports no total", async function (assert) {
