@@ -521,7 +521,12 @@ acceptance("User Preferences - Account", function (needs) {
     customUserProps = {
       title: null,
       groups: [
-        { id: 44, name: "ubuntu", automatic: false, title: "Ubuntu & friends" },
+        {
+          id: 44,
+          name: "ubuntu",
+          automatic: false,
+          title: "<b>Ubuntu</b> & friends",
+        },
       ],
     };
 
@@ -529,8 +534,11 @@ acceptance("User Preferences - Account", function (needs) {
     await selectKit(".pref-title .combo-box").expand();
 
     assert
-      .dom(".pref-title .select-kit-row[data-value='Ubuntu & friends']")
-      .hasText("Ubuntu & friends");
+      .dom(".pref-title .select-kit-row[data-value='<b>Ubuntu</b> & friends']")
+      .hasText("<b>Ubuntu</b> & friends");
+    assert
+      .dom(".pref-title .select-kit-row b")
+      .doesNotExist("renders the title's markup as text");
   });
 
   test("picks a title and a primary group with the new select controls", async function (assert) {
@@ -540,7 +548,12 @@ acceptance("User Preferences - Account", function (needs) {
       title: null,
       primary_group_id: null,
       groups: [
-        { id: 44, name: "ubuntu", automatic: false, title: "Ubuntu & friends" },
+        {
+          id: 44,
+          name: "ubuntu",
+          automatic: false,
+          title: "<b>Ubuntu</b> & friends",
+        },
         { id: 47, name: "discourse", automatic: false },
       ],
     };
@@ -571,9 +584,9 @@ acceptance("User Preferences - Account", function (needs) {
 
     await dSelect(TITLE).open();
     assert
-      .dom("[role='option'][data-value='Ubuntu & friends']")
-      .hasText("Ubuntu & friends", "shows the title as written");
-    await dSelect(TITLE).select("Ubuntu & friends");
+      .dom("[role='option'][data-value='<b>Ubuntu</b> & friends']")
+      .hasText("<b>Ubuntu</b> & friends", "shows the title as written");
+    await dSelect(TITLE).select("<b>Ubuntu</b> & friends");
     await dSelect(PRIMARY_GROUP).open();
     assert
       .dom("[role='option'][data-value='47'] .d-group-option__name")
@@ -583,7 +596,7 @@ acceptance("User Preferences - Account", function (needs) {
 
     assert.strictEqual(
       savedUserData.title,
-      "Ubuntu & friends",
+      "<b>Ubuntu</b> & friends",
       "saves the title as written"
     );
     assert.strictEqual(
