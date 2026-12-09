@@ -569,12 +569,14 @@ export default class SelectAnnouncer {
         makeArray(nextValues)
       );
 
-      // Where rows show the selection, the row change it causes re-runs the count. The pick or
-      // removal announces itself, and a count still waiting for its query would land after it
-      // and speak over it. The next query reports the new selected count.
+      // Where rows show the selection, or a query is about to clear, the change re-runs the
+      // count. The pick or removal announces itself, and a count landing after it would speak
+      // over it. The next query reports the new selected count.
+      const addedWithQuery = added !== undefined && this.#engine.filter !== "";
       if (
-        this.#listsHeldRows() &&
-        (added !== undefined || removed !== undefined)
+        addedWithQuery ||
+        (this.#listsHeldRows() &&
+          (added !== undefined || removed !== undefined))
       ) {
         this.suppressCount();
       }
@@ -583,10 +585,8 @@ export default class SelectAnnouncer {
         this.#say(
           this.#engine.text("optionAdded", { item: this.#labelOf(added) })
         );
-        if (this.#engine.filter !== "") {
-          this.#suppressNextCount = true;
+        if (addedWithQuery) {
           onAddedWithQuery();
-          this.#resetSuppressionNextRunloop();
         }
       } else if (removed !== undefined) {
         this.#sayRemoved([removed]);
