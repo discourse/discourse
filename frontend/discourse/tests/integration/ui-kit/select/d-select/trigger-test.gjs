@@ -1900,8 +1900,9 @@ module(
       assert.true(precedes(presentation, "d-icon-far-heart", "Apple"));
     });
 
-    test("@iconOnly without @icon is ignored with a warning", async function (assert) {
+    test("@iconOnly without @icon is ignored with one warning", async function (assert) {
       const warn = sinon.stub(console, "warn");
+      const held = tracked(2);
 
       try {
         await render(
@@ -1910,19 +1911,26 @@ module(
               @iconOnly={{true}}
               @options={{OPTIONS}}
               @texts={{hash ariaLabel="Fruit"}}
-              @value={{2}}
+              @value={{held.value}}
               @variant="static"
             />
           </template>
         );
+        held.value = 1;
+        await settled();
+        held.value = 2;
+        await settled();
 
         assert
           .dom(".d-select__trigger.--icon-only")
           .doesNotExist("the trigger keeps its text layout");
         assert.dom(".d-select__value").hasText("Banana", "the value shows");
-        assert.true(
-          warn.calledWithMatch("iconOnly requires an icon"),
-          "a warning names what is missing"
+        assert.strictEqual(
+          warn.args.filter(([message]) =>
+            String(message).includes("iconOnly requires an icon")
+          ).length,
+          1,
+          "a warning names what is missing, once however often the value changes"
         );
       } finally {
         warn.restore();

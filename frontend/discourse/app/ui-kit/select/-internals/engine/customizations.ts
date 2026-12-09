@@ -564,11 +564,11 @@ export default class SelectCustomizations {
           !CORE_CONFIG_KEYS.has(key as keyof SelectPresentationConfig) &&
           !this.#kindOptionKeys.includes(key)
         ) {
-          if (DEBUG) {
-            warn(`DSelect: unknown config customization key "${key}"`, false, {
-              id: "discourse.d-select.unknown-config",
-            });
-          }
+          this.#notices.warn(
+            `DSelect: unknown config customization key "${key}"`,
+            "discourse.d-select.unknown-config",
+            key
+          );
           continue;
         }
         const keepsNever: boolean =
@@ -624,27 +624,19 @@ export default class SelectCustomizations {
     const loadingStatus = !!current.loadingStatus;
     let iconOnly = current.iconOnly;
     if (iconOnly && !selectTextResolver(current)!.explicit("ariaLabel")) {
-      if (DEBUG) {
-        warn(
-          "DSelect: iconOnly requires an ariaLabel text and is ignored without one",
-          false,
-          {
-            id: "discourse.d-select.icon-only-without-label",
-          }
-        );
-      }
+      this.#notices.warn(
+        "DSelect: iconOnly requires an ariaLabel text and is ignored without one",
+        "discourse.d-select.icon-only-without-label",
+        ""
+      );
       iconOnly = false;
     }
     if (iconOnly && !current.icon) {
-      if (DEBUG) {
-        warn(
-          "DSelect: iconOnly requires an icon and is ignored without one",
-          false,
-          {
-            id: "discourse.d-select.icon-only-without-icon",
-          }
-        );
-      }
+      this.#notices.warn(
+        "DSelect: iconOnly requires an icon and is ignored without one",
+        "discourse.d-select.icon-only-without-icon",
+        ""
+      );
       iconOnly = false;
     }
     if (
