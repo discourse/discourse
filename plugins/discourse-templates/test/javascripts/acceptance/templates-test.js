@@ -12,9 +12,9 @@ import Category from "discourse/models/category";
 import PermissionType from "discourse/models/permission-type";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import topicFixtures from "discourse/tests/fixtures/topic";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import TemplatesFixtures from "../fixtures/templates-fixtures.js";
 

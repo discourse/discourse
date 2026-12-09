@@ -9,7 +9,7 @@ import { module, test } from "qunit";
 import ReviseAndRejectPostReviewable from "discourse/components/modal/revise-and-reject-post-reviewable";
 import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 const REASON = ".revise-and-reject-reviewable__reason";

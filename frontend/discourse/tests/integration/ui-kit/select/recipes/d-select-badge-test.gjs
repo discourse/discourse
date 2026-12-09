@@ -3,7 +3,7 @@ import { click, find, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Badge from "discourse/models/badge";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { DSelect } from "discourse/tests/helpers/d-select-helper";
+import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectBadge from "discourse/ui-kit/select/recipes/badges/d-select-badge";
 
 /** One badge of each kind the recipe has to draw. */

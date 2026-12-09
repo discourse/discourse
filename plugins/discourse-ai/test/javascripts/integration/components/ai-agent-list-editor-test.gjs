@@ -9,7 +9,7 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import AiAgent from "discourse/plugins/discourse-ai/discourse/admin/models/ai-agent";
 import AiAgentListEditor from "discourse/plugins/discourse-ai/discourse/components/ai-agent-list-editor";

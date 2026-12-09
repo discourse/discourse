@@ -3,7 +3,7 @@ import { destroy } from "@ember/destroyable";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
+import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
@@ -17,7 +17,7 @@ const labels = (rows) =>
   );
 
 module(
-  "Unit | ui-kit | SelectEngine | position and dividers",
+  "Unit | ui-kit | select | SelectEngine | position and dividers",
   function (hooks) {
     setupTest(hooks);
 

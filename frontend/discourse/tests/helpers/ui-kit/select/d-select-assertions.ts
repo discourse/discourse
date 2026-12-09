@@ -1,5 +1,5 @@
 import QUnit from "qunit";
-import DSelectDOM from "discourse/tests/helpers/d-select-dom";
+import DSelectDOM from "discourse/tests/helpers/ui-kit/select/d-select-dom";
 
 /** Checks DSelect's public DOM hooks without opening or otherwise changing it. */
 export class DSelectAssertions {

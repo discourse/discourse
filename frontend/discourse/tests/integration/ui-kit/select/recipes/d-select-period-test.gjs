@@ -9,9 +9,9 @@ import {
 import { module, test } from "qunit";
 import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { DSelect } from "discourse/tests/helpers/d-select-helper";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
+import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 
 const noop = () => {};

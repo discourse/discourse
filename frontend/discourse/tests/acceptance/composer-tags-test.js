@@ -12,12 +12,12 @@ import loadAccessibleName from "discourse/lib/load-accessible-name";
 import Category from "discourse/models/category";
 import Composer from "discourse/models/composer";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import {
   acceptance,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("Composer - Tags", function (needs) {

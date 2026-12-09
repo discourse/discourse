@@ -9,10 +9,10 @@ import {
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   disableLoadMoreObserver,
   enableLoadMoreObserver,

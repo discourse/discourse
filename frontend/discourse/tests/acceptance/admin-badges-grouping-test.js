@@ -1,8 +1,8 @@
 import { findAll, focus, triggerKeyEvent, visit } from "@ember/test-helpers";
 import { test } from "qunit";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 const FIELD = "[data-name='badge_grouping_id'] .d-select";

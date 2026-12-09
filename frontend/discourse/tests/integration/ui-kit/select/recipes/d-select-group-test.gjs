@@ -4,7 +4,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { DSelect } from "discourse/tests/helpers/d-select-helper";
+import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";

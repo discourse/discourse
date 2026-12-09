@@ -8,8 +8,8 @@ import {
 import { module, test } from "qunit";
 import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import form from "discourse/tests/helpers/form-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import AiAgentToolsModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-agent-tools-modal";
 
 module("Integration | Component | AiAgentToolsModal", function (hooks) {

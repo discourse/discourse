@@ -4,12 +4,12 @@ import { action } from "@ember/object";
 import { schedule } from "@ember/runloop";
 import type DMenuInstance from "discourse/float-kit/lib/d-menu-instance";
 import type { CapabilitiesService } from "discourse/services/capabilities";
-import { isTouchScreenReader } from "discourse/ui-kit/-internals/interaction-modality";
 import type { DRovingFocusApi } from "discourse/ui-kit/modifiers/d-roving-focus";
 import { isTypeAheadKey } from "discourse/ui-kit/modifiers/d-roving-focus/type-ahead";
 import { handleFieldKeydown } from "discourse/ui-kit/select/-internals/coordinators/field-keyboard";
 import SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/select-announcer";
 import VariantPresenter from "discourse/ui-kit/select/-internals/coordinators/variant-presenter";
+import { isTouchScreenReader } from "discourse/ui-kit/select/-internals/interaction-modality";
 import SelectEngine from "discourse/ui-kit/select/select-engine";
 
 /** What opens a select's list by itself. */

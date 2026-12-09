@@ -5,7 +5,7 @@ import { clearRender, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import LiveVoiceSettingsModal from "discourse/plugins/live/discourse/components/modal/live-voice-settings";
 import { NOISE_SUPPRESSION_MODES } from "discourse/plugins/live/discourse/lib/live/audio-processing";

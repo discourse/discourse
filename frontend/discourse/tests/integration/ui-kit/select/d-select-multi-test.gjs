@@ -20,13 +20,13 @@ import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   DefaultHost,
   ITEMS,
   optionWithText,
-} from "discourse/tests/helpers/d-select-hosts";
-import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
+} from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
+import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -84,27 +84,30 @@ class MultiValueCoercionHost extends Component {
   </template>
 }
 
-module("Integration | ui-kit | DSelect | multi narrow field", function (hooks) {
-  setupRenderingTest(hooks);
+module(
+  "Integration | ui-kit | select | DSelect | multi narrow field",
+  function (hooks) {
+    setupRenderingTest(hooks);
 
-  test("the caret stays inside a narrow typeahead trigger", async function (assert) {
-    await render(
-      <template>
-        <div style="width: 200px"><MultiHost /></div>
-      </template>
-    );
+    test("the caret stays inside a narrow typeahead trigger", async function (assert) {
+      await render(
+        <template>
+          <div style="width: 200px"><MultiHost /></div>
+        </template>
+      );
 
-    const trigger = find(".d-select__trigger").getBoundingClientRect();
-    const caret = find(".d-select__trigger > svg").getBoundingClientRect();
-    assert.true(
-      caret.right <= trigger.right + 0.5,
-      `caret right ${caret.right} within trigger right ${trigger.right}`
-    );
-  });
-});
+      const trigger = find(".d-select__trigger").getBoundingClientRect();
+      const caret = find(".d-select__trigger > svg").getBoundingClientRect();
+      assert.true(
+        caret.right <= trigger.right + 0.5,
+        `caret right ${caret.right} within trigger right ${trigger.right}`
+      );
+    });
+  }
+);
 
 module(
-  "Integration | ui-kit | select | DSelect (multi typeahead)",
+  "Integration | ui-kit | select | DSelect | multi typeahead",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -288,7 +291,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | DSelect (multi value coercion)",
+  "Integration | ui-kit | select | DSelect | multi value coercion",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -563,7 +566,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (chip keys, control variants)",
+  "Integration | ui-kit | select | DSelect | chip keys, control variants",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -604,7 +607,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (multi checkbox indicator)",
+  "Integration | ui-kit | select | DSelect | multi checkbox indicator",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -656,7 +659,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect multi placeholder",
+  "Integration | ui-kit | select | DSelect | multi placeholder",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -831,7 +834,7 @@ function bulkRow(batch) {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect (multi bulk add)",
+  "Integration | ui-kit | select | DSelect | multi bulk add",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1068,7 +1071,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (default paste)",
+  "Integration | ui-kit | select | DSelect | default paste",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1263,7 +1266,7 @@ function stripButtons() {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect (selection strip)",
+  "Integration | ui-kit | select | DSelect | selection strip",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1489,7 +1492,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (Escape focus)",
+  "Integration | ui-kit | select | DSelect | Escape focus",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1517,355 +1520,373 @@ module(
   }
 );
 
-module("Integration | ui-kit | select | field ownership", function (hooks) {
-  setupRenderingTest(hooks);
+module(
+  "Integration | ui-kit | select | DSelect | field ownership",
+  function (hooks) {
+    setupRenderingTest(hooks);
 
-  test("trigger chips use the logical previous key and let Tab leave through the input", async function (assert) {
-    await render(
-      <template>
-        <div dir="rtl"><MultiHost @value={{array 1 2}} /></div>
-      </template>
-    );
-    const input = find(".d-select__input");
-    await focus(input);
-    input.setSelectionRange(0, 0);
-    await triggerKeyEvent(input, "keydown", "ArrowRight");
-    assert
-      .dom(document.activeElement)
-      .hasClass("d-select__chip-remove", "RTL entry reaches a chip");
-  });
+    test("trigger chips use the logical previous key and let Tab leave through the input", async function (assert) {
+      await render(
+        <template>
+          <div dir="rtl"><MultiHost @value={{array 1 2}} /></div>
+        </template>
+      );
+      const input = find(".d-select__input");
+      await focus(input);
+      input.setSelectionRange(0, 0);
+      await triggerKeyEvent(input, "keydown", "ArrowRight");
+      assert
+        .dom(document.activeElement)
+        .hasClass("d-select__chip-remove", "RTL entry reaches a chip");
+    });
 
-  test("Tab in either direction leaves trigger chips through the input", async function (assert) {
-    await render(<template><MultiHost @value={{array 1 2}} /></template>);
-    const input = find(".d-select__input");
-    for (const shiftKey of [false, true]) {
-      await focus(findAll(".d-select__chip-remove")[1]);
+    test("Tab in either direction leaves trigger chips through the input", async function (assert) {
+      await render(<template><MultiHost @value={{array 1 2}} /></template>);
+      const input = find(".d-select__input");
+      for (const shiftKey of [false, true]) {
+        await focus(findAll(".d-select__chip-remove")[1]);
+        const event = new KeyboardEvent("keydown", {
+          key: "Tab",
+          shiftKey,
+          bubbles: true,
+          cancelable: true,
+        });
+        document.activeElement.dispatchEvent(event);
+        assert.false(event.defaultPrevented, "the browser owns Tab");
+        assert.strictEqual(
+          document.activeElement,
+          input,
+          "Tab continues from the input in either direction"
+        );
+      }
+    });
+
+    test("Tab from the panel's chip field leaves the popup like inline content", async function (assert) {
+      await render(
+        <template>
+          <DSelect
+            @multiple={{true}}
+            @options={{ITEMS}}
+            @panelChips={{true}}
+            @value={{array 1}}
+            @variant="button"
+          />
+          <button class="test-after" type="button">After</button>
+        </template>
+      );
+      await click(".d-select__trigger");
+      await focus(".d-select__panel .d-select__filter");
       const event = new KeyboardEvent("keydown", {
         key: "Tab",
-        shiftKey,
         bubbles: true,
         cancelable: true,
       });
       document.activeElement.dispatchEvent(event);
-      assert.false(event.defaultPrevented, "the browser owns Tab");
-      assert.strictEqual(
-        document.activeElement,
-        input,
-        "Tab continues from the input in either direction"
-      );
-    }
-  });
+      await settled();
 
-  test("Tab from the panel's chip field leaves the popup like inline content", async function (assert) {
-    await render(
-      <template>
-        <DSelect
-          @multiple={{true}}
-          @options={{ITEMS}}
-          @panelChips={{true}}
-          @value={{array 1}}
-          @variant="button"
-        />
-        <button class="test-after" type="button">After</button>
-      </template>
-    );
-    await click(".d-select__trigger");
-    await focus(".d-select__panel .d-select__filter");
-    const event = new KeyboardEvent("keydown", {
-      key: "Tab",
-      bubbles: true,
-      cancelable: true,
+      assert
+        .dom(".test-after")
+        .isFocused("Tab continues after the trigger in the page order");
+      assert.dom(".d-select__panel").doesNotExist("leaving closes the popup");
     });
-    document.activeElement.dispatchEvent(event);
-    await settled();
 
-    assert
-      .dom(".test-after")
-      .isFocused("Tab continues after the trigger in the page order");
-    assert.dom(".d-select__panel").doesNotExist("leaving closes the popup");
-  });
+    test("trigger chip focus clears the active row until query navigation resumes", async function (assert) {
+      await render(<template><MultiHost @value={{array 1 2}} /></template>);
+      await click(".d-select__trigger");
+      assert
+        .dom(".d-select__option.--active")
+        .exists("query navigation has an active row");
+      await focus(findAll(".d-select__chip-remove")[1]);
+      assert
+        .dom(".d-select__option.--active")
+        .doesNotExist("a chip is the only active item");
+      await triggerKeyEvent(document.activeElement, "keydown", "ArrowRight");
+      await triggerKeyEvent(".d-select__input", "keydown", "ArrowDown");
+      assert
+        .dom(".d-select__option.--active")
+        .exists("query navigation resumes");
+    });
 
-  test("trigger chip focus clears the active row until query navigation resumes", async function (assert) {
-    await render(<template><MultiHost @value={{array 1 2}} /></template>);
-    await click(".d-select__trigger");
-    assert
-      .dom(".d-select__option.--active")
-      .exists("query navigation has an active row");
-    await focus(findAll(".d-select__chip-remove")[1]);
-    assert
-      .dom(".d-select__option.--active")
-      .doesNotExist("a chip is the only active item");
-    await triggerKeyEvent(document.activeElement, "keydown", "ArrowRight");
-    await triggerKeyEvent(".d-select__input", "keydown", "ArrowDown");
-    assert.dom(".d-select__option.--active").exists("query navigation resumes");
-  });
-
-  test("a trigger chip restore yields to outside focus after removal", async function (assert) {
-    await render(
-      <template>
-        <MultiHost @value={{array 1 2 3}} /><button
-          class="after-field"
-          type="button"
-        >After</button>
-      </template>
-    );
-    await focus(findAll(".d-select__chip-remove")[2]);
-    const removing = triggerKeyEvent(
-      document.activeElement,
-      "keydown",
-      "Delete"
-    );
-    find(".after-field").focus();
-    await removing;
-    await settled();
-    assert
-      .dom(".d-select__chip")
-      .exists({ count: 2 }, "the requested item was removed");
-    assert.dom(".after-field").isFocused("a late restore cannot reclaim focus");
-  });
-
-  test("disabled trigger chips remain focusable and refuse every removal gesture", async function (assert) {
-    const onChange = sinon.spy();
-    await render(
-      <template>
-        <DSelect
-          @disabled={{true}}
-          @multiple={{true}}
-          @onChange={{onChange}}
-          @options={{ITEMS}}
-          @value={{array 1 2}}
-        />
-      </template>
-    );
-    const chip = find(".d-select__chip-remove");
-    assert.dom(chip).isNotDisabled("a locked chip remains reachable");
-    assert.dom(chip).hasAria("disabled", "true", "removal is unavailable");
-    await focus(chip);
-    assert.dom(chip).isFocused("the chip can receive focus");
-    for (const key of ["Backspace", "Delete", "Enter", " "]) {
-      await triggerKeyEvent(chip, "keydown", key);
-    }
-    await click(chip);
-    assert.false(onChange.called, "every removal path respects the lock");
-  });
-
-  test("closing right after a chip removal leaves focus on the neighbour chip", async function (assert) {
-    await render(<template><MultiHost @value={{array 1 2 3}} /></template>);
-    await click(".d-select__trigger");
-    const chip = findAll(".d-select__chip-remove")[2];
-    await focus(chip);
-    chip.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "Delete",
-        bubbles: true,
-        cancelable: true,
-      })
-    );
-    document.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "Escape",
-        code: "Escape",
-        keyCode: 27,
-        bubbles: true,
-        cancelable: true,
-      })
-    );
-    await settled();
-    assert.dom("[role='listbox']").doesNotExist("the session ended");
-    assert.deepEqual(
-      findAll(".d-select__chip").map((held) => held.dataset.value),
-      ["1", "2"],
-      "the focused chip's item was removed"
-    );
-    assert.strictEqual(
-      document.activeElement,
-      findAll(".d-select__chip-remove")[1],
-      "focus moved to the neighbour chip at removal and stays there, never on the page"
-    );
-  });
-
-  test("a capped panel wraps the input and keeps the caret and focused chips visible", async function (assert) {
-    const items = Array.from({ length: 40 }, (_, id) => ({
-      id,
-      name: `Held fruit ${id}`,
-    }));
-    const held = tracked(items.map((item) => item.id));
-    const change = (next) => (held.value = next);
-    await render(
-      <template>
-        <DSelect
-          style="width: 250px"
-          @multiple={{true}}
-          @onChange={{change}}
-          @options={{items}}
-          @panelChips={{true}}
-          @value={{held.value}}
-          @variant="button"
-        />
-      </template>
-    );
-    await click(".d-select__trigger");
-    const field = find(".d-select__panel .d-select__chips");
-    const input = find(".d-select__filter");
-    const firstChip = find(".d-select__panel .d-select__chip-remove");
-    assert.true(
-      field.scrollHeight > field.clientHeight,
-      "the field caps its height"
-    );
-    assert.true(
-      input.offsetWidth >= 8 * parseFloat(getComputedStyle(input).fontSize),
-      "the input retains its minimum width"
-    );
-    assert.true(
-      input.offsetTop > firstChip.offsetTop,
-      "the caret wraps below the chips"
-    );
-    assert.true(
-      input.getBoundingClientRect().bottom <=
-        field.getBoundingClientRect().bottom + 1,
-      `the focused caret line is visible: ${JSON.stringify({ scroll: field.scrollTop, height: field.clientHeight, input: input.getBoundingClientRect().toJSON(), field: field.getBoundingClientRect().toJSON(), focused: document.activeElement?.className })}`
-    );
-    await focus(firstChip);
-    assert.true(
-      firstChip.getBoundingClientRect().top >=
-        field.getBoundingClientRect().top - 1,
-      "a focused chip scrolls into view"
-    );
-    await triggerKeyEvent(firstChip, "keydown", "Tab");
-    assert.true(
-      input.getBoundingClientRect().bottom <=
-        field.getBoundingClientRect().bottom + 1,
-      "returning to the input reveals the caret"
-    );
-  });
-
-  test("a mobile search field controls its list before virtual focus is seeded", async function (assert) {
-    forceMobile();
-    const warn = sinon.spy(console, "warn");
-    await render(<template><DSelect @options={{ITEMS}} /></template>);
-    await click(".d-select__trigger");
-    assert.false(
-      warn
-        .getCalls()
-        .some((call) =>
-          String(call.args[0]).includes("does not reach through aria-controls")
-        ),
-      "virtual focus never points outside the field's controlled list"
-    );
-  });
-
-  test("helpers remove a selected row where the panel lists held items only as rows", async function (assert) {
-    const onChange = sinon.spy();
-    await render(
-      <template>
-        <DSelect
-          @multiple={{true}}
-          @onChange={{onChange}}
-          @options={{ITEMS}}
-          @value={{array 1}}
-          @variant="static"
-        />
-      </template>
-    );
-    const select = dSelect(".d-select");
-    await assert.rejects(
-      select.removeSelectedRow(2),
-      /selected row for 2 was not found/,
-      "an unheld row is not a removal target"
-    );
-    assert.false(onChange.called, "the unheld row was not selected");
-
-    await select.removeSelectedRow(1);
-    assert.true(onChange.calledOnceWith([]), "the held row is deselected");
-  });
-
-  test("helpers reject a missing retained strip instead of toggling a server row", async function (assert) {
-    const onChange = sinon.spy();
-    const load = async () => ITEMS;
-    const resolveValues = () => [ITEMS[0]];
-    await render(
-      <template>
-        <DSelect
-          @load={{load}}
-          @multiple={{true}}
-          @onChange={{onChange}}
-          @resolveValues={{resolveValues}}
-          @value={{array 1}}
-          @variant="static"
-        />
-      </template>
-    );
-    const select = dSelect(".d-select");
-    await select.open();
-    find(".d-select__strip").remove();
-    await assert.rejects(
-      select.remove(1),
-      /strip item for 1 was not found/,
-      "missing strip markup cannot change the removal model"
-    );
-    assert.false(onChange.called, "the selected row was not toggled");
-  });
-
-  test("helpers reject a missing field chip instead of toggling a row", async function (assert) {
-    const onChange = sinon.spy();
-    await render(
-      <template>
-        <DSelect
-          @multiple={{true}}
-          @onChange={{onChange}}
-          @options={{ITEMS}}
-          @panelChips={{true}}
-          @value={{array 1}}
-          @variant="button"
-        />
-      </template>
-    );
-    const select = dSelect(".d-select");
-    await assert.rejects(
-      select.remove(2),
-      /panel field chip for 2 was not found/,
-      "an unheld option is not a removal target"
-    );
-    assert.false(onChange.called, "no row was accidentally selected");
-  });
-});
-
-module("Integration | ui-kit | select | DSelect action rows", function (hooks) {
-  setupRenderingTest(hooks);
-
-  const ROWS = [
-    selectOption({ id: "act", name: "Run an action" }, { onSelect() {} }),
-    { id: 1, name: "Apple" },
-  ];
-
-  test("action rows carry no selection marker in a multi- or single-select", async function (assert) {
-    for (const { name, multiple, value } of [
-      { name: "multi-select", multiple: true, value: undefined },
-      { name: "single-select", multiple: undefined, value: 1 },
-    ]) {
+    test("a trigger chip restore yields to outside focus after removal", async function (assert) {
       await render(
         <template>
-          <DSelect @multiple={{multiple}} @options={{ROWS}} @value={{value}} />
+          <MultiHost @value={{array 1 2 3}} /><button
+            class="after-field"
+            type="button"
+          >After</button>
         </template>
       );
-      await click("[role='combobox']");
+      await focus(findAll(".d-select__chip-remove")[2]);
+      const removing = triggerKeyEvent(
+        document.activeElement,
+        "keydown",
+        "Delete"
+      );
+      find(".after-field").focus();
+      await removing;
+      await settled();
+      assert
+        .dom(".d-select__chip")
+        .exists({ count: 2 }, "the requested item was removed");
+      assert
+        .dom(".after-field")
+        .isFocused("a late restore cannot reclaim focus");
+    });
 
-      assert
-        .dom(
-          "[role='option'][data-value='act'] .d-select__option-selected-icon"
-        )
-        .doesNotExist(
-          `${name}: an action never becomes a value, so it has no checkbox`
-        );
-      assert
-        .dom("[role='option'][data-value='1'] .d-select__option-selected-icon")
-        .exists(`${name}: an ordinary row keeps its checkbox`);
-    }
-  });
-});
+    test("disabled trigger chips remain focusable and refuse every removal gesture", async function (assert) {
+      const onChange = sinon.spy();
+      await render(
+        <template>
+          <DSelect
+            @disabled={{true}}
+            @multiple={{true}}
+            @onChange={{onChange}}
+            @options={{ITEMS}}
+            @value={{array 1 2}}
+          />
+        </template>
+      );
+      const chip = find(".d-select__chip-remove");
+      assert.dom(chip).isNotDisabled("a locked chip remains reachable");
+      assert.dom(chip).hasAria("disabled", "true", "removal is unavailable");
+      await focus(chip);
+      assert.dom(chip).isFocused("the chip can receive focus");
+      for (const key of ["Backspace", "Delete", "Enter", " "]) {
+        await triggerKeyEvent(chip, "keydown", key);
+      }
+      await click(chip);
+      assert.false(onChange.called, "every removal path respects the lock");
+    });
+
+    test("closing right after a chip removal leaves focus on the neighbour chip", async function (assert) {
+      await render(<template><MultiHost @value={{array 1 2 3}} /></template>);
+      await click(".d-select__trigger");
+      const chip = findAll(".d-select__chip-remove")[2];
+      await focus(chip);
+      chip.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Delete",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          code: "Escape",
+          keyCode: 27,
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+      await settled();
+      assert.dom("[role='listbox']").doesNotExist("the session ended");
+      assert.deepEqual(
+        findAll(".d-select__chip").map((held) => held.dataset.value),
+        ["1", "2"],
+        "the focused chip's item was removed"
+      );
+      assert.strictEqual(
+        document.activeElement,
+        findAll(".d-select__chip-remove")[1],
+        "focus moved to the neighbour chip at removal and stays there, never on the page"
+      );
+    });
+
+    test("a capped panel wraps the input and keeps the caret and focused chips visible", async function (assert) {
+      const items = Array.from({ length: 40 }, (_, id) => ({
+        id,
+        name: `Held fruit ${id}`,
+      }));
+      const held = tracked(items.map((item) => item.id));
+      const change = (next) => (held.value = next);
+      await render(
+        <template>
+          <DSelect
+            style="width: 250px"
+            @multiple={{true}}
+            @onChange={{change}}
+            @options={{items}}
+            @panelChips={{true}}
+            @value={{held.value}}
+            @variant="button"
+          />
+        </template>
+      );
+      await click(".d-select__trigger");
+      const field = find(".d-select__panel .d-select__chips");
+      const input = find(".d-select__filter");
+      const firstChip = find(".d-select__panel .d-select__chip-remove");
+      assert.true(
+        field.scrollHeight > field.clientHeight,
+        "the field caps its height"
+      );
+      assert.true(
+        input.offsetWidth >= 8 * parseFloat(getComputedStyle(input).fontSize),
+        "the input retains its minimum width"
+      );
+      assert.true(
+        input.offsetTop > firstChip.offsetTop,
+        "the caret wraps below the chips"
+      );
+      assert.true(
+        input.getBoundingClientRect().bottom <=
+          field.getBoundingClientRect().bottom + 1,
+        `the focused caret line is visible: ${JSON.stringify({ scroll: field.scrollTop, height: field.clientHeight, input: input.getBoundingClientRect().toJSON(), field: field.getBoundingClientRect().toJSON(), focused: document.activeElement?.className })}`
+      );
+      await focus(firstChip);
+      assert.true(
+        firstChip.getBoundingClientRect().top >=
+          field.getBoundingClientRect().top - 1,
+        "a focused chip scrolls into view"
+      );
+      await triggerKeyEvent(firstChip, "keydown", "Tab");
+      assert.true(
+        input.getBoundingClientRect().bottom <=
+          field.getBoundingClientRect().bottom + 1,
+        "returning to the input reveals the caret"
+      );
+    });
+
+    test("a mobile search field controls its list before virtual focus is seeded", async function (assert) {
+      forceMobile();
+      const warn = sinon.spy(console, "warn");
+      await render(<template><DSelect @options={{ITEMS}} /></template>);
+      await click(".d-select__trigger");
+      assert.false(
+        warn
+          .getCalls()
+          .some((call) =>
+            String(call.args[0]).includes(
+              "does not reach through aria-controls"
+            )
+          ),
+        "virtual focus never points outside the field's controlled list"
+      );
+    });
+
+    test("helpers remove a selected row where the panel lists held items only as rows", async function (assert) {
+      const onChange = sinon.spy();
+      await render(
+        <template>
+          <DSelect
+            @multiple={{true}}
+            @onChange={{onChange}}
+            @options={{ITEMS}}
+            @value={{array 1}}
+            @variant="static"
+          />
+        </template>
+      );
+      const select = dSelect(".d-select");
+      await assert.rejects(
+        select.removeSelectedRow(2),
+        /selected row for 2 was not found/,
+        "an unheld row is not a removal target"
+      );
+      assert.false(onChange.called, "the unheld row was not selected");
+
+      await select.removeSelectedRow(1);
+      assert.true(onChange.calledOnceWith([]), "the held row is deselected");
+    });
+
+    test("helpers reject a missing retained strip instead of toggling a server row", async function (assert) {
+      const onChange = sinon.spy();
+      const load = async () => ITEMS;
+      const resolveValues = () => [ITEMS[0]];
+      await render(
+        <template>
+          <DSelect
+            @load={{load}}
+            @multiple={{true}}
+            @onChange={{onChange}}
+            @resolveValues={{resolveValues}}
+            @value={{array 1}}
+            @variant="static"
+          />
+        </template>
+      );
+      const select = dSelect(".d-select");
+      await select.open();
+      find(".d-select__strip").remove();
+      await assert.rejects(
+        select.remove(1),
+        /strip item for 1 was not found/,
+        "missing strip markup cannot change the removal model"
+      );
+      assert.false(onChange.called, "the selected row was not toggled");
+    });
+
+    test("helpers reject a missing field chip instead of toggling a row", async function (assert) {
+      const onChange = sinon.spy();
+      await render(
+        <template>
+          <DSelect
+            @multiple={{true}}
+            @onChange={{onChange}}
+            @options={{ITEMS}}
+            @panelChips={{true}}
+            @value={{array 1}}
+            @variant="button"
+          />
+        </template>
+      );
+      const select = dSelect(".d-select");
+      await assert.rejects(
+        select.remove(2),
+        /panel field chip for 2 was not found/,
+        "an unheld option is not a removal target"
+      );
+      assert.false(onChange.called, "no row was accidentally selected");
+    });
+  }
+);
 
 module(
-  "Integration | ui-kit | select | DSelect (zero-add bulk)",
+  "Integration | ui-kit | select | DSelect | action rows",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    const ROWS = [
+      selectOption({ id: "act", name: "Run an action" }, { onSelect() {} }),
+      { id: 1, name: "Apple" },
+    ];
+
+    test("action rows carry no selection marker in a multi- or single-select", async function (assert) {
+      for (const { name, multiple, value } of [
+        { name: "multi-select", multiple: true, value: undefined },
+        { name: "single-select", multiple: undefined, value: 1 },
+      ]) {
+        await render(
+          <template>
+            <DSelect
+              @multiple={{multiple}}
+              @options={{ROWS}}
+              @value={{value}}
+            />
+          </template>
+        );
+        await click("[role='combobox']");
+
+        assert
+          .dom(
+            "[role='option'][data-value='act'] .d-select__option-selected-icon"
+          )
+          .doesNotExist(
+            `${name}: an action never becomes a value, so it has no checkbox`
+          );
+        assert
+          .dom(
+            "[role='option'][data-value='1'] .d-select__option-selected-icon"
+          )
+          .exists(`${name}: an ordinary row keeps its checkbox`);
+      }
+    });
+  }
+);
+
+module(
+  "Integration | ui-kit | select | DSelect | zero-add bulk",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1923,7 +1944,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect multi placeholder width",
+  "Integration | ui-kit | select | DSelect | multi placeholder width",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -2158,7 +2179,7 @@ function chipButton(value) {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect (held values that can't be removed)",
+  "Integration | ui-kit | select | DSelect | held values that can't be removed",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -2407,7 +2428,7 @@ const MANY_ITEMS = [
 // A query filters held rows out of the listbox, which screen readers report as the selection
 // shrinking, so the select says how many matches there are and how many of those are selected.
 module(
-  "Integration | ui-kit | select | DSelect (filtered multi-select announcements)",
+  "Integration | ui-kit | select | DSelect | filtered multi-select announcements",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -2708,7 +2729,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (popover search field)",
+  "Integration | ui-kit | select | DSelect | popover search field",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -2757,7 +2778,7 @@ const LONG_OPTIONS = [
 ];
 
 module(
-  "Integration | ui-kit | select | DSelect (long names)",
+  "Integration | ui-kit | select | DSelect | long names",
   function (hooks) {
     setupRenderingTest(hooks);
 

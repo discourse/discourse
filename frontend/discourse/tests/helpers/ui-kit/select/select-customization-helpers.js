@@ -1,6 +1,6 @@
 import { trackedObject } from "@ember/reactive/collections";
 import { withPluginApi } from "discourse/lib/plugin-api";
-import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
+import { mergeArgs } from "discourse/tests/helpers/ui-kit/select/select-engine-args";
 import SelectEngine from "discourse/ui-kit/select/select-engine";
 
 /**

@@ -31,7 +31,7 @@ function createDirectory(record, contributions = {}) {
   return { directory, state };
 }
 
-module("Unit | ui-kit | SelectResolvedOption", function (hooks) {
+module("Unit | ui-kit | select | SelectResolvedOption", function (hooks) {
   setupTest(hooks);
 
   test("resolved option identity comes from injected sources", function (assert) {

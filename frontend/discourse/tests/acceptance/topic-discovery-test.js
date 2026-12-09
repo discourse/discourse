@@ -4,13 +4,13 @@ import { LOAD_MORE_ROOT_MARGIN } from "discourse/components/discovery/topics";
 import { cloneJSON } from "discourse/lib/object";
 import discoveryFixtures from "discourse/tests/fixtures/discovery-fixtures";
 import topFixtures from "discourse/tests/fixtures/top-fixtures";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import {
   acceptance,
   publishToMessageBus,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   disableLoadMoreObserver,
   enableLoadMoreObserver,

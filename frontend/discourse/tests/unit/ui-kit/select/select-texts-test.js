@@ -4,7 +4,7 @@ import { hbs } from "ember-cli-htmlbars";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
+import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import {
   SelectTextNotices,
   SelectTextResolver,

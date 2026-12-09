@@ -1,13 +1,13 @@
 import { click, fillIn, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { FORMAT, timeShortcuts } from "discourse/lib/time-shortcut";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import {
   acceptance,
   fakeTime,
   loggedInUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Suspend User", function (needs) {

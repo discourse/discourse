@@ -9,7 +9,7 @@ import {
 import { module, test } from "qunit";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { ITEMS } from "discourse/tests/helpers/d-select-hosts";
+import { ITEMS } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import DSelect from "discourse/ui-kit/select/d-select";
 
 /** Renders a select whose footer holds one button, and opens it. */
@@ -26,7 +26,7 @@ async function openWithFooterButton() {
   await click("[role='combobox']");
 }
 
-module("Integration | ui-kit | select | DSelect (:footer)", function (hooks) {
+module("Integration | ui-kit | select | DSelect | :footer", function (hooks) {
   setupRenderingTest(hooks);
 
   test("the :footer block renders as a labeled region below the listbox", async function (assert) {
@@ -199,7 +199,7 @@ module("Integration | ui-kit | select | DSelect (:footer)", function (hooks) {
 });
 
 module(
-  "Integration | ui-kit | select | DSelect (:footer, mobile)",
+  "Integration | ui-kit | select | DSelect | :footer, mobile",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -246,7 +246,7 @@ const ForwardingSelect = <template>
 </template>;
 
 module(
-  "Integration | ui-kit | select | DSelect (@suppressFooter)",
+  "Integration | ui-kit | select | DSelect | @suppressFooter",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -323,7 +323,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (:footer link)",
+  "Integration | ui-kit | select | DSelect | :footer link",
   function (hooks) {
     setupRenderingTest(hooks);
 

@@ -2,7 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import TimezoneControl from "discourse/plugins/discourse-workflows/admin/components/workflows/configurators/timezone-control";
 
 const NONE_KEY = "discourse_workflows.time_window.timezone_none";

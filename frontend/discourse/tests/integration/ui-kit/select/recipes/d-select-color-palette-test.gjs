@@ -2,7 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import { find, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { DSelect } from "discourse/tests/helpers/d-select-helper";
+import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectColorPalette from "discourse/ui-kit/select/recipes/color-palettes/d-select-color-palette";
 
 /** A palette as the call sites pass it, with the colors its preview reads. */

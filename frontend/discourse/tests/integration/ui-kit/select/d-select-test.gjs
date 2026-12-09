@@ -26,17 +26,17 @@ import { forceMobile } from "discourse/lib/mobile";
 import { resettableTracked } from "discourse/lib/tracked-tools";
 import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   DefaultHost,
   Host,
   ITEMS,
   optionWithText,
-} from "discourse/tests/helpers/d-select-hosts";
+} from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import {
   controlledEngine,
   customizeSelects,
-} from "discourse/tests/helpers/select-customization-helpers";
+} from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -55,7 +55,7 @@ function spyAnnounce(context) {
   return sinon.spy(getOwner(context).lookup("service:a11y"), "announce");
 }
 
-module("Integration | ui-kit | select | DSelect (layout)", function (hooks) {
+module("Integration | ui-kit | select | DSelect | layout", function (hooks) {
   setupRenderingTest(hooks);
 
   test("trigger frame preserves the DOM structure across variants", async function (assert) {
@@ -210,7 +210,7 @@ module("Integration | ui-kit | select | DSelect (layout)", function (hooks) {
   });
 });
 
-module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
+module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
   setupRenderingTest(hooks);
 
   test("the trigger is one combobox input field, present before opening", async function (assert) {
@@ -1097,7 +1097,7 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
 });
 
 module(
-  "Integration | ui-kit | select | DSelect (typeahead, mobile)",
+  "Integration | ui-kit | select | DSelect | typeahead, mobile",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1407,7 +1407,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (typeahead, desktop root)",
+  "Integration | ui-kit | select | DSelect | typeahead, desktop root",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1449,7 +1449,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (button variant)",
+  "Integration | ui-kit | select | DSelect | button variant",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1592,7 +1592,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect id references",
+  "Integration | ui-kit | select | DSelect | id references",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1680,7 +1680,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect focus after a mouse pick",
+  "Integration | ui-kit | select | DSelect | focus after a mouse pick",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1774,53 +1774,56 @@ module(
   }
 );
 
-module("Integration | ui-kit | select | DSelect popup role", function (hooks) {
-  setupRenderingTest(hooks);
+module(
+  "Integration | ui-kit | select | DSelect | popup role",
+  function (hooks) {
+    setupRenderingTest(hooks);
 
-  // A panel that holds only the list (a select-only combobox, or a typeahead whose input lives in
-  // the trigger) must not put a dialog between the combobox and its options, as APG describes.
-  test("a select-only or typeahead panel does not wrap its listbox in a dialog", async function (assert) {
-    for (const variant of ["static", "typeahead"]) {
-      await render(<template><Host @variant={{variant}} /></template>);
-      await click("[role='combobox']");
+    // A panel that holds only the list (a select-only combobox, or a typeahead whose input lives in
+    // the trigger) must not put a dialog between the combobox and its options, as APG describes.
+    test("a select-only or typeahead panel does not wrap its listbox in a dialog", async function (assert) {
+      for (const variant of ["static", "typeahead"]) {
+        await render(<template><Host @variant={{variant}} /></template>);
+        await click("[role='combobox']");
 
-      assert.dom("[role='listbox']").exists(`${variant}: the list is open`);
-      assert
-        .dom(".d-select__filter")
-        .doesNotExist(`${variant}: no query input sits in the panel`);
+        assert.dom("[role='listbox']").exists(`${variant}: the list is open`);
+        assert
+          .dom(".d-select__filter")
+          .doesNotExist(`${variant}: no query input sits in the panel`);
+        assert
+          .dom(".d-select__content")
+          .hasAttribute(
+            "role",
+            "none",
+            `${variant}: the panel is a presentational container, not a dialog`
+          );
+        assert
+          .dom("[role='dialog']")
+          .doesNotExist(
+            `${variant}: nothing between the combobox and its options is a dialog`
+          );
+        await dSelect().close();
+      }
+    });
+
+    // A panel with its own query input is the dialog its trigger's `aria-haspopup` promises.
+    test("a panel with a query input keeps its dialog role", async function (assert) {
+      await render(<template><Host @variant="button" /></template>);
+      await click(".d-select__trigger");
+
+      assert.dom("[role='listbox']").exists("the list is open");
       assert
         .dom(".d-select__content")
         .hasAttribute(
           "role",
-          "none",
-          `${variant}: the panel is a presentational container, not a dialog`
+          "dialog",
+          "a searchable panel stays a dialog, matching aria-haspopup"
         );
-      assert
-        .dom("[role='dialog']")
-        .doesNotExist(
-          `${variant}: nothing between the combobox and its options is a dialog`
-        );
-      await dSelect().close();
-    }
-  });
+    });
+  }
+);
 
-  // A panel with its own query input is the dialog its trigger's `aria-haspopup` promises.
-  test("a panel with a query input keeps its dialog role", async function (assert) {
-    await render(<template><Host @variant="button" /></template>);
-    await click(".d-select__trigger");
-
-    assert.dom("[role='listbox']").exists("the list is open");
-    assert
-      .dom(".d-select__content")
-      .hasAttribute(
-        "role",
-        "dialog",
-        "a searchable panel stays a dialog, matching aria-haspopup"
-      );
-  });
-});
-
-module("Integration | ui-kit | select | DSelect (static)", function (hooks) {
+module("Integration | ui-kit | select | DSelect | static", function (hooks) {
   setupRenderingTest(hooks);
 
   test("the trigger itself is a select-only combobox (no filter input)", async function (assert) {
@@ -2179,7 +2182,7 @@ module("Integration | ui-kit | select | DSelect (static)", function (hooks) {
 });
 
 module(
-  "Integration | ui-kit | select | DSelect (static, mobile)",
+  "Integration | ui-kit | select | DSelect | static, mobile",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -2359,7 +2362,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (viewport change while open)",
+  "Integration | ui-kit | select | DSelect | viewport change while open",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -2440,48 +2443,51 @@ module(
   }
 );
 
-module("Integration | ui-kit | select | menu modal decision", function (hooks) {
-  setupRenderingTest(hooks);
+module(
+  "Integration | ui-kit | select | DSelect | menu modal decision",
+  function (hooks) {
+    setupRenderingTest(hooks);
 
-  test("the menu service decision drives DMenu's mobile rendering", async function (assert) {
-    const menu = getOwner(this).lookup("service:menu");
+    test("the menu service decision drives DMenu's mobile rendering", async function (assert) {
+      const menu = getOwner(this).lookup("service:menu");
 
-    assert.false(
-      menu.shouldRenderInModal(true),
-      "modalForMobile stays inline on desktop"
-    );
-
-    forceMobile();
-
-    assert.true(
-      menu.shouldRenderInModal(true),
-      "modalForMobile selects the modal path on mobile"
-    );
-
-    await render(
-      <template>
-        <DMenu
-          @content="Menu content"
-          @identifier="modal-decision"
-          @inline={{true}}
-          @label="Open menu"
-          @modalForMobile={{true}}
-        />
-      </template>
-    );
-    await click("[data-identifier='modal-decision']");
-
-    assert
-      .dom(".fk-d-menu-modal[data-identifier='modal-decision']")
-      .hasText(
-        "Menu content",
-        "DMenu still follows the service decision and renders its modal"
+      assert.false(
+        menu.shouldRenderInModal(true),
+        "modalForMobile stays inline on desktop"
       );
-  });
-});
+
+      forceMobile();
+
+      assert.true(
+        menu.shouldRenderInModal(true),
+        "modalForMobile selects the modal path on mobile"
+      );
+
+      await render(
+        <template>
+          <DMenu
+            @content="Menu content"
+            @identifier="modal-decision"
+            @inline={{true}}
+            @label="Open menu"
+            @modalForMobile={{true}}
+          />
+        </template>
+      );
+      await click("[data-identifier='modal-decision']");
+
+      assert
+        .dom(".fk-d-menu-modal[data-identifier='modal-decision']")
+        .hasText(
+          "Menu content",
+          "DMenu still follows the service decision and renders its modal"
+        );
+    });
+  }
+);
 
 module(
-  "Integration | ui-kit | select | DSelect (input throttle)",
+  "Integration | ui-kit | select | DSelect | input throttle",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -3015,7 +3021,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (passthrough + empty block)",
+  "Integration | ui-kit | select | DSelect | passthrough + empty block",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -3413,7 +3419,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (overlay scroll)",
+  "Integration | ui-kit | select | DSelect | overlay scroll",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -3547,7 +3553,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (review fixes)",
+  "Integration | ui-kit | select | DSelect | review fixes",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -3765,7 +3771,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (re-selection)",
+  "Integration | ui-kit | select | DSelect | re-selection",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -3837,7 +3843,7 @@ module(
   }
 );
 
-module("Integration | ui-kit | select | DSelect (refilter)", function (hooks) {
+module("Integration | ui-kit | select | DSelect | refilter", function (hooks) {
   setupRenderingTest(hooks);
 
   // A large paged set with a declared total, so the windowed list and page accumulator both run.
@@ -3889,483 +3895,500 @@ module("Integration | ui-kit | select | DSelect (refilter)", function (hooks) {
   });
 });
 
-module("Integration | ui-kit | select | DSelect test hooks", function (hooks) {
-  setupRenderingTest(hooks);
+module(
+  "Integration | ui-kit | select | DSelect | test hooks",
+  function (hooks) {
+    setupRenderingTest(hooks);
 
-  function option(text) {
-    return findAll("[role='option']").find(
-      (element) => element.textContent.trim() === text
-    );
-  }
-
-  test("options carry their value and name", async function (assert) {
-    await render(<template><DSelect @options={{ITEMS}} /></template>);
-    await click("[role='combobox']");
-
-    assert
-      .dom(option("Banana"))
-      .hasAttribute("data-value", "2", "the value is the id as a string")
-      .hasAttribute("data-name", "Banana", "the name is the label");
-    assert.deepEqual(
-      findAll("[role='option']").map((element) => element.dataset.value),
-      ["1", "2", "3"],
-      "every option carries one"
-    );
-  });
-
-  test("the none row has an empty value", async function (assert) {
-    await render(
-      <template>
-        <DSelect
-          @noneOption={{true}}
-          @options={{ITEMS}}
-          @texts={{hash noneLabel="None"}}
-        />
-      </template>
-    );
-    await click("[role='combobox']");
-
-    assert
-      .dom("[role='option'].--none")
-      .hasAttribute("data-value", "")
-      .hasAttribute("data-name", "None");
-  });
-
-  test("a create row carries the typed text as its value", async function (assert) {
-    await render(
-      <template>
-        <DSelect
-          @allowCreate={{true}}
-          @createOption={{createTyped}}
-          @options={{ITEMS}}
-        />
-      </template>
-    );
-    await click("[role='combobox']");
-    await fillIn("[role='combobox']", "kiwi");
-
-    assert
-      .dom("[role='option'].--create")
-      .hasAttribute("data-value", "kiwi")
-      .hasAttribute("data-name", "kiwi");
-  });
-
-  test("the root carries the held value and name", async function (assert) {
-    await render(
-      <template>
-        <div class="held"><DSelect @options={{ITEMS}} @value={{2}} /></div>
-        <div class="empty"><DSelect @options={{ITEMS}} /></div>
-      </template>
-    );
-
-    assert
-      .dom(".held .d-select")
-      .hasAttribute("data-value", "2")
-      .hasAttribute("data-name", "Banana");
-    assert
-      .dom(".empty .d-select")
-      .hasAttribute("data-value", "", "nothing held reads as empty")
-      .hasAttribute("data-name", "");
-  });
-
-  test("a multi-select root and its chips carry the held values", async function (assert) {
-    const held = [1, 3];
-
-    await render(
-      <template>
-        <DSelect @multiple={{true}} @options={{ITEMS}} @value={{held}} />
-      </template>
-    );
-
-    assert
-      .dom(".d-select")
-      .hasAttribute("data-value", "1,3", "ids joined with commas")
-      .hasAttribute("data-name", "Apple,Cherry pie", "labels joined too");
-    assert.deepEqual(
-      findAll(".d-select__chip").map((chip) => [
-        chip.dataset.value,
-        chip.dataset.name,
-      ]),
-      [
-        ["1", "Apple"],
-        ["3", "Cherry pie"],
-      ],
-      "each chip carries its own value and name"
-    );
-  });
-
-  test("an unresolved held id keeps its id and fallback name", async function (assert) {
-    const createUnresolvedRecord = (value) => ({
-      id: value,
-      name: `Missing ${value}`,
-    });
-
-    await render(
-      <template>
-        <DSelect
-          @createUnresolvedRecord={{createUnresolvedRecord}}
-          @options={{ITEMS}}
-          @value={{99}}
-          @variant="static"
-        />
-      </template>
-    );
-
-    assert
-      .dom(".d-select")
-      .hasAttribute("data-value", "99")
-      .hasAttribute("data-name", "Missing 99");
-  });
-
-  test("the root's hooks follow the value", async function (assert) {
-    const held = tracked(1);
-
-    await render(
-      <template><DSelect @options={{ITEMS}} @value={{held.value}} /></template>
-    );
-    assert.dom(".d-select").hasAttribute("data-value", "1");
-
-    held.value = 3;
-    await settled();
-    assert
-      .dom(".d-select")
-      .hasAttribute("data-value", "3")
-      .hasAttribute("data-name", "Cherry pie");
-  });
-
-  test("the root and its panel share a link that is unique per select", async function (assert) {
-    await render(
-      <template>
-        <div class="first"><DSelect @options={{ITEMS}} /></div>
-        <div class="second"><DSelect @options={{ITEMS}} /></div>
-      </template>
-    );
-    const first = find(".first .d-select").dataset.selectId;
-    const second = find(".second .d-select").dataset.selectId;
-
-    assert.true(!!first, "the root carries a link while closed");
-    assert.notStrictEqual(first, second, "each select has its own");
-    assert
-      .dom(".d-select__panel")
-      .doesNotExist("no panel is mounted while closed");
-
-    await click(".first [role='combobox']");
-    assert
-      .dom(`.d-select__panel[data-select-id='${first}']`)
-      .exists("the open panel carries the same link");
-  });
-
-  test("the panel carries the link in its empty, error and below-minimum states", async function (assert) {
-    const failing = () => Promise.reject(new Error("load failed"));
-
-    await render(
-      <template>
-        <div class="empty"><DSelect @options={{ITEMS}} /></div>
-        <div class="error">
-          <DSelect @debounce={{false}} @load={{failing}} @variant="button" />
-        </div>
-        <div class="minimum"><DSelect
-            @minChars={{2}}
-            @options={{ITEMS}}
-          /></div>
-      </template>
-    );
-
-    for (const [host, open] of [
-      [
-        "empty",
-        async () => {
-          await click(".empty [role='combobox']");
-          await fillIn(".empty [role='combobox']", "zzz");
-        },
-      ],
-      ["error", () => click(".error .d-select__trigger")],
-      ["minimum", () => click(".minimum [role='combobox']")],
-    ]) {
-      await open();
-      const link = find(`.${host} .d-select`).dataset.selectId;
-      assert
-        .dom(`.d-select__panel[data-select-id='${link}']`)
-        .exists(`the ${host} panel carries the link`);
+    function option(text) {
+      return findAll("[role='option']").find(
+        (element) => element.textContent.trim() === text
+      );
     }
-  });
 
-  test("the mobile modal's panel carries the link", async function (assert) {
-    forceMobile();
+    test("options carry their value and name", async function (assert) {
+      await render(<template><DSelect @options={{ITEMS}} /></template>);
+      await click("[role='combobox']");
 
-    await render(<template><DSelect @options={{ITEMS}} /></template>);
-    await click(".d-select__trigger");
-    const link = find(".d-select").dataset.selectId;
-
-    assert
-      .dom(`.d-select__panel[data-select-id='${link}']`)
-      .exists("the panel inside the modal carries the link");
-  });
-
-  test("custom fields preserve falsy ids and labels across options, chips and the root", async function (assert) {
-    const items = [
-      { key: 0, title: "Zero" },
-      { key: false, title: "False" },
-    ];
-    const held = tracked([false, 0]);
-
-    await render(
-      <template>
-        <DSelect
-          @labelField="title"
-          @multiple={{true}}
-          @options={{items}}
-          @value={{held.value}}
-          @valueField="key"
-        />
-      </template>
-    );
-
-    assert
-      .dom(".d-select")
-      .hasAttribute("data-value", "false,0", "held order is preserved");
-    assert
-      .dom(".d-select")
-      .hasAttribute(
-        "data-name",
-        "False,Zero",
-        "custom labels follow held order"
+      assert
+        .dom(option("Banana"))
+        .hasAttribute("data-value", "2", "the value is the id as a string")
+        .hasAttribute("data-name", "Banana", "the name is the label");
+      assert.deepEqual(
+        findAll("[role='option']").map((element) => element.dataset.value),
+        ["1", "2", "3"],
+        "every option carries one"
       );
-    assert.deepEqual(
-      findAll(".d-select__chip").map((chip) => [
-        chip.dataset.value,
-        chip.dataset.name,
-      ]),
-      [
-        ["false", "False"],
-        ["0", "Zero"],
-      ],
-      "chips use the configured fields"
-    );
-    await click("[role='combobox']");
-    assert.deepEqual(
-      findAll("[role='option']").map((row) => [
-        row.dataset.value,
-        row.dataset.name,
-      ]),
-      [
-        ["0", "Zero"],
-        ["false", "False"],
-      ],
-      "option hooks stringify falsy ids"
-    );
-
-    held.value = [0, false];
-    await settled();
-    assert
-      .dom(".d-select")
-      .hasAttribute("data-value", "0,false", "reordering updates the ids");
-    assert
-      .dom(".d-select")
-      .hasAttribute("data-name", "Zero,False", "reordering updates the names");
-    held.value = [];
-    await settled();
-    assert
-      .dom(".d-select")
-      .hasAttribute(
-        "data-value",
-        "",
-        "empty multi retains its value attribute"
-      );
-    assert
-      .dom(".d-select")
-      .hasAttribute("data-name", "", "empty multi retains its name attribute");
-  });
-
-  test("synchronous fallbacks and late value items share the selection label", async function (assert) {
-    const items = tracked([]);
-    const resolveValues = sinon.spy(() => []);
-    const createUnresolvedRecord = (id) => ({ id, name: `Missing ${id}` });
-    const held = [99, 1];
-
-    await render(
-      <template>
-        <DSelect
-          @createUnresolvedRecord={{createUnresolvedRecord}}
-          @multiple={{true}}
-          @options={{ITEMS}}
-          @resolveValues={{resolveValues}}
-          @value={{held}}
-          @valueRecords={{items.value}}
-        />
-      </template>
-    );
-    assert
-      .dom(".d-select")
-      .hasAttribute("data-value", "99,1", "unresolved ids stay held");
-    assert
-      .dom(".d-select")
-      .hasAttribute(
-        "data-name",
-        "Missing 99,Apple",
-        "the root reads the synchronous fallback"
-      );
-    assert
-      .dom(".d-select__chip")
-      .hasAttribute(
-        "data-name",
-        "Missing 99",
-        "the unresolved chip shares its label"
-      );
-    assert.strictEqual(
-      resolveValues.callCount,
-      1,
-      "root hooks do not resolve a second time"
-    );
-
-    items.value = [{ id: 99, name: "Found" }];
-    await settled();
-    assert
-      .dom(".d-select")
-      .hasAttribute(
-        "data-name",
-        "Found,Apple",
-        "late value items update the root"
-      );
-    assert
-      .dom(".d-select__chip")
-      .hasAttribute("data-name", "Found", "late value items update the chip");
-    assert.strictEqual(
-      resolveValues.callCount,
-      1,
-      "late labels require no extra resolver call"
-    );
-  });
-
-  test("async labels update hooks without extra resolution and skeleton chips have no item hooks", async function (assert) {
-    let complete;
-    const response = new Promise((resolve) => {
-      complete = resolve;
     });
-    const resolveValues = sinon.spy(() => response);
-    const rendering = render(
-      <template>
-        <DSelect
-          @multiple={{true}}
-          @resolveValues={{resolveValues}}
-          @value={{array 7 8}}
-        />
-      </template>
-    );
-    try {
-      await waitFor(".d-select__chip .d-skeleton");
+
+    test("the none row has an empty value", async function (assert) {
+      await render(
+        <template>
+          <DSelect
+            @noneOption={{true}}
+            @options={{ITEMS}}
+            @texts={{hash noneLabel="None"}}
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+
+      assert
+        .dom("[role='option'].--none")
+        .hasAttribute("data-value", "")
+        .hasAttribute("data-name", "None");
+    });
+
+    test("a create row carries the typed text as its value", async function (assert) {
+      await render(
+        <template>
+          <DSelect
+            @allowCreate={{true}}
+            @createOption={{createTyped}}
+            @options={{ITEMS}}
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+      await fillIn("[role='combobox']", "kiwi");
+
+      assert
+        .dom("[role='option'].--create")
+        .hasAttribute("data-value", "kiwi")
+        .hasAttribute("data-name", "kiwi");
+    });
+
+    test("the root carries the held value and name", async function (assert) {
+      await render(
+        <template>
+          <div class="held"><DSelect @options={{ITEMS}} @value={{2}} /></div>
+          <div class="empty"><DSelect @options={{ITEMS}} /></div>
+        </template>
+      );
+
+      assert
+        .dom(".held .d-select")
+        .hasAttribute("data-value", "2")
+        .hasAttribute("data-name", "Banana");
+      assert
+        .dom(".empty .d-select")
+        .hasAttribute("data-value", "", "nothing held reads as empty")
+        .hasAttribute("data-name", "");
+    });
+
+    test("a multi-select root and its chips carry the held values", async function (assert) {
+      const held = [1, 3];
+
+      await render(
+        <template>
+          <DSelect @multiple={{true}} @options={{ITEMS}} @value={{held}} />
+        </template>
+      );
+
       assert
         .dom(".d-select")
-        .hasAttribute("data-value", "7,8", "pending ids remain available");
+        .hasAttribute("data-value", "1,3", "ids joined with commas")
+        .hasAttribute("data-name", "Apple,Cherry pie", "labels joined too");
+      assert.deepEqual(
+        findAll(".d-select__chip").map((chip) => [
+          chip.dataset.value,
+          chip.dataset.name,
+        ]),
+        [
+          ["1", "Apple"],
+          ["3", "Cherry pie"],
+        ],
+        "each chip carries its own value and name"
+      );
+    });
+
+    test("an unresolved held id keeps its id and fallback name", async function (assert) {
+      const createUnresolvedRecord = (value) => ({
+        id: value,
+        name: `Missing ${value}`,
+      });
+
+      await render(
+        <template>
+          <DSelect
+            @createUnresolvedRecord={{createUnresolvedRecord}}
+            @options={{ITEMS}}
+            @value={{99}}
+            @variant="static"
+          />
+        </template>
+      );
+
+      assert
+        .dom(".d-select")
+        .hasAttribute("data-value", "99")
+        .hasAttribute("data-name", "Missing 99");
+    });
+
+    test("the root's hooks follow the value", async function (assert) {
+      const held = tracked(1);
+
+      await render(
+        <template>
+          <DSelect @options={{ITEMS}} @value={{held.value}} />
+        </template>
+      );
+      assert.dom(".d-select").hasAttribute("data-value", "1");
+
+      held.value = 3;
+      await settled();
+      assert
+        .dom(".d-select")
+        .hasAttribute("data-value", "3")
+        .hasAttribute("data-name", "Cherry pie");
+    });
+
+    test("the root and its panel share a link that is unique per select", async function (assert) {
+      await render(
+        <template>
+          <div class="first"><DSelect @options={{ITEMS}} /></div>
+          <div class="second"><DSelect @options={{ITEMS}} /></div>
+        </template>
+      );
+      const first = find(".first .d-select").dataset.selectId;
+      const second = find(".second .d-select").dataset.selectId;
+
+      assert.true(!!first, "the root carries a link while closed");
+      assert.notStrictEqual(first, second, "each select has its own");
+      assert
+        .dom(".d-select__panel")
+        .doesNotExist("no panel is mounted while closed");
+
+      await click(".first [role='combobox']");
+      assert
+        .dom(`.d-select__panel[data-select-id='${first}']`)
+        .exists("the open panel carries the same link");
+    });
+
+    test("the panel carries the link in its empty, error and below-minimum states", async function (assert) {
+      const failing = () => Promise.reject(new Error("load failed"));
+
+      await render(
+        <template>
+          <div class="empty"><DSelect @options={{ITEMS}} /></div>
+          <div class="error">
+            <DSelect @debounce={{false}} @load={{failing}} @variant="button" />
+          </div>
+          <div class="minimum"><DSelect
+              @minChars={{2}}
+              @options={{ITEMS}}
+            /></div>
+        </template>
+      );
+
+      for (const [host, open] of [
+        [
+          "empty",
+          async () => {
+            await click(".empty [role='combobox']");
+            await fillIn(".empty [role='combobox']", "zzz");
+          },
+        ],
+        ["error", () => click(".error .d-select__trigger")],
+        ["minimum", () => click(".minimum [role='combobox']")],
+      ]) {
+        await open();
+        const link = find(`.${host} .d-select`).dataset.selectId;
+        assert
+          .dom(`.d-select__panel[data-select-id='${link}']`)
+          .exists(`the ${host} panel carries the link`);
+      }
+    });
+
+    test("the mobile modal's panel carries the link", async function (assert) {
+      forceMobile();
+
+      await render(<template><DSelect @options={{ITEMS}} /></template>);
+      await click(".d-select__trigger");
+      const link = find(".d-select").dataset.selectId;
+
+      assert
+        .dom(`.d-select__panel[data-select-id='${link}']`)
+        .exists("the panel inside the modal carries the link");
+    });
+
+    test("custom fields preserve falsy ids and labels across options, chips and the root", async function (assert) {
+      const items = [
+        { key: 0, title: "Zero" },
+        { key: false, title: "False" },
+      ];
+      const held = tracked([false, 0]);
+
+      await render(
+        <template>
+          <DSelect
+            @labelField="title"
+            @multiple={{true}}
+            @options={{items}}
+            @value={{held.value}}
+            @valueField="key"
+          />
+        </template>
+      );
+
+      assert
+        .dom(".d-select")
+        .hasAttribute("data-value", "false,0", "held order is preserved");
+      assert
+        .dom(".d-select")
+        .hasAttribute(
+          "data-name",
+          "False,Zero",
+          "custom labels follow held order"
+        );
+      assert.deepEqual(
+        findAll(".d-select__chip").map((chip) => [
+          chip.dataset.value,
+          chip.dataset.name,
+        ]),
+        [
+          ["false", "False"],
+          ["0", "Zero"],
+        ],
+        "chips use the configured fields"
+      );
+      await click("[role='combobox']");
+      assert.deepEqual(
+        findAll("[role='option']").map((row) => [
+          row.dataset.value,
+          row.dataset.name,
+        ]),
+        [
+          ["0", "Zero"],
+          ["false", "False"],
+        ],
+        "option hooks stringify falsy ids"
+      );
+
+      held.value = [0, false];
+      await settled();
+      assert
+        .dom(".d-select")
+        .hasAttribute("data-value", "0,false", "reordering updates the ids");
+      assert
+        .dom(".d-select")
+        .hasAttribute(
+          "data-name",
+          "Zero,False",
+          "reordering updates the names"
+        );
+      held.value = [];
+      await settled();
+      assert
+        .dom(".d-select")
+        .hasAttribute(
+          "data-value",
+          "",
+          "empty multi retains its value attribute"
+        );
+      assert
+        .dom(".d-select")
+        .hasAttribute(
+          "data-name",
+          "",
+          "empty multi retains its name attribute"
+        );
+    });
+
+    test("synchronous fallbacks and late value items share the selection label", async function (assert) {
+      const items = tracked([]);
+      const resolveValues = sinon.spy(() => []);
+      const createUnresolvedRecord = (id) => ({ id, name: `Missing ${id}` });
+      const held = [99, 1];
+
+      await render(
+        <template>
+          <DSelect
+            @createUnresolvedRecord={{createUnresolvedRecord}}
+            @multiple={{true}}
+            @options={{ITEMS}}
+            @resolveValues={{resolveValues}}
+            @value={{held}}
+            @valueRecords={{items.value}}
+          />
+        </template>
+      );
+      assert
+        .dom(".d-select")
+        .hasAttribute("data-value", "99,1", "unresolved ids stay held");
+      assert
+        .dom(".d-select")
+        .hasAttribute(
+          "data-name",
+          "Missing 99,Apple",
+          "the root reads the synchronous fallback"
+        );
       assert
         .dom(".d-select__chip")
-        .exists({ count: 2 }, "pending selections render skeleton chips");
-      assert
-        .dom(".d-select__chip[data-value]")
-        .doesNotExist("skeletons have no value hook");
-      assert
-        .dom(".d-select__chip[data-name]")
-        .doesNotExist("skeletons have no name hook");
+        .hasAttribute(
+          "data-name",
+          "Missing 99",
+          "the unresolved chip shares its label"
+        );
       assert.strictEqual(
         resolveValues.callCount,
         1,
-        "only the trigger starts resolution"
+        "root hooks do not resolve a second time"
       );
-    } finally {
-      complete([
-        { id: 8, name: "Eight" },
-        { id: 7, name: "Seven" },
-      ]);
-      await rendering;
-    }
-    assert
-      .dom(".d-select")
-      .hasAttribute(
-        "data-name",
-        "Seven,Eight",
-        "async labels follow held order"
-      );
-    assert.deepEqual(
-      findAll(".d-select__chip").map((chip) => [
-        chip.dataset.value,
-        chip.dataset.name,
-      ]),
-      [
-        ["7", "Seven"],
-        ["8", "Eight"],
-      ],
-      "resolved chips carry item hooks"
-    );
-    await click("[role='combobox']");
-    assert.strictEqual(
-      resolveValues.callCount,
-      1,
-      "opening does not refetch labels for hooks"
-    );
-  });
 
-  test("default unresolved labels match the displayed selection", async function (assert) {
-    await render(
-      <template>
-        <DSelect @options={{ITEMS}} @value={{99}} @variant="static" />
-      </template>
-    );
-    assert
-      .dom(".d-select")
-      .hasAttribute(
-        "data-name",
-        find(".d-select__unresolved").textContent.trim(),
-        "the default fallback uses the engine selection label"
+      items.value = [{ id: 99, name: "Found" }];
+      await settled();
+      assert
+        .dom(".d-select")
+        .hasAttribute(
+          "data-name",
+          "Found,Apple",
+          "late value items update the root"
+        );
+      assert
+        .dom(".d-select__chip")
+        .hasAttribute("data-name", "Found", "late value items update the chip");
+      assert.strictEqual(
+        resolveValues.callCount,
+        1,
+        "late labels require no extra resolver call"
       );
-  });
+    });
 
-  test("the panel link survives closing, reopening and loading", async function (assert) {
-    let complete;
-    const load = sinon.stub();
-    load.onFirstCall().returns(
-      new Promise((resolve) => {
+    test("async labels update hooks without extra resolution and skeleton chips have no item hooks", async function (assert) {
+      let complete;
+      const response = new Promise((resolve) => {
         complete = resolve;
-      })
-    );
-    load.returns([]);
-    await render(
-      <template>
-        <DSelect @debounce={{false}} @load={{load}} @variant="button" />
-      </template>
-    );
-    const link = find(".d-select").dataset.selectId;
-    const opening = click(".d-select__trigger");
-    try {
-      await waitFor(".d-select__skeleton");
+      });
+      const resolveValues = sinon.spy(() => response);
+      const rendering = render(
+        <template>
+          <DSelect
+            @multiple={{true}}
+            @resolveValues={{resolveValues}}
+            @value={{array 7 8}}
+          />
+        </template>
+      );
+      try {
+        await waitFor(".d-select__chip .d-skeleton");
+        assert
+          .dom(".d-select")
+          .hasAttribute("data-value", "7,8", "pending ids remain available");
+        assert
+          .dom(".d-select__chip")
+          .exists({ count: 2 }, "pending selections render skeleton chips");
+        assert
+          .dom(".d-select__chip[data-value]")
+          .doesNotExist("skeletons have no value hook");
+        assert
+          .dom(".d-select__chip[data-name]")
+          .doesNotExist("skeletons have no name hook");
+        assert.strictEqual(
+          resolveValues.callCount,
+          1,
+          "only the trigger starts resolution"
+        );
+      } finally {
+        complete([
+          { id: 8, name: "Eight" },
+          { id: 7, name: "Seven" },
+        ]);
+        await rendering;
+      }
+      assert
+        .dom(".d-select")
+        .hasAttribute(
+          "data-name",
+          "Seven,Eight",
+          "async labels follow held order"
+        );
+      assert.deepEqual(
+        findAll(".d-select__chip").map((chip) => [
+          chip.dataset.value,
+          chip.dataset.name,
+        ]),
+        [
+          ["7", "Seven"],
+          ["8", "Eight"],
+        ],
+        "resolved chips carry item hooks"
+      );
+      await click("[role='combobox']");
+      assert.strictEqual(
+        resolveValues.callCount,
+        1,
+        "opening does not refetch labels for hooks"
+      );
+    });
+
+    test("default unresolved labels match the displayed selection", async function (assert) {
+      await render(
+        <template>
+          <DSelect @options={{ITEMS}} @value={{99}} @variant="static" />
+        </template>
+      );
+      assert
+        .dom(".d-select")
+        .hasAttribute(
+          "data-name",
+          find(".d-select__unresolved").textContent.trim(),
+          "the default fallback uses the engine selection label"
+        );
+    });
+
+    test("the panel link survives closing, reopening and loading", async function (assert) {
+      let complete;
+      const load = sinon.stub();
+      load.onFirstCall().returns(
+        new Promise((resolve) => {
+          complete = resolve;
+        })
+      );
+      load.returns([]);
+      await render(
+        <template>
+          <DSelect @debounce={{false}} @load={{load}} @variant="button" />
+        </template>
+      );
+      const link = find(".d-select").dataset.selectId;
+      const opening = click(".d-select__trigger");
+      try {
+        await waitFor(".d-select__skeleton");
+        assert
+          .dom(".d-select__panel")
+          .hasAttribute(
+            "data-select-id",
+            link,
+            "the loading panel has the root link"
+          );
+      } finally {
+        complete([]);
+        await opening;
+      }
+      await triggerKeyEvent(".d-select__filter", "keydown", "Escape");
+      assert.dom(".d-select__panel").doesNotExist("closing unmounts the panel");
+      assert
+        .dom(".d-select")
+        .hasAttribute(
+          "data-select-id",
+          link,
+          "closing preserves root identity"
+        );
+      await click(".d-select__trigger");
       assert
         .dom(".d-select__panel")
         .hasAttribute(
           "data-select-id",
           link,
-          "the loading panel has the root link"
+          "reopening preserves the panel link"
         );
-    } finally {
-      complete([]);
-      await opening;
-    }
-    await triggerKeyEvent(".d-select__filter", "keydown", "Escape");
-    assert.dom(".d-select__panel").doesNotExist("closing unmounts the panel");
-    assert
-      .dom(".d-select")
-      .hasAttribute("data-select-id", link, "closing preserves root identity");
-    await click(".d-select__trigger");
-    assert
-      .dom(".d-select__panel")
-      .hasAttribute(
-        "data-select-id",
-        link,
-        "reopening preserves the panel link"
-      );
-  });
-});
+    });
+  }
+);
 
 module(
-  "Integration | ui-kit | select | DSelect test helpers",
+  "Integration | ui-kit | select | DSelect | test helpers",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -4793,7 +4816,7 @@ const createKeyed = (filter) => ({
 });
 
 module(
-  "Integration | ui-kit | select | DSelect create row placement",
+  "Integration | ui-kit | select | DSelect | create row placement",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -5172,7 +5195,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (@searchIcon)",
+  "Integration | ui-kit | select | DSelect | @searchIcon",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -5313,7 +5336,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (@valueRecords builder)",
+  "Integration | ui-kit | select | DSelect | @valueRecords builder",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -5368,7 +5391,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect @clearMode and @ariaRequired",
+  "Integration | ui-kit | select | DSelect | @clearMode and @ariaRequired",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -5650,7 +5673,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (value that resets on read)",
+  "Integration | ui-kit | select | DSelect | value that resets on read",
   function (hooks) {
     setupRenderingTest(hooks);
 

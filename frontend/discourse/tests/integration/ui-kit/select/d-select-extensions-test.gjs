@@ -25,11 +25,11 @@ import {
   MultiLimitsHost,
   optionWithText,
   probedEngine,
-} from "discourse/tests/helpers/d-select-hosts";
+} from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import {
   customizeSelects,
   holdChanges,
-} from "discourse/tests/helpers/select-customization-helpers";
+} from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -47,7 +47,7 @@ function contextState() {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect extension contexts",
+  "Integration | ui-kit | select | DSelect | extension contexts",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -458,7 +458,7 @@ class AsyncUpdateSelectionHost extends Component {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect async update",
+  "Integration | ui-kit | select | DSelect | async update",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1011,7 +1011,7 @@ function addRowClass() {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect item classes",
+  "Integration | ui-kit | select | DSelect | item classes",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1331,7 +1331,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect transformer safeguard",
+  "Integration | ui-kit | select | DSelect | transformer safeguard",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1736,7 +1736,7 @@ function numberedRows(count) {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect load customizations",
+  "Integration | ui-kit | select | DSelect | load customizations",
   function (hooks) {
     setupRenderingTest(hooks);
 

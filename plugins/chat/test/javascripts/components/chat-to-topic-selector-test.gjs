@@ -3,8 +3,8 @@ import { getOwner } from "@ember/owner";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import ChatToTopicSelector, {
   NEW_MESSAGE_SELECTION,
 } from "discourse/plugins/chat/discourse/components/chat-to-topic-selector";

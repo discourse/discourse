@@ -3,8 +3,8 @@ import { focus, render, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { DSelect } from "discourse/tests/helpers/d-select-helper";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
+import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";
 import { i18n } from "discourse-i18n";
 

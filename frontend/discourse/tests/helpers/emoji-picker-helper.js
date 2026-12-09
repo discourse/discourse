@@ -1,6 +1,6 @@
 import { click, fillIn } from "@ember/test-helpers";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import { query } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 class EmojiPicker {
   constructor(selector) {

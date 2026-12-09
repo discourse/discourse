@@ -2,7 +2,7 @@ import { click, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ColorSchemeSelectBase from "discourse/admin/components/modal/color-scheme-select-base";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 const LIST = ".select-base-palette";
 const SUMMARY = ".select-base-summary";

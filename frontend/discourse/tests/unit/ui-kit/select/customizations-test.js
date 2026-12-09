@@ -4,8 +4,8 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { disableThrowingApplyExceptionOnTests } from "discourse/lib/transformer";
-import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
-import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
+import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { mergeArgs } from "discourse/tests/helpers/ui-kit/select/select-engine-args";
 import { isSelectOption } from "discourse/ui-kit/select/-internals/engine/select-option";
 import SelectEngine, {
   selectOption,
@@ -41,7 +41,7 @@ function controlled(opts = {}) {
   return { engine, changes };
 }
 
-module("Unit | ui-kit | select-customizations", function (hooks) {
+module("Unit | ui-kit | select | customizations", function (hooks) {
   setupTest(hooks);
 
   hooks.beforeEach(function () {
@@ -764,7 +764,7 @@ module("Unit | ui-kit | select-customizations", function (hooks) {
   });
 });
 
-module("Unit | ui-kit | select-customizations | options", function (hooks) {
+module("Unit | ui-kit | select | customizations | options", function (hooks) {
   setupTest(hooks);
 
   function noneOption(engine) {
@@ -976,7 +976,7 @@ module("Unit | ui-kit | select-customizations | options", function (hooks) {
 });
 
 module(
-  "Unit | ui-kit | select-customizations | recipe config",
+  "Unit | ui-kit | select | customizations | recipe config",
   function (hooks) {
     setupTest(hooks);
 
@@ -1080,7 +1080,7 @@ module(
 );
 
 module(
-  "Unit | ui-kit | select-customizations | options and records",
+  "Unit | ui-kit | select | customizations | options and records",
   function (hooks) {
     setupTest(hooks);
 

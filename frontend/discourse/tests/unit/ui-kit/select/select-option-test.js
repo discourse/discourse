@@ -2,12 +2,12 @@ import { tracked } from "@glimmer/tracking";
 import { destroy } from "@ember/destroyable";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
+import { mergeArgs } from "discourse/tests/helpers/ui-kit/select/select-engine-args";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
 
-module("Unit | ui-kit | selectOption", function (hooks) {
+module("Unit | ui-kit | select | selectOption", function (hooks) {
   setupTest(hooks);
 
   let engines;

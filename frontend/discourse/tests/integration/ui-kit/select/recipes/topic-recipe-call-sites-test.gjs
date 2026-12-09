@@ -13,7 +13,7 @@ import pretender, {
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
-import { DSelect } from "discourse/tests/helpers/d-select-helper";
+import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 const TOPICS = [

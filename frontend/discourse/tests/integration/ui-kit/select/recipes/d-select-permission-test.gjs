@@ -2,7 +2,7 @@ import { click, find, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { DSelect } from "discourse/tests/helpers/d-select-helper";
+import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectPermission from "discourse/ui-kit/select/recipes/permissions/d-select-permission";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";

@@ -18,15 +18,15 @@ import {
   ITEMS,
   optionWithText,
   probedEngine,
-} from "discourse/tests/helpers/d-select-hosts";
-import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
+} from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
+import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import { isSelectOption } from "discourse/ui-kit/select/-internals/engine/select-option";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 
 module(
-  "Integration | ui-kit | select | DSelect select-customizations",
+  "Integration | ui-kit | select | DSelect | customizations",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -250,7 +250,7 @@ const PrefixSelect = <template>
 </template>;
 
 module(
-  "Integration | ui-kit | select | DSelect select-customizations | options and rows",
+  "Integration | ui-kit | select | DSelect | customizations | options and rows",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -875,7 +875,7 @@ function customizeRecipe() {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect select-customizations | recipe config",
+  "Integration | ui-kit | select | DSelect | customizations | recipe config",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1466,7 +1466,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect select-customizations load context",
+  "Integration | ui-kit | select | DSelect | customizations | load context",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1504,7 +1504,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (legacy kind)",
+  "Integration | ui-kit | select | DSelect | legacy kind",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1585,7 +1585,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect select-customizations | options and records",
+  "Integration | ui-kit | select | DSelect | customizations | options and records",
   function (hooks) {
     setupRenderingTest(hooks);
 

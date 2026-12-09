@@ -1,5 +1,5 @@
 import { click, fillIn, triggerKeyEvent } from "@ember/test-helpers";
-import DSelectDOM from "discourse/tests/helpers/d-select-dom";
+import DSelectDOM from "discourse/tests/helpers/ui-kit/select/d-select-dom";
 
 /** Drives a DSelect through its trigger, linked panel, and stable value hooks. */
 export class DSelect {

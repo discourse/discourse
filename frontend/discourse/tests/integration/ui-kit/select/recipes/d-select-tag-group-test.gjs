@@ -14,8 +14,8 @@ import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import { DSelect } from "discourse/tests/helpers/d-select-helper";
-import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
+import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import DSelectTagGroup from "discourse/ui-kit/select/recipes/tags/d-select-tag-group";
 import { i18n } from "discourse-i18n";
 

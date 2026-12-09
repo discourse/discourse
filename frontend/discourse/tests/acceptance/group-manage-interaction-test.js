@@ -3,12 +3,12 @@ import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import groupFixtures from "discourse/tests/fixtures/group-fixtures";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import notificationsTracking from "discourse/tests/helpers/notifications-tracking-helper";
 import {
   acceptance,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 acceptance("Managing Group Interaction Settings", function (needs) {
   needs.user();

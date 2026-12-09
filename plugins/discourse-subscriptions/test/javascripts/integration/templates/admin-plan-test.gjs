@@ -3,7 +3,7 @@ import { getOwner } from "@ember/owner";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import AdminPlan from "discourse/plugins/discourse-subscriptions/discourse/templates/admin-plugins/show/discourse-subscriptions-products/show/plans/show";
 

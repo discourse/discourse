@@ -7,8 +7,8 @@ import {
   controlledEngine,
   customizeSelects,
   holdChanges,
-} from "discourse/tests/helpers/select-customization-helpers";
-import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
+} from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { mergeArgs } from "discourse/tests/helpers/ui-kit/select/select-engine-args";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
@@ -54,7 +54,7 @@ function assertRecord(
   }
 }
 
-module("Unit | ui-kit | SelectEngine | records", function (hooks) {
+module("Unit | ui-kit | select | SelectEngine | records", function (hooks) {
   setupTest(hooks);
 
   for (const form of ["array", "record", "getter", "builder"]) {
@@ -1100,241 +1100,73 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
   });
 });
 
-module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
-  setupTest(hooks);
+module(
+  "Unit | ui-kit | select | SelectEngine | staged picks",
+  function (hooks) {
+    setupTest(hooks);
 
-  function assertHeldPick(assert, engine, record, description) {
-    assert.strictEqual(
-      engine.resolveSingleSync(record.id),
-      record,
-      "the synchronous surface returns the accepted record"
-    );
-    const item = engine.resolvedOptionFor(String(record.id), { kind: "held" });
-    assert.strictEqual(
-      item?.record,
-      record,
-      "the held resolved option shares the record"
-    );
-    assert.strictEqual(
-      item?.description,
-      description,
-      "the held resolved option keeps this emit's input settings"
-    );
-  }
-
-  async function assertNoPick(assert, engine, record, multiple = false) {
-    assert.notStrictEqual(
-      engine.resolveSingleSync(record.id),
-      record,
-      "the unaccepted record is absent from the synchronous surface"
-    );
-    const item = engine.resolvedOptionFor(String(record.id), { kind: "held" });
-    assert.notStrictEqual(
-      item?.record,
-      record,
-      "the unaccepted record is absent from the held surface"
-    );
-    assert.strictEqual(
-      item?.description,
-      undefined,
-      "unaccepted input settings are absent"
-    );
-    const resolved = await engine.resolveSelection(
-      multiple ? [record.id] : record.id
-    );
-    const result = multiple ? resolved?.[0] : resolved;
-    assert.notStrictEqual(
-      result,
-      record,
-      "selection resolution cannot retrieve the unaccepted record"
-    );
-    assert.true(
-      engine.isUnresolvedRecord(result),
-      "an unknown key resolves to a fallback, not a leaked pick"
-    );
-  }
-
-  test("payloads reach middleware without publishing to surfaces", async function (assert) {
-    const record = { id: "pending", name: "Pending" };
-    const state = trackedObject({ value: null });
-    const queued = [];
-    customize((spec) =>
-      spec.change((next, context) => queued.push({ next, context }))
-    );
-    const engine = new SelectEngine(
-      {
-        options: [],
-        get value() {
-          return state.value;
-        },
-      },
-      {
-        onChange: (value, payload) => {
-          assert.strictEqual(
-            payload,
-            record,
-            "onChange receives the staged record"
-          );
-          assert.notStrictEqual(
-            engine.resolveSingleSync(record.id),
-            record,
-            "onChange has not yet applied the controlled value"
-          );
-          state.value = value;
-        },
-      }
-    );
-    engine.select(selectOption(record, { description: "Pending settings" }));
-
-    assert.strictEqual(queued.length, 1, "the change reaches middleware once");
-    assert.strictEqual(
-      queued[0].context.records,
-      record,
-      "middleware receives the provisional record"
-    );
-    await assertNoPick(assert, engine, record);
-    queued[0].next();
-    assertHeldPick(assert, engine, record, "Pending settings");
-    assert.strictEqual(
-      await engine.resolveSelection(record.id),
-      record,
-      "acceptance replaces even a fallback made while middleware was waiting"
-    );
-  });
-
-  for (const multiple of [false, true]) {
-    test(`${multiple ? "batch" : "single"} veto leaves no record or settings`, async function (assert) {
-      const record = { id: "vetoed", name: "Vetoed" };
-      const state = trackedObject({ value: multiple ? [] : null });
-      const onChange = sinon.spy();
-      const middleware = sinon.spy();
-      customize((spec) => spec.change(middleware));
-      const engine = new SelectEngine(
-        {
-          multiple,
-          options: [],
-          get value() {
-            return state.value;
-          },
-        },
-        { onChange }
-      );
-      const input = selectOption(record, { description: "Vetoed settings" });
-      if (multiple) {
-        engine.selectMany([input]);
-      } else {
-        engine.select(input);
-      }
-
-      assert.true(
-        middleware.calledOnce,
-        "middleware sees the attempted change"
-      );
-      assert.false(onChange.called, "the veto suppresses the emit");
-      await assertNoPick(assert, engine, record, multiple);
-      engine.setFilter("reset");
-      engine.reload();
-      state.value = multiple ? [record.id] : record.id;
-      await assertNoPick(assert, engine, record, multiple);
-    });
-  }
-
-  test("declines leave no trace and do not revoke the update's next write", async function (assert) {
-    const first = { id: "first", name: "First declined" };
-    const second = { id: "second", name: "Second declined" };
-    const state = trackedObject({ value: null });
-    const changes = [];
-    const engine = new SelectEngine(
-      {
-        options: [],
-        get value() {
-          return state.value;
-        },
-      },
-      { onChange: (value, record) => changes.push([value, record]) }
-    );
-    await engine.control.update(async (scope) => {
-      scope.select(selectOption(first, { description: "First settings" }));
-      await Promise.resolve();
-      assert.true(
-        scope.current,
-        "a declined change preserves update authority"
-      );
-      scope.select(selectOption(second, { description: "Second settings" }));
-    });
-
-    assert.deepEqual(
-      changes.map(([value]) => value),
-      [first.id, second.id],
-      "both declined writes still emit"
-    );
-    assert.strictEqual(
-      changes[0][1],
-      first,
-      "the first payload is its own record"
-    );
-    assert.strictEqual(
-      changes[1][1],
-      second,
-      "the second payload is its own record"
-    );
-    await assertNoPick(assert, engine, first);
-    await assertNoPick(assert, engine, second);
-    state.value = "unrelated";
-    engine.resolveSingleSync("unrelated");
-    state.value = second.id;
-    await assertNoPick(assert, engine, second);
-  });
-
-  for (const refusal of ["veto", "parent decline"]) {
-    test(`${refusal} preserves a pre-existing sighting and its settings`, async function (assert) {
-      const old = { id: "known", name: "Accepted answer" };
-      const rejected = { id: old.id, name: "Unaccepted pick" };
-      const state = trackedObject({ value: null });
-      const onChange = sinon.spy();
-      if (refusal === "veto") {
-        customize((spec) => spec.change(() => {}));
-      }
-      const engine = new SelectEngine(
-        {
-          options: [],
-          get value() {
-            return state.value;
-          },
-          resolveValue: () =>
-            selectOption(old, { description: "Accepted answer settings" }),
-        },
-        { onChange }
-      );
-      await engine.resolveSelection(old.id);
-      engine.select(
-        selectOption(rejected, { description: "Rejected pick settings" })
-      );
-
+    function assertHeldPick(assert, engine, record, description) {
       assert.strictEqual(
-        onChange.callCount,
-        refusal === "veto" ? 0 : 1,
-        "only a non-vetoed change reaches the declining parent"
+        engine.resolveSingleSync(record.id),
+        record,
+        "the synchronous surface returns the accepted record"
       );
-      assertHeldPick(assert, engine, old, "Accepted answer settings");
+      const item = engine.resolvedOptionFor(String(record.id), {
+        kind: "held",
+      });
       assert.strictEqual(
-        await engine.resolveSelection(old.id),
-        old,
-        "the refused pick does not displace an accepted sighting"
+        item?.record,
+        record,
+        "the held resolved option shares the record"
       );
-      state.value = "unrelated";
-      engine.resolveSingleSync("unrelated");
-      state.value = old.id;
-      assertHeldPick(assert, engine, old, "Accepted answer settings");
-    });
-  }
+      assert.strictEqual(
+        item?.description,
+        description,
+        "the held resolved option keeps this emit's input settings"
+      );
+    }
 
-  for (const reset of ["await", "query clear", "filter reset", "reload"]) {
-    test(`survives a late parent application after ${reset}`, async function (assert) {
-      const record = { id: "late", name: "Late parent" };
+    async function assertNoPick(assert, engine, record, multiple = false) {
+      assert.notStrictEqual(
+        engine.resolveSingleSync(record.id),
+        record,
+        "the unaccepted record is absent from the synchronous surface"
+      );
+      const item = engine.resolvedOptionFor(String(record.id), {
+        kind: "held",
+      });
+      assert.notStrictEqual(
+        item?.record,
+        record,
+        "the unaccepted record is absent from the held surface"
+      );
+      assert.strictEqual(
+        item?.description,
+        undefined,
+        "unaccepted input settings are absent"
+      );
+      const resolved = await engine.resolveSelection(
+        multiple ? [record.id] : record.id
+      );
+      const result = multiple ? resolved?.[0] : resolved;
+      assert.notStrictEqual(
+        result,
+        record,
+        "selection resolution cannot retrieve the unaccepted record"
+      );
+      assert.true(
+        engine.isUnresolvedRecord(result),
+        "an unknown key resolves to a fallback, not a leaked pick"
+      );
+    }
+
+    test("payloads reach middleware without publishing to surfaces", async function (assert) {
+      const record = { id: "pending", name: "Pending" };
       const state = trackedObject({ value: null });
-      const gate = deferred();
-      let application;
+      const queued = [];
+      customize((spec) =>
+        spec.change((next, context) => queued.push({ next, context }))
+      );
       const engine = new SelectEngine(
         {
           options: [],
@@ -1347,105 +1179,240 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
             assert.strictEqual(
               payload,
               record,
-              "the delayed parent gets the record"
+              "onChange receives the staged record"
             );
-            application = gate.promise.then(() => (state.value = value));
+            assert.notStrictEqual(
+              engine.resolveSingleSync(record.id),
+              record,
+              "onChange has not yet applied the controlled value"
+            );
+            state.value = value;
           },
         }
       );
-      const held = createCache(() =>
-        engine.resolvedOptionFor(record.id, { kind: "held" })
-      );
-      assert.strictEqual(
-        getValue(held),
-        undefined,
-        "the cached surface starts empty"
-      );
-      engine.setFilter("query");
-      engine.select(selectOption(record, { description: "Late settings" }));
-      if (reset === "query clear") {
-        engine.setFilter("");
-      } else if (reset === "filter reset") {
-        engine.setFilter("another query");
-      } else if (reset === "reload") {
-        engine.reload();
-      }
-      await Promise.resolve();
-      await assertNoPick(assert, engine, record);
-      gate.resolve();
-      await application;
+      engine.select(selectOption(record, { description: "Pending settings" }));
 
-      assertHeldPick(assert, engine, record, "Late settings");
       assert.strictEqual(
-        getValue(held)?.record,
+        queued.length,
+        1,
+        "the change reaches middleware once"
+      );
+      assert.strictEqual(
+        queued[0].context.records,
         record,
-        "late application also refreshes a previously cached held surface"
+        "middleware receives the provisional record"
       );
-      assert.strictEqual(
-        getValue(held)?.description,
-        "Late settings",
-        "the cached surface receives the accepted input settings"
-      );
+      await assertNoPick(assert, engine, record);
+      queued[0].next();
+      assertHeldPick(assert, engine, record, "Pending settings");
       assert.strictEqual(
         await engine.resolveSelection(record.id),
         record,
-        "late application publishes the original pick on selection resolution"
+        "acceptance replaces even a fallback made while middleware was waiting"
       );
-      engine.setFilter("after acceptance");
-      assertHeldPick(assert, engine, record, "Late settings");
     });
-  }
 
-  test("superseded during deferred middleware leaves no trace", async function (assert) {
-    const stale = { id: "stale", name: "Superseded" };
-    const current = { id: "current", name: "Accepted" };
-    const state = trackedObject({ value: null });
-    const queued = holdChanges();
-    const changes = [];
-    const gate = deferred();
-    const engine = new SelectEngine(
-      {
-        options: [],
-        get value() {
-          return state.value;
+    for (const multiple of [false, true]) {
+      test(`${multiple ? "batch" : "single"} veto leaves no record or settings`, async function (assert) {
+        const record = { id: "vetoed", name: "Vetoed" };
+        const state = trackedObject({ value: multiple ? [] : null });
+        const onChange = sinon.spy();
+        const middleware = sinon.spy();
+        customize((spec) => spec.change(middleware));
+        const engine = new SelectEngine(
+          {
+            multiple,
+            options: [],
+            get value() {
+              return state.value;
+            },
+          },
+          { onChange }
+        );
+        const input = selectOption(record, { description: "Vetoed settings" });
+        if (multiple) {
+          engine.selectMany([input]);
+        } else {
+          engine.select(input);
+        }
+
+        assert.true(
+          middleware.calledOnce,
+          "middleware sees the attempted change"
+        );
+        assert.false(onChange.called, "the veto suppresses the emit");
+        await assertNoPick(assert, engine, record, multiple);
+        engine.setFilter("reset");
+        engine.reload();
+        state.value = multiple ? [record.id] : record.id;
+        await assertNoPick(assert, engine, record, multiple);
+      });
+    }
+
+    test("declines leave no trace and do not revoke the update's next write", async function (assert) {
+      const first = { id: "first", name: "First declined" };
+      const second = { id: "second", name: "Second declined" };
+      const state = trackedObject({ value: null });
+      const changes = [];
+      const engine = new SelectEngine(
+        {
+          options: [],
+          get value() {
+            return state.value;
+          },
         },
-      },
-      {
-        onChange: (value, record) => {
-          changes.push(record);
-          state.value = value;
-        },
-      }
-    );
-    const done = engine.control.update(async (scope) => {
-      scope.select(selectOption(stale, { description: "Stale settings" }));
-      await gate.promise;
+        { onChange: (value, record) => changes.push([value, record]) }
+      );
+      await engine.control.update(async (scope) => {
+        scope.select(selectOption(first, { description: "First settings" }));
+        await Promise.resolve();
+        assert.true(
+          scope.current,
+          "a declined change preserves update authority"
+        );
+        scope.select(selectOption(second, { description: "Second settings" }));
+      });
+
+      assert.deepEqual(
+        changes.map(([value]) => value),
+        [first.id, second.id],
+        "both declined writes still emit"
+      );
+      assert.strictEqual(
+        changes[0][1],
+        first,
+        "the first payload is its own record"
+      );
+      assert.strictEqual(
+        changes[1][1],
+        second,
+        "the second payload is its own record"
+      );
+      await assertNoPick(assert, engine, first);
+      await assertNoPick(assert, engine, second);
+      state.value = "unrelated";
+      engine.resolveSingleSync("unrelated");
+      state.value = second.id;
+      await assertNoPick(assert, engine, second);
     });
-    engine.select(selectOption(current, { description: "Current settings" }));
-    assert.strictEqual(queued.length, 2, "both changes reached middleware");
-    queued[1]();
-    queued[0]();
-    gate.resolve();
-    await done;
 
-    assert.deepEqual(changes, [current], "the superseded change never emits");
-    assertHeldPick(assert, engine, current, "Current settings");
-    await assertNoPick(assert, engine, stale);
-    engine.setFilter("reset");
-    state.value = stale.id;
-    await assertNoPick(assert, engine, stale);
-  });
+    for (const refusal of ["veto", "parent decline"]) {
+      test(`${refusal} preserves a pre-existing sighting and its settings`, async function (assert) {
+        const old = { id: "known", name: "Accepted answer" };
+        const rejected = { id: old.id, name: "Unaccepted pick" };
+        const state = trackedObject({ value: null });
+        const onChange = sinon.spy();
+        if (refusal === "veto") {
+          customize((spec) => spec.change(() => {}));
+        }
+        const engine = new SelectEngine(
+          {
+            options: [],
+            get value() {
+              return state.value;
+            },
+            resolveValue: () =>
+              selectOption(old, { description: "Accepted answer settings" }),
+          },
+          { onChange }
+        );
+        await engine.resolveSelection(old.id);
+        engine.select(
+          selectOption(rejected, { description: "Rejected pick settings" })
+        );
 
-  for (const sameKey of [false, true]) {
-    test(`queued emits commit their own ${sameKey ? "same-key" : "different-key"} records and settings`, async function (assert) {
-      const first = { id: "first", name: "First record" };
-      const second = {
-        id: sameKey ? first.id : "second",
-        name: "Second record",
-      };
+        assert.strictEqual(
+          onChange.callCount,
+          refusal === "veto" ? 0 : 1,
+          "only a non-vetoed change reaches the declining parent"
+        );
+        assertHeldPick(assert, engine, old, "Accepted answer settings");
+        assert.strictEqual(
+          await engine.resolveSelection(old.id),
+          old,
+          "the refused pick does not displace an accepted sighting"
+        );
+        state.value = "unrelated";
+        engine.resolveSingleSync("unrelated");
+        state.value = old.id;
+        assertHeldPick(assert, engine, old, "Accepted answer settings");
+      });
+    }
+
+    for (const reset of ["await", "query clear", "filter reset", "reload"]) {
+      test(`survives a late parent application after ${reset}`, async function (assert) {
+        const record = { id: "late", name: "Late parent" };
+        const state = trackedObject({ value: null });
+        const gate = deferred();
+        let application;
+        const engine = new SelectEngine(
+          {
+            options: [],
+            get value() {
+              return state.value;
+            },
+          },
+          {
+            onChange: (value, payload) => {
+              assert.strictEqual(
+                payload,
+                record,
+                "the delayed parent gets the record"
+              );
+              application = gate.promise.then(() => (state.value = value));
+            },
+          }
+        );
+        const held = createCache(() =>
+          engine.resolvedOptionFor(record.id, { kind: "held" })
+        );
+        assert.strictEqual(
+          getValue(held),
+          undefined,
+          "the cached surface starts empty"
+        );
+        engine.setFilter("query");
+        engine.select(selectOption(record, { description: "Late settings" }));
+        if (reset === "query clear") {
+          engine.setFilter("");
+        } else if (reset === "filter reset") {
+          engine.setFilter("another query");
+        } else if (reset === "reload") {
+          engine.reload();
+        }
+        await Promise.resolve();
+        await assertNoPick(assert, engine, record);
+        gate.resolve();
+        await application;
+
+        assertHeldPick(assert, engine, record, "Late settings");
+        assert.strictEqual(
+          getValue(held)?.record,
+          record,
+          "late application also refreshes a previously cached held surface"
+        );
+        assert.strictEqual(
+          getValue(held)?.description,
+          "Late settings",
+          "the cached surface receives the accepted input settings"
+        );
+        assert.strictEqual(
+          await engine.resolveSelection(record.id),
+          record,
+          "late application publishes the original pick on selection resolution"
+        );
+        engine.setFilter("after acceptance");
+        assertHeldPick(assert, engine, record, "Late settings");
+      });
+    }
+
+    test("superseded during deferred middleware leaves no trace", async function (assert) {
+      const stale = { id: "stale", name: "Superseded" };
+      const current = { id: "current", name: "Accepted" };
       const state = trackedObject({ value: null });
       const queued = holdChanges();
       const changes = [];
+      const gate = deferred();
       const engine = new SelectEngine(
         {
           options: [],
@@ -1460,501 +1427,158 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
           },
         }
       );
-      await engine.control.update((scope) => {
-        scope.select(selectOption(first, { description: "First settings" }));
-        scope.select(selectOption(second, { description: "Second settings" }));
+      const done = engine.control.update(async (scope) => {
+        scope.select(selectOption(stale, { description: "Stale settings" }));
+        await gate.promise;
       });
-      assert.strictEqual(
-        queued.length,
-        2,
-        "each emit has its own continuation"
-      );
-      queued[0]();
-      assert.strictEqual(
-        changes[0],
-        first,
-        "the first payload keeps its record"
-      );
-      assertHeldPick(assert, engine, first, "First settings");
-      assert.strictEqual(
-        await engine.resolveSelection(first.id),
-        first,
-        "the first application publishes only its own sighting"
-      );
-      if (!sameKey) {
-        await assertNoPick(assert, engine, second);
-      }
+      engine.select(selectOption(current, { description: "Current settings" }));
+      assert.strictEqual(queued.length, 2, "both changes reached middleware");
       queued[1]();
-      assert.strictEqual(
-        changes[1],
-        second,
-        "the second payload keeps its record"
-      );
-      assertHeldPick(assert, engine, second, "Second settings");
-      assert.strictEqual(
-        await engine.resolveSelection(second.id),
-        second,
-        "the second application publishes its own sighting"
-      );
-    });
-  }
+      queued[0]();
+      gate.resolve();
+      await done;
 
-  for (const authority of ["valueRecords", "local source", "at-rest extras"]) {
-    test(`preserves the ${authority} record chosen for its emit`, async function (assert) {
-      const provided = { id: "key", name: "Caller record" };
-      const local = { id: provided.id, name: "Local record" };
-      const extra = { id: provided.id, name: "At-rest record" };
-      const copy = { id: provided.id, name: "Picked copy" };
-      const expected = {
-        valueRecords: provided,
-        "local source": local,
-        "at-rest extras": extra,
-      }[authority];
-      const state = trackedObject({
-        value: null,
-        provided: authority === "valueRecords" ? [provided] : [],
-        local: authority === "at-rest extras" ? [] : [local],
-        extras: [extra],
+      assert.deepEqual(changes, [current], "the superseded change never emits");
+      assertHeldPick(assert, engine, current, "Current settings");
+      await assertNoPick(assert, engine, stale);
+      engine.setFilter("reset");
+      state.value = stale.id;
+      await assertNoPick(assert, engine, stale);
+    });
+
+    for (const sameKey of [false, true]) {
+      test(`queued emits commit their own ${sameKey ? "same-key" : "different-key"} records and settings`, async function (assert) {
+        const first = { id: "first", name: "First record" };
+        const second = {
+          id: sameKey ? first.id : "second",
+          name: "Second record",
+        };
+        const state = trackedObject({ value: null });
+        const queued = holdChanges();
+        const changes = [];
+        const engine = new SelectEngine(
+          {
+            options: [],
+            get value() {
+              return state.value;
+            },
+          },
+          {
+            onChange: (value, record) => {
+              changes.push(record);
+              state.value = value;
+            },
+          }
+        );
+        await engine.control.update((scope) => {
+          scope.select(selectOption(first, { description: "First settings" }));
+          scope.select(
+            selectOption(second, { description: "Second settings" })
+          );
+        });
+        assert.strictEqual(
+          queued.length,
+          2,
+          "each emit has its own continuation"
+        );
+        queued[0]();
+        assert.strictEqual(
+          changes[0],
+          first,
+          "the first payload keeps its record"
+        );
+        assertHeldPick(assert, engine, first, "First settings");
+        assert.strictEqual(
+          await engine.resolveSelection(first.id),
+          first,
+          "the first application publishes only its own sighting"
+        );
+        if (!sameKey) {
+          await assertNoPick(assert, engine, second);
+        }
+        queued[1]();
+        assert.strictEqual(
+          changes[1],
+          second,
+          "the second payload keeps its record"
+        );
+        assertHeldPick(assert, engine, second, "Second settings");
+        assert.strictEqual(
+          await engine.resolveSelection(second.id),
+          second,
+          "the second application publishes its own sighting"
+        );
       });
-      const changes = [];
-      const middleware = sinon.spy((next) => next());
-      customize((spec) => spec.change(middleware));
-      const engine = new SelectEngine(
-        {
-          get value() {
-            return state.value;
-          },
-          get valueRecords() {
-            return state.provided;
-          },
-          options: () => state.local,
-          extraOptions: (snapshot) =>
-            snapshot.filter === "" ? state.extras : [],
-        },
-        { onChange: (value, record) => changes.push([value, record]) }
-      );
-      engine.setFilter("query");
-      engine.select(selectOption(copy, { description: "Picked settings" }));
-      assert.strictEqual(changes[0][1], expected, "the payload uses rules 1–3");
-      assert.strictEqual(
-        middleware.firstCall.args[1].records,
-        expected,
-        "middleware shares the authoritative staged record"
-      );
-      state.provided = [];
-      state.local = [];
-      state.extras = [];
-      engine.setFilter("");
-      state.value = changes[0][0];
+    }
 
-      assertHeldPick(assert, engine, expected, "Picked settings");
-      assert.strictEqual(
-        await engine.resolveSelection(expected.id),
-        expected,
-        "acceptance remembers the emit's authoritative record after its source disappears"
-      );
-    });
-  }
-
-  test("replaces an older sighting with its own record", async function (assert) {
-    const old = { id: "key", name: "Older answer" };
-    const fresh = { id: old.id, name: "New pick" };
-    const state = trackedObject({ value: null });
-    const engine = new SelectEngine(
-      {
-        options: [],
-        get value() {
-          return state.value;
-        },
-        resolveValue: () => old,
-      },
-      {
-        onChange: (value, record) => {
-          assert.strictEqual(record, fresh, "the payload uses the newer pick");
-          state.value = value;
-        },
-      }
-    );
-    assert.strictEqual(
-      await engine.resolveSelection(old.id),
-      old,
-      "an older sighting exists"
-    );
-    engine.select(selectOption(fresh, { description: "Fresh settings" }));
-
-    assertHeldPick(assert, engine, fresh, "Fresh settings");
-    assert.strictEqual(
-      await engine.resolveSelection(fresh.id),
-      fresh,
-      "the newer sighting wins resolution"
-    );
-  });
-
-  test("real record replaces a cached unresolved fallback", async function (assert) {
-    const record = { id: "key", name: "Real record" };
-    const { engine } = controlledEngine({ options: [] });
-    const fallback = await engine.resolveSelection(record.id);
-    assert.true(
-      engine.isUnresolvedRecord(fallback),
-      "the key starts with a cached fallback"
-    );
-    engine.select(selectOption(record, { description: "Real settings" }));
-
-    assertHeldPick(assert, engine, record, "Real settings");
-    assert.strictEqual(
-      await engine.resolveSelection(record.id),
-      record,
-      "the real pick outranks the fallback"
-    );
-    assert.false(
-      engine.resolvedOptionFor(record.id, { kind: "held" }).unresolved,
-      "the held resolved option is resolved"
-    );
-  });
-
-  test("record and settings drop on a held-to-unheld transition", async function (assert) {
-    const record = { id: "key", name: "Accepted pick" };
-    const { engine, setValue } = controlledEngine({ options: [] });
-    engine.select(selectOption(record, { description: "Old pick settings" }));
-    assertHeldPick(assert, engine, record, "Old pick settings");
-    setValue(null);
-    await assertNoPick(assert, engine, record);
-    setValue(record.id);
-    await assertNoPick(assert, engine, record);
-    engine.setFilter("reset");
-    engine.reload();
-    await assertNoPick(assert, engine, record);
-  });
-
-  for (const origin of ["page", "resolver"]) {
-    test(`lifecycle keeps a merely absent ${origin} sighting until it becomes held and is dropped`, async function (assert) {
-      const record = { id: "known", name: "Known before held" };
-      const state = trackedObject({ value: null });
-      const engine = new SelectEngine(
-        mergeArgs(
-          origin === "page"
-            ? { load: () => [record], resolveValue: () => undefined }
-            : { options: [], resolveValue: () => record },
+    for (const authority of [
+      "valueRecords",
+      "local source",
+      "at-rest extras",
+    ]) {
+      test(`preserves the ${authority} record chosen for its emit`, async function (assert) {
+        const provided = { id: "key", name: "Caller record" };
+        const local = { id: provided.id, name: "Local record" };
+        const extra = { id: provided.id, name: "At-rest record" };
+        const copy = { id: provided.id, name: "Picked copy" };
+        const expected = {
+          valueRecords: provided,
+          "local source": local,
+          "at-rest extras": extra,
+        }[authority];
+        const state = trackedObject({
+          value: null,
+          provided: authority === "valueRecords" ? [provided] : [],
+          local: authority === "at-rest extras" ? [] : [local],
+          extras: [extra],
+        });
+        const changes = [];
+        const middleware = sinon.spy((next) => next());
+        customize((spec) => spec.change(middleware));
+        const engine = new SelectEngine(
           {
             get value() {
               return state.value;
             },
-          }
-        )
-      );
-      if (origin === "page") {
-        await engine.loadOptions(engine.loadContext);
-      } else {
-        await engine.resolveSelection(record.id);
-      }
-      for (const value of [null, "unrelated", null, record.id]) {
-        state.value = value;
-        assertHeldPick(assert, engine, record, undefined);
-        assert.strictEqual(
-          await engine.resolveSelection(record.id),
-          record,
-          "absence alone never drops an independently accepted sighting"
-        );
-      }
-      state.value = null;
-      assert.strictEqual(
-        engine.resolveSingleSync(record.id),
-        undefined,
-        "leaving the held set drops the sighting without a filter reset"
-      );
-      assert.strictEqual(
-        engine.resolvedOptionFor(record.id, { kind: "held" }),
-        undefined,
-        "the held surface also forgets the dropped sighting"
-      );
-    });
-  }
-
-  test("re-confirm receives the key-scope record instead of the passed copy", function (assert) {
-    const record = { id: "held", name: "Authoritative" };
-    const copy = { id: record.id, name: "Passed copy" };
-    const state = trackedObject({ value: record.id });
-    const onReconfirm = sinon.spy();
-    const onChange = sinon.spy();
-    const origin = { programmatic: true };
-    const engine = new SelectEngine(
-      {
-        options: [record],
-        get value() {
-          return state.value;
-        },
-      },
-      { onReconfirm, onChange }
-    );
-    engine.select(
-      selectOption(copy, { description: "Unaccepted re-confirm settings" }),
-      origin
-    );
-
-    assert.true(onReconfirm.calledOnce, "the held key is re-confirmed once");
-    assert.strictEqual(
-      onReconfirm.firstCall.args[0],
-      record,
-      "re-confirm receives the ledger record"
-    );
-    assert.strictEqual(
-      onReconfirm.firstCall.args[1],
-      origin,
-      "the origin is preserved"
-    );
-    assert.false(onChange.called, "re-confirm emits no change");
-    assertHeldPick(assert, engine, record, undefined);
-  });
-
-  test("allowCreate maps displayed membership to key-scope records", function (assert) {
-    const provided = { id: "provided", name: "Caller record" };
-    const local = { id: "local", name: "Local record" };
-    const outside = { id: "outside", name: "Outside displayed membership" };
-    const own = { id: "own", name: "View-only record" };
-    const localCopy = { id: local.id, name: "Local copy" };
-    const providedCopy = { id: provided.id, name: "Caller copy" };
-    const allowCreate = sinon.spy(() => false);
-    const engine = new SelectEngine({
-      options: [outside, local],
-      valueRecords: [provided],
-      allowCreate,
-      createOption: (filter) => ({ id: filter, name: filter }),
-    });
-    engine.setFilter("new value");
-    engine.buildRows([localCopy, providedCopy, own]);
-
-    assert.true(
-      allowCreate.calledOnce,
-      "the displayed snapshot is checked once"
-    );
-    const [filter, records] = allowCreate.firstCall.args;
-    assert.strictEqual(filter, "new value", "the current filter is preserved");
-    assert.strictEqual(
-      records.length,
-      3,
-      "only displayed membership reaches the predicate"
-    );
-    for (const [index, record] of [local, provided, own].entries()) {
-      assert.strictEqual(
-        records[index],
-        record,
-        "membership order stays intact while each record is resolved by key"
-      );
-    }
-  });
-
-  test("batch keeps each eligible input's settings and the B C payload pin", async function (assert) {
-    const held = { id: "1", name: "Held without a record" };
-    const B = { id: 2, name: "B" };
-    const C = { id: 3, name: "C" };
-    const state = trackedObject({ value: [held.id] });
-    const changes = [];
-    const action = sinon.spy();
-    const middleware = sinon.spy((next) => next());
-    customize((spec) => spec.change(middleware));
-    const engine = new SelectEngine(
-      {
-        multiple: true,
-        maximum: 3,
-        options: [],
-        get value() {
-          return state.value;
-        },
-      },
-      {
-        onChange: (value, records) => {
-          changes.push([value, records]);
-          state.value = value;
-        },
-      }
-    );
-    engine.selectMany([
-      held,
-      selectOption(B, { disabled: true, description: "Skipped disabled" }),
-      selectOption(B, { onSelect: action }),
-      selectOption(B, { description: "B settings" }),
-      selectOption({ ...B, id: "2" }, { description: "Skipped duplicate" }),
-      selectOption(C, { description: "C settings" }),
-      selectOption({ id: 4, name: "Capped" }, { description: "Skipped cap" }),
-    ]);
-
-    assert.deepEqual(
-      changes.map(([value]) => value),
-      [["1", 2, 3]],
-      "the existing held id and eligible native ids are preserved"
-    );
-    assert.strictEqual(
-      changes[0][1].length,
-      2,
-      "the unresolved held id adds no fabricated payload record"
-    );
-    assert.strictEqual(
-      changes[0][1][0],
-      B,
-      "the first payload record is B itself"
-    );
-    assert.strictEqual(
-      changes[0][1][1],
-      C,
-      "the second payload record is C itself"
-    );
-    assert.true(middleware.calledOnce, "the batch runs middleware once");
-    assert.false(action.called, "batch actions do not run");
-    for (const record of [B, C]) {
-      assertHeldPick(assert, engine, record, `${record.name} settings`);
-    }
-    const resolved = await engine.resolveSelection([B.id, C.id]);
-    assert.strictEqual(resolved[0], B, "batch resolution keeps B's identity");
-    assert.strictEqual(resolved[1], C, "batch resolution keeps C's identity");
-    assert.strictEqual(
-      engine.resolveSingleSync(4),
-      undefined,
-      "a capped input leaves no sighting"
-    );
-  });
-
-  test("single-mode selectMany forwards the eligible input with its settings", function (assert) {
-    const held = { id: "held", name: "Held" };
-    const skipped = { id: "disabled", name: "Disabled" };
-    const record = { id: "chosen", name: "Chosen" };
-    const state = trackedObject({ value: held.id });
-    const changes = [];
-    const engine = new SelectEngine(
-      {
-        options: [],
-        get value() {
-          return state.value;
-        },
-      },
-      {
-        onChange: (value, payload) => {
-          changes.push(payload);
-          state.value = value;
-        },
-      }
-    );
-    engine.selectMany([
-      held,
-      selectOption(skipped, { disabled: true }),
-      selectOption(record, { description: "Chosen settings" }),
-      { id: "later", name: "Later" },
-    ]);
-
-    assert.strictEqual(
-      changes.length,
-      1,
-      "single mode chooses only one eligible input"
-    );
-    assert.strictEqual(
-      changes[0],
-      record,
-      "onChange receives the input's record"
-    );
-    assertHeldPick(assert, engine, record, "Chosen settings");
-    assert.strictEqual(
-      engine.resolveSingleSync(skipped.id),
-      undefined,
-      "a skipped disabled input leaves no sighting"
-    );
-    assert.strictEqual(
-      engine.resolveSingleSync("later"),
-      undefined,
-      "later inputs are untouched"
-    );
-  });
-
-  test("enabled callbacks receive original records for bare and wrapped inputs", function (assert) {
-    const bare = { id: "bare", name: "Bare" };
-    const wrapped = { id: "wrapped", name: "Wrapped" };
-    const state = trackedObject({ value: null });
-    const onChange = sinon.spy((value) => (state.value = value));
-    const middleware = sinon.spy((next) => next());
-    customize((spec) => spec.change(middleware));
-    const engine = new SelectEngine(
-      {
-        options: [],
-        get value() {
-          return state.value;
-        },
-      },
-      { onChange }
-    );
-    engine.control.select(bare);
-    engine.control.select(
-      selectOption(wrapped, { description: "Wrapped settings" })
-    );
-
-    for (const [index, record] of [bare, wrapped].entries()) {
-      assert.strictEqual(
-        onChange.getCall(index).args[1],
-        record,
-        "onChange receives the original record, never the option"
-      );
-      assert.strictEqual(
-        middleware.getCall(index).args[1].records,
-        record,
-        "middleware receives the same original record"
-      );
-    }
-    assertHeldPick(assert, engine, wrapped, "Wrapped settings");
-  });
-
-  module("held value changes", function () {
-    const emptyReads = {
-      resolveSelection: (engine, empty) => engine.resolveSelection(empty),
-      resolveSingleSync: (engine) => engine.resolveSingleSync(null),
-      hasUnresolvedSelection: (engine) => engine.hasUnresolvedSelection,
-    };
-
-    for (const [read, readEmpty] of Object.entries(emptyReads)) {
-      for (const multiple of [false, true]) {
-        test(`an emptied ${multiple ? "multi" : "single"} value forgets its pick when only ${read} observes it`, async function (assert) {
-          const picked = { id: "a", name: "Picked" };
-          const fresh = { id: "a", name: "Fresh answer" };
-          const empty = multiple ? [] : null;
-          const state = trackedObject({ value: empty });
-          const resolveValue = sinon.spy(() => fresh);
-          const engine = new SelectEngine(
-            {
-              multiple,
-              options: [],
-              get value() {
-                return state.value;
-              },
-              resolveValue,
+            get valueRecords() {
+              return state.provided;
             },
-            { onChange: (value) => (state.value = value) }
-          );
-          engine.select(selectOption(picked, { description: "Old settings" }));
-          assert.strictEqual(
-            engine.resolvedOptionFor("a", { kind: "held" })?.record,
-            picked,
-            "the pick is accepted"
-          );
+            options: () => state.local,
+            extraOptions: (snapshot) =>
+              snapshot.filter === "" ? state.extras : [],
+          },
+          { onChange: (value, record) => changes.push([value, record]) }
+        );
+        engine.setFilter("query");
+        engine.select(selectOption(copy, { description: "Picked settings" }));
+        assert.strictEqual(
+          changes[0][1],
+          expected,
+          "the payload uses rules 1–3"
+        );
+        assert.strictEqual(
+          middleware.firstCall.args[1].records,
+          expected,
+          "middleware shares the authoritative staged record"
+        );
+        state.provided = [];
+        state.local = [];
+        state.extras = [];
+        engine.setFilter("");
+        state.value = changes[0][0];
 
-          state.value = empty;
-          readEmpty(engine, empty);
-          state.value = multiple ? ["a"] : "a";
-
-          const resolved = await engine.resolveSelection(state.value);
-          assert.strictEqual(
-            multiple ? resolved[0] : resolved,
-            fresh,
-            "the reapplied value resolves afresh"
-          );
-          assert.true(resolveValue.calledOnce, "the resolver is asked again");
-          assert.strictEqual(
-            engine.resolvedOptionFor("a", { kind: "held" })?.description,
-            undefined,
-            "the old pick's settings are gone"
-          );
-        });
-      }
+        assertHeldPick(assert, engine, expected, "Picked settings");
+        assert.strictEqual(
+          await engine.resolveSelection(expected.id),
+          expected,
+          "acceptance remembers the emit's authoritative record after its source disappears"
+        );
+      });
     }
 
-    test("a later emit supersedes a pick still waiting for the parent", function (assert) {
-      const first = { id: "first", name: "First" };
-      const second = { id: "second", name: "Second" };
+    test("replaces an older sighting with its own record", async function (assert) {
+      const old = { id: "key", name: "Older answer" };
+      const fresh = { id: old.id, name: "New pick" };
       const state = trackedObject({ value: null });
       const engine = new SelectEngine(
         {
@@ -1962,65 +1586,472 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
           get value() {
             return state.value;
           },
+          resolveValue: () => old,
         },
-        { onChange: () => {} }
-      );
-      engine.select(selectOption(first, { description: "First settings" }));
-      engine.select(selectOption(second, { description: "Second settings" }));
-      state.value = first.id;
-
-      assert.notStrictEqual(
-        engine.resolveSingleSync(first.id),
-        first,
-        "the superseded pick is not published when its value arrives late"
+        {
+          onChange: (value, record) => {
+            assert.strictEqual(
+              record,
+              fresh,
+              "the payload uses the newer pick"
+            );
+            state.value = value;
+          },
+        }
       );
       assert.strictEqual(
-        engine.resolvedOptionFor(first.id, { kind: "held" })?.description,
-        undefined,
-        "the superseded pick's settings never show"
+        await engine.resolveSelection(old.id),
+        old,
+        "an older sighting exists"
+      );
+      engine.select(selectOption(fresh, { description: "Fresh settings" }));
+
+      assertHeldPick(assert, engine, fresh, "Fresh settings");
+      assert.strictEqual(
+        await engine.resolveSelection(fresh.id),
+        fresh,
+        "the newer sighting wins resolution"
       );
     });
 
-    test("dropping many held keys at once reads each sighting's key a bounded number of times", async function (assert) {
-      const count = 300;
-      let reads = 0;
-      const rows = Array.from({ length: count }, (_, index) => ({
-        get id() {
-          reads++;
-          return index + 1;
-        },
-        name: `Row ${index + 1}`,
-      }));
-      const state = trackedObject({
-        value: rows.map((_, index) => index + 1),
-      });
-      const engine = new SelectEngine({
-        multiple: true,
-        load: () => rows,
-        resolveValue: () => undefined,
-        get value() {
-          return state.value;
-        },
-      });
-      await engine.loadOptions(engine.loadContext);
-      engine.resolveSingleSync(count);
-
-      state.value = [count];
-      reads = 0;
-      assert.strictEqual(
-        engine.resolveSingleSync(count),
-        rows[count - 1],
-        "the remaining held key keeps its record"
-      );
+    test("real record replaces a cached unresolved fallback", async function (assert) {
+      const record = { id: "key", name: "Real record" };
+      const { engine } = controlledEngine({ options: [] });
+      const fallback = await engine.resolveSelection(record.id);
       assert.true(
-        reads <= count * 4,
-        `dropping ${count - 1} keys read keys ${reads} times; one sweep per dropped key would read them about ${(count * count) / 2} times`
+        engine.isUnresolvedRecord(fallback),
+        "the key starts with a cached fallback"
+      );
+      engine.select(selectOption(record, { description: "Real settings" }));
+
+      assertHeldPick(assert, engine, record, "Real settings");
+      assert.strictEqual(
+        await engine.resolveSelection(record.id),
+        record,
+        "the real pick outranks the fallback"
+      );
+      assert.false(
+        engine.resolvedOptionFor(record.id, { kind: "held" }).unresolved,
+        "the held resolved option is resolved"
       );
     });
-  });
-});
 
-module("Unit | ui-kit | SelectEngine | list view", function (hooks) {
+    test("record and settings drop on a held-to-unheld transition", async function (assert) {
+      const record = { id: "key", name: "Accepted pick" };
+      const { engine, setValue } = controlledEngine({ options: [] });
+      engine.select(selectOption(record, { description: "Old pick settings" }));
+      assertHeldPick(assert, engine, record, "Old pick settings");
+      setValue(null);
+      await assertNoPick(assert, engine, record);
+      setValue(record.id);
+      await assertNoPick(assert, engine, record);
+      engine.setFilter("reset");
+      engine.reload();
+      await assertNoPick(assert, engine, record);
+    });
+
+    for (const origin of ["page", "resolver"]) {
+      test(`lifecycle keeps a merely absent ${origin} sighting until it becomes held and is dropped`, async function (assert) {
+        const record = { id: "known", name: "Known before held" };
+        const state = trackedObject({ value: null });
+        const engine = new SelectEngine(
+          mergeArgs(
+            origin === "page"
+              ? { load: () => [record], resolveValue: () => undefined }
+              : { options: [], resolveValue: () => record },
+            {
+              get value() {
+                return state.value;
+              },
+            }
+          )
+        );
+        if (origin === "page") {
+          await engine.loadOptions(engine.loadContext);
+        } else {
+          await engine.resolveSelection(record.id);
+        }
+        for (const value of [null, "unrelated", null, record.id]) {
+          state.value = value;
+          assertHeldPick(assert, engine, record, undefined);
+          assert.strictEqual(
+            await engine.resolveSelection(record.id),
+            record,
+            "absence alone never drops an independently accepted sighting"
+          );
+        }
+        state.value = null;
+        assert.strictEqual(
+          engine.resolveSingleSync(record.id),
+          undefined,
+          "leaving the held set drops the sighting without a filter reset"
+        );
+        assert.strictEqual(
+          engine.resolvedOptionFor(record.id, { kind: "held" }),
+          undefined,
+          "the held surface also forgets the dropped sighting"
+        );
+      });
+    }
+
+    test("re-confirm receives the key-scope record instead of the passed copy", function (assert) {
+      const record = { id: "held", name: "Authoritative" };
+      const copy = { id: record.id, name: "Passed copy" };
+      const state = trackedObject({ value: record.id });
+      const onReconfirm = sinon.spy();
+      const onChange = sinon.spy();
+      const origin = { programmatic: true };
+      const engine = new SelectEngine(
+        {
+          options: [record],
+          get value() {
+            return state.value;
+          },
+        },
+        { onReconfirm, onChange }
+      );
+      engine.select(
+        selectOption(copy, { description: "Unaccepted re-confirm settings" }),
+        origin
+      );
+
+      assert.true(onReconfirm.calledOnce, "the held key is re-confirmed once");
+      assert.strictEqual(
+        onReconfirm.firstCall.args[0],
+        record,
+        "re-confirm receives the ledger record"
+      );
+      assert.strictEqual(
+        onReconfirm.firstCall.args[1],
+        origin,
+        "the origin is preserved"
+      );
+      assert.false(onChange.called, "re-confirm emits no change");
+      assertHeldPick(assert, engine, record, undefined);
+    });
+
+    test("allowCreate maps displayed membership to key-scope records", function (assert) {
+      const provided = { id: "provided", name: "Caller record" };
+      const local = { id: "local", name: "Local record" };
+      const outside = { id: "outside", name: "Outside displayed membership" };
+      const own = { id: "own", name: "View-only record" };
+      const localCopy = { id: local.id, name: "Local copy" };
+      const providedCopy = { id: provided.id, name: "Caller copy" };
+      const allowCreate = sinon.spy(() => false);
+      const engine = new SelectEngine({
+        options: [outside, local],
+        valueRecords: [provided],
+        allowCreate,
+        createOption: (filter) => ({ id: filter, name: filter }),
+      });
+      engine.setFilter("new value");
+      engine.buildRows([localCopy, providedCopy, own]);
+
+      assert.true(
+        allowCreate.calledOnce,
+        "the displayed snapshot is checked once"
+      );
+      const [filter, records] = allowCreate.firstCall.args;
+      assert.strictEqual(
+        filter,
+        "new value",
+        "the current filter is preserved"
+      );
+      assert.strictEqual(
+        records.length,
+        3,
+        "only displayed membership reaches the predicate"
+      );
+      for (const [index, record] of [local, provided, own].entries()) {
+        assert.strictEqual(
+          records[index],
+          record,
+          "membership order stays intact while each record is resolved by key"
+        );
+      }
+    });
+
+    test("batch keeps each eligible input's settings and the B C payload pin", async function (assert) {
+      const held = { id: "1", name: "Held without a record" };
+      const B = { id: 2, name: "B" };
+      const C = { id: 3, name: "C" };
+      const state = trackedObject({ value: [held.id] });
+      const changes = [];
+      const action = sinon.spy();
+      const middleware = sinon.spy((next) => next());
+      customize((spec) => spec.change(middleware));
+      const engine = new SelectEngine(
+        {
+          multiple: true,
+          maximum: 3,
+          options: [],
+          get value() {
+            return state.value;
+          },
+        },
+        {
+          onChange: (value, records) => {
+            changes.push([value, records]);
+            state.value = value;
+          },
+        }
+      );
+      engine.selectMany([
+        held,
+        selectOption(B, { disabled: true, description: "Skipped disabled" }),
+        selectOption(B, { onSelect: action }),
+        selectOption(B, { description: "B settings" }),
+        selectOption({ ...B, id: "2" }, { description: "Skipped duplicate" }),
+        selectOption(C, { description: "C settings" }),
+        selectOption({ id: 4, name: "Capped" }, { description: "Skipped cap" }),
+      ]);
+
+      assert.deepEqual(
+        changes.map(([value]) => value),
+        [["1", 2, 3]],
+        "the existing held id and eligible native ids are preserved"
+      );
+      assert.strictEqual(
+        changes[0][1].length,
+        2,
+        "the unresolved held id adds no fabricated payload record"
+      );
+      assert.strictEqual(
+        changes[0][1][0],
+        B,
+        "the first payload record is B itself"
+      );
+      assert.strictEqual(
+        changes[0][1][1],
+        C,
+        "the second payload record is C itself"
+      );
+      assert.true(middleware.calledOnce, "the batch runs middleware once");
+      assert.false(action.called, "batch actions do not run");
+      for (const record of [B, C]) {
+        assertHeldPick(assert, engine, record, `${record.name} settings`);
+      }
+      const resolved = await engine.resolveSelection([B.id, C.id]);
+      assert.strictEqual(resolved[0], B, "batch resolution keeps B's identity");
+      assert.strictEqual(resolved[1], C, "batch resolution keeps C's identity");
+      assert.strictEqual(
+        engine.resolveSingleSync(4),
+        undefined,
+        "a capped input leaves no sighting"
+      );
+    });
+
+    test("single-mode selectMany forwards the eligible input with its settings", function (assert) {
+      const held = { id: "held", name: "Held" };
+      const skipped = { id: "disabled", name: "Disabled" };
+      const record = { id: "chosen", name: "Chosen" };
+      const state = trackedObject({ value: held.id });
+      const changes = [];
+      const engine = new SelectEngine(
+        {
+          options: [],
+          get value() {
+            return state.value;
+          },
+        },
+        {
+          onChange: (value, payload) => {
+            changes.push(payload);
+            state.value = value;
+          },
+        }
+      );
+      engine.selectMany([
+        held,
+        selectOption(skipped, { disabled: true }),
+        selectOption(record, { description: "Chosen settings" }),
+        { id: "later", name: "Later" },
+      ]);
+
+      assert.strictEqual(
+        changes.length,
+        1,
+        "single mode chooses only one eligible input"
+      );
+      assert.strictEqual(
+        changes[0],
+        record,
+        "onChange receives the input's record"
+      );
+      assertHeldPick(assert, engine, record, "Chosen settings");
+      assert.strictEqual(
+        engine.resolveSingleSync(skipped.id),
+        undefined,
+        "a skipped disabled input leaves no sighting"
+      );
+      assert.strictEqual(
+        engine.resolveSingleSync("later"),
+        undefined,
+        "later inputs are untouched"
+      );
+    });
+
+    test("enabled callbacks receive original records for bare and wrapped inputs", function (assert) {
+      const bare = { id: "bare", name: "Bare" };
+      const wrapped = { id: "wrapped", name: "Wrapped" };
+      const state = trackedObject({ value: null });
+      const onChange = sinon.spy((value) => (state.value = value));
+      const middleware = sinon.spy((next) => next());
+      customize((spec) => spec.change(middleware));
+      const engine = new SelectEngine(
+        {
+          options: [],
+          get value() {
+            return state.value;
+          },
+        },
+        { onChange }
+      );
+      engine.control.select(bare);
+      engine.control.select(
+        selectOption(wrapped, { description: "Wrapped settings" })
+      );
+
+      for (const [index, record] of [bare, wrapped].entries()) {
+        assert.strictEqual(
+          onChange.getCall(index).args[1],
+          record,
+          "onChange receives the original record, never the option"
+        );
+        assert.strictEqual(
+          middleware.getCall(index).args[1].records,
+          record,
+          "middleware receives the same original record"
+        );
+      }
+      assertHeldPick(assert, engine, wrapped, "Wrapped settings");
+    });
+
+    module("held value changes", function () {
+      const emptyReads = {
+        resolveSelection: (engine, empty) => engine.resolveSelection(empty),
+        resolveSingleSync: (engine) => engine.resolveSingleSync(null),
+        hasUnresolvedSelection: (engine) => engine.hasUnresolvedSelection,
+      };
+
+      for (const [read, readEmpty] of Object.entries(emptyReads)) {
+        for (const multiple of [false, true]) {
+          test(`an emptied ${multiple ? "multi" : "single"} value forgets its pick when only ${read} observes it`, async function (assert) {
+            const picked = { id: "a", name: "Picked" };
+            const fresh = { id: "a", name: "Fresh answer" };
+            const empty = multiple ? [] : null;
+            const state = trackedObject({ value: empty });
+            const resolveValue = sinon.spy(() => fresh);
+            const engine = new SelectEngine(
+              {
+                multiple,
+                options: [],
+                get value() {
+                  return state.value;
+                },
+                resolveValue,
+              },
+              { onChange: (value) => (state.value = value) }
+            );
+            engine.select(
+              selectOption(picked, { description: "Old settings" })
+            );
+            assert.strictEqual(
+              engine.resolvedOptionFor("a", { kind: "held" })?.record,
+              picked,
+              "the pick is accepted"
+            );
+
+            state.value = empty;
+            readEmpty(engine, empty);
+            state.value = multiple ? ["a"] : "a";
+
+            const resolved = await engine.resolveSelection(state.value);
+            assert.strictEqual(
+              multiple ? resolved[0] : resolved,
+              fresh,
+              "the reapplied value resolves afresh"
+            );
+            assert.true(resolveValue.calledOnce, "the resolver is asked again");
+            assert.strictEqual(
+              engine.resolvedOptionFor("a", { kind: "held" })?.description,
+              undefined,
+              "the old pick's settings are gone"
+            );
+          });
+        }
+      }
+
+      test("a later emit supersedes a pick still waiting for the parent", function (assert) {
+        const first = { id: "first", name: "First" };
+        const second = { id: "second", name: "Second" };
+        const state = trackedObject({ value: null });
+        const engine = new SelectEngine(
+          {
+            options: [],
+            get value() {
+              return state.value;
+            },
+          },
+          { onChange: () => {} }
+        );
+        engine.select(selectOption(first, { description: "First settings" }));
+        engine.select(selectOption(second, { description: "Second settings" }));
+        state.value = first.id;
+
+        assert.notStrictEqual(
+          engine.resolveSingleSync(first.id),
+          first,
+          "the superseded pick is not published when its value arrives late"
+        );
+        assert.strictEqual(
+          engine.resolvedOptionFor(first.id, { kind: "held" })?.description,
+          undefined,
+          "the superseded pick's settings never show"
+        );
+      });
+
+      test("dropping many held keys at once reads each sighting's key a bounded number of times", async function (assert) {
+        const count = 300;
+        let reads = 0;
+        const rows = Array.from({ length: count }, (_, index) => ({
+          get id() {
+            reads++;
+            return index + 1;
+          },
+          name: `Row ${index + 1}`,
+        }));
+        const state = trackedObject({
+          value: rows.map((_, index) => index + 1),
+        });
+        const engine = new SelectEngine({
+          multiple: true,
+          load: () => rows,
+          resolveValue: () => undefined,
+          get value() {
+            return state.value;
+          },
+        });
+        await engine.loadOptions(engine.loadContext);
+        engine.resolveSingleSync(count);
+
+        state.value = [count];
+        reads = 0;
+        assert.strictEqual(
+          engine.resolveSingleSync(count),
+          rows[count - 1],
+          "the remaining held key keeps its record"
+        );
+        assert.true(
+          reads <= count * 4,
+          `dropping ${count - 1} keys read keys ${reads} times; one sweep per dropped key would read them about ${(count * count) / 2} times`
+        );
+      });
+    });
+  }
+);
+
+module("Unit | ui-kit | select | SelectEngine | list view", function (hooks) {
   setupTest(hooks);
 
   for (const tier of ["valueRecords", "local", "extra", "sighting", "view"]) {
@@ -2807,73 +2838,290 @@ module("Unit | ui-kit | SelectEngine | list view", function (hooks) {
   });
 });
 
-module("Unit | ui-kit | SelectEngine | local inputs", function (hooks) {
-  setupTest(hooks);
+module(
+  "Unit | ui-kit | select | SelectEngine | local inputs",
+  function (hooks) {
+    setupTest(hooks);
 
-  function snapshot(engine) {
-    const options = engine.loadOptions(engine.loadContext);
-    return {
-      options,
-      rows: engine.buildRows(engine.listInputs(options, engine.filter)),
-    };
-  }
+    function snapshot(engine) {
+      const options = engine.loadOptions(engine.loadContext);
+      return {
+        options,
+        rows: engine.buildRows(engine.listInputs(options, engine.filter)),
+      };
+    }
 
-  function assertSnapshot(assert, engine, current, multiple = false) {
-    for (const option of current.options) {
-      const record = option.record;
-      const row = current.rows.find(
-        (candidate) => candidate.value === record.id
-      );
-      assert.strictEqual(
-        row?.record,
-        record,
-        `row ${record.id} uses the current local input`
-      );
-      assert.strictEqual(
-        row?.resolved?.record,
-        record,
-        `resolved option ${record.id} uses the current local input`
-      );
-      assertRecord(assert, engine, record, option, multiple);
-      assert.strictEqual(
-        engine.resolvedOptionFor(record.id, { kind: "list", input: option }),
-        row?.resolved,
-        `listed resolved option ${record.id} is reused across reads`
-      );
-      const held = engine.resolvedOptionFor(record.id, {
-        kind: "held",
-        input: option,
+    function assertSnapshot(assert, engine, current, multiple = false) {
+      for (const option of current.options) {
+        const record = option.record;
+        const row = current.rows.find(
+          (candidate) => candidate.value === record.id
+        );
+        assert.strictEqual(
+          row?.record,
+          record,
+          `row ${record.id} uses the current local input`
+        );
+        assert.strictEqual(
+          row?.resolved?.record,
+          record,
+          `resolved option ${record.id} uses the current local input`
+        );
+        assertRecord(assert, engine, record, option, multiple);
+        assert.strictEqual(
+          engine.resolvedOptionFor(record.id, { kind: "list", input: option }),
+          row?.resolved,
+          `listed resolved option ${record.id} is reused across reads`
+        );
+        const held = engine.resolvedOptionFor(record.id, {
+          kind: "held",
+          input: option,
+        });
+        assert.strictEqual(
+          engine.resolvedOptionFor(record.id, { kind: "held", input: option }),
+          held,
+          `held resolved option ${record.id} is reused within its own view`
+        );
+      }
+    }
+
+    test("use one record per key within a list build", function (assert) {
+      const engine = new SelectEngine({
+        options: () => [
+          { id: "a", name: "Alpha" },
+          { id: "b", name: "Beta" },
+        ],
       });
-      assert.strictEqual(
-        engine.resolvedOptionFor(record.id, { kind: "held", input: option }),
-        held,
-        `held resolved option ${record.id} is reused within its own view`
-      );
-    }
-  }
+      const current = snapshot(engine);
 
-  test("use one record per key within a list build", function (assert) {
-    const engine = new SelectEngine({
-      options: () => [
-        { id: "a", name: "Alpha" },
-        { id: "b", name: "Beta" },
-      ],
+      assert.strictEqual(current.rows.length, 2, "both keys produce a row");
+      for (const row of current.rows) {
+        assert.strictEqual(
+          row.record,
+          row.resolved.record,
+          `row ${row.value} and its resolved option share a record within one build`
+        );
+      }
+      assertSnapshot(assert, engine, current);
     });
-    const current = snapshot(engine);
 
-    assert.strictEqual(current.rows.length, 2, "both keys produce a row");
-    for (const row of current.rows) {
-      assert.strictEqual(
-        row.record,
-        row.resolved.record,
-        `row ${row.value} and its resolved option share a record within one build`
-      );
+    for (const firstRead of ["list", "resolution"]) {
+      test(`reuse records and resolved options with ${firstRead} read first`, function (assert) {
+        const engine = new SelectEngine({
+          value: "a",
+          options: () => [
+            { id: "a", name: "Alpha" },
+            { id: "b", name: "Beta" },
+          ],
+        });
+        const first =
+          firstRead === "list"
+            ? engine.loadOptions(engine.loadContext)[0].record
+            : engine.resolveSingleSync("a");
+        const before = snapshot(engine);
+        assert.strictEqual(
+          before.options[0].record,
+          first,
+          "the first reader and the loaded snapshot share the local record"
+        );
+        assertSnapshot(assert, engine, before);
+        const held = engine.resolvedOptionFor("a", {
+          kind: "held",
+          input: first,
+        });
+
+        const rebuilt = engine.buildRows(before.options);
+        const reread = snapshot(engine);
+        for (let index = 0; index < before.rows.length; index++) {
+          assert.strictEqual(
+            rebuilt[index].resolved,
+            before.rows[index].resolved,
+            "rebuilding the same snapshot keeps the listed resolved option"
+          );
+          assert.strictEqual(
+            reread.options[index].record,
+            before.options[index].record,
+            "loading unchanged inputs keeps each record"
+          );
+          assert.strictEqual(
+            reread.rows[index].resolved,
+            before.rows[index].resolved,
+            "building a reread snapshot keeps each listed resolved option"
+          );
+        }
+        assert.strictEqual(
+          engine.resolvedOptionFor("a", { kind: "held", input: first }),
+          held,
+          "list builds do not replace the held view's resolved option"
+        );
+        assertSnapshot(assert, engine, reread);
+      });
     }
-    assertSnapshot(assert, engine, current);
-  });
 
-  for (const firstRead of ["list", "resolution"]) {
-    test(`reuse records and resolved options with ${firstRead} read first`, function (assert) {
+    test("refresh all surfaces when a tracked builder field changes", function (assert) {
+      const state = trackedObject({ label: "Before", unrelated: 0 });
+      const engine = new SelectEngine({
+        value: "a",
+        options: () => [{ id: "a", name: state.label }],
+      });
+      const view = createCache(() => snapshot(engine));
+      const before = getValue(view);
+      assert.strictEqual(
+        before.rows[0].resolved.label,
+        "Before",
+        "the initial label is drawn"
+      );
+
+      state.label = "After";
+      const after = getValue(view);
+      assert.notStrictEqual(
+        after,
+        before,
+        "the builder's tracked read invalidates its consumer"
+      );
+      assert.notStrictEqual(
+        after.options[0].record,
+        before.options[0].record,
+        "the changed builder produces a new record for the same key"
+      );
+      assert.strictEqual(
+        after.rows[0].resolved.label,
+        "After",
+        "the refreshed resolved option draws the new label"
+      );
+      assertSnapshot(assert, engine, after);
+      assert.notStrictEqual(
+        after.rows[0].resolved,
+        before.rows[0].resolved,
+        "the new record replaces the listed resolved option"
+      );
+      assert.strictEqual(
+        engine.resolvedOptionFor("a", {
+          kind: "held",
+          input: before.options[0],
+        }).record,
+        after.options[0].record,
+        "a retained held input also reads the new local record"
+      );
+
+      state.unrelated++;
+      assert.strictEqual(
+        getValue(view),
+        after,
+        "state the builder does not read leaves the consumer cached"
+      );
+      assertSnapshot(assert, engine, snapshot(engine));
+      assert.strictEqual(
+        engine.resolveSingleSync("a"),
+        after.options[0].record,
+        "an unrelated change keeps the current record"
+      );
+
+      state.label = "Before";
+      const returned = getValue(view);
+      assert.strictEqual(
+        returned.rows[0].resolved.label,
+        "Before",
+        "returning to an earlier label still invalidates"
+      );
+      assert.notStrictEqual(
+        returned.options[0].record,
+        before.options[0].record,
+        "a later generation does not resurrect an older record with equal fields"
+      );
+      assertSnapshot(assert, engine, returned);
+    });
+
+    test("refresh when the builder reads changed config", function (assert) {
+      const state = trackedObject({ prefix: "Before" });
+      const engine = new SelectEngine({
+        kind: "local-inputs",
+        get kindConfig() {
+          return { prefix: state.prefix };
+        },
+        options: (config) => [{ id: "a", name: config.prefix }],
+      });
+      const view = createCache(() => snapshot(engine));
+      const before = getValue(view);
+      assert.strictEqual(
+        before.rows[0].resolved.label,
+        "Before",
+        "the builder reads the resolved config"
+      );
+
+      state.prefix = "After";
+      const after = getValue(view);
+      assert.notStrictEqual(
+        after,
+        before,
+        "a config dependency invalidates the consumer"
+      );
+      assert.strictEqual(
+        after.rows[0].resolved.label,
+        "After",
+        "the builder receives the refreshed config"
+      );
+      assert.notStrictEqual(
+        after.options[0].record,
+        before.options[0].record,
+        "the new config produces a new record"
+      );
+      assertSnapshot(assert, engine, after);
+      assertSnapshot(assert, engine, snapshot(engine));
+    });
+
+    test("follow tracked collection edits without retaining removed keys", function (assert) {
+      const source = trackedArray([{ id: "a", name: "Alpha" }]);
+      const engine = new SelectEngine({
+        options: () => source.map((record) => ({ ...record })),
+      });
+      const view = createCache(() => snapshot(engine));
+      const before = getValue(view);
+      assert.deepEqual(
+        before.rows.map((row) => row.value),
+        ["a"],
+        "the builder reads the initial collection"
+      );
+
+      source.push({ id: "b", name: "Beta" });
+      const appended = getValue(view);
+      assert.deepEqual(
+        appended.rows.map((row) => row.value),
+        ["a", "b"],
+        "an in-place append invalidates the allocating builder"
+      );
+      assert.notStrictEqual(
+        appended.options[0].record,
+        before.options[0].record,
+        "the new builder result replaces even an existing key's record"
+      );
+      assertSnapshot(assert, engine, appended);
+
+      source[0] = { id: "a", name: "Changed alpha" };
+      const replaced = getValue(view);
+      assert.strictEqual(
+        replaced.rows[0].resolved.label,
+        "Changed alpha",
+        "an in-place replacement refreshes the same key"
+      );
+      assertSnapshot(assert, engine, replaced);
+
+      source.splice(0, 1);
+      const removed = getValue(view);
+      assert.deepEqual(
+        removed.rows.map((row) => row.value),
+        ["b"],
+        "an in-place removal changes membership"
+      );
+      assert.strictEqual(
+        engine.resolveSingleSync("a"),
+        undefined,
+        "a removed local key is not retained in the lookup"
+      );
+      assertSnapshot(assert, engine, removed);
+    });
+
+    test("keep records and held resolved options across filtering and reloads", function (assert) {
       const engine = new SelectEngine({
         value: "a",
         options: () => [
@@ -2881,407 +3129,198 @@ module("Unit | ui-kit | SelectEngine | local inputs", function (hooks) {
           { id: "b", name: "Beta" },
         ],
       });
-      const first =
-        firstRead === "list"
-          ? engine.loadOptions(engine.loadContext)[0].record
-          : engine.resolveSingleSync("a");
       const before = snapshot(engine);
-      assert.strictEqual(
-        before.options[0].record,
-        first,
-        "the first reader and the loaded snapshot share the local record"
-      );
-      assertSnapshot(assert, engine, before);
+      const [alpha, beta] = before.options.map((option) => option.record);
       const held = engine.resolvedOptionFor("a", {
         kind: "held",
-        input: first,
+        input: alpha,
       });
+      engine.setFilter("alpha");
+      const filtered = snapshot(engine);
 
-      const rebuilt = engine.buildRows(before.options);
-      const reread = snapshot(engine);
-      for (let index = 0; index < before.rows.length; index++) {
-        assert.strictEqual(
-          rebuilt[index].resolved,
-          before.rows[index].resolved,
-          "rebuilding the same snapshot keeps the listed resolved option"
-        );
-        assert.strictEqual(
-          reread.options[index].record,
-          before.options[index].record,
-          "loading unchanged inputs keeps each record"
-        );
-        assert.strictEqual(
-          reread.rows[index].resolved,
-          before.rows[index].resolved,
-          "building a reread snapshot keeps each listed resolved option"
-        );
-      }
-      assert.strictEqual(
-        engine.resolvedOptionFor("a", { kind: "held", input: first }),
-        held,
-        "list builds do not replace the held view's resolved option"
-      );
-      assertSnapshot(assert, engine, reread);
-    });
-  }
-
-  test("refresh all surfaces when a tracked builder field changes", function (assert) {
-    const state = trackedObject({ label: "Before", unrelated: 0 });
-    const engine = new SelectEngine({
-      value: "a",
-      options: () => [{ id: "a", name: state.label }],
-    });
-    const view = createCache(() => snapshot(engine));
-    const before = getValue(view);
-    assert.strictEqual(
-      before.rows[0].resolved.label,
-      "Before",
-      "the initial label is drawn"
-    );
-
-    state.label = "After";
-    const after = getValue(view);
-    assert.notStrictEqual(
-      after,
-      before,
-      "the builder's tracked read invalidates its consumer"
-    );
-    assert.notStrictEqual(
-      after.options[0].record,
-      before.options[0].record,
-      "the changed builder produces a new record for the same key"
-    );
-    assert.strictEqual(
-      after.rows[0].resolved.label,
-      "After",
-      "the refreshed resolved option draws the new label"
-    );
-    assertSnapshot(assert, engine, after);
-    assert.notStrictEqual(
-      after.rows[0].resolved,
-      before.rows[0].resolved,
-      "the new record replaces the listed resolved option"
-    );
-    assert.strictEqual(
-      engine.resolvedOptionFor("a", { kind: "held", input: before.options[0] })
-        .record,
-      after.options[0].record,
-      "a retained held input also reads the new local record"
-    );
-
-    state.unrelated++;
-    assert.strictEqual(
-      getValue(view),
-      after,
-      "state the builder does not read leaves the consumer cached"
-    );
-    assertSnapshot(assert, engine, snapshot(engine));
-    assert.strictEqual(
-      engine.resolveSingleSync("a"),
-      after.options[0].record,
-      "an unrelated change keeps the current record"
-    );
-
-    state.label = "Before";
-    const returned = getValue(view);
-    assert.strictEqual(
-      returned.rows[0].resolved.label,
-      "Before",
-      "returning to an earlier label still invalidates"
-    );
-    assert.notStrictEqual(
-      returned.options[0].record,
-      before.options[0].record,
-      "a later generation does not resurrect an older record with equal fields"
-    );
-    assertSnapshot(assert, engine, returned);
-  });
-
-  test("refresh when the builder reads changed config", function (assert) {
-    const state = trackedObject({ prefix: "Before" });
-    const engine = new SelectEngine({
-      kind: "local-inputs",
-      get kindConfig() {
-        return { prefix: state.prefix };
-      },
-      options: (config) => [{ id: "a", name: config.prefix }],
-    });
-    const view = createCache(() => snapshot(engine));
-    const before = getValue(view);
-    assert.strictEqual(
-      before.rows[0].resolved.label,
-      "Before",
-      "the builder reads the resolved config"
-    );
-
-    state.prefix = "After";
-    const after = getValue(view);
-    assert.notStrictEqual(
-      after,
-      before,
-      "a config dependency invalidates the consumer"
-    );
-    assert.strictEqual(
-      after.rows[0].resolved.label,
-      "After",
-      "the builder receives the refreshed config"
-    );
-    assert.notStrictEqual(
-      after.options[0].record,
-      before.options[0].record,
-      "the new config produces a new record"
-    );
-    assertSnapshot(assert, engine, after);
-    assertSnapshot(assert, engine, snapshot(engine));
-  });
-
-  test("follow tracked collection edits without retaining removed keys", function (assert) {
-    const source = trackedArray([{ id: "a", name: "Alpha" }]);
-    const engine = new SelectEngine({
-      options: () => source.map((record) => ({ ...record })),
-    });
-    const view = createCache(() => snapshot(engine));
-    const before = getValue(view);
-    assert.deepEqual(
-      before.rows.map((row) => row.value),
-      ["a"],
-      "the builder reads the initial collection"
-    );
-
-    source.push({ id: "b", name: "Beta" });
-    const appended = getValue(view);
-    assert.deepEqual(
-      appended.rows.map((row) => row.value),
-      ["a", "b"],
-      "an in-place append invalidates the allocating builder"
-    );
-    assert.notStrictEqual(
-      appended.options[0].record,
-      before.options[0].record,
-      "the new builder result replaces even an existing key's record"
-    );
-    assertSnapshot(assert, engine, appended);
-
-    source[0] = { id: "a", name: "Changed alpha" };
-    const replaced = getValue(view);
-    assert.strictEqual(
-      replaced.rows[0].resolved.label,
-      "Changed alpha",
-      "an in-place replacement refreshes the same key"
-    );
-    assertSnapshot(assert, engine, replaced);
-
-    source.splice(0, 1);
-    const removed = getValue(view);
-    assert.deepEqual(
-      removed.rows.map((row) => row.value),
-      ["b"],
-      "an in-place removal changes membership"
-    );
-    assert.strictEqual(
-      engine.resolveSingleSync("a"),
-      undefined,
-      "a removed local key is not retained in the lookup"
-    );
-    assertSnapshot(assert, engine, removed);
-  });
-
-  test("keep records and held resolved options across filtering and reloads", function (assert) {
-    const engine = new SelectEngine({
-      value: "a",
-      options: () => [
-        { id: "a", name: "Alpha" },
-        { id: "b", name: "Beta" },
-      ],
-    });
-    const before = snapshot(engine);
-    const [alpha, beta] = before.options.map((option) => option.record);
-    const held = engine.resolvedOptionFor("a", { kind: "held", input: alpha });
-    engine.setFilter("alpha");
-    const filtered = snapshot(engine);
-
-    assert.deepEqual(
-      filtered.rows.map((row) => row.value),
-      ["a"],
-      "the query changes displayed membership"
-    );
-    assert.strictEqual(
-      engine.total,
-      1,
-      "the query changes the displayed total"
-    );
-    assert.strictEqual(
-      engine.loadedCount,
-      1,
-      "the query changes the displayed loaded count"
-    );
-    assert.strictEqual(
-      filtered.rows[0].record,
-      alpha,
-      "filtering does not rebuild the local record"
-    );
-    assert.strictEqual(
-      filtered.rows[0].resolved,
-      before.rows[0].resolved,
-      "filtering keeps the visible key's listed resolved option"
-    );
-    assert.strictEqual(
-      engine.resolveSingleSync("b"),
-      beta,
-      "a filtered-out key still resolves to the same local record"
-    );
-    assert.strictEqual(
-      engine.resolvedOptionFor("a", { kind: "held", input: alpha }),
-      held,
-      "filtering keeps the held view's resolved option"
-    );
-
-    engine.reload();
-    const reloaded = snapshot(engine);
-    assert.strictEqual(
-      reloaded.rows[0].record,
-      alpha,
-      "reload keeps unchanged builder inputs"
-    );
-    assert.strictEqual(
-      reloaded.rows[0].resolved,
-      before.rows[0].resolved,
-      "reload keeps the same listed resolved option"
-    );
-    engine.setFilter("");
-    const restored = snapshot(engine);
-    assert.deepEqual(
-      restored.rows.map((row) => row.value),
-      ["a", "b"],
-      "clearing the query restores both keys"
-    );
-    assertSnapshot(assert, engine, restored);
-    assert.strictEqual(
-      restored.options[1].record,
-      beta,
-      "a hidden key returns with its original record"
-    );
-  });
-
-  for (const multiple of [false, true]) {
-    test(`share ${multiple ? "multi" : "single"} change records with rows and resolution`, function (assert) {
-      const state = trackedObject({ label: "Before" });
-      const onChange = sinon.spy();
-      const engine = new SelectEngine(
-        {
-          multiple,
-          get value() {
-            return multiple ? ["a"] : null;
-          },
-          options: () => [
-            { id: "a", name: `${state.label} alpha` },
-            { id: "b", name: `${state.label} beta` },
-          ],
-        },
-        { onChange }
-      );
-      const current = snapshot(engine);
-      const [alpha, beta] = current.options.map((option) => option.record);
-      engine.select(current.rows[1].option);
-
-      assert.true(onChange.calledOnce, "an enabled pick emits once");
       assert.deepEqual(
-        onChange.firstCall.args[0],
-        multiple ? ["a", "b"] : "b",
-        "the pick emits the expected values"
+        filtered.rows.map((row) => row.value),
+        ["a"],
+        "the query changes displayed membership"
       );
-      const payload = onChange.firstCall.args[1];
-      const expected = multiple ? [alpha, beta] : [beta];
-      const emitted = multiple ? payload : [payload];
-      for (const [index, record] of expected.entries()) {
-        assert.strictEqual(
-          emitted[index],
-          record,
-          `onChange receives local record ${record.id} from the loaded input`
-        );
-      }
-      const resolved = engine.resolveSelection(multiple ? ["a", "b"] : "b");
-      const resolvedRecords = multiple ? resolved : [resolved];
-      for (const [index, record] of expected.entries()) {
-        assert.strictEqual(
-          resolvedRecords[index],
-          record,
-          `selection resolution returns local record ${record.id} synchronously`
-        );
-      }
-      assertSnapshot(assert, engine, current, multiple);
-
-      state.label = "After";
-      const refreshed = snapshot(engine);
-      const [nextAlpha, nextBeta] = refreshed.options.map(
-        (option) => option.record
+      assert.strictEqual(
+        engine.total,
+        1,
+        "the query changes the displayed total"
       );
-      assert.notStrictEqual(
-        nextBeta,
+      assert.strictEqual(
+        engine.loadedCount,
+        1,
+        "the query changes the displayed loaded count"
+      );
+      assert.strictEqual(
+        filtered.rows[0].record,
+        alpha,
+        "filtering does not rebuild the local record"
+      );
+      assert.strictEqual(
+        filtered.rows[0].resolved,
+        before.rows[0].resolved,
+        "filtering keeps the visible key's listed resolved option"
+      );
+      assert.strictEqual(
+        engine.resolveSingleSync("b"),
         beta,
-        "the tracked change replaces the record before the next pick"
+        "a filtered-out key still resolves to the same local record"
       );
-      engine.select(refreshed.rows[1].option);
       assert.strictEqual(
-        onChange.callCount,
-        2,
-        "the refreshed enabled pick emits again"
+        engine.resolvedOptionFor("a", { kind: "held", input: alpha }),
+        held,
+        "filtering keeps the held view's resolved option"
       );
-      const nextPayload = onChange.lastCall.args[1];
-      const nextExpected = multiple ? [nextAlpha, nextBeta] : [nextBeta];
-      const nextEmitted = multiple ? nextPayload : [nextPayload];
-      for (const [index, record] of nextExpected.entries()) {
-        assert.strictEqual(
-          nextEmitted[index],
-          record,
-          `the later onChange emits refreshed local record ${record.id}`
-        );
-      }
-      assertSnapshot(assert, engine, refreshed, multiple);
-    });
-  }
 
-  for (const source of ["static array", "paged source"]) {
-    test(`caching leaves the ${source} record and resolved option identities unchanged`, async function (assert) {
-      const alpha = { id: "a", name: "Alpha" };
-      const beta = { id: "b", name: "Beta" };
-      const options = [alpha, beta];
-      const load = sinon.spy(() => options);
-      const engine = new SelectEngine(
-        mergeArgs(source === "static array" ? { options } : { load })
-      );
-      const loaded = await engine.loadOptions(engine.loadContext);
-      const current = { options: loaded, rows: engine.buildRows(loaded) };
-      assertSnapshot(assert, engine, current);
-      const rebuilt = engine.buildRows(loaded);
-      const reread = await engine.loadOptions(engine.loadContext);
-      for (let index = 0; index < options.length; index++) {
-        assert.strictEqual(
-          current.rows[index].record,
-          options[index],
-          "the original source record is preserved"
-        );
-        assert.strictEqual(
-          rebuilt[index].resolved,
-          current.rows[index].resolved,
-          "an unchanged build reuses the listed resolved option"
-        );
-        assert.strictEqual(
-          reread[index].record,
-          options[index],
-          "a repeated load preserves the original record"
-        );
-      }
+      engine.reload();
+      const reloaded = snapshot(engine);
       assert.strictEqual(
-        load.callCount,
-        source === "static array" ? 0 : 1,
-        "reads and builds do not introduce extra page requests"
+        reloaded.rows[0].record,
+        alpha,
+        "reload keeps unchanged builder inputs"
+      );
+      assert.strictEqual(
+        reloaded.rows[0].resolved,
+        before.rows[0].resolved,
+        "reload keeps the same listed resolved option"
+      );
+      engine.setFilter("");
+      const restored = snapshot(engine);
+      assert.deepEqual(
+        restored.rows.map((row) => row.value),
+        ["a", "b"],
+        "clearing the query restores both keys"
+      );
+      assertSnapshot(assert, engine, restored);
+      assert.strictEqual(
+        restored.options[1].record,
+        beta,
+        "a hidden key returns with its original record"
       );
     });
-  }
-});
 
-module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
+    for (const multiple of [false, true]) {
+      test(`share ${multiple ? "multi" : "single"} change records with rows and resolution`, function (assert) {
+        const state = trackedObject({ label: "Before" });
+        const onChange = sinon.spy();
+        const engine = new SelectEngine(
+          {
+            multiple,
+            get value() {
+              return multiple ? ["a"] : null;
+            },
+            options: () => [
+              { id: "a", name: `${state.label} alpha` },
+              { id: "b", name: `${state.label} beta` },
+            ],
+          },
+          { onChange }
+        );
+        const current = snapshot(engine);
+        const [alpha, beta] = current.options.map((option) => option.record);
+        engine.select(current.rows[1].option);
+
+        assert.true(onChange.calledOnce, "an enabled pick emits once");
+        assert.deepEqual(
+          onChange.firstCall.args[0],
+          multiple ? ["a", "b"] : "b",
+          "the pick emits the expected values"
+        );
+        const payload = onChange.firstCall.args[1];
+        const expected = multiple ? [alpha, beta] : [beta];
+        const emitted = multiple ? payload : [payload];
+        for (const [index, record] of expected.entries()) {
+          assert.strictEqual(
+            emitted[index],
+            record,
+            `onChange receives local record ${record.id} from the loaded input`
+          );
+        }
+        const resolved = engine.resolveSelection(multiple ? ["a", "b"] : "b");
+        const resolvedRecords = multiple ? resolved : [resolved];
+        for (const [index, record] of expected.entries()) {
+          assert.strictEqual(
+            resolvedRecords[index],
+            record,
+            `selection resolution returns local record ${record.id} synchronously`
+          );
+        }
+        assertSnapshot(assert, engine, current, multiple);
+
+        state.label = "After";
+        const refreshed = snapshot(engine);
+        const [nextAlpha, nextBeta] = refreshed.options.map(
+          (option) => option.record
+        );
+        assert.notStrictEqual(
+          nextBeta,
+          beta,
+          "the tracked change replaces the record before the next pick"
+        );
+        engine.select(refreshed.rows[1].option);
+        assert.strictEqual(
+          onChange.callCount,
+          2,
+          "the refreshed enabled pick emits again"
+        );
+        const nextPayload = onChange.lastCall.args[1];
+        const nextExpected = multiple ? [nextAlpha, nextBeta] : [nextBeta];
+        const nextEmitted = multiple ? nextPayload : [nextPayload];
+        for (const [index, record] of nextExpected.entries()) {
+          assert.strictEqual(
+            nextEmitted[index],
+            record,
+            `the later onChange emits refreshed local record ${record.id}`
+          );
+        }
+        assertSnapshot(assert, engine, refreshed, multiple);
+      });
+    }
+
+    for (const source of ["static array", "paged source"]) {
+      test(`caching leaves the ${source} record and resolved option identities unchanged`, async function (assert) {
+        const alpha = { id: "a", name: "Alpha" };
+        const beta = { id: "b", name: "Beta" };
+        const options = [alpha, beta];
+        const load = sinon.spy(() => options);
+        const engine = new SelectEngine(
+          mergeArgs(source === "static array" ? { options } : { load })
+        );
+        const loaded = await engine.loadOptions(engine.loadContext);
+        const current = { options: loaded, rows: engine.buildRows(loaded) };
+        assertSnapshot(assert, engine, current);
+        const rebuilt = engine.buildRows(loaded);
+        const reread = await engine.loadOptions(engine.loadContext);
+        for (let index = 0; index < options.length; index++) {
+          assert.strictEqual(
+            current.rows[index].record,
+            options[index],
+            "the original source record is preserved"
+          );
+          assert.strictEqual(
+            rebuilt[index].resolved,
+            current.rows[index].resolved,
+            "an unchanged build reuses the listed resolved option"
+          );
+          assert.strictEqual(
+            reread[index].record,
+            options[index],
+            "a repeated load preserves the original record"
+          );
+        }
+        assert.strictEqual(
+          load.callCount,
+          source === "static array" ? 0 : 1,
+          "reads and builds do not introduce extra page requests"
+        );
+      });
+    }
+  }
+);
+
+module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
   setupTest(hooks);
 
   test("merges complementary sources and derives precedence afresh", async function (assert) {
@@ -4112,619 +4151,625 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
   });
 });
 
-module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
-  setupTest(hooks);
+module(
+  "Unit | ui-kit | select | SelectEngine | disabled picks",
+  function (hooks) {
+    setupTest(hooks);
 
-  const paths = {
-    "engine.select": (engine, input) => engine.select(input),
-    "engine.toggle": (engine, input) => engine.toggle(input),
-    "engine.activate": (engine, input) => engine.activate(input),
-    "engine.selectMany": (engine, input) => engine.selectMany([input]),
-    "control.select": (engine, input) => engine.control.select(input),
-    "control.selectMany": (engine, input) => engine.control.selectMany([input]),
-    "scope.select": (engine, input) =>
-      engine.update((scope) => scope.select(input)),
-    "scope.selectMany": (engine, input) =>
-      engine.update((scope) => scope.selectMany([input])),
-  };
+    const paths = {
+      "engine.select": (engine, input) => engine.select(input),
+      "engine.toggle": (engine, input) => engine.toggle(input),
+      "engine.activate": (engine, input) => engine.activate(input),
+      "engine.selectMany": (engine, input) => engine.selectMany([input]),
+      "control.select": (engine, input) => engine.control.select(input),
+      "control.selectMany": (engine, input) =>
+        engine.control.selectMany([input]),
+      "scope.select": (engine, input) =>
+        engine.update((scope) => scope.select(input)),
+      "scope.selectMany": (engine, input) =>
+        engine.update((scope) => scope.selectMany([input])),
+    };
 
-  for (const source of ["list", "valueRecords"]) {
-    test(`every pick path refuses a bare record disabled by ${source} without staging it`, async function (assert) {
-      for (const [path, pick] of Object.entries(paths)) {
-        const record = { id: "blocked", name: "Unaccepted record" };
-        const authority = { id: record.id, name: "Authoritative record" };
-        const disabled = selectOption(authority, { disabled: true });
-        const state = trackedObject({
-          value: [],
-          options: source === "list" ? [disabled] : [],
-          records: source === "valueRecords" ? [disabled] : [],
-        });
-        const onChange = sinon.spy((value) => (state.value = value));
+    for (const source of ["list", "valueRecords"]) {
+      test(`every pick path refuses a bare record disabled by ${source} without staging it`, async function (assert) {
+        for (const [path, pick] of Object.entries(paths)) {
+          const record = { id: "blocked", name: "Unaccepted record" };
+          const authority = { id: record.id, name: "Authoritative record" };
+          const disabled = selectOption(authority, { disabled: true });
+          const state = trackedObject({
+            value: [],
+            options: source === "list" ? [disabled] : [],
+            records: source === "valueRecords" ? [disabled] : [],
+          });
+          const onChange = sinon.spy((value) => (state.value = value));
+          const engine = new SelectEngine(
+            {
+              multiple: true,
+              options: () => state.options,
+              get valueRecords() {
+                return state.records;
+              },
+              get value() {
+                return state.value;
+              },
+            },
+            { onChange }
+          );
+
+          await pick(engine, record);
+
+          assert.strictEqual(
+            onChange.callCount,
+            0,
+            `${path}: a merged disabled pick emits nothing`
+          );
+          assert.deepEqual(
+            state.value,
+            [],
+            `${path}: the controlled value stays empty`
+          );
+          state.options = [];
+          state.records = [];
+          assert.strictEqual(
+            engine.resolveSingleSync(record.id),
+            undefined,
+            `${path}: refusal leaves no accepted sighting after its source disappears`
+          );
+          state.value = [record.id];
+          assert.strictEqual(
+            engine.resolveSingleSync(record.id),
+            undefined,
+            `${path}: a later parent value cannot publish a refused staged record`
+          );
+          assert.strictEqual(
+            engine.resolvedOptionFor(record.id, { kind: "held" }),
+            undefined,
+            `${path}: no refused input survives as a held resolved option`
+          );
+        }
+      });
+
+      test(`single selectMany continues after a bare record disabled by ${source}`, function (assert) {
+        const blocked = { id: "blocked", name: "Blocked" };
+        const enabled = { id: "enabled", name: "Enabled" };
+        const disabled = selectOption(blocked, { disabled: true });
+        const onChange = sinon.spy();
         const engine = new SelectEngine(
           {
-            multiple: true,
-            options: () => state.options,
-            get valueRecords() {
-              return state.records;
-            },
-            get value() {
-              return state.value;
-            },
+            options: source === "list" ? [disabled, enabled] : [enabled],
+            valueRecords: source === "valueRecords" ? [disabled] : [],
           },
           { onChange }
         );
 
-        await pick(engine, record);
+        engine.control.selectMany([blocked, enabled]);
 
         assert.strictEqual(
-          onChange.callCount,
-          0,
-          `${path}: a merged disabled pick emits nothing`
+          onChange.firstCall?.args[0],
+          enabled.id,
+          "the first eligible input wins instead of terminating at a refused key"
+        );
+        assert.strictEqual(onChange.callCount, 1, "single mode emits once");
+        assert.strictEqual(
+          onChange.firstCall?.args[1],
+          enabled,
+          "the accepted payload stays a record"
+        );
+      });
+
+      test(`an explicit enabled ${source} outranks disabled pick settings`, function (assert) {
+        const record = { id: "enabled", name: "Enabled" };
+        const enabled = selectOption(record, { disabled: false });
+        const onChange = sinon.spy();
+        const engine = new SelectEngine(
+          {
+            options: source === "list" ? [enabled] : [],
+            valueRecords: source === "valueRecords" ? [enabled] : [],
+          },
+          { onChange }
+        );
+
+        engine.control.select(selectOption(record, { disabled: true }));
+
+        assert.strictEqual(
+          onChange.firstCall?.args[0],
+          record.id,
+          "pick settings contribute below the explicit source state"
+        );
+        assert.strictEqual(
+          onChange.firstCall?.args[1],
+          record,
+          "an enabled merged resolved option emits its record"
+        );
+        const onBatchChange = sinon.spy();
+        const batch = new SelectEngine(
+          {
+            multiple: true,
+            options: source === "list" ? [enabled] : [],
+            valueRecords: source === "valueRecords" ? [enabled] : [],
+          },
+          { onChange: onBatchChange }
+        );
+        batch.control.selectMany([selectOption(record, { disabled: true })]);
+        assert.deepEqual(
+          onBatchChange.firstCall?.args[0],
+          [record.id],
+          "batch eligibility also uses merged precedence instead of the raw disabled wrapper"
         );
         assert.deepEqual(
-          state.value,
-          [],
-          `${path}: the controlled value stays empty`
+          onBatchChange.firstCall?.args[1],
+          [record],
+          "the enabled batch emits records only"
         );
-        state.options = [];
-        state.records = [];
-        assert.strictEqual(
-          engine.resolveSingleSync(record.id),
-          undefined,
-          `${path}: refusal leaves no accepted sighting after its source disappears`
-        );
-        state.value = [record.id];
-        assert.strictEqual(
-          engine.resolveSingleSync(record.id),
-          undefined,
-          `${path}: a later parent value cannot publish a refused staged record`
-        );
-        assert.strictEqual(
-          engine.resolvedOptionFor(record.id, { kind: "held" }),
-          undefined,
-          `${path}: no refused input survives as a held resolved option`
-        );
-      }
-    });
+      });
+    }
 
-    test(`single selectMany continues after a bare record disabled by ${source}`, function (assert) {
-      const blocked = { id: "blocked", name: "Blocked" };
-      const enabled = { id: "enabled", name: "Enabled" };
-      const disabled = selectOption(blocked, { disabled: true });
-      const onChange = sinon.spy();
-      const engine = new SelectEngine(
-        {
-          options: source === "list" ? [disabled, enabled] : [enabled],
-          valueRecords: source === "valueRecords" ? [disabled] : [],
-        },
-        { onChange }
-      );
-
-      engine.control.selectMany([blocked, enabled]);
-
-      assert.strictEqual(
-        onChange.firstCall?.args[0],
-        enabled.id,
-        "the first eligible input wins instead of terminating at a refused key"
-      );
-      assert.strictEqual(onChange.callCount, 1, "single mode emits once");
-      assert.strictEqual(
-        onChange.firstCall?.args[1],
-        enabled,
-        "the accepted payload stays a record"
-      );
-    });
-
-    test(`an explicit enabled ${source} outranks disabled pick settings`, function (assert) {
-      const record = { id: "enabled", name: "Enabled" };
-      const enabled = selectOption(record, { disabled: false });
-      const onChange = sinon.spy();
-      const engine = new SelectEngine(
-        {
-          options: source === "list" ? [enabled] : [],
-          valueRecords: source === "valueRecords" ? [enabled] : [],
-        },
-        { onChange }
-      );
-
-      engine.control.select(selectOption(record, { disabled: true }));
-
-      assert.strictEqual(
-        onChange.firstCall?.args[0],
-        record.id,
-        "pick settings contribute below the explicit source state"
-      );
-      assert.strictEqual(
-        onChange.firstCall?.args[1],
-        record,
-        "an enabled merged resolved option emits its record"
-      );
-      const onBatchChange = sinon.spy();
-      const batch = new SelectEngine(
-        {
-          multiple: true,
-          options: source === "list" ? [enabled] : [],
-          valueRecords: source === "valueRecords" ? [enabled] : [],
-        },
-        { onChange: onBatchChange }
-      );
-      batch.control.selectMany([selectOption(record, { disabled: true })]);
-      assert.deepEqual(
-        onBatchChange.firstCall?.args[0],
-        [record.id],
-        "batch eligibility also uses merged precedence instead of the raw disabled wrapper"
-      );
-      assert.deepEqual(
-        onBatchChange.firstCall?.args[1],
-        [record],
-        "the enabled batch emits records only"
-      );
-    });
-  }
-
-  test("own pick settings refuse an otherwise unknown key without leaving properties or a staged record", function (assert) {
-    const record = { id: "blocked", name: "Blocked" };
-    const state = trackedObject({ value: null });
-    const onChange = sinon.spy((value) => (state.value = value));
-    const engine = new SelectEngine(
-      {
-        options: [],
-        get value() {
-          return state.value;
-        },
-      },
-      { onChange }
-    );
-
-    engine.control.select(
-      selectOption(record, { disabled: true, description: "Refused input" })
-    );
-
-    assert.strictEqual(
-      onChange.callCount,
-      0,
-      "the pick's own disabled state refuses an unknown key"
-    );
-    assert.strictEqual(state.value, null, "the value is unchanged");
-    state.value = record.id;
-    assert.strictEqual(
-      engine.resolveSingleSync(record.id),
-      undefined,
-      "late parent acceptance cannot publish a refused record"
-    );
-    assert.strictEqual(
-      engine.resolvedOptionFor(record.id, { kind: "held" }),
-      undefined,
-      "neither disabled nor description properties were staged"
-    );
-  });
-
-  test("a listed disabled state outranks an explicitly enabled pick", function (assert) {
-    const record = { id: "blocked", name: "Blocked" };
-    const onChange = sinon.spy();
-    const engine = new SelectEngine(
-      { options: [selectOption(record, { disabled: true })] },
-      { onChange }
-    );
-
-    engine.control.select(selectOption(record, { disabled: false }));
-
-    assert.strictEqual(
-      onChange.callCount,
-      0,
-      "an explicit pick-tier false cannot override list-tier true"
-    );
-  });
-
-  test("re-confirming a held disabled option still resolves the authoritative record and closes", function (assert) {
-    const record = { id: "held", name: "Authoritative" };
-    const copy = { id: record.id, name: "Pick copy" };
-    const disabled = selectOption(copy, { disabled: true });
-    const onReconfirm = sinon.spy();
-    const requestClose = sinon.spy();
-    const onChange = sinon.spy();
-    const engine = new SelectEngine(
-      {
-        options: [record],
-        valueRecords: [selectOption(record, { disabled: true })],
-        get value() {
-          return record.id;
-        },
-      },
-      { onReconfirm, requestClose, onChange }
-    );
-
-    engine.control.select(disabled);
-
-    assert.strictEqual(
-      onReconfirm.callCount,
-      1,
-      "disabled is checked after re-confirm"
-    );
-    assert.strictEqual(
-      onReconfirm.firstCall?.args[0],
-      record,
-      "re-confirm receives the key's authoritative record"
-    );
-    assert.true(
-      onReconfirm.firstCall?.args[1]?.programmatic,
-      "re-confirm keeps its programmatic origin"
-    );
-    assert.strictEqual(
-      requestClose.callCount,
-      1,
-      "single re-confirm still requests close"
-    );
-    assert.strictEqual(
-      onChange.callCount,
-      0,
-      "re-confirm is never an addition"
-    );
-    assert.strictEqual(
-      engine.value,
-      record.id,
-      "re-confirm keeps the held value"
-    );
-  });
-
-  test("a held disabled option can be toggled off and explicitly deselected", function (assert) {
-    const record = { id: "held", name: "Held" };
-    const disabled = selectOption(record, { disabled: true });
-    const state = trackedObject({ value: [record.id] });
-    const onChange = sinon.spy((value) => (state.value = value));
-    const engine = new SelectEngine(
-      {
-        multiple: true,
-        options: [disabled],
-        get value() {
-          return state.value;
-        },
-      },
-      { onChange }
-    );
-
-    engine.toggle(disabled);
-    assert.deepEqual(
-      state.value,
-      [],
-      "toggle deselects before checking disabled additions"
-    );
-    state.value = [record.id];
-    engine.control.deselect(disabled);
-    assert.deepEqual(
-      state.value,
-      [],
-      "explicit deselection also remains available"
-    );
-    assert.strictEqual(
-      onChange.callCount,
-      2,
-      "each removal emits exactly once"
-    );
-  });
-
-  test("merged refusals consume neither batch capacity nor duplicate counts", function (assert) {
-    const blocked = { id: 1, name: "Blocked" };
-    const a = { id: 2, name: "A" };
-    const b = { id: 3, name: "B" };
-    const c = { id: 4, name: "C" };
-    const onChange = sinon.spy();
-    const engine = new SelectEngine(
-      {
-        multiple: true,
-        maximum: 2,
-        options: [selectOption(blocked, { disabled: true }), a, b, c],
-      },
-      { onChange }
-    );
-
-    engine.control.selectMany([blocked, { ...blocked, id: "1" }, a, b, c]);
-
-    assert.deepEqual(
-      onChange.firstCall?.args[0],
-      [2, 3],
-      "refused inputs leave both slots for later eligible inputs"
-    );
-    assert.deepEqual(
-      onChange.firstCall?.args[1],
-      [a, b],
-      "only accepted records reach the payload"
-    );
-    assert.deepEqual(
-      onChange.firstCall?.args[2]?.origin?.bulk,
-      { added: 2, held: 0, limit: 1 },
-      "refused duplicates count as neither held nor capped inputs"
-    );
-    assert.strictEqual(onChange.callCount, 1, "the batch emits once");
-  });
-
-  test("refused wrappers and actions do not reserve their key against a later eligible batch input", function (assert) {
-    const a = { id: 1, name: "A" };
-    const b = { id: 2, name: "B" };
-    const c = { id: 3, name: "C" };
-    const onSelect = sinon.spy();
-    const onChange = sinon.spy();
-    const engine = new SelectEngine(
-      { multiple: true, maximum: 2 },
-      { onChange }
-    );
-
-    engine.control.selectMany([
-      selectOption(a, { disabled: true }),
-      selectOption(a, { onSelect }),
-      a,
-      { ...a, id: "1" },
-      b,
-      c,
-    ]);
-
-    assert.deepEqual(
-      onChange.firstCall?.args[0],
-      [1, 2],
-      "the later bare record is eligible after refused same-key inputs"
-    );
-    assert.deepEqual(
-      onChange.firstCall?.args[1],
-      [a, b],
-      "accepted records keep their identity and order"
-    );
-    assert.deepEqual(
-      onChange.firstCall?.args[2]?.origin?.bulk,
-      { added: 2, held: 1, limit: 1 },
-      "only an accepted duplicate and an eligible excess input count"
-    );
-    assert.strictEqual(
-      onSelect.callCount,
-      0,
-      "selectMany never activates action options"
-    );
-  });
-
-  test("engine.activate retains the existing action activation rule", function (assert) {
-    const onSelect = sinon.spy();
-    const onChange = sinon.spy();
-    const engine = new SelectEngine({}, { onChange });
-    const record = { id: "action", name: "Action" };
-    const option = selectOption(record, { disabled: true, onSelect });
-
-    engine.activate(option);
-
-    assert.strictEqual(
-      onSelect.callCount,
-      1,
-      "engine activation still runs an action's callback even with disabled settings"
-    );
-    assert.strictEqual(
-      onSelect.firstCall?.args[0],
-      engine.control,
-      "the callback receives the live control"
-    );
-    assert.strictEqual(
-      onSelect.firstCall?.args[1],
-      record,
-      "the callback receives its bound record"
-    );
-    assert.strictEqual(onChange.callCount, 0, "actions never become values");
-  });
-
-  test("a matching resolver answer refuses a bare pick", async function (assert) {
-    const record = { id: "answer", name: "Resolved disabled" };
-    const onChange = sinon.spy();
-    const engine = new SelectEngine(
-      {
-        options: [],
-        resolveValue: () => selectOption(record, { disabled: true }),
-      },
-      { onChange }
-    );
-    await engine.resolveSelection(record.id);
-
-    engine.control.select(record);
-
-    assert.strictEqual(
-      onChange.callCount,
-      0,
-      "the matching answer contributes disabled to a bare pick"
-    );
-    assert.strictEqual(
-      engine.value,
-      null,
-      "the answer is known but never picked"
-    );
-  });
-
-  test("pick settings outrank a matching resolver answer", async function (assert) {
-    const record = { id: "answer", name: "Resolved disabled" };
-    const onChange = sinon.spy();
-    const engine = new SelectEngine(
-      {
-        options: [],
-        resolveValue: () => selectOption(record, { disabled: true }),
-      },
-      { onChange }
-    );
-    await engine.resolveSelection(record.id);
-
-    engine.control.select(selectOption(record, { disabled: false }));
-
-    assert.strictEqual(
-      onChange.firstCall?.args[0],
-      record.id,
-      "explicit pick-tier false outranks answer-tier true"
-    );
-    assert.strictEqual(
-      onChange.firstCall?.args[1],
-      record,
-      "the enabled pick still emits the resolved record"
-    );
-  });
-
-  test("held pick state survives source removal without blocking re-confirm or deselection", function (assert) {
-    const record = { id: "held", name: "Held" };
-    const state = trackedObject({
-      value: null,
-      options: [selectOption(record, { disabled: false })],
-    });
-    const onChange = sinon.spy((value) => (state.value = value));
-    const onReconfirm = sinon.spy();
-    const engine = new SelectEngine(
-      {
-        options: () => state.options,
-        get value() {
-          return state.value;
-        },
-      },
-      { onChange, onReconfirm }
-    );
-
-    engine.control.select(selectOption(record, { disabled: true }));
-    assert.strictEqual(
-      state.value,
-      record.id,
-      "the explicit enabled list permits the lower-tier disabled pick"
-    );
-    state.options = [];
-    assert.true(
-      engine.heldOption(record).disabled,
-      "removing the list reveals the accepted pick's disabled state"
-    );
-
-    engine.control.select(record);
-    assert.strictEqual(
-      onReconfirm.callCount,
-      1,
-      "merged held-pick disabled state does not block re-confirm"
-    );
-    assert.strictEqual(
-      onReconfirm.firstCall?.args[0],
-      record,
-      "re-confirm keeps the accepted record"
-    );
-    engine.control.deselect(record);
-    assert.strictEqual(
-      state.value,
-      null,
-      "a disabled held pick can still be deselected"
-    );
-    assert.strictEqual(
-      onChange.callCount,
-      2,
-      "only the initial enabled addition and the removal emit"
-    );
-  });
-
-  for (const mode of ["disables a listed row", "adds a disabled row"]) {
-    test(`control.select refuses a row a content step ${mode}`, function (assert) {
-      const blocked = { id: "blocked", name: "Blocked" };
-      const enabled = { id: "enabled", name: "Enabled" };
-      const disables = mode === "disables a listed row";
-      customize((spec) =>
-        spec.content((options) =>
-          disables
-            ? options.map((option) =>
-                option.record.id === blocked.id
-                  ? option.with({ disabled: true })
-                  : option
-              )
-            : [...options, selectOption(blocked, { disabled: true })]
-        )
-      );
-
+    test("own pick settings refuse an otherwise unknown key without leaving properties or a staged record", function (assert) {
+      const record = { id: "blocked", name: "Blocked" };
       const state = trackedObject({ value: null });
       const onChange = sinon.spy((value) => (state.value = value));
       const engine = new SelectEngine(
         {
-          options: disables ? [blocked, enabled] : [enabled],
+          options: [],
           get value() {
             return state.value;
           },
         },
         { onChange }
       );
-      const rows = engine.buildRows(engine.loadOptions());
-      assert.true(
-        rows.find((row) => row.value === blocked.id)?.flags.disabled,
-        "the built list shows the content step's row disabled"
+
+      engine.control.select(
+        selectOption(record, { disabled: true, description: "Refused input" })
       );
 
-      engine.control.select(blocked);
       assert.strictEqual(
         onChange.callCount,
         0,
-        "a pick of the displayed disabled key emits nothing"
+        "the pick's own disabled state refuses an unknown key"
       );
-      assert.strictEqual(state.value, null, "the caller's value stays empty");
+      assert.strictEqual(state.value, null, "the value is unchanged");
+      state.value = record.id;
+      assert.strictEqual(
+        engine.resolveSingleSync(record.id),
+        undefined,
+        "late parent acceptance cannot publish a refused record"
+      );
+      assert.strictEqual(
+        engine.resolvedOptionFor(record.id, { kind: "held" }),
+        undefined,
+        "neither disabled nor description properties were staged"
+      );
+    });
 
-      engine.control.select(enabled);
+    test("a listed disabled state outranks an explicitly enabled pick", function (assert) {
+      const record = { id: "blocked", name: "Blocked" };
+      const onChange = sinon.spy();
+      const engine = new SelectEngine(
+        { options: [selectOption(record, { disabled: true })] },
+        { onChange }
+      );
+
+      engine.control.select(selectOption(record, { disabled: false }));
+
+      assert.strictEqual(
+        onChange.callCount,
+        0,
+        "an explicit pick-tier false cannot override list-tier true"
+      );
+    });
+
+    test("re-confirming a held disabled option still resolves the authoritative record and closes", function (assert) {
+      const record = { id: "held", name: "Authoritative" };
+      const copy = { id: record.id, name: "Pick copy" };
+      const disabled = selectOption(copy, { disabled: true });
+      const onReconfirm = sinon.spy();
+      const requestClose = sinon.spy();
+      const onChange = sinon.spy();
+      const engine = new SelectEngine(
+        {
+          options: [record],
+          valueRecords: [selectOption(record, { disabled: true })],
+          get value() {
+            return record.id;
+          },
+        },
+        { onReconfirm, requestClose, onChange }
+      );
+
+      engine.control.select(disabled);
+
+      assert.strictEqual(
+        onReconfirm.callCount,
+        1,
+        "disabled is checked after re-confirm"
+      );
+      assert.strictEqual(
+        onReconfirm.firstCall?.args[0],
+        record,
+        "re-confirm receives the key's authoritative record"
+      );
+      assert.true(
+        onReconfirm.firstCall?.args[1]?.programmatic,
+        "re-confirm keeps its programmatic origin"
+      );
+      assert.strictEqual(
+        requestClose.callCount,
+        1,
+        "single re-confirm still requests close"
+      );
+      assert.strictEqual(
+        onChange.callCount,
+        0,
+        "re-confirm is never an addition"
+      );
+      assert.strictEqual(
+        engine.value,
+        record.id,
+        "re-confirm keeps the held value"
+      );
+    });
+
+    test("a held disabled option can be toggled off and explicitly deselected", function (assert) {
+      const record = { id: "held", name: "Held" };
+      const disabled = selectOption(record, { disabled: true });
+      const state = trackedObject({ value: [record.id] });
+      const onChange = sinon.spy((value) => (state.value = value));
+      const engine = new SelectEngine(
+        {
+          multiple: true,
+          options: [disabled],
+          get value() {
+            return state.value;
+          },
+        },
+        { onChange }
+      );
+
+      engine.toggle(disabled);
+      assert.deepEqual(
+        state.value,
+        [],
+        "toggle deselects before checking disabled additions"
+      );
+      state.value = [record.id];
+      engine.control.deselect(disabled);
+      assert.deepEqual(
+        state.value,
+        [],
+        "explicit deselection also remains available"
+      );
+      assert.strictEqual(
+        onChange.callCount,
+        2,
+        "each removal emits exactly once"
+      );
+    });
+
+    test("merged refusals consume neither batch capacity nor duplicate counts", function (assert) {
+      const blocked = { id: 1, name: "Blocked" };
+      const a = { id: 2, name: "A" };
+      const b = { id: 3, name: "B" };
+      const c = { id: 4, name: "C" };
+      const onChange = sinon.spy();
+      const engine = new SelectEngine(
+        {
+          multiple: true,
+          maximum: 2,
+          options: [selectOption(blocked, { disabled: true }), a, b, c],
+        },
+        { onChange }
+      );
+
+      engine.control.selectMany([blocked, { ...blocked, id: "1" }, a, b, c]);
+
+      assert.deepEqual(
+        onChange.firstCall?.args[0],
+        [2, 3],
+        "refused inputs leave both slots for later eligible inputs"
+      );
+      assert.deepEqual(
+        onChange.firstCall?.args[1],
+        [a, b],
+        "only accepted records reach the payload"
+      );
+      assert.deepEqual(
+        onChange.firstCall?.args[2]?.origin?.bulk,
+        { added: 2, held: 0, limit: 1 },
+        "refused duplicates count as neither held nor capped inputs"
+      );
+      assert.strictEqual(onChange.callCount, 1, "the batch emits once");
+    });
+
+    test("refused wrappers and actions do not reserve their key against a later eligible batch input", function (assert) {
+      const a = { id: 1, name: "A" };
+      const b = { id: 2, name: "B" };
+      const c = { id: 3, name: "C" };
+      const onSelect = sinon.spy();
+      const onChange = sinon.spy();
+      const engine = new SelectEngine(
+        { multiple: true, maximum: 2 },
+        { onChange }
+      );
+
+      engine.control.selectMany([
+        selectOption(a, { disabled: true }),
+        selectOption(a, { onSelect }),
+        a,
+        { ...a, id: "1" },
+        b,
+        c,
+      ]);
+
+      assert.deepEqual(
+        onChange.firstCall?.args[0],
+        [1, 2],
+        "the later bare record is eligible after refused same-key inputs"
+      );
+      assert.deepEqual(
+        onChange.firstCall?.args[1],
+        [a, b],
+        "accepted records keep their identity and order"
+      );
+      assert.deepEqual(
+        onChange.firstCall?.args[2]?.origin?.bulk,
+        { added: 2, held: 1, limit: 1 },
+        "only an accepted duplicate and an eligible excess input count"
+      );
+      assert.strictEqual(
+        onSelect.callCount,
+        0,
+        "selectMany never activates action options"
+      );
+    });
+
+    test("engine.activate retains the existing action activation rule", function (assert) {
+      const onSelect = sinon.spy();
+      const onChange = sinon.spy();
+      const engine = new SelectEngine({}, { onChange });
+      const record = { id: "action", name: "Action" };
+      const option = selectOption(record, { disabled: true, onSelect });
+
+      engine.activate(option);
+
+      assert.strictEqual(
+        onSelect.callCount,
+        1,
+        "engine activation still runs an action's callback even with disabled settings"
+      );
+      assert.strictEqual(
+        onSelect.firstCall?.args[0],
+        engine.control,
+        "the callback receives the live control"
+      );
+      assert.strictEqual(
+        onSelect.firstCall?.args[1],
+        record,
+        "the callback receives its bound record"
+      );
+      assert.strictEqual(onChange.callCount, 0, "actions never become values");
+    });
+
+    test("a matching resolver answer refuses a bare pick", async function (assert) {
+      const record = { id: "answer", name: "Resolved disabled" };
+      const onChange = sinon.spy();
+      const engine = new SelectEngine(
+        {
+          options: [],
+          resolveValue: () => selectOption(record, { disabled: true }),
+        },
+        { onChange }
+      );
+      await engine.resolveSelection(record.id);
+
+      engine.control.select(record);
+
+      assert.strictEqual(
+        onChange.callCount,
+        0,
+        "the matching answer contributes disabled to a bare pick"
+      );
+      assert.strictEqual(
+        engine.value,
+        null,
+        "the answer is known but never picked"
+      );
+    });
+
+    test("pick settings outrank a matching resolver answer", async function (assert) {
+      const record = { id: "answer", name: "Resolved disabled" };
+      const onChange = sinon.spy();
+      const engine = new SelectEngine(
+        {
+          options: [],
+          resolveValue: () => selectOption(record, { disabled: true }),
+        },
+        { onChange }
+      );
+      await engine.resolveSelection(record.id);
+
+      engine.control.select(selectOption(record, { disabled: false }));
+
+      assert.strictEqual(
+        onChange.firstCall?.args[0],
+        record.id,
+        "explicit pick-tier false outranks answer-tier true"
+      );
+      assert.strictEqual(
+        onChange.firstCall?.args[1],
+        record,
+        "the enabled pick still emits the resolved record"
+      );
+    });
+
+    test("held pick state survives source removal without blocking re-confirm or deselection", function (assert) {
+      const record = { id: "held", name: "Held" };
+      const state = trackedObject({
+        value: null,
+        options: [selectOption(record, { disabled: false })],
+      });
+      const onChange = sinon.spy((value) => (state.value = value));
+      const onReconfirm = sinon.spy();
+      const engine = new SelectEngine(
+        {
+          options: () => state.options,
+          get value() {
+            return state.value;
+          },
+        },
+        { onChange, onReconfirm }
+      );
+
+      engine.control.select(selectOption(record, { disabled: true }));
+      assert.strictEqual(
+        state.value,
+        record.id,
+        "the explicit enabled list permits the lower-tier disabled pick"
+      );
+      state.options = [];
+      assert.true(
+        engine.heldOption(record).disabled,
+        "removing the list reveals the accepted pick's disabled state"
+      );
+
+      engine.control.select(record);
+      assert.strictEqual(
+        onReconfirm.callCount,
+        1,
+        "merged held-pick disabled state does not block re-confirm"
+      );
+      assert.strictEqual(
+        onReconfirm.firstCall?.args[0],
+        record,
+        "re-confirm keeps the accepted record"
+      );
+      engine.control.deselect(record);
+      assert.strictEqual(
+        state.value,
+        null,
+        "a disabled held pick can still be deselected"
+      );
+      assert.strictEqual(
+        onChange.callCount,
+        2,
+        "only the initial enabled addition and the removal emit"
+      );
+    });
+
+    for (const mode of ["disables a listed row", "adds a disabled row"]) {
+      test(`control.select refuses a row a content step ${mode}`, function (assert) {
+        const blocked = { id: "blocked", name: "Blocked" };
+        const enabled = { id: "enabled", name: "Enabled" };
+        const disables = mode === "disables a listed row";
+        customize((spec) =>
+          spec.content((options) =>
+            disables
+              ? options.map((option) =>
+                  option.record.id === blocked.id
+                    ? option.with({ disabled: true })
+                    : option
+                )
+              : [...options, selectOption(blocked, { disabled: true })]
+          )
+        );
+
+        const state = trackedObject({ value: null });
+        const onChange = sinon.spy((value) => (state.value = value));
+        const engine = new SelectEngine(
+          {
+            options: disables ? [blocked, enabled] : [enabled],
+            get value() {
+              return state.value;
+            },
+          },
+          { onChange }
+        );
+        const rows = engine.buildRows(engine.loadOptions());
+        assert.true(
+          rows.find((row) => row.value === blocked.id)?.flags.disabled,
+          "the built list shows the content step's row disabled"
+        );
+
+        engine.control.select(blocked);
+        assert.strictEqual(
+          onChange.callCount,
+          0,
+          "a pick of the displayed disabled key emits nothing"
+        );
+        assert.strictEqual(state.value, null, "the caller's value stays empty");
+
+        engine.control.select(enabled);
+        assert.strictEqual(
+          onChange.callCount,
+          1,
+          "the same API still permits the enabled row"
+        );
+        assert.strictEqual(
+          state.value,
+          enabled.id,
+          "the caller accepts only the enabled key"
+        );
+      });
+    }
+
+    test("a held key omitted by the last build cannot enable an immediate pick after deselection", function (assert) {
+      const a = { id: "a", name: "A" };
+      const b = { id: "b", name: "B" };
+      const state = trackedObject({ value: [a.id] });
+      const onChange = sinon.spy((value) => (state.value = value));
+      const engine = new SelectEngine(
+        {
+          multiple: true,
+          options: [a, b],
+          get value() {
+            return state.value;
+          },
+        },
+        { onChange }
+      );
+      const firstRows = engine.buildRows([
+        selectOption(a, { disabled: false }),
+      ]);
+      assert.deepEqual(
+        firstRows.map((row) => row.value),
+        [a.id],
+        "the first build shows the held A"
+      );
+      assert.false(firstRows[0].flags.disabled, "A's first row is enabled");
+
+      const lastRows = engine.buildRows([selectOption(b, { disabled: false })]);
+      assert.deepEqual(
+        lastRows.map((row) => row.value),
+        [b.id],
+        "the last build shows only B while A remains held"
+      );
+
+      engine.control.deselect(a);
+      engine.control.select(selectOption(a, { disabled: true }));
+
       assert.strictEqual(
         onChange.callCount,
         1,
-        "the same API still permits the enabled row"
+        "only deselection emits; A's omitted row cannot enable the immediate disabled pick"
+      );
+      assert.deepEqual(state.value, [], "A stays deselected");
+      assert.deepEqual(
+        onChange.firstCall?.args[0],
+        [],
+        "the emitted change removes A"
+      );
+
+      engine.control.select(selectOption(b, { disabled: true }));
+
+      assert.deepEqual(
+        state.value,
+        [b.id],
+        "B's enabled row from the last build still outranks its disabled pick input"
       );
       assert.strictEqual(
-        state.value,
-        enabled.id,
-        "the caller accepts only the enabled key"
+        onChange.callCount,
+        2,
+        "only removal and B's addition emit"
       );
     });
   }
-
-  test("a held key omitted by the last build cannot enable an immediate pick after deselection", function (assert) {
-    const a = { id: "a", name: "A" };
-    const b = { id: "b", name: "B" };
-    const state = trackedObject({ value: [a.id] });
-    const onChange = sinon.spy((value) => (state.value = value));
-    const engine = new SelectEngine(
-      {
-        multiple: true,
-        options: [a, b],
-        get value() {
-          return state.value;
-        },
-      },
-      { onChange }
-    );
-    const firstRows = engine.buildRows([selectOption(a, { disabled: false })]);
-    assert.deepEqual(
-      firstRows.map((row) => row.value),
-      [a.id],
-      "the first build shows the held A"
-    );
-    assert.false(firstRows[0].flags.disabled, "A's first row is enabled");
-
-    const lastRows = engine.buildRows([selectOption(b, { disabled: false })]);
-    assert.deepEqual(
-      lastRows.map((row) => row.value),
-      [b.id],
-      "the last build shows only B while A remains held"
-    );
-
-    engine.control.deselect(a);
-    engine.control.select(selectOption(a, { disabled: true }));
-
-    assert.strictEqual(
-      onChange.callCount,
-      1,
-      "only deselection emits; A's omitted row cannot enable the immediate disabled pick"
-    );
-    assert.deepEqual(state.value, [], "A stays deselected");
-    assert.deepEqual(
-      onChange.firstCall?.args[0],
-      [],
-      "the emitted change removes A"
-    );
-
-    engine.control.select(selectOption(b, { disabled: true }));
-
-    assert.deepEqual(
-      state.value,
-      [b.id],
-      "B's enabled row from the last build still outranks its disabled pick input"
-    );
-    assert.strictEqual(
-      onChange.callCount,
-      2,
-      "only removal and B's addition emit"
-    );
-  });
-});
+);

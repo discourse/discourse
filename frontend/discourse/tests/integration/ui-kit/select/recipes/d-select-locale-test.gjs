@@ -1,7 +1,7 @@
 import { findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { DSelect } from "discourse/tests/helpers/d-select-helper";
+import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 
 /** A locale as the site settings service lists it. */

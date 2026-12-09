@@ -10,7 +10,7 @@ import {
 import { module, test } from "qunit";
 import SimpleList from "discourse/admin/components/simple-list";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 module("Integration | Component | SimpleList", function (hooks) {
   setupRenderingTest(hooks);

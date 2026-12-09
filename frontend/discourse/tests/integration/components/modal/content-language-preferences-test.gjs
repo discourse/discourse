@@ -2,8 +2,8 @@ import { find, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ContentLanguagePreferences from "discourse/components/modal/content-language-preferences";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 const ALL_LOCALES = [
   { name: "English", value: "en" },

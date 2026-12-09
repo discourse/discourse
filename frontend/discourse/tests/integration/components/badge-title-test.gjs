@@ -4,8 +4,8 @@ import { module, test } from "qunit";
 import BadgeTitle from "discourse/components/badge-title";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import { DSelect } from "discourse/tests/helpers/d-select-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 module("Integration | Component | BadgeTitle", function (hooks) {
   setupRenderingTest(hooks);

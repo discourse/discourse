@@ -3,9 +3,9 @@ import { module, test } from "qunit";
 import Form from "discourse/components/form";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
-import { ITEMS } from "discourse/tests/helpers/d-select-hosts";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { ITEMS } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import DSelect from "discourse/ui-kit/select/d-select";
 
 module(

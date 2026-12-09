@@ -24,8 +24,8 @@ import Site from "discourse/models/site";
 import GroupManageCategories from "discourse/templates/group/manage/categories";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import { DSelect as SelectDriver } from "discourse/tests/helpers/d-select-helper";
-import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
+import { DSelect as SelectDriver } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import {
   ALL_CATEGORIES_ID,
   NO_CATEGORIES_ID,

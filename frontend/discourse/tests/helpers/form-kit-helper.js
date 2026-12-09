@@ -3,10 +3,10 @@ import {
   codeEditorValue,
   fillInCodeEditor,
 } from "discourse/tests/helpers/code-editor-helper";
-import DSelectDOM from "discourse/tests/helpers/d-select-dom";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import { query } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import DSelectDOM from "discourse/tests/helpers/ui-kit/select/d-select-dom";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { NO_VALUE_OPTION } from "discourse/ui-kit/d-native-select";
 
 class Field {

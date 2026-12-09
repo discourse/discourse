@@ -3,7 +3,7 @@ import { module, test } from "qunit";
 import AdminWelcomeBannerForm from "discourse/admin/components/admin-welcome-banner-form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 module(
   "Integration | Component | AdminWelcomeBannerForm | new select controls",

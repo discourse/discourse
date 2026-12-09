@@ -15,7 +15,7 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 
@@ -33,7 +33,7 @@ function paste(text) {
   return event;
 }
 
-module("Integration | ui-kit | select | DSelect options", function (hooks) {
+module("Integration | ui-kit | select | DSelect | options", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.afterEach(function () {

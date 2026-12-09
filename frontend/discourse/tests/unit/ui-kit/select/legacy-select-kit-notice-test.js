@@ -46,7 +46,7 @@ function engineFor({
   );
 }
 
-module("Unit | ui-kit | legacy select-kit notice", function (hooks) {
+module("Unit | ui-kit | select | legacy select-kit notice", function (hooks) {
   setupTest(hooks);
 
   hooks.beforeEach(function () {

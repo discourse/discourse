@@ -133,10 +133,10 @@ import { resetPointerDragForTesting } from "discourse/ui-kit/modifiers/d-pointer
 import { resetSelectTextNotices } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import I18n from "discourse-i18n";
 import { setupDNativeSelectAssertions } from "./d-native-select-assertions.js";
-import { setupDSelectAssertions } from "./d-select-assertions.ts";
 import { setupFormKitAssertions } from "./form-kit-assertions.js";
 import { setupNotificationsTrackingAssertions } from "./notifications-tracking-assertions.js";
 import { cleanupTemporaryModuleRegistrations } from "./temporary-module-helper.js";
+import { setupDSelectAssertions } from "./ui-kit/select/d-select-assertions.ts";
 
 export function currentUser() {
   return User.create({

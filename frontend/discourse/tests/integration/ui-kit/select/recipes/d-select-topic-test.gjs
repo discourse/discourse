@@ -3,7 +3,7 @@ import { click, fillIn, find, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import { DSelect } from "discourse/tests/helpers/d-select-helper";
+import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectTopic from "discourse/ui-kit/select/recipes/topics/d-select-topic";
 import DSelectTopicList from "discourse/ui-kit/select/recipes/topics/d-select-topic-list";
 

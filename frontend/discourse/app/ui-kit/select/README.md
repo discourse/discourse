@@ -432,7 +432,7 @@ Touch screen readers ignore `aria-activedescendant`. When a session starts on iO
 and the latest interaction carried no key or pointer press (a screen reader's double-tap
 or focus move), that session moves real focus through the results instead: the input
 points at no option, no option is pre-activated, and a pick does not pull focus back to the
-input. The shared `ui-kit/-internals/interaction-modality` tracker records that signal.
+input. The shared `ui-kit/select/-internals/interaction-modality` tracker records that signal.
 
 The input keeps a minimum width and wraps onto its own line rather than shrinking. The
 field scrolls within `--d-select-field-max-height` (default `8em`) and keeps the focused

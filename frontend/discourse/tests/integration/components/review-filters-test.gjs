@@ -2,7 +2,7 @@ import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ReviewFilters from "discourse/components/review-filters";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 const STATUS = ".review-filter-status";

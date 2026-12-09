@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Real-browser coverage for the core ui-kit `DSelect` multi-select chip arrow-roving. The
-# qunit tests (d-select-multi-flip-test.gjs) can't reproduce two things a keyboard user
+# qunit tests (d-select-multi-input-test.gjs) can't reproduce two things a keyboard user
 # actually relies on: the browser's NATIVE activation of a focused button on Enter/Space (a
 # synthetic keydown never fires the click), and the real Tab order.
 #

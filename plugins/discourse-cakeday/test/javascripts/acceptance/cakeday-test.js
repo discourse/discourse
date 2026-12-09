@@ -1,9 +1,9 @@
 import { click, currentURL, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("Cakeday", function (needs) {

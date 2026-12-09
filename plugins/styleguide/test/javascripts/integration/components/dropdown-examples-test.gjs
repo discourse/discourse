@@ -1,7 +1,7 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import FutureDateInputSelectorExample from "discourse/plugins/styleguide/discourse/components/examples/atoms/dropdowns/future-date-input-selector";
 import ListSettingExample from "discourse/plugins/styleguide/discourse/components/examples/atoms/dropdowns/list-setting";
 import ListSettingNamePropertyExample from "discourse/plugins/styleguide/discourse/components/examples/atoms/dropdowns/list-setting-name-property";

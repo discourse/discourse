@@ -1,7 +1,7 @@
 import { findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { DSelect } from "discourse/tests/helpers/d-select-helper";
+import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectFont from "discourse/ui-kit/select/recipes/fonts/d-select-font";
 
 /** Listed out of order, so sorting shows. */

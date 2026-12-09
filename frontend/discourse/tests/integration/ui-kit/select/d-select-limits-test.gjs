@@ -21,8 +21,8 @@ import {
   ITEMS,
   MultiLimitsHost,
   optionWithText,
-} from "discourse/tests/helpers/d-select-hosts";
-import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
+} from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
+import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import DSelect from "discourse/ui-kit/select/d-select";
 import SelectEngine, {
   selectOption,
@@ -150,7 +150,7 @@ class FooterLimitsHost extends Component {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect (multi limits)",
+  "Integration | ui-kit | select | DSelect | multi limits",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -656,7 +656,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (multi limit engine state)",
+  "Integration | ui-kit | select | DSelect | multi limit engine state",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -739,7 +739,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (multi limits keyboard)",
+  "Integration | ui-kit | select | DSelect | multi limits keyboard",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -978,7 +978,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (multi limits messages)",
+  "Integration | ui-kit | select | DSelect | multi limits messages",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1117,7 +1117,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (multi limits footer hash)",
+  "Integration | ui-kit | select | DSelect | multi limits footer hash",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1164,7 +1164,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (disabled rows)",
+  "Integration | ui-kit | select | DSelect | disabled rows",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1378,7 +1378,7 @@ function pendingParse() {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect (bulk add and paste)",
+  "Integration | ui-kit | select | DSelect | bulk add and paste",
   function (hooks) {
     setupRenderingTest(hooks);
     hooks.beforeEach(function () {
@@ -1594,7 +1594,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (maximum false)",
+  "Integration | ui-kit | select | DSelect | maximum false",
   function (hooks) {
     setupRenderingTest(hooks);
 

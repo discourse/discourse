@@ -19,15 +19,15 @@ import SelectLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
 import { disableClearA11yAnnouncementsInTests as retainA11yAnnouncements } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   EngineProbe,
   ITEMS,
   MultiLimitsHost,
   optionWithText,
   probedEngine,
-} from "discourse/tests/helpers/d-select-hosts";
-import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
+} from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
+import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -111,7 +111,7 @@ function hitsAround(target, distance) {
   });
 }
 
-module("Integration | ui-kit | DSelect (none row)", function (hooks) {
+module("Integration | ui-kit | select | DSelect | none row", function (hooks) {
   setupRenderingTest(hooks);
 
   test("renders the none row first with its public DOM contract", async function (assert) {
@@ -357,7 +357,7 @@ module("Integration | ui-kit | DSelect (none row)", function (hooks) {
 });
 
 module(
-  "Integration | ui-kit | select | DSelect (pointer and cursor)",
+  "Integration | ui-kit | select | DSelect | pointer and cursor",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -550,7 +550,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (splitter rows)",
+  "Integration | ui-kit | select | DSelect | splitter rows",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -605,139 +605,239 @@ module(
   }
 );
 
-module("Integration | ui-kit | select | DSelect create row", function (hooks) {
-  setupRenderingTest(hooks);
+module(
+  "Integration | ui-kit | select | DSelect | create row",
+  function (hooks) {
+    setupRenderingTest(hooks);
 
-  test("create follows sticky and special rows before grouped source rows", async function (assert) {
-    const items = [
-      { id: 1, name: "Apple", group: "Fruit" },
-      { id: 2, name: "Apricot", group: "Fruit" },
-      { id: 3, name: "Maple", group: "Trees" },
-    ];
-    const extraOptions = () => [
-      { id: "action", name: "Browse all" },
-      selectOption({ id: "sticky", name: "Pinned" }, { position: "sticky" }),
-    ];
-    const createOption = (filter) => ({
-      id: `new:${filter}`,
-      name: filter,
-    });
-    const groupHeader = (group) => group;
+    test("create follows sticky and special rows before grouped source rows", async function (assert) {
+      const items = [
+        { id: 1, name: "Apple", group: "Fruit" },
+        { id: 2, name: "Apricot", group: "Fruit" },
+        { id: 3, name: "Maple", group: "Trees" },
+      ];
+      const extraOptions = () => [
+        { id: "action", name: "Browse all" },
+        selectOption({ id: "sticky", name: "Pinned" }, { position: "sticky" }),
+      ];
+      const createOption = (filter) => ({
+        id: `new:${filter}`,
+        name: filter,
+      });
+      const groupHeader = (group) => group;
 
-    await render(
-      <template>
-        <DSelect
-          @allowCreate={{true}}
-          @createOption={{createOption}}
-          @extraOptions={{extraOptions}}
-          @groupBy="group"
-          @groupHeader={{groupHeader}}
-          @noneOption={{true}}
-          @options={{items}}
-          @texts={{hash noneLabel="None"}}
-        />
-      </template>
-    );
-    await fillIn("[role='combobox']", "ap");
-
-    const options = findAll("[role='option']");
-    assert.deepEqual(
-      options.map((option) => option.dataset.name),
-      ["Pinned", "Browse all", "ap", "Apple", "Apricot", "Maple"],
-      "the create row leads both groups after the synthetic prefix"
-    );
-    assert
-      .dom(options[2])
-      .hasText(
-        i18n("d_select.create_option", { label: "ap" }),
-        "the engine names the create action"
+      await render(
+        <template>
+          <DSelect
+            @allowCreate={{true}}
+            @createOption={{createOption}}
+            @extraOptions={{extraOptions}}
+            @groupBy="group"
+            @groupHeader={{groupHeader}}
+            @noneOption={{true}}
+            @options={{items}}
+            @texts={{hash noneLabel="None"}}
+          />
+        </template>
       );
-    assert
-      .dom(options[2])
-      .doesNotHaveAttribute("aria-describedby", "create belongs to no group");
-    assert
-      .dom(options[3])
-      .hasAttribute(
-        "aria-describedby",
-        /-group-0$/,
-        "the source keeps its group description"
+      await fillIn("[role='combobox']", "ap");
+
+      const options = findAll("[role='option']");
+      assert.deepEqual(
+        options.map((option) => option.dataset.name),
+        ["Pinned", "Browse all", "ap", "Apple", "Apricot", "Maple"],
+        "the create row leads both groups after the synthetic prefix"
       );
-    options.forEach((option, index) => {
       assert
-        .dom(option)
-        .hasAttribute(
-          "aria-posinset",
-          String(index + 1),
-          "headers consume no option position"
+        .dom(options[2])
+        .hasText(
+          i18n("d_select.create_option", { label: "ap" }),
+          "the engine names the create action"
         );
       assert
-        .dom(option)
-        .hasAttribute("aria-setsize", "6", "the set includes every option");
-    });
-  });
-
-  test("create and loaded rows keep prefix positions with an unloaded declared total", async function (assert) {
-    const load = () => ({
-      options: [
-        { id: 1, name: "Apple" },
-        { id: 2, name: "Apricot" },
-      ],
-      total: 20,
-      hasMore: true,
-    });
-    const createOption = (filter) => ({
-      id: `new:${filter}`,
-      name: filter,
-    });
-
-    await render(
-      <template>
-        <DSelect
-          @allowCreate={{true}}
-          @createOption={{createOption}}
-          @load={{load}}
-        />
-      </template>
-    );
-    await fillIn("[role='combobox']", "ap");
-
-    const options = findAll("[role='option']");
-    assert
-      .dom(options[0])
-      .hasClass("--create", "create is reachable before more pages");
-    options.forEach((option, index) => {
+        .dom(options[2])
+        .doesNotHaveAttribute("aria-describedby", "create belongs to no group");
       assert
-        .dom(option)
+        .dom(options[3])
         .hasAttribute(
-          "aria-posinset",
-          String(index + 1),
-          "loaded rows remain a prefix of the full set"
+          "aria-describedby",
+          /-group-0$/,
+          "the source keeps its group description"
         );
+      options.forEach((option, index) => {
+        assert
+          .dom(option)
+          .hasAttribute(
+            "aria-posinset",
+            String(index + 1),
+            "headers consume no option position"
+          );
+        assert
+          .dom(option)
+          .hasAttribute("aria-setsize", "6", "the set includes every option");
+      });
+    });
+
+    test("create and loaded rows keep prefix positions with an unloaded declared total", async function (assert) {
+      const load = () => ({
+        options: [
+          { id: 1, name: "Apple" },
+          { id: 2, name: "Apricot" },
+        ],
+        total: 20,
+        hasMore: true,
+      });
+      const createOption = (filter) => ({
+        id: `new:${filter}`,
+        name: filter,
+      });
+
+      await render(
+        <template>
+          <DSelect
+            @allowCreate={{true}}
+            @createOption={{createOption}}
+            @load={{load}}
+          />
+        </template>
+      );
+      await fillIn("[role='combobox']", "ap");
+
+      const options = findAll("[role='option']");
       assert
-        .dom(option)
+        .dom(options[0])
+        .hasClass("--create", "create is reachable before more pages");
+      options.forEach((option, index) => {
+        assert
+          .dom(option)
+          .hasAttribute(
+            "aria-posinset",
+            String(index + 1),
+            "loaded rows remain a prefix of the full set"
+          );
+        assert
+          .dom(option)
+          .hasAttribute(
+            "aria-setsize",
+            "21",
+            "the declared total includes create"
+          );
+      });
+    });
+
+    test("duplicate checks compare the built item's configured key, not the typed value", async function (assert) {
+      for (const { name, items, createOption, offered } of [
+        {
+          name: "a built string key matching a loaded numeric key",
+          items: [{ code: 5, text: "Apple" }],
+          createOption: (filter) => ({ code: "5", text: filter }),
+          offered: false,
+        },
+        {
+          name: "a loaded string key matching the query",
+          items: [{ code: "ap", text: "Apple" }],
+          createOption: (filter) => ({ code: `new:${filter}`, text: filter }),
+          offered: true,
+        },
+      ]) {
+        await render(
+          <template>
+            <DSelect
+              @allowCreate={{true}}
+              @createOption={{createOption}}
+              @labelField="text"
+              @options={{items}}
+              @valueField="code"
+            />
+          </template>
+        );
+        await fillIn("[role='combobox']", "ap");
+
+        if (offered) {
+          assert
+            .dom("[role='option'].--create")
+            .exists(`${name}: a raw value is not a duplicate of the built key`);
+        } else {
+          assert
+            .dom("[role='option'].--create")
+            .doesNotExist(
+              `${name}: the built key collides even when the filter does not`
+            );
+        }
+      }
+    });
+
+    test("an item block overrides create wording while data-name stays the item label", async function (assert) {
+      const createOption = (filter) => ({
+        code: `new:${filter}`,
+        text: filter.toUpperCase(),
+      });
+      const options = [{ code: "apple", text: "Apple" }];
+
+      await render(
+        <template>
+          <DSelect
+            @allowCreate={{true}}
+            @createOption={{createOption}}
+            @labelField="text"
+            @options={{options}}
+            @valueField="code"
+          >
+            <:option as |option|>
+              {{~concat "Use " option.record.text~}}
+            </:option>
+          </DSelect>
+        </template>
+      );
+      await fillIn("[role='combobox']", "kiwi");
+
+      assert
+        .dom("[role='option'].--create")
+        .hasText("Use KIWI", "the consumer controls content")
         .hasAttribute(
-          "aria-setsize",
-          "21",
-          "the declared total includes create"
+          "data-name",
+          "KIWI",
+          "the hook uses the configured item label"
         );
     });
-  });
 
-  test("duplicate checks compare the built item's configured key, not the typed value", async function (assert) {
-    for (const { name, items, createOption, offered } of [
-      {
-        name: "a built string key matching a loaded numeric key",
-        items: [{ code: 5, text: "Apple" }],
-        createOption: (filter) => ({ code: "5", text: filter }),
-        offered: false,
-      },
-      {
-        name: "a loaded string key matching the query",
-        items: [{ code: "ap", text: "Apple" }],
-        createOption: (filter) => ({ code: `new:${filter}`, text: filter }),
-        offered: true,
-      },
-    ]) {
+    test("the item block is told which row is the create row", async function (assert) {
+      const createOption = (filter) => ({ id: `new:${filter}`, name: filter });
+
+      await render(
+        <template>
+          <DSelect
+            @allowCreate={{true}}
+            @createOption={{createOption}}
+            @options={{ITEMS}}
+          >
+            <:option as |option|>
+              {{~if
+                option.create
+                (concat "Create " option.record.name)
+                option.record.name
+              ~}}
+            </:option>
+          </DSelect>
+        </template>
+      );
+      await fillIn("[role='combobox']", "an");
+
+      assert
+        .dom("[role='option'].--create")
+        .hasText("Create an", "the create row knows it is one");
+      assert
+        .dom("[role='option'][data-value='2']")
+        .hasText("Banana", "a record row is not the create row");
+    });
+
+    test("the engine supplies create wording for an unmarked item with a configured label", async function (assert) {
+      const createOption = (filter) => ({
+        code: `new:${filter}`,
+        text: filter.toUpperCase(),
+      });
+      const items = [];
+
       await render(
         <template>
           <DSelect
@@ -749,169 +849,72 @@ module("Integration | ui-kit | select | DSelect create row", function (hooks) {
           />
         </template>
       );
-      await fillIn("[role='combobox']", "ap");
+      await fillIn("[role='combobox']", "kiwi");
 
-      if (offered) {
-        assert
-          .dom("[role='option'].--create")
-          .exists(`${name}: a raw value is not a duplicate of the built key`);
-      } else {
-        assert
-          .dom("[role='option'].--create")
-          .doesNotExist(
-            `${name}: the built key collides even when the filter does not`
-          );
-      }
-    }
-  });
-
-  test("an item block overrides create wording while data-name stays the item label", async function (assert) {
-    const createOption = (filter) => ({
-      code: `new:${filter}`,
-      text: filter.toUpperCase(),
+      assert
+        .dom("[role='option']")
+        .hasText(
+          i18n("d_select.create_option", { label: "KIWI" }),
+          "the wording uses the built item's label"
+        )
+        .hasAttribute("data-name", "KIWI", "the hook remains the value label");
     });
-    const options = [{ code: "apple", text: "Apple" }];
 
-    await render(
-      <template>
-        <DSelect
-          @allowCreate={{true}}
-          @createOption={{createOption}}
-          @labelField="text"
-          @options={{options}}
-          @valueField="code"
-        >
-          <:option as |option|>
-            {{~concat "Use " option.record.text~}}
-          </:option>
-        </DSelect>
-      </template>
-    );
-    await fillIn("[role='combobox']", "kiwi");
+    test("local debounce retains the displayed query for creation and duplicate checks", async function (assert) {
+      const allowCreate = sinon.spy((filter) => filter === "ap");
+      const createOption = sinon.spy((filter) => ({
+        id: `new:${filter}`,
+        name: filter,
+      }));
 
-    assert
-      .dom("[role='option'].--create")
-      .hasText("Use KIWI", "the consumer controls content")
-      .hasAttribute(
-        "data-name",
-        "KIWI",
-        "the hook uses the configured item label"
+      await render(
+        <template>
+          <DSelect
+            @allowCreate={{allowCreate}}
+            @createOption={{createOption}}
+            @debounce={{150}}
+            @options={{ITEMS}}
+          />
+        </template>
       );
-  });
-
-  test("the item block is told which row is the create row", async function (assert) {
-    const createOption = (filter) => ({ id: `new:${filter}`, name: filter });
-
-    await render(
-      <template>
-        <DSelect
-          @allowCreate={{true}}
-          @createOption={{createOption}}
-          @options={{ITEMS}}
-        >
-          <:option as |option|>
-            {{~if
-              option.create
-              (concat "Create " option.record.name)
-              option.record.name
-            ~}}
-          </:option>
-        </DSelect>
-      </template>
-    );
-    await fillIn("[role='combobox']", "an");
-
-    assert
-      .dom("[role='option'].--create")
-      .hasText("Create an", "the create row knows it is one");
-    assert
-      .dom("[role='option'][data-value='2']")
-      .hasText("Banana", "a record row is not the create row");
-  });
-
-  test("the engine supplies create wording for an unmarked item with a configured label", async function (assert) {
-    const createOption = (filter) => ({
-      code: `new:${filter}`,
-      text: filter.toUpperCase(),
-    });
-    const items = [];
-
-    await render(
-      <template>
-        <DSelect
-          @allowCreate={{true}}
-          @createOption={{createOption}}
-          @labelField="text"
-          @options={{items}}
-          @valueField="code"
-        />
-      </template>
-    );
-    await fillIn("[role='combobox']", "kiwi");
-
-    assert
-      .dom("[role='option']")
-      .hasText(
-        i18n("d_select.create_option", { label: "KIWI" }),
-        "the wording uses the built item's label"
-      )
-      .hasAttribute("data-name", "KIWI", "the hook remains the value label");
-  });
-
-  test("local debounce retains the displayed query for creation and duplicate checks", async function (assert) {
-    const allowCreate = sinon.spy((filter) => filter === "ap");
-    const createOption = sinon.spy((filter) => ({
-      id: `new:${filter}`,
-      name: filter,
-    }));
-
-    await render(
-      <template>
-        <DSelect
-          @allowCreate={{allowCreate}}
-          @createOption={{createOption}}
-          @debounce={{150}}
-          @options={{ITEMS}}
-        />
-      </template>
-    );
-    await fillIn("[role='combobox']", "ap");
-    assert
-      .dom("[role='option'].--create")
-      .hasAttribute("data-name", "ap", "the initial query offers creation");
-
-    allowCreate.resetHistory();
-    createOption.resetHistory();
-    const typing = fillIn("[role='combobox']", "apple");
-    try {
-      await waitUntil(() => allowCreate.called);
+      await fillIn("[role='combobox']", "ap");
       assert
         .dom("[role='option'].--create")
-        .hasAttribute(
-          "data-name",
-          "ap",
-          "the retained create row still offers ap"
+        .hasAttribute("data-name", "ap", "the initial query offers creation");
+
+      allowCreate.resetHistory();
+      createOption.resetHistory();
+      const typing = fillIn("[role='combobox']", "apple");
+      try {
+        await waitUntil(() => allowCreate.called);
+        assert
+          .dom("[role='option'].--create")
+          .hasAttribute(
+            "data-name",
+            "ap",
+            "the retained create row still offers ap"
+          );
+        assert.true(
+          allowCreate.args.every(([filter]) => filter === "ap"),
+          "allowCreate sees only the displayed filter"
         );
-      assert.true(
-        allowCreate.args.every(([filter]) => filter === "ap"),
-        "allowCreate sees only the displayed filter"
-      );
-      assert.true(createOption.called, "the retained proposal is rebuilt");
-      assert.true(
-        createOption.args.every(([filter]) => filter === "ap"),
-        "the factory sees only the displayed filter"
-      );
-    } finally {
-      await typing;
-    }
-    assert
-      .dom("[role='option'].--create")
-      .doesNotExist("the settled exact label no longer offers creation");
-  });
-});
+        assert.true(createOption.called, "the retained proposal is rebuilt");
+        assert.true(
+          createOption.args.every(([filter]) => filter === "ap"),
+          "the factory sees only the displayed filter"
+        );
+      } finally {
+        await typing;
+      }
+      assert
+        .dom("[role='option'].--create")
+        .doesNotExist("the settled exact label no longer offers creation");
+    });
+  }
+);
 
 module(
-  "Integration | ui-kit | select | DSelect disabled rows and descriptions",
+  "Integration | ui-kit | select | DSelect | disabled rows and descriptions",
   function (hooks) {
     setupRenderingTest(hooks);
     hooks.beforeEach(() => enableVirtualization());
@@ -1126,7 +1129,7 @@ class CompactStripHost extends Component {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect (compact chips and strip details)",
+  "Integration | ui-kit | select | DSelect | compact chips and strip details",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1429,7 +1432,7 @@ module(
   }
 );
 
-module("Integration | ui-kit | select | DSelect list view", function (hooks) {
+module("Integration | ui-kit | select | DSelect | list view", function (hooks) {
   setupRenderingTest(hooks);
 
   /** Action accessors need a standalone spy on their bound callback. */
@@ -2103,7 +2106,7 @@ module("Integration | ui-kit | select | DSelect list view", function (hooks) {
 });
 
 module(
-  "Integration | ui-kit | select | DSelect local inputs",
+  "Integration | ui-kit | select | DSelect | local inputs",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -2338,7 +2341,7 @@ module(
   }
 );
 
-module("Integration | ui-kit | select | DSelect held view", function (hooks) {
+module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
   setupRenderingTest(hooks);
 
   /** Wrap the bound action callback; action accessors cannot be spied on as methods. */
@@ -3285,7 +3288,7 @@ module("Integration | ui-kit | select | DSelect held view", function (hooks) {
 });
 
 module(
-  "Integration | ui-kit | select | DSelect disabled picks",
+  "Integration | ui-kit | select | DSelect | disabled picks",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -3912,7 +3915,7 @@ module(
   }
 );
 
-module("Integration | ui-kit | select | DSelect icons", function (hooks) {
+module("Integration | ui-kit | select | DSelect | icons", function (hooks) {
   setupRenderingTest(hooks);
 
   const noop = () => {};
@@ -4189,7 +4192,7 @@ module("Integration | ui-kit | select | DSelect icons", function (hooks) {
 });
 
 module(
-  "Integration | ui-kit | select | DSelect block contract",
+  "Integration | ui-kit | select | DSelect | block contract",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -4470,7 +4473,7 @@ function glyphRow(id) {
   return find(`.d-select__content [role='option'][data-value='${id}']`);
 }
 
-module("Integration | ui-kit | select | DSelect glyph", function (hooks) {
+module("Integration | ui-kit | select | DSelect | glyph", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.afterEach(function () {

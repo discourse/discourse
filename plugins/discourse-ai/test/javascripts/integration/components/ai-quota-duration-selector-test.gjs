@@ -3,8 +3,8 @@ import { module, test } from "qunit";
 import Form from "discourse/components/form";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DurationSelector from "discourse/plugins/discourse-ai/discourse/components/ai-quota-duration-selector";
 
 const PRESET = ".duration-selector .d-select";

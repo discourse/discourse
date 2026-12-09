@@ -6,7 +6,7 @@ import pretender, {
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import PostEventInviteUserOrGroup from "discourse/plugins/discourse-events/discourse/components/modal/post-event-invite-user-or-group";
 
 module(

@@ -29,7 +29,7 @@ import {
   Host,
   ITEMS,
   optionWithText,
-} from "discourse/tests/helpers/d-select-hosts";
+} from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import DModal from "discourse/ui-kit/d-modal";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
@@ -160,7 +160,7 @@ function recordHeaderFrames() {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect (@selectedIcon)",
+  "Integration | ui-kit | select | DSelect | @selectedIcon",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -283,7 +283,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (@showCaret)",
+  "Integration | ui-kit | select | DSelect | @showCaret",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -311,7 +311,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (frame args)",
+  "Integration | ui-kit | select | DSelect | frame args",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -965,126 +965,160 @@ module(
   }
 );
 
-module("Integration | ui-kit | DSelect (trigger display)", function (hooks) {
-  setupRenderingTest(hooks);
+module(
+  "Integration | ui-kit | select | DSelect | trigger display",
+  function (hooks) {
+    setupRenderingTest(hooks);
 
-  hooks.afterEach(function () {
-    resetOnerror();
-  });
+    hooks.afterEach(function () {
+      resetOnerror();
+    });
 
-  // Form integration hangs on these landing where `role="combobox"` actually is, which differs
-  // by variant. Passed as plain attributes they would settle on the wrapper instead, where a
-  // `<label for>` resolves to nothing and a description is never announced.
-  test("@id, @describedBy and @invalid land on the combobox element", async function (assert) {
-    await render(
-      <template>
-        <div id="hint">Pick your language</div>
-        <DSelect
-          class="typeahead"
-          @describedBy="hint"
-          @id="lang"
-          @invalid={{true}}
-          @options={{ITEMS}}
-        />
-        <DSelect
-          class="static"
-          @describedBy="hint"
-          @id="lang-static"
-          @invalid={{true}}
-          @options={{ITEMS}}
-          @texts={{hash ariaLabel="Language"}}
-          @variant="static"
-        />
-      </template>
-    );
-
-    assert
-      .dom(".typeahead input[role='combobox']")
-      .hasAttribute("id", "lang", "the typeahead carries them on its input")
-      .hasAttribute(
-        "aria-describedby",
-        /^\S+-placeholder hint$/,
-        "after the copy of its placeholder"
-      )
-      .hasAttribute("aria-invalid", "true");
-    assert
-      .dom(".static[role='combobox']")
-      .hasAttribute(
-        "id",
-        "lang-static",
-        "a static trigger carries them on its root"
-      )
-      .hasAttribute("aria-describedby", "hint")
-      .hasAttribute("aria-invalid", "true");
-    assert
-      .dom(".typeahead.d-select")
-      .doesNotHaveAttribute(
-        "id",
-        "and never on the wrapper, which owns no role"
+    // Form integration hangs on these landing where `role="combobox"` actually is, which differs
+    // by variant. Passed as plain attributes they would settle on the wrapper instead, where a
+    // `<label for>` resolves to nothing and a description is never announced.
+    test("@id, @describedBy and @invalid land on the combobox element", async function (assert) {
+      await render(
+        <template>
+          <div id="hint">Pick your language</div>
+          <DSelect
+            class="typeahead"
+            @describedBy="hint"
+            @id="lang"
+            @invalid={{true}}
+            @options={{ITEMS}}
+          />
+          <DSelect
+            class="static"
+            @describedBy="hint"
+            @id="lang-static"
+            @invalid={{true}}
+            @options={{ITEMS}}
+            @texts={{hash ariaLabel="Language"}}
+            @variant="static"
+          />
+        </template>
       );
-  });
 
-  // The component describes its own state through the same attribute, so a consumer value has to
-  // be merged rather than substituted: whichever side won, the other's description would vanish
-  // silently, audible only to someone using a screen reader.
-  test("@describedBy is merged with the component's own description", async function (assert) {
-    await render(
-      <template>
-        <div id="hint">Required</div>
-        <DSelect
-          @describedBy="hint"
-          @multiple={{true}}
-          @options={{ITEMS}}
-          @value={{array 1}}
-        />
-      </template>
-    );
+      assert
+        .dom(".typeahead input[role='combobox']")
+        .hasAttribute("id", "lang", "the typeahead carries them on its input")
+        .hasAttribute(
+          "aria-describedby",
+          /^\S+-placeholder hint$/,
+          "after the copy of its placeholder"
+        )
+        .hasAttribute("aria-invalid", "true");
+      assert
+        .dom(".static[role='combobox']")
+        .hasAttribute(
+          "id",
+          "lang-static",
+          "a static trigger carries them on its root"
+        )
+        .hasAttribute("aria-describedby", "hint")
+        .hasAttribute("aria-invalid", "true");
+      assert
+        .dom(".typeahead.d-select")
+        .doesNotHaveAttribute(
+          "id",
+          "and never on the wrapper, which owns no role"
+        );
+    });
 
-    const described = find("input[role='combobox']").getAttribute(
-      "aria-describedby"
-    );
-    assert.true(
-      described.split(" ").length > 1,
-      `both descriptions survive: ${described}`
-    );
-    assert.true(
-      described.split(" ").includes("hint"),
-      "the consumer's description is present"
-    );
-  });
+    // The component describes its own state through the same attribute, so a consumer value has to
+    // be merged rather than substituted: whichever side won, the other's description would vanish
+    // silently, audible only to someone using a screen reader.
+    test("@describedBy is merged with the component's own description", async function (assert) {
+      await render(
+        <template>
+          <div id="hint">Required</div>
+          <DSelect
+            @describedBy="hint"
+            @multiple={{true}}
+            @options={{ITEMS}}
+            @value={{array 1}}
+          />
+        </template>
+      );
 
-  // A bare `disabled` attribute is inert on a div, so without this the control renders fully
-  // interactive while reading as configured — the failure is silent in both directions.
-  test("a bare disabled attribute fires a debug assertion", async function (assert) {
-    let fired = false;
-    setupOnerror((error) => {
-      fired = true;
+      const described = find("input[role='combobox']").getAttribute(
+        "aria-describedby"
+      );
       assert.true(
-        error.message.includes("`disabled` is an argument, not an attribute"),
-        "the assertion names the mistake"
+        described.split(" ").length > 1,
+        `both descriptions survive: ${described}`
+      );
+      assert.true(
+        described.split(" ").includes("hint"),
+        "the consumer's description is present"
       );
     });
 
-    await render(
-      <template><DSelect disabled={{true}} @options={{ITEMS}} /></template>
-    );
+    // A bare `disabled` attribute is inert on a div, so without this the control renders fully
+    // interactive while reading as configured — the failure is silent in both directions.
+    test("a bare disabled attribute fires a debug assertion", async function (assert) {
+      let fired = false;
+      setupOnerror((error) => {
+        fired = true;
+        assert.true(
+          error.message.includes("`disabled` is an argument, not an attribute"),
+          "the assertion names the mistake"
+        );
+      });
 
-    assert.true(fired, "the debug assertion fired");
-  });
+      await render(
+        <template><DSelect disabled={{true}} @options={{ITEMS}} /></template>
+      );
 
-  for (const { name, value, variant } of [
-    {
-      name: "@iconOnly suppresses the label on a static single-select",
-      value: 2,
-      variant: "static",
-    },
-    {
-      name: "@iconOnly also applies to the button variant",
-      value: undefined,
-      variant: "button",
-    },
-  ]) {
-    test(name, async function (assert) {
+      assert.true(fired, "the debug assertion fired");
+    });
+
+    for (const { name, value, variant } of [
+      {
+        name: "@iconOnly suppresses the label on a static single-select",
+        value: 2,
+        variant: "static",
+      },
+      {
+        name: "@iconOnly also applies to the button variant",
+        value: undefined,
+        variant: "button",
+      },
+    ]) {
+      test(name, async function (assert) {
+        await render(
+          <template>
+            <DSelect
+              @icon="gear"
+              @iconOnly={{true}}
+              @options={{ITEMS}}
+              @texts={{hash ariaLabel="Settings"}}
+              @value={{value}}
+              @variant={{variant}}
+            />
+          </template>
+        );
+
+        assert
+          .dom(".d-select__trigger.--icon-only")
+          .exists("the trigger opts into the icon-only layout");
+        assert
+          .dom(".d-select__leading-icon.d-icon-gear")
+          .exists("the leading icon renders");
+        assert
+          .dom(".d-select__caret")
+          .exists("the caret still renders by default");
+        assert
+          .dom(".d-select__value")
+          .doesNotExist("the selected value text is suppressed");
+        assert
+          .dom(".d-select__placeholder")
+          .doesNotExist("no placeholder text renders either");
+      });
+    }
+
+    test("the icon-only trigger's accessible name comes from @label", async function (assert) {
       await render(
         <template>
           <DSelect
@@ -1092,151 +1126,96 @@ module("Integration | ui-kit | DSelect (trigger display)", function (hooks) {
             @iconOnly={{true}}
             @options={{ITEMS}}
             @texts={{hash ariaLabel="Settings"}}
-            @value={{value}}
-            @variant={{variant}}
+            @variant="static"
+          />
+        </template>
+      );
+
+      assert
+        .dom("[role='combobox']")
+        .hasAttribute(
+          "aria-label",
+          "Settings",
+          "the label-less trigger is named by @label for assistive tech"
+        );
+    });
+
+    test("an icon-only static trigger names its value, since it shows none", async function (assert) {
+      const held = tracked(2);
+      await render(
+        <template>
+          <DSelect
+            @icon="gear"
+            @iconOnly={{true}}
+            @options={{ITEMS}}
+            @texts={{hash ariaLabel="Settings"}}
+            @value={{held.value}}
+            @variant="static"
+          />
+        </template>
+      );
+
+      assert.dom("[role='combobox']").hasAria("label", "Settings, Banana");
+
+      held.value = 1;
+      await settled();
+
+      assert
+        .dom("[role='combobox']")
+        .hasAria("label", "Settings, Apple", "the name follows the value");
+    });
+
+    test("@iconOnly is inert on the typeahead variant (editable input keeps its label)", async function (assert) {
+      await render(
+        <template>
+          <DSelect
+            @icon="gear"
+            @iconOnly={{true}}
+            @options={{ITEMS}}
+            @texts={{hash ariaLabel="Fruit"}}
+            @value={{2}}
+            @variant="typeahead"
           />
         </template>
       );
 
       assert
         .dom(".d-select__trigger.--icon-only")
-        .exists("the trigger opts into the icon-only layout");
+        .doesNotExist("an editable typeahead cannot be icon-only");
       assert
-        .dom(".d-select__leading-icon.d-icon-gear")
-        .exists("the leading icon renders");
-      assert
-        .dom(".d-select__caret")
-        .exists("the caret still renders by default");
-      assert
-        .dom(".d-select__value")
-        .doesNotExist("the selected value text is suppressed");
-      assert
-        .dom(".d-select__placeholder")
-        .doesNotExist("no placeholder text renders either");
+        .dom("[role='combobox']")
+        .hasValue("Banana", "the selected value still shows in the input");
     });
-  }
 
-  test("the icon-only trigger's accessible name comes from @label", async function (assert) {
-    await render(
-      <template>
-        <DSelect
-          @icon="gear"
-          @iconOnly={{true}}
-          @options={{ITEMS}}
-          @texts={{hash ariaLabel="Settings"}}
-          @variant="static"
-        />
-      </template>
-    );
-
-    assert
-      .dom("[role='combobox']")
-      .hasAttribute(
-        "aria-label",
-        "Settings",
-        "the label-less trigger is named by @label for assistive tech"
-      );
-  });
-
-  test("an icon-only static trigger names its value, since it shows none", async function (assert) {
-    const held = tracked(2);
-    await render(
-      <template>
-        <DSelect
-          @icon="gear"
-          @iconOnly={{true}}
-          @options={{ITEMS}}
-          @texts={{hash ariaLabel="Settings"}}
-          @value={{held.value}}
-          @variant="static"
-        />
-      </template>
-    );
-
-    assert.dom("[role='combobox']").hasAria("label", "Settings, Banana");
-
-    held.value = 1;
-    await settled();
-
-    assert
-      .dom("[role='combobox']")
-      .hasAria("label", "Settings, Apple", "the name follows the value");
-  });
-
-  test("@iconOnly is inert on the typeahead variant (editable input keeps its label)", async function (assert) {
-    await render(
-      <template>
-        <DSelect
-          @icon="gear"
-          @iconOnly={{true}}
-          @options={{ITEMS}}
-          @texts={{hash ariaLabel="Fruit"}}
-          @value={{2}}
-          @variant="typeahead"
-        />
-      </template>
-    );
-
-    assert
-      .dom(".d-select__trigger.--icon-only")
-      .doesNotExist("an editable typeahead cannot be icon-only");
-    assert
-      .dom("[role='combobox']")
-      .hasValue("Banana", "the selected value still shows in the input");
-  });
-
-  test("@iconOnly is inert on a multi-select (chips are the display)", async function (assert) {
-    await render(
-      <template>
-        <DSelect
-          @icon="gear"
-          @iconOnly={{true}}
-          @multiple={{true}}
-          @options={{ITEMS}}
-          @texts={{hash ariaLabel="Fruits"}}
-          @value={{array 2}}
-        />
-      </template>
-    );
-
-    assert
-      .dom(".d-select__trigger.--icon-only")
-      .doesNotExist("a multi-select shows chips, so it is never icon-only");
-    assert
-      .dom(".d-select__chip")
-      .exists({ count: 1 }, "the selection chip still renders");
-  });
-
-  test("a single string @icon still renders one leading icon alongside the label", async function (assert) {
-    await render(
-      <template>
-        <DSelect
-          @icon="gear"
-          @options={{ITEMS}}
-          @texts={{hash ariaLabel="Fruit"}}
-          @value={{2}}
-          @variant="static"
-        />
-      </template>
-    );
-
-    assert
-      .dom(".d-select__leading-icon")
-      .exists({ count: 1 }, "a scalar @icon renders a single leading icon");
-    assert
-      .dom(".d-select__value")
-      .hasText("Banana", "the label still renders when not icon-only");
-  });
-
-  test("@iconOnly without @label is ignored with a warning", async function (assert) {
-    const warn = sinon.stub(console, "warn");
-
-    try {
+    test("@iconOnly is inert on a multi-select (chips are the display)", async function (assert) {
       await render(
         <template>
           <DSelect
+            @icon="gear"
             @iconOnly={{true}}
+            @multiple={{true}}
             @options={{ITEMS}}
+            @texts={{hash ariaLabel="Fruits"}}
+            @value={{array 2}}
+          />
+        </template>
+      );
+
+      assert
+        .dom(".d-select__trigger.--icon-only")
+        .doesNotExist("a multi-select shows chips, so it is never icon-only");
+      assert
+        .dom(".d-select__chip")
+        .exists({ count: 1 }, "the selection chip still renders");
+    });
+
+    test("a single string @icon still renders one leading icon alongside the label", async function (assert) {
+      await render(
+        <template>
+          <DSelect
+            @icon="gear"
+            @options={{ITEMS}}
+            @texts={{hash ariaLabel="Fruit"}}
             @value={{2}}
             @variant="static"
           />
@@ -1244,46 +1223,70 @@ module("Integration | ui-kit | DSelect (trigger display)", function (hooks) {
       );
 
       assert
-        .dom(".d-select__trigger.--icon-only")
-        .doesNotExist("the trigger keeps its text layout");
-      assert.dom(".d-select__value").hasText("Banana", "the value shows");
-      assert.true(
-        warn.calledWithMatch("iconOnly"),
-        "a warning names the ignored option"
+        .dom(".d-select__leading-icon")
+        .exists({ count: 1 }, "a scalar @icon renders a single leading icon");
+      assert
+        .dom(".d-select__value")
+        .hasText("Banana", "the label still renders when not icon-only");
+    });
+
+    test("@iconOnly without @label is ignored with a warning", async function (assert) {
+      const warn = sinon.stub(console, "warn");
+
+      try {
+        await render(
+          <template>
+            <DSelect
+              @iconOnly={{true}}
+              @options={{ITEMS}}
+              @value={{2}}
+              @variant="static"
+            />
+          </template>
+        );
+
+        assert
+          .dom(".d-select__trigger.--icon-only")
+          .doesNotExist("the trigger keeps its text layout");
+        assert.dom(".d-select__value").hasText("Banana", "the value shows");
+        assert.true(
+          warn.calledWithMatch("iconOnly"),
+          "a warning names the ignored option"
+        );
+      } finally {
+        warn.restore();
+      }
+    });
+
+    test("an icon-only dropdown is not constrained to the narrow trigger width", async function (assert) {
+      await render(
+        <template>
+          <DSelect
+            @icon="gear"
+            @iconOnly={{true}}
+            @options={{ITEMS}}
+            @texts={{hash ariaLabel="Pick"}}
+            @variant="static"
+          />
+        </template>
       );
-    } finally {
-      warn.restore();
-    }
-  });
 
-  test("an icon-only dropdown is not constrained to the narrow trigger width", async function (assert) {
-    await render(
-      <template>
-        <DSelect
-          @icon="gear"
-          @iconOnly={{true}}
-          @options={{ITEMS}}
-          @texts={{hash ariaLabel="Pick"}}
-          @variant="static"
-        />
-      </template>
-    );
+      const trigger = find(".d-select__trigger.--icon-only");
+      await click("[role='combobox']");
 
-    const trigger = find(".d-select__trigger.--icon-only");
-    await click("[role='combobox']");
-
-    assert
-      .dom(".d-select__panel [role='option']")
-      .exists("the dropdown renders its options");
-    assert.true(
-      find(".d-select__panel").offsetWidth > trigger.offsetWidth,
-      "the option panel is wider than the compact icon-only trigger, so labels are not clipped"
-    );
-  });
-});
+      assert
+        .dom(".d-select__panel [role='option']")
+        .exists("the dropdown renders its options");
+      assert.true(
+        find(".d-select__panel").offsetWidth > trigger.offsetWidth,
+        "the option panel is wider than the compact icon-only trigger, so labels are not clipped"
+      );
+    });
+  }
+);
 
 module(
-  "Integration | ui-kit | select | DSelect (panel filter naming)",
+  "Integration | ui-kit | select | DSelect | panel filter naming",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1316,7 +1319,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (control trigger naming)",
+  "Integration | ui-kit | select | DSelect | control trigger naming",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1370,7 +1373,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (keyboard clear parity)",
+  "Integration | ui-kit | select | DSelect | keyboard clear parity",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1417,7 +1420,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (control variant keyboard clear)",
+  "Integration | ui-kit | select | DSelect | control variant keyboard clear",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1485,7 +1488,7 @@ class SupplementalStripHost extends Component {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect (selection strip details)",
+  "Integration | ui-kit | select | DSelect | selection strip details",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1959,7 +1962,7 @@ class CompactHost extends Component {
 const TRIGGER = ".d-select__trigger";
 
 module(
-  "Integration | ui-kit | select | DSelect (display-only chips)",
+  "Integration | ui-kit | select | DSelect | display-only chips",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -2126,7 +2129,7 @@ const optionNames = () =>
   findAll("[role='option']").map((option) => option.textContent.trim());
 
 module(
-  "Integration | ui-kit | select | DSelect (hideSelected and listHeader)",
+  "Integration | ui-kit | select | DSelect | hideSelected and listHeader",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -2303,7 +2306,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (held-label resolution)",
+  "Integration | ui-kit | select | DSelect | held-label resolution",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -2415,7 +2418,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (panel field)",
+  "Integration | ui-kit | select | DSelect | panel field",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -2762,7 +2765,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (compact and overflow)",
+  "Integration | ui-kit | select | DSelect | compact and overflow",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -2936,7 +2939,7 @@ module(
 
 for (const drawn of [false, true]) {
   module(
-    `Integration | ui-kit | select | DSelect (${drawn ? "caption text" : "@ariaLabelledBy"})`,
+    `Integration | ui-kit | select | DSelect | ${drawn ? "caption text" : "@ariaLabelledBy"}`,
     function (hooks) {
       setupRenderingTest(hooks);
 
@@ -3267,7 +3270,7 @@ function stripButton(value) {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect (locked values in the strip and static root)",
+  "Integration | ui-kit | select | DSelect | locked values in the strip and static root",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -3376,7 +3379,7 @@ class IconHost extends Component {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect trigger icons",
+  "Integration | ui-kit | select | DSelect | trigger icons",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -3659,7 +3662,7 @@ class NoneSelectionHost extends NoneHost {
   </template>
 }
 
-module("Integration | ui-kit | select | DSelect (none held)", function (hooks) {
+module("Integration | ui-kit | select | DSelect | none held", function (hooks) {
   setupRenderingTest(hooks);
 
   test("a typeahead shows the none label while nothing is chosen", async function (assert) {
@@ -3764,7 +3767,7 @@ module("Integration | ui-kit | select | DSelect (none held)", function (hooks) {
   });
 });
 
-module("Integration | ui-kit | select | DSelect (menu item)", function (hooks) {
+module("Integration | ui-kit | select | DSelect | menu item", function (hooks) {
   setupRenderingTest(hooks);
 
   const renderMenuItem = () =>
@@ -3883,7 +3886,7 @@ module("Integration | ui-kit | select | DSelect (menu item)", function (hooks) {
 });
 
 module(
-  "Integration | ui-kit | select | DSelect (opens on insert)",
+  "Integration | ui-kit | select | DSelect | opens on insert",
   function (hooks) {
     setupRenderingTest(hooks);
 

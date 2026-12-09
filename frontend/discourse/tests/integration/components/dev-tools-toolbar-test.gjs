@@ -5,8 +5,8 @@ import AnalyzerToolbar from "discourse/static/dev-tools/bundle-analyzer/componen
 import Toolbar from "discourse/static/dev-tools/toolbar";
 import { CORE_TOOLS } from "discourse/static/dev-tools/tools";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import { stubPointerCapture } from "discourse/tests/helpers/ui-kit/pointer-gesture-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 /**

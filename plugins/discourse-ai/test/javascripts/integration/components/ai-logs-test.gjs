@@ -5,7 +5,7 @@ import sinon from "sinon";
 import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import AiLogs from "discourse/plugins/discourse-ai/discourse/components/ai-logs";
 import {
   NEW_LOGS_POLL_BACKOFF_STEP_MS,

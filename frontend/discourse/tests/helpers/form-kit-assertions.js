@@ -2,8 +2,8 @@ import { capitalize } from "@ember/string";
 import { isBlank } from "@ember/utils";
 import QUnit from "qunit";
 import { codeEditorValue } from "discourse/tests/helpers/code-editor-helper";
-import DSelectDOM from "discourse/tests/helpers/d-select-dom";
 import { query } from "discourse/tests/helpers/qunit-helpers";
+import DSelectDOM from "discourse/tests/helpers/ui-kit/select/d-select-dom";
 
 class FieldsetHelper {
   constructor(element, context, name) {

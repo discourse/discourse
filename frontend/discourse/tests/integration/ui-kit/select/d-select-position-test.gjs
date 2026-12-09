@@ -12,11 +12,11 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   EngineProbe,
   probedEngine,
-} from "discourse/tests/helpers/d-select-hosts";
+} from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -34,7 +34,7 @@ const rowLabels = () =>
   );
 
 module(
-  "Integration | ui-kit | select | DSelect position and dividers",
+  "Integration | ui-kit | select | DSelect | position and dividers",
   function (hooks) {
     setupRenderingTest(hooks);
 

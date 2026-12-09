@@ -8,7 +8,6 @@ import {
   withSilencedDeprecationsAsync,
 } from "discourse/lib/deprecated";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import DeprecationCounter from "discourse/tests/helpers/deprecation-counter";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import {
@@ -16,6 +15,7 @@ import {
   enableRaiseOnDeprecation,
 } from "discourse/tests/helpers/raise-on-deprecation";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { NO_VALUE_OPTION } from "discourse/ui-kit/d-native-select";
 import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import { selectOption } from "discourse/ui-kit/select/select-engine";

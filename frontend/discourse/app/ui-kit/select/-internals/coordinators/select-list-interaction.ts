@@ -3,12 +3,12 @@ import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
 import { cancel, schedule } from "@ember/runloop";
 import { modifier } from "ember-modifier";
-import { isTouchScreenReader } from "discourse/ui-kit/-internals/interaction-modality";
 import type { DRovingFocusApi } from "discourse/ui-kit/modifiers/d-roving-focus";
 import { handleFieldKeydown } from "discourse/ui-kit/select/-internals/coordinators/field-keyboard";
 import type SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/select-announcer";
 import type SelectListPresenter from "discourse/ui-kit/select/-internals/coordinators/select-list-presenter";
 import type WindowedListCoordinator from "discourse/ui-kit/select/-internals/coordinators/windowed-list-coordinator";
+import { isTouchScreenReader } from "discourse/ui-kit/select/-internals/interaction-modality";
 import type SelectEngine from "discourse/ui-kit/select/select-engine";
 
 /** Owns focus and cursor authority for a list that stays mounted while unfocused. */

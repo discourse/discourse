@@ -17,7 +17,7 @@ import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 
@@ -45,375 +45,384 @@ function optionLabels() {
   return findAll("[role='option']").map((option) => option.textContent.trim());
 }
 
-module("Integration | ui-kit | select | DSelect reactivity", function (hooks) {
-  setupRenderingTest(hooks);
+module(
+  "Integration | ui-kit | select | DSelect | reactivity",
+  function (hooks) {
+    setupRenderingTest(hooks);
 
-  test("a plain reactive @options array updates an open client list", async function (assert) {
-    const state = testState();
+    test("a plain reactive @options array updates an open client list", async function (assert) {
+      const state = testState();
 
-    await render(
-      <template>
-        <DSelect @options={{state.items}} @variant="button" />
-      </template>
-    );
-    await click(".d-select__trigger");
-
-    assert.deepEqual(
-      optionLabels(),
-      ["Apple", "Banana", "Cherry"],
-      "the initial plain array supplies the options"
-    );
-
-    state.items = [
-      { id: 1, name: "Apricot" },
-      { id: 4, name: "Dragonfruit" },
-    ];
-    await settled();
-
-    assert.deepEqual(
-      optionLabels(),
-      ["Apricot", "Dragonfruit"],
-      "replacing the plain array removes, renames, and adds rendered options"
-    );
-  });
-
-  test("changing @options restarts a debounced list, also after each debounced re-filter", async function (assert) {
-    const state = testState();
-
-    await render(
-      <template>
-        <DSelect
-          @debounce={{true}}
-          @options={{state.items}}
-          @variant="button"
-        />
-      </template>
-    );
-    await click(".d-select__trigger");
-
-    assert.deepEqual(
-      optionLabels(),
-      ["Apple", "Banana", "Cherry"],
-      "the debounced path resolves the initial list"
-    );
-
-    state.items = [{ id: 5, name: "Elderberry" }];
-    await settled();
-
-    assert.deepEqual(
-      optionLabels(),
-      ["Elderberry"],
-      "a new effective item source invalidates the async list context"
-    );
-
-    // A re-filter runs the source from the debounce timer, outside autotracking, so only
-    // loadContext's own dependency on the effective items can restart the list afterwards.
-    const refiltered = testState();
-    await render(
-      <template>
-        <DSelect
-          @debounce={{true}}
-          @options={{refiltered.items}}
-          @variant="button"
-        />
-      </template>
-    );
-    await click(".d-select__trigger");
-    await fillIn(".d-select__filter", "e");
-
-    assert.deepEqual(
-      optionLabels(),
-      ["Apple", "Cherry"],
-      "the debounced re-filter resolves"
-    );
-
-    refiltered.items = [{ id: 5, name: "Elderberry" }];
-    await settled();
-    assert.deepEqual(
-      optionLabels(),
-      ["Elderberry"],
-      "the first replacement restarts the list"
-    );
-
-    await fillIn(".d-select__filter", "el");
-    refiltered.items = [{ id: 6, name: "Fennel" }];
-    await settled();
-    assert.deepEqual(
-      optionLabels(),
-      ["Fennel"],
-      "a replacement after another re-filter also restarts the list"
-    );
-  });
-
-  test("late @valueRecords data refreshes every desktop selection surface", async function (assert) {
-    const state = testState();
-    state.value = 2;
-
-    await render(
-      <template>
-        <DSelect
-          class="late-default"
-          @options={{EMPTY_ITEMS}}
-          @value={{state.value}}
-          @valueRecords={{state.valueRecords}}
-        />
-        <DSelect
-          class="late-custom"
-          @options={{EMPTY_ITEMS}}
-          @value={{state.value}}
-          @valueRecords={{state.valueRecords}}
-        >
-          <:selection as |option|>
-            {{~option.record.name~}}
-          </:selection>
-        </DSelect>
-        <DSelect
-          class="late-button"
-          @options={{EMPTY_ITEMS}}
-          @value={{state.value}}
-          @valueRecords={{state.valueRecords}}
-          @variant="button"
-        />
-        <DSelect
-          class="late-multi"
-          @multiple={{true}}
-          @options={{EMPTY_ITEMS}}
-          @value={{state.value}}
-          @valueRecords={{state.valueItemsMulti}}
-        />
-      </template>
-    );
-
-    assert
-      .dom(".late-default [role='combobox']")
-      .hasValue("Unknown item (2)", "the default trigger starts unresolved");
-    assert
-      .dom(".late-custom .d-select__presentation")
-      .hasText("Unknown item (2)", "an unresolved value bypasses :selection");
-    assert
-      .dom(".late-button .d-select__value")
-      .hasText("Unknown item (2)", "the control selection starts unresolved");
-    assert
-      .dom(".late-multi .d-select__chip-label")
-      .hasText("Unknown item (2)", "the chip starts unresolved");
-
-    state.valueRecords = { id: 2, name: "Banana" };
-    state.valueItemsMulti = [{ id: 2, name: "Banana" }];
-    await settled();
-
-    assert
-      .dom(".late-default [role='combobox']")
-      .hasValue("Banana", "the default typeahead label resolves late");
-    assert
-      .dom(".late-custom .d-select__presentation")
-      .hasText("Banana", "the yielded typeahead selection resolves late");
-    assert
-      .dom(".late-button .d-select__value")
-      .hasText("Banana", "the control selection resolves late");
-    assert
-      .dom(".late-multi .d-select__chip-label")
-      .hasText("Banana", "the chip resolves late");
-  });
-
-  test("late @valueRecords data refreshes the mobile selection surface", async function (assert) {
-    forceMobile();
-    const state = testState();
-    state.value = 2;
-
-    await render(
-      <template>
-        <DSelect
-          @options={{EMPTY_ITEMS}}
-          @value={{state.value}}
-          @valueRecords={{state.valueRecords}}
-        />
-      </template>
-    );
-
-    assert
-      .dom(".d-select__presentation")
-      .hasText("Unknown item (2)", "the mobile trigger starts unresolved");
-
-    state.valueRecords = { id: 2, name: "Banana" };
-    await settled();
-
-    assert
-      .dom(".d-select__presentation")
-      .hasText("Banana", "the mobile trigger resolves late valueRecords data");
-  });
-
-  test("@multiple changes selection shape and the default close behavior", async function (assert) {
-    const state = testState();
-    const onChange = (value) => {
-      state.value = value;
-    };
-
-    await render(
-      <template>
-        <DSelect
-          @multiple={{state.multiple}}
-          @onChange={{onChange}}
-          @options={{state.items}}
-          @value={{state.value}}
-        />
-      </template>
-    );
-
-    await fillIn("[role='combobox']", "ban");
-    await click("[role='option']");
-
-    assert.strictEqual(state.value, 2, "single selection replaces the value");
-    assert.dom("[role='listbox']").doesNotExist("single selection closes");
-
-    state.value = [2];
-    state.multiple = true;
-    await settled();
-
-    assert
-      .dom(".d-select__chip-label")
-      .hasText("Banana", "the reshaped value renders as a chip after the flip");
-
-    await fillIn(".d-select__trigger [role='combobox']", "cher");
-    await click("[role='option']");
-
-    assert.deepEqual(
-      state.value,
-      [2, 3],
-      "multi selection appends to the current value"
-    );
-    assert
-      .dom(".d-select__chip")
-      .exists({ count: 2 }, "both selected values render as chips");
-    assert.dom("[role='listbox']").exists("multi selection stays open");
-  });
-
-  test("raising @minChars closes the list gate for the current query", async function (assert) {
-    const state = testState();
-
-    await render(
-      <template>
-        <DSelect @minChars={{state.minChars}} @options={{state.items}} />
-      </template>
-    );
-    await fillIn("[role='combobox']", "ap");
-
-    assert
-      .dom("[role='option']")
-      .exists({ count: 1 }, "the initial minimum permits the query")
-      .hasText("Apple", "the matching option is visible");
-
-    state.minChars = 3;
-    await settled();
-
-    assert
-      .dom(".d-select__min-chars")
-      .hasText(
-        "Keep typing 1 more character…",
-        "the current short query is gated by the new minimum"
+      await render(
+        <template>
+          <DSelect @options={{state.items}} @variant="button" />
+        </template>
       );
-    assert
-      .dom("[role='listbox']")
-      .doesNotExist("the options disappear below the new minimum");
-  });
+      await click(".d-select__trigger");
 
-  test("@allowCreate toggles the create row for the current filter", async function (assert) {
-    const state = testState();
-    const createOption = (filter) => ({
-      id: filter,
-      name: filter,
+      assert.deepEqual(
+        optionLabels(),
+        ["Apple", "Banana", "Cherry"],
+        "the initial plain array supplies the options"
+      );
+
+      state.items = [
+        { id: 1, name: "Apricot" },
+        { id: 4, name: "Dragonfruit" },
+      ];
+      await settled();
+
+      assert.deepEqual(
+        optionLabels(),
+        ["Apricot", "Dragonfruit"],
+        "replacing the plain array removes, renames, and adds rendered options"
+      );
     });
 
-    await render(
-      <template>
-        <DSelect
-          @allowCreate={{state.allowCreate}}
-          @createOption={{createOption}}
-          @options={{state.items}}
-        />
-      </template>
-    );
-    await fillIn("[role='combobox']", "dragonfruit");
+    test("changing @options restarts a debounced list, also after each debounced re-filter", async function (assert) {
+      const state = testState();
 
-    assert
-      .dom("[role='option'].--create")
-      .doesNotExist("creation is initially disabled");
-
-    state.allowCreate = true;
-    await settled();
-
-    assert
-      .dom("[role='option'].--create")
-      .hasText(
-        "Add “dragonfruit”",
-        "enabling creation adds the current proposal"
-      );
-
-    state.allowCreate = false;
-    await settled();
-
-    assert
-      .dom("[role='option'].--create")
-      .doesNotExist("disabling creation removes the proposal again");
-  });
-
-  test("providing both @options and @load reports the conflict", async function (assert) {
-    const warnStub = sinon.stub(console, "warn");
-    const items = [{ id: "local", name: "Local result" }];
-    const load = () => [{ id: "remote", name: "Remote result" }];
-    let renderError;
-
-    try {
       await render(
         <template>
           <DSelect
-            @debounce={{false}}
-            @load={{load}}
-            @options={{items}}
+            @debounce={{true}}
+            @options={{state.items}}
             @variant="button"
           />
         </template>
       );
-    } catch (error) {
-      renderError = error;
-    }
+      await click(".d-select__trigger");
 
-    const diagnostic = [
-      renderError?.message,
-      ...warnStub.args.flat().map(String),
-    ].join(" ");
-    warnStub.restore();
+      assert.deepEqual(
+        optionLabels(),
+        ["Apple", "Banana", "Cherry"],
+        "the debounced path resolves the initial list"
+      );
 
-    assert.true(
-      /(?:options.*load|load.*options)/i.test(diagnostic),
-      "a dev assertion or warning identifies the conflicting sources"
-    );
-  });
+      state.items = [{ id: 5, name: "Elderberry" }];
+      await settled();
 
-  test("static engine fields remain static by contract", async function (assert) {
-    const state = testState();
-    state.items = [{ id: 1, name: "Apple", title: "Pomme" }];
+      assert.deepEqual(
+        optionLabels(),
+        ["Elderberry"],
+        "a new effective item source invalidates the async list context"
+      );
 
-    await render(
-      <template>
-        <DSelect
-          @labelField={{state.labelField}}
-          @options={{state.items}}
-          @variant="button"
-        />
-      </template>
-    );
-    await click(".d-select__trigger");
+      // A re-filter runs the source from the debounce timer, outside autotracking, so only
+      // loadContext's own dependency on the effective items can restart the list afterwards.
+      const refiltered = testState();
+      await render(
+        <template>
+          <DSelect
+            @debounce={{true}}
+            @options={{refiltered.items}}
+            @variant="button"
+          />
+        </template>
+      );
+      await click(".d-select__trigger");
+      await fillIn(".d-select__filter", "e");
 
-    assert
-      .dom("[role='option']")
-      .hasText("Pomme", "the engine captures the initial static field");
+      assert.deepEqual(
+        optionLabels(),
+        ["Apple", "Cherry"],
+        "the debounced re-filter resolves"
+      );
 
-    state.labelField = "name";
-    await settled();
-    // Deliberately no post-change assertion: @labelField is static-by-contract, so consumers
-    // must not rely on a runtime update even if another rendering layer happens to reflect it.
-  });
-});
+      refiltered.items = [{ id: 5, name: "Elderberry" }];
+      await settled();
+      assert.deepEqual(
+        optionLabels(),
+        ["Elderberry"],
+        "the first replacement restarts the list"
+      );
+
+      await fillIn(".d-select__filter", "el");
+      refiltered.items = [{ id: 6, name: "Fennel" }];
+      await settled();
+      assert.deepEqual(
+        optionLabels(),
+        ["Fennel"],
+        "a replacement after another re-filter also restarts the list"
+      );
+    });
+
+    test("late @valueRecords data refreshes every desktop selection surface", async function (assert) {
+      const state = testState();
+      state.value = 2;
+
+      await render(
+        <template>
+          <DSelect
+            class="late-default"
+            @options={{EMPTY_ITEMS}}
+            @value={{state.value}}
+            @valueRecords={{state.valueRecords}}
+          />
+          <DSelect
+            class="late-custom"
+            @options={{EMPTY_ITEMS}}
+            @value={{state.value}}
+            @valueRecords={{state.valueRecords}}
+          >
+            <:selection as |option|>
+              {{~option.record.name~}}
+            </:selection>
+          </DSelect>
+          <DSelect
+            class="late-button"
+            @options={{EMPTY_ITEMS}}
+            @value={{state.value}}
+            @valueRecords={{state.valueRecords}}
+            @variant="button"
+          />
+          <DSelect
+            class="late-multi"
+            @multiple={{true}}
+            @options={{EMPTY_ITEMS}}
+            @value={{state.value}}
+            @valueRecords={{state.valueItemsMulti}}
+          />
+        </template>
+      );
+
+      assert
+        .dom(".late-default [role='combobox']")
+        .hasValue("Unknown item (2)", "the default trigger starts unresolved");
+      assert
+        .dom(".late-custom .d-select__presentation")
+        .hasText("Unknown item (2)", "an unresolved value bypasses :selection");
+      assert
+        .dom(".late-button .d-select__value")
+        .hasText("Unknown item (2)", "the control selection starts unresolved");
+      assert
+        .dom(".late-multi .d-select__chip-label")
+        .hasText("Unknown item (2)", "the chip starts unresolved");
+
+      state.valueRecords = { id: 2, name: "Banana" };
+      state.valueItemsMulti = [{ id: 2, name: "Banana" }];
+      await settled();
+
+      assert
+        .dom(".late-default [role='combobox']")
+        .hasValue("Banana", "the default typeahead label resolves late");
+      assert
+        .dom(".late-custom .d-select__presentation")
+        .hasText("Banana", "the yielded typeahead selection resolves late");
+      assert
+        .dom(".late-button .d-select__value")
+        .hasText("Banana", "the control selection resolves late");
+      assert
+        .dom(".late-multi .d-select__chip-label")
+        .hasText("Banana", "the chip resolves late");
+    });
+
+    test("late @valueRecords data refreshes the mobile selection surface", async function (assert) {
+      forceMobile();
+      const state = testState();
+      state.value = 2;
+
+      await render(
+        <template>
+          <DSelect
+            @options={{EMPTY_ITEMS}}
+            @value={{state.value}}
+            @valueRecords={{state.valueRecords}}
+          />
+        </template>
+      );
+
+      assert
+        .dom(".d-select__presentation")
+        .hasText("Unknown item (2)", "the mobile trigger starts unresolved");
+
+      state.valueRecords = { id: 2, name: "Banana" };
+      await settled();
+
+      assert
+        .dom(".d-select__presentation")
+        .hasText(
+          "Banana",
+          "the mobile trigger resolves late valueRecords data"
+        );
+    });
+
+    test("@multiple changes selection shape and the default close behavior", async function (assert) {
+      const state = testState();
+      const onChange = (value) => {
+        state.value = value;
+      };
+
+      await render(
+        <template>
+          <DSelect
+            @multiple={{state.multiple}}
+            @onChange={{onChange}}
+            @options={{state.items}}
+            @value={{state.value}}
+          />
+        </template>
+      );
+
+      await fillIn("[role='combobox']", "ban");
+      await click("[role='option']");
+
+      assert.strictEqual(state.value, 2, "single selection replaces the value");
+      assert.dom("[role='listbox']").doesNotExist("single selection closes");
+
+      state.value = [2];
+      state.multiple = true;
+      await settled();
+
+      assert
+        .dom(".d-select__chip-label")
+        .hasText(
+          "Banana",
+          "the reshaped value renders as a chip after the flip"
+        );
+
+      await fillIn(".d-select__trigger [role='combobox']", "cher");
+      await click("[role='option']");
+
+      assert.deepEqual(
+        state.value,
+        [2, 3],
+        "multi selection appends to the current value"
+      );
+      assert
+        .dom(".d-select__chip")
+        .exists({ count: 2 }, "both selected values render as chips");
+      assert.dom("[role='listbox']").exists("multi selection stays open");
+    });
+
+    test("raising @minChars closes the list gate for the current query", async function (assert) {
+      const state = testState();
+
+      await render(
+        <template>
+          <DSelect @minChars={{state.minChars}} @options={{state.items}} />
+        </template>
+      );
+      await fillIn("[role='combobox']", "ap");
+
+      assert
+        .dom("[role='option']")
+        .exists({ count: 1 }, "the initial minimum permits the query")
+        .hasText("Apple", "the matching option is visible");
+
+      state.minChars = 3;
+      await settled();
+
+      assert
+        .dom(".d-select__min-chars")
+        .hasText(
+          "Keep typing 1 more character…",
+          "the current short query is gated by the new minimum"
+        );
+      assert
+        .dom("[role='listbox']")
+        .doesNotExist("the options disappear below the new minimum");
+    });
+
+    test("@allowCreate toggles the create row for the current filter", async function (assert) {
+      const state = testState();
+      const createOption = (filter) => ({
+        id: filter,
+        name: filter,
+      });
+
+      await render(
+        <template>
+          <DSelect
+            @allowCreate={{state.allowCreate}}
+            @createOption={{createOption}}
+            @options={{state.items}}
+          />
+        </template>
+      );
+      await fillIn("[role='combobox']", "dragonfruit");
+
+      assert
+        .dom("[role='option'].--create")
+        .doesNotExist("creation is initially disabled");
+
+      state.allowCreate = true;
+      await settled();
+
+      assert
+        .dom("[role='option'].--create")
+        .hasText(
+          "Add “dragonfruit”",
+          "enabling creation adds the current proposal"
+        );
+
+      state.allowCreate = false;
+      await settled();
+
+      assert
+        .dom("[role='option'].--create")
+        .doesNotExist("disabling creation removes the proposal again");
+    });
+
+    test("providing both @options and @load reports the conflict", async function (assert) {
+      const warnStub = sinon.stub(console, "warn");
+      const items = [{ id: "local", name: "Local result" }];
+      const load = () => [{ id: "remote", name: "Remote result" }];
+      let renderError;
+
+      try {
+        await render(
+          <template>
+            <DSelect
+              @debounce={{false}}
+              @load={{load}}
+              @options={{items}}
+              @variant="button"
+            />
+          </template>
+        );
+      } catch (error) {
+        renderError = error;
+      }
+
+      const diagnostic = [
+        renderError?.message,
+        ...warnStub.args.flat().map(String),
+      ].join(" ");
+      warnStub.restore();
+
+      assert.true(
+        /(?:options.*load|load.*options)/i.test(diagnostic),
+        "a dev assertion or warning identifies the conflicting sources"
+      );
+    });
+
+    test("static engine fields remain static by contract", async function (assert) {
+      const state = testState();
+      state.items = [{ id: 1, name: "Apple", title: "Pomme" }];
+
+      await render(
+        <template>
+          <DSelect
+            @labelField={{state.labelField}}
+            @options={{state.items}}
+            @variant="button"
+          />
+        </template>
+      );
+      await click(".d-select__trigger");
+
+      assert
+        .dom("[role='option']")
+        .hasText("Pomme", "the engine captures the initial static field");
+
+      state.labelField = "name";
+      await settled();
+      // Deliberately no post-change assertion: @labelField is static-by-contract, so consumers
+      // must not rely on a runtime update even if another rendering layer happens to reflect it.
+    });
+  }
+);
 
 /** A promise whose settlement the test controls. */
 function deferred() {
@@ -453,7 +462,7 @@ async function openWithContext(state, load) {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect @loadContext",
+  "Integration | ui-kit | select | DSelect | @loadContext",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -768,7 +777,7 @@ async function politeIncludes(text) {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect Enter while loading",
+  "Integration | ui-kit | select | DSelect | Enter while loading",
   function (hooks) {
     setupRenderingTest(hooks);
 

@@ -25,13 +25,13 @@ import {
   EngineProbe,
   ITEMS,
   probedEngine,
-} from "discourse/tests/helpers/d-select-hosts";
+} from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 
 const resolveNone = () => Promise.resolve([]);
 
-module("Integration | ui-kit | select | DSelect (async)", function (hooks) {
+module("Integration | ui-kit | select | DSelect | async", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.afterEach(function () {
@@ -638,7 +638,7 @@ module("Integration | ui-kit | select | DSelect (async)", function (hooks) {
 });
 
 module(
-  "Integration | ui-kit | select | DSelect held-value requests",
+  "Integration | ui-kit | select | DSelect | held-value requests",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -687,7 +687,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (error state)",
+  "Integration | ui-kit | select | DSelect | error state",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -792,7 +792,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (:selectionLoading)",
+  "Integration | ui-kit | select | DSelect | :selectionLoading",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -936,7 +936,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (:unresolved)",
+  "Integration | ui-kit | select | DSelect | :unresolved",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1112,7 +1112,7 @@ module(
   }
 );
 
-module("Integration | ui-kit | select | DSelect (async)", function () {
+module("Integration | ui-kit | select | DSelect | async", function () {
   module("a pending update on mobile", function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1178,7 +1178,7 @@ module("Integration | ui-kit | select | DSelect (async)", function () {
 });
 
 module(
-  "Integration | ui-kit | select | DSelect (async) loading inputs",
+  "Integration | ui-kit | select | DSelect | async loading inputs",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1699,7 +1699,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (loadingLabel)",
+  "Integration | ui-kit | select | DSelect | loadingLabel",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1801,7 +1801,7 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect (a page in flight)",
+  "Integration | ui-kit | select | DSelect | a page in flight",
   function (hooks) {
     setupRenderingTest(hooks);
 

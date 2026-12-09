@@ -18,8 +18,11 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { ITEMS, optionWithText } from "discourse/tests/helpers/d-select-hosts";
-import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
+import {
+  ITEMS,
+  optionWithText,
+} from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
+import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import {
   disableVirtualization,
   enableVirtualization,

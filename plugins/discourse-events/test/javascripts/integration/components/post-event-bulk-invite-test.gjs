@@ -4,7 +4,7 @@ import ModalContainer from "discourse/components/modal-container";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import PostEventBulkInvite from "discourse/plugins/discourse-events/discourse/components/modal/post-event-bulk-invite";
 

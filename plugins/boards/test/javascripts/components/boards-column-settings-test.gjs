@@ -2,7 +2,7 @@ import { click, fillIn, getRootElement, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import BoardsColumnSettings from "discourse/plugins/boards/discourse/components/modal/boards-column-settings";
 import BoardsFabricators from "discourse/plugins/boards/discourse/lib/fabricators";

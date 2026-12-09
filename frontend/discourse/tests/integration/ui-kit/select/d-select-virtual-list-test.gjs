@@ -14,11 +14,11 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 import {
   EngineProbe,
   probedEngine,
-} from "discourse/tests/helpers/d-select-hosts";
-import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
+} from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -68,7 +68,7 @@ async function openSelect() {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect virtual list",
+  "Integration | ui-kit | select | DSelect | virtual list",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -296,56 +296,59 @@ module(
   }
 );
 
-module("Integration | ui-kit | select | DSelect pressed row", function (hooks) {
-  setupRenderingTest(hooks);
+module(
+  "Integration | ui-kit | select | DSelect | pressed row",
+  function (hooks) {
+    setupRenderingTest(hooks);
 
-  hooks.beforeEach(function () {
-    enableVirtualization();
-  });
+    hooks.beforeEach(function () {
+      enableVirtualization();
+    });
 
-  hooks.afterEach(function () {
-    disableVirtualization();
-  });
+    hooks.afterEach(function () {
+      disableVirtualization();
+    });
 
-  test("pressing an option after scrolling away from the cursor keeps what it draws", async function (assert) {
-    const items = Array.from({ length: 60 }, (_, index) => ({
-      id: index,
-      name: `Item ${index}`,
-    }));
+    test("pressing an option after scrolling away from the cursor keeps what it draws", async function (assert) {
+      const items = Array.from({ length: 60 }, (_, index) => ({
+        id: index,
+        name: `Item ${index}`,
+      }));
 
-    await render(
-      <template>
-        <BoundedViewport />
-        <DSelect @multiple={{true}} @options={{items}} />
-      </template>
-    );
-    await openSelect();
-    const viewport = find(".d-virtual-list");
-    viewport.scrollTop = 1000;
-    await triggerEvent(viewport, "scroll");
-    await settledAfterFrame();
+      await render(
+        <template>
+          <BoundedViewport />
+          <DSelect @multiple={{true}} @options={{items}} />
+        </template>
+      );
+      await openSelect();
+      const viewport = find(".d-virtual-list");
+      viewport.scrollTop = 1000;
+      await triggerEvent(viewport, "scroll");
+      await settledAfterFrame();
 
-    assert
-      .dom(`${OPTION_SELECTOR}[data-index='0']`)
-      .exists("the cursor's row stays mounted out of view");
-    const pressed = findAll(OPTION_SELECTOR).find(
-      (option) => Number(option.dataset.index) > 20
-    );
-    const icon = pressed.querySelector(".d-select__option-selected-icon");
+      assert
+        .dom(`${OPTION_SELECTOR}[data-index='0']`)
+        .exists("the cursor's row stays mounted out of view");
+      const pressed = findAll(OPTION_SELECTOR).find(
+        (option) => Number(option.dataset.index) > 20
+      );
+      const icon = pressed.querySelector(".d-select__option-selected-icon");
 
-    // The press moves the cursor, so its old row leaves before the click lands.
-    await triggerEvent(icon, "mousedown");
-    await settledAfterFrame();
+      // The press moves the cursor, so its old row leaves before the click lands.
+      await triggerEvent(icon, "mousedown");
+      await settledAfterFrame();
 
-    assert
-      .dom(`${OPTION_SELECTOR}[data-index='0']`)
-      .doesNotExist("the cursor's old row has left the list");
-    assert.true(
-      icon.isConnected,
-      "the pressed element survives, so the click that follows reaches it"
-    );
-  });
-});
+      assert
+        .dom(`${OPTION_SELECTOR}[data-index='0']`)
+        .doesNotExist("the cursor's old row has left the list");
+      assert.true(
+        icon.isConnected,
+        "the pressed element survives, so the click that follows reaches it"
+      );
+    });
+  }
+);
 
 // Oracle for U-D change B1: DSelect committed-window keyboard reconcile under real
 // windowing. A `static` DSelect (a select-only combobox: the non-editable trigger
@@ -354,229 +357,232 @@ module("Integration | ui-kit | select | DSelect pressed row", function (hooks) {
 // target in, then land the cursor on it AFTER the new window commits — with
 // `aria-activedescendant` referencing a mounted option at every step, and the kept-mounted
 // active row kept mounted so DOM order stays monotonic.
-module("Integration | ui-kit | select | DSelect logical nav", function (hooks) {
-  setupRenderingTest(hooks);
+module(
+  "Integration | ui-kit | select | DSelect | logical nav",
+  function (hooks) {
+    setupRenderingTest(hooks);
 
-  hooks.beforeEach(function () {
-    enableVirtualization();
-  });
+    hooks.beforeEach(function () {
+      enableVirtualization();
+    });
 
-  hooks.afterEach(function () {
-    disableVirtualization();
-  });
+    hooks.afterEach(function () {
+      disableVirtualization();
+    });
 
-  // A resize is applied in the next frame. Only that resize may wait: a later jump still has to
-  // publish its window in the same render, or the cursor lands before the target mounts.
-  test("End still lands on the last logical option after every row resizes", async function (assert) {
-    const tall = tracked(false);
+    // A resize is applied in the next frame. Only that resize may wait: a later jump still has to
+    // publish its window in the same render, or the cursor lands before the target mounts.
+    test("End still lands on the last logical option after every row resizes", async function (assert) {
+      const tall = tracked(false);
 
-    await render(
-      <template>
-        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-        <style>
-          .d-virtual-list {
-            height: 200px;
-            overflow-y: auto;
-          }
-          .tall-rows .d-select__option {
-            min-height: 60px;
-          }
-        </style>
-        <div class={{if tall.value "tall-rows"}}>
+      await render(
+        <template>
+          {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+          <style>
+            .d-virtual-list {
+              height: 200px;
+              overflow-y: auto;
+            }
+            .tall-rows .d-select__option {
+              min-height: 60px;
+            }
+          </style>
+          <div class={{if tall.value "tall-rows"}}>
+            <DSelect @options={{LOADED_ITEMS}} @variant="static" />
+          </div>
+        </template>
+      );
+      await openSelect();
+
+      tall.value = true;
+      await settledAfterFrame();
+
+      await triggerKeyEvent("[role='combobox']", "keydown", "End");
+
+      assert
+        .dom(LAST_OPTION_SELECTOR)
+        .hasClass("--active", "End lands on the last logical option");
+    });
+
+    test("End lands the cursor on the last logical option after scrolling it into the window", async function (assert) {
+      await render(
+        <template>
+          <BoundedViewport />
           <DSelect @options={{LOADED_ITEMS}} @variant="static" />
-        </div>
-      </template>
-    );
-    await openSelect();
-
-    tall.value = true;
-    await settledAfterFrame();
-
-    await triggerKeyEvent("[role='combobox']", "keydown", "End");
-
-    assert
-      .dom(LAST_OPTION_SELECTOR)
-      .hasClass("--active", "End lands on the last logical option");
-  });
-
-  test("End lands the cursor on the last logical option after scrolling it into the window", async function (assert) {
-    await render(
-      <template>
-        <BoundedViewport />
-        <DSelect @options={{LOADED_ITEMS}} @variant="static" />
-      </template>
-    );
-    await openSelect();
-
-    assert.true(
-      findAll(OPTION_SELECTOR).length < LOADED_ITEMS.length,
-      "the bounded viewport mounts only a window of the loaded options"
-    );
-    assert
-      .dom(LAST_OPTION_SELECTOR)
-      .doesNotExist("the last logical option is not mounted before the jump");
-
-    await triggerKeyEvent("[role='combobox']", "keydown", "End");
-
-    assert
-      .dom(LAST_OPTION_SELECTOR)
-      .exists("End scrolls the last logical option into the mounted window");
-    const last = find(LAST_OPTION_SELECTOR);
-    assert
-      .dom(last)
-      .hasClass(
-        "--active",
-        "the last logical option becomes the active highlight"
+        </template>
       );
-    assert
-      .dom("[role='combobox']")
-      .hasAttribute(
-        "aria-activedescendant",
-        last.id,
-        "the controller points aria-activedescendant at the last logical option"
-      );
-  });
+      await openSelect();
 
-  test("aria-activedescendant never dangles across an End/Home/PageDown/PageUp sequence", async function (assert) {
-    await render(
-      <template>
-        <BoundedViewport />
-        <DSelect @options={{LOADED_ITEMS}} @variant="static" />
-      </template>
-    );
-    await openSelect();
-
-    const controller = find("[role='combobox']");
-    for (const key of ["End", "Home", "PageDown", "PageUp"]) {
-      await triggerKeyEvent(controller, "keydown", key);
-
-      const id = controller.getAttribute("aria-activedescendant");
       assert.true(
-        Boolean(id),
-        `${key}: the controller has an active descendant`
-      );
-      const active = id ? document.getElementById(id) : null;
-      assert.true(
-        Boolean(active),
-        `${key}: aria-activedescendant resolves to a mounted element (never dangles)`
-      );
-      assert.strictEqual(
-        active?.getAttribute("role"),
-        "option",
-        `${key}: the active descendant is a listbox option`
+        findAll(OPTION_SELECTOR).length < LOADED_ITEMS.length,
+        "the bounded viewport mounts only a window of the loaded options"
       );
       assert
-        .dom(active)
+        .dom(LAST_OPTION_SELECTOR)
+        .doesNotExist("the last logical option is not mounted before the jump");
+
+      await triggerKeyEvent("[role='combobox']", "keydown", "End");
+
+      assert
+        .dom(LAST_OPTION_SELECTOR)
+        .exists("End scrolls the last logical option into the mounted window");
+      const last = find(LAST_OPTION_SELECTOR);
+      assert
+        .dom(last)
         .hasClass(
           "--active",
-          `${key}: the active descendant carries the highlight`
+          "the last logical option becomes the active highlight"
         );
-    }
-  });
+      assert
+        .dom("[role='combobox']")
+        .hasAttribute(
+          "aria-activedescendant",
+          last.id,
+          "the controller points aria-activedescendant at the last logical option"
+        );
+    });
 
-  test("shrinking a windowed list to fewer options renders without a stale-window crash", async function (assert) {
-    const holder = new ItemsHolder(
-      Array.from({ length: 300 }, (_, index) => ({
-        id: index,
-        name: `Item ${index}`,
-      }))
-    );
-
-    await render(
-      <template>
-        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
-        <style>
-          .d-virtual-list {
-            height: 150px;
-            overflow-y: auto;
-          }
-        </style>
-        <DSelect @options={{holder.items}} @variant="static" />
-      </template>
-    );
-    await openSelect();
-    assert.true(
-      findAll(OPTION_SELECTOR).length < 300,
-      "the large list opens windowed"
-    );
-
-    // Collapse the backing list far below the mounted window: the virtualizer's last
-    // published window still references the old indices until it re-flushes, so the row
-    // block must tolerate an item that is momentarily absent instead of throwing.
-    holder.items = [
-      { id: 0, name: "Item 0" },
-      { id: 1, name: "Item 1" },
-    ];
-    await settled();
-
-    assert
-      .dom(OPTION_SELECTOR)
-      .exists(
-        { count: 2 },
-        "the shrunken list renders its options without crashing the app"
+    test("aria-activedescendant never dangles across an End/Home/PageDown/PageUp sequence", async function (assert) {
+      await render(
+        <template>
+          <BoundedViewport />
+          <DSelect @options={{LOADED_ITEMS}} @variant="static" />
+        </template>
       );
-  });
+      await openSelect();
 
-  test("the kept-mounted active row stays mounted and DOM order stays monotonic after scrolling away", async function (assert) {
-    await render(
-      <template>
-        <BoundedViewport />
-        <DSelect @options={{LOADED_ITEMS}} @variant="static" />
-      </template>
-    );
-    await openSelect();
+      const controller = find("[role='combobox']");
+      for (const key of ["End", "Home", "PageDown", "PageUp"]) {
+        await triggerKeyEvent(controller, "keydown", key);
 
-    // Jump to the end (active and kept mounted at the last index), then scroll the viewport back
-    // to the top: the window shows the first rows while the kept-mounted active row stays mounted.
-    await triggerKeyEvent("[role='combobox']", "keydown", "End");
+        const id = controller.getAttribute("aria-activedescendant");
+        assert.true(
+          Boolean(id),
+          `${key}: the controller has an active descendant`
+        );
+        const active = id ? document.getElementById(id) : null;
+        assert.true(
+          Boolean(active),
+          `${key}: aria-activedescendant resolves to a mounted element (never dangles)`
+        );
+        assert.strictEqual(
+          active?.getAttribute("role"),
+          "option",
+          `${key}: the active descendant is a listbox option`
+        );
+        assert
+          .dom(active)
+          .hasClass(
+            "--active",
+            `${key}: the active descendant carries the highlight`
+          );
+      }
+    });
 
-    const viewport = find(".d-virtual-list");
-    viewport.scrollTop = 0;
-    await triggerEvent(viewport, "scroll");
+    test("shrinking a windowed list to fewer options renders without a stale-window crash", async function (assert) {
+      const holder = new ItemsHolder(
+        Array.from({ length: 300 }, (_, index) => ({
+          id: index,
+          name: `Item ${index}`,
+        }))
+      );
 
-    const indices = findAll(OPTION_SELECTOR).map((el) =>
-      Number(el.dataset.index)
-    );
-    assert.true(
-      indices.includes(LAST_INDEX),
-      "the kept-mounted active row (the last index) stays mounted after scrolling to the top"
-    );
-    for (let i = 1; i < indices.length; i++) {
+      await render(
+        <template>
+          {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+          <style>
+            .d-virtual-list {
+              height: 150px;
+              overflow-y: auto;
+            }
+          </style>
+          <DSelect @options={{holder.items}} @variant="static" />
+        </template>
+      );
+      await openSelect();
       assert.true(
-        indices[i] > indices[i - 1],
-        `mounted options stay in ascending DOM order (${indices[i - 1]} < ${indices[i]}), pin included`
+        findAll(OPTION_SELECTOR).length < 300,
+        "the large list opens windowed"
       );
-    }
-  });
 
-  test("a new query scrolls the windowed list back to the top", async function (assert) {
-    await render(
-      <template>
-        <BoundedViewport />
-        <DSelect @options={{LOADED_ITEMS}} />
-      </template>
-    );
-    await openSelect();
+      // Collapse the backing list far below the mounted window: the virtualizer's last
+      // published window still references the old indices until it re-flushes, so the row
+      // block must tolerate an item that is momentarily absent instead of throwing.
+      holder.items = [
+        { id: 0, name: "Item 0" },
+        { id: 1, name: "Item 1" },
+      ];
+      await settled();
 
-    const viewport = find(".d-virtual-list");
-    viewport.scrollTop = viewport.scrollHeight;
-    await triggerEvent(viewport, "scroll");
-    assert.true(
-      viewport.scrollTop > 0,
-      "the window is scrolled away from the top"
-    );
+      assert
+        .dom(OPTION_SELECTOR)
+        .exists(
+          { count: 2 },
+          "the shrunken list renders its options without crashing the app"
+        );
+    });
 
-    // A new query must return the windowed list to the top so results read from the first
-    // row, not from wherever the previous scroll left the window.
-    await fillIn("[role='combobox']", "Item 1");
+    test("the kept-mounted active row stays mounted and DOM order stays monotonic after scrolling away", async function (assert) {
+      await render(
+        <template>
+          <BoundedViewport />
+          <DSelect @options={{LOADED_ITEMS}} @variant="static" />
+        </template>
+      );
+      await openSelect();
 
-    assert.strictEqual(
-      find(".d-virtual-list").scrollTop,
-      0,
-      "the new query reset the windowed scroll to the top"
-    );
-  });
-});
+      // Jump to the end (active and kept mounted at the last index), then scroll the viewport back
+      // to the top: the window shows the first rows while the kept-mounted active row stays mounted.
+      await triggerKeyEvent("[role='combobox']", "keydown", "End");
+
+      const viewport = find(".d-virtual-list");
+      viewport.scrollTop = 0;
+      await triggerEvent(viewport, "scroll");
+
+      const indices = findAll(OPTION_SELECTOR).map((el) =>
+        Number(el.dataset.index)
+      );
+      assert.true(
+        indices.includes(LAST_INDEX),
+        "the kept-mounted active row (the last index) stays mounted after scrolling to the top"
+      );
+      for (let i = 1; i < indices.length; i++) {
+        assert.true(
+          indices[i] > indices[i - 1],
+          `mounted options stay in ascending DOM order (${indices[i - 1]} < ${indices[i]}), pin included`
+        );
+      }
+    });
+
+    test("a new query scrolls the windowed list back to the top", async function (assert) {
+      await render(
+        <template>
+          <BoundedViewport />
+          <DSelect @options={{LOADED_ITEMS}} />
+        </template>
+      );
+      await openSelect();
+
+      const viewport = find(".d-virtual-list");
+      viewport.scrollTop = viewport.scrollHeight;
+      await triggerEvent(viewport, "scroll");
+      assert.true(
+        viewport.scrollTop > 0,
+        "the window is scrolled away from the top"
+      );
+
+      // A new query must return the windowed list to the top so results read from the first
+      // row, not from wherever the previous scroll left the window.
+      await fillIn("[role='combobox']", "Item 1");
+
+      assert.strictEqual(
+        find(".d-virtual-list").scrollTop,
+        0,
+        "the new query reset the windowed scroll to the top"
+      );
+    });
+  }
+);
 
 const GROUP_HEADER_SELECTOR = `${LISTBOX_SELECTOR} > .d-select__group-header`;
 /** Sixty rows split evenly between a "First" and a "Second" group. */
@@ -593,7 +599,7 @@ const GROUPED_ITEMS = [
   { id: 4, name: "Pear", group: "Fruits" },
 ];
 
-module("Integration | ui-kit | select | DSelect grouping", function (hooks) {
+module("Integration | ui-kit | select | DSelect | grouping", function (hooks) {
   setupRenderingTest(hooks);
 
   // Header behavior is opt-in: `groupBy` alone renders unlabeled splitters.
@@ -1123,7 +1129,7 @@ module("Integration | ui-kit | select | DSelect grouping", function (hooks) {
 });
 
 module(
-  "Integration | ui-kit | select | DSelect group headers and footers",
+  "Integration | ui-kit | select | DSelect | group headers and footers",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1494,7 +1500,7 @@ module(
 // is worse than a misplaced highlight: Enter activates the kept-mounted row, silently replacing the
 // held value with the first item.
 module(
-  "Integration | ui-kit | select | DSelect windowed selection seed",
+  "Integration | ui-kit | select | DSelect | windowed selection seed",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1567,7 +1573,7 @@ module(
 // existing seed test passes because virtualization is disabled suite-wide, which mounts the whole
 // list at install and hides the race.
 module(
-  "Integration | ui-kit | select | DSelect windowed open seed",
+  "Integration | ui-kit | select | DSelect | windowed open seed",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -1625,148 +1631,151 @@ module(
   }
 );
 
-module("Integration | ui-kit | select | DSelect sticky rows", function (hooks) {
-  setupRenderingTest(hooks);
+module(
+  "Integration | ui-kit | select | DSelect | sticky rows",
+  function (hooks) {
+    setupRenderingTest(hooks);
 
-  hooks.beforeEach(function () {
-    enableVirtualization();
-  });
+    hooks.beforeEach(function () {
+      enableVirtualization();
+    });
 
-  hooks.afterEach(function () {
-    disableVirtualization();
-  });
+    hooks.afterEach(function () {
+      disableVirtualization();
+    });
 
-  const STICKY_SELECTOR = `${OPTION_SELECTOR}.--sticky`;
+    const STICKY_SELECTOR = `${OPTION_SELECTOR}.--sticky`;
 
-  function stickyItems(onSelect) {
-    return [
-      ...Array.from({ length: 200 }, (_, index) => ({
-        id: index,
-        name: `Item ${index}`,
-      })),
-      selectOption(
-        { id: "act", name: "Sticky action" },
-        { position: "sticky", onSelect }
-      ),
-    ];
-  }
-
-  function viewport() {
-    return find(".d-virtual-list");
-  }
-
-  async function scrollViewport(top) {
-    viewport().scrollTop = top;
-    await triggerEvent(viewport(), "scroll");
-  }
-
-  function activeText() {
-    return find(`${OPTION_SELECTOR}.--active`)?.textContent.trim();
-  }
-
-  async function renderSticky(onSelect = () => {}) {
-    const items = stickyItems(onSelect);
-    await render(
-      <template>
-        <BoundedViewport />
-        <DSelect @options={{items}} @variant="static" />
-      </template>
-    );
-    await openSelect();
-  }
-
-  test("a sticky row stays visible and clickable at the bottom of a long list", async function (assert) {
-    const onSelect = sinon.spy();
-    await renderSticky(onSelect);
-
-    await scrollViewport(viewport().scrollHeight);
-
-    const sticky = find(STICKY_SELECTOR);
-    assert.true(!!sticky, "the sticky row is still mounted");
-    const rect = sticky.getBoundingClientRect();
-    const box = viewport().getBoundingClientRect();
-    assert.true(rect.top >= box.top - 1, "its top is inside the viewport");
-    assert.true(rect.bottom <= box.bottom + 1, "and so is its bottom");
-
-    await click(sticky);
-    assert.true(onSelect.calledOnce, "clicking it runs its action");
-  });
-
-  test("a sticky row is the first option of the same listbox, and ArrowDown from it reaches the next row even when the list is scrolled far away", async function (assert) {
-    await renderSticky();
-
-    assert
-      .dom(STICKY_SELECTOR)
-      .hasAttribute("role", "option")
-      .hasAttribute("aria-posinset", "1");
-    assert.strictEqual(
-      find(STICKY_SELECTOR).closest("[role='listbox']"),
-      find(LISTBOX_SELECTOR),
-      "it lives in the one listbox"
-    );
-    assert.strictEqual(
-      activeText(),
-      "Sticky action",
-      "opening seeds the cursor on the first row, the sticky one"
-    );
-
-    await scrollViewport(viewport().scrollHeight);
-    await triggerKeyEvent("[role='combobox']", "keydown", "ArrowDown");
-
-    assert.strictEqual(
-      activeText(),
-      "Item 0",
-      "the next row in the list, not the first row of the scrolled window"
-    );
-  });
-
-  test("Home lands on the sticky row and returns the list to the top", async function (assert) {
-    await renderSticky();
-    await triggerKeyEvent("[role='combobox']", "keydown", "End");
-    assert.true(viewport().scrollTop > 0, "End scrolled the list down");
-
-    await triggerKeyEvent("[role='combobox']", "keydown", "Home");
-
-    assert.strictEqual(activeText(), "Sticky action", "Home lands on it");
-    assert.strictEqual(
-      viewport().scrollTop,
-      0,
-      "and the list is back at the top"
-    );
-  });
-
-  test("ArrowUp never leaves the active row hidden under a sticky row", async function (assert) {
-    await renderSticky();
-    for (let i = 0; i < 21; i++) {
-      await triggerKeyEvent("[role='combobox']", "keydown", "ArrowDown");
+    function stickyItems(onSelect) {
+      return [
+        ...Array.from({ length: 200 }, (_, index) => ({
+          id: index,
+          name: `Item ${index}`,
+        })),
+        selectOption(
+          { id: "act", name: "Sticky action" },
+          { position: "sticky", onSelect }
+        ),
+      ];
     }
-    assert.strictEqual(activeText(), "Item 20", "the cursor is on Item 20");
 
-    // Measured in layout pixels: the test container is scaled, so rect distances are not the
-    // units scrollTop uses. A row's start is its placement offset; the zone is the viewport's
-    // scroll padding.
-    const startOf = (element) =>
-      Number(/translateY\(([\d.]+)px\)/.exec(element.style.transform)[1]);
-    const zone = parseFloat(getComputedStyle(viewport()).scrollPaddingTop);
-    assert.true(zone > 0, "the sticky row reserves a zone");
+    function viewport() {
+      return find(".d-virtual-list");
+    }
 
-    // Line Item 20 up just below the zone, so Item 19 sits under it.
-    const active = find(`${OPTION_SELECTOR}.--active`);
-    await scrollViewport(startOf(active) - zone);
+    async function scrollViewport(top) {
+      viewport().scrollTop = top;
+      await triggerEvent(viewport(), "scroll");
+    }
 
-    await triggerKeyEvent("[role='combobox']", "keydown", "ArrowUp");
+    function activeText() {
+      return find(`${OPTION_SELECTOR}.--active`)?.textContent.trim();
+    }
 
-    assert.strictEqual(activeText(), "Item 19", "the cursor moved up");
-    const previous = find(`${OPTION_SELECTOR}.--active`);
-    assert.true(
-      viewport().scrollTop <= startOf(previous) - zone + 1,
-      `the active row starts below the zone (scrollTop ${viewport().scrollTop}, row ${startOf(previous)}, zone ${zone})`
-    );
-  });
-});
+    async function renderSticky(onSelect = () => {}) {
+      const items = stickyItems(onSelect);
+      await render(
+        <template>
+          <BoundedViewport />
+          <DSelect @options={{items}} @variant="static" />
+        </template>
+      );
+      await openSelect();
+    }
+
+    test("a sticky row stays visible and clickable at the bottom of a long list", async function (assert) {
+      const onSelect = sinon.spy();
+      await renderSticky(onSelect);
+
+      await scrollViewport(viewport().scrollHeight);
+
+      const sticky = find(STICKY_SELECTOR);
+      assert.true(!!sticky, "the sticky row is still mounted");
+      const rect = sticky.getBoundingClientRect();
+      const box = viewport().getBoundingClientRect();
+      assert.true(rect.top >= box.top - 1, "its top is inside the viewport");
+      assert.true(rect.bottom <= box.bottom + 1, "and so is its bottom");
+
+      await click(sticky);
+      assert.true(onSelect.calledOnce, "clicking it runs its action");
+    });
+
+    test("a sticky row is the first option of the same listbox, and ArrowDown from it reaches the next row even when the list is scrolled far away", async function (assert) {
+      await renderSticky();
+
+      assert
+        .dom(STICKY_SELECTOR)
+        .hasAttribute("role", "option")
+        .hasAttribute("aria-posinset", "1");
+      assert.strictEqual(
+        find(STICKY_SELECTOR).closest("[role='listbox']"),
+        find(LISTBOX_SELECTOR),
+        "it lives in the one listbox"
+      );
+      assert.strictEqual(
+        activeText(),
+        "Sticky action",
+        "opening seeds the cursor on the first row, the sticky one"
+      );
+
+      await scrollViewport(viewport().scrollHeight);
+      await triggerKeyEvent("[role='combobox']", "keydown", "ArrowDown");
+
+      assert.strictEqual(
+        activeText(),
+        "Item 0",
+        "the next row in the list, not the first row of the scrolled window"
+      );
+    });
+
+    test("Home lands on the sticky row and returns the list to the top", async function (assert) {
+      await renderSticky();
+      await triggerKeyEvent("[role='combobox']", "keydown", "End");
+      assert.true(viewport().scrollTop > 0, "End scrolled the list down");
+
+      await triggerKeyEvent("[role='combobox']", "keydown", "Home");
+
+      assert.strictEqual(activeText(), "Sticky action", "Home lands on it");
+      assert.strictEqual(
+        viewport().scrollTop,
+        0,
+        "and the list is back at the top"
+      );
+    });
+
+    test("ArrowUp never leaves the active row hidden under a sticky row", async function (assert) {
+      await renderSticky();
+      for (let i = 0; i < 21; i++) {
+        await triggerKeyEvent("[role='combobox']", "keydown", "ArrowDown");
+      }
+      assert.strictEqual(activeText(), "Item 20", "the cursor is on Item 20");
+
+      // Measured in layout pixels: the test container is scaled, so rect distances are not the
+      // units scrollTop uses. A row's start is its placement offset; the zone is the viewport's
+      // scroll padding.
+      const startOf = (element) =>
+        Number(/translateY\(([\d.]+)px\)/.exec(element.style.transform)[1]);
+      const zone = parseFloat(getComputedStyle(viewport()).scrollPaddingTop);
+      assert.true(zone > 0, "the sticky row reserves a zone");
+
+      // Line Item 20 up just below the zone, so Item 19 sits under it.
+      const active = find(`${OPTION_SELECTOR}.--active`);
+      await scrollViewport(startOf(active) - zone);
+
+      await triggerKeyEvent("[role='combobox']", "keydown", "ArrowUp");
+
+      assert.strictEqual(activeText(), "Item 19", "the cursor moved up");
+      const previous = find(`${OPTION_SELECTOR}.--active`);
+      assert.true(
+        viewport().scrollTop <= startOf(previous) - zone + 1,
+        `the active row starts below the zone (scrollTop ${viewport().scrollTop}, row ${startOf(previous)}, zone ${zone})`
+      );
+    });
+  }
+);
 
 module(
-  "Integration | ui-kit | select | DSelect windowed create row",
+  "Integration | ui-kit | select | DSelect | windowed create row",
   function (hooks) {
     setupRenderingTest(hooks);
 

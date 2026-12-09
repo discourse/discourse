@@ -5,8 +5,8 @@ import Bool from "discourse/admin/components/report-filters/bool";
 import Group from "discourse/admin/components/report-filters/group";
 import List from "discourse/admin/components/report-filters/list";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 module("Integration | Component | ReportFilters", function (hooks) {

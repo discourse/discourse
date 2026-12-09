@@ -5,7 +5,7 @@ import sinon from "sinon";
 import PinnedButton from "discourse/components/pinned-button";
 import PinnedOptions from "discourse/components/pinned-options";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 module("Integration | Component | PinnedOptions", function (hooks) {

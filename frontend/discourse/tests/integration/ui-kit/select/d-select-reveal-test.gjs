@@ -17,7 +17,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   EngineProbe,
   probedEngine,
-} from "discourse/tests/helpers/d-select-hosts";
+} from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -99,7 +99,7 @@ async function openProbe(load) {
 }
 
 module(
-  "Integration | ui-kit | select | DSelect reveal and set metadata",
+  "Integration | ui-kit | select | DSelect | reveal and set metadata",
   function (hooks) {
     setupRenderingTest(hooks);
 
@@ -923,190 +923,197 @@ function loaderState() {
   });
 }
 
-module("Integration | ui-kit | select | DSelect load timing", function (hooks) {
-  setupRenderingTest(hooks);
+module(
+  "Integration | ui-kit | select | DSelect | load timing",
+  function (hooks) {
+    setupRenderingTest(hooks);
 
-  test("a loader may read and write tracked state", async function (assert) {
-    const state = loaderState();
-    const load = () => {
-      state.calls++;
-      return [{ id: 1, name: "One" }];
-    };
-
-    await render(
-      <template>
-        <span class="loader-calls">{{state.calls}}</span>
-        <DSelect @load={{load}} />
-      </template>
-    );
-    await openSelect();
-
-    assert
-      .dom(OPTION_SELECTOR)
-      .exists({ count: 1 }, "the rows the loader returned render");
-    assert
-      .dom(".loader-calls")
-      .hasText("1", "the loader's own write reaches the page");
-  });
-
-  test("state a loader reads does not restart its request", async function (assert) {
-    const releases = [];
-    const signals = [];
-    const scopes = [];
-    const state = loaderState();
-    const allItems = buildItems(100);
-    const load = (_filter, { offset = 0, signal }) => {
-      scopes.push(state.scope);
-      signals.push(signal);
-      if (offset === 0) {
-        return pageOf(allItems, offset);
-      }
-      return new Promise((resolve) => {
-        releases.push(() => resolve(pageOf(allItems, offset)));
-      });
-    };
-
-    const engine = await openProbe(load);
-
-    engine.revealMore();
-    await rerender();
-    assert.strictEqual(signals.length, 2, "the reveal asks for the next page");
-
-    state.scope = "b";
-    await rerender();
-
-    assert.strictEqual(
-      signals.length,
-      2,
-      "changing what the loader read does not ask again"
-    );
-    assert.false(signals[1].aborted, "the reveal request keeps running");
-
-    releases.forEach((release) => release());
-    await settled();
-  });
-
-  test("a reveal or a reload fetches without waiting for the filter debounce", async function (assert) {
-    const cases = [
-      {
-        name: "revealMore",
-        run: (engine) => engine.revealMore(),
-        expected: [0, 50],
-        message: "the next page is requested at once",
-      },
-      {
-        name: "reload",
-        run: (engine) => engine.reload(),
-        expected: [0, 0],
-        message: "the first page is requested again at once",
-      },
-    ];
-
-    for (const { name, run, expected, message } of cases) {
-      const offsets = [];
-      const allItems = buildItems(100);
-      const load = (_filter, { offset = 0 }) => {
-        offsets.push(offset);
-        return Promise.resolve(pageOf(allItems, offset));
-      };
-
-      await render(<template><EngineProbe @load={{load}} /></template>);
-      await openSelect();
-
-      run(probedEngine());
-      await rerender();
-
-      assert.deepEqual(offsets, expected, `${name}: ${message}`);
-      await settled();
-    }
-  });
-
-  test("a filter change still waits for the debounce", async function (assert) {
-    const cases = [
-      {
-        name: "an async loader",
-        result: () => Promise.resolve([{ id: 1, name: "One" }]),
-        debounce: undefined,
-        message:
-          "the new query is not sent while the reader may still be typing",
-      },
-      {
-        name: "a synchronous loader with an explicit debounce",
-        result: () => [{ id: 1, name: "One" }],
-        debounce: true,
-        message: "the consumer's delay wins",
-      },
-    ];
-
-    for (const { name, result, debounce, message } of cases) {
-      const filters = [];
-      const load = (filter) => {
-        filters.push(filter);
-        return result();
+    test("a loader may read and write tracked state", async function (assert) {
+      const state = loaderState();
+      const load = () => {
+        state.calls++;
+        return [{ id: 1, name: "One" }];
       };
 
       await render(
         <template>
-          <DSelect @debounce={{debounce}} @load={{load}} @variant="button" />
+          <span class="loader-calls">{{state.calls}}</span>
+          <DSelect @load={{load}} />
         </template>
+      );
+      await openSelect();
+
+      assert
+        .dom(OPTION_SELECTOR)
+        .exists({ count: 1 }, "the rows the loader returned render");
+      assert
+        .dom(".loader-calls")
+        .hasText("1", "the loader's own write reaches the page");
+    });
+
+    test("state a loader reads does not restart its request", async function (assert) {
+      const releases = [];
+      const signals = [];
+      const scopes = [];
+      const state = loaderState();
+      const allItems = buildItems(100);
+      const load = (_filter, { offset = 0, signal }) => {
+        scopes.push(state.scope);
+        signals.push(signal);
+        if (offset === 0) {
+          return pageOf(allItems, offset);
+        }
+        return new Promise((resolve) => {
+          releases.push(() => resolve(pageOf(allItems, offset)));
+        });
+      };
+
+      const engine = await openProbe(load);
+
+      engine.revealMore();
+      await rerender();
+      assert.strictEqual(
+        signals.length,
+        2,
+        "the reveal asks for the next page"
+      );
+
+      state.scope = "b";
+      await rerender();
+
+      assert.strictEqual(
+        signals.length,
+        2,
+        "changing what the loader read does not ask again"
+      );
+      assert.false(signals[1].aborted, "the reveal request keeps running");
+
+      releases.forEach((release) => release());
+      await settled();
+    });
+
+    test("a reveal or a reload fetches without waiting for the filter debounce", async function (assert) {
+      const cases = [
+        {
+          name: "revealMore",
+          run: (engine) => engine.revealMore(),
+          expected: [0, 50],
+          message: "the next page is requested at once",
+        },
+        {
+          name: "reload",
+          run: (engine) => engine.reload(),
+          expected: [0, 0],
+          message: "the first page is requested again at once",
+        },
+      ];
+
+      for (const { name, run, expected, message } of cases) {
+        const offsets = [];
+        const allItems = buildItems(100);
+        const load = (_filter, { offset = 0 }) => {
+          offsets.push(offset);
+          return Promise.resolve(pageOf(allItems, offset));
+        };
+
+        await render(<template><EngineProbe @load={{load}} /></template>);
+        await openSelect();
+
+        run(probedEngine());
+        await rerender();
+
+        assert.deepEqual(offsets, expected, `${name}: ${message}`);
+        await settled();
+      }
+    });
+
+    test("a filter change still waits for the debounce", async function (assert) {
+      const cases = [
+        {
+          name: "an async loader",
+          result: () => Promise.resolve([{ id: 1, name: "One" }]),
+          debounce: undefined,
+          message:
+            "the new query is not sent while the reader may still be typing",
+        },
+        {
+          name: "a synchronous loader with an explicit debounce",
+          result: () => [{ id: 1, name: "One" }],
+          debounce: true,
+          message: "the consumer's delay wins",
+        },
+      ];
+
+      for (const { name, result, debounce, message } of cases) {
+        const filters = [];
+        const load = (filter) => {
+          filters.push(filter);
+          return result();
+        };
+
+        await render(
+          <template>
+            <DSelect @debounce={{debounce}} @load={{load}} @variant="button" />
+          </template>
+        );
+        await click(".d-select__trigger");
+
+        // Dispatched raw: `fillIn` awaits `settled()`, which would wait out the debounce.
+        const input = find(".d-select__filter");
+        input.value = "on";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        await rerender();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await rerender();
+
+        assert.false(filters.includes("on"), `${name}: ${message}`);
+
+        await settled();
+
+        assert.strictEqual(
+          filters.at(-1),
+          "on",
+          `${name}: it is sent once the debounce ends`
+        );
+      }
+    });
+
+    test("a loader that answers synchronously filters without the debounce", async function (assert) {
+      const filters = [];
+      const load = (filter) => {
+        filters.push(filter);
+        return [
+          { id: 1, name: "One" },
+          { id: 2, name: "Two" },
+        ].filter((item) => item.name.toLowerCase().includes(filter));
+      };
+
+      await render(
+        <template><DSelect @load={{load}} @variant="button" /></template>
       );
       await click(".d-select__trigger");
 
-      // Dispatched raw: `fillIn` awaits `settled()`, which would wait out the debounce.
+      // Dispatched raw: `fillIn` awaits `settled()`, which would wait out any debounce.
       const input = find(".d-select__filter");
-      input.value = "on";
+      input.value = "tw";
       input.dispatchEvent(new Event("input", { bubbles: true }));
       await rerender();
       await new Promise((resolve) => setTimeout(resolve, 0));
       await rerender();
 
-      assert.false(filters.includes("on"), `${name}: ${message}`);
-
-      await settled();
-
-      assert.strictEqual(
-        filters.at(-1),
-        "on",
-        `${name}: it is sent once the debounce ends`
+      assert.true(filters.includes("tw"), "the query is asked at once");
+      assert.deepEqual(
+        findAll("[role='option']").map((option) => option.dataset.value),
+        ["2"],
+        "the list already shows its answer"
       );
-    }
-  });
-
-  test("a loader that answers synchronously filters without the debounce", async function (assert) {
-    const filters = [];
-    const load = (filter) => {
-      filters.push(filter);
-      return [
-        { id: 1, name: "One" },
-        { id: 2, name: "Two" },
-      ].filter((item) => item.name.toLowerCase().includes(filter));
-    };
-
-    await render(
-      <template><DSelect @load={{load}} @variant="button" /></template>
-    );
-    await click(".d-select__trigger");
-
-    // Dispatched raw: `fillIn` awaits `settled()`, which would wait out any debounce.
-    const input = find(".d-select__filter");
-    input.value = "tw";
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    await rerender();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    await rerender();
-
-    assert.true(filters.includes("tw"), "the query is asked at once");
-    assert.deepEqual(
-      findAll("[role='option']").map((option) => option.dataset.value),
-      ["2"],
-      "the list already shows its answer"
-    );
-    await settled();
-  });
-});
+      await settled();
+    });
+  }
+);
 
 module(
-  "Integration | ui-kit | select | DSelect windowed paging",
+  "Integration | ui-kit | select | DSelect | windowed paging",
   function (hooks) {
     setupRenderingTest(hooks);
 

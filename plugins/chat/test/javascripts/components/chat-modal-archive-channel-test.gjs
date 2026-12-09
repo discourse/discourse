@@ -3,8 +3,8 @@ import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import ArchiveChannel from "discourse/plugins/chat/discourse/components/chat/modal/archive-channel";
 import ChatFabricators from "discourse/plugins/chat/discourse/lib/fabricators";
 

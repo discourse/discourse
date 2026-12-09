@@ -5,7 +5,7 @@ import ReportCategory from "discourse/admin/components/report-filters/category";
 import PreferenceCategories from "discourse/components/user-preferences/categories";
 import Category from "discourse/models/category";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { DSelect } from "discourse/tests/helpers/d-select-helper";
+import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 module(

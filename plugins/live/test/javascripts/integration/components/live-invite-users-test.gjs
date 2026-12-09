@@ -6,7 +6,7 @@ import pretender, {
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
-import dSelect from "discourse/tests/helpers/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import LiveInviteUsers from "discourse/plugins/live/discourse/components/modal/live-invite-users";
 
 module("Integration | Component | Modal | LiveInviteUsers", function (hooks) {

@@ -8,13 +8,13 @@ import Site from "discourse/models/site";
 import { clearCallbacks } from "discourse/select-kit/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import DeprecationCounter from "discourse/tests/helpers/deprecation-counter";
 import {
   disableRaiseOnDeprecation,
   enableRaiseOnDeprecation,
 } from "discourse/tests/helpers/raise-on-deprecation";
-import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import {
   isCoreTextKey,
   RECIPE_TEXT_KEYS,

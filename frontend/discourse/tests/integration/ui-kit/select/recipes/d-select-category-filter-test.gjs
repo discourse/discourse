@@ -16,9 +16,9 @@ import Category from "discourse/models/category";
 import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
-import { customizeSelects } from "discourse/tests/helpers/select-customization-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import {
   disableVirtualization,
   enableVirtualization,

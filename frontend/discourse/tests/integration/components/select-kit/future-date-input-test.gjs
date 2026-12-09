@@ -3,9 +3,9 @@ import { click, fillIn, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { FORMAT, formatTime, timeShortcuts } from "discourse/lib/time-shortcut";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DFutureDateInput from "discourse/ui-kit/d-future-date-input";
 import { i18n } from "discourse-i18n";
 

@@ -4,9 +4,9 @@ import Dropdown from "discourse/static/wizard/components/fields/dropdown";
 import WizardField from "discourse/static/wizard/components/wizard-field";
 import { Choice, Field } from "discourse/static/wizard/models/wizard";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import DSelectDOM from "discourse/tests/helpers/d-select-dom";
-import dSelect from "discourse/tests/helpers/d-select-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import DSelectDOM from "discourse/tests/helpers/ui-kit/select/d-select-dom";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 function buildFontChoices() {
