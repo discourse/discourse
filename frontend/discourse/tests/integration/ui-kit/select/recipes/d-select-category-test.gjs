@@ -176,7 +176,6 @@ class Host extends Component {
       @descriptions={{@descriptions}}
       @emit={{@emit}}
       @exclude={{@exclude}}
-      @legacyKind={{@legacyKind}}
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
@@ -333,10 +332,6 @@ module(
             <div class="single"><Host @multiple={{false}} /></div>
             <div class="default"><Host /></div>
             <div class="multiple"><Host @multiple={{true}} /></div>
-            <div class="legacy"><Host
-                @legacyKind="multiple-categories-selector"
-                @multiple={{true}}
-              /></div>
           </template>
         );
 
@@ -352,13 +347,6 @@ module(
           .dom(".multiple .d-select")
           .hasClass("d-select-category")
           .hasClass("--multiple");
-        assert
-          .dom(".legacy .d-select")
-          .hasClass("d-select-category")
-          .doesNotHaveClass(
-            "multiple-categories-selector",
-            "a legacy kind is not rendered"
-          );
 
         await select(".single").open();
         assert.true(

@@ -286,7 +286,6 @@ export default class TagSettings extends Component {
                 class="tag-settings-title__select"
                 @excludeSynonyms={{true}}
                 @ignoreRestrictions={{true}}
-                @legacyKind="tag-dropdown"
                 @multiple={{false}}
                 @onChange={{this.editTag}}
                 @texts={{hash ariaLabel=(i18n "tagging.settings.select_tag")}}
@@ -408,7 +407,6 @@ export default class TagSettings extends Component {
                 <DSelectTag
                   @exclude={{this.blockedTags}}
                   @ignoreRestrictions={{true}}
-                  @legacyKind="mini-tag-chooser"
                   @maximum={{200}}
                   @multiple={{true}}
                   @onChange={{this.handleSynonymChange}}

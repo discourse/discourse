@@ -26,10 +26,6 @@ export default class Category extends FilterComponent {
           @descriptions={{false}}
           @disabled={{@filter.disabled}}
           @emit="ids"
-          @legacyKind={{array
-            "search-advanced-category-chooser"
-            "category-chooser"
-          }}
           @onChange={{this.onChange}}
           @permission="see"
           @texts={{hash placeholder=(i18n "category.all")}}

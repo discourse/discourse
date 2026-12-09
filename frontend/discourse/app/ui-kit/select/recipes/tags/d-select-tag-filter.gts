@@ -96,8 +96,6 @@ interface DSelectTagFilterSignature {
     disabled?: boolean;
     /** Ids of visible captions that name the control, replacing "Filter by: tags". */
     ariaLabelledBy?: string;
-    /** The select-kit kind its call site replaced, for old customizations and CSS. */
-    legacyKind?: DSelectSignature["Args"]["legacyKind"];
   };
   Element: HTMLElement;
   Blocks: Pick<DSelectSignature["Blocks"], "option" | "selection" | "footer">;
@@ -135,15 +133,6 @@ export default class DSelectTagFilter extends Component<DSelectTagFilterSignatur
     noTags: i18n("tagging.selector_no_tags"),
     maxLoaded: i18n("tagging.filter_to_narrow_tags"),
   };
-
-  get legacyKind() {
-    if (this.args.legacyKind) {
-      return this.args.legacyKind;
-    }
-    return this.args.multiple
-      ? ["tags-intersection-chooser", "mini-tag-chooser"]
-      : "tag-drop";
-  }
 
   /** `--filtering` while a single filter narrows the list. */
   get rootClass() {
@@ -379,7 +368,6 @@ export default class DSelectTagFilter extends Component<DSelectTagFilterSignatur
       @kindContext={{hash value=@value categoryId=@categoryId}}
       @kindTexts={{this.kindTexts}}
       @labelField="name"
-      @legacyKind={{this.legacyKind}}
       @load={{this.load}}
       @loadContext={{this.loadContext}}
       @lockedValues={{this.lockedKeys}}

@@ -20,7 +20,6 @@ export default class MiniTagChooserExample extends Component {
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       <DSelectTag
         @allowCreate={{true}}
-        @legacyKind="mini-tag-chooser"
         @multiple={{true}}
         @onChange={{this.onChange}}
         @value={{this.tags}}

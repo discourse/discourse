@@ -60,7 +60,6 @@ type SharedArgs =
   | "lockedValues"
   | "suppressFooter"
   | "kind"
-  | "legacyKind"
   | "kindConfig"
   | "texts"
   | "kindTexts"

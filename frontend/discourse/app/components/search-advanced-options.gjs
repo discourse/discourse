@@ -895,10 +895,6 @@ export default class SearchAdvancedOptions extends Component {
                     @descriptions={{false}}
                     @emit="ids"
                     @id="search-in-category"
-                    @legacyKind={{array
-                      "search-advanced-category-chooser"
-                      "category-chooser"
-                    }}
                     @onChange={{this.onChangeSearchTermForCategory}}
                     @permission="see"
                     @texts={{hash placeholder=(i18n "category.all")}}

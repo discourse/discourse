@@ -546,7 +546,6 @@ export default class ComposerContainer extends Component {
                                 composer=this.composer.model
                               }}
                               @invalid={{this.composer.tagValidation.failed}}
-                              @legacyKind="mini-tag-chooser"
                               @maxVisibleChips={{if
                                 (and this.composerRedesign this.site.mobileView)
                                 0

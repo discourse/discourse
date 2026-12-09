@@ -244,7 +244,6 @@ export default class SelectComparison extends Component {
             <h4>{{i18n "styleguide.sections.select_comparison.new"}}</h4>
             {{! TODO (select-kit-replacement-cleanup): Retain the mini chooser's compatibility class during rollout. }}
             <DSelectTag
-              @legacyKind="mini-tag-chooser"
               @maximum={{5}}
               @multiple={{true}}
               @onChange={{this.newMiniTags.update}}
@@ -377,7 +376,6 @@ export default class SelectComparison extends Component {
               @excludeSynonyms={{true}}
               @ignoreRestrictions={{true}}
               {{! TODO (select-kit-replacement-cleanup): Retain the dropdown's compatibility class during rollout. }}
-              @legacyKind="tag-dropdown"
               @multiple={{false}}
               @onChange={{this.newTagName.update}}
               @texts={{hash ariaLabel=(i18n "tagging.settings.select_tag")}}

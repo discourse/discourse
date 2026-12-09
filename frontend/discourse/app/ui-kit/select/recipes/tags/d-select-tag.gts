@@ -114,8 +114,6 @@ interface DSelectTagSignature {
     clearMode?: DSelectSignature["Args"]["clearMode"];
     /** Single-select only: adds a "none" option that clears the value to `null`. */
     noneOption?: DSelectSignature["Args"]["noneOption"];
-    /** The select-kit kind its call site replaced, for old customizations and CSS. */
-    legacyKind?: DSelectSignature["Args"]["legacyKind"];
   };
   Element: HTMLElement;
   Blocks: Pick<DSelectSignature["Blocks"], "option" | "selection" | "footer">;
@@ -576,7 +574,6 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
       @kindTexts={{this.kindTexts}}
       @kindTextWrappers={{this.kindTextWrappers}}
       @labelField="name"
-      @legacyKind={{if @legacyKind @legacyKind "tag-chooser"}}
       @load={{this.load}}
       @loadContext={{this.loadContext}}
       @lockedValues={{this.lockedIds}}

@@ -77,11 +77,6 @@ export interface DSelectSignature {
     /** The select's recipe or family, fixed at construction. */
     kind?: string;
     /**
-     * Temporary select-kit names, used only by the `modifySelectKit` deprecation; not an
-     * extension key.
-     */
-    legacyKind?: string | string[];
-    /**
      * Declares recipe config keys and their live base values. Requires `@kind`; core keys are
      * reserved.
      */

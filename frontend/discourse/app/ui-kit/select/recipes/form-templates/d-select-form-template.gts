@@ -27,7 +27,6 @@ interface DSelectFormTemplateSignature {
     | "disabled"
     | "id"
     | "invalid"
-    | "legacyKind"
     | "noneOption"
     | "texts"
     | "variant"
@@ -80,10 +79,6 @@ export default class DSelectFormTemplate extends Component<DSelectFormTemplateSi
     return this._formTemplates.filter((template) => ids.includes(template.id));
   }
 
-  get legacyKind() {
-    return this.args.legacyKind ?? "form-template-chooser";
-  }
-
   @action
   onChange(value: SelectValue) {
     if (this.args.multiple) {
@@ -120,7 +115,6 @@ export default class DSelectFormTemplate extends Component<DSelectFormTemplateSi
       @invalid={{@invalid}}
       @kind="select-form-template"
       @kindTexts={{this.kindTexts}}
-      @legacyKind={{this.legacyKind}}
       @lockedValues={{@lockedValues}}
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}

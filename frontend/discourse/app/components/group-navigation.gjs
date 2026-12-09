@@ -59,7 +59,6 @@ export default class GroupNavigation extends Component {
           @emit="names"
           @extraOptions={{this.switcherExtraOptions}}
           @identifier="group-dropdown"
-          @legacyKind="group-dropdown"
           @onChange={{this.switchGroup}}
           @options={{this.switcherGroups}}
           @value={{@group.name}}

@@ -12,21 +12,6 @@ import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
 
-module("Unit | ui-kit | select | SelectEngine | legacyKind", function (hooks) {
-  setupTest(hooks);
-
-  test("a call site's legacyKind list stays its own", function (assert) {
-    const aliases = ["old-select"];
-    const engine = new SelectEngine({ legacyKind: aliases });
-
-    aliases.push("newer-select");
-    assert.deepEqual(
-      engine.legacyKinds,
-      ["old-select"],
-      "the engine keeps the names it was built with, and the call site can still edit its list"
-    );
-  });
-});
 module(
   "Unit | ui-kit | select | SelectEngine | maximum diagnostics",
   function (hooks) {

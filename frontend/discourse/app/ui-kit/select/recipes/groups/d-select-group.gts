@@ -43,7 +43,6 @@ interface DSelectGroupSignature {
     | "icon"
     | "id"
     | "invalid"
-    | "legacyKind"
     | "maximum"
     | "maxVisibleChips"
     | "noneOption"
@@ -147,10 +146,6 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
     return this.args.emit === "names" ? "name" : "id";
   }
 
-  get legacyKind() {
-    return this.args.legacyKind ?? "group-chooser";
-  }
-
   get selectedValue() {
     assert(
       'DSelectGroup: @emit must be "names" or undefined',
@@ -189,7 +184,6 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
       @kind="select-group"
       @kindContext={{hash value=@value exclude=@exclude only=@only}}
       @kindTexts={{this.kindTexts}}
-      @legacyKind={{this.legacyKind}}
       @lockedValues={{@lockedValues}}
       @maximum={{@maximum}}
       @maxVisibleChips={{@maxVisibleChips}}

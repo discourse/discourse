@@ -32,7 +32,6 @@ interface DSelectFontSignature {
     | "disabled"
     | "id"
     | "invalid"
-    | "legacyKind"
     | "noneOption"
     | "texts"
     | "valueField"
@@ -75,10 +74,6 @@ export default class DSelectFont extends Component<DSelectFontSignature> {
     ariaLabel: () => i18n("font_picker.label"),
   };
 
-  get legacyKind() {
-    return this.args.legacyKind ?? "font-selector";
-  }
-
   get options(): SelectOptionLike[] {
     const fonts = [...(this.args.fonts ?? [])];
     if (this.args.sortByName === false) {
@@ -108,7 +103,6 @@ export default class DSelectFont extends Component<DSelectFontSignature> {
       @invalid={{@invalid}}
       @kind="select-font"
       @kindTexts={{this.kindTexts}}
-      @legacyKind={{this.legacyKind}}
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
       @options={{this.options}}

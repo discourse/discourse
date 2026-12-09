@@ -46,7 +46,6 @@ interface DSelectColorPaletteSignature {
     | "icon"
     | "id"
     | "invalid"
-    | "legacyKind"
     | "noneOption"
     | "texts"
     | "variant"
@@ -199,10 +198,6 @@ export default class DSelectColorPalette extends Component<DSelectColorPaletteSi
     return paletteGroupBy(this.#palettes);
   }
 
-  get legacyKind() {
-    return this.args.legacyKind ?? "color-palette-picker";
-  }
-
   get options(): SelectOptionLike[] {
     return paletteOptions(this.#palettes, this.args.activeIds);
   }
@@ -234,7 +229,6 @@ export default class DSelectColorPalette extends Component<DSelectColorPaletteSi
       @invalid={{@invalid}}
       @kind="select-color-palette"
       @kindTexts={{this.kindTexts}}
-      @legacyKind={{this.legacyKind}}
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
       @options={{this.options}}

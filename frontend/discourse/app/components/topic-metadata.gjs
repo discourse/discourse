@@ -54,7 +54,6 @@ export default class TopicMetadata extends Component {
               @categoryId={{@buffered.category_id}}
               @identifier="topic-edit-tags"
               @instanceContext={{hash topic=@model buffered=@buffered}}
-              @legacyKind="mini-tag-chooser"
               @minimum={{@minimumRequiredTags}}
               @multiple={{true}}
               @onChange={{@topicTagsChanged}}

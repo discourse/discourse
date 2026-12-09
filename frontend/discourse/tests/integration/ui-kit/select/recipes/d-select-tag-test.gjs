@@ -123,7 +123,6 @@ class SelectTagHost extends Component {
       @exclude={{@exclude}}
       @excludeTagsWithSynonyms={{@excludeTagsWithSynonyms}}
       @ignoreRestrictions={{@ignoreRestrictions}}
-      @legacyKind={{@legacyKind}}
       @maximum={{@maximum}}
       @multiple={{@multiple}}
       @onChange={{this.onChange}}
@@ -824,7 +823,6 @@ module(
           <template>
             <DSelectTag
               @allowCreate={{true}}
-              @legacyKind="mini-tag-chooser"
               @multiple={{true}}
               @onChange={{onChange}}
             />
@@ -859,7 +857,6 @@ module(
           <template>
             <DSelectTag
               @allowCreate={{true}}
-              @legacyKind="mini-tag-chooser"
               @minimum={{2}}
               @multiple={{true}}
             />

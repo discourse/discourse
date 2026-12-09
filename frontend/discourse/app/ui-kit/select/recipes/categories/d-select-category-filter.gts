@@ -69,8 +69,6 @@ interface DSelectCategoryFilterSignature {
     onChange?: (
       value: Category | typeof ALL_CATEGORIES_ID | typeof NO_CATEGORIES_ID
     ) => void;
-    /** The select-kit kind its call site replaced, for old customizations and CSS. */
-    legacyKind?: DSelectSignature["Args"]["legacyKind"];
   };
   Element: HTMLElement;
   Blocks: Pick<DSelectSignature["Blocks"], "option" | "selection">;
@@ -263,7 +261,6 @@ export default class DSelectCategoryFilter extends Component<DSelectCategoryFilt
       @kind="select-category-filter"
       @kindContext={{hash value=@value parentCategory=@parentCategory}}
       @kindTexts={{this.kindTexts}}
-      @legacyKind={{if @legacyKind @legacyKind "category-drop"}}
       @load={{this.load}}
       @loadContext={{this.loadContext}}
       @onChange={{this.onChange}}

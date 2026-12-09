@@ -107,7 +107,6 @@ interface DSelectUserSignature {
     | "icon"
     | "id"
     | "invalid"
-    | "legacyKind"
     | "maximum"
     | "maxVisibleChips"
     | "noneOption"
@@ -206,14 +205,6 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
       );
     },
   };
-
-  /**
-   * Both select-kit names, because the email, group and user chooser extended the user chooser
-   * and answered to both.
-   */
-  get legacyKind() {
-    return this.args.legacyKind ?? ["user-chooser", "email-group-user-chooser"];
-  }
 
   /** Every input of the search; nested search options compare by their content. */
   get loadContext() {
@@ -492,7 +483,6 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
         exclude=@exclude
       }}
       @kindTexts={{this.kindTexts}}
-      @legacyKind={{this.legacyKind}}
       @load={{this.load}}
       @loadContext={{this.loadContext}}
       @lockedValues={{@lockedValues}}

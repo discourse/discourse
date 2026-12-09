@@ -44,7 +44,6 @@ export default class TagsControl extends Component {
           @emit="names"
           @id={{@field.id}}
           @invalid={{if @field.error true false}}
-          @legacyKind="mini-tag-chooser"
           @multiple={{true}}
           @onChange={{this.handleChange}}
           @texts={{hash ariaLabel=@field.title}}

@@ -41,7 +41,6 @@ interface DSelectTopicSignature {
     | "disabled"
     | "id"
     | "invalid"
-    | "legacyKind"
     | "maximum"
     | "maxVisibleChips"
     | "noneOption"
@@ -101,10 +100,6 @@ export default class DSelectTopic extends Component<DSelectTopicSignature> {
     return this.args.archetype === undefined ? "regular" : this.args.archetype;
   }
 
-  get legacyKind() {
-    return this.args.legacyKind ?? "topic-chooser";
-  }
-
   get loadContext() {
     return {
       additionalFilters: this.args.additionalFilters,
@@ -156,7 +151,6 @@ export default class DSelectTopic extends Component<DSelectTopicSignature> {
       }}
       @kindTexts={{this.kindTexts}}
       @labelField="title"
-      @legacyKind={{this.legacyKind}}
       @load={{this.load}}
       @loadContext={{this.loadContext}}
       @lockedValues={{@lockedValues}}

@@ -34,7 +34,6 @@ export default class ReviewableFieldTags extends Component {
       <DSelectTag
         @allowCreate={{true}}
         @categoryId={{@tagCategoryId}}
-        @legacyKind="mini-tag-chooser"
         @multiple={{true}}
         @onChange={{this.onChange}}
         @texts={{hash placeholder=(i18n "tagging.choose_for_topic")}}

@@ -12,6 +12,10 @@ import compatModules from "discourse/select-kit/compat-modules";
 const SELECT_KIT_MODIFY_CLASS_DEPRECATION_ID =
   "discourse.legacy-select.modify-class";
 
+/** The deprecation id for `api.modifySelectKit` registrations. */
+const MODIFY_SELECT_KIT_DEPRECATION_ID =
+  "discourse.legacy-select.modify-select-kit";
+
 /**
  * Select-kit modules, by path relative to `select-kit/components` (`"category-drop"`,
  * `"select-kit/select-kit-row"`), whose core call sites render the new select controls when
@@ -115,6 +119,48 @@ export function deprecateSelectKitLegacyRender(
       }
     );
   });
+}
+
+/**
+ * Reports an `api.modifySelectKit` registration while the flag is on, when its identifier reaches
+ * a migrated select-kit component. Core renders the new select controls there, and they never run
+ * these callbacks. The callbacks still reach any select-kit component that renders.
+ *
+ * @param identifier - The select-kit identifier the callbacks target.
+ * @param source - The plugin, theme, or core code that registered them.
+ * @param siteSettings - The site settings, read for `enable_new_select_controls`.
+ */
+export function deprecateModifySelectKit(
+  identifier: string,
+  source: CustomizationSource,
+  siteSettings: { enable_new_select_controls?: boolean } | undefined
+): void {
+  if (
+    MIGRATED_SELECT_KIT_MODULES.size === 0 ||
+    !siteSettings?.enable_new_select_controls
+  ) {
+    return;
+  }
+
+  // A select-kit class answers to its own identifiers and to those of every class it extends.
+  const reached = [...MIGRATED_SELECT_KIT_MODULES].filter((path) => {
+    const klass = selectKitModules[`./components/${path}`]?.default as
+      | { prototype?: { pluginApiIdentifiers?: string[] } }
+      | undefined;
+    return klass?.prototype?.pluginApiIdentifiers?.includes(identifier);
+  });
+  if (reached.length === 0) {
+    return;
+  }
+
+  deprecated(
+    `\`api.modifySelectKit("${identifier}")\` no longer reaches ${reached.join(", ")} while \`enable_new_select_controls\` is on, because core renders the new select controls there. Customize them with \`api.registerValueTransformer("d-select-extensions", …)\` instead.`,
+    {
+      id: MODIFY_SELECT_KIT_DEPRECATION_ID,
+      since: "2026.12.0",
+      source: noticeSourceFor(source),
+    }
+  );
 }
 
 /**

@@ -34,9 +34,7 @@ Paths are relative to the repository root.
     Compatibility with third-party customizations (legacy root classes) is kept by
     mapping, never by mirroring select-kit's component structure. Decided 2026-10-21. For tags
     this produced `DSelectTag`, `DSelectTagFilter` and `DSelectTagGroup` (kinds named after the
-    components); each instance keeps its select-kit name(s) through `@legacyKind` for the
-    `modifySelectKit` deprecation and legacy CSS. That match is per instance, so it is narrower than select-kit's class chain:
-    only the intersection filter also answers to `mini-tag-chooser`.
+    components).
 
 ## Blast radius
 
@@ -137,10 +135,12 @@ Paths are relative to the repository root.
   emits ids. A draft saved in one mode must load in the other.
 - **`modifySelectKit` notice.** The bridge that ran legacy callbacks on the new selects was
   removed on 2026-12-08: about 4,500 lines of facade code and tests served four known callers.
-  `reportLegacySelectKitCallbacks` in `select-kit/lib/plugin-api.js` reports each registering plugin or theme once per
-  select, under `discourse.legacy-select.modify-select-kit-content` and `-on-change`.
-  Callbacks registered while the flag is off report nothing, so a plugin that customizes the new
-  controls skips its `modifySelectKit` calls while the flag is on.
+  Since 2026-12-09 `api.modifySelectKit` reports at registration, like `modifyClass`: while the
+  flag is on, an identifier carried by a class in `MIGRATED_SELECT_KIT_MODULES` is reported under
+  `discourse.legacy-select.modify-select-kit`, naming the migrated components it no longer reaches.
+  The new controls take no `@legacyKind`. Callbacks registered while the flag is off report
+  nothing, so a plugin that customizes the new controls skips its `modifySelectKit` calls while
+  the flag is on.
 - **`modifyClass` deprecation** (`frontend/discourse/app/lib/select-kit-modify-class-deprecation.ts`).
   After `modifyClass` or `modifyClassStatic` applies a patch, it fires
   `discourse.legacy-select.modify-class` when the patched class is exactly the default export
@@ -751,8 +751,7 @@ Added while porting the category family, 2026-10-26:
   Put the target size into a measured gate before the port starts. In rendering tests every row
   a source returns is mounted (virtualization is off), so such a bench measures returned rows,
   not the window.
-- **Port customizations to the new kind.** `forKind` matches only a select's `@kind`, never its
-  `@legacyKind`; the legacy name exists for the `modifySelectKit` deprecation and the legacy classes. A
+- **Port customizations to the new kind.** `forKind` matches only a select's `@kind`. A
   customization written against `forKind("category-chooser")` reaches nothing.
 - **Port behaviour, do not invent it.** The suggestion port first cancelled its request whenever
   focus or a click left the picker, which the old component never did, so clicking into the

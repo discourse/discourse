@@ -1,7 +1,6 @@
 import { DEBUG } from "@glimmer/env";
 import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import { assert, warn } from "@ember/debug";
-import { makeArray } from "discourse/lib/helpers";
 import type {
   SelectEngineHooks,
   SelectEngineInit,
@@ -53,8 +52,6 @@ export type SelectFixedArgs = Pick<
   valueField: string;
   labelField: string;
   groupDividers: boolean;
-  /** The select-kit names the select answers to, from `legacyKind`. */
-  legacyKinds: readonly string[];
   /** Whether the select pages a server source rather than filtering a client list. */
   isAsync: boolean;
   /**
@@ -140,7 +137,6 @@ export default class SelectArgsView {
       valueField,
       labelField: live.labelField ?? "name",
       groupDividers: live.groupDividers ?? true,
-      legacyKinds: Object.freeze([...makeArray(live.legacyKind as string[])]),
       isAsync: typeof live.load === "function",
       valueRecordsDeclared: "valueRecords" in live,
     });

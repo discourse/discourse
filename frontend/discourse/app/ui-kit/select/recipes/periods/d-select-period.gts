@@ -40,7 +40,6 @@ interface DSelectPeriodSignature {
     | "disabled"
     | "id"
     | "invalid"
-    | "legacyKind"
   > &
     SelectRecipeArgs & {
       /** The held period's key, one of the site's periods such as `monthly`. */
@@ -162,10 +161,6 @@ export default class DSelectPeriod extends Component<DSelectPeriodSignature> {
     return options;
   }
 
-  get legacyKind() {
-    return this.args.legacyKind ?? "period-chooser";
-  }
-
   @action
   onChange(value: SelectValue) {
     // Custom isn't held until its range is applied, which the caller learns from `onCustomRange`.
@@ -225,7 +220,6 @@ export default class DSelectPeriod extends Component<DSelectPeriodSignature> {
       @kind="select-period"
       @kindContext={{hash fullDay=@fullDay}}
       @kindTexts={{this.kindTexts}}
-      @legacyKind={{this.legacyKind}}
       @onChange={{this.onChange}}
       @onSelect={{this.onSelect}}
       @options={{this.options}}

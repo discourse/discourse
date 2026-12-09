@@ -1,19 +1,9 @@
-import { click, render, settled } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
-import sinon from "sinon";
-import { registerDeprecationHandler } from "discourse/lib/deprecated";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
 import Site from "discourse/models/site";
-import { clearCallbacks } from "discourse/select-kit/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import DeprecationCounter from "discourse/tests/helpers/deprecation-counter";
-import {
-  disableRaiseOnDeprecation,
-  enableRaiseOnDeprecation,
-} from "discourse/tests/helpers/raise-on-deprecation";
-import { currentSettings } from "discourse/tests/helpers/site-settings";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import {
@@ -46,7 +36,6 @@ import DSelectTopicList from "discourse/ui-kit/select/recipes/topics/d-select-to
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 
 const IDENTIFIER = "recipe-args";
-const LEGACY_KIND = "recipe-args-kind";
 const INSTANCE_CONTEXT = Object.freeze({ caller: "recipe-args" });
 
 /** Every recipe module, to check that the table below lists each one. */
@@ -77,8 +66,6 @@ const DRACULA = {
  * - `value`: one value it holds, or the first of `values`.
  * - `holdsNone: false`: it can't hold none, so it takes no none arguments.
  * - `data`: the records it lists, when the caller passes them.
- * - `legacyKind`: its call sites replaced select-kit components, so it takes `@legacyKind`. Every
- *   other recipe ignores it.
  */
 const RECIPES = [
   {
@@ -96,7 +83,6 @@ const RECIPES = [
   {
     name: "DSelectCategory",
     component: DSelectCategory,
-    legacyKind: true,
     emit: "ids",
     values: () =>
       Site.current()
@@ -106,7 +92,6 @@ const RECIPES = [
   {
     name: "DSelectCategoryFilter",
     component: DSelectCategoryFilter,
-    legacyKind: true,
     single: true,
     field: false,
     value: () => Site.current().categories[0],
@@ -114,7 +99,6 @@ const RECIPES = [
   {
     name: "DSelectColorPalette",
     component: DSelectColorPalette,
-    legacyKind: true,
     single: true,
     data: { palettes: [DRACULA] },
     value: () => 2,
@@ -130,7 +114,6 @@ const RECIPES = [
   {
     name: "DSelectFont",
     component: DSelectFont,
-    legacyKind: true,
     single: true,
     data: {
       fonts: [
@@ -143,13 +126,11 @@ const RECIPES = [
   {
     name: "DSelectFormTemplate",
     component: DSelectFormTemplate,
-    legacyKind: true,
     values: () => [1, 2],
   },
   {
     name: "DSelectGroup",
     component: DSelectGroup,
-    legacyKind: true,
     emit: "names",
     values: () => ["staff", "support"],
   },
@@ -174,7 +155,6 @@ const RECIPES = [
   {
     name: "DSelectPeriod",
     component: DSelectPeriod,
-    legacyKind: true,
     single: true,
     holdsNone: false,
     value: () => "monthly",
@@ -195,7 +175,6 @@ const RECIPES = [
   {
     name: "DSelectTag",
     component: DSelectTag,
-    legacyKind: true,
     // Known ids and a differently cased name: the lock must reach the id the tag is held by.
     values: () => [
       { id: 5, name: "JavaScript" },
@@ -208,7 +187,6 @@ const RECIPES = [
   {
     name: "DSelectTagFilter",
     component: DSelectTagFilter,
-    legacyKind: true,
     field: false,
     values: () => [
       { id: 1, name: "JavaScript" },
@@ -221,19 +199,16 @@ const RECIPES = [
   {
     name: "DSelectTagGroup",
     component: DSelectTagGroup,
-    legacyKind: true,
     values: () => ["Languages", "Frameworks"],
   },
   {
     name: "DSelectTimezone",
     component: DSelectTimezone,
-    legacyKind: true,
     values: () => ["Europe/Lisbon", "Asia/Tokyo"],
   },
   {
     name: "DSelectTopic",
     component: DSelectTopic,
-    legacyKind: true,
     values: () => [11, 12],
   },
   {
@@ -245,7 +220,6 @@ const RECIPES = [
   {
     name: "DSelectUser",
     component: DSelectUser,
-    legacyKind: true,
     values: () => ["sam", "eve"],
   },
 ];
@@ -399,35 +373,6 @@ function nameAssertions(assert, name) {
   });
 }
 
-/** Every `modifySelectKit` notice fired in this module, recorded by one handler. */
-const notices = [];
-let noticeHandlerRegistered = false;
-
-/**
- * Registers a legacy callback under the shared legacy kind and records its notices, so a probe
- * can tell that a recipe passed `@legacyKind` on without the root rendering it.
- */
-function watchLegacyKind() {
-  notices.length = 0;
-  if (!noticeHandlerRegistered) {
-    registerDeprecationHandler((message, options) => {
-      if (
-        options?.id?.startsWith("discourse.legacy-select.modify-select-kit")
-      ) {
-        notices.push(message);
-      }
-    });
-    noticeHandlerRegistered = true;
-  }
-  disableRaiseOnDeprecation();
-  sinon.stub(console, "warn");
-  sinon.stub(DeprecationCounter.prototype, "incrementCount");
-  currentSettings().enable_new_select_controls = true;
-  withPluginApi((api) =>
-    api.modifySelectKit(LEGACY_KIND).appendContent(() => {})
-  );
-}
-
 /**
  * Records, for every config step on the shared identifier, its instance context and the text
  * keys the select was given.
@@ -458,16 +403,6 @@ const PROBES = {
       "extensions receive its instance context"
     );
   },
-  async legacyKind(assert) {
-    await settled();
-    assert.true(
-      notices.some((message) => message.includes(`"${LEGACY_KIND}"`)),
-      "a legacy callback on its kind is reported"
-    );
-    assert
-      .dom(".d-select")
-      .doesNotHaveClass(LEGACY_KIND, "the root never renders it");
-  },
   lockedValues(assert) {
     assert
       .dom(".d-select__chip.--locked")
@@ -490,11 +425,6 @@ module(
   "Integration | ui-kit | select | recipes | shared arguments",
   function (hooks) {
     setupRenderingTest(hooks);
-
-    hooks.afterEach(function () {
-      clearCallbacks();
-      enableRaiseOnDeprecation();
-    });
 
     hooks.beforeEach(function () {
       resetTagSourceCache();
@@ -617,7 +547,7 @@ module(
     test("every shared argument has a probe", function (assert) {
       assert.deepEqual(
         Object.keys(PROBES).sort(),
-        [...MULTI_RECIPE_ARGS, "legacyKind"].sort(),
+        [...MULTI_RECIPE_ARGS].sort(),
         "a newly shared argument needs a probe here"
       );
     });
@@ -661,21 +591,16 @@ module(
     // One render per recipe checks every shared argument, so the recipes share one test.
     test("every recipe forwards the shared arguments", async function (assert) {
       const { seen, textKeys } = watchIdentifier();
-      watchLegacyKind();
 
       for (const recipe of RECIPES) {
         const named = nameAssertions(assert, recipe.name);
-        const keys = [
-          ...(recipe.single ? RECIPE_ARGS : MULTI_RECIPE_ARGS),
-          ...(recipe.legacyKind ? ["legacyKind"] : []),
-        ];
+        const keys = [...(recipe.single ? RECIPE_ARGS : MULTI_RECIPE_ARGS)];
         const value = recipe.single ? recipe.value() : recipe.values();
         const lockedValues = recipe.locked?.() ?? recipe.values?.().slice(0, 1);
         const data = recipe.data ?? {};
         const Recipe = recipe.component;
         seen.length = 0;
         textKeys.clear();
-        notices.length = 0;
 
         await render(
           <template>
@@ -684,7 +609,6 @@ module(
               @fonts={{data.fonts}}
               @identifier={{IDENTIFIER}}
               @instanceContext={{INSTANCE_CONTEXT}}
-              @legacyKind={{LEGACY_KIND}}
               @lockedValues={{lockedValues}}
               @multiple={{if recipe.single false true}}
               @options={{data.options}}
@@ -697,11 +621,6 @@ module(
 
         for (const key of keys) {
           await PROBES[key](named, { seen });
-        }
-
-        if (!recipe.legacyKind) {
-          await settled();
-          named.deepEqual(notices, [], "it takes no @legacyKind");
         }
 
         const block = recipe.name

@@ -417,7 +417,6 @@ export default class SupportSection extends Component {
             {{#if this.siteSettings.enable_new_select_controls}}
               <DSelectCategory
                 @exclude={{categoryIds this.blockedCategories}}
-                @legacyKind="multiple-categories-selector"
                 @maximum={{MAX_CATEGORIES}}
                 @multiple={{true}}
                 @onChange={{this.onCategoriesChange}}

@@ -30,7 +30,6 @@ interface DSelectTimezoneSignature {
     | "icon"
     | "id"
     | "invalid"
-    | "legacyKind"
     | "maximum"
     | "multiple"
     | "noneOption"
@@ -239,10 +238,6 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
     );
   }
 
-  get legacyKind() {
-    return this.args.legacyKind ?? "timezone-input";
-  }
-
   /**
    * The device's zone, offered first unless it is the one held or isn't suggested. With several
    * zones it stays first once picked, so the open list doesn't move.
@@ -389,7 +384,6 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
       @invalid={{@invalid}}
       @kind="select-timezone"
       @kindTexts={{this.kindTexts}}
-      @legacyKind={{this.legacyKind}}
       @lockedValues={{@lockedValues}}
       @maximum={{@maximum}}
       @multiple={{@multiple}}

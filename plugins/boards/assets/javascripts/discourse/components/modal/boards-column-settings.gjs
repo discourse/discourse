@@ -273,7 +273,6 @@ export default class BoardsColumnSettings extends Component {
                       @allowCreate={{true}}
                       @categoryId={{this.tagChooserCategoryId}}
                       @emit="names"
-                      @legacyKind="mini-tag-chooser"
                       @multiple={{false}}
                       @onChange={{fn this.onSingleTagChange field}}
                       @texts={{hash ariaLabel=field.title}}

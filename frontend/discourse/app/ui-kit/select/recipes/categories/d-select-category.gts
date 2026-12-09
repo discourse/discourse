@@ -39,7 +39,6 @@ interface DSelectCategorySignature {
   Args: Pick<
     DSelectSignature["Args"],
     | "ariaRequired"
-    | "legacyKind"
     | "maximum"
     | "maxVisibleChips"
     | "clearMode"
@@ -130,13 +129,6 @@ export default class DSelectCategory extends Component<DSelectCategorySignature>
         ? i18n("category.select_with_subcategories_count", { category, count })
         : i18n("category.select_with_subcategories", { category }),
   };
-
-  get legacyKind() {
-    if (this.args.legacyKind) {
-      return this.args.legacyKind;
-    }
-    return this.args.multiple ? "category-selector" : "category-chooser";
-  }
 
   @cached
   get selectedIds() {
@@ -428,7 +420,6 @@ export default class DSelectCategory extends Component<DSelectCategorySignature>
         exclude=@exclude
       }}
       @kindTexts={{this.kindTexts}}
-      @legacyKind={{this.legacyKind}}
       @load={{this.load}}
       @loadContext={{this.loadContext}}
       @lockedValues={{@lockedValues}}

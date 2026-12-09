@@ -1,9 +1,6 @@
 import type { DSelectSignature } from "discourse/ui-kit/select/d-select";
 
-/**
- * The select arguments every recipe accepts and forwards to its select unchanged. A recipe whose
- * call sites replaced select-kit components also takes `legacyKind`, in its own signature.
- */
+/** The select arguments every recipe accepts and forwards to its select unchanged. */
 export const RECIPE_ARGS = [
   "identifier",
   "instanceContext",

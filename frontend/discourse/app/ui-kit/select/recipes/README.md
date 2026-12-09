@@ -16,9 +16,6 @@ exception to the kit's domain-free primitives. A recipe:
   and the recipe test `recipe-args-test.gjs` checks that each of those arguments takes effect.
   The test lists every recipe and fails on one it doesn't list;
 - roots in its own `d-select-<recipe>` block;
-- takes `@legacyKind` only when its call sites replaced select-kit components, so old
-  `modifySelectKit` callbacks are reported. It then sets the replaced kind as its default and
-  declares the argument in its own signature. The test checks that every other recipe ignores it;
 - forwards the arguments a FormKit select field passes to its recipe, listed in
   `FORM_FIELD_ARGS`: the id, the label and description ids, the required, invalid and disabled
   states, `@multiple`, `@noneOption` and `@clearMode`. A recipe that can't hold none, such as
@@ -40,9 +37,6 @@ Each recipe's root carries its own block class, named after the recipe: `d-selec
 `d-select-tag`, `d-select-tag-filter`, `d-select-user` and so on. Style a recipe through that
 block, and a single place through a class the call site adds. The old select-kit names
 (`.category-chooser`, `.mini-tag-chooser`, `.tag-drop`) are never on the new controls.
-
-Until cleanup, `@legacyKind` carries the replaced select-kit name(s) for the `modifySelectKit`
-deprecation only; it is never rendered and does not match `forKind`.
 
 ## In a FormKit form
 
@@ -188,11 +182,6 @@ announced as already held. The other names are looked up in one request that app
 field's rules: a tag the field doesn't allow is skipped, and a name with no tag becomes a new tag
 where creation is allowed. An unmet required tag group doesn't block a paste.
 
-Until cleanup, each recipe sets a default `@legacyKind` (`tag-chooser`, `tag-drop` or
-`tags-intersection-chooser` with `mini-tag-chooser`, and `tag-group-chooser` with
-`tag-chooser`), and call sites that replaced other select-kit components pass their own (the
-composer passes `mini-tag-chooser`).
-
 `@exclude` tags are also sent to the server as selected, so results fill with usable tags and
 one-per-group rules apply. A side effect, unchanged from select-kit: in the bulk "replace tag"
 rows, tags that share a one-per-topic group with the other row's tag are not offered.
@@ -280,12 +269,6 @@ is reachable. Both leave out the categories the user mutes only through a parent
 (`rejectIndirectlyMuted`), the set the navigation drops from its own list; a category muted
 directly stays.
 
-Until cleanup, `DSelectCategory` defaults `@legacyKind` to `category-chooser` (single) or
-`category-selector` (multiple), and the filter to `category-drop`. Call sites that replaced other
-select-kit components pass their own: advanced search passes
-`search-advanced-category-chooser` with `category-chooser`, and former multiple selectors pass
-`multiple-categories-selector`.
-
 ## User and group recipes
 
 The people family has two recipes, one per data source:
@@ -348,10 +331,6 @@ Without an `ariaLabel` text or `@ariaLabelledBy`, a user picker is named for wha
 one whole string per case ("User", "User or group", "User or email", "User, group or email"),
 plural when it can hold more than one. A group picker is named "Group" or "Groups".
 
-Until cleanup, `DSelectUser` defaults `@legacyKind` to both `user-chooser` and
-`email-group-user-chooser`, since the second extended the first and answered to both, and
-`DSelectGroup` to `group-chooser`.
-
 ## Topic recipes
 
 The topic family has two recipes over one source, the site search, with shared renderers, texts and
@@ -384,8 +363,7 @@ Both search as the topic chooser did:
 
 Without an `ariaLabel` text or `@ariaLabelledBy`, a topic picker is named "Topic" or "Topics",
 or "Message" or "Messages" for messages. Its field invites a title, URL or ID, since a topic is
-found only by searching. Until cleanup, `DSelectTopic` defaults `@legacyKind` to
-`topic-chooser`; the list, which replaces controls that were never select-kit, has none.
+found only by searching.
 
 ## Permission recipe
 
@@ -454,8 +432,7 @@ use the palette's id, or `null` for the none option.
 - `@activeIds` names the palettes in use. They show an "Active" description whatever the field
   holds, so a pick not yet saved doesn't move it.
 
-The picker is named "Color palette" unless the caller's texts name it. Until cleanup it defaults
-`@legacyKind` to `color-palette-picker`.
+The picker is named "Color palette" unless the caller's texts name it.
 
 **`DSelectColorPaletteList`** is the same picker as a single `DSelectList` that stays open. It
 takes `@palettes`, `@activeIds`, `@value` and `@onChange` as the field does, and shows the same
@@ -481,8 +458,7 @@ they use an array of names, and `@maximum` limits how many it holds.
   offsets such as "utc-3" or "+5:30". "gmt" also finds UTC.
 - The closed field shows the offset beside the name. A chip shows only the name.
 
-The picker is named "Time zone" unless the caller's texts name it. Until cleanup it defaults
-`@legacyKind` to `timezone-input`.
+The picker is named "Time zone" unless the caller's texts name it.
 
 ## Font recipe
 
@@ -496,8 +472,7 @@ lists them, `{ value, name }`, and `@value` and `@onChange` use the font's key, 
 - The held font's class sits on the root, so the closed field and the input share one typeface
   and nothing shifts when the input takes focus.
 
-The picker is named "Font" unless the caller's texts name it. Until cleanup it defaults
-`@legacyKind` to `font-selector`.
+The picker is named "Font" unless the caller's texts name it.
 
 ## Recipe config
 

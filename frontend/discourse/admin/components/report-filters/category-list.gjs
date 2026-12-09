@@ -47,7 +47,6 @@ export default class CategoryList extends FilterComponent {
       {{#if this.siteSettings.enable_new_select_controls}}
         <DSelectCategory
           @disabled={{@filter.disabled}}
-          @legacyKind="multiple-categories-selector"
           @multiple={{true}}
           @onChange={{this.onChange}}
           @onClose={{this.onClose}}

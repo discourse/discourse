@@ -51,8 +51,6 @@ interface DSelectTagGroupSignature {
     clearMode?: DSelectSignature["Args"]["clearMode"];
     /** Single-select only: adds a "none" option that clears the value to `null`. */
     noneOption?: DSelectSignature["Args"]["noneOption"];
-    /** The select-kit kind its call site replaced, for old customizations and CSS. */
-    legacyKind?: DSelectSignature["Args"]["legacyKind"];
   };
   Element: HTMLElement;
   Blocks: Pick<DSelectSignature["Blocks"], "option" | "selection" | "footer">;
@@ -76,10 +74,6 @@ export default class DSelectTagGroup extends Component<DSelectTagGroupSignature>
 
   get selectionValue() {
     return this.args.multiple ? this.#value : (this.#value[0] ?? null);
-  }
-
-  get legacyKind() {
-    return this.args.legacyKind ?? ["tag-group-chooser", "tag-chooser"];
   }
 
   get valueRecords() {
@@ -133,7 +127,6 @@ export default class DSelectTagGroup extends Component<DSelectTagGroupSignature>
       @kindContext={{hash value=@value}}
       @kindTexts={{this.kindTexts}}
       @labelField="name"
-      @legacyKind={{this.legacyKind}}
       @load={{this.load}}
       @lockedValues={{@lockedValues}}
       @maximum={{@maximum}}
