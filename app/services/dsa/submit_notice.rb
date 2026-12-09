@@ -10,7 +10,7 @@ module Dsa
         attribute :explanation, :string
         attribute :name, :string
         attribute :email, :string
-        attribute :declaration, :boolean
+        attribute :declaration, :boolean, strict: true
 
         before_validation do
           @valid_shape =

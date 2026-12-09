@@ -10,33 +10,38 @@ RSpec.describe ActiveSupportTypeExtensions::Boolean do
   end
 
   describe "#cast" do
-    it "casts like ActiveModel's boolean", :aggregate_failures do
+    it "casts like ActiveModel's boolean by default", :aggregate_failures do
       expect(type.cast("true")).to eq(true)
       expect(type.cast("0")).to eq(false)
       expect(type.cast("")).to be_nil
       expect(type.cast("invalid")).to eq(true)
     end
+
+    context "when strict" do
+      let(:options) { { strict: true } }
+
+      it "casts the values ActiveModel recognises", :aggregate_failures do
+        [true, 1, "1", "t", "T", "true", "TRUE", "on", "ON"].each do |value|
+          expect(type.cast(value)).to eq(true), "expected #{value.inspect} to cast to true"
+        end
+        [false, 0, "0", "f", "F", "false", "FALSE", "off", "OFF"].each do |value|
+          expect(type.cast(value)).to eq(false), "expected #{value.inspect} to cast to false"
+        end
+      end
+
+      it "casts anything else to nil", :aggregate_failures do
+        [nil, "", "invalid", "yes", 2, 1.0, [], [true], { enabled: true }].each do |value|
+          expect(type.cast(value)).to be_nil, "expected #{value.inspect} to cast to nil"
+        end
+      end
+    end
   end
 
-  describe "#valid_input?" do
-    it "accepts booleans, their common encodings and missing values", :aggregate_failures do
-      [nil, "", true, false, 1, 0, "1", "0", "true", "false", "on", "off"].each do |value|
-        expect(type.valid_input?(value)).to eq(true), "expected #{value.inspect} to be accepted"
-      end
-    end
-
-    it "rejects anything else", :aggregate_failures do
-      ["invalid", "yes", "t", "TRUE", 2, 1.0, [true], { enabled: true }].each do |value|
-        expect(type.valid_input?(value)).to eq(false), "expected #{value.inspect} to be rejected"
-      end
-    end
-
-    context "when not strict" do
-      let(:options) { { strict: false } }
-
-      it "accepts anything" do
-        expect(type.valid_input?("invalid")).to eq(true)
-      end
+  describe "#==" do
+    it "takes strictness into account", :aggregate_failures do
+      expect(described_class.new(strict: true)).to eq(described_class.new(strict: true))
+      expect(described_class.new(strict: true)).not_to eq(described_class.new)
+      expect(described_class.new(strict: true).hash).not_to eq(described_class.new.hash)
     end
   end
 end

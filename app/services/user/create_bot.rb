@@ -17,7 +17,7 @@ class User::CreateBot
     attribute :name, :string
     attribute :username, :string
     attribute :trust_level, :integer, default: -> { SiteSetting.default_trust_level }
-    attribute :interactive_bot, :boolean, default: false
+    attribute :interactive_bot, :boolean, default: false, strict: true
     attribute :plugin_params, default: -> { {} }
     attribute :api_key, :hash do
       attribute :description, :string

@@ -5,7 +5,7 @@ class User::UpdateBotInteractivity
 
   params do
     attribute :user_id, :integer
-    attribute :interactive_bot, :boolean
+    attribute :interactive_bot, :boolean, strict: true
 
     validates :user_id, presence: true
     validates :interactive_bot, inclusion: [true, false]
