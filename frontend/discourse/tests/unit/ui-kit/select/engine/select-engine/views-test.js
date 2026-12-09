@@ -2540,13 +2540,13 @@ module(
       );
       assert.strictEqual(
         onSelect.firstCall?.args[0],
-        engine.control,
-        "the callback receives the live control"
+        record,
+        "the callback receives its bound record first"
       );
       assert.strictEqual(
         onSelect.firstCall?.args[1],
-        record,
-        "the callback receives its bound record"
+        engine.control,
+        "then the live control"
       );
       assert.strictEqual(onChange.callCount, 0, "actions never become values");
     });

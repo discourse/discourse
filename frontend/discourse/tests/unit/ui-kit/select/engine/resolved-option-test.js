@@ -486,7 +486,7 @@ module("Unit | ui-kit | select | SelectResolvedOption", function (hooks) {
         selectOption(
           { id: record.id, name: `${tier} orange` },
           {
-            onSelect: (control, inputRecord) =>
+            onSelect: (inputRecord, control) =>
               calls.push([tier, control, inputRecord]),
           }
         ),
@@ -504,7 +504,7 @@ module("Unit | ui-kit | select | SelectResolvedOption", function (hooks) {
         input.settings.onSelect,
         `${tier} wins without rebinding`
       );
-      item.action(control);
+      item.action(item.record, control);
       const [calledTier, calledControl, calledRecord] = calls.at(-1);
       assert.strictEqual(calledTier, tier, "only the winning callback runs");
       assert.strictEqual(

@@ -400,7 +400,7 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
       selectOption(
         { id: "act" },
         {
-          onSelect: (control) => {
+          onSelect: (_record, control) => {
             ran++;
             received = control;
           },
@@ -2029,7 +2029,7 @@ module(
             engine.activate(
               selectOption(
                 { id: "clear-action" },
-                { onSelect: (control) => control.clear() }
+                { onSelect: (_record, control) => control.clear() }
               )
             ),
         ],

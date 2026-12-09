@@ -28,7 +28,7 @@ const action = selectOption(fruit, {
   position: "sticky",
   divider: "before",
   description: "Ripe",
-  onSelect: (control, record) => {
+  onSelect: (record, control) => {
     expectTypeOf(control).toEqualTypeOf<SelectControl>();
     expectTypeOf(record).toEqualTypeOf<Fruit>();
   },

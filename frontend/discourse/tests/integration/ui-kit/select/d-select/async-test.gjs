@@ -1116,7 +1116,7 @@ module(
           selectOption(
             { id: "suggest", name: "Suggest" },
             {
-              onSelect(control) {
+              onSelect(_record, control) {
                 control.close();
                 control.update(async () => {
                   await gate;

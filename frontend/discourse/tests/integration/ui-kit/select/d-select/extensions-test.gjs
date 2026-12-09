@@ -276,7 +276,7 @@ module(
         selectOption(
           { id: "pick", name: "Pick banana" },
           {
-            onSelect: (control) => {
+            onSelect: (_record, control) => {
               received = control;
               control.select(ITEMS[1]);
             },
@@ -284,7 +284,7 @@ module(
         ),
         selectOption(
           { id: "dismiss", name: "Dismiss" },
-          { onSelect: (control) => control.close() }
+          { onSelect: (_record, control) => control.close() }
         ),
       ];
 
@@ -324,7 +324,7 @@ module(
         ...ITEMS,
         selectOption(
           { id: "keep", name: "Keep control" },
-          { onSelect: (control) => (stored = control) }
+          { onSelect: (_record, control) => (stored = control) }
         ),
       ];
 
@@ -363,7 +363,7 @@ function updateRow(name, work, { close = true } = {}) {
   return selectOption(
     { id: `row-${name}`, name },
     {
-      onSelect: (control) => {
+      onSelect: (_record, control) => {
         if (close) {
           control.close();
         }
@@ -1670,7 +1670,7 @@ function registerSuggester({ suggest } = {}) {
           ? selectOption(
               { id: "back", name: "Back to results" },
               {
-                onSelect: (control) => {
+                onSelect: (_record, control) => {
                   suggesting = false;
                   control.reload();
                 },
@@ -1679,7 +1679,7 @@ function registerSuggester({ suggest } = {}) {
           : selectOption(
               { id: "suggest", name: "Suggest tags" },
               {
-                onSelect: (control) => {
+                onSelect: (_record, control) => {
                   suggesting = true;
                   control.reload();
                 },
@@ -3780,7 +3780,7 @@ module(
       const actionRecord = Object.freeze({ id: 2, name: "Deliberate action" });
       const actionOption = selectOption(actionRecord, {
         description: "Explicit description",
-        onSelect: (control, record) => calls.push(record),
+        onSelect: (record) => calls.push(record),
       });
       extendSelects((selects) =>
         selects.forAll((spec) => spec.content(() => [bare, actionOption]))

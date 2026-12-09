@@ -503,7 +503,7 @@ module(
           spec.content((items) => [
             selectOption(
               { id: "capture", name: "Capture control" },
-              { onSelect: (handle) => (control = handle) }
+              { onSelect: (_record, handle) => (control = handle) }
             ),
             ...items,
           ])
@@ -801,7 +801,7 @@ function bulkRow(batch) {
     selectOption(
       { id: "bulk", name: "Add several" },
       {
-        onSelect(control) {
+        onSelect(_record, control) {
           control.selectMany?.(batch);
         },
       }
@@ -865,7 +865,7 @@ module(
         selectOption(
           { id: "slow", name: "Slow add" },
           {
-            onSelect(control) {
+            onSelect(_record, control) {
               control.update(async (scope) => {
                 await gate.promise;
                 scope.select(FRUIT[2]);
@@ -876,7 +876,7 @@ module(
         selectOption(
           { id: "bulk", name: "Add held" },
           {
-            onSelect(control) {
+            onSelect(_record, control) {
               control.selectMany?.([FRUIT[0]]);
             },
           }
@@ -1913,7 +1913,7 @@ module(
     const addGroup = (key, options) =>
       selectOption(
         { id: `all:${key}`, name: `All ${key}` },
-        { onSelect: (control) => control.selectMany(options) }
+        { onSelect: (_record, control) => control.selectMany(options) }
       );
 
     test("a footer whose group is all held says so and changes nothing", async function (assert) {

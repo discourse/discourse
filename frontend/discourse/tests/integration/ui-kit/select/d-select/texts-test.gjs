@@ -990,7 +990,7 @@ async function drive(row, configuration, observe, failed = () => false) {
   }
   if (["update", "select", "bulk", "already"].includes(row.scenario)) {
     const pending = gate();
-    const onSelect = (control) => {
+    const onSelect = (_record, control) => {
       if (row.scenario === "update") {
         return control.update(() => pending.promise);
       }
@@ -2358,7 +2358,10 @@ module("Integration | ui-kit | select | texts", function (hooks) {
         const pending = gate();
         const action = selectOption(
           { id: "pending-action", name: "Pending action" },
-          { onSelect: (control) => control.update(() => pending.promise) }
+          {
+            onSelect: (_record, control) =>
+              control.update(() => pending.promise),
+          }
         );
         await mount({
           multiple: true,

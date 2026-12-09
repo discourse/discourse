@@ -1156,7 +1156,7 @@ export default class SelectEngine {
   activate(entry: SelectOptionLike): void {
     const option = optionOf(entry);
     if (option?.action) {
-      option.settings.onSelect!(this.#control, option.record);
+      option.settings.onSelect!(option.record, this.#control);
       return;
     }
     this.toggle(entry);

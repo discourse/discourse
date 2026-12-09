@@ -1849,7 +1849,7 @@ module(
       const items = [
         selectOption(
           { id: "act", name: "Act now" },
-          { onSelect: (handle) => (control = handle) }
+          { onSelect: (_record, handle) => (control = handle) }
         ),
         ...ITEMS,
       ];

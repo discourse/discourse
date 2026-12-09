@@ -76,7 +76,10 @@ const PRECEDENCE = ["view", "valueRecords", "pick", "answer"] as const;
 
 const NO_PROPERTIES: Readonly<SelectOptionSettings> = Object.freeze({});
 
-type ResolvedOptionAction = (control: SelectControl) => void;
+type ResolvedOptionAction = (
+  record: SelectRecord,
+  control: SelectControl
+) => void;
 
 /**
  * One option as every surface shows it, owned by the engine. Its explicit
