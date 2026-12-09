@@ -333,6 +333,8 @@ RSpec.describe DiscourseAi::Agents::Bot do
         ) do |_, _, prompts|
           result = agent_bot.reply(discovery_context)
           expect(prompts.first.tools.map(&:name)).to contain_exactly("tool_discovery")
+          expect(prompts.first.messages.first[:content]).to include("search_issues", "tags")
+          expect(prompts.first.messages.first[:content]).not_to include("search_projects")
           expect(prompts[1].tools.map(&:name)).to contain_exactly("tool_discovery", "search_issues")
           expect(result).to include(
             a_collection_including({ result: "Found one issue" }.to_json, "tool", "search_issues"),

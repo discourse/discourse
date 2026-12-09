@@ -57,6 +57,28 @@ describe DiscourseAi::Agents::ToolDiscovery do
     expect(result[:results].first[:candidates].pluck(:name)).to include(record.tool_name)
   end
 
+  it "loads the selected follow-up tool referenced by a connector tool" do
+    tools = DiscourseAi::Agents::Tools
+    search =
+      tools::Mcp.class_instance(
+        1,
+        "search_docs",
+        { "description" => "Search guides. Use `fetch_doc` to read the result." },
+      )
+    fetch = tools::Mcp.class_instance(1, "fetch_doc", {})
+    list = tools::Mcp.class_instance(1, "list_docs", { "description" => 42 })
+    other_fetch = tools::Mcp.class_instance(2, "fetch_doc", {}, function_name: "other_fetch_doc")
+    discovery = described_class.for([search, fetch, list, other_fetch], forced_tools: [])
+
+    expect(discovery.active_tools).to contain_exactly(tools::ToolDiscovery)
+
+    expect(discovery.lookup(["search_docs"])).to eq(
+      results: [{ query: "search_docs", loaded: "search_docs" }],
+    )
+    expect(discovery.active_tools).to contain_exactly(tools::ToolDiscovery, search, fetch)
+    expect(discovery.lookup([list.name])).to eq(results: [{ query: list.name, loaded: list.name }])
+  end
+
   it "finds a deferred tool by a term inside a description without word spaces" do
     record =
       Fabricate(

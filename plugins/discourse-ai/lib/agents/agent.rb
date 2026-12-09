@@ -504,6 +504,10 @@ module DiscourseAi
           #{unavailable_feature_messages(context).join("\n")}
           TEXT
 
+        if (catalog = context.tool_discovery&.prompt_catalog.presence)
+          prompt_insts << "\nDeferred tool names (search discovery for others): #{catalog}"
+        end
+
         if context.custom_instructions.present?
           prompt_insts << "\n"
           prompt_insts << context.custom_instructions
