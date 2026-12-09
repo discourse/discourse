@@ -464,10 +464,9 @@ module("Integration | ui-kit | select | DSelect | list view", function (hooks) {
     assert.dom('[role="listbox"]').exists("the action keeps the list open");
     assert
       .dom('[role="option"][data-value="a"]')
-      .hasAttribute(
+      .doesNotHaveAttribute(
         "aria-selected",
-        "false",
-        "the action row remains unselected"
+        "the action row is never announced as a value"
       );
   });
 

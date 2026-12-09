@@ -152,9 +152,11 @@ export default class SelectOptionContent extends Component<SelectOptionContentSi
     {{#let this.customAttributes as |custom|}}
       <li
         aria-describedby={{this.describedBy}}
-        aria-disabled={{if @descriptor.flags.disabled "true"}}
         aria-labelledby={{if this.description this.labelId}}
-        aria-selected={{if @descriptor.flags.selected "true" "false"}}
+        aria-selected={{unless
+          @descriptor.flags.action
+          (if @descriptor.flags.selected "true" "false")
+        }}
         class={{dConcatClass
           "d-select__option"
           (if @active "--active")

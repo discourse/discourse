@@ -351,7 +351,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
               @searchIcon={{this.engine.config.searchIcon}}
               @selection={{this.heldSelection}}
               @showMenu={{this.interaction.focusInput}}
-              @tabPassthrough={{true}}
               @triggerChipsInteractive={{true}}
               @value={{@value}}
             >
@@ -393,7 +392,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
                 @queryDisplay="always"
                 @registerInput={{this.interaction.registerFilter}}
                 @roleMode="search"
-                @tabPassthrough={{true}}
                 {{on "paste" this.host.handlePaste}}
                 {{on
                   "keydown"

@@ -35,6 +35,26 @@ interface TriggerFrameSignature {
 }
 
 /**
+ * Absorbs the click a wrapping label forwards into a trigger. It must come first in the trigger,
+ * before any remove or clear button a label would otherwise activate.
+ */
+export const LabelSink: TemplateOnlyComponent<{
+  Args: { onActivate: (event: MouseEvent) => void };
+}> = <template>
+  {{! A label activates its first labelable descendant: without this, a chip's remove button or
+    the clear button, and clicking the caption would drop a selection. The click is handed on as
+    a focus. Display none keeps it unfocusable; it is inline because a stylesheet rule could be
+    overridden, and any rendered child would shift the trigger's flex gap. }}
+  <input
+    class="d-select__label-sink"
+    hidden
+    style="display: none"
+    type="text"
+    {{on "click" @onActivate}}
+  />
+</template>;
+
+/**
  * The shared frame around every DSelect trigger variant: an optional leading icon, the
  * variant-specific middle (yielded), an optional trailing clear control, and the caret.
  * Everything is emitted as **siblings with no wrapping element** (a multi-root `<template>`),
@@ -48,30 +68,7 @@ interface TriggerFrameSignature {
  * before/after the yield, never around it.
  */
 const TriggerFrame: TemplateOnlyComponent<TriggerFrameSignature> = <template>
-  {{! Absorbs the click a wrapping label forwards into the trigger.
-
-    A label activates its first labelable descendant, which would otherwise be whichever control
-    comes first: a chip's remove button on a multi-select, or the clear button on the variants
-    whose value renders as a span. Clicking a field's caption would then silently drop a
-    selection.
-
-    Keep it first — tree order is the whole mechanism, and it is what lets a control added here
-    later skip a click guard of its own. Having taken the association it owes the field what a
-    label normally does, so the forwarded click is handed on as a focus rather than swallowed.
-
-    It carries no name, so it is never submitted with a form, and the display is what keeps it
-    unfocusable and untabbable; hidden keeps it out of the accessibility tree. That display is
-    inline rather than in a stylesheet because the trigger is a flex row with a gap, so even a
-    zero-size rendered child shifts the layout, and a stylesheet would make that depend on load
-    order and on no theme overriding it. }}
-
-  <input
-    class="d-select__label-sink"
-    hidden
-    style="display: none"
-    type="text"
-    {{on "click" @onLabelActivate}}
-  />
+  <LabelSink @onActivate={{@onLabelActivate}} />
   {{#if @icon}}
     {{dIcon @icon class="d-select__leading-icon"}}
   {{/if}}

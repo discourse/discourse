@@ -20,6 +20,7 @@ import type VariantPresenter from "discourse/ui-kit/select/-internals/coordinato
 import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
 import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
+import { LabelSink } from "discourse/ui-kit/select/-internals/parts/trigger-frame";
 import SelectEngine, {
   type SelectHeldRow,
   type SelectResolvedOption,
@@ -57,8 +58,6 @@ interface MultiChipsSignature {
     summarizeWhileExpanded?: boolean;
     /** Overrides Escape's close action. Defaults to closeMenu. */
     onEscape?: (event: KeyboardEvent) => void;
-    /** Lets Tab bubble to the host. Defaults to false so Tab exits the trigger. */
-    tabPassthrough?: boolean;
     /** Defaults to showing the query only while editing; always shows the engine's filter. */
     queryDisplay?: "editing" | "always";
     /** The input's accessible name. */
@@ -171,9 +170,8 @@ export default class MultiChips extends Component<MultiChipsSignature> {
 
   /** The count shown in place of the chips. */
   get summary(): string {
-    const value = this.args.engine.value;
     return this.args.engine.text("selectedCount", {
-      count: Array.isArray(value) ? value.length : 0,
+      count: makeArray(this.args.engine.value).length,
     });
   }
 
@@ -204,8 +202,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
       this.args.roleMode === "search"
         ? undefined
         : this.args.presenter.maxVisibleChips;
-    const value = this.args.engine.value;
-    const count = Array.isArray(value) ? value.length : 0;
+    const count = makeArray(this.args.engine.value).length;
     if (maximum === undefined || count <= maximum) {
       return undefined;
     }
@@ -384,14 +381,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
       {{on "focusin" this.handleFieldFocus}}
     >
       {{#if (eq @roleMode "search")}}
-        {{! A wrapping label must activate the input before any remove button. }}
-        <input
-          class="d-select__label-sink"
-          hidden
-          style="display: none"
-          type="text"
-          {{on "click" @focusInput}}
-        />
+        <LabelSink @onActivate={{@focusInput}} />
       {{/if}}
       {{! Removal restores focus here, not through the modifier: once the last chip goes this
         list falls back to the query input, which is outside the group. }}
@@ -568,7 +558,6 @@ export default class MultiChips extends Component<MultiChipsSignature> {
           @registerInput={{@registerInput}}
           @roleMode={{@roleMode}}
           @shouldSelectOnFocus={{@shouldSelectOnFocus}}
-          @tabPassthrough={{@tabPassthrough}}
           {{on "paste" @onPaste}}
           {{(if
             @shouldCorrectKeyboardOcclusion

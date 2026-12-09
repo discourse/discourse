@@ -19,8 +19,8 @@ interface HeldValueSignature {
     unresolvedBlock?: boolean;
   };
   Blocks: {
-    selection: [option: SelectResolvedOption];
-    unresolved: [option: SelectResolvedOption];
+    selection?: [option: SelectResolvedOption];
+    unresolved?: [option: SelectResolvedOption];
   };
 }
 

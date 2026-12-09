@@ -59,8 +59,6 @@ interface ComboboxQueryInputSignature {
     onRequestClose?: () => void;
     /** Overrides Escape's close action. Defaults to onRequestClose. */
     onEscape?: (event: KeyboardEvent) => void;
-    /** Lets Tab bubble to the host. Defaults to false so Tab exits the trigger. */
-    tabPassthrough?: boolean;
     /** Focus left the input; the parent decides whether that should close the overlay. */
     onBlur?: (event: FocusEvent) => void;
     /** Marks the first edit so the query replaces the selected label. */
@@ -192,14 +190,7 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
 
   @action
   handleKeydown(event: KeyboardEvent): void {
-    // Neutralize DMenu's trigger-root `forwardTabToContent` (a bubble-phase listener):
-    // stop the bubble but don't preventDefault, so focus leaves the widget naturally. A panel
-    // with a control of its own has already claimed this press in the capture phase, so this
-    // is only reached when leaving really is the right outcome.
     if (event.key === "Tab") {
-      if (!this.args.tabPassthrough) {
-        event.stopPropagation();
-      }
       return;
     }
 

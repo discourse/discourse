@@ -304,10 +304,10 @@ module(
 
       assert
         .dom("[role='option'][aria-selected='false']")
-        .exists(
-          { count: 2 },
-          "the list contains an unselected ordinary row and action row"
-        );
+        .exists({ count: 1 }, "the list contains one unselected ordinary row");
+      assert
+        .dom("[role='option']:not([aria-selected])")
+        .exists({ count: 1 }, "and an action row, which is never a value");
       assert
         .dom(optionWithText("Cherry pie"))
         .hasAttribute(

@@ -598,10 +598,9 @@ module(
 
       assert
         .dom(actionRow)
-        .hasAttribute(
+        .doesNotHaveAttribute(
           "aria-selected",
-          "false",
-          "the action row is not announced as a chosen value"
+          "the action row is not announced as a value, chosen or not"
         )
         .doesNotHaveClass("--selected", "and carries no selected styling");
 

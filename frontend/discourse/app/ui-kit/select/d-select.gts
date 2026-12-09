@@ -691,8 +691,8 @@ export default class DSelect extends Component<DSelectSignature> {
    * leaving the input's value empty until it takes focus. Without this association the control
    * would read as an empty combobox while the eye sees a selection.
    */
-  get selectionId() {
-    return `d-select-selection-${guidFor(this)}`;
+  get selectionId(): string {
+    return `${this.#listboxId}-selection`;
   }
 
   /**
@@ -1081,7 +1081,6 @@ export default class DSelect extends Component<DSelectSignature> {
                     @selection={{this.heldSelection}}
                     @shouldCorrectKeyboardOcclusion={{this.interaction.shouldCorrectKeyboardOcclusion}}
                     @showMenu={{menuArgs.show}}
-                    @tabPassthrough={{true}}
                     @triggerChipsInteractive={{true}}
                     @value={{@value}}
                   >
@@ -1118,7 +1117,6 @@ export default class DSelect extends Component<DSelectSignature> {
                       @queryDisplay="always"
                       @registerInput={{this.interaction.captureFilter}}
                       @roleMode="search"
-                      @tabPassthrough={{true}}
                       {{on "paste" this.host.handlePaste}}
                       {{keepAboveKeyboard
                         this.interaction.shouldCorrectKeyboardOcclusion
@@ -1164,7 +1162,7 @@ export default class DSelect extends Component<DSelectSignature> {
               {{~yield error retry to="error"~}}
             </:error>
             <:listHeader as |state config|>
-              {{yield state config to="listHeader"}}
+              {{~yield state config to="listHeader"~}}
             </:listHeader>
             <:footer as |state config|>
               {{~yield state config to="footer"~}}
