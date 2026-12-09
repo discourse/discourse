@@ -21,7 +21,7 @@ export const SELECT_VARIANTS = {
 export type SelectVariant =
   (typeof SELECT_VARIANTS)[keyof typeof SELECT_VARIANTS];
 
-interface VariantPresenterArgs extends SelectPresenterArgs {
+interface DSelectPresenterArgs extends SelectPresenterArgs {
   value?: SelectValue;
   multiple?: boolean;
   hideSelected?: boolean;
@@ -33,8 +33,8 @@ interface VariantPresenterArgs extends SelectPresenterArgs {
   menuItem?: boolean;
 }
 
-interface VariantPresenterInit {
-  getArgs: () => VariantPresenterArgs;
+interface DSelectPresenterInit {
+  getArgs: () => DSelectPresenterArgs;
   engine: SelectEngine;
   shouldRenderInModal: (modalForMobile: boolean) => boolean;
   isExpanded: () => boolean;
@@ -44,18 +44,18 @@ interface VariantPresenterInit {
 }
 
 /** `DSelect`'s presentation: its variant (typeahead, button or static) and the matching ARIA. */
-export default class VariantPresenter
+export default class DSelectPresenter
   extends SelectPresenterBase
   implements OptionsPresenter
 {
   #activeListboxId: () => string | undefined;
   #engine: SelectEngine;
-  #getArgs: () => VariantPresenterArgs;
+  #getArgs: () => DSelectPresenterArgs;
   #isExpanded: () => boolean;
   #shouldRenderInModal: (modalForMobile: boolean) => boolean;
   #usesDirectFocus: () => boolean;
 
-  constructor(options: VariantPresenterInit) {
+  constructor(options: DSelectPresenterInit) {
     super(options);
     this.#activeListboxId = options.activeListboxId;
     this.#engine = options.engine;

@@ -1,0 +1,375 @@
+import { tracked } from "@glimmer/tracking";
+import {
+  click,
+  fillIn,
+  find,
+  focus,
+  render,
+  settled,
+  triggerEvent,
+  triggerKeyEvent,
+  waitUntil,
+} from "@ember/test-helpers";
+import { module, test } from "qunit";
+import sinon from "sinon";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
+import {
+  activeRow,
+  chips,
+  FRUIT,
+  fruitLoader,
+  gatedLoader,
+  input,
+  listbox,
+  recordHeaderFrames,
+  renderList,
+  rowNames,
+  rows,
+  type,
+} from "discourse/tests/helpers/ui-kit/select/d-select-list-helpers";
+import {
+  disableVirtualization,
+  enableVirtualization,
+} from "discourse/ui-kit/-internals/windowing/virtualizer";
+import DSelectList from "discourse/ui-kit/select/d-select-list";
+
+module("Integration | ui-kit | select | DSelectList", function (hooks) {
+  setupRenderingTest(hooks);
+
+  hooks.beforeEach(function () {
+    this.a11y = this.owner.lookup("service:a11y");
+    this.announce = sinon.spy(this.a11y, "announce");
+  });
+
+  module("loading", function () {
+    test("DSelectList list header state reports the query its results answer", async function (assert) {
+      const held = tracked([]);
+      const setHeld = (next) => (held.value = next);
+      const gate = gatedLoader();
+      const load = gate.load;
+      await render(
+        <template>
+          <DSelectList
+            @debounce={{false}}
+            @load={{load}}
+            @onChange={{setHeld}}
+            @texts={{hash ariaLabel="Fruit"}}
+            @value={{held.value}}
+          >
+            <:listHeader as |state|>
+              {{#unless state.query}}
+                <span class="test-suggested">Suggested</span>
+              {{/unless}}
+            </:listHeader>
+          </DSelectList>
+        </template>
+      );
+
+      await focus(input());
+      gate.hold();
+      try {
+        fillIn(input(), "an");
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        assert
+          .dom(".test-suggested")
+          .exists(
+            "the header stays while the shown rows still answer the empty query"
+          );
+      } finally {
+        gate.release();
+      }
+      await settled();
+      assert
+        .dom(".test-suggested")
+        .doesNotExist("the header changes with the rows it describes");
+    });
+    test("DSelectList state separates a pending search from a showing skeleton", async function (assert) {
+      const held = tracked([]);
+      const setHeld = (next) => (held.value = next);
+      const gate = gatedLoader();
+      const load = gate.load;
+      await render(
+        <template>
+          <DSelectList
+            @debounce={{false}}
+            @load={{load}}
+            @onChange={{setHeld}}
+            @texts={{hash ariaLabel="Fruit"}}
+            @value={{held.value}}
+          >
+            <:listHeader as |state|>
+              <span class="test-query">{{state.query}}</span>
+              <span class="test-pending">{{if state.pending "yes" "no"}}</span>
+              <span class="test-skeleton">
+                {{~if state.showingSkeleton "yes" "no"~}}
+              </span>
+            </:listHeader>
+          </DSelectList>
+        </template>
+      );
+
+      await focus(input());
+      assert.dom(".test-pending").hasText("no", "nothing is in flight at rest");
+      gate.hold();
+      try {
+        const frames = recordHeaderFrames();
+        fillIn(input(), "an");
+        await waitUntil(
+          () => find(".test-skeleton")?.textContent.trim() === "yes",
+          { timeout: 2000 }
+        );
+        assert.deepEqual(
+          frames.stop(),
+          ["|yes|no", "|yes|yes"],
+          "a search is pending at once with the previous results still answering the empty search; the skeleton replaces them later, and query keeps naming the last search that finished"
+        );
+      } finally {
+        gate.release();
+      }
+      await settled();
+      assert.dom(".test-pending").hasText("no");
+      assert.dom(".test-skeleton").hasText("no");
+      assert
+        .dom(".test-query")
+        .hasText("an", "the new results answer the new search");
+    });
+  });
+
+  module("rows", function () {
+    test("DSelectList loads the next page at the end", async function (assert) {
+      // The suite renders lists unwindowed by default; the end-of-list signal needs windowing.
+      enableVirtualization();
+      try {
+        const held = tracked([]);
+        const setHeld = (next) => (held.value = next);
+        const many = Array.from({ length: 120 }, (_, i) => ({
+          id: i + 1,
+          name: `Item ${i + 1}`,
+        }));
+        const offsets = [];
+        const load = async (filter, { offset = 0, limit = 50 }) => {
+          offsets.push(offset);
+          return {
+            options: many.slice(offset, offset + limit),
+            hasMore: offset + limit < many.length,
+          };
+        };
+        await render(
+          <template>
+            <DSelectList
+              @load={{load}}
+              @onChange={{setHeld}}
+              @texts={{hash ariaLabel="Items"}}
+              @value={{held.value}}
+            />
+          </template>
+        );
+
+        const scroller = find(".d-select.--list .d-virtual-list");
+        assert.true(rows().length < many.length, "the list mounts a window");
+        scroller.scrollTop = scroller.scrollHeight;
+        await triggerEvent(scroller, "scroll");
+        await settledAfterFrame();
+
+        assert.true(offsets.length > 1, "scrolling to the end loaded a page");
+      } finally {
+        disableVirtualization();
+      }
+    });
+
+    test("DSelectList scrolls the active row into view", async function (assert) {
+      const held = tracked([]);
+      const setHeld = (next) => (held.value = next);
+      const many = Array.from({ length: 60 }, (_, i) => ({
+        id: i + 1,
+        name: `Item ${i + 1}`,
+      }));
+      await render(
+        <template>
+          <DSelectList
+            @onChange={{setHeld}}
+            @options={{many}}
+            @texts={{hash ariaLabel="Items"}}
+            @value={{held.value}}
+          />
+        </template>
+      );
+
+      await focus(input());
+      await type("Item");
+      await triggerKeyEvent(input(), "keydown", "PageDown");
+
+      const active = activeRow();
+      assert.dom(active).hasText("Item 60", "the last row is active");
+      const box = active.getBoundingClientRect();
+      const view = listbox().closest(".d-virtual-list").getBoundingClientRect();
+      assert.true(box.bottom <= view.bottom + 1, "the row's bottom is visible");
+      assert.true(box.top >= view.top - 1, "the row's top is visible");
+    });
+  });
+
+  module("lifecycle and reload", function () {
+    test("DSelectList reloads when its load context changes, focused or not", async function (assert) {
+      const held = tracked([]);
+      const context = tracked({ scope: "a" });
+      const calls = [];
+      const load = async (filter, { context: requestContext }) => {
+        calls.push(requestContext?.scope);
+        return FRUIT;
+      };
+      const setHeld = (next) => (held.value = next);
+      await render(
+        <template>
+          <DSelectList
+            @load={{load}}
+            @loadContext={{context.value}}
+            @onChange={{setHeld}}
+            @texts={{hash ariaLabel="Fruit"}}
+            @value={{held.value}}
+          />
+        </template>
+      );
+
+      context.value = { scope: "b" };
+      await settled();
+      assert.strictEqual(calls.at(-1), "b", "reloaded while unfocused");
+
+      await focus(input());
+      context.value = { scope: "c" };
+      await settled();
+      assert.strictEqual(calls.at(-1), "c", "reloaded while focused");
+    });
+
+    test("DSelectList footer state has no close", async function (assert) {
+      const held = tracked([]);
+      const setHeld = (next) => (held.value = next);
+      let footer;
+      const capture = (state) => {
+        footer = state;
+      };
+      await render(
+        <template>
+          <DSelectList
+            @onChange={{setHeld}}
+            @options={{FRUIT}}
+            @texts={{hash ariaLabel="Fruit"}}
+            @value={{held.value}}
+          >
+            <:footer as |state|>
+              {{capture state}}
+            </:footer>
+          </DSelectList>
+        </template>
+      );
+
+      assert.strictEqual(footer?.close, undefined, "no close in the state");
+      assert.false(footer?.hasValue, "nothing is held");
+    });
+
+    test("DSelectList searchIcon trails its search field", async function (assert) {
+      const held = tracked([]);
+      await renderList(held, {
+        options: FRUIT,
+        searchIcon: "magnifying-glass",
+      });
+
+      const filter = find(".d-select__filter");
+      const icon = find(".d-icon-magnifying-glass");
+      assert.dom(icon).hasAttribute("aria-hidden", "true");
+      assert.strictEqual(
+        filter.compareDocumentPosition(icon),
+        Node.DOCUMENT_POSITION_FOLLOWING,
+        "the icon follows the input"
+      );
+    });
+
+    test("DSelectList suppressFooter drops a passed footer", async function (assert) {
+      const held = tracked([]);
+      const setHeld = (next) => (held.value = next);
+      await render(
+        <template>
+          <DSelectList
+            @onChange={{setHeld}}
+            @options={{FRUIT}}
+            @suppressFooter={{true}}
+            @texts={{hash ariaLabel="Fruit"}}
+            @value={{held.value}}
+          >
+            <:footer>
+              <span class="test-footer">Footer</span>
+            </:footer>
+          </DSelectList>
+        </template>
+      );
+
+      assert.dom("[role='listbox']").exists("the list renders");
+      assert.dom(".d-select__footer").doesNotExist("no footer region");
+      assert.dom(".test-footer").doesNotExist("no footer content");
+    });
+  });
+
+  module("hideSelected and listHeader", function () {
+    test("DSelectList hideSelected moves picked rows out of the list without a reload", async function (assert) {
+      const held = tracked([]);
+      const calls = [];
+      const load = fruitLoader(calls);
+      await renderList(held, { hideSelected: true, load });
+
+      const requests = calls.length;
+      await click(rows().find((row) => row.textContent.includes("Banana")));
+      assert.deepEqual(held.value, [2], "Banana was picked");
+      assert.false(
+        rowNames().includes("Banana"),
+        "the picked row left the list"
+      );
+
+      await click(chips()[0].querySelector("button"));
+      assert.true(rowNames().includes("Banana"), "the removed row came back");
+      assert.strictEqual(calls.length, requests, "no request in between");
+    });
+
+    test("DSelectList hideSelected drops the per-row selection marker", async function (assert) {
+      const held = tracked([1]);
+      await renderList(held, { hideSelected: true, options: FRUIT });
+
+      assert.strictEqual(rows().length, 3, "the held row is left out");
+      assert
+        .dom(".d-select.--list .d-select__option-selected-icon")
+        .doesNotExist(
+          "no row carries a marker that could only ever read unselected"
+        );
+    });
+
+    test("DSelectList listHeader shows with an empty query from a load source", async function (assert) {
+      const held = tracked([]);
+      const setHeld = (next) => (held.value = next);
+      const load = fruitLoader();
+      await render(
+        <template>
+          <DSelectList
+            @load={{load}}
+            @onChange={{setHeld}}
+            @texts={{hash ariaLabel="Fruit"}}
+            @value={{held.value}}
+          >
+            <:listHeader as |state|>
+              {{#unless state.filter}}
+                <span class="test-suggested">Suggested</span>
+              {{/unless}}
+            </:listHeader>
+          </DSelectList>
+        </template>
+      );
+
+      assert.dom(".test-suggested").exists("shown with an empty query");
+      assert
+        .dom(".d-select.--list [role='listbox'] .test-suggested")
+        .doesNotExist("the header sits outside the listbox");
+
+      await focus(input());
+      await type("an");
+      assert.dom(".test-suggested").doesNotExist("hidden while typing");
+    });
+  });
+});

@@ -6,18 +6,18 @@ import type DMenuInstance from "discourse/float-kit/lib/d-menu-instance";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import type { DRovingFocusApi } from "discourse/ui-kit/modifiers/d-roving-focus";
 import { isTypeAheadKey } from "discourse/ui-kit/modifiers/d-roving-focus/type-ahead";
+import DSelectPresenter from "discourse/ui-kit/select/-internals/coordinators/d-select/presenter";
 import { handleFieldKeydown } from "discourse/ui-kit/select/-internals/coordinators/field-keyboard";
+import { isTouchScreenReader } from "discourse/ui-kit/select/-internals/coordinators/interaction-modality";
 import SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/select-announcer";
-import VariantPresenter from "discourse/ui-kit/select/-internals/coordinators/variant-presenter";
-import { isTouchScreenReader } from "discourse/ui-kit/select/-internals/interaction-modality";
 import SelectEngine from "discourse/ui-kit/select/select-engine";
 
 /** What opens a select's list by itself. */
 export type SelectOpenOn = "insert";
 
-interface InteractionCoordinatorInit {
+interface DSelectInteractionInit {
   engine: SelectEngine;
-  presenter: VariantPresenter;
+  presenter: DSelectPresenter;
   announcer: SelectAnnouncer;
   capabilities: CapabilitiesService;
   onShow: () => void;
@@ -29,7 +29,7 @@ interface InteractionCoordinatorInit {
 }
 
 /** Opens and closes a `DSelect`'s list, and owns where focus goes and the pointer session. */
-export default class InteractionCoordinator {
+export default class DSelectInteraction {
   /**
    * The roving controller: the query input for a typeahead (in the trigger, or in the mobile
    * modal), the panel filter for button, the root for desktop static.
@@ -98,7 +98,7 @@ export default class InteractionCoordinator {
   #onClose: () => void;
 
   #onShow: () => void;
-  #presenter: VariantPresenter;
+  #presenter: DSelectPresenter;
 
   /**
    * True only for the synchronous span of a programmatic focus whose caret is owned by
@@ -137,7 +137,7 @@ export default class InteractionCoordinator {
     isMultiple,
     clearActive,
     holdTypeAhead,
-  }: InteractionCoordinatorInit) {
+  }: DSelectInteractionInit) {
     this.#engine = engine;
     this.#presenter = presenter;
     this.#announcer = announcer;

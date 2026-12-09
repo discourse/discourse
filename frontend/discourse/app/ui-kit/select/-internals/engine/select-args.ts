@@ -10,7 +10,6 @@ import type {
   SelectValue,
   SelectValueRecordsBuilder,
 } from "discourse/ui-kit/select/select-engine";
-import type { SelectConfig } from "./extensions.ts";
 import {
   entryRecord,
   isSelectOption,
@@ -19,6 +18,7 @@ import {
   type SelectOptionLike,
 } from "./select-option.ts";
 import { renderSelectText } from "./select-texts.ts";
+import type { SelectConfig } from "./types.ts";
 
 /** The default `kindContext` and `instanceContext` data when none was provided. */
 const EMPTY_CONTEXT: object = Object.freeze({});

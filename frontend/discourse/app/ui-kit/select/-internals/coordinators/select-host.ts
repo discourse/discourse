@@ -12,18 +12,32 @@ import type {
   SelectPresenterArgs,
 } from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
 import WindowedListCoordinator from "discourse/ui-kit/select/-internals/coordinators/windowed-list-coordinator";
-import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/extensions";
-import type { SelectListContent } from "discourse/ui-kit/select/-internals/parts/select-panel";
+import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/types";
 import SelectEngine, {
   type SelectChangeHandler,
   type SelectEngineHooks,
   type SelectEngineInit,
   type SelectHeldRow,
   type SelectLoadRequest,
+  type SelectOption,
   type SelectOptionLike,
   type SelectRecord as SelectRecordModel,
   type SelectValue,
 } from "discourse/ui-kit/select/select-engine";
+
+/** A loaded list: its options, with the filter and the query they answer. */
+export interface SelectListContent {
+  options: SelectOption[];
+  /** The filter that produced these rows, retained with them for create checks during a reload. */
+  readonly filter: string;
+  /**
+   * The query these rows answer, captured when the load resolved. `@retainWhileReloading` keeps
+   * the previous rows mounted while a new query is in flight, so `engine.queryKey` is the query
+   * being *asked* while this is the query being *shown*. They differ for the whole debounce
+   * plus fetch. Anything reacting to "the results changed" has to key on this one.
+   */
+  query: string;
+}
 
 /** Snapshot supplied to a paste parser before its asynchronous work begins. */
 export interface SelectPasteContext {

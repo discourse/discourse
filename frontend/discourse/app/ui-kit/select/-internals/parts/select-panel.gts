@@ -16,31 +16,17 @@ import dRovingFocus, {
 } from "discourse/ui-kit/modifiers/d-roving-focus";
 import type SelectHost from "discourse/ui-kit/select/-internals/coordinators/select-host";
 import type { OptionsPresenter } from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
-import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/extensions";
+import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/types";
 import SelectOptionContent from "discourse/ui-kit/select/-internals/parts/select-option-content";
 import SelectionStrip from "discourse/ui-kit/select/-internals/parts/selection-strip";
 import {
   type SelectGroupInfo,
   type SelectHeldRow,
   type SelectLoadRequest,
-  type SelectOption,
   type SelectResolvedOption,
   type SelectRow,
   type SelectValue,
 } from "discourse/ui-kit/select/select-engine";
-
-export interface SelectListContent {
-  options: SelectOption[];
-  /** The filter that produced these rows, retained with them for create checks during a reload. */
-  readonly filter: string;
-  /**
-   * The query these rows answer, captured when the load resolved. `@retainWhileReloading` keeps
-   * the previous rows mounted while a new query is in flight, so `engine.queryKey` is the query
-   * being *asked* while this is the query being *shown*. They differ for the whole debounce
-   * plus fetch. Anything reacting to "the results changed" has to key on this one.
-   */
-  query: string;
-}
 
 /** Registers only a rendered listbox, independently of loading and empty states. */
 const registerListbox = createModifier(

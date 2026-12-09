@@ -16,10 +16,10 @@ import dRovingFocus, {
   type DRovingFocusApi,
   type DRovingFocusAxis,
 } from "discourse/ui-kit/modifiers/d-roving-focus";
-import type VariantPresenter from "discourse/ui-kit/select/-internals/coordinators/variant-presenter";
-import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
+import type SelectPresenterBase from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
 import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
+import keepAboveKeyboard from "discourse/ui-kit/select/-internals/parts/keep-above-keyboard";
 import { LabelSink } from "discourse/ui-kit/select/-internals/parts/trigger-frame";
 import SelectEngine, {
   type SelectHeldRow,
@@ -35,8 +35,8 @@ interface MultiChipsSignature {
     value?: SelectValue;
     /** The headless selection engine. */
     engine: SelectEngine;
-    /** The stable helper for variant-specific presentation state. */
-    presenter: Pick<VariantPresenter, "isLocked" | "isDisabled"> & {
+    /** The component's presenter. */
+    presenter: Pick<SelectPresenterBase, "isLocked" | "isDisabled"> & {
       maxVisibleChips?: number;
     };
     /** Search-mode fields show every held chip and let Tab reach the panel host. */

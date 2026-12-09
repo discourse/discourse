@@ -22,23 +22,23 @@ import DAsyncContent from "discourse/ui-kit/d-async-content";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dElement from "discourse/ui-kit/helpers/d-element";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import InteractionCoordinator, {
+import DSelectInteraction, {
   type SelectOpenOn,
-} from "discourse/ui-kit/select/-internals/coordinators/interaction-coordinator";
+} from "discourse/ui-kit/select/-internals/coordinators/d-select/interaction";
+import DSelectPresenter, {
+  type SelectVariant,
+} from "discourse/ui-kit/select/-internals/coordinators/d-select/presenter";
 import SelectHost, {
   type SelectHostArgs,
 } from "discourse/ui-kit/select/-internals/coordinators/select-host";
-import VariantPresenter, {
-  type SelectVariant,
-} from "discourse/ui-kit/select/-internals/coordinators/variant-presenter";
-import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/extensions";
-import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
+import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/types";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
+import SingleTriggerDisplay from "discourse/ui-kit/select/-internals/parts/d-select/single-trigger-display";
+import keepAboveKeyboard from "discourse/ui-kit/select/-internals/parts/keep-above-keyboard";
 import MultiChips from "discourse/ui-kit/select/-internals/parts/multi-chips";
 import SelectPanel, {
   type SelectPanelState,
 } from "discourse/ui-kit/select/-internals/parts/select-panel";
-import SingleTriggerDisplay from "discourse/ui-kit/select/-internals/parts/single-trigger-display";
 import TriggerFrame from "discourse/ui-kit/select/-internals/parts/trigger-frame";
 import type {
   SelectClearMode,
@@ -52,7 +52,7 @@ import type {
   SelectValue,
 } from "discourse/ui-kit/select/select-engine";
 
-export type { SelectVariant } from "discourse/ui-kit/select/-internals/coordinators/variant-presenter";
+export type { SelectVariant } from "discourse/ui-kit/select/-internals/coordinators/d-select/presenter";
 
 export type { SelectPasteContext } from "discourse/ui-kit/select/-internals/coordinators/select-host";
 
@@ -512,7 +512,7 @@ export default class DSelect extends Component<DSelectSignature> {
   @service declare capabilities: CapabilitiesService;
   @service declare menu: Menu;
 
-  interaction: InteractionCoordinator;
+  interaction: DSelectInteraction;
 
   host = new SelectHost({
     getA11y: () => this.a11y,
@@ -544,7 +544,7 @@ export default class DSelect extends Component<DSelectSignature> {
   feedback = this.host.feedback;
   listbox = this.host.listbox;
 
-  presenter: VariantPresenter = new VariantPresenter({
+  presenter: DSelectPresenter = new DSelectPresenter({
     getArgs: () => this.args,
     engine: this.engine,
     shouldRenderInModal: (modalForMobile) =>
@@ -574,7 +574,7 @@ export default class DSelect extends Component<DSelectSignature> {
 
   constructor(owner: Owner, args: DSelectSignature["Args"]) {
     super(owner, args);
-    this.interaction = new InteractionCoordinator({
+    this.interaction = new DSelectInteraction({
       engine: this.engine,
       presenter: this.presenter,
       announcer: this.host.announcer,

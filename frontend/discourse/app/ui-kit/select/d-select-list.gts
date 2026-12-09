@@ -14,10 +14,10 @@ import type { CapabilitiesService } from "discourse/services/capabilities";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelectListInteraction from "discourse/ui-kit/select/-internals/coordinators/d-select-list/interaction";
+import DSelectListPresenter from "discourse/ui-kit/select/-internals/coordinators/d-select-list/presenter";
 import SelectHost from "discourse/ui-kit/select/-internals/coordinators/select-host";
-import SelectListInteraction from "discourse/ui-kit/select/-internals/coordinators/select-list-interaction";
-import SelectListPresenter from "discourse/ui-kit/select/-internals/coordinators/select-list-presenter";
-import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/extensions";
+import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/types";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
 import MultiChips from "discourse/ui-kit/select/-internals/parts/multi-chips";
 import SelectPanel, {
@@ -149,7 +149,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
   @service declare a11y: A11yService;
   @service declare capabilities: CapabilitiesService;
 
-  interaction: SelectListInteraction;
+  interaction: DSelectListInteraction;
 
   host: SelectHost = new SelectHost({
     getA11y: () => this.a11y,
@@ -171,7 +171,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
   feedback = this.host.feedback;
   listbox = this.host.listbox;
 
-  presenter: SelectListPresenter = new SelectListPresenter({
+  presenter: DSelectListPresenter = new DSelectListPresenter({
     engine: this.engine,
     getArgs: () => this.args,
     canSeed: () => this.interaction.canSeed,
@@ -182,7 +182,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
 
   constructor(owner: Owner, args: DSelectListSignature["Args"]) {
     super(owner, args);
-    this.interaction = new SelectListInteraction({
+    this.interaction = new DSelectListInteraction({
       engine: this.engine,
       presenter: this.presenter,
       announcer: this.host.announcer,
