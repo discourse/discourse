@@ -366,37 +366,33 @@ module(
         .doesNotExist("disabling creation removes the proposal again");
     });
 
-    test("providing both @options and @load reports the conflict", async function (assert) {
+    test("providing both @options and @load warns and lists the loaded rows", async function (assert) {
       const warnStub = sinon.stub(console, "warn");
       const items = [{ id: "local", name: "Local result" }];
       const load = () => [{ id: "remote", name: "Remote result" }];
-      let renderError;
 
-      try {
-        await render(
-          <template>
-            <DSelect
-              @debounce={{false}}
-              @load={{load}}
-              @options={{items}}
-              @variant="button"
-            />
-          </template>
-        );
-      } catch (error) {
-        renderError = error;
-      }
-
-      const diagnostic = [
-        renderError?.message,
-        ...warnStub.args.flat().map(String),
-      ].join(" ");
-      warnStub.restore();
+      await render(
+        <template>
+          <DSelect
+            @debounce={{false}}
+            @load={{load}}
+            @options={{items}}
+            @variant="button"
+          />
+        </template>
+      );
+      await click(".d-select__trigger");
 
       assert.true(
-        /(?:options.*load|load.*options)/i.test(diagnostic),
-        "a dev assertion or warning identifies the conflicting sources"
+        warnStub.calledWithMatch(
+          /`@options` and `@load` are mutually exclusive/
+        ),
+        "the warning names the conflicting sources"
       );
+      assert
+        .dom("[role='option']")
+        .exists({ count: 1 })
+        .hasText("Remote result", "@load wins");
     });
 
     test("static engine fields remain static by contract", async function (assert) {

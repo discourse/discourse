@@ -928,12 +928,13 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
 
     input.value = "ban";
     input.dispatchEvent(new InputEvent("input", { isComposing: true }));
+    await settled();
     assert
       .dom("[role='listbox']")
       .doesNotExist("a half-composed query neither opens nor filters");
 
     input.dispatchEvent(new CompositionEvent("compositionend"));
-    await triggerKeyEvent("[role='combobox']", "keydown", "ArrowDown");
+    await settled();
     assert
       .dom("[role='option']")
       .exists({ count: 1 }, "committing the composition filters");

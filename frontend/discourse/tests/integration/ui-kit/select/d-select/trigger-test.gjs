@@ -482,9 +482,8 @@ module(
       await triggerKeyEvent(input, "keydown", "Backspace");
 
       assert
-        .dom("[role='combobox']")
-        .hasValue(
-          "",
+        .dom("[role='option'][aria-selected='true']")
+        .doesNotExist(
           "Backspace on the empty query clears the single selection"
         );
     });
@@ -1156,6 +1155,7 @@ module(
         await render(
           <template>
             <DSelect
+              @icon="gear"
               @iconOnly={{true}}
               @options={{ITEMS}}
               @value={{2}}
@@ -1169,8 +1169,8 @@ module(
           .doesNotExist("the trigger keeps its text layout");
         assert.dom(".d-select__value").hasText("Banana", "the value shows");
         assert.true(
-          warn.calledWithMatch("iconOnly"),
-          "a warning names the ignored option"
+          warn.calledWithMatch("iconOnly requires an ariaLabel"),
+          "a warning names the missing label"
         );
       } finally {
         warn.restore();

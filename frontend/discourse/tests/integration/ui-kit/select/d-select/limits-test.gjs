@@ -1232,11 +1232,8 @@ module(
       );
       find("form").addEventListener("keydown", recordEnter);
       await click("[role='combobox']");
-      while (
-        !find("[role='option'].--active")?.textContent.includes("Banana")
-      ) {
-        await triggerKeyEvent("[role='combobox']", "keydown", "ArrowDown");
-      }
+      await triggerKeyEvent("[role='combobox']", "keydown", "ArrowDown");
+      assert.dom("[role='option'].--active").hasText(/Banana/);
       await triggerKeyEvent("[role='combobox']", "keydown", "Enter");
 
       assert.true(onChange.notCalled, "the disabled row is not picked");

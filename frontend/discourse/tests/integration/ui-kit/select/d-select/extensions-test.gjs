@@ -871,10 +871,16 @@ module(
       );
 
       await click("[role='combobox']");
+      const announce = sinon.spy(
+        getOwner(this).lookup("service:a11y"),
+        "announce"
+      );
       await click(optionWithText("Repick"));
 
       assert.true(
-        politeText().includes("Selected Banana"),
+        announce.calledWith(
+          i18n("d_select.option_selected", { item: "Banana" })
+        ),
         "a programmatic re-pick of the held value is announced"
       );
     });
