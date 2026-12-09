@@ -286,10 +286,6 @@ export default class MultiChips extends Component<MultiChipsSignature> {
     index: number,
     event: KeyboardEvent
   ): void {
-    if (!this.args.fieldRendersInput) {
-      return;
-    }
-
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       this.args.focusInput();

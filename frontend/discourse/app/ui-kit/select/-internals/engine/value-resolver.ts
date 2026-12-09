@@ -9,6 +9,7 @@ import type {
   SelectRecord,
   SelectValue,
 } from "discourse/ui-kit/select/select-engine";
+import { isThenable } from "./customizations.ts";
 import type SelectArgsView from "./select-args.ts";
 import {
   entryRecord,
@@ -149,7 +150,7 @@ export default class ValueResolver {
         return undefined;
       }
       const resolved = this.#resolveMany([single], opts);
-      return this.#isPromise<SelectRecord[]>(resolved)
+      return isThenable<SelectRecord[]>(resolved)
         ? this.#firstOf(resolved)
         : resolved[0]!;
     }
@@ -436,20 +437,18 @@ export default class ValueResolver {
         ...opts,
         signal: controller.signal,
       });
-      if (this.#isPromise(batch)) {
+      if (isThenable(batch)) {
         requests.add(this.#trackRequest(uncached, batch, controller));
       } else {
         resolved = batch;
-        if (!opts.signal?.aborted) {
-          // A synchronous result must not dirty the tracked cache consumed during render.
-          this.#rememberSynchronousOutcomes(
-            uncached,
-            this.#assemble(uncached, [], batch),
-            batch
-          );
-          if (!requests.size) {
-            return this.#assemble(values, this.#current(values), resolved);
-          }
+        // A synchronous result must not dirty the tracked cache consumed during render.
+        this.#rememberSynchronousOutcomes(
+          uncached,
+          this.#assemble(uncached, [], batch),
+          batch
+        );
+        if (!requests.size) {
+          return this.#assemble(values, this.#current(values), resolved);
         }
       }
     }
@@ -641,8 +640,7 @@ export default class ValueResolver {
     if (this.#staged.length === 0) {
       return;
     }
-    const unchanged =
-      this.#stagedHeld === held || sameKeys(held, this.#stagedHeld!);
+    const unchanged = sameKeys(held, this.#stagedHeld!);
     const waiting = this.#staged.filter((pick) => {
       if (held.has(pick.key)) {
         if (this.#record(pick.key, pick.record)) {
@@ -781,7 +779,7 @@ export default class ValueResolver {
       const result = this.#attempt(() =>
         this.#args.fixed.resolveValues!(values, request)
       );
-      return this.#isPromise(result)
+      return isThenable(result)
         ? result.then(
             (records) => this.#toResolvedMap(records),
             () => new Map<string, SelectOptionLike>()
@@ -792,14 +790,14 @@ export default class ValueResolver {
       const result = this.#attempt(() =>
         this.#args.fixed.resolveValue?.(v, request)
       );
-      return this.#isPromise(result)
+      return isThenable(result)
         ? result.then(
             (entry) => [v, entry] as const,
             () => [v, undefined] as const
           )
         : ([v, result] as const);
     });
-    return per.some((r) => this.#isPromise(r))
+    return per.some((r) => isThenable(r))
       ? Promise.all(per).then((pairs) => this.#pairsToMap(pairs))
       : this.#pairsToMap(
           per as ReadonlyArray<
@@ -907,12 +905,6 @@ export default class ValueResolver {
       record[this.#args.fixed.labelField] = String(value ?? "");
     }
     return record;
-  }
-
-  #isPromise<T>(value: T | Promise<T>): value is Promise<T> {
-    return (
-      value != null && typeof (value as { then?: unknown }).then === "function"
-    );
   }
 }
 

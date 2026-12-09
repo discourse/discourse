@@ -206,7 +206,9 @@ export default class ListComposer {
     const resolvedOf = this.#unlessShadowed(rawExtra, this.#resolvedOptionFor);
     options = options.map((option) => {
       const normalized = this.#normalize(option, before, byOption, resolvedOf);
-      originals.set(normalized, option);
+      if (DEBUG) {
+        originals.set(normalized, option);
+      }
       return normalized;
     });
 
@@ -238,10 +240,12 @@ export default class ListComposer {
     const listed = this.#byKey(options);
     options = options.filter(include);
 
-    this.#assertDistinctExtras(
-      callerExtra,
-      options.map((option) => originals.get(option) ?? option)
-    );
+    if (DEBUG) {
+      this.#assertDistinctExtras(
+        callerExtra,
+        options.map((option) => originals.get(option) ?? option)
+      );
+    }
     const allExtra = rawExtra.map((extra) =>
       this.#normalizeExtra(extra, listed, byOption, this.#resolvedOptionFor)
     );
@@ -933,7 +937,6 @@ export default class ListComposer {
         divider: kind === "divider",
         action: option.action,
         create: option.create,
-        unresolved: false,
         none: option.none,
       },
     };
@@ -1192,7 +1195,7 @@ export default class ListComposer {
       const header = this.#boundary("header", group, members);
       const footer =
         source === held ? undefined : this.#boundary("footer", group, members);
-      if (runs) {
+      if (DEBUG && runs) {
         this.#noteBoundaries(group, header, footer, extending);
       }
 

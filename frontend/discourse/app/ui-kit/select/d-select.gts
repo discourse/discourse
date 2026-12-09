@@ -536,7 +536,6 @@ export default class DSelect extends Component<DSelectSignature> {
   engine = this.host.engine;
   feedback = this.host.feedback;
   listbox = this.host.listbox;
-  announcer = this.host.announcer;
 
   presenter: VariantPresenter = new VariantPresenter({
     getArgs: () => this.args,
@@ -571,7 +570,7 @@ export default class DSelect extends Component<DSelectSignature> {
     this.interaction = new InteractionCoordinator({
       engine: this.engine,
       presenter: this.presenter,
-      announcer: this.announcer,
+      announcer: this.host.announcer,
       capabilities: this.capabilities,
       onShow: () => this.args.onShow?.(),
       onClose: () => {

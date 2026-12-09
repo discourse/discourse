@@ -218,8 +218,6 @@ export default class SelectionUpdates {
       }
       return;
     }
-    if (!this.#args.locked) {
-      write();
-    }
+    write();
   }
 }

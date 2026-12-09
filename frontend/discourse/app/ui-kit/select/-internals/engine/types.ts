@@ -97,8 +97,6 @@ export interface SelectRow {
     action: boolean;
     /** The option that creates a value from the query. */
     create: boolean;
-    /** The fallback for a held value that could not be resolved; false on list rows. */
-    unresolved: boolean;
     /** The single-select option that clears the value. */
     none: boolean;
   };
@@ -531,9 +529,6 @@ export interface SelectEngineInit extends SelectPresentationArgs {
     snapshot: SelectSnapshot,
     config: SelectConfig
   ) => SelectOptionLike[];
-
-  /** Adds the single-select option that clears the value, when no presentation arg says otherwise. */
-  noneOption?: boolean;
 
   /**
    * Groups the filtered options by a record field name or `(record, config) => key`. A group without a

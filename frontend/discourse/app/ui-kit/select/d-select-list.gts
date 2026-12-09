@@ -169,7 +169,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
   });
 
   engine = this.host.engine;
-  announcer = this.host.announcer;
   feedback = this.host.feedback;
   listbox = this.host.listbox;
 
@@ -187,7 +186,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
     this.interaction = new SelectListInteraction({
       engine: this.engine,
       presenter: this.presenter,
-      announcer: this.announcer,
+      announcer: this.host.announcer,
       listbox: this.listbox,
       platform: this.capabilities,
     });

@@ -92,7 +92,7 @@ export default class VariantPresenter
     if (this.#getArgs().multiple) {
       classes.push("--multiple");
     }
-    if (this.triggerIsControl) {
+    if (this.#triggerIsControl) {
       classes.push("--control");
     }
     if (this.iconOnly) {
@@ -120,7 +120,7 @@ export default class VariantPresenter
     return !this.isTypeahead && !this.isStatic;
   }
 
-  get triggerIsControl(): boolean {
+  get #triggerIsControl(): boolean {
     return this.isStatic || this.isPanelSearchable;
   }
 
@@ -128,7 +128,7 @@ export default class VariantPresenter
    * Whether the root is a disclosure button: the panel-searchable variant, and the mobile
    * typeahead, whose query input lives in the modal the root opens.
    */
-  get triggerIsButton(): boolean {
+  get #triggerIsButton(): boolean {
     return this.isPanelSearchable || this.isMobileTypeahead;
   }
 
@@ -137,14 +137,14 @@ export default class VariantPresenter
    * the trigger; everywhere else the root is the only thing to Tab to before the overlay opens.
    */
   get triggerTakesFocus(): boolean {
-    return this.triggerIsControl || this.isMobileTypeahead;
+    return this.#triggerIsControl || this.isMobileTypeahead;
   }
 
   get triggerRootRole(): string | undefined {
     if (this.isStatic) {
       return "combobox";
     }
-    if (this.triggerIsButton) {
+    if (this.#triggerIsButton) {
       return "button";
     }
     return undefined;
@@ -190,7 +190,7 @@ export default class VariantPresenter
     if (this.isStatic) {
       return "listbox";
     }
-    return this.triggerIsButton ? "dialog" : undefined;
+    return this.#triggerIsButton ? "dialog" : undefined;
   }
 
   /**
@@ -272,7 +272,7 @@ export default class VariantPresenter
   get iconOnly(): boolean {
     return (
       !!this.#engine.config.iconOnly &&
-      this.triggerIsControl &&
+      this.#triggerIsControl &&
       !this.#getArgs().multiple
     );
   }
@@ -487,7 +487,7 @@ export default class VariantPresenter
    * entry policy changes: the filter, reload nonce, or cap state. Reconciliation preserves a
    * surviving cursor even when the cap disables its row.
    */
-  get rovingNonTypeaheadKey(): string {
+  get #rovingNonTypeaheadKey(): string {
     return `${this.#engine.queryKey}::${this.#engine.atMaximum}`;
   }
 
@@ -590,7 +590,7 @@ export default class VariantPresenter
   /** Keeps typeahead reconciliation keyed to the displayed array. */
   @bind
   rovingItemsKey(items: readonly unknown[]): readonly unknown[] | string {
-    return this.isTypeahead ? items : this.rovingNonTypeaheadKey;
+    return this.isTypeahead ? items : this.#rovingNonTypeaheadKey;
   }
 
   /**

@@ -40,7 +40,8 @@ function wrapLoader(load: Loader, wrap: Wrap): Loader {
   };
 }
 
-function isThenable(value: unknown): value is PromiseLike<unknown> {
+/** Whether a value is a promise or another thenable, which callers then await. */
+export function isThenable<T>(value: T | Promise<T>): value is Promise<T> {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -827,10 +828,7 @@ export default class SelectCustomizations {
     const succeeded = withTransformerErrorHandling(() => {
       try {
         const result = setup(spec, { ...names });
-        if (
-          result &&
-          typeof (result as PromiseLike<unknown>).then === "function"
-        ) {
+        if (isThenable(result)) {
           // A rejected async setup must not also escape as an unhandled rejection.
           void Promise.resolve(result).catch(() => {});
           throw new Error("Select customization setup must be synchronous");

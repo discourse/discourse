@@ -2,7 +2,7 @@
  * How the user last interacted with the page: a key press, a pointer press, or a "virtual"
  * interaction that arrived with neither, which is what assistive technology produces.
  */
-export type InteractionModality = "keyboard" | "pointer" | "virtual";
+type InteractionModality = "keyboard" | "pointer" | "virtual";
 
 let modality: InteractionModality = "pointer";
 let hasEventBeforeFocus = false;
@@ -16,7 +16,7 @@ let installed = false;
  *
  * @param event - The click to classify.
  */
-export function isVirtualClick(event: MouseEvent): boolean {
+function isVirtualClick(event: MouseEvent): boolean {
   const pointerType = (event as PointerEvent).pointerType;
   if (pointerType === "" && event.isTrusted) {
     return true;
@@ -27,9 +27,8 @@ export function isVirtualClick(event: MouseEvent): boolean {
   return event.detail === 0 && !pointerType;
 }
 
-/** The modality of the latest interaction; starts tracking on first use. */
-export function interactionModality(): InteractionModality {
-  trackInteractionModality();
+/** The modality of the latest interaction, tracked from when this module loads. */
+function interactionModality(): InteractionModality {
   return modality;
 }
 
@@ -51,7 +50,7 @@ export function isTouchScreenReader(platform: {
 }
 
 /** Installs the document listeners once; later calls do nothing. */
-export function trackInteractionModality(): void {
+function trackInteractionModality(): void {
   if (installed || typeof document === "undefined") {
     return;
   }

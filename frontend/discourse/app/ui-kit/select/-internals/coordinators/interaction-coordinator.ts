@@ -162,10 +162,6 @@ export default class InteractionCoordinator {
     );
   }
 
-  get triggerElement(): HTMLElement | null {
-    return this.#menu?.triggerElement ?? null;
-  }
-
   /**
    * Whether a close was requested and the menu has not finished closing. The menu reports
    * the close later, so a pick's own value change would otherwise reach a list on its way out.

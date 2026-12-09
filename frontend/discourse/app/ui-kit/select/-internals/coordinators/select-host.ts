@@ -223,7 +223,6 @@ export default class SelectHost {
             options: loaded,
             filter: this.engine.filter,
             query: this.engine.queryKey,
-            context: this.engine.requestLoadContext,
           })
         )
       );
@@ -232,7 +231,6 @@ export default class SelectHost {
       options,
       filter: this.engine.filter,
       query: this.engine.queryKey,
-      context: this.engine.requestLoadContext,
     });
     // Local sources resolve during render, after the header and footer have read the query.
     schedule("afterRender", () => report(content));

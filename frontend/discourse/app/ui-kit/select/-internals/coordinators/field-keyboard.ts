@@ -30,7 +30,7 @@ export function handleFieldKeydown(
     /** Consumes the event on successful entry, including any preventDefault before focus. */
     navigateToSelection: (event: KeyboardEvent) => boolean;
   }
-): boolean {
+): void {
   const input = event.target as HTMLInputElement;
 
   if (
@@ -49,9 +49,6 @@ export function handleFieldKeydown(
       input.setSelectionRange(caret, caret);
     }
   }
-  const previousKey =
-    getComputedStyle(input).direction === "rtl" ? "ArrowRight" : "ArrowLeft";
-
   // Clearability governs the visible clear control, not empty-query keyboard removal.
   if (!event.isComposing && input.value === "" && engine.hasValue && !locked) {
     if (multiple && selectionInField && event.key === "Backspace") {
@@ -62,7 +59,7 @@ export function handleFieldKeydown(
       } else {
         engine.deselectLast();
       }
-      return true;
+      return;
     }
     if (
       !multiple &&
@@ -71,12 +68,12 @@ export function handleFieldKeydown(
     ) {
       event.preventDefault();
       engine.clear();
-      return true;
+      return;
     }
   }
 
   if (
-    event.key === previousKey &&
+    (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
     !event.isComposing &&
     // With a modifier the key belongs to the browser or the system, like Alt+Left for Back.
     !event.altKey &&
@@ -87,9 +84,10 @@ export function handleFieldKeydown(
     input.selectionEnd === 0 &&
     engine.hasValue &&
     !locked &&
-    (!multiple || selectionInField)
+    (!multiple || selectionInField) &&
+    event.key ===
+      (getComputedStyle(input).direction === "rtl" ? "ArrowRight" : "ArrowLeft")
   ) {
-    return navigateToSelection(event);
+    navigateToSelection(event);
   }
-  return false;
 }

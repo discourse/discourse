@@ -127,7 +127,7 @@ interface PasteCandidate {
   record: SelectRecord;
 }
 
-export function selectRecordLabel(
+function selectRecordLabel(
   record: SelectRecord | null | undefined,
   labelField = "name"
 ): string {
@@ -295,7 +295,7 @@ export default class SelectEngine {
         answer: this.#valueResolver.answerFor(key, record),
       }),
       unresolvedLabel: (record) =>
-        this.isCustomUnresolvedRecord(record)
+        this.#isCustomUnresolvedRecord(record)
           ? undefined
           : this.text("unresolvedValue", {
               value: String(record[this.#args.fixed.valueField] ?? ""),
@@ -409,11 +409,6 @@ export default class SelectEngine {
     );
   }
 
-  /** The most recently started query's loader inputs, distinct from retained displayed rows. */
-  get requestLoadContext(): Readonly<Record<string, unknown>> | undefined {
-    return this.#requestLoadContext;
-  }
-
   /**
    * The controlled value, normalized and memoized from the consumer's tracked state.
    *
@@ -427,7 +422,7 @@ export default class SelectEngine {
   @cached
   get config(): SelectConfig {
     const args = this.#args.live;
-    const noneOption = args.noneOption ?? this.#args.live.noneOption;
+    const noneOption = args.noneOption;
     assert(
       `DSelect: \`@clearMode\` must be ${SELECT_CLEAR_MODES.map(
         (mode) => `"${mode}"`
@@ -599,7 +594,7 @@ export default class SelectEngine {
 
   /** Whether a held value can be removed: one that isn't locked, in a select that may be emptied. */
   get hasRemovableValue(): boolean {
-    if (this.keepsValue) {
+    if (this.#keepsValue) {
       return false;
     }
     if (!this.#args.multiple) {
@@ -609,7 +604,7 @@ export default class SelectEngine {
   }
 
   /** Whether the field must always hold its single value (`"never"`); never true for multi-select. */
-  get keepsValue(): boolean {
+  get #keepsValue(): boolean {
     return this.config.clearMode === "never" && !this.multiple;
   }
 
@@ -1062,17 +1057,6 @@ export default class SelectEngine {
     this.#listComposer.listHidden();
   }
 
-  /**
-   * Whether a held record's resolved option is unresolved now. A record the async data captured as a
-   * fallback stops being one once any source supplies its key's record.
-   *
-   * @param record - A held record, resolved or not.
-   */
-  @bind
-  isHeldUnresolved(record: SelectRecord): boolean {
-    return this.heldOption(record).unresolved;
-  }
-
   getRecordLabel(record: SelectRecord | null | undefined): string {
     return selectRecordLabel(record, this.#args.fixed.labelField);
   }
@@ -1125,19 +1109,6 @@ export default class SelectEngine {
   @bind
   isUnresolvedRecord(record: SelectRecord): boolean {
     return this.#valueResolver.isUnresolvedRecord(record);
-  }
-
-  /**
-   * Whether this fallback came from `createUnresolvedRecord` rather than the built-in bare-id
-   * default. Lets a trigger that can only render a string decide whether to append its own
-   * "unavailable" wording: a named fallback ("Topic #123") already reads as one, a bare id
-   * does not. Identity-based, so a builder that throws — caught, yielding the default — is
-   * correctly reported as NOT custom.
-   *
-   * @param record - The record to test; only meaningful for an unresolved fallback.
-   */
-  isCustomUnresolvedRecord(record: SelectRecord): boolean {
-    return this.#valueResolver.isCustomUnresolvedRecord(record);
   }
 
   /**
@@ -1497,6 +1468,19 @@ export default class SelectEngine {
   @bind
   requestClose(): void {
     this.#args.hooks.requestClose?.();
+  }
+
+  /**
+   * Whether this fallback came from `createUnresolvedRecord` rather than the built-in bare-id
+   * default. Lets a trigger that can only render a string decide whether to append its own
+   * "unavailable" wording: a named fallback ("Topic #123") already reads as one, a bare id
+   * does not. Identity-based, so a builder that throws — caught, yielding the default — is
+   * correctly reported as NOT custom.
+   *
+   * @param record - The record to test; only meaningful for an unresolved fallback.
+   */
+  #isCustomUnresolvedRecord(record: SelectRecord): boolean {
+    return this.#valueResolver.isCustomUnresolvedRecord(record);
   }
 
   /** One input per held key, over the key's record, through native content and the extras at rest. */

@@ -15,9 +15,7 @@ import type SelectEngine from "discourse/ui-kit/select/select-engine";
 export default class SelectListInteraction {
   @tracked filterInput: HTMLInputElement | null = null;
   @tracked focused = false;
-  @tracked inputFocused = false;
   @tracked listboxElement: HTMLElement | null = null;
-  @tracked root: HTMLElement | null = null;
 
   /**
    * Whether this focus session moves real focus through the list, decided when focus enters:
@@ -29,16 +27,11 @@ export default class SelectListInteraction {
 
   /** Registers the persistent root and its delegated focus and chip-press handlers. */
   registerRoot = modifier((element: HTMLElement) => {
-    const registration = schedule("afterRender", () => {
-      if (!this.#destroyed) {
-        this.root = element;
-      }
-    });
+    this.#root = element;
     element.addEventListener("focusin", this.#handleFocusIn);
     element.addEventListener("focusout", this.#handleFocusOut);
     element.addEventListener("mousedown", this.#handleRootMousedown);
     return () => {
-      cancel(registration);
       element.removeEventListener("focusin", this.#handleFocusIn);
       element.removeEventListener("focusout", this.#handleFocusOut);
       element.removeEventListener("mousedown", this.#handleRootMousedown);
@@ -57,10 +50,12 @@ export default class SelectListInteraction {
   });
 
   #announcer: SelectAnnouncer;
+
   #engine: SelectEngine;
   #listbox: WindowedListCoordinator;
   #presenter: SelectListPresenter;
   #platform: { isIOS: boolean; isAndroid: boolean };
+  #root: HTMLElement | null = null;
   #roving: DRovingFocusApi | null = null;
   #stripRoving: DRovingFocusApi | null = null;
   #focusCheck?: ReturnType<typeof schedule>;
@@ -79,14 +74,14 @@ export default class SelectListInteraction {
       }
       this.focused = true;
       // The list is always drawn, so its typing hint mounted before anyone could hear it.
-      const hint = this.root?.querySelector<HTMLElement>(
+      const hint = this.#root?.querySelector<HTMLElement>(
         ".d-select__type-hint"
       );
       if (entering && hint) {
         this.#announcer.announceTypeHint(hint);
       }
-      this.inputFocused = inputFocused;
-      if (!this.inputFocused) {
+      this._inputFocused = inputFocused;
+      if (!this._inputFocused) {
         this.#clearCursor();
       }
     });
@@ -96,11 +91,11 @@ export default class SelectListInteraction {
   #handleFocusOut = (): void => {
     cancel(this.#focusCheck);
     this.#focusCheck = schedule("afterRender", () => {
-      if (this.#destroyed || this.root?.contains(document.activeElement)) {
+      if (this.#destroyed || this.#root?.contains(document.activeElement)) {
         return;
       }
       this.focused = false;
-      this.inputFocused = false;
+      this._inputFocused = false;
       this.session++;
       this.#announcer.cancelPending();
       this.#announcer.releaseSession();
@@ -117,6 +112,8 @@ export default class SelectListInteraction {
       this.preventPointerBlur(event);
     }
   };
+
+  @tracked _inputFocused = false;
 
   constructor(options: {
     /** The shared announcement owner. */
@@ -144,7 +141,7 @@ export default class SelectListInteraction {
 
   get canSeed(): boolean {
     return (
-      this.inputFocused &&
+      this._inputFocused &&
       (this.#engine.filter.length > 0 ||
         this.#presenter.shouldActivateSelected) &&
       !this.#engine.atMaximum &&
@@ -154,7 +151,7 @@ export default class SelectListInteraction {
 
   /** Rechecks DOM ownership when a deferred announcement fires. */
   canReport(): boolean {
-    return this.focused && !!this.root?.contains(document.activeElement);
+    return this.focused && !!this.#root?.contains(document.activeElement);
   }
 
   @action
@@ -226,7 +223,7 @@ export default class SelectListInteraction {
     handleFieldKeydown(event, {
       engine: this.#engine,
       multiple: this.#engine.multiple,
-      locked: this.#presenter.isLocked,
+      locked: false,
       clearActive: () => this.#clearCursor(),
       navigateToSelection: (keyEvent) => {
         if (this.#stripRoving?.focusLast()) {

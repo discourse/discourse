@@ -275,7 +275,7 @@ export default class WindowedListCoordinator {
    */
   @action
   activateElement(element: HTMLElement): void {
-    if (this.#engine.serverPending && !this.#engine.serverRevealPending) {
+    if (this.#engine.awaitingQueryResults) {
       this.#onStillLoading();
       return;
     }

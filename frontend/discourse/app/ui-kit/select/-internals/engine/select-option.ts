@@ -42,14 +42,13 @@ export interface SelectOptionSettings<T extends object = SelectRecord> {
 }
 
 /**
- * The options the engine builds itself. No setting can produce one, so a caller's record is
- * never mistaken for the none option, a fallback or a group's boundary.
+ * What an option is: `"value"` for every caller's option, or one of the rows only the engine
+ * builds, which no setting can produce.
  */
 export type SelectOptionKind =
   | "value"
   | "none"
   | "create"
-  | "unresolved"
   | "text-header"
   | "text-footer"
   | "divider";

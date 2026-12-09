@@ -27,16 +27,12 @@ export interface OptionsPresenter {
   typeHint(filter?: string, listed?: boolean): string;
   /** Whether activation is blocked. */
   readonly isLocked: boolean;
-  /** Field used for fallback row labels. */
-  readonly labelField: string;
   /** Identity that triggers cursor reconciliation. */
   rovingItemsKey(items: readonly unknown[]): unknown;
 }
 
 /** Live arguments common to select presentations. */
 export interface SelectPresenterArgs extends SelectPresentationConfig {
-  /** Field used for fallback labels. */
-  labelField?: string;
   /** Whether source failures offer retry. */
   retryable?: boolean;
   /** Delay for filter changes. */
@@ -131,10 +127,6 @@ export default class SelectPresenterBase {
       });
     }
     return message || undefined;
-  }
-
-  get labelField(): string {
-    return this.#getArgs().labelField ?? "name";
   }
 
   /** Id of the caller's visible caption, when it names the control. */

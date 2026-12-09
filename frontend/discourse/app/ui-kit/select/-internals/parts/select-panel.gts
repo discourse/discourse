@@ -31,8 +31,6 @@ import SelectEngine, {
 } from "discourse/ui-kit/select/select-engine";
 
 export interface SelectListContent {
-  /** Loader inputs for these displayed rows, retained independently of the next request. */
-  context?: Readonly<Record<string, unknown>>;
   options: SelectOption[];
   /** The filter that produced these rows, retained with them for create checks during a reload. */
   readonly filter: string;
