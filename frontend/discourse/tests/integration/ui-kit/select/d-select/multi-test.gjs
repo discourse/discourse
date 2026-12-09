@@ -1730,11 +1730,11 @@ module(
     });
 
     test("a capped panel wraps the input and keeps the caret and focused chips visible", async function (assert) {
-      const items = Array.from({ length: 40 }, (_, id) => ({
+      const items = Array.from({ length: 45 }, (_, id) => ({
         id,
         name: `Held fruit ${id}`,
       }));
-      const held = tracked(items.map((item) => item.id));
+      const held = tracked(items.slice(0, 40).map((item) => item.id));
       const change = (next) => (held.value = next);
       await render(
         <template>
@@ -1769,6 +1769,12 @@ module(
         input.getBoundingClientRect().bottom <=
           field.getBoundingClientRect().bottom + 1,
         `the focused caret line is visible: ${JSON.stringify({ scroll: field.scrollTop, height: field.clientHeight, input: input.getBoundingClientRect().toJSON(), field: field.getBoundingClientRect().toJSON(), focused: document.activeElement?.className })}`
+      );
+      await click(findAll("[role='option'][aria-selected='false']").at(-1));
+      assert.true(
+        input.getBoundingClientRect().bottom <=
+          field.getBoundingClientRect().bottom + 1,
+        "a pick that adds a chip keeps the caret line visible"
       );
       await focus(firstChip);
       assert.true(

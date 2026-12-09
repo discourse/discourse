@@ -144,7 +144,9 @@ export default class MultiChips extends Component<MultiChipsSignature> {
   watchField = createModifier<{
     Element: HTMLElement;
     Args: { Positional: [value: unknown, resolved: unknown] };
-  }>((element) => {
+    // Reading the positionals is what makes the modifier re-run when they change.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  }>((element, [_value, _resolved]) => {
     this.#element = element;
     const check = schedule("afterRender", () => {
       if (!this.isDestroying && element.contains(document.activeElement)) {
