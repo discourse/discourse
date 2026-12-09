@@ -817,10 +817,7 @@ export default class SelectEngine {
     );
   }
 
-  /**
-   * Finds the first value added and removed between two selections. Comparison deliberately
-   * uses `String(value)`, including for nullish values, rather than the option identity key.
-   */
+  /** Finds the first value added and removed between two selections, compared by key. */
   diffValues(
     previous: SelectId[],
     next: SelectId[]
@@ -828,11 +825,12 @@ export default class SelectEngine {
     added: SelectId | undefined;
     removed: SelectId | undefined;
   } {
-    const previousKeys = new Set(previous.map(String));
-    const nextKeys = new Set(next.map(String));
+    const keyOf = (value: SelectId) => this.#args.valueKey(value);
+    const previousKeys = new Set(previous.map(keyOf));
+    const nextKeys = new Set(next.map(keyOf));
     return Object.freeze({
-      added: next.find((value) => !previousKeys.has(String(value))),
-      removed: previous.find((value) => !nextKeys.has(String(value))),
+      added: next.find((value) => !previousKeys.has(keyOf(value))),
+      removed: previous.find((value) => !nextKeys.has(keyOf(value))),
     });
   }
 

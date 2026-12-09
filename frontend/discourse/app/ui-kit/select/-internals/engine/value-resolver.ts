@@ -791,19 +791,17 @@ export default class ValueResolver {
         this.#args.fixed.resolveValue?.(v, request)
       );
       return isThenable(result)
-        ? result.then(
-            (entry) => [v, entry] as const,
-            () => [v, undefined] as const
-          )
-        : ([v, result] as const);
+        ? result.then(undefined, () => undefined)
+        : result;
     });
+    // Keyed by each answer's own id, as a batch is.
+    const toMap = (entries: readonly (SelectOptionLike | undefined)[]) =>
+      this.#toResolvedMap(
+        entries.filter((entry) => entry != null) as SelectRecord[]
+      );
     return per.some((r) => isThenable(r))
-      ? Promise.all(per).then((pairs) => this.#pairsToMap(pairs))
-      : this.#pairsToMap(
-          per as ReadonlyArray<
-            readonly [SelectId, SelectOptionLike | undefined]
-          >
-        );
+      ? Promise.all(per).then(toMap)
+      : toMap(per as (SelectOptionLike | undefined)[]);
   }
 
   // Runs a resolver, turning a synchronous throw into "nothing resolved" — the same shape a

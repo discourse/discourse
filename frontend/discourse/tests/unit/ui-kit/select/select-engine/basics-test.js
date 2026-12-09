@@ -809,14 +809,23 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
       );
     });
 
-    test("resolves via resolveValue and caches the result", async function (assert) {
+    test("resolves via resolveValue, caches the result, and leaves an answer for another id unresolved", async function (assert) {
       let calls = 0;
       const engine = new SelectEngine({
         resolveValue: (value) => {
           calls++;
-          return Promise.resolve({ id: value, name: `n${value}` });
+          return Promise.resolve({
+            id: value === 8 ? 9 : value,
+            name: `n${value}`,
+          });
         },
       });
+
+      const other = await engine.resolveSelection(8);
+      assert.true(
+        engine.isUnresolvedRecord(other),
+        "an answer for another id does not stand for the requested one"
+      );
 
       const pending = engine.resolveSelection(7);
       assert.strictEqual(
@@ -829,7 +838,7 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
 
       const again = engine.resolveSelection(7);
       assert.strictEqual(again, item, "a resolved value is cached (sync hit)");
-      assert.strictEqual(calls, 1, "resolveValue is not called again");
+      assert.strictEqual(calls, 2, "resolveValue is not called again");
     });
 
     test("yields an unresolved fallback for a held value that cannot resolve", function (assert) {
@@ -1382,11 +1391,16 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
       );
     });
 
-    test("ids with the same normalized key are the same option", function (assert) {
+    test("ids with the same normalized key are the same option, also when a change is announced", function (assert) {
       const { engine } = controlledEngine({
         value: "sam",
         normalizeKey: lowercase,
       });
+      assert.deepEqual(
+        { ...engine.diffValues(["sam"], ["Sam", "ann"]) },
+        { added: "ann", removed: undefined },
+        "a respelled held id is neither added nor removed"
+      );
       assert.true(
         engine.isSelected({ id: "Sam" }),
         "a row spelled differently is the held option"

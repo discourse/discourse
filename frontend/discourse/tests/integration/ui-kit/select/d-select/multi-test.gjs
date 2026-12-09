@@ -763,9 +763,12 @@ module(
 
 /** A promise whose settlement the test controls. */
 function deferred() {
-  let resolve;
-  const promise = new Promise((done) => (resolve = done));
-  return { promise, resolve };
+  let resolve, reject;
+  const promise = new Promise((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
 }
 
 /** Dispatches a paste carrying `text` on the element. */
@@ -977,6 +980,22 @@ module(
         [[1, 3]],
         "only the paste lands"
       );
+      assert.dom("[role='option']").exists("the rows come back");
+    });
+
+    test("a rejected paste changes nothing and brings the rows back", async function (assert) {
+      const parsed = deferred();
+      const onChange = sinon.spy();
+      const parsePaste = () => parsed.promise;
+
+      await renderFruit({ onChange, parsePaste, variant: "button" });
+      await dSelect().open();
+      paste(".d-select__filter", "Apple|Cherry");
+      await waitFor(".d-select__listbox.--loading", { timeout: 2000 });
+      parsed.reject(new Error("parse failed"));
+      await settled();
+
+      assert.true(onChange.notCalled, "nothing is added");
       assert.dom("[role='option']").exists("the rows come back");
     });
 

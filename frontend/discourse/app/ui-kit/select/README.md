@@ -977,7 +977,7 @@ Each method on `spec` appends a callback. Callbacks for the same point compose i
 |---|---|---|
 | `content(fn)` | when the list is built | `(options, ctx) => options`. Returns the next list. |
 | `optionAttributes(fn)` | for each option | `(attributes, ctx) => void`. Mutates `attributes.classes` and `attributes.title`. |
-| `config(fn)` | when presentation is read | `(current, ctx) => partial`. Returns overrides. |
+| `config(fn)` | when presentation is read | `(current, ctx) => partial`. Returns overrides; a key set to `undefined` keeps its value. |
 | `load(fn)` | once per query, `@load` selects only | `(load, ctx) => load`. Must return a function. |
 | `change(fn)` | on each selection change | `(next, ctx)`. Call `next()` before returning to continue. |
 
@@ -1157,7 +1157,8 @@ config, value }`. It runs on the desktop and mobile typeahead query inputs and t
 variant's filter. Return `null` or `undefined` to leave native paste untouched (for example,
 for a single token), or an array of records or options to prevent native paste and call
 `selectMany`, which skips disabled and action options.
-An accepted array clears the original query, including when the batch adds nothing.
+An accepted array clears the original query, including when the batch adds nothing. A
+rejected promise changes nothing.
 
 Without `@parsePaste`, a multi-select parses pastes itself, as select-kit did: two or more
 `|`-separated names are matched against the options the source knows (every `@options` entry,

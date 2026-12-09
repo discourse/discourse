@@ -344,7 +344,8 @@ export default class SelectHost {
           }
         };
         if (result instanceof Promise) {
-          return result.then(apply);
+          // A rejected parse changes nothing, like a parse that found nothing.
+          return result.then(apply, () => {});
         }
         apply(result);
       },

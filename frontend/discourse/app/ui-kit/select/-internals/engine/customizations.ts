@@ -556,7 +556,8 @@ export default class SelectCustomizations {
       }
       const next = { ...current };
       for (const key of Object.keys(partial)) {
-        if (key === "texts") {
+        // `undefined` keeps the value below, as if the key were left out.
+        if (key === "texts" || partial[key] === undefined) {
           continue;
         }
         if (!Object.hasOwn(declared, key)) {

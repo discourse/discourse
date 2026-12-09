@@ -258,6 +258,33 @@ module(
         "the skeleton leaves when the load settles"
       );
     });
+
+    test("typing during a due reveal waits out the re-query delay before the skeleton", async function (assert) {
+      const engine = {
+        immediateLoadFeedback: false,
+        serverAwaitingFirstPage: false,
+        serverPending: true,
+        serverQueryPending: false,
+        serverRevealPending: true,
+      };
+      const feedback = new LoadFeedbackTracker({
+        engine,
+        getFilterDebounceDelay: () => INPUT_DELAY,
+        getSkeletonCountArg: () => undefined,
+      });
+      const element = document.createElement("div");
+      feedback.trackLoadFeedback(element, [true, false]);
+      await settled();
+
+      engine.serverRevealPending = false;
+      engine.serverQueryPending = true;
+      feedback.trackLoadFeedback(element, [true, true]);
+      assert.false(
+        feedback.showingSkeleton,
+        "the rows stay until the re-query's own delay passes"
+      );
+      feedback.releaseLoadFeedback();
+    });
   }
 );
 module(

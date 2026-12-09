@@ -205,8 +205,8 @@ export default class LoadFeedbackTracker {
     [pending]: [boolean, boolean]
   ): void {
     cancel(this.#loadFeedbackTimer);
+    this._loadFeedbackDue = false;
     if (!pending) {
-      this._loadFeedbackDue = false;
       return;
     }
     const debounce = this._loadFeedbackDelay - LOADING_FEEDBACK_DELAY;

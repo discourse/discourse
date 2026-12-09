@@ -790,7 +790,7 @@ module("Unit | ui-kit | select | customizations | options", function (hooks) {
     assert.throws(() => new SelectEngine({}), /must be a function/);
   });
 
-  test("each callback gets a frozen snapshot, and an earlier lock survives a later false", function (assert) {
+  test("each callback gets a frozen snapshot, an earlier lock survives a later false, and undefined keeps a value", function (assert) {
     const snapshots = [];
     const caret = { open: "plus", closed: "minus" };
     customizeSelects((selects) => {
@@ -811,7 +811,11 @@ module("Unit | ui-kit | select | customizations | options", function (hooks) {
         });
         spec.config((current) => {
           snapshots.push(current);
-          return { disabled: false, texts: { ariaLabel: "Second" } };
+          return {
+            disabled: false,
+            texts: { ariaLabel: "Second" },
+            caretIcon: undefined,
+          };
         });
       });
     });
@@ -823,6 +827,11 @@ module("Unit | ui-kit | select | customizations | options", function (hooks) {
     });
 
     assert.true(engine.config.disabled, "the first lock stays");
+    assert.deepEqual(
+      engine.config.caretIcon,
+      caret,
+      "a later undefined keeps the caret an earlier step set"
+    );
     assert.strictEqual(
       engine.text("ariaLabel"),
       "Identifier",

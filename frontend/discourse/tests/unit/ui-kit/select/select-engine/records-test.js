@@ -1055,31 +1055,6 @@ module("Unit | ui-kit | select | SelectEngine | records", function (hooks) {
       );
     });
 
-    test("a bare accepted answer clears an earlier answer's settings", async function (assert) {
-      const record = { id: "k", name: "K" };
-      let answer = selectOption(record, { description: "Old", disabled: true });
-      const engine = new SelectEngine({
-        value: null,
-        options: [],
-        resolveValue: () => answer,
-      });
-      await engine.resolveSelection("k");
-      record.id = "other";
-      answer = record;
-      const pending = engine.resolveSelection("k");
-      record.id = "k";
-      await pending;
-
-      const item = engine.resolvedOptionFor("k", { kind: "held" });
-      assert.strictEqual(item.record, record, "the record answers for its key");
-      assert.strictEqual(
-        item.description,
-        undefined,
-        "the bare answer leaves no description"
-      );
-      assert.false(item.disabled, "the bare answer leaves no state");
-    });
-
     test("a load-only select holding an extra-only value needs no resolver argument", async function (assert) {
       const all = { id: "all", name: "All" };
       const engine = new SelectEngine({
