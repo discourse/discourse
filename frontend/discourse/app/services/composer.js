@@ -23,7 +23,7 @@ import { customPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import { bind } from "discourse/lib/decorators";
 import { isRailsTesting } from "discourse/lib/environment";
-import prepareFormTemplateData, {
+import renderFormTemplate, {
   getFormTemplateObject,
 } from "discourse/lib/form-template-validation";
 import { shortDate } from "discourse/lib/formatter";
@@ -107,6 +107,7 @@ export function addComposerSaveErrorCallback(callback) {
 @disableImplicitInjections
 export default class ComposerService extends Service {
   @service appEvents;
+
   @service capabilities;
   @service composerActionState;
   @service currentUser;
@@ -126,6 +127,7 @@ export default class ComposerService extends Service {
 
   /** @type {number | null} */
   messageCount = null;
+
   showEditReason = false;
 
   /** @type {string | null} */
@@ -142,6 +144,7 @@ export default class ComposerService extends Service {
 
   /** @type {number | null} */
   lastValidatedAt = null;
+
   isUploading = false;
   isProcessingUpload = false;
   isCancellable;
@@ -154,6 +157,8 @@ export default class ComposerService extends Service {
   linkLookup = null;
 
   #formTemplateUploads = trackedSet();
+  #renderingForm = false;
+
   #onSaved = null;
 
   /** @type {boolean | null} */
@@ -810,8 +815,9 @@ export default class ComposerService extends Service {
   }
 
   @action
-  onSelectFormTemplate(formTemplate) {
+  onSelectFormTemplate(formTemplate, id) {
     this.selectedFormTemplate = formTemplate;
+    this.model.set("formTemplateId", id);
   }
 
   registerFormTemplateUpload(upload) {
@@ -1313,8 +1319,8 @@ export default class ComposerService extends Service {
     this.toolbarEvent.formatCode();
   }
 
-  save(force, options = {}) {
-    if (this.disableSubmit) {
+  async save(force, options = {}) {
+    if (this.disableSubmit || this.#renderingForm) {
       return;
     }
 
@@ -1331,19 +1337,42 @@ export default class ComposerService extends Service {
       this.set("showPreview", false);
     }
 
+    this.model.set("formTemplateData", null);
     if (this.hasFormTemplate) {
-      const formTemplateData = prepareFormTemplateData(
-        document.querySelector("#form-template-form"),
-        this.selectedFormTemplate
-      );
-      if (formTemplateData) {
-        this.model.set("reply", formTemplateData);
-      } else {
-        this.set("lastValidatedAt", Date.now());
-        this.appEvents.trigger("composer-service:last-validated-at-updated", {
-          model: this.model,
+      const model = this.model;
+      const categoryId = model.categoryId;
+      const templateId = model.formTemplateId;
+      this.#renderingForm = true;
+      try {
+        const result = await renderFormTemplate(
+          document.querySelector("#form-template-form"),
+          this.selectedFormTemplate,
+          templateId,
+          categoryId
+        );
+        if (
+          model !== this.model ||
+          categoryId !== model.categoryId ||
+          templateId !== model.formTemplateId
+        ) {
+          return;
+        }
+        if (!result) {
+          this.set("lastValidatedAt", Date.now());
+          this.appEvents.trigger("composer-service:last-validated-at-updated", {
+            model,
+          });
+          return;
+        }
+        model.setProperties({
+          reply: result.raw,
+          formTemplateData: result.payload,
         });
+      } catch (error) {
+        popupAjaxError(error);
         return;
+      } finally {
+        this.#renderingForm = false;
       }
     }
 
