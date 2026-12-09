@@ -251,11 +251,16 @@ class PostsController < ApplicationController
       return render_json_error(I18n.t("edit_conflict"), status: 409)
     end
 
-    if params[:post][:form_template_data].present? || params[:post][:original_form_answers].present?
+    original_digest = params[:post][:original_form_digest]
+    if params[:post][:form_template_data].present? ||
+         params[:post][:original_form_answers].present? || original_digest.present?
       guardian.ensure_can_edit_form_submission!(post)
     end
 
     # Answers the output template omits never reach raw, so they need their own check.
+    if original_digest.present? && original_digest != post.form_submission&.digest
+      return render_json_error(I18n.t("edit_conflict"), status: 409)
+    end
     original_answers = params[:post][:original_form_answers]
     if original_answers.present? && !post.form_submission&.answers_match?(original_answers)
       return render_json_error(I18n.t("edit_conflict"), status: 409)
@@ -1199,6 +1204,7 @@ class PostsController < ApplicationController
         guardian.ensure_can_see!(post_revision)
         guardian.ensure_can_view_post_version!(post, version)
         post.revert_to(version)
+        post.form_data = nil # Saved answers are only exposed for editing the current post.
       end
     end
     render_post_json(post)

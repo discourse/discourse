@@ -61,6 +61,7 @@ export type PostNotice =
 
 /** A saved form submission, sent only to users who can edit the post. */
 export interface PostFormSubmission {
+  digest: string;
   template_id: number;
   /** YAML definition of the form as it was submitted. */
   template: string;

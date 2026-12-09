@@ -107,6 +107,7 @@ export interface ComposerFields {
   formTemplateId?: number;
   formTemplateDraft?: ComposerFormTemplateDraft | null;
   originalFormTemplateDraft?: ComposerFormTemplateDraft | null;
+  originalFormDigest?: string | null;
   hasSavedFormTemplateDraft?: boolean;
   formSubmission?: PostFormSubmission | null;
   /** The JSON-encoded answers sent as form_template_data. */
@@ -153,6 +154,7 @@ export interface ComposerOpenOptions {
   formTemplateId?: number;
   formTemplateDraft?: ComposerFormTemplateDraft | null;
   originalFormTemplateDraft?: ComposerFormTemplateDraft | null;
+  originalFormDigest?: string | null;
   reply_to_post_number?: number | null;
   reply_to_user?: ComposerReplyToUser | null;
   [key: string]: unknown;
@@ -216,6 +218,7 @@ const CLOSED = "closed",
   _update_serializer: Record<string, string> = {
     form_template_data: "formTemplateData",
     original_form_answers: "originalFormAnswers",
+    original_form_digest: "originalFormDigest",
     raw: "reply",
     topic_id: "topic.id",
     original_text: "originalText",
@@ -233,6 +236,7 @@ const CLOSED = "closed",
   _draft_serializer: Record<string, string> = {
     formTemplateDraft: "formTemplateDraft",
     originalFormTemplateDraft: "originalFormTemplateDraft",
+    originalFormDigest: "originalFormDigest",
     reply: "reply",
     action: "action",
     title: "title",
@@ -610,7 +614,11 @@ export default class Composer extends RestModel {
   }
 
   get originalFormAnswers() {
-    if (this.formSubmission && this.originalFormTemplateDraft) {
+    if (
+      !this.originalFormDigest &&
+      this.formSubmission &&
+      this.originalFormTemplateDraft
+    ) {
       return JSON.stringify(this.originalFormTemplateDraft.answers);
     }
   }
@@ -1283,6 +1291,7 @@ export default class Composer extends RestModel {
       formTemplateDraft: null,
       hasSavedFormTemplateDraft: false,
       originalFormTemplateDraft: null,
+      originalFormDigest: null,
       formTemplateData: null,
       formSubmission: null,
       formTemplateId: null,
@@ -1377,6 +1386,7 @@ export default class Composer extends RestModel {
     if (this.editConflict) {
       delete props.original_text;
       delete props.original_form_answers;
+      delete props.original_form_digest;
       delete props.original_title;
       delete props.original_tags;
     }
@@ -1597,7 +1607,12 @@ export default class Composer extends RestModel {
   }
 
   serializeDraftData() {
-    return this.serialize(_draft_serializer);
+    const data = this.serialize(_draft_serializer);
+    if (this.originalFormDigest) {
+      delete data.originalFormTemplateDraft;
+      delete data.original_text;
+    }
+    return data;
   }
 
   saveDraft() {
@@ -1731,6 +1746,7 @@ export default class Composer extends RestModel {
       formTemplateDraft: opts.formTemplateDraft,
       hasSavedFormTemplateDraft: !!opts.formTemplateDraft,
       originalFormTemplateDraft: opts.originalFormTemplateDraft,
+      originalFormDigest: opts.originalFormDigest,
       formTemplateId: opts.formTemplateDraft?.id || opts.formTemplateId,
       draftKey: opts.draftKey,
       draftSequence: opts.draftSequence,
@@ -1885,6 +1901,10 @@ export default class Composer extends RestModel {
           formTemplateId: submission.template_id,
           formTemplateDraft: opts.formTemplateDraft || draft,
           originalFormTemplateDraft: opts.originalFormTemplateDraft || draft,
+          // Older drafts carry the original answers for conflict detection.
+          originalFormDigest:
+            opts.originalFormDigest ||
+            (opts.originalFormTemplateDraft ? null : submission.digest),
         });
       }
     });

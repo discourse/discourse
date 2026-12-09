@@ -234,6 +234,10 @@ RSpec.describe PostsController do
       expect(form_post.form_data).to be_nil
 
       sign_in(admin)
+      get "/posts/#{form_post.id}.json", params: { version: 1 }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).not_to have_key("form_submission")
+
       put "/posts/#{form_post.id}/revisions/2/revert.json"
       expect(response.status).to eq(200)
       expect(form_post.reload.raw).to eq(submission.render)

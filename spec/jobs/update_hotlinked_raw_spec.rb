@@ -34,8 +34,8 @@ RSpec.describe Jobs::UpdateHotlinkedRaw do
 
   it "falls back to markdown editing when the rewritten answers outgrow the size cap" do
     stub_const(
-      FormTemplate::Submission,
-      :MAX_BYTES,
+      FormTemplate::RenderSubmission,
+      :MAX_PAYLOAD_SIZE,
       JSON.generate(post.form_data["answers"]).bytesize + 1,
     ) { described_class.new.execute(post_id: post.id) }
 

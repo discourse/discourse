@@ -30,10 +30,10 @@ PostRevisor.new(post).revise!(
 
 `PUT /posts/:id` accepts `post[form_template_data]` (`{ "answers": { ... } }`);
 clients cannot supply a definition. `original_text` detects concurrent edits to
-the rendered post; `post[original_form_answers]` does the same for answers the
-output template omits. A form edit sent without either check overwrites `raw`
-from the saved definition, which is how "overwrite" recovers a form after
-another edit.
+the rendered post. Edit drafts keep a digest of the original answers. The
+composer sends it as `post[original_form_digest]` to detect concurrent changes,
+including edits to answers omitted from the post. Choosing "overwrite" skips
+the conflict checks and renders `raw` from the saved definition.
 
 `form_data` is a tracked field in `PostRevisor`, so revisions record it next to
 `raw` and a revert restores both, including the original snapshot cached during

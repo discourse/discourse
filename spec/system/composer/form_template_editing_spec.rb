@@ -91,6 +91,44 @@ RSpec.describe "Editable form submissions" do
     expect(page).to have_field("description", with: "An updated sufficiently long description.")
   end
 
+  it "restores a large edit draft and detects a concurrent change to an omitted answer" do
+    fields = YAML.safe_load(form_template.template)
+    fields << { "id" => "notes", "type" => "textarea" }
+    form_template.update!(template: fields.to_yaml, output_template: "{{ answers.description }}")
+    answers = { "description" => "A long answer. " * 2_000, "notes" => "private notes " * 1_500 }
+    submission = FormTemplate::Submission.from_template(form_template, answers:)
+    form_post =
+      Fabricate(
+        :post,
+        user:,
+        post_number: 1,
+        raw: submission.normalized_raw,
+        form_data: submission.to_h,
+      )
+
+    topic_page.visit_topic(form_post.topic)
+    topic_page.click_post_action_button(form_post, :edit)
+    find("input[name='seats']").fill_in(with: "12")
+    composer.close
+    expect(composer).to be_closed
+
+    concurrent = submission.with_answers(answers.merge("notes" => "Updated elsewhere"))
+    PostRevisor.new(form_post).revise!(
+      Fabricate(:admin),
+      { form_data: concurrent.to_h },
+      force_new_version: true,
+    )
+    drafts_page.visit(user)
+    expect(drafts_page).to have_drafts(count: 1)
+    find(".post-list-item .resume-draft").click
+    expect(page).to have_field("seats", with: "12")
+    expect(page).to have_field("notes", with: answers["notes"])
+    expect(page).to have_field("description", with: answers["description"])
+    composer.submit
+    expect(page).to have_text(I18n.t("edit_conflict"))
+    expect(form_post.reload.form_data.fetch("answers")).to eq(concurrent.answers)
+  end
+
   it "preserves absent and null answers while removing a saved upload" do
     fields = YAML.safe_load(form_template.template)
     fields << { "id" => "files", "type" => "upload", "attributes" => { "allow_multiple" => true } }
