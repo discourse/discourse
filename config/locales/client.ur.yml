@@ -3142,6 +3142,9 @@ ur:
       powered_by: "بدولت Klipy"
       no_results: "GIFs کی تلاش کے لیے اوپر ایک لفظ درج کریں۔"
       browse_categories: "زمرہ کے مطابق براؤز کریں"
+    composer_picker:
+      tabs:
+        gifs: "GIFs"
     composer:
       autocomplete:
         username_missing: "منتخب کردہ خودکار تکمیل کا نتیجہ اسمِ صارف سے عاری ہے۔"

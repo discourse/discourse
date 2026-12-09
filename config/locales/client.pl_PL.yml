@@ -681,19 +681,6 @@ pl_PL:
       expand: "Rozwiń kroki konfiguracji"
       collapse: "Zwiń kroki konfiguracji"
       dismiss: "Odrzuć konfigurację"
-      tabs_label: "Sposoby zakładania społeczności"
-      step_by_step: "Krok po kroku"
-      agent:
-        tab: "Z agentem AI"
-        intro: "Wklej ten monit do swojego agenta AI. Połączy się z tą stroną, zapyta o Twoje preferencje i wyświetli plan przed wprowadzeniem jakichkolwiek zmian."
-        restart_note: "Niektórzy agenci nawiązują nowe połączenie dopiero po ponownym uruchomieniu. Jeśli Twój agent nie może znaleźć narzędzi tej witryny po zalogowaniu, uruchom ją ponownie lub rozpocznij nowy czat i wklej ponownie monit."
-        prompt: "Pomóż mi skonfigurować moją witrynę Discourse pod adresem %{site_url}. Połącz się z jej serwerem MCP pod adresem %{mcp_url} (instrukcje: %{instructions_url}), a następnie wywołaj discourse_get_setup_guide i pokaż mi plan przed wprowadzeniem jakichkolwiek zmian."
-        copy_prompt: "Kopiuj monit"
-        prompt_copied: "Skopiowano monit"
-        safety_note: "Nigdy nie wklejaj hasła ani tokena do czatu. Możesz w dowolnym momencie rozłączyć agentów w sekcji Aplikacje MCP w <a href='%{preferences_url}'>preferencjach bezpieczeństwa</a>."
-        connected: "Twój agent AI jest połączony. Kontynuuj na czacie."
-        show_prompt: "Pokaż monit"
-        hide_prompt: "Ukryj monit"
       select_theme:
         title: "Dostosuj swoją witrynę"
         description: "Spersonalizuj swoją witrynę za pomocą logo, kolorów i układu."
@@ -3670,6 +3657,11 @@ pl_PL:
       bad_api_key: "Brak klucza API Klipy lub jest on nieprawidłowy. Sprawdź ustawienia klucza API dla plików GIF."
       error_rate_limit: "Osiągnęliśmy limity szybkości interfejsu GIF API. Poczekaj chwilę i spróbuj ponownie."
       error_search_too_long: "Skróć zapytanie wyszukiwania do mniej niż 50 znaków i spróbuj ponownie."
+    composer_picker:
+      label: "Wybór emoji i GIF-ów"
+      tabs:
+        emoji: "Emoji"
+        gifs: "GIF-y"
     composer:
       autocomplete:
         username_missing: "W wybranym wyniku autouzupełniania brakuje nazwy użytkownika."
@@ -3843,6 +3835,8 @@ pl_PL:
       blockquote_title: "Cytat blokowy"
       blockquote_text: "Cytat"
       heading_text: "Nagłówek"
+      strikethrough_title: "Przekreślenie"
+      strikethrough_text: "tekst przekreślony"
       code_title: "Tekst sformatowany"
       code_text: "Sformatowany blok tekstu poprzedź 4 spacjami"
       paste_code_text: "tutaj wpisz lub wklej kod"
@@ -6162,7 +6156,11 @@ pl_PL:
     history_capped_revisions: "Historia, ostatnie 100 wersji"
     history: "Historia"
     raw_email:
-      title: "E-mail przychodzący"
+      title: "Przychodząca poczta e-mail"
+      view: "Wyświetl przychodzące wiadomości e-mail"
+      formats: "Format wiadomości e-mail"
+      download: "Pobierz (.eml)"
+      open_html: "Otwórz HTML"
       not_available: "Niedostępne!"
     categories_list: "Lista Kategorii"
     filters:

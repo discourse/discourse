@@ -497,6 +497,7 @@ nl:
           other: "<span>%{commaSeparatedUsernames} en %{count} anderen hebben gereageerd met </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Werkbalk schakelen"
+        rich_text: "Rich text"
         italic_text: "Cursieve tekst"
         bold_text: "Vetgedrukte tekst"
         code_text: "codetekst"
