@@ -9,6 +9,7 @@ import { BlockCondition, blockCondition } from "discourse/blocks/conditions";
 import { _INTERNAL_SOURCE_KEY, apiInitializer } from "discourse/lib/api";
 import { rollbackAllPrepends } from "discourse/lib/class-prepend";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import { buildResolver, expireModuleTrieCache } from "discourse/resolver";
 import {
   getBlockEntry,
   hasBlock,
@@ -24,6 +25,46 @@ import {
 
 module("Unit | Utility | plugin-api", function (hooks) {
   setupTest(hooks);
+
+  for (const apiName of ["modifyClass", "modifyClassStatic"]) {
+    test(`${apiName} resolves a route arriving after an earlier lookup`, function (assert) {
+      const owner = getOwner(this);
+      const name = `route:late-plugin-${apiName.toLowerCase()}`;
+      const path = `discourse/plugins/test/discourse/routes/late-plugin-${apiName.toLowerCase()}`;
+      class LazyRoute extends EmberObject {}
+      const resolver = buildResolver("discourse").create({
+        namespace: { modulePrefix: "discourse" },
+      });
+
+      try {
+        withPluginApi((api) => {
+          api[apiName](name, {
+            pluginId: "plugin-api-test",
+            lazyModification: true,
+          });
+        });
+
+        resolver.addModules({ [path]: { default: LazyRoute } });
+
+        const factory = owner.factoryFor(name);
+        assert.strictEqual(
+          factory?.class,
+          LazyRoute,
+          "resolves the newly loaded class"
+        );
+        assert.true(
+          apiName === "modifyClass"
+            ? factory?.create().lazyModification
+            : factory?.class.lazyModification,
+          "applies the deferred modification"
+        );
+      } finally {
+        owner.unregister(name);
+        delete requirejs.entries[path];
+        expireModuleTrieCache();
+      }
+    });
+  }
 
   test("modifyClass works with classic Ember objects", function (assert) {
     // eslint-disable-next-line ember/no-classic-classes
