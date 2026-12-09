@@ -30,14 +30,15 @@ interface ComboboxQueryInputSignature {
     describedBy?: string;
     /** Publishes the placeholder's width, for a chip row that keeps a long placeholder whole. */
     measurePlaceholder?: boolean;
-    /** Defaults to the resting display until editing; always shows the engine's filter. */
+    /**
+     * `"editing"` (the default) shows the query only while editing. `"always"` always shows the
+     * engine's filter.
+     */
     queryDisplay?: "editing" | "always";
     /** Selected label displayed in the input before query editing begins. */
     displayValue?: string;
     /**
-     * Whether a `@displayValue` that appears (transitions from empty to a label) should be
-     * selected for overtype. True only for a resting-suppressed selection label, which appears
-     * when the field is focused; a stable label that merely resolves late keeps its caret.
+     * Whether a newly shown `@displayValue` is selected for overtype while the field is focused.
      */
     selectLabelOnAppear?: boolean;
     /** Whether the input is displaying the active query. */
@@ -76,11 +77,10 @@ interface ComboboxQueryInputSignature {
 
 /** Query input shared by typeahead triggers and visible-list search fields. */
 export default class ComboboxQueryInput extends Component<ComboboxQueryInputSignature> {
-  // Set on `pointerdown` (which fires just before the native focus) so the focus handler
-  // knows this focus came from a pointer press, whose label selection waits for the click.
+  /** Whether the coming focus is a pointer press's, whose label selection waits for the click. */
   #pointerFocus = false;
 
-  // Set when a pointer press focused the input; the press's click selects the label.
+  /** Whether a pointer press focused the input, so its click selects the label. */
   #selectOnClick = false;
 
   get isCombobox(): boolean {
@@ -108,10 +108,8 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
   }
 
   /**
-   * The id of a visually hidden copy of the placeholder, listed first among the input's
-   * descriptions. Only while the input has another description: some screen readers stop
-   * speaking a placeholder once `aria-describedby` is set, so the requirement it states would
-   * go unheard.
+   * Repeats the placeholder in the description, because some screen readers drop a placeholder
+   * once `aria-describedby` is set.
    */
   get placeholderDescriptionId(): string | undefined {
     return this.args.placeholder && this.args.describedBy
@@ -162,9 +160,7 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
 
   @action
   handleClick(event: MouseEvent): void {
-    // The press that focused the input selects the label once it ends: selecting on focus
-    // would be undone as the browser places the caret. A later press, in an input that
-    // already has focus, leaves the caret where it lands, for editing.
+    // The focusing press selects on click: selecting on focus is undone when the caret is placed.
     if (!this.#selectOnClick) {
       return;
     }
@@ -236,11 +232,7 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
 
   @action
   selectOnDisplayValue(element: HTMLInputElement): void {
-    // Fires when `@displayValue` transitions "" -> label — for a custom-selection field this
-    // happens the moment it gains focus, in the same render that patches `value`, so the freshly
-    // shown label is left selected and ready to overtype. Gated on `selectLabelOnAppear` so a
-    // stable label that merely resolves late under an already-focused input keeps its caret. The
-    // remaining focus/editing/empty guards live in the callee.
+    // Any `@displayValue` change; `#selectDisplayValue` holds the focus and editing guards.
     if (this.args.selectLabelOnAppear) {
       this.#selectDisplayValue(element);
     }

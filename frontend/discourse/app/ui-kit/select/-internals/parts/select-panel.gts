@@ -201,7 +201,10 @@ interface SelectPanelSignature<State> {
     locked: boolean;
     /** Controlled held values in selection order. */
     value?: SelectValue;
-    /** The host input controlling active-descendant focus. */
+    /**
+     * The element that keeps focus and drives `aria-activedescendant`: the query input or the
+     * static trigger.
+     */
     filterInput: HTMLElement | null;
     /** Suppresses an empty result state for an empty query. */
     hideEmptyQuery?: boolean;
@@ -236,7 +239,7 @@ interface SelectPanelSignature<State> {
     ];
     /** Custom groupHeader content. */
     groupHeader?: [
-      /** The header's resolved option: the action option, or one carrying the text's label. */ option: SelectResolvedOption,
+      /** The header's resolved option. */ option: SelectResolvedOption,
       /** Resolved core and recipe config. */ config: SelectConfig,
       /** The group the header belongs to. */ group: SelectGroupInfo,
     ];
@@ -285,6 +288,7 @@ interface SelectPanelSignature<State> {
 export default class SelectPanel<State> extends Component<
   SelectPanelSignature<State>
 > {
+  /** The engine's resolved config, yielded to blocks. */
   get config(): SelectConfig {
     return this.args.host.engine.config;
   }
@@ -404,9 +408,6 @@ export default class SelectPanel<State> extends Component<
                 {{/let}}
               {{/unless}}
 
-              {{! The resolved query is a key as much as an argument: a query that lands
-          on the rows it already had changes neither count, so without it this never
-          re-runs and a reader typing on hears nothing at all. }}
               {{! The controller (query input, or the desktop-static trigger div) keeps
           focus and drives the highlight via aria-activedescendant. Static in the
           mobile modal roves the tabindex through the options instead, since its
@@ -438,20 +439,11 @@ export default class SelectPanel<State> extends Component<
                 @ownedRow={{true}}
                 @role="listbox"
                 @stickyCount={{list.stickyCount}}
-                {{! The options are reached with the arrow keys from the combobox controller, so the
-            scroll viewport must not also be a tab stop: in active roving mode the rows carry no
-            tabindex, which is exactly the shape a browser adopts the scroller for, and it would
-            land the reader on a wrapper with nothing to do. This is also what lets the panel's
-            own Tab handling enumerate its tab stops truthfully — an adopted scroller reports
-            a tabIndex of -1 and matches no focusable selector, so it is invisible to any such
-            enumeration while still consuming a Tab press. }}
+                {{! Rows carry no tabindex under active roving, so a browser would make the
+                  scroller a Tab stop. }}
                 @viewportTabbable={{false}}
-                {{! Keyed on the engine's query, not the resolved payload's. This
-          modifier does no value comparison; it re-runs whenever a tag it consumed
-          is dirtied, and reading the payload entangles the async resolution itself,
-          which dirties on every load. Keyed that way a reveal counts as a change and
-          throws the reader back to row one at the moment they scrolled for more. The
-          filter and reload nonce dirty only on a real query change. }}
+                {{! Keyed on engine.queryKey: the payload dirties on every page load, and a
+                  reveal would scroll back to the top. }}
                 {{didUpdate
                   @host.listbox.resetListScroll
                   @host.engine.queryKey
@@ -463,6 +455,8 @@ export default class SelectPanel<State> extends Component<
                 {{willDestroy @host.listbox.releaseListbox}}
                 {{didInsert @host.feedback.recordRowCount list.rows.length}}
                 {{didUpdate @host.feedback.recordRowCount list.rows.length}}
+                {{! content.query is a key: a new query that returns the same rows must still
+                  be announced. }}
                 {{didInsert
                   @host.announcer.announceCountOnEntry
                   list.setSize
@@ -516,11 +510,8 @@ export default class SelectPanel<State> extends Component<
                 as |descriptor row|
               >
                 {{#let (modifier row.place row.start row.index) as |place|}}
-                  {{! A windowed list can yield a row whose backing item briefly does not
-            exist: when the items array shrinks, the virtualizer's last published
-            window still references the old indices until it re-flushes. Render
-            nothing for that transient slot rather than dereferencing an absent
-            descriptor. }}
+                  {{! A shrinking list can briefly yield an index with no item; render nothing
+                    for it. }}
                   {{#if descriptor}}
                     {{#let (@host.listbox.optionRow descriptor) as |option|}}
                       {{#if option.flags.textBoundary}}
@@ -617,10 +608,8 @@ export default class SelectPanel<State> extends Component<
                           {{row.measure}}
                           {{! Static in the mobile modal moves DOM focus into the list once its rows mount. }}
                           {{didInsert @host.listbox.focusModalEntry}}
-                          {{! Keep focus in the trigger input on pointer-select so the input
-                does not blur-close the menu before the click resolves (needed for
-                action rows, which keep the menu open). mousedown is required:
-                blur fires before click; the handler no-ops for non-typeahead. }}
+                          {{! mousedown, not click: blur fires first, and keeping focus on the
+                            controller stops it from closing the menu before the pick. }}
                           {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding }}
                           {{on "mousedown" @onOptionMousedown}}
                         >
@@ -714,20 +703,9 @@ export default class SelectPanel<State> extends Component<
               {{! Recorded here too, not only on the list: a query that found nothing is a
             rendered state with a row count of zero, and leaving the previous count
             standing would size the next reload's skeleton to a list that is gone. }}
-              {{! The update hook is load-bearing, not belt-and-braces. The async content
-            wrapper reports the same render mode for both the resolved and the
-            retained-pending phase, so Glimmer keeps this node mounted across two
-            successive empty queries — an insert-only announcement would report the
-            first and then stay silent for the rest of the session.
-
-            Keyed on the resolved query, never the engine query, which advances on
-            a keystroke or reload. That would report an empty result for a query still in
-            flight, over rows that still belong to the previous one. }}
-              {{! Not a live region: the text names the query, so a live role would speak
-            every keystroke's change ahead of the announcement, which reports the settled
-            query. An empty text keeps the element, because it still records the row count
-            and replaces a held result count. Before anything is typed, what typing is
-            for says more than that nothing was found. }}
+              {{! didUpdate is needed because the node stays mounted across empty queries. Key on
+                the resolved query, not the in-flight one. Not a live region: the text names the
+                query. }}
               {{#let
                 (or
                   (@presenter.typeHint content.filter)
@@ -753,15 +731,8 @@ export default class SelectPanel<State> extends Component<
         </:content>
 
         <:error as |error|>
-          {{! A muted, recoverable state matching the empty/min-chars language — not a
-        heavy alert box, but still role=alert so the failure is announced (an inserted
-        role=status is not reliably spoken).
-
-        The container is the component's, exactly as the empty state's is: a block
-        supplies the contents, never the wrapper. Letting a block replace the wrapper
-        would silently drop the alert role and the retry control, leaving the failure
-        unannounced and unrecoverable. The reload action is still yielded, so a block
-        that wants its own retry control can have one. }}
+          {{! The wrapper stays ours so role=alert survives an :error block; the block gets
+            reload for its own retry. An inserted role=status is not reliably spoken. }}
           <div
             class="d-select__error"
             role={{unless (eq @reportsActive false) "alert"}}
@@ -786,7 +757,6 @@ export default class SelectPanel<State> extends Component<
       </DAsyncContent>
     {{/if}}
     {{#if @blocks.footer}}
-      {{! A labeled region pinned below the list (a sibling of the listbox, never inside it). }}
       <div
         aria-label={{@host.engine.text "footerLabel"}}
         class="d-select__footer"

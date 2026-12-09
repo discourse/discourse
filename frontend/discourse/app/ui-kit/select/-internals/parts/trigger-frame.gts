@@ -9,6 +9,7 @@ interface TriggerFrameSignature {
     icon?: string;
     /** The caption drawn before the variant's middle, which names the control. */
     caption?: string;
+    /** The caption's id, which `aria-labelledby` can name. */
     captionId: string;
     /** Whether the caption names the control, so it is left out of the trigger's value. */
     captionIsName?: boolean;
@@ -16,9 +17,12 @@ interface TriggerFrameSignature {
     caret: string;
     /** Whether to render the caret (the parent defaults this to `true`). */
     showCaret?: boolean;
-    /** Whether to render the clear control (parent gates this on value + `clearMode` "button" + not locked). */
+    /**
+     * Whether to render the clear control (parent gates this on value + `clearMode` "button" + not
+     * locked).
+     */
     showClear?: boolean;
-    /** The clear control's accessible name (`"Clear selection"` / `"Clear all"`). */
+    /** The clear control's accessible name. */
     clearLabel?: string;
     /** Clears the whole selection; stops the click from toggling the overlay. */
     onClear: (event: MouseEvent) => void;
@@ -41,10 +45,9 @@ interface TriggerFrameSignature {
 export const LabelSink: TemplateOnlyComponent<{
   Args: { onActivate: (event: MouseEvent) => void };
 }> = <template>
-  {{! A label activates its first labelable descendant: without this, a chip's remove button or
-    the clear button, and clicking the caption would drop a selection. The click is handed on as
-    a focus. Display none keeps it unfocusable; it is inline because a stylesheet rule could be
-    overridden, and any rendered child would shift the trigger's flex gap. }}
+  {{! Must stay first: a wrapping label activates its first labelable descendant, which would
+    otherwise be a remove or clear button. display is inline because the trigger is a flex row
+    with a gap. }}
   <input
     class="d-select__label-sink"
     hidden
@@ -55,17 +58,9 @@ export const LabelSink: TemplateOnlyComponent<{
 </template>;
 
 /**
- * The shared frame around every DSelect trigger variant: an optional leading icon, the
- * variant-specific middle (yielded), an optional trailing clear control, and the caret.
- * Everything is emitted as **siblings with no wrapping element** (a multi-root `<template>`),
- * so the trigger root's flex layout, `matchTriggerWidth`, and focus/containment behavior are
- * unchanged and the delicate typeahead input subtree (rendered inside the yielded block) is
- * never nested a level deeper.
- *
- * The `{{yield}}` MUST stay free of surrounding control flow: a conditional wrapped around it
- * would tear down and re-insert the query input on toggle, disturbing focus and the roving
- * controller registered against that element. The leading icon and trailing clear sit
- * before/after the yield, never around it.
+ * The frame shared by every trigger variant, rendered as siblings with no wrapper. Keep
+ * `{{yield}}` outside any conditional: re-inserting the input loses focus and its roving
+ * controller.
  */
 const TriggerFrame: TemplateOnlyComponent<TriggerFrameSignature> = <template>
   <LabelSink @onActivate={{@onLabelActivate}} />

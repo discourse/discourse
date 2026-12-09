@@ -25,15 +25,8 @@ interface HeldValueSignature {
 }
 
 /**
- * A held value as the select shows it: its icon, then the call site's block or the built-in
- * label. The label is the held option's `label`, the same text the typeahead input, the
- * trigger's accessible name and announcements use, so every surface says the same words. An
- * unresolved value reads as "Unknown item (id)" unless a consumer named it.
- *
- * The visible text is the whole message on purpose: no tooltip or screen-reader-only text adds
- * to it, because a `title` here is never announced (focus sits on the enclosing trigger or
- * chip) and hidden text would tell screen readers something sighted users never see. The icon
- * is decorative, since the label beside it names the value.
+ * A held value as the select shows it: its icon, then the call site's block or the held option's
+ * label. Adds no title or hidden text: the visible label is the whole message.
  */
 const HeldValue: TemplateOnlyComponent<HeldValueSignature> = <template>
   {{#let (@engine.heldOption @record) as |held|}}

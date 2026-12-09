@@ -51,14 +51,14 @@ interface MultiChipsSignature {
     triggerChipsInteractive: boolean;
     /** Whether the input claims the listbox through aria-owns. */
     ariaOwns: boolean;
-    /**
-     * Whether an expanded overlay that repeats the held records replaces the chips with a count.
-     * The chips stay laid out but hidden, so the field keeps its height and the overlay stays put.
-     */
+    /** Whether an open panel that lists the held items replaces the chips with a count. */
     summarizeWhileExpanded?: boolean;
     /** Overrides Escape's close action. Defaults to closeMenu. */
     onEscape?: (event: KeyboardEvent) => void;
-    /** Defaults to showing the query only while editing; always shows the engine's filter. */
+    /**
+     * `"editing"` (the default) shows the query only while editing. `"always"` always shows the
+     * engine's filter.
+     */
     queryDisplay?: "editing" | "always";
     /** The input's accessible name. */
     label?: string;
@@ -86,7 +86,9 @@ interface MultiChipsSignature {
     hasSelectionLoadingBlock: boolean;
     /** Whether the consumer supplied custom markup for a held value that cannot be resolved. */
     hasUnresolvedBlock: boolean;
-    /** The held values' chip descriptors, resolved once by the host and shared with its description. */
+    /**
+     * The held values' chip descriptors, resolved once by the host and shared with its description.
+     */
     selection: TrackedAsyncData<readonly SelectHeldRow[] | undefined>;
     /** Composes the component and consumer description ids. */
     composeDescribedBy: (
@@ -211,7 +213,6 @@ export default class MultiChips extends Component<MultiChipsSignature> {
       : this.args.engine.text("moreChips", { count: count - maximum });
   }
 
-  /** Display-only chips describe the panel instead of advertising trigger-chip removal. */
   /** Says the field is required when this input is the combobox, not a panel filter. */
   get ariaRequired(): "true" | undefined {
     return this.args.roleMode !== "search" && this.args.engine.ariaRequired
@@ -219,6 +220,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
       : undefined;
   }
 
+  /** Display-only chips describe the panel instead of advertising trigger-chip removal. */
   get chipHint(): string | undefined {
     if (!this.args.engine.hasValue) {
       return undefined;
@@ -240,7 +242,10 @@ export default class MultiChips extends Component<MultiChipsSignature> {
       : (chips ?? []).slice(0, this.args.presenter.maxVisibleChips);
   }
 
-  /** Whether a placeholder chip follows the held ones while a paste resolves, within the visible chips. */
+  /**
+   * Whether a placeholder chip follows the held ones while a paste resolves, within the visible
+   * chips.
+   */
   @action
   showsPasteChip(chips: readonly unknown[] | undefined): boolean {
     return (
@@ -261,12 +266,8 @@ export default class MultiChips extends Component<MultiChipsSignature> {
   }
 
   /**
-   * Returns focus to the query input when the roving cursor steps off the input-side end of the
-   * chip group. At the other end (`backward`) it stays on the first chip.
-   *
-   * Branches on `axis` because `onBoundary` reports both. This group is horizontal, so a vertical
-   * boundary cannot reach it today; handing focus away on one would be wrong rather than merely
-   * unreachable, so the guard is stated rather than assumed.
+   * Returns focus to the query input when the cursor steps past the last chip. `onBoundary` also
+   * reports vertical moves, and those must not leave the group.
    *
    * @param direction - The travel direction that hit the boundary.
    * @param axis - The axis the cursor was travelling.
@@ -312,9 +313,8 @@ export default class MultiChips extends Component<MultiChipsSignature> {
       if (this.isLockedChip(chip)) {
         return;
       }
-      // Focus moves before the removal: the removed button unmounts, and focus it still holds
-      // would fall to the page. The neighbour is keyed, so it survives the re-render. Focus the
-      // chip does not hold is never claimed.
+      // Move focus before removing: the removed button unmounts, and its focus would fall to the
+      // page.
       if (document.activeElement === event.currentTarget) {
         const neighbour = index > 0 ? index - 1 : 1;
         if (
@@ -339,6 +339,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
     this.args.engine.deselect(chip.record);
   }
 
+  /** Reports a focused remove button and scrolls the focused control into view. */
   @action
   handleFieldFocus(event: FocusEvent): void {
     if ((event.target as Element).matches(".d-select__chip-remove")) {
@@ -347,6 +348,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
     this.#revealFocused();
   }
 
+  /** Forwards a resize and keeps the focused control in view. */
   @action
   handleFieldResize(): void {
     this.args.onResize?.();
@@ -447,10 +449,8 @@ export default class MultiChips extends Component<MultiChipsSignature> {
                   </span>
                   {{#if @triggerChipsInteractive}}
                     <button
-                      {{! Name leads with the record, then how to remove it (e.g. "Orange, Press
-                    Backspace or Delete to remove") so it reads as a selected record rather
-                    than a bare action. A locked chip says it can't be removed instead, on
-                    touch too, where it is not a remove action. }}
+                      {{! Names lead with the item, then how to remove it. A locked chip says
+                        why it can't be removed. }}
                       aria-disabled={{if
                         (or @presenter.isLocked locked)
                         "true"

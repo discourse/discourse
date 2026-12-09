@@ -9,16 +9,11 @@ const ON_CHANGE_DEPRECATION_ID =
 const DEPRECATION_SINCE = "2026.12.0";
 
 /**
- * TODO (select-kit-replacement-cleanup): Reports the `api.modifySelectKit` callbacks that
- * targeted the component a new select replaces. They no longer run, so each registering plugin
- * or theme hears it once per select, with the replacement to migrate to.
+ * Warns each plugin or theme whose `api.modifySelectKit` callbacks targeted the component this
+ * select replaces, once per rendered select. Reported after render so a raising deprecation never
+ * aborts a render.
  *
- * A select answers to its own kind and its `@legacyKind` names. One that replaces a select-kit
- * component also answers to the kinds every such component inherited: `select-kit`, and
- * `single-select` or `multi-select`. `@legacyKind` lists the replaced component's other
- * select-kit ancestors, such as `combo-box`.
- *
- * Reported after render, so a deprecation configured to raise never aborts a render midway.
+ * TODO (select-kit-replacement-cleanup): remove with select-kit.
  *
  * @param select - The select's kind, legacy kinds and whether it holds several values.
  */

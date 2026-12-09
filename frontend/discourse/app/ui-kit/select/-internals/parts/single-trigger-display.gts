@@ -95,12 +95,9 @@ interface SingleTriggerDisplaySignature {
 const SingleTriggerDisplay: TemplateOnlyComponent<SingleTriggerDisplaySignature> =
   <template>
     {{#if @presenter.isTypeahead}}
-      {{! Composite box: [selection presentation] · [query input] · [caret]. The input
-        displays either the selected-label fallback or the query; custom selection markup
-        is a sibling, hidden from the first edit until close. A click anywhere on the
-        trigger opens the overlay (DMenu's trigger-root click; onShow focuses the input).
-        On mobile the query input lives in the modal (below), so tapping the trigger opens
-        it there. }}
+      {{! Desktop: [selection] [input] [caret]. With a :selection block the label is a sibling,
+        shown at rest and hidden while the field is focused. On mobile the input is in the modal
+        panel. }}
       {{! The held value's resolve stays mounted while the query is edited, so typing never
         aborts it; only what it shows is hidden. }}
       {{#if @presenter.isMobileTypeahead}}
@@ -291,7 +288,7 @@ const SingleTriggerDisplay: TemplateOnlyComponent<SingleTriggerDisplaySignature>
       {{/if}}
     {{else if @presenter.iconOnly}}
       {{! Icon-only trigger: the leading icon and caret (from TriggerFrame) are the whole
-        control; the selected value and placeholder text are intentionally suppressed. }}
+        control; the selected value and placeholder text are suppressed. }}
     {{else}}
       <DAsyncContent @asyncData={{@resolveSelection}} @context={{@value}}>
         <:loading>

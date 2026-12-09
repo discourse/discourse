@@ -2,12 +2,10 @@ import { registerDestructor } from "@ember/destroyable";
 import type Owner from "@ember/owner";
 import Modifier, { type ArgsFor } from "ember-modifier";
 
-// How far the query input may sit under the keyboard before it is worth scrolling. A pixel or
-// two is rounding, not occlusion.
+/** How far the query input may sit under the keyboard before it is worth scrolling. */
 const KEYBOARD_OCCLUSION_TOLERANCE = 4;
 
-// Breathing room above the keyboard once corrected, so the input does not end up flush against
-// it. An allowance, not a measurement.
+/** Room left above the keyboard once corrected. */
 const KEYBOARD_OCCLUSION_MARGIN = 24;
 
 interface KeepAboveKeyboardSignature {
@@ -18,28 +16,9 @@ interface KeepAboveKeyboardSignature {
 }
 
 /**
- * Keeps the focused query input above the iOS software keyboard.
- *
- * WebKit decides where to scroll when the keyboard opens, and it does not account for the
- * overlay this component renders: it intermittently leaves the input underneath the keyboard,
- * with the panel still correctly positioned against it. Nothing in CSS prevents that — Safari
- * has already scrolled by then — so the only remedy is to measure afterwards and correct,
- * which is what `setupComposerPosition` does for the composer.
- *
- * The measurement is the whole of it: `visualViewport.height` is the bottom of the visible
- * area in client coordinates, which is what `getBoundingClientRect()` returns, so the two are
- * directly comparable and their difference is how far the input is buried.
- *
- * `offsetTop` is deliberately NOT added. Treating the visible band as
- * `[offsetTop, offsetTop + height]` is the correct reading for a pinch-zoomed viewport, but
- * with the keyboard raised iPadOS reports an `offsetTop` matching nothing clipped off the top.
- * Adding it pushes the computed bottom below the keyboard's accessory bar, so an input sitting
- * under that bar measures as clear and no correction runs. The two readings agree whenever
- * `offsetTop` is zero, which is why the input was hidden only sometimes: same page, same
- * input, and only the reported offset differing between a working case and a broken one.
- *
- * Runs only while the widget holds focus, only where the bug exists, and only when the input
- * is genuinely occluded, so a correctly-behaving browser is never scrolled.
+ * Scrolls the focused query input above the iOS keyboard when WebKit leaves it covered. It
+ * compares `rect.bottom` with `visualViewport.height`. `offsetTop` is left out on purpose: with
+ * the keyboard up, iPadOS reports one that hides an input under the accessory bar.
  */
 export default class KeepAboveKeyboard extends Modifier<KeepAboveKeyboardSignature> {
   #element: HTMLElement | null = null;

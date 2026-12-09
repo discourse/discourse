@@ -17,7 +17,10 @@ interface SelectOptionContentSignature {
   Args: {
     engine: SelectEngine;
     descriptor: SelectRow;
-    /** The resolved option's icon, drawn before its content; omitted when a group block draws the row. */
+    /**
+     * The resolved option's icon, drawn before its content; omitted when a group block draws the
+     * row.
+     */
     icon?: string;
     /** Additional descriptions, such as the option's group header. */
     describedBy?: string;
@@ -46,16 +49,13 @@ interface SelectOptionContentSignature {
 }
 
 /**
- * A single listbox option (`<li role="option">`) inside a `DSelect`. Clicking it
- * routes through the engine's `activate`, which runs an action option's `onSelect` or
- * toggles its record's selection — so pointer and keyboard share one path
- * (the `dRovingFocus` `onActivate` in `DSelect` simply clicks the active element).
- *
- * The engine owns `aria-selected` (the chosen-value state); the modifier owns the
- * roving highlight via `activeClass`. This part is internal to the select family.
+ * One listbox option. A click runs `engine.activate`; keyboard activation clicks the row, so both
+ * share one path. The highlight comes from `@active`.
  */
 export default class SelectOptionContent extends Component<SelectOptionContentSignature> {
-  /** TODO(typescript-pending): Remove the extension when the settings factory exposes runtime keys. */
+  /**
+   * TODO(typescript-pending): Remove the extension when the settings factory exposes runtime keys.
+   */
   @service
   declare siteSettings: SiteSettingsService & {
     support_mixed_text_direction: boolean;
@@ -65,14 +65,15 @@ export default class SelectOptionContent extends Component<SelectOptionContentSi
   labelId = `d-select-option-label-${guidFor(this)}`;
   lockedHintId = `d-select-option-locked-${guidFor(this)}`;
 
-  /** Descriptor wrappers are rebuilt by the list even when row customization inputs are unchanged. */
+  /**
+   * Descriptor wrappers are rebuilt by the list even when row customization inputs are unchanged.
+   */
   #attributes?: {
     engine: SelectEngine;
     descriptor: SelectRow;
     cache: ReturnType<typeof createCache<SelectOptionAttributes>>;
   };
 
-  /** Shares classes and title while tracking both callback dependencies and row input changes. */
   get customAttributes(): SelectOptionAttributes {
     return this.#resolveAttributes(this.args.engine, this.args.descriptor);
   }
@@ -108,7 +109,8 @@ export default class SelectOptionContent extends Component<SelectOptionContentSi
   }
 
   /**
-   * Guards pointer activation as well as the modifier's keyboard activation check.
+   * Ignores clicks on a disabled row or a locked control; keyboard activation arrives as a click
+   * too.
    */
   @action
   handleClick(): void {
@@ -119,8 +121,8 @@ export default class SelectOptionContent extends Component<SelectOptionContentSi
   }
 
   /**
-   * Reuses the tracked computation while the row shows the same resolved option through equal settings: a
-   * resolved option is rebuilt only when what it shows changes, and the callback also reads the option.
+   * Rebuilds the attributes only when the row's record, resolved option, settings, or
+   * selected/disabled flags change.
    */
   #resolveAttributes(
     engine: SelectEngine,
@@ -177,12 +179,8 @@ export default class SelectOptionContent extends Component<SelectOptionContentSi
         ...attributes
         {{on "click" this.handleClick}}
       >
-        {{! Both glyphs stay hidden from assistive tech deliberately: an option row takes its
-        accessible name from its contents, so a screen-reader-only selected label here would land
-        inside every row's name. The row's aria-selected attribute is the state channel.
-
-        A consumer-supplied glyph keeps the show-when-selected behaviour — there is no unselected
-        counterpart to pair it with. }}
+        {{! The row's name comes from its contents, so markers stay hidden; aria-selected
+          carries the state. }}
         {{#if @descriptor.flags.action}}
           {{! An action row never becomes a value, so a marker would claim a state it cannot have. }}
         {{else if @engine.showsSelectionMarkers}}
