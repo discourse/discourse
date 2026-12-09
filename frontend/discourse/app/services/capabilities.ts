@@ -29,7 +29,7 @@ declare global {
 }
 
 /** A responsive breakpoint, matching those in viewport.scss. */
-type ViewportBreakpoint = "sm" | "md" | "lg" | "xl" | "2xl";
+export type ViewportBreakpoint = "sm" | "md" | "lg" | "xl" | "2xl";
 
 const ua = navigator.userAgent;
 
@@ -95,10 +95,11 @@ class _Capabilities {
         10
       ) || null
     : null;
-  isApple =
+  isApple = Boolean(
     APPLE_NAVIGATOR_PLATFORMS.test(navigator.platform) ||
     (navigator.userAgentData &&
-      APPLE_USER_AGENT_DATA_PLATFORM.test(navigator.userAgentData.platform));
+      APPLE_USER_AGENT_DATA_PLATFORM.test(navigator.userAgentData.platform))
+  );
 
   isOpera = !!window.opera || ua.includes(" OPR/");
   isFirefox = ua.includes("Firefox");

@@ -156,7 +156,7 @@ const WORD_KEYS: Record<string, string> = {
   PageDown: "shortcut_modifier_key.page_down",
 };
 
-function canonicalKey(token: string, isApple: boolean | undefined): string {
+function canonicalKey(token: string, isApple: boolean): string {
   const modifier = MODIFIER_ALIASES[token];
   if (modifier === "mod") {
     return isApple ? "Meta" : "Control";
@@ -180,7 +180,7 @@ function canonicalKey(token: string, isApple: boolean | undefined): string {
   return token.replace(/^[a-z]/, (letter) => letter.toUpperCase());
 }
 
-function describeKey(key: string, isApple: boolean | undefined): ShortcutKey {
+function describeKey(key: string, isApple: boolean): ShortcutKey {
   const glyph = UNIVERSAL_GLYPHS[key] ?? (isApple ? APPLE_GLYPHS[key] : null);
   if (glyph) {
     return { key, label: glyph.label, name: i18n(glyph.name), glyph: true };
