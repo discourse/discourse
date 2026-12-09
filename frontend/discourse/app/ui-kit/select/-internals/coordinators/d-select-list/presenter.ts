@@ -15,6 +15,7 @@ export default class DSelectListPresenter
   #engine: SelectEngine;
   #usesDirectFocus: () => boolean;
 
+  /** @param options - The engine, the host's arguments, and the focus state the list reads. */
   constructor(options: {
     /** The headless selection engine. */
     engine: SelectEngine;
@@ -31,10 +32,18 @@ export default class DSelectListPresenter
     this.#usesDirectFocus = options.usesDirectFocus;
   }
 
+  /**
+   * Whether focus stays on the filter field while the cursor moves through options. Off when a
+   * touch screen reader moves real focus.
+   */
   get usesActiveRoving(): boolean {
     return !this.#usesDirectFocus();
   }
 
+  /**
+   * Where the cursor goes when the list mounts: nowhere when the list may not seed it, else the
+   * selected option or the first one.
+   */
   get entryFocus(): DRovingFocusEntry {
     if (!this.#canSeed() || this.#usesDirectFocus()) {
       return "none";

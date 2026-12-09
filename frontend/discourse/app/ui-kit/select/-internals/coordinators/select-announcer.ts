@@ -20,36 +20,59 @@ const RESULT_REPORT_DELAY = 1400;
 
 /** A count report as last spoken or deliberately swallowed. */
 interface AnnouncedCount {
+  /** The query the report was about. */
   query: string;
+  /** The text spoken, or swallowed. */
   message: string;
   /** What makes two reports the same news; the message itself when absent. */
   key?: string;
 }
 
 interface PendingCount extends AnnouncedCount {
+  /** The timer that speaks the report. */
   timer: ReturnType<typeof discourseLater>;
   /** Reads the message again when the report fires, for text drawn after it was scheduled. */
   readMessage?: () => string;
+  /**
+   * The active option's key when the report was scheduled. If the cursor moved since, the report is
+   * dropped.
+   */
   activeKey: string | null;
+  /** The report spoken last when this one was scheduled. */
   previous: AnnouncedCount | null;
   /** Speaks whatever the cursor did, for a list whose selection speech displaces the row's. */
   overridesCursor: boolean;
 }
 
 interface ScheduleReportParams {
+  /** Speaks the report even when it repeats the last one. */
   repeatable?: boolean;
+  /** Reads the message again when the report fires. */
   readMessage?: () => string;
+  /** What makes two reports the same news. The message itself when absent. */
   key?: string;
+  /** Speaks the report whatever the cursor did. */
   overridesCursor?: boolean;
 }
 
 interface SelectAnnouncerInit {
   /** Whether list-state reports may speak at this moment. Selection reports remain ungated. */
   canReport?: () => boolean;
+  /** The service that speaks announcements. */
   a11y: A11y;
+  /** The select's engine. */
   engine: SelectEngine;
+  /** The active option's key, or `null` with no cursor. */
   getActiveOptionKey: () => string | null;
+  /**
+   * Reads the active option again. Returns whether it did, so a new search's count isn't spoken
+   * over it.
+   */
   reannounceActive: () => boolean;
+  /**
+   * Whether entering the list already conveys the result count, so the next count report is
+   * skipped.
+   */
   getShouldSuppressEntryCount: () => boolean;
   /**
    * Whether the list shows selected options as rows, which a multi-select does unless told not to.
@@ -65,8 +88,11 @@ interface SelectAnnouncerInit {
 }
 
 interface ValueChangedParams {
+  /** Where the change came from, when it wasn't a plain pick. */
   origin?: SelectionOrigin;
+  /** `"clear"` when the selection was cleared. */
   reason?: "clear";
+  /** Called when a value was added while a query was typed. */
   onAddedWithQuery: () => void;
 }
 
@@ -127,6 +153,7 @@ export default class SelectAnnouncer {
    */
   #narrowAnnouncedFor: string | null = null;
 
+  /** @param init - The a11y service, the engine, and the list state the announcer reads. */
   constructor({
     a11y,
     canReport = () => true,

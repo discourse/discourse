@@ -53,6 +53,7 @@ export default class SelectPresenterBase {
   #engine: SelectEngine;
   #getArgs: () => SelectPresenterArgs;
 
+  /** @param options - The engine, and a reader for the component's live arguments. */
   constructor(options: {
     /** The headless selection engine. */
     engine: SelectEngine;

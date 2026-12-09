@@ -12,32 +12,46 @@ import SelectEngine, {
   type SelectValue,
 } from "discourse/ui-kit/select/select-engine";
 
+/** The trigger styles `@variant` accepts. */
 export const SELECT_VARIANTS = {
   typeahead: "typeahead",
   button: "button",
   static: "static",
 } as const;
 
+/** One of {@link SELECT_VARIANTS}. */
 export type SelectVariant =
   (typeof SELECT_VARIANTS)[keyof typeof SELECT_VARIANTS];
 
 interface DSelectPresenterArgs extends SelectPresenterArgs {
+  /** The held value. */
   value?: SelectValue;
+  /** Whether the select holds several values. */
   multiple?: boolean;
+  /** Whether held options are left out of the results. */
   hideSelected?: boolean;
+  /** Whether held records are listed in the panel even when the list can show them all. */
   panelChips?: boolean;
   /** Maximum trigger chips; zero renders only the selected count. */
   maxVisibleChips?: number;
+  /** The trigger style. Defaults to `"typeahead"`. */
   variant?: SelectVariant;
   /** Draws and drives the select as an item of the menu it sits in. */
   menuItem?: boolean;
 }
 
 interface DSelectPresenterInit {
+  /** Reads the component's live arguments. */
   getArgs: () => DSelectPresenterArgs;
+  /** The select's engine. */
   engine: SelectEngine;
+  /** Whether the list opens in a modal, as the menu service decides for this device. */
   shouldRenderInModal: (modalForMobile: boolean) => boolean;
+  /** Whether the list is open. */
   isExpanded: () => boolean;
+  /**
+   * The id of the listbox while one is rendered, so the trigger never points at a missing element.
+   */
   activeListboxId: () => string | undefined;
   /** Whether this session moves real focus through the list for a touch screen reader. */
   usesDirectFocus: () => boolean;
@@ -55,6 +69,9 @@ export default class DSelectPresenter
   #shouldRenderInModal: (modalForMobile: boolean) => boolean;
   #usesDirectFocus: () => boolean;
 
+  /**
+   * @param options - The engine, the component's arguments, and the open state the presenter reads.
+   */
   constructor(options: DSelectPresenterInit) {
     super(options);
     this.#activeListboxId = options.activeListboxId;
@@ -85,6 +102,10 @@ export default class DSelectPresenter
     return this.variant === SELECT_VARIANTS.typeahead;
   }
 
+  /**
+   * The trigger's classes: its block, and modifiers for a typeahead, a multi-select and a trigger
+   * that is itself the control.
+   */
   get triggerClass(): string {
     const classes = ["d-select__trigger"];
     if (this.isTypeahead) {
@@ -141,6 +162,10 @@ export default class DSelectPresenter
     return this.#triggerIsControl || this.isMobileTypeahead;
   }
 
+  /**
+   * The trigger root's role: `combobox` for a static select, `button` for a button trigger, and
+   * none when the input inside is the control.
+   */
   get triggerRootRole(): string | undefined {
     if (this.isStatic) {
       return "combobox";
@@ -151,6 +176,10 @@ export default class DSelectPresenter
     return undefined;
   }
 
+  /**
+   * The trigger root's `tabindex`: `"0"` when the root takes focus, and none when disabled or when
+   * the input inside takes focus.
+   */
   get triggerRootTabIndex(): string | undefined {
     // Disabled drops the control from the tab order.
     if (this.isDisabled) {
@@ -402,6 +431,7 @@ export default class DSelectPresenter
     return caption;
   }
 
+  /** The id of the drawn caption, unique to this select. */
   get captionId(): string {
     return `d-select-caption-${guidFor(this)}`;
   }

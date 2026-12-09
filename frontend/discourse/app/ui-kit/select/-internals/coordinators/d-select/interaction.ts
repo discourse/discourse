@@ -15,13 +15,21 @@ import SelectEngine from "discourse/ui-kit/select/select-engine";
 export type SelectOpenOn = "insert";
 
 interface DSelectInteractionInit {
+  /** The select's engine. */
   engine: SelectEngine;
+  /** The select's presenter. */
   presenter: DSelectPresenter;
+  /** The select's screen reader announcer. */
   announcer: SelectAnnouncer;
+  /** The device capabilities service. */
   capabilities: CapabilitiesService;
+  /** Called when the list opens. */
   onShow: () => void;
+  /** Called when the list closes. */
   onClose: () => void;
+  /** Whether the select holds several values. */
   isMultiple: () => boolean | undefined;
+  /** Clears the list's active option. */
   clearActive: () => void;
   /** Holds a letter for the list's type-ahead until the list mounts; false once it has. */
   holdTypeAhead: (key: string) => boolean;
@@ -35,10 +43,16 @@ export default class DSelectInteraction {
    */
   @tracked filterInput: HTMLElement | null = null;
 
+  /** The open list's listbox element, or `null` while it is closed. */
   @tracked listboxElement: HTMLElement | null = null;
 
+  /** Whether the list is open. */
   @tracked isExpanded = false;
 
+  /**
+   * Whether the user is editing the trigger's text, so it shows the query instead of the held
+   * value. Cleared with the query.
+   */
   @tracked queryActive = false;
 
   /**
@@ -126,6 +140,10 @@ export default class DSelectInteraction {
   /** Remembers eligibility for this open session, independently of the held count. */
   #stripLatched = tracked(false);
 
+  /**
+   * @param init - The select's engine, presenter and announcer, the capabilities service, and the
+   *   host's callbacks.
+   */
   constructor({
     engine,
     presenter,
@@ -212,11 +230,18 @@ export default class DSelectInteraction {
     });
   }
 
+  /**
+   * Moves focus to a trigger chip.
+   *
+   * @param index - The chip's position.
+   * @returns Whether a chip took focus.
+   */
   @action
   focusChip(index: number): boolean {
     return this.#chipRoving?.focusIndex(index) ?? false;
   }
 
+  /** Focuses the filter input, if it is still in the page. */
   @action
   focusInput(): void {
     if (this.filterInput?.isConnected) {
@@ -278,11 +303,21 @@ export default class DSelectInteraction {
     this.#chipRoving = api;
   }
 
+  /**
+   * Records the open list's listbox element.
+   *
+   * @param element - The listbox, or `null` when it goes away.
+   */
   @action
   registerListbox(element: HTMLElement | null): void {
     this.listboxElement = element;
   }
 
+  /**
+   * Closes the list on Escape, without the key's default action.
+   *
+   * @param event - The Escape keydown.
+   */
   @action
   escapePanel(event: KeyboardEvent): void {
     event.preventDefault();
@@ -482,6 +517,7 @@ export default class DSelectInteraction {
     target?.focus();
   }
 
+  /** Marks the trigger's text as being edited. */
   @action
   beginQuery(): void {
     this.queryActive = true;
