@@ -2,17 +2,14 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import * as tagSource from "discourse/lib/tag-source";
 import {
-  cleanTagName,
   knownTagId,
   resetTagSourceCache,
   resolveTagNames,
   searchTagGroups,
   searchTags,
-  sortTagRows,
   tagSettings,
   topTags,
 } from "discourse/lib/tag-source";
-import cleanParity from "discourse/tests/fixtures/tag-clean-parity.json";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
 const SETTINGS = {
@@ -146,39 +143,6 @@ module("Unit | lib | tag-source", function (hooks) {
     );
   });
 
-  test("sortTagRows puts enabled rows first, alphabetically when asked", function (assert) {
-    const rows = [
-      { name: "zeta" },
-      { name: "beta", disabled: true },
-      { name: "alpha" },
-    ];
-    assert.deepEqual(
-      sortTagRows(rows, { alphabetical: true }).map((r) => r.name),
-      ["alpha", "zeta", "beta"]
-    );
-    assert.strictEqual(
-      sortTagRows(rows, { alphabetical: false }),
-      rows,
-      "untouched otherwise"
-    );
-  });
-
-  test("sortTagRows keeps an exact match first, by its stored name", function (assert) {
-    const rows = [
-      { name: "rock-band" },
-      { name: "Roca", original_name: "rock" },
-      { name: "alpha" },
-      { name: "rock-off", disabled: true },
-    ];
-
-    assert.deepEqual(
-      sortTagRows(rows, { alphabetical: true, exact: "ROCK" }).map(
-        (r) => r.name
-      ),
-      ["Roca", "alpha", "rock-band", "rock-off"]
-    );
-  });
-
   test("searchTags compares the cleaned term when sorting alphabetically", async function (assert) {
     pretender.get("/tags/filter/search", () =>
       response({
@@ -200,33 +164,6 @@ module("Unit | lib | tag-source", function (hooks) {
       ["rock", "alpha-rock", "rock-band"]
     );
   });
-
-  test("cleanTagName mirrors the server's clean_tag", function (assert) {
-    assert.strictEqual(cleanTagName("  Foo Bar!! ", SETTINGS), "Foo-Bar");
-    assert.strictEqual(
-      cleanTagName("Foo Bar", { ...SETTINGS, force_lowercase_tags: true }),
-      "foo-bar"
-    );
-    assert.strictEqual(
-      cleanTagName("a".repeat(30), SETTINGS),
-      "a".repeat(20),
-      "max length applies"
-    );
-    assert.strictEqual(cleanTagName("..dots..", SETTINGS), "dots");
-  });
-
-  for (const row of cleanParity.cases) {
-    test(`cleanTagName parity: ${row.name}`, function (assert) {
-      const settings = { ...cleanParity.settings };
-      for (const key of Object.keys(settings)) {
-        if (key in row) {
-          settings[key] = row[key];
-        }
-      }
-
-      assert.strictEqual(cleanTagName(row.input, settings), row.expected);
-    });
-  }
 
   test("resolveTagNames looks unknown names up once and remembers their ids", async function (assert) {
     const requests = [];

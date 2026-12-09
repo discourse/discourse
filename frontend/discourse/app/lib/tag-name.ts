@@ -32,14 +32,16 @@ export function cleanTagName(
 
 /**
  * Sorts usable tags before disabled ones, each group by name, or returns the rows untouched when
- * `alphabetical` is false. A row whose name equals `exact`, ignoring case, leads its group, as the
- * server ranks it.
+ * `alphabetical` is false. A row whose stored name (`original_name` when the name shown is
+ * translated) equals `exact`, ignoring case, leads its group, as the server ranks it.
  *
  * @param rows - The tag search results.
  * @param options - `alphabetical` turns sorting on; `exact` is the cleaned search term.
  * @returns The sorted rows, or `rows` itself when not sorting.
  */
-export function sortTagRows<T extends { name: string; disabled?: boolean }>(
+export function sortTagRows<
+  T extends { name: string; original_name?: string; disabled?: boolean },
+>(
   rows: T[],
   { alphabetical, exact }: { alphabetical: boolean; exact?: string }
 ): T[] {
@@ -47,7 +49,8 @@ export function sortTagRows<T extends { name: string; disabled?: boolean }>(
     return rows;
   }
   const term = exact?.toLowerCase();
-  const isExact = (row: T) => !!term && row.name.toLowerCase() === term;
+  const isExact = (row: T) =>
+    !!term && (row.original_name ?? row.name).toLowerCase() === term;
   const byName = (a: T, b: T) =>
     Number(isExact(b)) - Number(isExact(a)) || a.name.localeCompare(b.name);
   return [

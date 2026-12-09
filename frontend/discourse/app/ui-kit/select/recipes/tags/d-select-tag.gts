@@ -7,8 +7,8 @@ import { waitForPromise } from "@ember/test-waiters";
 import { modifier } from "ember-modifier";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { makeArray } from "discourse/lib/helpers";
+import { cleanTagName } from "discourse/lib/tag-name";
 import {
-  cleanTagName,
   findTagsByNames,
   knownTagId,
   resolveTagNames,

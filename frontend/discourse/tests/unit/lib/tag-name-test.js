@@ -41,21 +41,22 @@ module("Unit | Lib | tag-name", function () {
     );
   });
 
-  test("sortTagRows keeps an exact match first in its group", function (assert) {
+  test("sortTagRows keeps an exact match first in its group, by its stored name", function (assert) {
     const rows = [
       { name: "rock-band" },
       { name: "rock" },
       { name: "alpha" },
       { name: "rock-off", disabled: true },
       { name: "acid-rock", disabled: true },
+      { name: "Rocha", original_name: "rock", disabled: true },
     ];
 
     assert.deepEqual(
       sortTagRows(rows, { alphabetical: true, exact: "ROCK" }).map(
         (r) => r.name
       ),
-      ["rock", "alpha", "rock-band", "acid-rock", "rock-off"],
-      "the exact match leads, ignoring case, and disabled rows stay last"
+      ["rock", "alpha", "rock-band", "Rocha", "acid-rock", "rock-off"],
+      "the exact match leads, ignoring case, matched by its untranslated name, and disabled rows stay last"
     );
   });
 });

@@ -1,10 +1,9 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { cleanTagName, sortTagRows } from "discourse/lib/tag-name";
 import {
-  cleanTagName,
   searchTags,
-  sortTagRows,
   storedName,
   tagSettings,
   topTags,
