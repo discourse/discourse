@@ -17,11 +17,11 @@ class MemberOnboarding::UpdateProgress
   policy :member_onboarding_enabled
   model :checklist
   policy :items_exist
-  lock(:user) do
-    transaction do
-      step :save_item_progress
-      step :save_state
-    end
+
+  transaction do
+    model :state, :lock_state
+    step :save_item_progress
+    step :save_state
   end
 
   private
@@ -42,6 +42,11 @@ class MemberOnboarding::UpdateProgress
     [params.clicked_item_id, params.item_id].compact.all? { |id| checklist.find_item(id) }
   end
 
+  def lock_state(user:)
+    user.association(:member_onboarding_user_state).target =
+      MemberOnboarding::UserState.lock.find_or_create_by!(user:)
+  end
+
   def save_item_progress(params:, user:)
     now = Time.zone.now
     user_items = user.member_onboarding_user_items
@@ -59,11 +64,10 @@ class MemberOnboarding::UpdateProgress
     end
   end
 
-  def save_state(params:, user:, checklist:)
+  def save_state(params:, user:, checklist:, state:)
     now = Time.zone.now
     item_ids = checklist.items.map(&:id)
     user_items = user.member_onboarding_user_items.where(item_id: item_ids).to_a
-    state = user.member_onboarding_user_state || user.build_member_onboarding_user_state
 
     state.seen_at ||= now if item_ids.present? && state.dismissed_at.nil?
     state.minimized = params.minimized if !params.minimized.nil?

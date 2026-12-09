@@ -55,13 +55,14 @@ class MemberOnboarding::UpdateChecklist
     end
   end
 
-  lock(:member_onboarding_checklist) do
+  lock do
     model :current_checklist, :fetch_checklist
     policy :revision_matches
     policy :items_exist
     transaction { step :save_items }
-    model :checklist
   end
+
+  model :checklist
 
   private
 
