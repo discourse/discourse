@@ -855,7 +855,7 @@ module("Unit | ui-kit | select | SelectEngine | records", function (hooks) {
     });
   }
 
-  module("answers, aborts and keys edited in place", function () {
+  module("answers and aborts", function () {
     test("typing never re-runs a pending tracked selection", async function (assert) {
       const gate = deferred();
       let recomputes = 0;
@@ -879,42 +879,6 @@ module("Unit | ui-kit | select | SelectEngine | records", function (hooks) {
       assert.strictEqual(recomputes, 1, "typing causes no recomputation");
       gate.resolve({ id: 7, name: "Seven" });
       await pending;
-    });
-
-    test("a held record moved to a new key survives a reset and a write to its old key", async function (assert) {
-      const moving = { id: 1, name: "Moving" };
-      const newcomer = { id: 1, name: "Newcomer" };
-      const engine = new SelectEngine({
-        value: 2,
-        load: () => [moving],
-        resolveValue: (value) => (value === 1 ? newcomer : undefined),
-      });
-      await engine.loadOptions(engine.loadContext);
-      moving.id = 2;
-      assert.strictEqual(
-        engine.resolveSingleSync(2),
-        moving,
-        "the moved record answers for its new key"
-      );
-
-      engine.setFilter("query");
-      assert.strictEqual(
-        engine.resolveSingleSync(2),
-        moving,
-        "a reset keeps the record its held key now names"
-      );
-
-      await engine.resolveSelection(1);
-      assert.strictEqual(
-        engine.resolveSingleSync(1),
-        newcomer,
-        "the old key takes the new record"
-      );
-      assert.strictEqual(
-        engine.resolveSingleSync(2),
-        moving,
-        "the moved record still answers for its new key"
-      );
     });
 
     test("an aborted answer contributes no properties", async function (assert) {
@@ -983,32 +947,6 @@ module("Unit | ui-kit | select | SelectEngine | records", function (hooks) {
       assert.false(item.disabled, "the aborted answer's state never shows");
     });
 
-    test("a record moved onto a stale slot's key keeps answering for it", async function (assert) {
-      const first = { id: 1, name: "First" };
-      const second = { id: 2, name: "Second" };
-      const newcomer = { id: 1, name: "Newcomer" };
-      const engine = new SelectEngine({
-        value: 2,
-        load: () => [first, second],
-        resolveValue: () => undefined,
-      });
-      await engine.loadOptions(engine.loadContext);
-      first.id = 2;
-      second.id = 3;
-      engine.select(newcomer);
-
-      assert.strictEqual(
-        engine.resolveSingleSync(2),
-        first,
-        "the record that now names the key answers for it"
-      );
-      assert.strictEqual(
-        engine.resolveSingleSync(3),
-        second,
-        "the other moved record answers for its own new key"
-      );
-    });
-
     test("a displaced answer's settings never come back with its record", async function (assert) {
       const answer = { id: "k", name: "Answer" };
       const page = { id: "k", name: "Page" };
@@ -1035,24 +973,6 @@ module("Unit | ui-kit | select | SelectEngine | records", function (hooks) {
         "the displaced answer's description stays gone"
       );
       assert.false(item.disabled, "the displaced answer's state stays gone");
-    });
-
-    test("a reset forgets a record moved off the held key", async function (assert) {
-      const moving = { id: 1, name: "Moving" };
-      const engine = new SelectEngine({
-        value: 1,
-        load: () => [moving],
-        resolveValue: () => undefined,
-      });
-      await engine.loadOptions(engine.loadContext);
-      moving.id = 2;
-      engine.setFilter("query");
-
-      assert.strictEqual(
-        engine.resolveSingleSync(2),
-        undefined,
-        "the unheld key the record moved to is forgotten"
-      );
     });
 
     test("a load-only select holding an extra-only value needs no resolver argument", async function (assert) {

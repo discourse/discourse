@@ -57,14 +57,10 @@ type PendingResolution = {
  */
 export default class ValueResolver {
   /**
-   * Every real record seen, oldest first: a pick, an answer or a page row. A record answers for
-   * the key it names now. Read through {@link LedgerRevision}, because a synchronous answer is
-   * written during render.
+   * The real record last seen for each key: a pick, an answer or a page row. Read through
+   * {@link LedgerRevision}, because a synchronous answer is written during render.
    */
-  #seen = new Set<SelectRecord>();
-
-  /** The record last seen for each key, re-checked on every hit; a miss walks the sightings. */
-  #seenIndex = new Map<string, SelectRecord>();
+  #seen = new Map<string, SelectRecord>();
 
   /** The fallback recorded for a key that could not be resolved; outranked by any real record. */
   #fallbacks = new Map<string, SelectRecord>();
@@ -222,19 +218,14 @@ export default class ValueResolver {
     const held = this.#heldKeys();
     const kept = (key: string | null) => key != null && held.has(key);
     let pruned = false;
-    for (const record of [...this.#seen]) {
-      if (!kept(this.#keyOf(record))) {
-        this.#seen.delete(record);
+    for (const key of [...this.#seen.keys()]) {
+      if (!kept(key)) {
+        this.#seen.delete(key);
         pruned = true;
       }
     }
-    for (const [key, record] of [...this.#seenIndex]) {
-      if (!this.#seen.has(record)) {
-        this.#seenIndex.delete(key);
-      }
-    }
     for (const [key, answer] of [...this.#answers]) {
-      if (!this.#seen.has(answer.record)) {
+      if (this.#seen.get(key) !== answer.record) {
         this.#answers.delete(key);
       }
     }
@@ -676,14 +667,8 @@ export default class ValueResolver {
 
   /** Forgets every sighting, pick and answer for keys the value let go, in one sweep. */
   #forget(keys: ReadonlySet<string>): void {
-    for (const record of [...this.#seen]) {
-      const key = this.#keyOf(record);
-      if (key != null && keys.has(key)) {
-        this.#seen.delete(record);
-      }
-    }
     for (const key of keys) {
-      this.#seenIndex.delete(key);
+      this.#seen.delete(key);
       this.#picks.delete(key);
       this.#answers.delete(key);
     }
@@ -705,11 +690,6 @@ export default class ValueResolver {
     void keyRevision.value;
   }
 
-  /** The key a record names now, which an edit in place can change. */
-  #keyOf(record: SelectRecord): string | null {
-    return this.#args.valueKey(this.#args.recordValue(record));
-  }
-
   /** Every rule that names a real record, `valueRecords` first; untracked for the sightings. */
   #realRecord(key: string): SelectRecord | undefined {
     return (
@@ -720,23 +700,9 @@ export default class ValueResolver {
     );
   }
 
-  /**
-   * The record seen last for a key it still names. A record edited in place to another key
-   * moves with its edit, as the source indexes do: a hit is re-checked, and a miss walks the
-   * sightings for the newest that names the key.
-   */
+  /** The record seen last for a key. A record's id must not change in place. */
   #sightingFor(key: string): SelectRecord | undefined {
-    const hit = this.#seenIndex.get(key);
-    if (hit !== undefined && this.#seen.has(hit) && this.#keyOf(hit) === key) {
-      return hit;
-    }
-    let found: SelectRecord | undefined;
-    for (const record of this.#seen) {
-      if (this.#keyOf(record) === key) {
-        found = record;
-      }
-    }
-    return found;
+    return this.#seen.get(key);
   }
 
   /** The ledger's record for a key, a fallback ranking last so a real record supersedes it. */
@@ -770,22 +736,10 @@ export default class ValueResolver {
     // A real answer can return the record a fallback was built from, which then stands resolved.
     this.#unresolvedRecords.delete(record);
     this.#customUnresolvedRecords.delete(record);
-    // Only the indexed owner is displaced, keeping a page at one key read per row. A record
-    // re-keyed onto this key stays, ranked below.
-    const previous = this.#seenIndex.get(key);
-    if (
-      previous !== undefined &&
-      previous !== record &&
-      this.#keyOf(previous) === key
-    ) {
-      this.#seen.delete(previous);
-    }
     if (this.#answers.get(key)?.record !== record) {
       this.#answers.delete(key);
     }
-    this.#seen.delete(record);
-    this.#seen.add(record);
-    this.#seenIndex.set(key, record);
+    this.#seen.set(key, record);
     return true;
   }
 
