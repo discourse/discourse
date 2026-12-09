@@ -1744,9 +1744,10 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("loadingLabel captions the loading skeleton with a spinner", async function (assert) {
+    test("loadingLabel captions the loading skeleton with a spinner and is spoken once", async function (assert) {
       let resolveLoad;
       const load = () => new Promise((resolve) => (resolveLoad = resolve));
+      const announce = sinon.spy(this.owner.lookup("service:a11y"), "announce");
 
       await render(
         <template>
@@ -1763,8 +1764,16 @@ module(
 
       assert
         .dom(".d-select__loading-status")
-        .hasAttribute("role", "status")
+        .doesNotHaveAttribute(
+          "role",
+          "a live region mounted with its text speaks unreliably"
+        )
         .hasText("Generating suggestions");
+      assert.strictEqual(
+        announce.withArgs("Generating suggestions").callCount,
+        1,
+        "the announcer speaks the caption instead"
+      );
       assert
         .dom(".d-select__loading-status .d-select__pending-icon")
         .exists("the caption carries the loading spinner");

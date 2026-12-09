@@ -14,13 +14,12 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dRovingFocus, {
   type DRovingFocusApi,
 } from "discourse/ui-kit/modifiers/d-roving-focus";
-import type LoadFeedbackTracker from "discourse/ui-kit/select/-internals/coordinators/load-feedback";
 import type SelectHost from "discourse/ui-kit/select/-internals/coordinators/select-host";
 import type { OptionsPresenter } from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/customizations";
 import SelectOptionContent from "discourse/ui-kit/select/-internals/parts/select-option-content";
 import SelectionStrip from "discourse/ui-kit/select/-internals/parts/selection-strip";
-import SelectEngine, {
+import {
   type SelectGroupInfo,
   SelectHeldRow,
   SelectLoadRequest,
@@ -73,8 +72,7 @@ function groupOf(row: SelectRow): SelectGroupInfo {
 
 interface LoadingListSignature {
   Args: {
-    engine: SelectEngine;
-    feedback: LoadFeedbackTracker;
+    host: SelectHost;
     hasSkeletonBlock: boolean;
   };
   Blocks: { skeleton: [] };
@@ -86,15 +84,20 @@ const LoadingList: TemplateOnlyComponent<LoadingListSignature> = <template>
   adopted as a tab stop by a browser with keyboard-focusable scrollers — a stop onto
   nothing, in a panel the reader is still waiting on. }}
   <ul aria-busy="true" class="d-select__listbox --loading" tabindex="-1">
-    {{#if @engine.config.loadingStatus}}
-      <li class="d-select__loading-status" role="status">
+    {{#if @host.engine.config.loadingStatus}}
+      {{! Spoken through the announcer: a live region mounted with its text speaks
+        unreliably. }}
+      <li
+        class="d-select__loading-status"
+        {{didInsert @host.announcer.announceLoading}}
+      >
         {{dIcon "spinner" class="d-select__pending-icon"}}
         <span>
-          {{~@engine.text "loadingLabel"~}}
+          {{~@host.engine.text "loadingLabel"~}}
         </span>
       </li>
     {{/if}}
-    {{#each @feedback.skeletonRows key="key" as |row|}}
+    {{#each @host.feedback.skeletonRows key="key" as |row|}}
       <li class="d-select__skeleton" data-key={{row.key}}>
         {{#if @hasSkeletonBlock}}
           {{yield to="skeleton"}}
@@ -360,11 +363,7 @@ export default class SelectPanel<State> extends Component<
         {{/if}}
       {{/let}}
     {{else if @host.engine.pastePending}}
-      <LoadingList
-        @engine={{@host.engine}}
-        @feedback={{@host.feedback}}
-        @hasSkeletonBlock={{@blocks.skeleton}}
-      >
+      <LoadingList @hasSkeletonBlock={{@blocks.skeleton}} @host={{@host}}>
         <:skeleton>
           {{yield to="skeleton"}}
         </:skeleton>
@@ -377,11 +376,7 @@ export default class SelectPanel<State> extends Component<
         @retainWhileReloading={{@host.feedback.retainRowsWhileReloading}}
       >
         <:loading>
-          <LoadingList
-            @engine={{@host.engine}}
-            @feedback={{@host.feedback}}
-            @hasSkeletonBlock={{@blocks.skeleton}}
-          >
+          <LoadingList @hasSkeletonBlock={{@blocks.skeleton}} @host={{@host}}>
             <:skeleton>
               {{yield to="skeleton"}}
             </:skeleton>

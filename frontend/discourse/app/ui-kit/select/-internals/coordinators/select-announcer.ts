@@ -344,6 +344,14 @@ export default class SelectAnnouncer {
     }
   }
 
+  /** Speaks the loading caption, which a live region would miss on the render that mounts it. */
+  @action
+  announceLoading(): void {
+    if (this.#canReport()) {
+      this.#say(this.#engine.text("loadingLabel"));
+    }
+  }
+
   /**
    * Announces the keep-filtering hint once per query. The visible status node stays for
    * sighted users; a live region announces unreliably on the render that mounts it.
