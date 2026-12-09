@@ -281,6 +281,7 @@ module(
     test("open-list tracked position and divider changes rebuild without render errors", async function (assert) {
       const errors = [];
       setupOnerror((error) => errors.push(error));
+      // A second argument keeps tracked() from reading {} as decorator options.
       const settings = tracked({}, {});
       const action = { id: "action", name: "Action" };
       const options = () => [

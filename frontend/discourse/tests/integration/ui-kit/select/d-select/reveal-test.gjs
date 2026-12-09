@@ -239,14 +239,13 @@ module(
       await waitUntil(() =>
         announce
           .getCalls()
-          .some(({ args }) => /loading more/i.test(String(args[0])))
+          .some(({ args }) => args[0] === i18n("d_select.loading_more"))
       );
 
-      assert.true(
-        announce
-          .getCalls()
-          .some(({ args }) => /loading more/i.test(String(args[0]))),
-        "the held reveal announces that it started, so a completion is owed"
+      assert.strictEqual(
+        announce.withArgs(i18n("d_select.loading_more"), "polite").callCount,
+        1,
+        "the held reveal announces once that it started, so a completion is owed"
       );
 
       // Dispatched raw rather than through `triggerKeyEvent`, which awaits `settled()` and
@@ -500,7 +499,7 @@ module(
         announce
           .getCalls()
           .slice(initialAnnouncements)
-          .some(({ args }) => /loading more/i.test(args[0] ?? ""))
+          .some(({ args }) => args[0] === i18n("d_select.loading_more"))
       );
 
       assert
@@ -516,9 +515,7 @@ module(
           .slice(initialAnnouncements)
           .some(
             ({ args }) =>
-              typeof args[0] === "string" &&
-              /loading more/i.test(args[0]) &&
-              args[1] === "polite"
+              args[0] === i18n("d_select.loading_more") && args[1] === "polite"
           ),
         "server reveal announces loading more through the a11y service"
       );
@@ -534,10 +531,10 @@ module(
       assert.true(
         announce
           .getCalls()
+          .slice(initialAnnouncements)
           .some(
             ({ args }) =>
-              typeof args[0] === "string" &&
-              /loaded/i.test(args[0]) &&
+              args[0] === i18n("d_select.loading_complete") &&
               args[1] === "polite"
           ),
         "server reveal announces completion through the a11y service"
@@ -642,8 +639,7 @@ module(
         );
     });
 
-    test("the result count announces the true total and a client reveal never re-announces", async function (assert) {
-      let engine;
+    test("opening announces no count over the seeded row, and an inert client reveal stays silent", async function (assert) {
       const announce = sinon.spy(
         getOwner(this).lookup("service:a11y"),
         "announce"
@@ -667,7 +663,7 @@ module(
           "the seeded row carries the true client total"
         );
 
-      engine = probedEngine();
+      const engine = probedEngine();
 
       assert.strictEqual(
         announce.withArgs(trueCountMessage, "polite").callCount,
@@ -800,7 +796,7 @@ module(
       // A re-query also holds the old rows and also reads as pending, but it is a
       // replacement, not more results — and its rows/total are stale until it lands.
       assert.false(
-        during.some(({ args }) => /loading more/i.test(String(args[0]))),
+        during.some(({ args }) => args[0] === i18n("d_select.loading_more")),
         "a replacement query never announces loading more"
       );
       assert.false(

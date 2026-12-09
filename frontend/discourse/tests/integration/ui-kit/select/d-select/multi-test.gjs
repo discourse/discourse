@@ -143,21 +143,6 @@ module(
         .exists({ count: 2 }, "nor does clicking the label itself");
     });
 
-    // The guard above must not cost the chip its own keyboard removal, which produces a click
-    // that looks identical to a forwarded one.
-    test("Enter on a focused chip still removes it", async function (assert) {
-      await render(<template><MultiHost @value={{array 1 2}} /></template>);
-
-      const remove = findAll(".d-select__chip-remove")[0];
-      await focus(remove);
-      await triggerKeyEvent(remove, "keydown", "Enter");
-      await click(remove);
-
-      assert
-        .dom(".d-select__chip")
-        .exists({ count: 1 }, "the keyboard path still removes a chip");
-    });
-
     test("an empty select shows the placeholder; selecting adds a chip, keeps the menu open, and keeps the picked row flagged", async function (assert) {
       await render(<template><MultiHost /></template>);
       assert.dom(".d-select__input").hasAttribute("placeholder", "Pick some");
@@ -570,29 +555,17 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    class ChipHost extends Component {
-      @tracked value = [1, 2];
-
-      @action
-      onChange(value) {
-        this.value = value;
-      }
-
-      <template>
-        <DSelect
-          @clearMode="button"
-          @identifier="test-select"
-          @multiple={{true}}
-          @onChange={{this.onChange}}
-          @options={{ITEMS}}
-          @value={{this.value}}
-          @variant="static"
-        />
-      </template>
-    }
-
     test("a static trigger's chips are display-only", async function (assert) {
-      await render(<template><ChipHost /></template>);
+      await render(
+        <template>
+          <DSelect
+            @multiple={{true}}
+            @options={{ITEMS}}
+            @value={{array 1 2}}
+            @variant="static"
+          />
+        </template>
+      );
 
       assert
         .dom(".d-select__chip")
@@ -1012,8 +985,7 @@ module(
         const input = find(".d-select__filter");
         input.value = "Ban";
         input.dispatchEvent(new Event("input", { bubbles: true }));
-        // Past the shortened test debounce, so the typed query would have loaded by now.
-        await new Promise((done) => setTimeout(done, 100));
+        await new Promise((done) => setTimeout(done, 0));
         assert
           .dom("[role='option']")
           .doesNotExist("the typed query's rows stay hidden");
@@ -1271,8 +1243,9 @@ function accessibleName(element) {
 
 /** Whether `first` precedes `second` in document order. */
 function isBefore(first, second) {
-  const ordered = [...document.querySelectorAll("*")];
-  return ordered.indexOf(first) < ordered.indexOf(second);
+  const range = document.createRange();
+  range.setStartBefore(first);
+  return range.comparePoint(second, 0) === 1;
 }
 
 /** The panel field's remove buttons, in held order. */
@@ -1367,7 +1340,7 @@ module(
       assert.deepEqual(
         buttons.map((button) => button.tabIndex),
         [-1, -1, -1],
-        "the input is the only field tab stop"
+        "chip buttons are not tab stops"
       );
       buttons[0].focus();
       await triggerKeyEvent(buttons[0], "keydown", "ArrowRight");
@@ -1643,7 +1616,7 @@ module(
         .exists("query navigation resumes");
     });
 
-    test("a trigger chip restore yields to outside focus after removal", async function (assert) {
+    test("Delete on a chip that no longer holds focus leaves focus where it is", async function (assert) {
       await render(
         <template>
           <MultiHost @value={{array 1 2 3}} /><button

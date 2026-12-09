@@ -556,8 +556,11 @@ module(
         "the re-query keeps the current filter"
       );
       assert.strictEqual(load.lastCall.args[1].context.categoryId, 3);
-      const offset = load.lastCall.args[1].offset ?? 0;
-      assert.strictEqual(offset, 0, "the re-query starts from the first page");
+      assert.strictEqual(
+        load.lastCall.args[1].offset,
+        0,
+        "the re-query starts from the first page"
+      );
     });
 
     test("a pick that closes the panel defers its context change to the next open", async function (assert) {
@@ -810,7 +813,9 @@ module(
 
         assert.true(onChange.notCalled, "a retained row is never selected");
         await politeIncludes("Still loading");
-        assert.true(true, "the held Enter is announced");
+        assert
+          .dom("#a11y-announcements-polite")
+          .includesText("Still loading", "the held Enter is announced");
       } finally {
         pending.resolve([{ id: 3, name: "Bacon" }]);
         await typing;
@@ -849,7 +854,9 @@ module(
         pressEnter(".d-select__filter");
         assert.true(onChange.notCalled, "nothing is picked");
         await politeIncludes("Still loading");
-        assert.true(true, "the held Enter is announced");
+        assert
+          .dom("#a11y-announcements-polite")
+          .includesText("Still loading", "the held Enter is announced");
       } finally {
         pending.resolve([]);
         await typing;
@@ -932,7 +939,9 @@ module(
           pressEnter(input);
           assert.true(onChange.notCalled);
           await politeIncludes("Still loading");
-          assert.true(true, "even with no row to hold");
+          assert
+            .dom("#a11y-announcements-polite")
+            .includesText("Still loading", "even with no row to hold");
         } finally {
           pending.resolve([{ id: 1, name: "Apple" }]);
           await rendering;
