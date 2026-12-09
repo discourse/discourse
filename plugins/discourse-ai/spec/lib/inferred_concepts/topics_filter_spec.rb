@@ -171,6 +171,10 @@ RSpec.describe DiscourseAi::InferredConcepts::TopicsFilter do
         alias: "concepts:",
         priority: 1,
         type: "concept",
+        chip_merge: {
+          mode: "all",
+          quoted: true,
+        },
       )
       expect(concept_option[:delimiters].map { |d| d[:name] }).to eq(%w[, +])
       expect(concept_option[:prefixes].map { |p| p[:name] }).to eq(%w[-])

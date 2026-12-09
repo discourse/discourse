@@ -28,11 +28,11 @@ describe "Filtering topics" do
 
     sidebar.click_section_link("filter tags")
 
-    expect(topic_query_filter).to have_query("tag:tag1")
+    expect(topic_query_filter).to have_input_text("tag:tag1")
 
     sidebar.click_section_link("filter categories")
 
-    expect(topic_query_filter).to have_query("category:category1")
+    expect(topic_query_filter).to have_input_text("category:category1")
   end
 
   describe "when filtering by status" do
@@ -48,6 +48,7 @@ describe "Filtering topics" do
     end
 
     it "displays matching topics for a status query-string filter" do
+      SiteSetting.enable_topic_filter_builder = true
       sign_in(user)
 
       visit("/filter")
@@ -63,15 +64,18 @@ describe "Filtering topics" do
       expect(page).to have_current_path(topic.url)
 
       visit("/filter")
+      topic_query_filter.switch_to_text
       topic_query_filter.fill_in("status:open")
 
       expect(topic_list).to have_topic(topic)
       expect(topic_list).to have_no_topic(closed_topic)
 
-      topic_query_filter.fill_in("status:closed")
+      topic_query_filter.fill_in("status:closed", submit: false)
+      topic_query_filter.switch_to_builder
 
       expect(topic_list).to have_no_topic(topic)
       expect(topic_list).to have_topic(closed_topic)
+      expect(page).to have_current_path("/filter?q=status%3Aclosed")
       expect(topic_query_filter).to have_token("status", text: "closed")
 
       topic_query_filter.remove_token("status")
@@ -82,6 +86,30 @@ describe "Filtering topics" do
     end
   end
 
+  it "combines categories in one chip and returns topics from either category" do
+    SiteSetting.enable_topic_filter_builder = true
+    SiteSetting.slug_generation_method = "encoded"
+    bugs = Fabricate(:category, name: "Bugs")
+    parent = Fabricate(:category, name: "日本語")
+    ideas = Fabricate(:category, name: "Feature Requests", parent_category: parent)
+    bug = Fabricate(:topic, category: bugs)
+    idea = Fabricate(:topic, category: ideas)
+    other = Fabricate(:topic)
+
+    sign_in(user)
+    visit("/filter")
+    topic_query_filter.add_filter("category", bugs.name)
+    topic_query_filter.add_filter("category", ideas.name)
+
+    query = "category:bugs,日本語:feature-requests"
+    expect(topic_query_filter).to have_query(query)
+    expect(topic_list).to have_topic(bug)
+    expect(topic_list).to have_topic(idea)
+    expect(topic_list).to have_no_topic(other)
+    topic_query_filter.switch_to_text
+    expect(topic_query_filter).to have_input_text(query)
+  end
+
   describe "when filtering by tags" do
     fab!(:tag) { Fabricate(:tag, name: "tag1") }
     fab!(:tag2) { Fabricate(:tag, name: "tag2") }
@@ -89,15 +117,48 @@ describe "Filtering topics" do
     fab!(:topic_with_tag2) { Fabricate(:topic, tags: [tag2]) }
     fab!(:topic_with_tag_and_tag2) { Fabricate(:topic, tags: [tag, tag2]) }
 
-    it "adds a tag filter from the filter button" do
-      sign_in(user)
-
+    it "lets guests select the untagged filter" do
+      SiteSetting.enable_topic_filter_builder = true
+      untagged = Fabricate(:topic)
       visit("/filter")
-      topic_query_filter.add_filter("tag", "tag2")
 
-      expect(topic_query_filter).to have_token("tag", text: "tag2")
-      expect(topic_list).to have_topics(count: 2)
+      topic_query_filter.choose_filter("in:untagged")
+
+      expect(topic_query_filter).to have_query("in:untagged")
+      expect(topic_list).to have_topic(untagged)
       expect(topic_list).to have_no_topic(topic_with_tag)
+    end
+
+    it "combines tags and switches between matching all and any" do
+      SiteSetting.enable_topic_filter_builder = true
+      sign_in(user)
+      visit("/filter")
+
+      topic_query_filter.add_filter("tag", tag.name)
+      topic_query_filter.add_filter("tag", tag2.name)
+
+      expect(topic_query_filter).to have_query("tag:#{tag.name}+#{tag2.name}")
+      expect(topic_list).to have_topic(topic_with_tag_and_tag2)
+      expect(topic_list).to have_no_topic(topic_with_tag)
+      expect(topic_list).to have_no_topic(topic_with_tag2)
+
+      topic_query_filter.edit_filter("tag", "#{tag.name}, #{tag2.name}")
+
+      expect(topic_query_filter).to have_query("tag:#{tag.name},#{tag2.name}")
+      expect(topic_list).to have_topics(count: 3)
+    end
+
+    it "excludes tagged topics from the filter button" do
+      SiteSetting.enable_topic_filter_builder = true
+      sign_in(user)
+      visit("/filter")
+
+      topic_query_filter.add_filter("tag", tag2.name, exclude: true)
+
+      expect(topic_query_filter).to have_query("-tag:#{tag2.name}")
+      expect(topic_list).to have_topic(topic_with_tag)
+      expect(topic_list).to have_no_topic(topic_with_tag2)
+      expect(topic_list).to have_no_topic(topic_with_tag_and_tag2)
     end
 
     it "displays matching topics for a tag query-string filter" do

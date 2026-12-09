@@ -21,6 +21,15 @@ RSpec.describe "Topic voting" do
     sign_in(admin)
   end
 
+  it "shows the direction of each vote bound on the filter chip" do
+    SiteSetting.enable_topic_filter_builder = true
+    visit("/filter?q=votes-min%3A1%20votes-max%3A5")
+
+    filters = PageObjects::Components::TopicQueryFilter.new
+    expect(filters).to have_token("votes-min", text: "At least 1 vote")
+    expect(filters).to have_token("votes-max", text: "At most 5 votes")
+  end
+
   it "enables voting in category topics and votes" do
     category_page.visit(category1)
     expect(PageObjects::Components::TopicList.new).to have_topic(topic1)

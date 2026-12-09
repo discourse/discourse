@@ -20,6 +20,8 @@ function buildTips() {
     },
     {
       name: "tag:",
+      chip_merge: { mode: "all" },
+      alias: "tags:",
       description: "Pick tags",
       type: "tag",
       priority: 1,
@@ -207,6 +209,26 @@ module("Unit | Utility | FilterSuggestions", function (hooks) {
     assert.true(suggestions[0].isSuggestion, "marks as suggestion items");
   });
 
+  test("topic date shortcuts retain their calendar units", async function (assert) {
+    const tips = [{ name: "created-after:", type: "date" }];
+    const { suggestions } = await FilterSuggestions.getSuggestions(
+      "created-after:",
+      tips
+    );
+    assert.deepEqual(
+      suggestions.map((option) => option.term),
+      ["1", "1w", "1mo", "1y"]
+    );
+    const byDays = await FilterSuggestions.getSuggestions(
+      "created-after:30",
+      tips
+    );
+    assert.deepEqual(
+      byDays.suggestions.map((option) => option.term),
+      ["30"]
+    );
+  });
+
   test("date suggestions filter by value and description", async function (assert) {
     const tips = buildTips();
 
@@ -302,6 +324,28 @@ module("Unit | Utility | FilterSuggestions", function (hooks) {
     assert.strictEqual(suggestions.length, 20, "limits results to 20");
   });
 
+  test("tag continuations use the chosen delimiter throughout the list", async function (assert) {
+    pretender.get("/tags/filter/search.json", () =>
+      response({ results: [{ name: "code", count: 2 }] })
+    );
+
+    for (const query of ["-tags:photos, art, code", "-tags:photos+art+code"]) {
+      const { suggestions } = await FilterSuggestions.getSuggestions(
+        query,
+        buildTips()
+      );
+      assert.deepEqual(
+        suggestions.map(({ name }) => name),
+        [
+          query.replaceAll(" ", ""),
+          "-tags:photos,art,code,",
+          "-tags:photos+art+code+",
+        ],
+        `offers both continuations for ${query}`
+      );
+    }
+  });
+
   test("username suggestions include delimiters when exact match is present", async function (assert) {
     pretender.get("/u/search/users.json", () =>
       response({ users: [{ username: "sam", name: "Sam" }] })
@@ -331,6 +375,35 @@ module("Unit | Utility | FilterSuggestions", function (hooks) {
     const names = res.suggestions.map((s) => s.name);
 
     assert.true(names.includes("group:team"), "includes group name suggestion");
+  });
+
+  test("attendee shortcuts match their descriptions and can continue a list", async function (assert) {
+    pretender.get("/u/search/users.json", () => response({ users: [] }));
+    const tips = [
+      {
+        name: "event-attending:",
+        type: "username",
+        chip_merge: { mode: "any" },
+        extra_entries: [{ name: "me", description: "Events you're going to" }],
+      },
+    ];
+    const suggest = (search) =>
+      FilterSuggestions.getEditorSuggestions(
+        "event-attending",
+        search,
+        tips,
+        buildContext()
+      );
+
+    assert.deepEqual(
+      (await suggest("going")).map((item) => item.name),
+      ["event-attending:me"]
+    );
+    assert.deepEqual(
+      (await suggest("sam,m")).map((item) => item.name),
+      ["event-attending:sam,me"]
+    );
+    assert.deepEqual(await suggest("me,"), []);
   });
 
   test("username_group_list suggests users and filters out already-used values", async function (assert) {
@@ -386,6 +459,52 @@ module("Unit | Utility | FilterSuggestions", function (hooks) {
     assert.true(
       exact.suggestions.map((s) => s.name).includes("assigned:sam,"),
       "offers the delimiter continuation for an exact match"
+    );
+  });
+
+  test("continues only compatible notification levels in a merged chip", async function (assert) {
+    const tips = [
+      {
+        name: "in:",
+        chip_merge: { mode: "any", only: ["watching", "tracking", "muted"] },
+      },
+      ...["watching", "tracking", "muted", "pinned"].map((level) => ({
+        name: "in:" + level,
+      })),
+    ];
+    const { suggestions } = await FilterSuggestions.getSuggestions(
+      "-in:watching,",
+      tips
+    );
+    assert.deepEqual(
+      suggestions.map(({ name }) => name),
+      ["-in:watching,tracking", "-in:watching,muted"]
+    );
+  });
+
+  test("switches list operators outside quoted custom values", async function (assert) {
+    registerFilterTypeSuggester("quoted", ({ searchTerm }) => [
+      { term: searchTerm, quote: true },
+    ]);
+    const tips = [
+      {
+        name: "custom:",
+        type: "quoted",
+        chip_merge: { mode: "all", quoted: true },
+        delimiters: [{ name: "," }, { name: "+" }],
+      },
+    ];
+    const { suggestions } = await FilterSuggestions.getSuggestions(
+      `custom:"C++",'Auth, SSO'`,
+      tips
+    );
+    assert.deepEqual(
+      suggestions.map(({ name }) => name),
+      [
+        'custom:"C++","Auth, SSO"',
+        `custom:"C++",'Auth, SSO',`,
+        `custom:"C++"+'Auth, SSO'+`,
+      ]
     );
   });
 

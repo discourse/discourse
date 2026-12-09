@@ -1,12 +1,18 @@
 import { ajax } from "discourse/lib/ajax";
-import escapeRegExp from "discourse/lib/escape-regexp";
+import {
+  findFilterTip,
+  normalizeTagFilterSpacing,
+  parseFilterToken,
+  splitFilterQuery,
+  splitFilterValues,
+  TOPIC_DATE_FILTER,
+} from "discourse/lib/filter-query-tokens";
+import { searchForTerm } from "discourse/lib/search";
 import { removeAccents } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
 import { i18n } from "discourse-i18n";
 
 const MAX_RESULTS = 20;
-const SEGMENT_PATTERN = /"[^"]*"|'[^']*'|\S+/g;
-const PREFIX_PATTERN = /^(?:-=|=-|-|=)/;
 const EMPTY_SEGMENT = Object.freeze({
   word: "",
   prefix: "",
@@ -23,16 +29,74 @@ export function resetFilterTypeSuggesters() {
   customTypeSuggesters.clear();
 }
 
+export function searchFilterOptions(options, query) {
+  const search = query.trim().toLowerCase();
+  if (!search) {
+    return options;
+  }
+
+  const exact = [];
+  const prefixes = [];
+  const names = [];
+  const descriptions = [];
+  for (const option of options) {
+    const labels = [option.term ?? option.name, option.alias]
+      .filter(Boolean)
+      .map((label) => label.toLowerCase());
+    if (labels.includes(search) || labels.includes(search + ":")) {
+      exact.push(option);
+    } else if (labels.some((label) => label.startsWith(search))) {
+      prefixes.push(option);
+    } else if (labels.some((label) => label.includes(search))) {
+      names.push(option);
+    } else if (option.description?.toLowerCase().includes(search)) {
+      descriptions.push(option);
+    }
+  }
+  return [...exact, ...prefixes, ...names, ...descriptions];
+}
+
+function presetSuggestions(filterName, value, tips, only, prefix = "") {
+  const key = filterName + ":";
+  const { values } = splitFilterValues(value, ",");
+  const search = values.pop();
+  const previous = values.map((part) => part.trim());
+  if (previous.length && !previous.every((term) => only?.includes(term))) {
+    return [];
+  }
+
+  const options = [];
+  for (const tip of tips) {
+    if (!tip.name.startsWith(key) || tip.name === key) {
+      continue;
+    }
+    const term = tip.name.slice(key.length);
+    if (previous.length && (!only.includes(term) || previous.includes(term))) {
+      continue;
+    }
+    options.push({
+      ...tip,
+      term,
+      name: prefix + key + [...previous, term].join(","),
+      isSuggestion: true,
+    });
+  }
+  return searchFilterOptions(options, search);
+}
+
 /**
  * @typedef {{ name: string, description: string }} FilterOptionModifier
  * @typedef {{ id: number, name: string, slug: string }} FilterCategory
+ * @typedef {{ available_locales: { value: string, name: string }[], available_content_localization_locales: { value: string }[] }} FilterLocaleSettings
  * @typedef {object} FilterTip
  * @property {string} name
  * @property {string} description
+ * @property {string} [icon]
  * @property {string} [alias]
  * @property {number} [priority]
  * @property {string} [type]
  * @property {number} [min]
+ * @property {import("discourse/models/topic-list").TopicListFilterOption["chip_merge"]} [chip_merge]
  * @property {FilterOptionModifier[]} [prefixes]
  * @property {FilterOptionModifier[]} [delimiters]
  * @property {FilterOptionModifier[]} [extra_entries]
@@ -49,11 +113,11 @@ export default class FilterSuggestions {
    * Main entry point - takes raw input text and available tips, returns suggestions
    * @param {string} text - The full input text from the user
    * @param {FilterTip[]} [tips] - Available filter tips from the server
-   * @param {{ site?: { categories?: FilterCategory[] } }} [context] - Additional context (site data, etc.)
+   * @param {{ site?: { categories?: FilterCategory[] }, siteSettings?: FilterLocaleSettings }} [context]
    * @returns {Promise<{ suggestions: Array<FilterTip | FilterSuggestion>, activeFilter: string | null }>}
    */
   static async getSuggestions(text, tips = [], context = {}) {
-    const lastSegment = parseLastSegment(text);
+    const lastSegment = parseLastSegment(normalizeTagFilterSpacing(text));
 
     if (!lastSegment.word) {
       return {
@@ -64,6 +128,23 @@ export default class FilterSuggestions {
 
     if (lastSegment.filterName) {
       const tip = this.findTipForFilter(lastSegment.filterName, tips);
+
+      if (
+        !tip?.type &&
+        tip?.chip_merge?.only &&
+        lastSegment.value.includes(",")
+      ) {
+        return {
+          suggestions: presetSuggestions(
+            lastSegment.filterName,
+            lastSegment.value,
+            tips,
+            tip.chip_merge.only,
+            lastSegment.prefix
+          ),
+          activeFilter: lastSegment.filterName,
+        };
+      }
 
       if (tip?.type) {
         const suggestions = await this.getFilterSuggestionsByType(
@@ -93,13 +174,45 @@ export default class FilterSuggestions {
   }
 
   static findTipForFilter(filterName, tips) {
-    return tips.find((tip) => {
-      const normalize = (str) => (str ? str.replace(/:$/, "") : str);
-      return (
-        normalize(tip.name) === filterName ||
-        normalize(tip.alias) === filterName
+    return findFilterTip(filterName, tips);
+  }
+
+  static async getEditorSuggestions(filterName, value, tips, context) {
+    const tip = this.findTipForFilter(filterName, tips);
+    if (filterName === "topic") {
+      // Only leading IDs are list entries. The title itself can contain commas.
+      const [, idList, term] = value.trim().match(/^((?:\d+\s*,\s*)*)(.*)$/s);
+      if (!term) {
+        return [];
+      }
+
+      const prefix = idList.replace(/\s/g, "");
+      const previousIds = prefix.split(",");
+      const { topics } = await searchForTerm(term, {
+        typeFilter: "topic",
+        restrictToArchetype: "regular",
+        searchForId: true,
+        skipSearchLog: true,
+      });
+
+      return topics
+        .filter(({ id }) => !previousIds.includes(String(id)))
+        .map(({ id, title }) => ({
+          name: `topic:${prefix}${id}`,
+          term: title,
+          description: `#${id}`,
+        }));
+    }
+
+    if (tip?.type) {
+      return this.getFilterSuggestionsByType(
+        tip,
+        { filterName, value },
+        context
       );
-    });
+    }
+
+    return presetSuggestions(filterName, value, tips, tip?.chip_merge?.only);
   }
 
   static filterTips(tips, searchTerm, prefix = "") {
@@ -187,8 +300,10 @@ export default class FilterSuggestions {
         return await suggester.getUserSuggestions();
       case "group":
         return await suggester.getGroupSuggestions();
+      case "locale":
+        return suggester.getLocaleSuggestions();
       case "username_group_list":
-        return await suggester.getUsernameGroupListSuggestions();
+        return await suggester.getUserSuggestions({ includeGroups: true });
       case "date":
         return suggester.getDateSuggestions();
       case "number":
@@ -209,25 +324,16 @@ function parseLastSegment(text) {
     return EMPTY_SEGMENT;
   }
 
-  const word = text.match(SEGMENT_PATTERN)?.at(-1);
-
+  const word = splitFilterQuery(text).at(-1);
   if (!word) {
     return EMPTY_SEGMENT;
   }
-
-  const prefix = word.match(PREFIX_PATTERN)?.[0] || "";
-  const withoutPrefix = word.substring(prefix.length);
-  const colonIndex = withoutPrefix.indexOf(":");
-
-  if (colonIndex <= 0) {
-    return { word, prefix, filterName: null, value: null };
-  }
-
+  const { prefix, filterName, value } = parseFilterToken(word);
   return {
     word,
-    prefix,
-    filterName: withoutPrefix.substring(0, colonIndex),
-    value: withoutPrefix.substring(colonIndex + 1),
+    prefix: filterName ? prefix : word.match(/^(?:-=|=-|-|=)/)?.[0] || "",
+    filterName,
+    value,
   };
 }
 
@@ -257,21 +363,22 @@ class FilterTypeValueSuggester {
   parseMultiValue() {
     const value = this.segment.value || "";
 
-    if (this.tip.delimiters) {
-      const delimiterPattern = new RegExp(
-        `[${this.tip.delimiters.map((d) => escapeRegExp(d.name)).join("")}]`
+    const delimiters =
+      this.tip.delimiters?.map((delimiter) => delimiter.name) ??
+      (this.tip.chip_merge?.mode === "any" ? [","] : []);
+    if (delimiters.length) {
+      const { values: parts, separators } = splitFilterValues(
+        value,
+        delimiters
       );
-
-      const parts = value.split(delimiterPattern);
       this.previousValues = parts
         .slice(0, -1)
         .map((p) => p.trim())
         .filter(Boolean);
       this.searchTerm = parts.at(-1).trim();
-      this.valuePrefix = value.substring(
-        0,
-        value.length - this.searchTerm.length
-      );
+      this.valuePrefix = separators
+        .map((separator, index) => parts[index].trim() + separator)
+        .join("");
     } else {
       this.previousValues = [];
       this.searchTerm = value;
@@ -279,8 +386,8 @@ class FilterTypeValueSuggester {
     }
   }
 
-  buildSuggestionName(term) {
-    return `${this.prefix}${this.filterName}:${this.valuePrefix}${term}`;
+  buildSuggestionName(term, valuePrefix = this.valuePrefix) {
+    return `${this.prefix}${this.filterName}:${valuePrefix}${term}`;
   }
 
   prepareDelimiterSuggestions(results) {
@@ -289,17 +396,22 @@ class FilterTypeValueSuggester {
     }
     results.forEach((r) => (r.delimiters = this.tip.delimiters));
 
-    const used = new Set(this.previousValues.map((v) => v.toLowerCase()));
-    results = results.filter((r) => !used.has((r.term || "").toLowerCase()));
+    const normalize = (term) => this.#unquote(term || "").toLowerCase();
+    const used = new Set(this.previousValues.map(normalize));
+    results = results.filter((r) => !used.has(normalize(r.term)));
 
-    const searchLower = (this.searchTerm || "").toLowerCase();
-    if (
-      searchLower &&
-      results.some((r) => (r.term || "").toLowerCase() === searchLower)
-    ) {
+    const searchLower = normalize(this.searchTerm);
+    if (searchLower && results.some((r) => normalize(r.term) === searchLower)) {
       this.tip.delimiters.forEach((delimiter) => {
+        const valuePrefix =
+          this.tip.chip_merge?.mode === "all" && this.previousValues.length
+            ? this.previousValues.join(delimiter.name) + delimiter.name
+            : this.valuePrefix;
         results.push({
-          name: this.buildSuggestionName(`${this.searchTerm}${delimiter.name}`),
+          name: this.buildSuggestionName(
+            `${this.searchTerm}${delimiter.name}`,
+            valuePrefix
+          ),
           description: delimiter.description,
           isSuggestion: true,
           delimiters: this.tip.delimiters,
@@ -333,7 +445,9 @@ class FilterTypeValueSuggester {
       .map((cat) => {
         const ancestors = categoryAncestors(cat, byId);
         // a full `parent:child` path stays unambiguous when child slugs repeat
-        const term = [...ancestors, cat].map((c) => c.slug).join(":");
+        const term = [...ancestors, cat]
+          .map((c) => decodeURIComponent(c.slug))
+          .join(":");
 
         return {
           name: this.buildSuggestionName(term),
@@ -389,76 +503,105 @@ class FilterTypeValueSuggester {
   }
 
   quoteIfNeeded(name) {
-    if (!/[\s&\-()'"]/.test(name)) {
+    if (
+      !/[\s&\-()'"]/.test(name) &&
+      !(this.tip.chip_merge?.quoted && /[,+]/.test(name))
+    ) {
       return name;
     }
 
     return name.includes('"') ? `'${name}'` : `"${name}"`;
   }
 
-  async getUserSuggestions() {
-    return this.prepareDelimiterSuggestions(await this.#fetchUsers());
+  getLocaleSuggestions() {
+    const settings = this.context.siteSettings;
+    if (!settings?.available_content_localization_locales?.length) {
+      return [];
+    }
+    const supported = new Map(
+      settings.available_content_localization_locales.map(({ value }) => [
+        value.toLowerCase(),
+        value,
+      ])
+    );
+    const previous = this.previousValues.map((code) =>
+      supported.get(code.toLowerCase())
+    );
+    if (previous.includes(undefined)) {
+      return [];
+    }
+
+    this.valuePrefix = previous.length ? previous.join(",") + "," : "";
+    this.searchTerm =
+      supported.get(this.searchTerm.toLowerCase()) ?? this.searchTerm;
+    const normalize = (text) => removeAccents(text.toLowerCase());
+    const term = normalize(this.searchTerm);
+    const results = settings.available_locales
+      .filter(
+        ({ value, name }) =>
+          supported.has(value.toLowerCase()) &&
+          normalize(`${value} ${name || ""}`).includes(term)
+      )
+      .map(({ value, name }) => ({
+        name: this.buildSuggestionName(value),
+        term: value,
+        description: name,
+        isSuggestion: true,
+      }));
+
+    return this.prepareDelimiterSuggestions(results);
   }
 
   async getGroupSuggestions() {
     return this.prepareDelimiterSuggestions(await this.#fetchGroups());
   }
 
-  async getUsernameGroupListSuggestions() {
-    let suggestions = [];
-
-    if (this.tip.extra_entries && this.previousValues.length === 0) {
-      suggestions = this.tip.extra_entries
-        .filter((entry) => {
-          if (!this.searchTerm) {
-            return true;
-          }
-
-          const searchLower = this.searchTerm.toLowerCase();
-
-          return (
-            entry.name.toLowerCase().includes(searchLower) ||
-            entry.description.toLowerCase().includes(searchLower)
-          );
-        })
-        .map((entry) => ({
-          name: this.buildSuggestionName(entry.name),
-          description: entry.description,
-          term: entry.name,
-          isSuggestion: true,
-        }));
+  async getUserSuggestions({ includeGroups = false } = {}) {
+    const search = this.searchTerm.toLowerCase();
+    const standalone = this.tip.chip_merge?.standalone || [];
+    const previous = this.previousValues.map((value) => value.toLowerCase());
+    if (previous.some((value) => standalone.includes(value))) {
+      return [];
     }
+    const shortcuts = (this.tip.extra_entries || [])
+      .filter(
+        ({ name, description }) =>
+          !previous.includes(name) &&
+          !(previous.length && standalone.includes(name)) &&
+          (name.toLowerCase().includes(search) ||
+            description.toLowerCase().includes(search))
+      )
+      .map(({ name, description }) => ({
+        name: this.buildSuggestionName(name),
+        description,
+        term: name,
+        isSuggestion: true,
+      }));
 
-    suggestions = this.prepareDelimiterSuggestions(
-      suggestions.concat(await this.#fetchUsers(), await this.#fetchGroups(5))
-    );
+    const [users, groups] = await Promise.all([
+      this.#fetchUsers(),
+      includeGroups ? this.#fetchGroups(5) : [],
+    ]);
+    const suggestions = this.prepareDelimiterSuggestions([
+      ...shortcuts,
+      ...users,
+      ...groups,
+    ]);
 
-    const searchLower = this.searchTerm?.toLowerCase();
-
+    const exact = (suggestion) => suggestion.term?.toLowerCase() === search;
     return suggestions
-      .sort((a, b) => {
-        const aExact = (a.term || "").toLowerCase() === searchLower;
-        const bExact = (b.term || "").toLowerCase() === searchLower;
-
-        if (aExact && !bExact) {
-          return -1;
-        }
-
-        if (!aExact && bExact) {
-          return 1;
-        }
-
-        return 0;
-      })
+      .sort((a, b) => Number(exact(b)) - Number(exact(a)))
       .slice(0, MAX_RESULTS);
   }
 
   getDateSuggestions() {
+    const useCalendarUnits =
+      TOPIC_DATE_FILTER.test(this.filterName) && !/^\d+$/.test(this.searchTerm);
     const options = [
       { value: "1", key: "yesterday" },
-      { value: "7", key: "last_week" },
-      { value: "30", key: "last_month" },
-      { value: "365", key: "last_year" },
+      { value: useCalendarUnits ? "1w" : "7", key: "last_week" },
+      { value: useCalendarUnits ? "1mo" : "30", key: "last_month" },
+      { value: useCalendarUnits ? "1y" : "365", key: "last_year" },
     ];
 
     return options
@@ -498,7 +641,7 @@ class FilterTypeValueSuggester {
   async getCustomSuggestions(callback) {
     try {
       const rawResults = await callback({
-        searchTerm: this.searchTerm,
+        searchTerm: this.#unquote(this.searchTerm),
         previousValues: this.previousValues,
         tip: this.tip,
         context: this.context,
@@ -520,6 +663,12 @@ class FilterTypeValueSuggester {
     }
   }
 
+  #unquote(term) {
+    return this.tip.chip_merge?.quoted
+      ? term.replace(/^(["'])(.*)\1$/, "$2")
+      : term;
+  }
+
   async #fetchGroups(limit = 10) {
     const data = { limit };
 
@@ -532,6 +681,7 @@ class FilterTypeValueSuggester {
 
       return response.map((group) => ({
         name: this.buildSuggestionName(group.name),
+        kind: "group",
         description: group.full_name || group.name,
         term: group.name,
         isSuggestion: true,
@@ -555,6 +705,7 @@ class FilterTypeValueSuggester {
 
       return response.users.map((user) => ({
         name: this.buildSuggestionName(user.username),
+        kind: "user",
         description: user.name || "",
         term: user.username,
         isSuggestion: true,

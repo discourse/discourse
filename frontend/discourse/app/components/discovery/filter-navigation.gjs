@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { LinkTo } from "@ember/routing";
+import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import BulkSelectToggle from "discourse/components/bulk-select-toggle";
 import FilterNavigationBuilder from "discourse/components/discovery/filter-navigation-builder";
@@ -18,9 +19,12 @@ import { i18n } from "discourse-i18n";
 
 export default class DiscoveryFilterNavigation extends Component {
   @service currentUser;
+  @service keyValueStore;
   @service site;
+  @service siteSettings;
 
-  @tracked textMode = false;
+  @tracked
+  textMode = this.keyValueStore.getItem(this.#editorModeKey) === "text";
   @resettableTracked filterQueryString = this.args.queryString;
 
   get showBulkSelectInNavControls() {
@@ -34,21 +38,38 @@ export default class DiscoveryFilterNavigation extends Component {
   }
 
   get builderMode() {
-    return !this.textMode && !this.queryLabel;
+    return (
+      this.siteSettings.enable_topic_filter_builder &&
+      !this.textMode &&
+      !this.queryLabel
+    );
   }
 
   get queryLabel() {
     return this.args.queryLabel?.trim();
   }
 
-  @bind
-  showTextMode() {
-    this.textMode = true;
+  get #editorModeKey() {
+    return `filter-editor-mode-${this.currentUser?.id ?? "anon"}`;
   }
 
   @bind
-  showBuilderMode() {
-    this.textMode = false;
+  setTextMode(textMode) {
+    this.textMode = textMode;
+    if (!textMode && this.filterQueryString !== this.args.queryString) {
+      this.args.updateTopicsListQueryParams(this.filterQueryString);
+    }
+    this.keyValueStore.setItem(
+      this.#editorModeKey,
+      textMode ? "text" : "builder"
+    );
+
+    schedule("afterRender", () => {
+      const selector = textMode
+        ? "#topic-query-filter-input"
+        : ".filter-navigation-builder__add";
+      document.querySelector(selector)?.focus();
+    });
   }
 
   @bind
@@ -90,25 +111,28 @@ export default class DiscoveryFilterNavigation extends Component {
               {{i18n "filters.filter.reset"}}
             </span>
           </LinkTo>
-        {{else if this.textMode}}
+        {{else if this.builderMode}}
+          <FilterNavigationBuilder
+            @initialInputValue={{this.filterQueryString}}
+            @onChange={{this.updateQueryString}}
+            @onEditAsText={{fn this.setTextMode true}}
+            @tips={{@tips}}
+          />
+        {{else}}
           <FilterNavigationMenu
             @initialInputValue={{this.filterQueryString}}
             @onChange={{this.updateQueryString}}
             @tips={{@tips}}
           />
-          <DButton
-            class="topic-query-filter__mode-toggle btn-default"
-            @action={{this.showBuilderMode}}
-            @icon="list"
-            @title="filter.use_builder"
-          />
-        {{else}}
-          <FilterNavigationBuilder
-            @initialInputValue={{this.filterQueryString}}
-            @onChange={{this.updateQueryString}}
-            @onEditAsText={{this.showTextMode}}
-            @tips={{@tips}}
-          />
+          {{#if this.siteSettings.enable_topic_filter_builder}}
+            <DButton
+              class="topic-query-filter__mode-toggle btn-default"
+              @action={{fn this.setTextMode false}}
+              @ariaLabel="filter.use_builder"
+              @icon="sliders"
+              @title="filter.use_builder"
+            />
+          {{/if}}
         {{/if}}
 
         {{#unless this.builderMode}}

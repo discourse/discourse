@@ -1,19 +1,25 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
+import { guidFor } from "@ember/object/internals";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
+import { service } from "@ember/service";
 import FilterNavigationToken, {
   filterEditorData,
   FilterTokenEditor,
 } from "discourse/components/discovery/filter-navigation-token";
+import FilterPickerList from "discourse/components/discovery/filter-picker-list";
 import DMenu from "discourse/float-kit/components/d-menu";
 import withEventValue from "discourse/helpers/with-event-value";
-import { splitFilterQuery } from "discourse/lib/filter-query-tokens";
+import {
+  addFilterToken,
+  groupFilterTokens,
+  splitFilterQuery,
+} from "discourse/lib/filter-query-tokens";
+import { searchFilterOptions } from "discourse/lib/filter-suggestions";
 import DButton from "discourse/ui-kit/d-button";
-import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
@@ -52,11 +58,11 @@ const FILTER_ORDER = [
 
 class AddFilterMenu extends Component {
   @tracked search = "";
-  @tracked selectedIndex = 0;
 
   /** The filter picked from the list, whose values now take its place. */
   @tracked chosen = null;
 
+  inputId = `filter-picker-${guidFor(this)}`;
   labelFor = (tip) => tip.name.replace(/:$/, "");
 
   get editorData() {
@@ -64,31 +70,29 @@ class AddFilterMenu extends Component {
       filterName: this.labelFor(this.chosen),
       tips: this.args.tips,
       tokens: this.args.tokens,
+      creatorKinds: this.args.creatorKinds,
       onCommit: this.commit,
       onBack: this.backToFilters,
     });
   }
 
   get filters() {
-    const search = this.search.trim().toLowerCase();
-
-    return this.args.filters.filter(
-      (tip) =>
-        !search ||
-        tip.name.includes(search) ||
-        tip.description?.toLowerCase().includes(search)
-    );
+    return searchFilterOptions(this.args.filters, this.search);
   }
 
   @action
   updateSearch(value) {
     this.search = value;
-    this.selectedIndex = 0;
   }
 
   @action
   choose(tip) {
-    this.chosen = tip;
+    if (tip.name.endsWith(":")) {
+      this.chosen = tip;
+    } else {
+      this.args.onAdd(tip.name);
+      this.args.close();
+    }
   }
 
   @action
@@ -108,61 +112,54 @@ class AddFilterMenu extends Component {
     element.focus();
   }
 
-  @action
-  handleKeydown(event) {
-    const count = this.filters.length;
-
-    switch (event.key) {
-      case "ArrowDown":
-        event.preventDefault();
-        if (count) {
-          this.selectedIndex = (this.selectedIndex + 1) % count;
-        }
-        break;
-      case "ArrowUp":
-        event.preventDefault();
-        if (count) {
-          this.selectedIndex =
-            this.selectedIndex <= 0 ? count - 1 : this.selectedIndex - 1;
-        }
-        break;
-      case "Enter":
-        event.preventDefault();
-        if (this.filters[this.selectedIndex]) {
-          this.choose(this.filters[this.selectedIndex]);
-        }
-        break;
-    }
-  }
-
   <template>
     {{#if this.chosen}}
       <FilterTokenEditor @close={{@close}} @data={{this.editorData}} />
     {{else}}
       <div class="filter-navigation-builder__menu">
-        <input
-          aria-label={{i18n "filter.search_filters"}}
-          autocapitalize="none"
-          autocomplete="off"
-          autocorrect="off"
-          class="filter-navigation-builder__menu-search"
-          placeholder={{i18n "filter.search_filters"}}
-          type="text"
-          value={{this.search}}
-          {{on "input" (withEventValue this.updateSearch)}}
-          {{on "keydown" this.handleKeydown}}
-          {{didInsert this.focusInput}}
-        />
+        <div class="filter-navigation-builder__menu-header">
+          <input
+            aria-autocomplete="list"
+            aria-controls={{concat this.inputId "-options"}}
+            aria-expanded="true"
+            aria-label={{i18n "filter.search_filters"}}
+            autocapitalize="none"
+            autocomplete="off"
+            autocorrect="off"
+            class="filter-navigation-builder__menu-search"
+            id={{this.inputId}}
+            placeholder={{i18n "filter.search_filters"}}
+            role="combobox"
+            type="text"
+            value={{this.search}}
+            {{on "input" (withEventValue this.updateSearch)}}
+            {{didInsert this.focusInput}}
+          />
+          {{#if @onEditAsText}}
+            <DButton
+              class="filter-navigation-builder__edit-as-text btn-default"
+              @action={{@onEditAsText}}
+              @ariaLabel="filter.edit_as_text"
+              @icon="keyboard"
+              @title="filter.edit_as_text"
+            />
+          {{/if}}
+        </div>
 
-        <DDropdownMenu as |dropdown|>
-          {{#each this.filters as |tip index|}}
+        <FilterPickerList
+          role="listbox"
+          @entryFocus="first"
+          @inputId={{this.inputId}}
+          @items={{this.filters}}
+          @label={{i18n "filter.search_filters"}}
+          @query={{this.search}}
+          as |dropdown|
+        >
+          {{#each this.filters as |tip|}}
             <dropdown.item
-              class={{dConcatClass
-                "filter-navigation__tip-item"
-                "--stacked"
-                (if (eq index this.selectedIndex) "--selected")
-              }}
+              class="filter-navigation__tip-item --stacked"
               data-filter={{tip.name}}
+              role="option"
               {{on "click" (fn this.choose tip)}}
             >
               <span class="filter-navigation__tip-name">
@@ -175,20 +172,7 @@ class AddFilterMenu extends Component {
               {{/if}}
             </dropdown.item>
           {{/each}}
-
-          {{#if @onEditAsText}}
-            <dropdown.divider />
-
-            <dropdown.item class="filter-navigation-builder__edit-as-text">
-              <DButton
-                class="btn-transparent"
-                @action={{@onEditAsText}}
-                @icon="pencil"
-                @label="filter.edit_as_text"
-              />
-            </dropdown.item>
-          {{/if}}
-        </DDropdownMenu>
+        </FilterPickerList>
       </div>
     {{/if}}
   </template>
@@ -199,7 +183,24 @@ class AddFilterMenu extends Component {
  * for people who would rather not type the query syntax.
  */
 export default class FilterNavigationBuilder extends Component {
-  @tracked tokens = splitFilterQuery(this.args.initialInputValue);
+  @service currentUser;
+  @service site;
+
+  @tracked tokens;
+
+  creatorKinds = new Map();
+
+  constructor() {
+    super(...arguments);
+    for (const group of this.site.groups || []) {
+      this.creatorKinds.set(group.name.toLowerCase(), "group");
+    }
+    if (this.currentUser) {
+      this.creatorKinds.set("me", "user");
+      this.creatorKinds.set(this.currentUser.username.toLowerCase(), "user");
+    }
+    this.tokens = this.#initialTokens;
+  }
 
   get filters() {
     const rank = (tip) => {
@@ -208,8 +209,14 @@ export default class FilterNavigationBuilder extends Component {
     };
 
     // unlisted filters (e.g. from plugins) follow, priority ones first
-    return (this.args.tips || [])
-      .filter((tip) => tip.name.endsWith(":"))
+    const tips = this.args.tips || [];
+    const names = new Set(tips.map((tip) => tip.name));
+    // Some audiences receive a complete option without its parent, such as in:untagged.
+    return tips
+      .filter((tip) => {
+        const parent = tip.name.slice(0, tip.name.indexOf(":") + 1);
+        return parent && (tip.name === parent || !names.has(parent));
+      })
       .sort(
         (a, b) =>
           rank(a) - rank(b) ||
@@ -227,10 +234,17 @@ export default class FilterNavigationBuilder extends Component {
     return this.hasChips ? null : i18n("filter.add_filter");
   }
 
+  get #initialTokens() {
+    return groupFilterTokens(
+      splitFilterQuery(this.args.initialInputValue),
+      this.args.tips,
+      this.creatorKinds
+    );
+  }
+
   @action
   syncFromInitialValue() {
-    const incoming = splitFilterQuery(this.args.initialInputValue);
-
+    const incoming = this.#initialTokens;
     if (incoming.join(" ") !== this.tokens.join(" ")) {
       this.tokens = incoming;
     }
@@ -238,7 +252,12 @@ export default class FilterNavigationBuilder extends Component {
 
   @action
   addToken(raw) {
-    this.tokens = [...this.tokens, raw];
+    this.tokens = addFilterToken(
+      this.tokens,
+      raw,
+      this.args.tips,
+      this.creatorKinds
+    );
     this.#submit();
   }
 
@@ -249,8 +268,12 @@ export default class FilterNavigationBuilder extends Component {
   }
 
   @action
-  replaceToken(index, raw) {
-    this.tokens = this.tokens.map((token, i) => (i === index ? raw : token));
+  replaceToken(index, ...replacements) {
+    this.tokens = groupFilterTokens(
+      this.tokens.flatMap((token, i) => (i === index ? replacements : token)),
+      this.args.tips,
+      this.creatorKinds
+    );
     this.#submit();
   }
 
@@ -272,10 +295,11 @@ export default class FilterNavigationBuilder extends Component {
   <template>
     <div
       class="filter-navigation-builder"
-      {{didUpdate this.syncFromInitialValue @initialInputValue}}
+      {{didUpdate this.syncFromInitialValue @initialInputValue @tips}}
     >
       {{#each this.tokens as |raw index|}}
         <FilterNavigationToken
+          @creatorKinds={{this.creatorKinds}}
           @index={{index}}
           @onEdit={{this.editAsText}}
           @onRemove={{fn this.removeToken index}}
@@ -302,6 +326,7 @@ export default class FilterNavigationBuilder extends Component {
         <:content as |menu|>
           <AddFilterMenu
             @close={{menu.close}}
+            @creatorKinds={{this.creatorKinds}}
             @filters={{this.filters}}
             @onAdd={{this.addToken}}
             @onEditAsText={{if

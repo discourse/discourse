@@ -40,12 +40,23 @@
 
   &-heading {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--space-3) var(--space-1);
     padding: var(--space-2) var(--space-3) 0;
 
     &:has(.filter-navigation-token__editor-back) {
       padding-inline-start: var(--space-1);
+    }
+  }
+
+  .filter-navigation-token__match-mode {
+    margin-inline-start: auto;
+
+    .d-segmented-control__label {
+      min-height: var(--space-6);
+      padding-inline: var(--space-2);
+      font-size: var(--font-down-1);
     }
   }
 
@@ -58,6 +69,7 @@
   }
 
   &-title {
+    margin-inline-end: var(--space-2);
     font-weight: bold;
     color: var(--primary);
   }
@@ -67,26 +79,22 @@
     padding-bottom: var(--space-2);
   }
 
-  // scoped to outrank the global bold label rule
-  label.filter-navigation-token__custom-days {
+  .filter-navigation-token__relative-controls {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-    margin: 0;
-    padding: 0 var(--space-3);
-    font-weight: normal;
-    color: var(--primary);
+    padding-inline: var(--space-3);
 
-    input.filter-navigation-token__custom-days-input {
-      width: 6em;
+    input.filter-navigation-token__relative-amount {
+      width: 5em;
       margin: 0;
     }
-  }
 
-  .filter-navigation-token__days-hint {
-    padding: var(--space-1) var(--space-3) 0;
-    font-size: var(--font-down-1);
-    color: var(--primary-medium);
+    .d-native-select {
+      width: auto;
+      max-width: 100%;
+    }
   }
 
   input.filter-navigation-token__editor-input {
@@ -113,6 +121,18 @@
     color: var(--primary);
   }
 
+  &__tip-item.--topic {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+
+    .filter-navigation__tip-description {
+      font-size: var(--font-down-1);
+      color: var(--primary-medium);
+    }
+  }
+
   &__tip-description {
     color: var(--primary-high);
   }
@@ -120,7 +140,6 @@
   &__tip-item.--stacked {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
 
     .filter-navigation__tip-description {
       font-size: var(--font-down-1);
@@ -193,13 +212,21 @@
     flex-direction: column;
     min-height: 0;
 
-    input.filter-navigation-builder__menu-search {
-      width: auto;
-      margin: var(--space-2);
-    }
-
     .dropdown-menu {
       overflow-y: auto;
+    }
+  }
+
+  &__menu-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-2);
+
+    input.filter-navigation-builder__menu-search {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
     }
   }
 }
@@ -217,6 +244,10 @@
 }
 
 .filter-navigation-token {
+  &__empty {
+    padding: var(--space-2) var(--space-3);
+  }
+
   &__date-section {
     display: flex;
     flex-direction: column;

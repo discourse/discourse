@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat, fn } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
@@ -9,15 +8,22 @@ import { cancel, next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import moment from "moment";
+import DSegmentedControl from "discourse/components/d-segmented-control";
+import FilterPickerList from "discourse/components/discovery/filter-picker-list";
 import DMenu from "discourse/float-kit/components/d-menu";
 import withEventValue from "discourse/helpers/with-event-value";
 import discourseDebounce from "discourse/lib/debounce";
-import { parseFilterToken } from "discourse/lib/filter-query-tokens";
+import {
+  isTopicId,
+  parseFilterToken,
+  parseRelativeDate,
+  TOPIC_DATE_FILTER,
+} from "discourse/lib/filter-query-tokens";
 import FilterSuggestions from "discourse/lib/filter-suggestions";
 import Category from "discourse/models/category";
 import DButton from "discourse/ui-kit/d-button";
 import DDatePicker from "discourse/ui-kit/d-date-picker";
-import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
+import DNativeSelect from "discourse/ui-kit/d-native-select";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import { categoryBadgeHTML } from "discourse/ui-kit/helpers/d-category-link";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -49,46 +55,51 @@ export function findCategory(slug) {
     : Category.findBySlug(slug);
 }
 
-const NUMBER_FILTER = /^(likes-op|likes|posts|posters|views)-(min|max)$/;
-const DATE_FILTER =
-  /^(created|activity|latest-post|bookmarked)-(before|after)$/;
+const RELATIVE_DATE_UNITS = { d: "days", w: "weeks", mo: "months", y: "years" };
 const DATE_VALUE = /^\d{4}-\d{1,2}-\d{1,2}$/;
+
+function calendarDate(value) {
+  if (DATE_VALUE.test(value)) {
+    const date = moment(value, "YYYY-MM-DD");
+    if (date.isValid()) {
+      return date;
+    }
+  }
+}
 
 /**
  * Spells out number and date filters ("At least 5 likes", "Created in the
  * last 7 days"), since an icon and a bare value can't tell them apart.
  */
-function literalLabel(filterName, value) {
-  if (!/^\d+$/.test(value) && !DATE_VALUE.test(value)) {
-    return null;
-  }
-
-  const numberMatch = filterName.match(NUMBER_FILTER);
-  if (numberMatch && /^\d+$/.test(value)) {
-    const [, name, bound] = numberMatch;
-    return i18n(`filter.token_label.${underscore(name)}_${bound}`, {
+function literalLabel({ filterName, value }, type) {
+  if (/-(min|max)$/.test(filterName) && /^\d+$/.test(value)) {
+    const label = i18n(`filter.token_label.${underscore(filterName)}`, {
       count: Number(value),
+      translatedFallback: value,
     });
+    return label === value ? null : label;
   }
 
-  const dateMatch = filterName.match(DATE_FILTER);
-  if (!dateMatch) {
+  const supportsRelative = TOPIC_DATE_FILTER.test(filterName);
+  if (!supportsRelative && type !== "absolute_date") {
     return null;
   }
 
-  const key = `filter.token_label.${underscore(dateMatch[1])}_${dateMatch[2]}`;
-
-  if (DATE_VALUE.test(value)) {
-    return i18n(`${key}_date`, {
-      date: moment(value, "YYYY-MM-DD").format("ll"),
-    });
+  const key = `filter.token_label.${underscore(filterName)}`;
+  const date = calendarDate(value)?.format("ll");
+  if (date) {
+    return i18n(`${key}_date`, { date, defaultValue: date });
   }
 
-  // the server reads a bare number as "this many days ago, from midnight"
-  const days = Number(value);
-  return days === 0
+  const relative = supportsRelative && parseRelativeDate(value);
+  if (!relative) {
+    return null;
+  }
+
+  const count = Number(relative.amount);
+  return count === 0
     ? i18n(`${key}_today`)
-    : i18n(`${key}_days`, { count: days });
+    : i18n(`${key}_${RELATIVE_DATE_UNITS[relative.unit]}`, { count });
 }
 
 function underscore(name) {
@@ -102,7 +113,15 @@ const FILTER_ICON_PREFIXES = [
   ["posts", "comment"],
 ];
 
+function isDateType(type) {
+  return type === "date" || type === "absolute_date";
+}
+
 function iconForFilter(filterName, tip) {
+  if (tip?.icon) {
+    return tip.icon;
+  }
+
   if (FILTER_ICONS[filterName]) {
     return FILTER_ICONS[filterName];
   }
@@ -114,7 +133,7 @@ function iconForFilter(filterName, tip) {
     return match[1];
   }
 
-  return tip?.type === "date" ? "calendar-days" : "filter";
+  return isDateType(tip?.type) ? "calendar-days" : "filter";
 }
 
 /**
@@ -122,12 +141,8 @@ function iconForFilter(filterName, tip) {
  * subcategories; offering them again would only repeat that filter.
  * An "only" filter covers nothing, so its subcategories can still be added.
  */
-function coveredCategoryIds({ prefix, tips, tokens, index }) {
+function coveredCategoryIds({ tips, tokens, index }) {
   const ids = new Set();
-
-  if (prefix.includes("-")) {
-    return ids;
-  }
 
   (tokens || []).forEach((raw, i) => {
     if (i === index) {
@@ -164,6 +179,7 @@ function coveredCategoryIds({ prefix, tips, tokens, index }) {
  * @param {string[]} [options.tokens] - every token in the query
  * @param {number} [options.index] - this token's place in `tokens`, if any
  * @param {(value: string, prefix: string) => void} options.onCommit
+ * @param {Map<string, string>} [options.creatorKinds]
  * @param {() => void} [options.onBack] - shows a back button in the heading
  */
 export function filterEditorData({
@@ -175,6 +191,7 @@ export function filterEditorData({
   index,
   onCommit,
   onBack,
+  creatorKinds,
 }) {
   const tip = FilterSuggestions.findTipForFilter(filterName, tips);
   const isCategory = tip?.type === "category";
@@ -183,11 +200,25 @@ export function filterEditorData({
     prefix,
     filterName,
     value,
+    canExclude:
+      filterName !== "order" &&
+      (!!tip ||
+        tips.some((option) => option.name === `${filterName}:${value}`)),
     delimiters: tip?.delimiters,
     isCategory,
-    isDate: tip?.type === "date",
+    isLocale: tip?.type === "locale",
+    hasPresets:
+      !tip?.type &&
+      tips.some(
+        (option) =>
+          option.name.startsWith(filterName + ":") &&
+          option.name !== filterName + ":"
+      ),
+    dateType: isDateType(tip?.type) ? tip.type : null,
+    listMode: tip?.chip_merge?.mode,
+    creatorKinds: tip?.chip_merge?.mode === "same_type" ? creatorKinds : null,
     coveredCategoryIds: isCategory
-      ? coveredCategoryIds({ prefix, tips, tokens, index })
+      ? coveredCategoryIds({ tips, tokens, index })
       : new Set(),
     tips,
     onCommit,
@@ -195,48 +226,49 @@ export function filterEditorData({
   };
 }
 
-const EditorHeading = <template>
-  <div class="filter-navigation-token__editor-heading">
-    {{#if @data.onBack}}
-      <DButton
-        class="filter-navigation-token__editor-back btn-transparent"
-        @action={{@data.onBack}}
-        @icon="chevron-left"
-        @title="filter.back_to_filters"
-      />
-    {{/if}}
-    <span class="filter-navigation-token__editor-title">
-      {{@data.prefix}}{{@data.filterName}}
-    </span>
-  </div>
-</template>;
-
 class FilterTokenDateEditor extends Component {
   @service site;
 
+  @tracked amount;
   @tracked calendarReady = false;
-  @tracked
-  days = /^\d+$/.test(this.args.data.value || "") ? this.args.data.value : "";
+  @tracked unit;
 
   calendarId = `filter-token-calendar-${guidFor(this)}`;
-  maxDate = new Date();
+  maxDate = this.args.data.dateType === "absolute_date" ? null : new Date();
 
-  get daysHint() {
-    return /^\d+$/.test(this.days)
-      ? literalLabel(this.args.data.filterName, this.days)
-      : null;
+  constructor() {
+    super(...arguments);
+    const relative = parseRelativeDate(this.args.data.value);
+    this.amount = relative?.amount || "";
+    this.unit = relative?.unit || "d";
+  }
+
+  get unitOptions() {
+    const units = TOPIC_DATE_FILTER.test(this.args.data.filterName)
+      ? RELATIVE_DATE_UNITS
+      : { d: "days" };
+    return Object.entries(units).map(([value, unit]) => ({
+      value,
+      label: i18n(`filter.date_editor.${unit}`, { count: Number(this.amount) }),
+    }));
+  }
+
+  get relativeValue() {
+    if (
+      /^\d+$/.test(this.amount) &&
+      Number.isSafeInteger(Number(this.amount))
+    ) {
+      return Number(this.amount) + (this.unit === "d" ? "" : this.unit);
+    }
   }
 
   get selectedDate() {
-    return DATE_VALUE.test(this.args.data.value || "")
-      ? this.args.data.value
-      : null;
+    return calendarDate(this.args.data.value)?.format("YYYY-MM-DD") ?? null;
   }
 
   @action
   commit(value) {
-    this.args.data.onCommit(String(value));
-    this.args.close();
+    this.args.onCommit(String(value));
   }
 
   @action
@@ -245,58 +277,94 @@ class FilterTokenDateEditor extends Component {
   }
 
   @action
-  focusDays(element) {
+  focusAmount(element) {
     element.focus();
     element.select();
   }
 
   @action
-  updateDays(value) {
-    this.days = value;
+  updateAmount(value) {
+    this.amount = value;
   }
 
   @action
-  commitCustomDays(event) {
+  updateUnit(value) {
+    this.unit = value;
+  }
+
+  @action
+  applyRelative() {
+    if (this.relativeValue) {
+      this.commit(this.relativeValue);
+    }
+  }
+
+  @action
+  submitDraft() {
+    if (this.amount) {
+      this.applyRelative();
+    } else if (this.selectedDate) {
+      this.commit(this.selectedDate);
+    }
+  }
+
+  @action
+  handleAmountKeydown(event) {
     if (event.key !== "Enter") {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
 
-    const days = parseInt(event.target.value, 10);
-    if (Number.isInteger(days) && days >= 0) {
-      this.commit(days);
-    }
+    this.applyRelative();
   }
 
   <template>
     <div class="filter-navigation-token__editor --date">
-      <EditorHeading @data={{@data}} />
+      {{yield this.submitDraft}}
 
-      <section class="filter-navigation-token__date-section">
-        <h3 class="filter-navigation-token__date-heading">
-          {{i18n "filter.date_editor.relative"}}
-        </h3>
-        <label class="filter-navigation-token__custom-days">
-          <span>{{i18n "filter.date_editor.custom_days"}}</span>
-          <input
-            class="filter-navigation-token__custom-days-input"
-            inputmode="numeric"
-            min="0"
-            placeholder="14"
-            type="number"
-            value={{this.days}}
-            {{on "input" (withEventValue this.updateDays)}}
-            {{on "keydown" this.commitCustomDays}}
-            {{didInsert this.focusDays}}
-          />
-        </label>
-        {{#if this.daysHint}}
-          <span class="filter-navigation-token__days-hint">
-            {{this.daysHint}}
-          </span>
-        {{/if}}
-      </section>
+      {{#if (eq @data.dateType "date")}}
+        <section class="filter-navigation-token__date-section">
+          <h3 class="filter-navigation-token__date-heading">
+            {{i18n "filter.date_editor.relative"}}
+          </h3>
+          <div class="filter-navigation-token__relative-controls">
+            <input
+              aria-label={{i18n "filter.date_editor.amount"}}
+              class="filter-navigation-token__relative-amount"
+              inputmode="numeric"
+              min="0"
+              placeholder="14"
+              type="number"
+              value={{this.amount}}
+              {{on "input" (withEventValue this.updateAmount)}}
+              {{on "keydown" this.handleAmountKeydown}}
+              {{didInsert this.focusAmount}}
+            />
+            <DNativeSelect
+              aria-label={{i18n "filter.date_editor.unit"}}
+              disabled={{eq this.unitOptions.length 1}}
+              @includeNone={{false}}
+              @onChange={{this.updateUnit}}
+              @value={{this.unit}}
+              as |select|
+            >
+              {{#each this.unitOptions as |unit|}}
+                <select.Option
+                  @value={{unit.value}}
+                >{{unit.label}}</select.Option>
+              {{/each}}
+            </DNativeSelect>
+            <DButton
+              class="btn-default"
+              @action={{this.applyRelative}}
+              @disabled={{not this.relativeValue}}
+              @icon="check"
+              @title="filter.date_editor.apply"
+            />
+          </div>
+        </section>
+      {{/if}}
 
       <section class="filter-navigation-token__date-section">
         <h3 class="filter-navigation-token__date-heading">
@@ -328,24 +396,33 @@ class FilterTokenDateEditor extends Component {
 
 class FilterTokenValueEditor extends Component {
   @service site;
+  @service siteSettings;
 
   @tracked search = this.args.data.value || "";
   @tracked suggestions = [];
-  @tracked selectedIndex = -1;
+  @tracked noTopicsFound = false;
 
   requestId = 0;
-  searchTimer = null;
 
+  searchTimer = null;
+  inputId = `filter-value-${guidFor(this)}`;
   labelFor = (item) =>
     item.term ?? item.name.substring(this.queryPrefix.length);
 
+  #topicLookup;
+
   constructor() {
     super(...arguments);
-    // open on the full list so another value is one click away, unless the
-    // value already holds several entries that the search has to continue from
+    // The current value offers both continuations when the user reopens a list.
     const delimiters = this.args.data.delimiters || [];
-    const isMultiValue = delimiters.some((d) => this.search.includes(d.name));
-    this.fetchSuggestions(isMultiValue ? this.search : "");
+    const isMultiValue =
+      delimiters.some((d) => this.search.includes(d.name)) ||
+      (this.args.data.listMode === "any" && this.search.includes(","));
+    this.fetchSuggestions(
+      isMultiValue || this.args.data.listMode === "all" || this.isTopic
+        ? this.search
+        : ""
+    );
   }
 
   willDestroy() {
@@ -354,13 +431,20 @@ class FilterTokenValueEditor extends Component {
   }
 
   get placeholder() {
+    if (this.isTopic) {
+      return i18n("filter.search_topic_placeholder");
+    }
     return i18n("filter.edit_token_placeholder", {
       name: this.args.data.filterName,
     });
   }
 
   get queryPrefix() {
-    return `${this.args.data.prefix}${this.args.data.filterName}:`;
+    return `${this.args.data.filterName}:`;
+  }
+
+  get isTopic() {
+    return this.args.data.filterName === "topic";
   }
 
   /**
@@ -368,6 +452,16 @@ class FilterTokenValueEditor extends Component {
    * under every category that has subcategories.
    */
   get items() {
+    if (
+      this.args.data.listMode === "all" &&
+      this.search === this.args.data.value
+    ) {
+      const applied = (this.queryPrefix + this.search).toLowerCase();
+      return this.suggestions.filter(
+        (item) => item.name.toLowerCase() !== applied
+      );
+    }
+
     if (!this.args.data.isCategory) {
       return this.suggestions;
     }
@@ -375,13 +469,14 @@ class FilterTokenValueEditor extends Component {
     const covered = this.args.data.coveredCategoryIds;
 
     return this.suggestions
-      .filter((item) => !item.category || !covered?.has(item.category.id))
+      .filter((item) => this.args.excluded || !covered.has(item.category?.id))
       .flatMap((item) =>
         item.category?.subcategories?.length
           ? [
               item,
               {
                 excludeSubcategories: true,
+                name: item.name,
                 category: item.category,
                 term: item.term,
                 level: (item.level || 0) + 1,
@@ -395,28 +490,43 @@ class FilterTokenValueEditor extends Component {
     const requestId = ++this.requestId;
 
     try {
-      const result = await FilterSuggestions.getSuggestions(
-        `${this.queryPrefix}${search}`,
-        this.args.data.tips,
-        { site: this.site }
-      );
+      const suggestions = await (this.isTopic
+        ? (this.#topicLookup ??= this.#suggestionsFor(search))
+        : this.#suggestionsFor(search));
 
-      if (requestId !== this.requestId) {
+      if (this.isDestroying || requestId !== this.requestId) {
         return;
       }
 
-      this.suggestions = (result.suggestions || []).filter((s) =>
-        s.name.startsWith(this.queryPrefix)
-      );
-      this.selectedIndex = -1;
+      this.suggestions = suggestions;
+      this.noTopicsFound =
+        this.isTopic && /[^,\s]$/.test(search.trim()) && !suggestions.length;
+      if (this.args.data.creatorKinds) {
+        for (const item of this.suggestions) {
+          if (item.kind) {
+            this.args.data.creatorKinds.set(item.term.toLowerCase(), item.kind);
+          }
+        }
+      }
+      return true;
     } catch {
-      // ignore fetch errors (rate limits, etc)
+      if (requestId === this.requestId) {
+        this.#topicLookup = null;
+      }
     }
   }
 
   @action
   updateSearch(value) {
     this.search = value;
+    this.requestId++;
+    this.#topicLookup = null;
+    this.suggestions = [];
+    this.noTopicsFound = false;
+    if (this.args.data.isLocale || this.args.data.hasPresets) {
+      this.fetchSuggestions(value);
+      return;
+    }
     cancel(this.searchTimer);
     this.searchTimer = discourseDebounce(this, this.fetchSuggestions, 200);
   }
@@ -430,12 +540,8 @@ class FilterTokenValueEditor extends Component {
   @action
   selectSuggestion(suggestion) {
     if (this.args.data.isCategory && suggestion.category) {
-      // `=` limits a category to itself; any `-` (exclude) is kept
-      const prefix = this.args.data.prefix.replace("=", "");
-      this.commit(
-        suggestion.term,
-        suggestion.excludeSubcategories ? `${prefix}=` : prefix
-      );
+      const value = suggestion.name.slice(this.queryPrefix.length);
+      this.args.onCommit(value, !!suggestion.excludeSubcategories);
       return;
     }
 
@@ -448,54 +554,97 @@ class FilterTokenValueEditor extends Component {
       return;
     }
 
-    this.commit(value);
+    this.args.onCommit(value);
   }
 
-  commit(value, prefix = this.args.data.prefix) {
-    this.args.data.onCommit(value.trim(), prefix);
-    this.args.close();
+  @action
+  async submitDraft() {
+    const search = this.search;
+    let value = search.trim();
+    const delimiter = this.args.data.delimiters?.find(({ name }) =>
+      value.endsWith(name)
+    );
+    if (delimiter) {
+      value = value.slice(0, -delimiter.name.length).trimEnd();
+    }
+    if (!value || value === this.args.data.value) {
+      this.args.onCommit(value);
+    } else if (this.isTopic) {
+      const ids = value.split(",").map((id) => id.trim());
+      if (ids.every(isTopicId)) {
+        this.args.onCommit(ids.join(","));
+      } else {
+        cancel(this.searchTimer);
+        if ((await this.fetchSuggestions()) && this.items.length) {
+          this.selectSuggestion(this.items[0]);
+        }
+      }
+    } else if (
+      this.args.data.isLocale ||
+      this.args.data.hasPresets ||
+      (this.args.data.isCategory && /\s/.test(value))
+    ) {
+      const choices = await this.#suggestionsFor(value);
+      if (this.isDestroying || this.search !== search) {
+        return;
+      }
+      const query = (this.queryPrefix + value).toLowerCase();
+      const term = value.split(",").at(-1).trim().toLowerCase();
+      const choice =
+        choices.find(
+          (item) =>
+            item.name.toLowerCase() === query ||
+            item.category?.name.toLowerCase() === term
+        ) ?? choices[0];
+      if (choice) {
+        this.args.onCommit(choice.name.slice(this.queryPrefix.length));
+      } else if (this.args.data.hasPresets) {
+        // Plugins can register filter values without advertising a preset.
+        this.args.onCommit(value);
+      }
+    } else {
+      this.args.onCommit(value);
+    }
   }
 
   @action
   handleKeydown(event) {
-    const count = this.items.length;
-
-    switch (event.key) {
-      case "ArrowDown":
-        event.preventDefault();
-        if (count) {
-          this.selectedIndex = (this.selectedIndex + 1) % count;
-        }
-        break;
-      case "ArrowUp":
-        event.preventDefault();
-        if (count) {
-          this.selectedIndex =
-            this.selectedIndex <= 0 ? count - 1 : this.selectedIndex - 1;
-        }
-        break;
-      case "Enter":
-        event.preventDefault();
-        event.stopPropagation();
-        if (this.selectedIndex >= 0 && this.items[this.selectedIndex]) {
-          this.selectSuggestion(this.items[this.selectedIndex]);
-        } else {
-          this.commit(this.search);
-        }
-        break;
+    if (
+      event.key === "Enter" &&
+      !event.isComposing &&
+      !event.defaultPrevented &&
+      !event.currentTarget.hasAttribute("aria-activedescendant")
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.submitDraft();
     }
+  }
+
+  #suggestionsFor(value) {
+    return FilterSuggestions.getEditorSuggestions(
+      this.args.data.filterName,
+      value,
+      this.args.data.tips,
+      { site: this.site, siteSettings: this.siteSettings }
+    );
   }
 
   <template>
     <div class="filter-navigation-token__editor">
-      <EditorHeading @data={{@data}} />
+      {{yield this.submitDraft}}
       <input
+        aria-autocomplete="list"
+        aria-controls={{if this.items.length (concat this.inputId "-options")}}
+        aria-expanded={{if this.items.length "true" "false"}}
         aria-label={{this.placeholder}}
         autocapitalize="none"
         autocomplete="off"
         autocorrect="off"
         class="filter-navigation-token__editor-input"
+        id={{this.inputId}}
         placeholder={{this.placeholder}}
+        role="combobox"
         type="text"
         value={{this.search}}
         {{on "input" (withEventValue this.updateSearch)}}
@@ -504,23 +653,35 @@ class FilterTokenValueEditor extends Component {
       />
 
       {{#if this.items.length}}
-        <DDropdownMenu as |dropdown|>
-          {{#each this.items as |item index|}}
+        <FilterPickerList
+          role="listbox"
+          @entryFocus="none"
+          @inputId={{this.inputId}}
+          @items={{this.items}}
+          @label={{this.placeholder}}
+          @query={{this.search}}
+          as |dropdown|
+        >
+          {{#each this.items as |item|}}
             <dropdown.item
               class={{dConcatClass
                 "filter-navigation__tip-item"
-                (unless item.count "--stacked")
+                (if this.isTopic "--topic" (unless item.count "--stacked"))
                 (if item.level (concat "--level-" item.level))
                 (if item.excludeSubcategories "--exclude-subcategories")
-                (if (eq index this.selectedIndex) "--selected")
               }}
+              role="option"
               {{on "click" (fn this.selectSuggestion item)}}
             >
               {{#if item.excludeSubcategories}}
                 <span class="filter-navigation__exclude-subcategories">
                   {{dIcon "ban"}}
                   <span>{{i18n
-                      "filter.category_token.exclude_subcategories"
+                      (if
+                        @excluded
+                        "filter.category_token.this_category_only"
+                        "filter.category_token.exclude_subcategories"
+                      )
                     }}</span>
                 </span>
               {{else if item.category}}
@@ -541,20 +702,80 @@ class FilterTokenValueEditor extends Component {
               {{/if}}
             </dropdown.item>
           {{/each}}
-        </DDropdownMenu>
+        </FilterPickerList>
+      {{else if this.noTopicsFound}}
+        <span class="filter-navigation-token__empty" role="status">
+          {{i18n "choose_topic.none_found"}}
+        </span>
       {{/if}}
     </div>
   </template>
 }
 
 /** Picks a value for one filter: a calendar for dates, otherwise a list. */
-export const FilterTokenEditor = <template>
-  {{#if @data.isDate}}
-    <FilterTokenDateEditor @close={{@close}} @data={{@data}} />
-  {{else}}
-    <FilterTokenValueEditor @close={{@close}} @data={{@data}} />
-  {{/if}}
-</template>;
+export class FilterTokenEditor extends Component {
+  @tracked mode = this.args.data.prefix.includes("-") ? "exclude" : "include";
+
+  modeName = guidFor(this);
+  modes = [
+    { value: "include", label: i18n("filter.match_mode.include") },
+    { value: "exclude", label: i18n("filter.match_mode.exclude") },
+  ];
+
+  @action
+  commit(value, only = this.args.data.prefix.includes("=")) {
+    const prefix = (this.mode === "exclude" ? "-" : "") + (only ? "=" : "");
+    this.args.data.onCommit(value, prefix);
+    this.args.close();
+  }
+
+  @action
+  selectMode(submitDraft, mode) {
+    this.mode = mode;
+    if (this.args.data.value) {
+      submitDraft();
+    }
+  }
+
+  <template>
+    {{#let
+      (if @data.dateType FilterTokenDateEditor FilterTokenValueEditor)
+      as |Editor|
+    }}
+      <Editor
+        @data={{@data}}
+        @excluded={{eq this.mode "exclude"}}
+        @onCommit={{this.commit}}
+        as |submitDraft|
+      >
+        <div class="filter-navigation-token__editor-heading">
+          {{#if @data.onBack}}
+            <DButton
+              class="filter-navigation-token__editor-back btn-transparent"
+              @action={{@data.onBack}}
+              @icon="chevron-left"
+              @title="filter.back_to_filters"
+            />
+          {{/if}}
+          <span class="filter-navigation-token__editor-title">
+            {{@data.filterName}}
+          </span>
+          {{#if @data.canExclude}}
+            <DSegmentedControl
+              class="filter-navigation-token__match-mode"
+              @items={{this.modes}}
+              @label="filter.match_mode.label"
+              @name={{this.modeName}}
+              @onSelect={{fn this.selectMode submitDraft}}
+              @size="small"
+              @value={{this.mode}}
+            />
+          {{/if}}
+        </div>
+      </Editor>
+    {{/let}}
+  </template>
+}
 
 /**
  * A committed segment of the filter query rendered as a removable chip.
@@ -628,8 +849,36 @@ export default class FilterNavigationToken extends Component {
     );
   }
 
-  /** The `=` modifier is spelled out by the label, so only `-` is shown. */
+  get isExcluded() {
+    return this.token.prefix.includes("-") && this.token.filterName !== "order";
+  }
+
+  get excludedValue() {
+    const categories = this.categories;
+    if (!categories.length) {
+      return this.token.value;
+    }
+
+    const names = categories.map((category) => category.name).join(", ");
+    return this.includesSubcategories || !this.subcategories.length
+      ? names
+      : i18n("filter.category_token.only", { categories: names });
+  }
+
+  get excludedLabel() {
+    const condition = literalLabel(this.token, this.tip?.type);
+    return condition
+      ? i18n("filter.excluded_condition", { condition })
+      : i18n("filter.excluded_value", {
+          name: this.token.filterName,
+          value: this.excludedValue,
+        });
+  }
+
   get displayPrefix() {
+    if (this.isExcluded) {
+      return "";
+    }
     return this.isCategory
       ? this.token.prefix.replace("=", "")
       : this.token.prefix;
@@ -647,9 +896,7 @@ export default class FilterNavigationToken extends Component {
   }
 
   get displayValue() {
-    return (
-      literalLabel(this.token.filterName, this.token.value) ?? this.token.value
-    );
+    return literalLabel(this.token, this.tip?.type) ?? this.token.value;
   }
 
   get editorData() {
@@ -660,6 +907,7 @@ export default class FilterNavigationToken extends Component {
       tips: this.args.tips,
       tokens: this.args.tokens,
       index: this.args.index,
+      creatorKinds: this.args.creatorKinds,
       onCommit: this.commitValue,
     });
   }
@@ -669,6 +917,12 @@ export default class FilterNavigationToken extends Component {
   }
 
   get editLabel() {
+    if (this.isExcluded) {
+      return i18n("filter.edit_excluded_token", {
+        name: this.token.filterName,
+        value: this.excludedValue,
+      });
+    }
     return i18n("filter.edit_token", { name: this.token.filterName });
   }
 
@@ -679,7 +933,22 @@ export default class FilterNavigationToken extends Component {
       return;
     }
 
-    this.args.onReplace(`${prefix}${this.token.filterName}:${value}`);
+    const { filterName, prefix: previousPrefix } = this.token;
+    if (
+      this.isCategory &&
+      prefix.includes("=") !== previousPrefix.includes("=") &&
+      value.includes(",")
+    ) {
+      // The subcategory choice belongs to the selected row at the end of the list.
+      const categories = value.split(",");
+      const selected = categories.pop();
+      this.args.onReplace(
+        `${previousPrefix}${filterName}:${categories.join(",")}`,
+        `${prefix}${filterName}:${selected}`
+      );
+    } else {
+      this.args.onReplace(`${prefix}${filterName}:${value}`);
+    }
   }
 
   <template>
@@ -711,12 +980,13 @@ export default class FilterNavigationToken extends Component {
           @ariaLabel={{this.editLabel}}
           @arrow={{false}}
           @identifier="filter-navigation-token-editor"
-          @onShow={{@onEditorShow}}
           @placement="bottom-start"
           @triggerClass="filter-navigation-token__value btn-transparent"
         >
           <:trigger>
-            {{#if this.onlyLabel}}
+            {{#if this.isExcluded}}
+              {{this.excludedLabel}}
+            {{else if this.onlyLabel}}
               <span class="filter-navigation-token__category-only">
                 {{this.onlyLabel}}
               </span>

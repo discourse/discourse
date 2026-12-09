@@ -1,6 +1,5 @@
 import { tracked } from "@glimmer/tracking";
 import {
-  click,
   fillIn,
   render,
   triggerEvent,
@@ -59,6 +58,26 @@ module(
         response({ results: [{ name: "ember", count: 1 }] })
       );
       pretender.get("/u/search/users.json", () => response({ users: [] }));
+    });
+
+    test("submits the full input including quoted terms and spaces", async function (assert) {
+      const changes = [];
+      const onChange = (value, submit) => changes.push([value, submit]);
+
+      await render(
+        <template>
+          <FilterNavigationMenu @onChange={{onChange}} @tips={{this.tips}} />
+          <DMenus />
+        </template>
+      );
+
+      const text = 'status:open  tag_group:"Cat & Dogs" ';
+      await fillIn("#topic-query-filter-input", text);
+      await triggerKeyEvent("#topic-query-filter-input", "keydown", "Enter");
+
+      assert.deepEqual(changes.at(-1), [text, true]);
+      assert.dom("#topic-query-filter-input").hasValue(text);
+      assert.dom(".filter-navigation-token").doesNotExist();
     });
 
     test("keyboard navigation through tips", async function (assert) {
@@ -136,14 +155,10 @@ module(
       await triggerKeyEvent("#topic-query-filter-input", "keydown", "Enter");
       assert
         .dom("#topic-query-filter-input")
-        .hasValue("", "input is cleared once the value is selected");
-      assert
-        .dom(".filter-navigation-token[data-filter='category']")
-        .exists("category value becomes a token");
-      assert.strictEqual(query.value, "category:bugs");
+        .hasValue("category:bugs ", "category value selected");
     });
 
-    test("searching tag values", async function (assert) {
+    test("completes the next tag after a comma and a space", async function (assert) {
       await render(
         <template>
           <FilterNavigationMenu
@@ -156,7 +171,7 @@ module(
       );
 
       await triggerEvent("#topic-query-filter-input", "focus");
-      await fillIn("#topic-query-filter-input", "tag:e");
+      await fillIn("#topic-query-filter-input", "status:open tag:ui, e");
 
       // IDK why this is needed, the same thing works if you do it manually in the UI.
       await triggerEvent("#topic-query-filter-input", "blur");
@@ -173,11 +188,11 @@ module(
       );
       await triggerKeyEvent("#topic-query-filter-input", "keydown", "Enter");
 
-      assert.strictEqual(query.value, "tag:ember", "tag result selected");
-      assert
-        .dom(".filter-navigation-token[data-token='tag:ember']")
-        .exists("a multi-value filter's chosen value becomes a token");
-      assert.dom("#topic-query-filter-input").hasValue("");
+      assert.strictEqual(
+        query.value,
+        "status:open tag:ui,ember",
+        "replaces the tag list and preserves the preceding filter"
+      );
     });
 
     test("escape hides suggestions", async function (assert) {
@@ -255,138 +270,6 @@ module(
       assert
         .dom("#topic-query-filter-input")
         .hasValue("-category:", "negative prefix applied");
-    });
-    test("renders the initial query as tokens", async function (assert) {
-      await render(
-        <template>
-          <FilterNavigationMenu
-            @initialInputValue="category:bugs -tag:ember hello"
-            @onChange={{update}}
-            @tips={{this.tips}}
-          />
-          <DMenus />
-        </template>
-      );
-
-      assert.dom(".filter-navigation-token").exists({ count: 3 });
-      assert
-        .dom(
-          ".filter-navigation-token[data-filter='tag'] .filter-navigation-token__prefix"
-        )
-        .hasText("-");
-      assert
-        .dom(".filter-navigation-token.--text")
-        .includesText("hello", "free text renders as a plain token");
-      assert.dom("#topic-query-filter-input").hasValue("");
-    });
-
-    test("typing a space turns the segment into a token", async function (assert) {
-      await render(
-        <template>
-          <FilterNavigationMenu
-            @initialInputValue=""
-            @onChange={{update}}
-            @tips={{this.tips}}
-          />
-          <DMenus />
-        </template>
-      );
-
-      await fillIn("#topic-query-filter-input", "status:open ");
-
-      assert
-        .dom(".filter-navigation-token[data-filter='status']")
-        .exists("segment committed as a token");
-      assert.dom("#topic-query-filter-input").hasValue("");
-      assert.strictEqual(query.value, "status:open");
-    });
-
-    test("removing a token", async function (assert) {
-      const changes = [];
-      const onChange = (value, refresh) => changes.push([value, refresh]);
-
-      await render(
-        <template>
-          <FilterNavigationMenu
-            @initialInputValue="category:bugs status:open"
-            @onChange={{onChange}}
-            @tips={{this.tips}}
-          />
-          <DMenus />
-        </template>
-      );
-
-      await click(
-        ".filter-navigation-token[data-filter='category'] .filter-navigation-token__remove"
-      );
-
-      assert.dom(".filter-navigation-token").exists({ count: 1 });
-      assert.deepEqual(
-        changes.at(-1),
-        ["status:open", true],
-        "the remaining query is submitted"
-      );
-    });
-
-    test("backspace in an empty input edits the last token", async function (assert) {
-      await render(
-        <template>
-          <FilterNavigationMenu
-            @initialInputValue="category:bugs status:open"
-            @onChange={{update}}
-            @tips={{this.tips}}
-          />
-          <DMenus />
-        </template>
-      );
-
-      await triggerKeyEvent(
-        "#topic-query-filter-input",
-        "keydown",
-        "Backspace"
-      );
-
-      assert.dom(".filter-navigation-token").exists({ count: 1 });
-      assert.dom("#topic-query-filter-input").hasValue("status:open");
-    });
-
-    test("changing a token's value from its dropdown", async function (assert) {
-      const changes = [];
-      const onChange = (value, refresh) => changes.push([value, refresh]);
-
-      await render(
-        <template>
-          <FilterNavigationMenu
-            @initialInputValue="category:bugs status:open"
-            @onChange={{onChange}}
-            @tips={{this.tips}}
-          />
-          <DMenus />
-        </template>
-      );
-
-      await triggerEvent("#topic-query-filter-input", "focus");
-      assert
-        .dom("[data-identifier='filter-navigation-menu-list']")
-        .exists("autocomplete is open");
-
-      await click(
-        ".filter-navigation-token[data-filter='category'] .filter-navigation-token__value"
-      );
-      assert
-        .dom("[data-identifier='filter-navigation-menu-list']")
-        .doesNotExist("opening a token editor closes the autocomplete");
-
-      await fillIn(".filter-navigation-token__editor-input", "feat");
-      await click(
-        ".filter-navigation-token__editor .filter-navigation__tip-item"
-      );
-
-      assert.deepEqual(
-        changes.at(-1),
-        ["category:feature status:open", true],
-        "the token is replaced in place and the query submitted"
-      );
     });
   }
 );

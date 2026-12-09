@@ -24,6 +24,10 @@ module DiscourseAi
         def filter_option
           {
             name: "concept:",
+            chip_merge: {
+              mode: "all",
+              quoted: true,
+            },
             alias: "concepts:",
             description: I18n.t("discourse_ai.concepts.filter.description"),
             priority: 1,

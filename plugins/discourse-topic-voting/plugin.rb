@@ -139,11 +139,19 @@ after_initialize do
       [
         {
           name: "votes-min:",
+          icon: "check-to-slot",
+          chip_merge: {
+            mode: "replace",
+          },
           description: I18n.t("topic_voting.filter.description.topic_votes_min"),
           type: "number",
         },
         {
           name: "votes-max:",
+          icon: "check-to-slot",
+          chip_merge: {
+            mode: "replace",
+          },
           description: I18n.t("topic_voting.filter.description.topic_votes_max"),
           type: "number",
         },

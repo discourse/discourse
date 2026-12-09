@@ -6,13 +6,11 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { cancel } from "@ember/runloop";
 import { service } from "@ember/service";
-import FilterNavigationToken from "discourse/components/discovery/filter-navigation-token";
 import { VISIBILITY_OPTIMIZERS } from "discourse/float-kit/lib/constants";
 import withEventValue from "discourse/helpers/with-event-value";
 import discourseDebounce from "discourse/lib/debounce";
 import {
-  isCompleteSegment,
-  splitCommittedSegments,
+  normalizeTagFilterSpacing,
   splitFilterQuery,
 } from "discourse/lib/filter-query-tokens";
 import FilterSuggestions from "discourse/lib/filter-suggestions";
@@ -69,12 +67,9 @@ const FilterNavigationMenuList = <template>
 export default class FilterNavigationMenu extends Component {
   @service menu;
   @service site;
+  @service siteSettings;
 
-  /** Segments the user has finished typing, rendered as chips. */
-  @tracked tokens = splitFilterQuery(this.args.initialInputValue);
-
-  /** The segment still being typed in the input. */
-  @tracked currentInputValue = "";
+  @tracked currentInputValue = this.args.initialInputValue || "";
 
   /** @type {FilterSuggestion[]} */
   @tracked suggestions = [];
@@ -98,9 +93,6 @@ export default class FilterNavigationMenu extends Component {
   /** @type {HTMLInputElement | null} */
   inputElement = null;
 
-  /** @type {HTMLElement | null} */
-  containerElement = null;
-
   /** @type {import("discourse/float-kit/lib/d-menu-instance").default | null | undefined} */
   dMenuInstance = null;
   _selectedIndex = -1;
@@ -119,20 +111,7 @@ export default class FilterNavigationMenu extends Component {
   }
 
   get placeholder() {
-    if (this.tokens.length) {
-      return i18n("filter.add_placeholder");
-    }
     return this.args.placeholder || i18n("filter.placeholder");
-  }
-
-  get queryString() {
-    return [...this.tokens, this.currentInputValue.trim()]
-      .filter(Boolean)
-      .join(" ");
-  }
-
-  get hasValue() {
-    return this.tokens.length > 0 || !!this.currentInputValue;
   }
 
   clearSelection() {
@@ -142,39 +121,6 @@ export default class FilterNavigationMenu extends Component {
   @action
   storeInputElement(element) {
     this.inputElement = element;
-  }
-
-  @action
-  storeContainerElement(element) {
-    this.containerElement = element;
-  }
-
-  @action
-  focusInputFromContainer(event) {
-    if (event.target === this.containerElement) {
-      this.inputElement?.focus();
-    }
-  }
-
-  @action
-  removeToken(index) {
-    this.tokens = this.tokens.filter((_, i) => i !== index);
-    this.#submitTokens();
-    this.inputElement?.focus();
-  }
-
-  @action
-  replaceToken(index, raw) {
-    this.tokens = this.tokens.map((token, i) => (i === index ? raw : token));
-    this.#submitTokens();
-  }
-
-  @action
-  async editToken(index) {
-    const raw = this.tokens[index];
-    this.tokens = this.tokens.filter((_, i) => i !== index);
-    await this.updateInput(raw);
-    this.inputElement?.focus();
   }
 
   @action
@@ -193,6 +139,7 @@ export default class FilterNavigationMenu extends Component {
         this.args.tips,
         {
           site: this.site,
+          siteSettings: this.siteSettings,
         }
       );
 
@@ -236,28 +183,20 @@ export default class FilterNavigationMenu extends Component {
 
   @action
   async selectItem(item) {
-    const words = this.currentInputValue.split(/\s+/);
-    let newValue;
-
-    if (item.isSuggestion) {
-      // Replace the last word with the selected suggestion
-      words[words.length - 1] = item.name;
-      newValue = words.join(" ");
-
-      // a chosen value becomes a token; more values are added from its editor
-      if (isCompleteSegment(item.name)) {
-        newValue += " ";
-      }
-    } else {
-      // Selecting a filter tip - add it to the input
-      words[words.length - 1] = item.name;
-
-      // Don't add space if this filter uses delimiters
-      if (!item.name.endsWith(":") && !item.delimiters?.length) {
-        words[words.length - 1] += " ";
-      }
-
-      newValue = words.join(" ");
+    const input = normalizeTagFilterSpacing(this.currentInputValue);
+    const last = /\s$/.test(input) ? "" : splitFilterQuery(input).at(-1) || "";
+    let newValue = input.slice(0, input.length - last.length) + item.name;
+    const continuesList = item.delimiters?.some(({ name }) =>
+      item.name.endsWith(name)
+    );
+    if (
+      !item.name.endsWith(":") &&
+      !continuesList &&
+      (item.isSuggestion
+        ? (item.delimiters?.length || 0) < 2
+        : !item.delimiters?.length)
+    ) {
+      newValue += " ";
     }
 
     await this.updateInput(newValue);
@@ -265,26 +204,24 @@ export default class FilterNavigationMenu extends Component {
   }
 
   @action
-  async updateInput(value) {
-    const { committed, draft } = splitCommittedSegments(value);
-
-    if (committed.length) {
-      this.tokens = [...this.tokens, ...committed];
-    }
-    this.currentInputValue = draft;
+  async updateInput(value, submitQuery = false) {
+    value ??= "";
+    this.currentInputValue = value;
     this.clearSelection();
 
-    this.args.onChange(this.queryString, false);
-    await this.updateSuggestions();
+    if (submitQuery) {
+      // Cancel pending searches before submitting
+      cancel(this.searchTimer);
+      this.args.onChange(value, true);
+    } else {
+      this.args.onChange(value, false);
+      await this.updateSuggestions();
+    }
   }
 
   @action
   async clearInput() {
-    cancel(this.searchTimer);
-    this.tokens = [];
-    this.currentInputValue = "";
-    this.clearSelection();
-    this.args.onChange("", true);
+    await this.updateInput("", true);
     await this.ensureFreshSuggestions();
     this.inputElement?.focus();
   }
@@ -298,7 +235,7 @@ export default class FilterNavigationMenu extends Component {
 
     await this.fetchSuggestions();
 
-    this.dMenuInstance = await this.menu.show(this.containerElement, {
+    this.dMenuInstance = await this.menu.show(this.inputElement, {
       identifier: "filter-navigation-menu-list",
       component: FilterNavigationMenuList,
       data: this.trackedMenuListData,
@@ -361,17 +298,6 @@ export default class FilterNavigationMenu extends Component {
       case "Escape":
         this.dMenuInstance?.close();
         break;
-
-      case "Backspace":
-        if (
-          this.tokens.length &&
-          this.inputElement?.selectionStart === 0 &&
-          this.inputElement?.selectionEnd === 0
-        ) {
-          event.preventDefault();
-          await this.editToken(this.tokens.length - 1);
-        }
-        break;
     }
   }
 
@@ -409,57 +335,19 @@ export default class FilterNavigationMenu extends Component {
       await this.dMenuInstance.close();
     }
 
-    const draft = this.currentInputValue.trim();
-    if (draft && isCompleteSegment(draft)) {
-      this.tokens = [...this.tokens, ...splitFilterQuery(draft)];
-      this.currentInputValue = "";
-    }
-
-    this.args.onChange(this.queryString, true);
+    this.args.onChange(this.currentInputValue, true);
   }
 
   @action
   syncFromInitialValue() {
-    const incoming = splitFilterQuery(this.args.initialInputValue).join(" ");
-
-    if (incoming !== this.queryString) {
-      this.tokens = splitFilterQuery(incoming);
-      this.currentInputValue = "";
+    if (this.currentInputValue !== this.args.initialInputValue) {
+      this.currentInputValue = this.args.initialInputValue || "";
     }
   }
 
-  @action
-  closeFilterMenu() {
-    cancel(this.searchTimer);
-    this.dMenuInstance?.close();
-  }
-
-  #submitTokens() {
-    cancel(this.searchTimer);
-    this.args.onChange(this.queryString, true);
-  }
-
   <template>
-    {{! eslint-disable ember/template-no-invalid-interactive }}
-    <div
-      class="topic-query-filter__input"
-      {{didInsert this.storeContainerElement}}
-      {{on "click" this.focusInputFromContainer}}
-    >
+    <div class="topic-query-filter__input">
       {{dIcon "filter" class="topic-query-filter__icon btn-flat"}}
-
-      {{#each this.tokens as |raw index|}}
-        <FilterNavigationToken
-          @index={{index}}
-          @onEdit={{fn this.editToken index}}
-          @onEditorShow={{this.closeFilterMenu}}
-          @onRemove={{fn this.removeToken index}}
-          @onReplace={{fn this.replaceToken index}}
-          @raw={{raw}}
-          @tips={{@tips}}
-          @tokens={{this.tokens}}
-        />
-      {{/each}}
 
       <input
         autocapitalize="none"
@@ -478,7 +366,7 @@ export default class FilterNavigationMenu extends Component {
         {{didUpdate this.syncFromInitialValue @initialInputValue}}
       />
 
-      {{#if this.hasValue}}
+      {{#if this.currentInputValue}}
         <DButton
           class="topic-query-filter__clear-btn btn-flat"
           @action={{this.clearInput}}

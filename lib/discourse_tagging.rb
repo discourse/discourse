@@ -765,15 +765,21 @@ module DiscourseTagging
     filter_visible_in_accessible_categories(permitted, category_ids:)
   end
 
-  def self.visible_tag_ids_resolving_synonyms(tag_names, guardian = nil)
-    tag_ids =
+  def self.visible_tag_ids_resolving_synonyms(tag_names, guardian = nil, match_all: false)
+    resolved_ids =
       filter_visible(Tag, guardian)
         .where_name(tag_names)
         .pluck(:id, :target_tag_id)
         .map { |id, target_tag_id| target_tag_id || id }
-        .uniq
 
-    filter_visible(Tag.where(id: tag_ids), guardian).pluck(:id)
+    # A tag and its synonym satisfy two names with one target.
+    return [] if match_all && resolved_ids.size < tag_names.map(&:downcase).uniq.size
+
+    target_ids = resolved_ids.uniq
+    visible_ids = filter_visible(Tag.where(id: target_ids), guardian).pluck(:id)
+    return [] if match_all && visible_ids.size < target_ids.size
+
+    visible_ids
   end
 
   def self.filter_visible(query, guardian = nil)
