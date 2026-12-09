@@ -76,6 +76,8 @@ module JsonApiKit
 
     def previous_resource_type(type) = type_renames.previous(type)
 
+    def converts?(name) = transformations.converts?(name)
+
     def current_names(name) = transformations.current_names(current_type(name))
 
     def affects?(name)

@@ -1,11 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe JsonApiKit::DefaultSorts::History do
-  subject(:history) { described_class.new(resource:, changes:) }
+  subject(:history) { described_class.new(resource: resource_class, changes:) }
 
-  let(:resource) { resource_class.new(guardian:, edition:) }
-  let(:guardian) { Guardian.new }
-  let(:edition) { JsonApiKit::Edition.new(changes) }
   let(:resource_class) do
     Class.new(JsonApiKit::Resource) do
       model Topic
@@ -214,9 +211,7 @@ RSpec.describe JsonApiKit::DefaultSorts::History do
         resources.to_h { [it.type, described_class.new(resource: it, changes:).ordering] }
       end
 
-      let(:resources) do
-        [resource, Class.new(resource_class) { type :users }.new(guardian:, edition:)]
-      end
+      let(:resources) { [resource_class, Class.new(resource_class) { type :users }] }
       let(:changes) do
         [
           Class

@@ -4,6 +4,10 @@ module JsonApiKit
   class Request
     class Body
       class Update < Body
+        def self.read(request, resource:)
+          parse(request.raw_post, resource:, id: request.path_parameters[:id])
+        end
+
         def initialize(document, resource:, id:)
           super(document, resource:)
           @id = id

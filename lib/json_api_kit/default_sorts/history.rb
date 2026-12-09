@@ -3,21 +3,29 @@
 module JsonApiKit
   class DefaultSorts
     class History
-      def initialize(resource:, changes:)
+      def initialize(resource:, changes:, removed_sorts: RemovedSorts.new(changes))
         @resource = resource
         @changes = changes
+        @removed_sorts = removed_sorts
       end
 
       def ordering
         each_historical_default do |default, later_changes|
-          return resource.default_ordering(current_ordering(default, through: later_changes))
+          return(
+            resource.resolve_ordering(
+              current_ordering(default, through: later_changes),
+              sort_names: available_sort_names,
+            )
+          )
         end
         resource.default_ordering
       end
 
       private
 
-      attr_reader :resource, :changes
+      attr_reader :resource, :changes, :removed_sorts
+
+      def available_sort_names = resource.sorts.with(removed_sorts.for(resource.type)).names
 
       def each_historical_default
         return if changes.empty?

@@ -4,6 +4,8 @@ module JsonApiKit
   class VersionChange
     Split =
       Data.define(:from, :to, :up, :down) do
+        def converts? = true
+
         def current_names = to
 
         def current_pairs(attributes, **) = to.zip(up.call(attributes.fetch(from)))

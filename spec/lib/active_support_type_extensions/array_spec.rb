@@ -5,6 +5,16 @@ RSpec.describe ActiveSupportTypeExtensions::Array do
 
   let(:compact_blank) { false }
 
+  describe "#element_type" do
+    subject(:element_type) { type.element_type }
+
+    context "when supplied as a symbol" do
+      let(:type) { described_class.new(element_type: :string) }
+
+      it { is_expected.to be_a(ActiveModel::Type::String) }
+    end
+  end
+
   describe "#cast" do
     subject(:casted_value) { type.cast(value) }
 

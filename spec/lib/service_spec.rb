@@ -181,7 +181,7 @@ RSpec.describe Service do
         Class.new(JsonApiKit::Resource) do
           attribute :title, :string, writable: true
           attribute :priority, :integer, writable: true
-          attribute :tags, :array, writable: true
+          attribute :tags, :array, element_type: :string, writable: true
           attribute :created_at, :datetime
         end
       end
@@ -286,6 +286,16 @@ RSpec.describe Service do
 
         it "uses the resource's resolved type" do
           expect(imported_title_type).to equal(title_type)
+        end
+
+        context "when an imported non-nullable attribute receives nil" do
+          let(:args) { super().merge(params: { priority: nil }) }
+
+          before { declaration }
+
+          it "does not add null validation automatically" do
+            expect(result).to run_successfully
+          end
         end
       end
 
