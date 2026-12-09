@@ -82,6 +82,10 @@ class FormTemplate::Submission
     @data["answers"].deep_dup
   end
 
+  def digest
+    Digest::SHA256.hexdigest(JSON.generate([template_id, @data["answers"].sort]))
+  end
+
   def answers_match?(payload)
     payload.is_a?(String) && JSON.parse(payload, max_nesting: 20) == @data["answers"]
   rescue JSON::JSONError
@@ -136,7 +140,7 @@ class FormTemplate::Submission
         end
       end
     end
-    { template_id:, template: fields.to_yaml, answers: }
+    { template_id:, template: fields.to_yaml, answers:, digest: }
   end
 
   private

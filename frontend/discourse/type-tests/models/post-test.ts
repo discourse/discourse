@@ -306,6 +306,7 @@ expectTypeOf(_addTrackedPostProperty).toEqualTypeOf<
 >();
 expectTypeOf(clearAddedTrackedPostProperties).toEqualTypeOf<() => void>();
 
+expectTypeOf<PostFormSubmission["digest"]>().toEqualTypeOf<string>();
 expectTypeOf(post.form_submission).toEqualTypeOf<
   PostFormSubmission | undefined
 >();
