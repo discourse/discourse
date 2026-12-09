@@ -76,6 +76,22 @@ export interface PasteOption {
   resolved: SelectResolvedOption;
 }
 
+/**
+ * The option for `record` with an extra's settings over those of the option it covers. The
+ * covered option's place in the list (`position`, `divider`) is not carried over.
+ */
+function layerOver(
+  record: SelectRecord,
+  under: SelectOption | undefined,
+  changed: object | undefined,
+  extra: SelectOption
+): SelectOption {
+  const kept: Record<string, unknown> = { ...under?.settings };
+  delete kept.position;
+  delete kept.divider;
+  return selectOption(record, { ...kept, ...changed, ...extra.settings });
+}
+
 export default class ListComposer {
   #args: SelectArgsView;
   #getFilter: () => string;
@@ -376,17 +392,11 @@ export default class ListComposer {
       if (!base || optionKind(extra) !== "value") {
         continue;
       }
-      const kept: Record<string, unknown> = { ...base.settings };
-      delete kept.position;
-      delete kept.divider;
       const changed =
         extra.record === base.record
           ? undefined
           : this.#args.changedPresentation(base.record, extra.record);
-      out.set(
-        key!,
-        selectOption(base.record, { ...kept, ...changed, ...extra.settings })
-      );
+      out.set(key!, layerOver(base.record, base, changed, extra));
     }
     return out;
   }
@@ -784,12 +794,8 @@ export default class ListComposer {
         record === extra.record
           ? undefined
           : this.#args.changedPresentation(record, extra.record);
-      const over = (under?: SelectOption) => {
-        const kept: Record<string, unknown> = { ...under?.settings };
-        delete kept.position;
-        delete kept.divider;
-        return selectOption(record, { ...kept, ...changed, ...extra.settings });
-      };
+      const over = (under?: SelectOption) =>
+        layerOver(record, under, changed, extra);
       view = over(shadowed);
       // A pick keeps what the source gave the covered row, not what a step gave it for a query.
       const source = shadowed && this.#sourceOptions.get(shadowed);
@@ -1091,7 +1097,8 @@ export default class ListComposer {
 
   /**
    * Whether this build extends the last one's query with more rows, the only change across
-   * which a boundary must keep its kind.
+   * which a boundary must keep its kind. A reload keeps the query, so one whose first page is
+   * longer than the old list can warn about a boundary its new data changed.
    */
   #trackExtension(filter: string, rowCount: number): boolean {
     if (!DEBUG) {
