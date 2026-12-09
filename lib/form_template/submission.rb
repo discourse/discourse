@@ -10,7 +10,7 @@ class FormTemplate::Submission
   end
 
   FORMAT_VERSION = 1
-  MAX_BYTES = 64.kilobytes
+  ANSWER_OVERHEAD_LIMIT = 64.kilobytes
   KEYS = %w[format_version template_id definition answers].freeze
 
   def self.from_template(template, answers:, validate: true)
@@ -42,8 +42,8 @@ class FormTemplate::Submission
   def initialize(data, validate: true)
     raise ArgumentError unless data.is_a?(Hash)
     @data = JSON.parse(JSON.generate(data, max_nesting: 20), max_nesting: 20)
-    # Only answers come from posters; the definition is the admin's template with its tag choices.
-    raise TooLarge if JSON.generate(@data["answers"]).bytesize > MAX_BYTES
+    answer_bytes = JSON.generate(@data["answers"]).bytesize
+    raise TooLarge if answer_bytes > FormTemplate::RenderSubmission::MAX_PAYLOAD_SIZE
     # jsonb cannot store NUL.
     raise ArgumentError if contains_nul?(@data)
     unless @data.keys.sort == KEYS.sort && @data["format_version"] == FORMAT_VERSION &&
@@ -63,6 +63,12 @@ class FormTemplate::Submission
               "form_templates.invalid_answer",
               field: field.dig("attributes", "label") || field["id"],
             )
+    end
+
+    # Budget separately for the rendered text and answers a custom template leaves out.
+    if answer_bytes > ANSWER_OVERHEAD_LIMIT &&
+         answer_bytes > ANSWER_OVERHEAD_LIMIT + JSON.generate(render).bytesize
+      raise TooLarge
     end
   rescue JSON::JSONError
     raise ArgumentError

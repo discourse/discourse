@@ -24,11 +24,12 @@ RSpec.describe FormTemplate::Submission do
   let(:submission) { described_class.from_template(form_template, answers:) }
 
   describe ".from_template" do
-    it "rejects oversized submissions" do
+    it "rejects oversized answers omitted from the post" do
+      form_template.update!(output_template: "An invitation")
       expect do
         described_class.from_template(
           form_template,
-          answers: answers.merge("description" => "x" * described_class::MAX_BYTES),
+          answers: answers.merge("description" => "x" * described_class::ANSWER_OVERHEAD_LIMIT),
         )
       end.to raise_error(described_class::TooLarge)
     end
@@ -43,7 +44,7 @@ RSpec.describe FormTemplate::Submission do
 
       snapshot = described_class.from_template(form_template, answers: { "options" => [] })
 
-      expect(snapshot.to_h.to_json.bytesize).to be > described_class::MAX_BYTES
+      expect(snapshot.to_h.to_json.bytesize).to be > described_class::ANSWER_OVERHEAD_LIMIT
     end
 
     it "retains numeric spelling and isolates the snapshot from caller mutations" do
