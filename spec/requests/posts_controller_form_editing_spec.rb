@@ -24,7 +24,8 @@ RSpec.describe PostsController do
   it "asks for shorter answers when the submission exceeds the size cap" do
     category.form_templates << form_template
     form_template.update!(output_template: "An invitation with omitted answers.")
-    oversized = answers.merge("description" => "x" * FormTemplate::Submission::MAX_BYTES)
+    oversized =
+      answers.merge("description" => "x" * (FormTemplate::Submission::ANSWER_OVERHEAD_LIMIT + 100))
     message = I18n.t("form_templates.submission_too_large")
 
     expect do

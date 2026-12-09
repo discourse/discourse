@@ -45,8 +45,8 @@ other rewrites rely on the fallback.
 
 ## Lifecycle and access
 
-- Submissions are limited to 64 KB, including the definition. A submission over
-  the limit is rejected with a message asking for shorter answers.
+- Saved answers can use up to 64 KiB beyond the JSON-encoded size of the rendered
+  post, up to 1 MiB total. This limit applies to answers only.
 - Include uploaded files in the output template to keep them attached to the post.
   Files referenced only by saved answers are eligible for orphan cleanup.
 - Changing post ownership clears the saved form. The new owner can edit the
