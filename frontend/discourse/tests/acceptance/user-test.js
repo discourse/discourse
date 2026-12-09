@@ -317,6 +317,43 @@ acceptance(
 );
 
 acceptance(
+  "User - Muting other user from the redesigned profile header with the new select controls",
+  function (needs) {
+    needs.user({ username: "eviltrout", id: 1, ignored_ids: [] });
+    needs.settings({
+      enable_new_select_controls: true,
+      user_profile_redesign: true,
+    });
+
+    needs.pretender((server, helper) => {
+      server.get("/u/charlie.json", () => {
+        const cloned = cloneJSON(userFixtures["/u/charlie.json"]);
+        cloned.user.can_mute_user = true;
+        return helper.response(200, cloned);
+      });
+
+      server.put("/u/charlie/notification_level.json", (request) => {
+        const level = new URLSearchParams(request.requestBody).get(
+          "notification_level"
+        );
+        return helper.response(level === "mute" ? 200 : 422, {});
+      });
+    });
+
+    test("the level is picked with the new select", async function (assert) {
+      await visit("/u/charlie");
+
+      assert.dom(".select-kit").doesNotExist("the old dropdown is gone");
+      assert.dSelect(".user-notifications-dropdown").hasValue("normal");
+
+      await dSelect(".user-notifications-dropdown").select("mute");
+
+      assert.dSelect(".user-notifications-dropdown").hasValue("mute");
+    });
+  }
+);
+
+acceptance(
   "User - Ignoring other user with notification level dropdown",
   function (needs) {
     needs.user({ username: "eviltrout", id: 1, ignored_ids: [] });
