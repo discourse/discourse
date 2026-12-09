@@ -513,7 +513,7 @@ collaborator may.
   - `resolved-option.ts`: the resolved option blocks receive for each value.
   - `value-resolver.ts`: value-to-record resolution and its caches.
   - `selection-updates.ts`: who may write during `control.update`.
-  - `customizations.ts`: the `select-customizations` tiers and their config.
+  - `customizations.ts`: the `d-select-extensions` tiers and their config.
   - `select-texts.ts`: text layers, defaults and validation.
   - `engine-control.ts`: the control a recipe or customization receives.
   - `types.ts`: the engine's public types.
@@ -852,7 +852,7 @@ namespaces, and `<:groupFooter>` is unrelated to the panel's `<:footer>`.
 
 ## Extension points
 
-Plugins and themes customize selects through one value transformer, `select-customizations`.
+Plugins and themes customize selects through one value transformer, `d-select-extensions`.
 Its value is a registry, and each registration targets selects explicitly:
 
 - `forAll(setup)` reaches every select.
@@ -877,7 +877,7 @@ import { trackedObject } from "@ember/reactive/collections";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
-api.registerValueTransformer("select-customizations", ({ value: selects }) => {
+api.registerValueTransformer("d-select-extensions", ({ value: selects }) => {
   selects.forKind("select-tag", (spec) => {
     // One state object per select: setup runs once for each matching select.
     const state = trackedObject({ suggesting: false });
@@ -1338,7 +1338,7 @@ by mechanism.
   (never stacking with the footer or an error body). Cap-disabled options also reference this message through `aria-describedby`,
   alongside any option description and group header. The limit state is exposed on the engine and
   yielded to `:footer`.
-- Customization through one `select-customizations` transformer targeting `@kind` or
+- Customization through one `d-select-extensions` transformer targeting `@kind` or
   `@identifier` (`content`, `optionAttributes`, `config`, `load` and `change`, see
   [Extension points](#extension-points)); recipe config through `@kindConfig`.
 - Groups via `@groupBy` (a field name or `(record, config) => key`). Grouping runs after
@@ -1435,7 +1435,7 @@ by mechanism.
   is intentionally not offered; customization is the headless engine plus the `:option` /
   `:selection` blocks.
 - **`api.modifySelectKit`**: its callbacks never run on these selects. A select that replaces
-  a targeted select-kit component reports a deprecation naming the `select-customizations`
+  a targeted select-kit component reports a deprecation naming the `d-select-extensions`
   transformer instead.
 
 ## DSelectList

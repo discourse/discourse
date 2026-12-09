@@ -112,7 +112,7 @@ module("Unit | ui-kit | select | legacy select-kit notice", function (hooks) {
       "the message names the registration that matched"
     );
     assert.true(
-      firedFor(CONTENT_ID)[0].message.includes("select-customizations"),
+      firedFor(CONTENT_ID)[0].message.includes("d-select-extensions"),
       "the message names the replacement"
     );
   });

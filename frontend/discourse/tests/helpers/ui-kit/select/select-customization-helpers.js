@@ -4,7 +4,7 @@ import { mergeArgs } from "discourse/tests/helpers/ui-kit/select/select-engine-a
 import SelectEngine from "discourse/ui-kit/select/select-engine";
 
 /**
- * Registers one `select-customizations` transformer for the rest of the test. The callback
+ * Registers one `d-select-extensions` transformer for the rest of the test. The callback
  * receives the customizations registry, so a test writes only its own setup:
  * `customizeSelects((selects) => selects.forAll((spec) => spec.config(() => ({ texts: { … } }))))`.
  *
@@ -12,7 +12,7 @@ import SelectEngine from "discourse/ui-kit/select/select-engine";
  */
 export function customizeSelects(register) {
   withPluginApi((api) =>
-    api.registerValueTransformer("select-customizations", ({ value }) => {
+    api.registerValueTransformer("d-select-extensions", ({ value }) => {
       register(value);
       return value;
     })
