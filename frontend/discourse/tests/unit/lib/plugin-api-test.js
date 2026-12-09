@@ -480,6 +480,13 @@ module("Unit | Utility | plugin-api", function (hooks) {
 
       // A subclass defined elsewhere keeps rendering select-kit, so its patch keeps working.
       assert.false(this.counterStub.calledWith(ID));
+      assert.strictEqual(
+        getOwner(this)
+          .factoryFor("component:sk-deprecation-subclass")
+          .class.prototype.__skDeprecationProbe?.(),
+        "patched",
+        "the patch still applies"
+      );
     });
 
     test("deprecates a static patch on a migrated module, and still applies it", function (assert) {

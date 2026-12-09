@@ -21,7 +21,7 @@ function add(id) {
   return (spec) => spec.content((items) => [...items, { id, name: id }]);
 }
 
-/** Builds a select; reads as a statement where only its setups matter. */
+/** Builds a select as a statement (`new` alone fails `no-new`) where only its setups matter. */
 function create(opts) {
   return new SelectEngine(opts);
 }
@@ -306,7 +306,13 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
       const engine = new SelectEngine({});
       const spec = stored;
 
-      for (const method of ["content", "optionAttributes", "load", "change"]) {
+      for (const method of [
+        "content",
+        "optionAttributes",
+        "config",
+        "load",
+        "change",
+      ]) {
         assert.throws(
           () => spec[method](() => {}),
           /sealed/,
@@ -716,7 +722,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
   });
 });
 
-module("Unit | ui-kit | select | customizations | options", function (hooks) {
+module("Unit | ui-kit | select | customizations | config", function (hooks) {
   setupTest(hooks);
 
   function noneOption(engine) {
@@ -758,7 +764,7 @@ module("Unit | ui-kit | select | customizations | options", function (hooks) {
     );
   });
 
-  test("a throwing options callback is reported and its partial skipped", function (assert) {
+  test("a throwing config callback throws in tests and its partial is skipped", function (assert) {
     customizeSelects((selects) => {
       selects.forAll((spec) =>
         spec.config(() => {
@@ -782,7 +788,7 @@ module("Unit | ui-kit | select | customizations | options", function (hooks) {
     );
   });
 
-  test("options takes only a function", function (assert) {
+  test("config takes only a function", function (assert) {
     customizeSelects((selects) =>
       selects.forAll((spec) => spec.config("label"))
     );
@@ -956,43 +962,36 @@ module(
         )
       );
 
-      try {
-        const engine = new SelectEngine({
-          kind: "recipe",
-          get kindConfig() {
-            return state.options;
-          },
-        });
-        assert.strictEqual(
-          engine.config.prefix,
-          "fallback",
-          "an undefined key can be overridden"
-        );
-        assert.true(
-          Object.hasOwn(seen[0], "prefix"),
-          "undefined stays declared"
-        );
-        assert.true(Object.hasOwn(seen[0], "suffix"), "null stays declared");
-        assert.strictEqual(seen[0].suffix, undefined, "null has no base value");
+      const engine = new SelectEngine({
+        kind: "recipe",
+        get kindConfig() {
+          return state.options;
+        },
+      });
+      assert.strictEqual(
+        engine.config.prefix,
+        "fallback",
+        "an undefined key can be overridden"
+      );
+      assert.true(Object.hasOwn(seen[0], "prefix"), "undefined stays declared");
+      assert.true(Object.hasOwn(seen[0], "suffix"), "null stays declared");
+      assert.strictEqual(seen[0].suffix, undefined, "null has no base value");
 
-        state.options = { prefix: "live", added: "new" };
-        assert.strictEqual(engine.config.prefix, "live", "new values are live");
-        assert.false(
-          Object.hasOwn(engine.config, "added"),
-          "a later key does not extend the declared set"
-        );
-        assert.true(
-          Object.hasOwn(seen[1], "suffix"),
-          "a removed key stays declared"
-        );
-        assert.true(warn.calledWithMatch('"added"'), "an undeclared key warns");
-        assert.false(
-          warn.calledWithMatch('"prefix"'),
-          "a declared key without a value does not"
-        );
-      } finally {
-        warn.restore();
-      }
+      state.options = { prefix: "live", added: "new" };
+      assert.strictEqual(engine.config.prefix, "live", "new values are live");
+      assert.false(
+        Object.hasOwn(engine.config, "added"),
+        "a later key does not extend the declared set"
+      );
+      assert.true(
+        Object.hasOwn(seen[1], "suffix"),
+        "a removed key stays declared"
+      );
+      assert.true(warn.calledWithMatch('"added"'), "an undeclared key warns");
+      assert.false(
+        warn.calledWithMatch('"prefix"'),
+        "a declared key without a value does not"
+      );
     });
   }
 );

@@ -1070,9 +1070,9 @@ module("Unit | ui-kit | select | SelectResolvedOption", function (hooks) {
       state.record.id = "7";
 
       assert.strictEqual(
-        directory.resolvedOptionFor("7", { kind: "held" }).value,
-        "7",
-        "a raw value change that keeps the key shows on the resolved option"
+        directory.resolvedOptionFor("7", { kind: "held" }),
+        item,
+        "a raw value change keeps the memo"
       );
       assert.strictEqual(item.value, "7", "the value is read when asked for");
     });

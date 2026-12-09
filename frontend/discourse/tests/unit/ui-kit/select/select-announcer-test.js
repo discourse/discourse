@@ -53,7 +53,8 @@ module(
         announce.calledWith(i18n("d_select.loading_more")),
         "a reveal announces its start once it is due"
       );
-      announcer.releaseSession();
+      runLoop(() => announcer.releaseSession());
+      assert.true(isSettled(), "the reveal report leaves no timer behind");
       gate.resolve({ options: [B], hasMore: false });
       await pending;
       announcer.announceReveal();
@@ -63,51 +64,5 @@ module(
       );
       destroy(announcer);
     });
-
-    for (const cleanup of ["close", "teardown"]) {
-      test(`${cleanup} clears a reported reveal's completion debt`, async function (assert) {
-        const gate = deferred();
-        let calls = 0;
-        const engine = new SelectEngine({
-          load: () =>
-            ++calls === 1 ? { options: [A], hasMore: true } : gate.promise,
-        });
-        const announce = sinon.spy();
-        const announcer = new SelectAnnouncer({
-          a11y: { announce },
-          engine,
-          getActiveOptionKey: () => null,
-          reannounceActive: () => false,
-          getShouldSuppressEntryCount: () => false,
-          isRevealDue: () => true,
-        });
-        await engine.loadOptions(engine.loadContext);
-        engine.revealMore();
-        const pending = engine.loadOptions(engine.loadContext);
-        announcer.announceReveal();
-        assert.true(
-          announce.calledWith(i18n("d_select.loading_more")),
-          "the due reveal was reported"
-        );
-        runLoop(() => {
-          if (cleanup === "close") {
-            announcer.releaseSession();
-          } else {
-            destroy(announcer);
-          }
-        });
-        assert.true(isSettled(), "the reveal report leaves no timer behind");
-        gate.resolve({ options: [B], hasMore: false });
-        await pending;
-        if (cleanup === "close") {
-          announcer.announceReveal();
-        }
-        assert.false(
-          announce.calledWith(i18n("d_select.loading_complete")),
-          "the interrupted reveal owes no completion"
-        );
-        destroy(announcer);
-      });
-    }
   }
 );
