@@ -408,7 +408,9 @@ export default class AdminSearchDataSource extends Service {
   }
 
   async #buildMap() {
-    const allItems = await ajax("/admin/search/all.json");
+    const allItems = await ajax("/admin/search/all.json", {
+      ignoreUnsent: false,
+    });
 
     this.adminNavManager.filteredNavMap.forEach((navMapSection) => {
       navMapSection.links.forEach((link) => {

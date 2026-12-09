@@ -114,14 +114,32 @@ module("Unit | Service | AdminSearchDataSource", function (hooks) {
     assert.strictEqual(dashboardResults.length, 1, "the page appears once");
   });
 
-  test("retrying a failed index request lists each page once", async function (assert) {
+  test("retrying after a network failure lists each page once", async function (assert) {
     const indexPath = "/admin/search/all.json";
-    pretender.get(indexPath, () =>
-      response(503, { errors: ["Temporarily unavailable"] })
-    );
+    pretender.get(indexPath, (request) => {
+      request.onerror();
+      return response(0, {});
+    });
     await assert.rejects(this.subject.buildMap(), "the first request fails");
 
     pretender.get(indexPath, () => response(adminSearchFixtures[indexPath]));
+    await this.subject.buildMap();
+
+    const dashboardResults = this.subject
+      .search("dashboard")
+      .filter((result) => result.url === "/admin");
+    assert.strictEqual(dashboardResults.length, 1, "the page appears once");
+  });
+
+  test("retrying after an incomplete index response discards partial results", async function (assert) {
+    const indexPath = "/admin/search/all.json";
+    const searchIndex = adminSearchFixtures[indexPath];
+    pretender.get(indexPath, () =>
+      response({ ...searchIndex, upcoming_changes: null })
+    );
+    await assert.rejects(this.subject.buildMap(), "the incomplete index fails");
+
+    pretender.get(indexPath, () => response(searchIndex));
     await this.subject.buildMap();
 
     const dashboardResults = this.subject
