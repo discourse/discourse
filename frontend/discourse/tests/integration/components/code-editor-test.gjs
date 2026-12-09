@@ -746,6 +746,59 @@ module("Integration | Component | code-editor", function (hooks) {
     assert.true(labels.includes("b_custom"), "and the caller's");
   });
 
+  test("JSON lint locates syntax errors and coexists with caller warnings", async function (assert) {
+    const value = tracked('{\n"ok": 1,\n"bad": nope\n}');
+    const warnings = tracked([{ line: 2, message: "Check this value" }]);
+    await render(
+      <template>
+        <CodeEditor
+          @language="json"
+          @languageOptions={{hash lint=true}}
+          @lineWarnings={{warnings.value}}
+          @value={{value.value}}
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-error");
+    assert.dom(".cm-lintRange-error").hasText("nope");
+    assert.dom(".cm-lintRange-warning").hasText('"ok": 1,');
+
+    warnings.value = [];
+    await waitUntil(() => !find(".cm-lintRange-warning"));
+    assert.dom(".cm-lintRange-error").hasText("nope");
+
+    value.value = '{\n"ok": 1,\n';
+    await waitUntil(() => find(".cm-lintRange-error")?.textContent === ",");
+    value.value = "   ";
+    await waitUntil(() => !find(".cm-lintRange"));
+    assert.dom(".cm-lint-marker").doesNotExist();
+  });
+
+  test("JSON lint flags equivalent keys only within the same object and only when enabled", async function (assert) {
+    const options = tracked({ lint: false });
+    const value = '{"outer":{"name":1},"name":2,"\\u006eame":3}';
+    await render(
+      <template>
+        <CodeEditor
+          @language="json"
+          @languageOptions={{options.value}}
+          @value={{value}}
+        />
+      </template>
+    );
+    await waitFor(".cm-content span[class]");
+    assert.dom(".cm-lintRange").doesNotExist();
+    options.value = { lint: true };
+    await waitFor(".cm-lintRange-warning");
+    assert
+      .dom(".cm-lintRange-warning")
+      .exists({ count: 1 })
+      .hasText('"\\u006eame"');
+    options.value = {};
+    await waitUntil(() => !find(".cm-lintRange"));
+    assert.dom(".cm-lint-marker").doesNotExist();
+  });
+
   test("marks the lines a caller reports as warnings", async function (assert) {
     const warnings = tracked([{ line: 2, message: "Avoid this" }]);
     const value = ["fine", "suspect", "fine"].join("\n");

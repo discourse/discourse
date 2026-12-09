@@ -36,8 +36,9 @@ export interface CodeEditorSignature {
      */
     language?: string;
     /**
-     * Configuration for the language, whose shape the language defines; the
-     * built-in `sql` takes `{ schema }`. Watched by identity, so pass a stable
+     * Configuration for the language. SQL accepts `{ schema }`. JSON accepts
+     * `{ lint: true }` for syntax errors and duplicate key warnings.
+     * Watched by identity, so pass a stable
      * reference rather than an inline hash.
      */
     languageOptions?: object;
