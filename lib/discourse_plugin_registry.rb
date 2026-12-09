@@ -82,6 +82,8 @@ class DiscoursePluginRegistry
   define_register :category_update_param_with_callback, Hash
   define_register :bot_creation_params, Hash
 
+  define_filtered_register :first_admin_bootstrap
+
   define_filtered_register :staff_user_custom_fields
   define_filtered_register :public_user_custom_fields
 
@@ -133,6 +135,7 @@ class DiscoursePluginRegistry
   define_filtered_register :admin_dashboard_highlight_kpis
   define_filtered_register :admin_dashboard_sections
   define_filtered_register :bookmarkables
+  define_register :notification_visibility_rules, Array
   define_filtered_register :admin_dashboard_report_sources
 
   define_filtered_register :list_suggested_for_providers
@@ -306,6 +309,10 @@ class DiscoursePluginRegistry
     raise "no modifier found for that plugin/block combination" if !i
 
     modifiers_for_name.delete_at(i)
+  end
+
+  def self.has_modifier?(name)
+    !!@modifiers&.[](name)&.any?
   end
 
   def self.apply_modifier(name, arg, *more_args)

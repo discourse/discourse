@@ -5,6 +5,20 @@
 # https://translate.discourse.org/
 
 pt:
+  admin_js:
+    admin:
+      site_settings:
+        sections:
+          chat_general: "Geral"
+        units:
+          messages:
+            one: "mensagem"
+            other: "mensagens"
+        chat_preferred_index:
+          channels: "Canais"
+        chat_archive_destination_topic_status:
+          open: "Abrir"
+          closed: "Fechado"
   js:
     admin:
       site_settings:
@@ -154,6 +168,7 @@ pt:
       reviewable:
         message_in_channel: "Canal"
       composer:
+        rich_text: "Texto formatado"
         italic_text: "texto em itálico"
         bold_text: "texto em negrito"
         send: "Enviar"
@@ -213,11 +228,6 @@ pt:
         short:
           one: "%{count} dia"
           other: "%{count} dias"
-      emoji_picker:
-        objects: "Objetos"
-        activities: "Atividades"
-        flags: "Sinalizações"
-        symbols: "Símbolos"
       thread:
         title: "Título"
         replies:

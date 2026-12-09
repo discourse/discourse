@@ -10,6 +10,20 @@ lt:
       site_settings:
         categories:
           chat: Pokalbis
+        sections:
+          chat_general: "Bendra"
+        units:
+          messages:
+            one: "Žinutės"
+            few: "žinutės"
+            many: "žinutės"
+            other: "žinutės"
+        chat_preferred_index:
+          channels: "Kanalai"
+        chat_archive_destination_topic_status:
+          archived: "Archyvuota"
+          open: "Atidaryti"
+          closed: "Uždaryta"
   js:
     admin:
       site_settings:
@@ -381,6 +395,7 @@ lt:
         ethereal: "Varpeliai"
       title: "pokalbis"
       title_capitalized: "Pokalbis"
+      chat_with_user: "Pokalbis su %{username}"
       disabled:
         title: "Išjungėte pokalbių langą"
         body: "Įjunkite jį vėl, kad galėtumėte peržiūrėti kanalus ir pranešimus."
@@ -621,6 +636,7 @@ lt:
           other: "<span>%{commaSeparatedUsernames} ir %{count} kiti sureagavo su </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Perjungti įrankių juostą"
+        rich_text: "Raiškusis tekstas"
         italic_text: "pasviras tekstas"
         bold_text: "paryškintas tekstas"
         code_text: "kodo tekstas"
@@ -811,19 +827,6 @@ lt:
         action: "Pažymėti pranešimą"
       anonymous_flagging:
         description: "Norėdami pranešti apie neteisėtą turinį, susisiekite su <a href='mailto:%{email}?subject=Illegal content: %{channel_title}&body=This chat message %{url} contains illegal content.'>%{email}</a>"
-      emoji_picker:
-        favorites: "Dažnai naudojamas"
-        smileys_&_emotion: "Šypsenėlės ir emocijos"
-        objects: "Objektai"
-        people_&_body: "Žmonės ir kūno dalys"
-        travel_&_places: "Kelionės ir vietos"
-        animals_&_nature: "Gyvūnai ir gamta"
-        food_&_drink: "Maistas ir gėrimai"
-        activities: "Veikla"
-        flags: "Pažymėk!"
-        symbols: "Simboliai"
-        search_placeholder: "Ieškoti pagal jaustuko pavadinimą ir slapyvardį..."
-        no_results: "Nėra rezultatų"
       thread:
         title: "Antraštė"
         view_thread: Peržiūrėti temą

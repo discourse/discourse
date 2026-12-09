@@ -30,6 +30,22 @@ RSpec.describe TagsController do
 
     fab!(:synonym) { Fabricate(:tag, name: "synonym", target_tag: topic_tag) }
 
+    it "can be indexed by search engines" do
+      get "/tags.json"
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to eq(nil)
+    end
+
+    it "sends noindex when search engines are blocked from the site" do
+      SiteSetting.allow_index_in_robots_txt = false
+
+      get "/tags.json"
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
+    end
+
     shared_examples "retrieves the right tags" do
       it "retrieves all tags but the synonyms as a staff user" do
         sign_in(admin)
@@ -540,6 +556,38 @@ RSpec.describe TagsController do
       expect(topic_list["tags"].map { |t| t["id"] }).to contain_exactly(tag.id)
     end
 
+    it "can be indexed by search engines" do
+      get "/tag/test.json"
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to eq(nil)
+    end
+
+    it "sends noindex when search engines are blocked from the site" do
+      SiteSetting.allow_index_in_robots_txt = false
+
+      get "/tag/#{tag.slug_for_url}/#{tag.id}", headers: { "HTTP_USER_AGENT" => "Googlebot" }
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
+    end
+
+    it "preserves the site-wide nofollow directive on non-canonical tag URLs" do
+      SiteSetting.allow_index_in_robots_txt = false
+      SiteSetting.allow_indexing_non_canonical_urls = false
+
+      get "/tag/#{tag.slug_for_url}/#{tag.id}",
+          params: {
+            utm_source: "newsletter",
+          },
+          headers: {
+            "HTTP_USER_AGENT" => "Googlebot",
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
+    end
+
     it "shows tags with periods by canonical id URL and encoded legacy URL" do
       node = Fabricate(:tag, name: "node.js")
       node_topic = Fabricate(:topic, tags: [node])
@@ -569,6 +617,17 @@ RSpec.describe TagsController do
       expect(response.parsed_body["topic_list"]["topics"].map { |t| t["id"] }).to contain_exactly(
         matching_topic.id,
       )
+    end
+
+    it "doesn't use the description of a tag restricted to a category the user can't see" do
+      restricted = Fabricate(:tag, name: "restricted", description: "secret description")
+      Fabricate(:private_category, group: Fabricate(:group)).update!(tags: [restricted])
+      Fabricate(:tag, name: "other")
+
+      get "/tags/intersection/restricted/other"
+
+      expect(response.status).to eq(200)
+      expect(response.body).not_to include("secret description")
     end
 
     it "returns tag info for an encoded period tag name" do
@@ -987,6 +1046,65 @@ RSpec.describe TagsController do
       expect(response.parsed_body.dig("tag_info", "category_restricted")).to eq(true)
     end
 
+    context "when the tag is restricted to a category the user can't see" do
+      fab!(:group)
+      fab!(:member) { Fabricate(:user, groups: [group]) }
+      fab!(:private_category) { Fabricate(:private_category, group: group) }
+
+      before do
+        tag.update!(description: "secret description")
+        private_category.update!(tags: [tag])
+      end
+
+      it "returns 404 when looked up by ID" do
+        get "/tag/#{tag.id}/info.json"
+        expect(response.status).to eq(404)
+
+        sign_in(user)
+        get "/tag/#{tag.id}/info.json"
+        expect(response.status).to eq(404)
+      end
+
+      it "returns 404 when looked up by ID and restricted through a tag group" do
+        private_category.update!(tags: [], tag_groups: [Fabricate(:tag_group, tags: [tag])])
+
+        get "/tag/#{tag.id}/info.json"
+        expect(response.status).to eq(404)
+      end
+
+      it "omits the description when looked up by name" do
+        get "/tag/#{tag.name}/info.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["tag_info"]).to include(
+          "name" => tag.name,
+          "category_restricted" => true,
+        )
+        expect(response.parsed_body["tag_info"]).not_to include("description", "description_cooked")
+      end
+
+      it "doesn't translate the name or description" do
+        SiteSetting.content_localization_enabled = true
+        tag.update!(locale: "en")
+        Fabricate(:tag_localization, tag: tag, locale: "ja", name: "秘密", description: "秘密の説明")
+        sign_in(Fabricate(:user, locale: "ja"))
+
+        get "/tag/#{tag.name}/info.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body.dig("tag_info", "name")).to eq(tag.name)
+        expect(response.body).not_to include("秘密")
+      end
+
+      it "returns the full tag to users who can see the category" do
+        sign_in(member)
+        get "/tag/#{tag.id}/info.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body.dig("tag_info", "description")).to eq("secret description")
+      end
+    end
+
     context "when tag belongs to a tag group" do
       fab!(:tag_group) { Fabricate(:tag_group, tags: [tag]) }
 
@@ -1246,6 +1364,26 @@ RSpec.describe TagsController do
       expect(response.status).to eq(404)
     end
 
+    it "returns 404 if the tag is restricted to a category the user can't see" do
+      SiteSetting.edit_tags_allowed_groups = "1|2|13"
+      Fabricate(:private_category, group: Fabricate(:group)).update!(tags: [tag])
+      sign_in(regular_user)
+
+      put "/tag/#{tag.id}/settings.json",
+          params: {
+            tag_settings: {
+              name: "new-name",
+              description: "new description",
+            },
+          }
+
+      expect(response.status).to eq(404)
+      expect(tag.reload).to have_attributes(
+        name: "original-name",
+        description: "original description",
+      )
+    end
+
     context "when signed in as admin" do
       before { sign_in(admin) }
 
@@ -1435,6 +1573,17 @@ RSpec.describe TagsController do
       )
     end
 
+    it "returns 403 if the tag is restricted to a category the user can't see" do
+      SiteSetting.edit_tags_allowed_groups = "1|2|13"
+      Fabricate(:private_category, group: Fabricate(:group)).update!(tags: [tag])
+      sign_in(regular_user)
+
+      expect { put "/tag/#{tag.name}.json", params: { tag: { name: "new-name" } } }.not_to change {
+        tag.reload.name
+      }
+      expect(response.status).to eq(403)
+    end
+
     it "triggers a extensibility event" do
       event =
         DiscourseEvent
@@ -1575,6 +1724,35 @@ RSpec.describe TagsController do
         get "/tags/personal_messages/#{admin.username}.json"
 
         expect(response.status).to eq(200)
+      end
+    end
+
+    context "with a hidden tag" do
+      fab!(:group)
+      fab!(:hidden_tag) { Fabricate(:tag, topics: [personal_message], name: "hidden") }
+
+      before do
+        group.add(regular_user)
+        SiteSetting.pm_tags_allowed_for_groups = "#{Group::AUTO_GROUPS[:admins]}|#{group.id}"
+        create_hidden_tags([hidden_tag.name])
+      end
+
+      it "excludes it for users who can't see it" do
+        sign_in(regular_user)
+
+        get "/tags/personal_messages/#{regular_user.username}.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["tags"].map { it["name"] }).to contain_exactly("test")
+      end
+
+      it "includes it for admins viewing another user's pm tags" do
+        sign_in(admin)
+
+        get "/tags/personal_messages/#{regular_user.username}.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["tags"].map { it["name"] }).to contain_exactly("test", "hidden")
       end
     end
   end
@@ -1813,6 +1991,15 @@ RSpec.describe TagsController do
     end
 
     context "with tagging enabled" do
+      it "ignores the search parameter on tag autocomplete" do
+        RateLimiter.enable
+        SiteSetting.rate_limit_search_anon_user_per_minute = 1
+
+        2.times { get "/tags/filter/search.json", params: { q: "stuff", search: "ignored" } }
+
+        expect(response).to have_http_status(:ok)
+      end
+
       it "can return some tags" do
         stuff = Fabricate(:tag, name: "stuff")
         stumped = Fabricate(:tag, name: "stumped")
@@ -2370,6 +2557,41 @@ RSpec.describe TagsController do
         end
       end
     end
+
+    context "when the tag is restricted to a private category" do
+      fab!(:category_group, :group)
+      fab!(:restricted_tag) { Fabricate(:tag, name: "restricted") }
+
+      before { Fabricate(:private_category, group: category_group).update!(tags: [restricted_tag]) }
+
+      it "doesn't let a moderator who can't see the category delete the tag" do
+        sign_in(moderator)
+
+        delete "/tag/#{restricted_tag.name}.json"
+
+        expect(response.status).to eq(403)
+        expect(Tag.exists?(restricted_tag.id)).to eq(true)
+      end
+
+      it "lets a moderator who can see the category delete the tag" do
+        category_group.add(moderator)
+        sign_in(moderator)
+
+        delete "/tag/#{restricted_tag.name}.json"
+
+        expect(response.status).to eq(200)
+        expect(Tag.exists?(restricted_tag.id)).to eq(false)
+      end
+
+      it "lets an admin delete the tag" do
+        sign_in(admin)
+
+        delete "/tag/#{restricted_tag.name}.json"
+
+        expect(response.status).to eq(200)
+        expect(Tag.exists?(restricted_tag.id)).to eq(false)
+      end
+    end
   end
 
   describe "#unused" do
@@ -2440,6 +2662,41 @@ RSpec.describe TagsController do
             "used_everywhere",
           )
         end
+      end
+    end
+
+    context "when an unused tag is restricted to a private category" do
+      fab!(:restricted_tag) { Fabricate(:tag, name: "restricted") }
+      fab!(:unrestricted_tag) { Fabricate(:tag, name: "unrestricted") }
+
+      before do
+        Fabricate(:private_category, group: Fabricate(:group)).update!(tags: [restricted_tag])
+      end
+
+      it "only lists and deletes the tags a moderator who can't see the category can change" do
+        sign_in(moderator)
+
+        get "/tags/unused.json"
+
+        expect(response.parsed_body["tags"]).to contain_exactly("unrestricted")
+
+        delete "/tags/unused.json"
+
+        expect(response.status).to eq(200)
+        expect(Tag.pluck(:name)).to contain_exactly("restricted")
+      end
+
+      it "lists and deletes every unused tag for an admin" do
+        sign_in(admin)
+
+        get "/tags/unused.json"
+
+        expect(response.parsed_body["tags"]).to contain_exactly("restricted", "unrestricted")
+
+        delete "/tags/unused.json"
+
+        expect(response.status).to eq(200)
+        expect(Tag.count).to eq(0)
       end
     end
   end
@@ -2580,6 +2837,17 @@ RSpec.describe TagsController do
       expect(response.status).to eq(404)
     end
 
+    it "returns 403 when the tag is restricted to a category the user can't see" do
+      SiteSetting.edit_tags_allowed_groups = "1|2|13"
+      Fabricate(:private_category, group: Fabricate(:group)).update!(tags: [tag])
+      sign_in(regular_user)
+
+      post "/tag/#{tag.name}/synonyms.json", params: { tags: [{ name: "synonym1" }] }
+
+      expect(response.status).to eq(403)
+      expect(tag.reload.synonyms).to be_empty
+    end
+
     it "succeeds when tag is hidden and user is admin" do
       Fabricate(:tag_group, permissions: { "staff" => 1 }, tag_names: [tag.name])
       sign_in(admin)
@@ -2611,6 +2879,39 @@ RSpec.describe TagsController do
       expect(hidden_tag_by_id.reload.target_tag_id).to be_nil
       expect(hidden_tag_by_name.reload.target_tag_id).to be_nil
       expect_same_tag_names(topic.reload.tags, [hidden_tag_by_id, hidden_tag_by_name])
+    end
+
+    it "does not merge tags restricted to a category the user can't see" do
+      SiteSetting.edit_tags_allowed_groups = "1|2|13"
+      restricted_by_id = Fabricate(:tag, name: "restricted-tag-by-id")
+      restricted_by_name = Fabricate(:tag, name: "restricted-tag-by-name")
+      Fabricate(:private_category, group: Fabricate(:group)).update!(
+        tags: [restricted_by_id, restricted_by_name],
+      )
+
+      sign_in(regular_user)
+      post "/tag/#{tag.name}/synonyms.json",
+           params: {
+             tags: [{ id: restricted_by_id.id }, { name: restricted_by_name.name }],
+           }
+
+      expect(response.status).to eq(200)
+      expect(restricted_by_id.reload.target_tag_id).to be_nil
+      expect(restricted_by_name.reload.target_tag_id).to be_nil
+    end
+
+    it "does not merge hidden tags submitted in a different letter case" do
+      SiteSetting.edit_tags_allowed_groups = "1|2|14"
+      hidden_tag = Fabricate(:tag, name: "İzmir")
+      topic = Fabricate(:topic, tags: [hidden_tag])
+      Fabricate(:tag_group, permissions: { "staff" => 1 }, tags: [hidden_tag])
+
+      sign_in(regular_user)
+      post "/tag/#{tag.name}/synonyms.json", params: { tags: [{ name: "izmir" }] }
+
+      expect(response.status).to eq(200)
+      expect(hidden_tag.reload.target_tag_id).to be_nil
+      expect_same_tag_names(topic.reload.tags, [hidden_tag])
     end
 
     context "when signed in as admin" do

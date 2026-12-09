@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
@@ -98,7 +96,6 @@ export default class SidebarMoreSectionLinks extends Component {
       <DMenu
         @autofocus={{true}}
         @identifier={{if @identifier @identifier "sidebar-more-section"}}
-        @inline={{true}}
         @modalForMobile={{true}}
         @placement="bottom"
         @triggerClass="sidebar-section-link sidebar-more-section-links-details-summary sidebar-row --link-button"

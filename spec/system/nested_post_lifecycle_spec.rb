@@ -79,7 +79,7 @@ RSpec.describe "Nested view post lifecycle" do
     context "when user deletes their own post" do
       before { sign_in(user) }
 
-      it "shows a deleted placeholder after confirming deletion" do
+      it "shows the deleted placeholder after confirming and reloading" do
         nested_view.visit_nested(topic)
         expect(page).to have_css(
           "[data-post-number='#{root_reply.post_number}']",
@@ -87,7 +87,12 @@ RSpec.describe "Nested view post lifecycle" do
         )
 
         nested_view.click_post_delete_button(root_reply)
+        # The placeholder is optimistic; wait for the server before leaving the page.
         dialog.click_yes
+        wait_for(timeout: Capybara.default_max_wait_time) { root_reply.reload.user_deleted? }
+        expect(nested_view).to have_deleted_post_class_for(root_reply)
+
+        page.refresh
 
         expect(nested_view).to have_deleted_post_class_for(root_reply)
       end

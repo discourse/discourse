@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { popupAjaxError } from "discourse/lib/ajax-error";

@@ -1,4 +1,4 @@
-import { hash } from "@ember/helper";
+import { tracked } from "@glimmer/tracking";
 import { findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Category from "discourse/models/category";
@@ -16,7 +16,7 @@ module(
     setupRenderingTest(hooks);
 
     hooks.beforeEach(function () {
-      this.set("subject", selectKit());
+      this.subject = selectKit();
       this.site = Site.current();
       this.originalCategories = this.site.categories;
     });
@@ -125,7 +125,8 @@ module(
       assert
         .dom(this.subject.rowByIndex(3).el())
         .hasText(
-          "Parent Category+ SubcategoriesSub Category× 95+ Subcategories"
+          "Parent CategorySub Category× 95+ Subcategories",
+          "the note follows the category, not its ancestors"
         );
       assert
         .dom(this.subject.rowByIndex(4).el())
@@ -147,14 +148,14 @@ module(
     });
 
     test("selecting +subcategories adds the full descendant tree", async function (assert) {
-      this.set("value", []);
-      this.set("onChange", (categories) => this.set("value", categories));
+      const value = tracked([]);
+      const onChange = (categories) => (value.value = categories);
 
       await render(
         <template>
           <MultipleCategoriesSelector
-            @categories={{this.value}}
-            @onChange={{this.onChange}}
+            @categories={{value.value}}
+            @onChange={{onChange}}
           />
         </template>
       );

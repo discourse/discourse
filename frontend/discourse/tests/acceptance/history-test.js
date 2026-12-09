@@ -2,6 +2,7 @@ import { click, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import topicFixtures from "discourse/tests/fixtures/topic";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -84,6 +85,20 @@ acceptance("History Modal - authorized", function (needs) {
     await click(".history-modal .previous-revision");
 
     assert.dom(".history-modal .previous-revision").isDisabled();
+  });
+
+  test("marks a change to a moderator action as a deletion", async function (assert) {
+    pretender.get("/posts/419/revisions/latest.json", () =>
+      response({
+        ...revisionResponse,
+        post_type_changes: { previous: 1, current: 2 },
+      })
+    );
+
+    await visit("/t/internationalization-localization/280");
+    await click("article[data-post-id='419'] .edits button");
+
+    assert.dom(".history-modal .d-icon-shield-halved").hasClass("diff-del");
   });
 });
 

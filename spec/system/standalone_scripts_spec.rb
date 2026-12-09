@@ -4,6 +4,14 @@ describe "Standalone scripts" do
   fab!(:topic)
   fab!(:post) { Fabricate(:post, topic:) }
 
+  it "serves the health check without loading Ember" do
+    visit "/srv/status"
+
+    expect(page.status_code).to eq(200)
+    expect(page).to have_text("ok", exact: true)
+    expect(page).to have_no_css("discourse-assets", visible: :all)
+  end
+
   describe "browser-detect.js / browser-update.js" do
     it "does not flag a supported browser as unsupported" do
       visit("/")
@@ -35,8 +43,8 @@ describe "Standalone scripts" do
 
   context "with Google analytics scripts" do
     before do
-      page.driver.with_playwright_page do |pw_page|
-        pw_page.route(
+      page.driver.with_browser_page do |browser_page|
+        browser_page.route(
           /googletagmanager\.com|google-analytics\.com/,
           ->(route, _request) { route.fulfill(status: 204, body: "") },
         )
@@ -87,8 +95,10 @@ describe "Standalone scripts" do
 
   describe "print-page.js" do
     it "triggers the browser print dialog on the topic print page" do
-      page.driver.with_playwright_page do |pw_page|
-        pw_page.add_init_script(script: "window.print = () => { window.__printCalled = true; };")
+      page.driver.with_browser_page do |browser_page|
+        browser_page.add_init_script(
+          script: "window.print = () => { window.__printCalled = true; };",
+        )
       end
 
       visit("/t/#{topic.slug}/#{topic.id}/print")
@@ -100,8 +110,8 @@ describe "Standalone scripts" do
   describe "pageview.js" do
     it "sends a beacon pageview tracking request on a non-ember page" do
       pageview_requests = []
-      page.driver.with_playwright_page do |pw_page|
-        pw_page.on(
+      page.driver.with_browser_page do |browser_page|
+        browser_page.on(
           "request",
           ->(request) { pageview_requests << request.url if request.url.end_with?("/srv/pv") },
         )
@@ -116,8 +126,8 @@ describe "Standalone scripts" do
       original_track_requests = ENV.delete("TRACK_REQUESTS")
       Rails.env.stubs(:development?).returns(true)
       tracking_requests = []
-      page.driver.with_playwright_page do |pw_page|
-        pw_page.on(
+      page.driver.with_browser_page do |browser_page|
+        browser_page.on(
           "request",
           lambda { |request| tracking_requests << request.url if request.url.end_with?("/srv/pv") },
         )
@@ -125,7 +135,7 @@ describe "Standalone scripts" do
 
       visit("/safe-mode")
 
-      page.driver.with_playwright_page { |pw_page| pw_page.wait_for_timeout(100) }
+      expect(page).to have_css("script[data-discourse-entrypoint='js/pageview']", visible: :all)
       expect(tracking_requests).to eq([])
     ensure
       ENV["TRACK_REQUESTS"] = original_track_requests if original_track_requests
@@ -139,8 +149,8 @@ describe "Standalone scripts" do
 
     it "renders a published page without script errors" do
       page_errors = []
-      page.driver.with_playwright_page do |pw_page|
-        pw_page.on("pageerror", ->(error) { page_errors << error.message })
+      page.driver.with_browser_page do |browser_page|
+        browser_page.on("pageerror", ->(error) { page_errors << error.message })
       end
 
       visit("/pub/#{published_page.slug}")
@@ -155,8 +165,8 @@ describe "Standalone scripts" do
     before { SiteSetting.embed_any_origin = true }
 
     it "posts a resize message to the parent frame" do
-      page.driver.with_playwright_page do |pw_page|
-        pw_page.add_init_script(
+      page.driver.with_browser_page do |browser_page|
+        browser_page.add_init_script(
           script:
             "window.addEventListener('message', (event) => { window.__embedMessage = event.data; });",
         )

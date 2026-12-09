@@ -10,6 +10,18 @@ ur:
       site_settings:
         categories:
           chat: گفتگو
+        sections:
+          chat_general: "عام"
+        units:
+          messages:
+            one: "پیغام"
+            other: "پیغامات"
+        chat_preferred_index:
+          channels: "چینلوں"
+        chat_archive_destination_topic_status:
+          archived: "محفوظ شدہ"
+          open: "کھولیں"
+          closed: "بند کیا"
   js:
     admin:
       site_settings:
@@ -277,6 +289,7 @@ ur:
         none: "کوئی نہیں"
       title: "گفتگو"
       title_capitalized: "گفتگو"
+      chat_with_user: "%{username} کے ساتھ گفتگو کریں"
       upload: "ایک فائل منسلک کریں"
       upload_to_channel: "%{title}پر اپ لوڈ کریں"
       upload_to_thread: "دھاگے پر اپ لوڈ کریں"
@@ -399,6 +412,7 @@ ur:
           other: "%{emoji} ردعمل، %{count} صارفین"
         only_you: "<span>آپ نے </span>:%{emoji}کے ساتھ رد عمل ظاہر کیا"
       composer:
+        rich_text: "بھرپور متن"
         italic_text: "زور دیا گیا ٹَیکسٹ"
         bold_text: "گہرا ٹَیکسٹ"
         send: "بھیجیں"
@@ -478,12 +492,6 @@ ur:
       flags:
         notify_user: "اس شخص سے براہِ راست اور ذاتی طور پر ان کے پیغام کے بارے میں بات کریں۔"
         notify_moderators: "اس پیغام پر عملے کی توجہ کی ضرورت ہے کسی اور وجہ سے جو اوپر درج نہیں۔"
-      emoji_picker:
-        objects: "اشیاء"
-        activities: "سرگرمیاں"
-        flags: "فلَیگز"
-        symbols: "علامات"
-        no_results: "کوئی نتائج نہیں"
       thread:
         title: "عنوان"
         replies:

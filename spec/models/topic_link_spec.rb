@@ -499,6 +499,14 @@ RSpec.describe TopicLink do
         target_post.trash!
         expect(TopicLink.topic_map(Guardian.new, source_post.topic_id)).to be_empty
       end
+
+      it "excludes target topics whose category was deleted" do
+        category = Fabricate(:private_category, group: Fabricate(:group))
+        target_topic.update!(category: category)
+        category.destroy!
+
+        expect(TopicLink.topic_map(Guardian.new, source_post.topic_id)).to be_empty
+      end
     end
 
     describe ".counts_for" do
@@ -535,6 +543,16 @@ RSpec.describe TopicLink do
         target_post = Fabricate(:post)
         topic_link.update!(link_post: target_post)
         target_post.trash!
+        expect(
+          TopicLink.counts_for(Guardian.new, source_post.topic, [source_post])[source_post.id],
+        ).to be_blank
+      end
+
+      it "excludes target topics whose category was deleted" do
+        category = Fabricate(:private_category, group: Fabricate(:group))
+        target_topic.update!(category: category)
+        category.destroy!
+
         expect(
           TopicLink.counts_for(Guardian.new, source_post.topic, [source_post])[source_post.id],
         ).to be_blank

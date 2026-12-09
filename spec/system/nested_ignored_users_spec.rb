@@ -25,17 +25,11 @@ RSpec.describe "Nested view ignored users" do
     sign_in(viewer)
   end
 
-  it "shows an [ignored] placeholder in place of the reply body" do
+  it "hides an ignored reply behind a placeholder until the reader clicks the eye-slash avatar" do
     nested_view.visit_nested(topic)
 
     expect(nested_view).to have_ignored_placeholder_for(ignored_reply)
-    expect(page).to have_no_content("Secret reply content from an ignored user")
-  end
-
-  it "reveals the real content when the eye-slash avatar button is clicked" do
-    nested_view.visit_nested(topic)
-
-    expect(nested_view).to have_ignored_placeholder_for(ignored_reply)
+    expect(page).to have_no_content(ignored_reply.raw)
 
     nested_view.click_reveal_ignored(ignored_reply)
 

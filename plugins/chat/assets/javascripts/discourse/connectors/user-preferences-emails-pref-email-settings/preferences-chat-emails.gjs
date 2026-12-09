@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import { i18n } from "discourse-i18n";
 

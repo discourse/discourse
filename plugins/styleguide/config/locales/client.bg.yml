@@ -18,6 +18,9 @@ bg:
           cross_list_primary: "Основен"
         colors:
           title: "Цветове"
+        design_variables:
+          type: "Тип"
+          default: "По подразбиране"
         icons:
           title: "Икони"
         categories:
@@ -42,6 +45,9 @@ bg:
             weekly: "Седмично"
             monthly: "Месечно"
             never: "Никога"
+        pill:
+          neutral: "Утре"
+          category_name: "Персонал"
         tooltips:
           description: "Описание"
           header: "Хедър"

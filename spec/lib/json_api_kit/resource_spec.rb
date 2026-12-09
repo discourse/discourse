@@ -238,6 +238,47 @@ RSpec.describe JsonApiKit::Resource do
     end
   end
 
+  describe ".addressable" do
+    context "when the value is not a boolean" do
+      it "raises an argument error" do
+        expect { Class.new(described_class) { addressable :no } }.to raise_error(
+          ArgumentError,
+          /addressable must be true or false/,
+        )
+      end
+    end
+  end
+
+  describe ".addressable?" do
+    context "when the resource declares none" do
+      it { is_expected.to be_addressable }
+    end
+
+    context "when the resource declares itself not addressable" do
+      subject(:resource) { Class.new(described_class) { addressable false } }
+
+      it { is_expected.not_to be_addressable }
+    end
+
+    context "when a resource inherits from another" do
+      subject(:resource) { Class.new(parent) }
+
+      let(:parent) { Class.new(described_class) { addressable false } }
+
+      it { is_expected.not_to be_addressable }
+
+      context "when it declares its own setting" do
+        before { resource.addressable(true) }
+
+        it { is_expected.to be_addressable }
+
+        it "leaves its parent's setting alone" do
+          expect(parent).not_to be_addressable
+        end
+      end
+    end
+  end
+
   describe ".schema" do
     it "returns a schema for the model it exposes" do
       expect(topic_resource.schema.model).to eq(Topic)
@@ -465,6 +506,52 @@ RSpec.describe JsonApiKit::Resource do
 
       it "preserves the parent's declarations" do
         expect(writable_attributes.map(&:name)).to contain_exactly("title", "tags")
+      end
+    end
+  end
+
+  describe ".writable_relationships" do
+    subject(:writable_names) { resource.writable_relationships.map(&:name) }
+
+    let(:resource) do
+      Class
+        .new(described_class)
+        .tap do |declaration|
+          declaration.has_one(:user, resource: user_resource, writable: true)
+          declaration.has_many(:groups, resource: group_resource, writable: true)
+          declaration.has_one(:owner, resource: user_resource)
+          declaration.has_many(:reviewers, resource: user_resource, writable: false)
+        end
+    end
+
+    it "returns only writable relationships" do
+      expect(writable_names).to contain_exactly("user", "groups")
+    end
+
+    context "when a writable relationship is unreadable" do
+      before do
+        resource.has_one(
+          :moderator,
+          resource: user_resource,
+          writable: true,
+          readable: ->(_guardian) { false },
+        )
+      end
+
+      it "includes the writable relationship" do
+        expect(writable_names).to contain_exactly("user", "groups", "moderator")
+      end
+    end
+
+    context "when a subclass adds a writable relationship" do
+      let(:child_resource) { Class.new(resource) }
+      let(:child_writable_names) { child_resource.writable_relationships.map(&:name) }
+
+      before { child_resource.has_one(:moderator, resource: user_resource, writable: true) }
+
+      it "preserves the parent declarations", :aggregate_failures do
+        expect(child_writable_names).to contain_exactly("user", "groups", "moderator")
+        expect(writable_names).to contain_exactly("user", "groups")
       end
     end
   end

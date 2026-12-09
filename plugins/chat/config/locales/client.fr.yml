@@ -10,6 +10,19 @@ fr:
       site_settings:
         categories:
           chat: Discussion
+        sections:
+          chat_general: "Général"
+        units:
+          messages:
+            one: "message"
+            other: "messages directs"
+        chat_preferred_index:
+          channels: "Canaux"
+          my_threads: "Mes fils"
+        chat_archive_destination_topic_status:
+          archived: "Archivé"
+          open: "Ouvert"
+          closed: "Fermé"
   js:
     admin:
       site_settings:
@@ -340,6 +353,7 @@ fr:
         ethereal: "Verre éthéré"
       title: "discussion"
       title_capitalized: "Discussion"
+      chat_with_user: "Discuter avec %{username}"
       disabled:
         title: "Vous avez désactivé le chat."
         body: "Réactivez-le pour afficher les canaux et les messages."
@@ -531,6 +545,7 @@ fr:
           other: "<span>%{commaSeparatedUsernames} et %{count} autres utilisateurs ont réagi avec </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Basculer la barre d'outils"
+        rich_text: "Texte enrichi"
         italic_text: "texte souligné"
         bold_text: "texte gras"
         code_text: "texte codé"
@@ -688,19 +703,6 @@ fr:
         notify_moderators: "Ce message requiert l'attention d'un responsable pour une autre raison non répertoriée ci-dessus."
       flagging:
         action: "Signaler un message"
-      emoji_picker:
-        favorites: "Fréquemment utilisé"
-        smileys_&_emotion: "Smileys et émotions"
-        objects: "Objets"
-        people_&_body: "Personnes et corps"
-        travel_&_places: "Voyages et lieux"
-        animals_&_nature: "Animaux et nature"
-        food_&_drink: "Nourriture et boissons"
-        activities: "Activités"
-        flags: "Signalements"
-        symbols: "Symboles"
-        search_placeholder: "Recherche par nom d'émoji et alias…"
-        no_results: "Aucun résultat"
       thread:
         title: "Titre"
         view_thread: Afficher le fil

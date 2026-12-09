@@ -2,10 +2,12 @@ import { render, triggerEvent, waitFor, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { i18n } from "discourse-i18n";
 import VariableInput from "discourse/plugins/discourse-workflows/admin/components/workflows/variable/input";
 import { WORKFLOW_VARIABLE_MIME } from "discourse/plugins/discourse-workflows/admin/lib/workflows/expression-context";
 import { buildFocusEmptyArea } from "discourse/plugins/discourse-workflows/admin/lib/workflows/expression-extensions/focus-empty-area";
 import { buildReferencePills } from "discourse/plugins/discourse-workflows/admin/lib/workflows/expression-extensions/reference-pills";
+import { expressionUtils } from "discourse/plugins/discourse-workflows/admin/lib/workflows/expression-language/index";
 
 // A scope where `$json` resolves, so simple references classify as valid.
 const SCOPE = { $json: { title: "Hello", value: 1.2345 } };
@@ -15,7 +17,7 @@ const SCOPE = { $json: { title: "Hello", value: 1.2345 } };
 // network-backed builders (completions, evaluation) that the full bundle adds.
 function pillExtensions(cmParams) {
   return [
-    cmParams.utils.expressionLanguage(),
+    expressionUtils(cmParams).expressionLanguage(),
     buildReferencePills(cmParams, { scope: SCOPE, onOpenReferencePicker() {} }),
   ];
 }
@@ -56,6 +58,24 @@ module(
           .querySelector(".cm-content")
           .textContent.includes("$json.title"),
         "the raw expression syntax is hidden"
+      );
+      assert
+        .dom(".cm-wf-reference-pill .sr-only")
+        .hasText(
+          i18n("discourse_workflows.reference_pill.reference"),
+          "a screen reader hears that the pill is a reference"
+        );
+      assert
+        .dom(".cm-wf-reference-pill__drill")
+        .hasAria("hidden", "true", "the pointer-only button is not read")
+        .hasAttribute("tabindex", "-1", "and is not in the tab order");
+      assert.strictEqual(
+        getComputedStyle(
+          pill.querySelector(".cm-wf-reference-pill__path"),
+          "::before"
+        ).content,
+        '"›" / ""',
+        "the path separator is not read"
       );
 
       const dragged = {};

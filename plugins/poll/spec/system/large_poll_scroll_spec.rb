@@ -14,15 +14,15 @@ describe "Returning to the ballot on a large open poll" do
   end
 
   it "keeps the poll on screen when the user clicks back to the ballot" do
-    options = (1..80).map { |i| "* Option #{format("%02d", i)}" }.join("\n")
+    option_count = 60
+    options = (1..option_count).map { |i| "* Option #{format("%02d", i)}" }.join("\n")
     post = Fabricate(:post, topic:, raw: <<~RAW)
-      [poll type=multiple results=always min=1 max=80]
+      [poll type=multiple results=always min=1 max=#{option_count}]
       #{options}
       [/poll]
     RAW
-    20.times do |i|
-      Fabricate(:post, topic:, raw: "Reply #{i} that keeps the topic tall enough to scroll.")
-    end
+    # Keep enough content after the long poll for the page to scroll past it.
+    10.times { Fabricate(:post, topic:, user: post.user) }
 
     page.current_window.resize_to(1100, 700)
 

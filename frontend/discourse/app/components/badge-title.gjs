@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
@@ -26,13 +25,17 @@ export default class BadgeTitle extends Component {
     this._selectedUserBadgeId = badge?.id || 0;
   }
 
+  get #userBadges() {
+    return (this.args.selectableUserBadges || []).filter((ub) => ub.id !== 0);
+  }
+
   @action
   saveBadgeTitle() {
     this._isSaved = false;
     this._isSaving = true;
 
     const selectedUserBadge = this._findBadgeById(
-      this.args.selectableUserBadges,
+      this.#userBadges,
       this._selectedUserBadgeId
     );
 

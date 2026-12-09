@@ -218,6 +218,7 @@ class Topic < ActiveRecord::Base
               }
 
   validate :ensure_archetype_is_registered, if: :will_save_change_to_archetype?
+  validate :title_edit_adds_words_needing_approval, on: :update, if: :title_changed?
 
   validates :featured_link, allow_nil: true, url: true
   validate if: :featured_link do
@@ -312,7 +313,7 @@ class Topic < ActiveRecord::Base
   belongs_to :og_image_upload, class_name: "Upload"
   has_many :topic_thumbnails, through: :image_upload
 
-  after_update :clear_page_not_found_topics_cache, if: :moved_to_read_restricted_category?
+  after_update :clear_page_not_found_topics_cache, if: :access_became_restricted?
   after_save :regenerate_og_image
 
   # When we want to temporarily attach some data to a forum topic (usually before serialization)
@@ -367,6 +368,18 @@ class Topic < ActiveRecord::Base
       WHERE tg.topic_id = topics.id
     )
   SQL
+
+  scope :with_post_keywords,
+        ->(keywords, posts) do
+          matches =
+            posts
+              .joins(:post_search_data)
+              .where(hidden: false)
+              .where("post_search_data.search_data @@ #{Search.ts_query(term: keywords.to_s)}")
+          where(id: matches.select(:topic_id))
+        end do
+    include KeywordSearch
+  end
 
   scope :listable_topics, -> { where.not(topics: { archetype: Archetype.private_message }) }
 
@@ -916,7 +929,8 @@ class Topic < ActiveRecord::Base
         candidates:,
       )
 
-    blurb_sql = "LEFT(p.cooked, #{SIMILAR_TOPIC_MAX_BLURB_LENGTH.to_i}) AS blurb"
+    blurb_sql =
+      "CASE WHEN p.hidden THEN NULL ELSE LEFT(p.cooked, #{SIMILAR_TOPIC_MAX_BLURB_LENGTH.to_i}) END AS blurb"
     select_fragment = ->(similarity_expr) do
       DB.sql_fragment(
         "topics.*, #{similarity_expr} AS similarity, #{blurb_sql}",
@@ -1885,18 +1899,37 @@ class Topic < ActiveRecord::Base
     @secure_group_ids ||= (category.secure_group_ids if category && category.read_restricted?)
   end
 
+  # A deleted category leaves `category_id` pointing at a missing row. Such a topic is
+  # visible only to admins, so its category must not be read as "uncategorized".
+  def category_missing?
+    category_id.present? && category.nil?
+  end
+
   def has_topic_embed?
     TopicEmbed.where(topic_id: id).exists?
   end
 
   def expandable_first_post?
-    embed = topic_embed
-    return false if embed.nil?
+    if association(:topic_embed).loaded?
+      embed = topic_embed
+      return false if embed.nil? || embed.trashed?
+      content_truncated = embed.content_truncated
+    else
+      return false if new_record?
+
+      rows =
+        DB.query_single(
+          "SELECT content_truncated FROM topic_embeds WHERE deleted_at IS NULL AND topic_id = :topic_id LIMIT 1",
+          topic_id: id,
+        )
+      return false if rows.empty?
+      content_truncated = rows[0]
+    end
 
     # A nil state preserves site-wide behavior for embeds without recorded state.
-    return SiteSetting.embed_truncate? if embed.content_truncated.nil?
+    return SiteSetting.embed_truncate? if content_truncated.nil?
 
-    embed.content_truncated?
+    !!content_truncated
   end
 
   def message_archived?(user)
@@ -2060,7 +2093,12 @@ class Topic < ActiveRecord::Base
     TopicConverter.new(self, user).convert_to_private_message
   end
 
+  def first_post_hidden?
+    Post.where(topic_id: id, post_number: 1).pick(:hidden) == true
+  end
+
   def update_excerpt(excerpt)
+    excerpt = nil if excerpt.present? && first_post_hidden?
     update_column(:excerpt, excerpt)
     ApplicationLayoutPreloader.banner_json_cache.clear if archetype == "banner"
   end
@@ -2113,7 +2151,9 @@ class Topic < ActiveRecord::Base
   end
 
   def is_category_topic?
-    @is_category_topic ||= Category.exists?(topic_id: id.to_i)
+    return false if new_record?
+    return @is_category_topic unless @is_category_topic.nil?
+    @is_category_topic = Category.exists?(topic_id: id.to_i)
   end
 
   def reset_bumped_at(post_or_post_id = nil)
@@ -2329,8 +2369,19 @@ class Topic < ActiveRecord::Base
 
   private
 
-  def moved_to_read_restricted_category?
-    saved_change_to_category_id? && category&.read_restricted?
+  def title_edit_adds_words_needing_approval
+    return if acting_user.nil? || acting_user.staff? || acting_user.bot? || private_message?
+
+    raw = Post.where(topic_id: id, post_number: 1).pick(:raw)
+    watcher = WordWatcher.new("#{title} #{raw}")
+    return if !watcher.adds_words_requiring_approval?("#{title_was} #{raw}")
+
+    errors.add(:base, I18n.t(:edit_adds_words_needing_approval))
+  end
+
+  def access_became_restricted?
+    (saved_change_to_category_id? && category&.read_restricted?) ||
+      (saved_change_to_archetype? && private_message?)
   end
 
   def invite_to_private_message(invited_by, target_user, guardian)

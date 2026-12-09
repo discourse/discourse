@@ -34,6 +34,9 @@ pt:
           title: "Sistema de Fontes"
         colors:
           title: "Cores"
+        design_variables:
+          type: "Tipo"
+          default: "Predefinição"
         icons:
           title: "Ícones"
           full_list: "Veja a lista completa dos Ícones do Font Awesome"
@@ -109,6 +112,9 @@ pt:
           title: "Ícones de Cabeçalho"
         spinners:
           title: "Spinners"
+        pill:
+          neutral: "Amanhã"
+          category_name: "Pessoal"
         empty_state:
           title: "Estado vazio"
         tooltips:

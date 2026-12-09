@@ -19,6 +19,10 @@ en:
             discourse_workflows_ai_proposal_applied: "Apply AI workflow proposal"
             discourse_workflows_workflow_created: "Create workflow"
             discourse_workflows_workflow_destroyed: "Delete workflow"
+            discourse_workflows_workflow_variable_created: "Create variable in workflow"
+            discourse_workflows_workflow_variable_destroyed: "Delete variable in workflow"
+            discourse_workflows_workflow_variable_updated: "Update variable in workflow"
+            discourse_workflows_workflow_variables_imported: "Import variables into workflow"
   js:
     review:
       types:
@@ -31,6 +35,11 @@ en:
           description: "AI-assisted workflow authoring"
           workflow_authoring: "Workflow authoring"
     discourse_workflows:
+      liquid_editor:
+        sections:
+          recommended: "Recommended"
+          properties: "Properties"
+          metadata: "Metadata"
       admin_assistant:
         preview:
           label: "Workflow preview"
@@ -151,7 +160,7 @@ en:
       unpublished_changes_confirmation: "This workflow has unpublished changes. If you leave now, those changes will stay in draft and won't run until you publish them."
       keep_editing: "Keep editing"
       name: "Name"
-      creator: "Creator"
+      creator: "Created by"
       last_update: "Last update"
       last_run: "Last run"
       status: "Status"
@@ -500,6 +509,9 @@ en:
         confirmation_message: "Confirmation message"
         confirmation_message_placeholder: "Are you sure?"
         confirmation_default_message: "Are you sure?"
+        starting: "Starting workflow…"
+        rate_limited: "This workflow is being run too often. Try again shortly."
+        error: "The workflow did not finish. If the problem persists, contact a site administrator."
       composer_paused:
         fire_on: "Fire on"
         fire_on_pause: "Typing pause"
@@ -525,6 +537,9 @@ en:
         title_placeholder: "Title shown at the top of the modal"
         body: "Body"
         body_placeholder: "Message shown to the user..."
+        body_format: "Body format"
+        body_format_plain_text: "Plain text"
+        body_format_markdown: "Markdown"
         buttons: "Buttons"
         add_button: "Add button"
         label: "Label"
@@ -616,6 +631,7 @@ en:
         operation: "Operation"
         operations:
           unlist_topic: "Unlist topic"
+          list_topic: "List topic"
         topic_id: "Topic ID"
         actor_username: "Performed by user"
       limit:
@@ -656,6 +672,8 @@ en:
         include_extensions_external_ids: "External ids"
         include_extensions_emails: "Emails"
         include_extensions_ips: "IP addresses and locations"
+        custom_field_names: "Include custom fields"
+        custom_field_names_placeholder: "Select custom fields"
         actor_username: "Performed by user"
       badge:
         operation: "Operation"
@@ -665,6 +683,8 @@ en:
         username: "User"
         badge_id: "Badge"
         badge_id_placeholder: "Select a badge"
+        reason: "Reason"
+        reason_tooltip: "Use post:123 for a post ID or topic:123 for a topic ID. In expression mode, put the prefix before the expression."
         actor_username: "Performed by user"
       send_personal_message:
         recipient_usernames: "Recipients"
@@ -787,7 +807,7 @@ en:
         operations:
           create: "Create topic"
           get: "Get topic"
-          list: "List topics"
+          list: "Get topic list"
           close: "Close topic"
           archive: "Archive topic"
           bump: "Bump topic"
@@ -868,13 +888,21 @@ en:
           site_setting: "Site setting"
           execution: "Execution"
         filter_placeholder: "Filter properties…"
+        properties: "Properties"
         no_properties: "No properties to drill into"
         no_matches: "No matches"
         edit_as_code: "Edit code"
         pick_property: "Pick a property"
+        reference: "Reference"
+        editor_hint: "Press Enter on a reference to pick one of its properties"
       expression_docs:
         sections:
+          recommended: "Recommended"
           previous_nodes: "Previous nodes"
+          properties: "Properties"
+          methods: "Methods"
+          metadata: "Metadata"
+          globals: "Globals"
         vars:
           input: "Current node input helpers. Use $input.item, $input.all(), $input.first(), $input.last(), or $input.params."
           item_index: "Index of the input item currently being processed."
@@ -894,6 +922,71 @@ en:
             last: "Returns the current node's last input item."
           helpers:
             absolute_url: "Converts a relative path (e.g. a post or topic URL) into an absolute URL using the site's base URL. Already-absolute paths are returned unchanged."
+      expression_language:
+        unclosed_expression: "This expression is missing its closing }}."
+        methods:
+          string:
+            length: "The number of characters in the string."
+            includes: "Returns true if the string contains the substring."
+            startsWith: "Returns true if the string starts with the given characters."
+            endsWith: "Returns true if the string ends with the given characters."
+            split: "Splits the string into an array of substrings."
+            replaceAll: "Replaces all occurrences of a search string."
+            replace: "Replaces the first occurrence of a search string."
+            trim: "Removes whitespace from both ends of the string."
+            trimStart: "Removes whitespace from the beginning of the string."
+            trimEnd: "Removes whitespace from the end of the string."
+            toLowerCase: "Converts the string to lowercase."
+            toUpperCase: "Converts the string to uppercase."
+            slice: "Extracts a section of the string."
+            substring: "Returns the part of the string between two indices."
+            indexOf: "Returns the index of the first occurrence, or -1 if not found."
+            match: "Matches the string against a regular expression."
+            concat: "Concatenates one or more strings."
+          number:
+            toFixed: "Formats the number with a fixed number of decimal places."
+            toString: "Returns a string representation of the number."
+            toPrecision: "Formats the number to a specified precision."
+            toLocaleString: "Returns a locale-sensitive string representation."
+          boolean:
+            toString: "Converts true to 'true' and false to 'false'."
+          array:
+            length: "The number of elements in the array."
+            map: "Creates a new array with the results of calling a function on every element."
+            filter: "Creates a new array with elements that pass the test."
+            find: "Returns the first element that satisfies the testing function."
+            includes: "Returns true if the array contains the specified value."
+            join: "Joins all elements into a string."
+            slice: "Returns a shallow copy of a portion of the array."
+            sort: "Sorts the elements of the array in place."
+            reverse: "Reverses the order of elements."
+            reduce: "Reduces the array to a single value."
+            indexOf: "Returns the first index of the value, or -1 if not found."
+            concat: "Merges arrays and/or values into a new array."
+          date:
+            toISOString: "Returns the date as an ISO 8601 string."
+            toLocaleDateString: "Returns a locale-sensitive date string."
+            getTime: "Returns milliseconds since Unix epoch."
+            getFullYear: "Returns the four-digit year."
+            getMonth: "Returns the month (0-11)."
+            getDate: "Returns the day of the month (1-31)."
+            getHours: "Returns the hour (0-23)."
+            getMinutes: "Returns the minutes (0-59)."
+            toLocaleString: "Returns a locale-sensitive date and time string."
+        globals:
+          Math: "Mathematical constants and functions (Math.round, Math.random, etc.)"
+          JSON: "JSON parsing and serialization (JSON.parse, JSON.stringify)."
+          Object: "Object utilities (Object.keys, Object.values, Object.entries)."
+          Array: "Array utilities (Array.isArray, Array.from)."
+          String: "String constructor and utilities."
+          Number: "Number utilities (Number.isInteger, Number.parseFloat)."
+          Date: "Date constructor. Use new Date() to create dates."
+          parseInt: "Parses a string and returns an integer."
+          parseFloat: "Parses a string and returns a floating-point number."
+          encodeURIComponent: "Encodes a URI component by replacing special characters."
+          decodeURIComponent: "Decodes an encoded URI component."
+          isNaN: "Returns true if the value is NaN."
+          isFinite: "Returns true if the value is a finite number."
       node_preview:
         title: "Preview"
         counts: "%{input} → %{output}"
@@ -1091,6 +1184,10 @@ en:
         changes_silenced: "Silenced"
         changes_unsilenced: "Unsilenced"
       post_created:
+        post_type: "Post type"
+        post_type_description: "Choose whether regular posts or whispers should trigger the workflow"
+        post_type_regular: "Regular posts"
+        post_type_whisper: "Whispers"
         topic_type: "Topic type"
         topic_type_description: "Choose whether topics, personal messages, or both should trigger the workflow"
         topic_type_all: "All"
@@ -1566,6 +1663,9 @@ en:
         failures: "Failures"
         failure_rate: "Failure rate"
         avg_run_time: "Avg. run time"
+        ai_requests: "AI requests"
+        ai_tokens: "AI tokens"
+        ai_estimated_cost: "Estimated AI cost (USD)"
         period: "Last 7 days"
       variables:
         title: "Variables"
@@ -1576,7 +1676,7 @@ en:
         key_invalid: "Must start with a letter or underscore and contain only letters, numbers, and underscores"
         value: "Value"
         value_placeholder: "Variable value"
-        creator: "Creator"
+        creator: "Created by"
         no_variables: "No variables defined yet"
         delete_confirm: "Are you sure you want to delete the variable \"%{key}\"?"
         empty_title: "%{username}, let's set up a variable"

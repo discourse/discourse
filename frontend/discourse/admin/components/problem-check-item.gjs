@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { fn, get } from "@ember/helper";
+import { get } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";

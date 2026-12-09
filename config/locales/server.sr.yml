@@ -19,7 +19,7 @@ sr:
     errors:
       topic_not_found: "Tema nije pronađena"
     oauth:
-      deny: "Odbij"
+      cancel: "Odustani"
   llms_txt:
     sections:
       optional: "Opciono"
@@ -304,6 +304,8 @@ sr:
     max_secondary_emails_error: "Dosegli ste maksimalni dozvoljeni broj sekundarne e-pošte."
   activation:
     activated: "Žao nam je, ovaj korisnički račun je već aktiviran."
+    admin_confirm:
+      cancel: "Odustani"
   reviewable_score_types:
     needs_approval:
       title: "Potrebno odobrenje"
@@ -522,7 +524,6 @@ sr:
     enable_direct_s3_uploads: 'Omogućava direktno višedelno otpremanje na Amazon S3, pogledajte <a target="_blank" href="https://meta.discourse.org/t/a-new-era-for-file-uploads-in-discourse/210469">ovu Meta temu</a> za više detalja.'
     backup_location: "Lokacija gde se čuvaju rezervne kopije. VAŽNO: S3 zahteva važeće S3 kredencijale unete u <a href=\"%{base_path}/admin/site_settings/category/files\">Podešavanjima datoteka</a>. Kada ovo menjate sa Lokalno na S3, morate pokrenuti rake zadatak `s3:ensure_cors_rules`."
     purge_unactivated_users_grace_period_days: "Period odlaganja (u danima) pre brisanja korisnika koji nije aktivirao svoj nalog. Postavite na 0 da nikada ne brišete neaktivirane korisnike."
-    composer_media_optimization_image_convert_enabled: "Omogućava konverziju JXL, HEIC i animiranih GIF slika na strani klijenta pre otpremanja. JXL i HEIC se konvertuju u JPEG, a animirani GIF-ovi veći od praga se konvertuju u animirane WEBP."
     composer_media_optimization_gif_conversion_threshold: "Minimalna veličina GIF datoteke u bajtovima za pokretanje konverzije na strani klijenta u animirani WEBP."
     dark_mode_none: "Ništa"
     topic_views_heat_low: "Nakon ovoliko pregleda, polje pregleda je blago označeno."
@@ -556,6 +557,8 @@ sr:
     default_other_external_links_in_new_tab: "Podrazumevano otvori spoljne veze u novoj kartici "
     enable_new_defaults_for_trust_level_3_requirements: "Ažurirali smo podrazumevane zahteve za TL3 kako bi bili razumniji za članove velikih, aktivnih zajednica. Ako ste prethodno poništili ova podešavanja, ova predstojeća promena neće imati efekta."
     enable_horizon_high_context_topic_cards: "Prikaži bogatije kartice tema u Horizon temi, uključujući izvode tema, oznake i informacije iz dodataka."
+    keywords:
+      company_url: "website"
   search:
     within_post: "#%{post_number} od %{username}"
     types:
@@ -768,6 +771,8 @@ sr:
       approve_post:
         title: "Da"
         complete: "Post odobren."
+      deny_and_delete_post:
+        complete: "Post izbrisan."
       approve_post_closed:
         title: "Da"
         complete: "Post odobren."

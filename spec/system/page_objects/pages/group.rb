@@ -63,10 +63,8 @@ module PageObjects
       end
 
       def select_default_notification_level(level)
-        select_kit =
-          PageObjects::Components::SelectKit.new(".groups-form-default-notification-level")
-        select_kit.expand
-        select_kit.select_row_by_value(level)
+        find(".groups-form-default-notification-level").click
+        page.find(".notifications-tracking-btn[data-level-id='#{level}']").click
       end
     end
   end

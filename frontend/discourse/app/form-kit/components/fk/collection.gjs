@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import curryComponent from "ember-curry-component";
@@ -50,6 +49,9 @@ export default class FKCollection extends Component {
       },
       get data() {
         return instance.args.data;
+      },
+      get layout() {
+        return instance.args.layout;
       },
     };
 

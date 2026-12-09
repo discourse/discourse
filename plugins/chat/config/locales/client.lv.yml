@@ -5,6 +5,19 @@
 # https://translate.discourse.org/
 
 lv:
+  admin_js:
+    admin:
+      site_settings:
+        sections:
+          chat_general: "Vispārīgi"
+        units:
+          messages:
+            zero: "ziņās"
+            one: "ziņa"
+            other: "ziņās"
+        chat_archive_destination_topic_status:
+          open: "Atvērt"
+          closed: "Slēgts"
   js:
     admin:
       site_settings:
@@ -142,11 +155,6 @@ lv:
           zero: "%{count} dienas"
           one: "%{count} diena"
           other: "%{count} dienas"
-      emoji_picker:
-        objects: "Priekšmeti"
-        activities: "Aktivitātes"
-        flags: "Sūdzības"
-        symbols: "Simboli"
       thread:
         title: "Virsraksts"
         replies:

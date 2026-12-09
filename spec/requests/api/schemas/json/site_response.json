@@ -1,6 +1,12 @@
 {
   "additionalProperties": false,
   "properties": {
+    "tos_url": {
+      "type": "string"
+    },
+    "privacy_policy_url": {
+      "type": "string"
+    },
     "default_archetype": {
       "type": "string"
     },

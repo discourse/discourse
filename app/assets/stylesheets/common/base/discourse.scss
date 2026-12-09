@@ -255,7 +255,7 @@ small {
 
 blockquote {
   background: var(--d-post-aside-background);
-  border-left: var(--d-post-aside-border-left);
+  border-inline-start: var(--d-post-aside-border-left);
 
   @include viewport.until(sm) {
     clear: both;
@@ -441,7 +441,8 @@ input[type="search"] {
 ::-webkit-datetime-edit-text,
 ::-webkit-datetime-edit-month-field,
 ::-webkit-datetime-edit-day-field,
-::-webkit-datetime-edit-year-field {
+::-webkit-datetime-edit-year-field,
+::-webkit-calendar-picker-indicator {
   padding-top: 0;
   padding-bottom: 0;
 }
@@ -514,6 +515,11 @@ textarea {
     color: var(--danger);
     border-color: var(--danger);
     outline: 1px solid var(--danger);
+
+    // Some platforms (e.g. Windows) render the open option list with the select's color
+    option {
+      color: var(--d-input-text-color);
+    }
   }
 }
 
@@ -720,6 +726,20 @@ textarea {
 .inline-spinner {
   display: inline-block;
   margin: 0;
+}
+
+.loading-container.--delayed {
+  animation: reveal-after-delay 0s 150ms both;
+}
+
+@keyframes reveal-after-delay {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
 }
 
 .spinner {
@@ -1171,6 +1191,14 @@ body.has-sidebar-page {
   #main-outlet-wrapper {
     grid-template-columns: var(--d-sidebar-width) minmax(0, 1fr);
     gap: 0 var(--d-main-content-gap);
+
+    @media print {
+      grid-template-areas:
+        "content"
+        "below-content";
+      grid-template-columns: minmax(0, 1fr);
+      column-gap: 0;
+    }
 
     @include viewport.until(lg) {
       --d-main-content-gap: var(--space-4);

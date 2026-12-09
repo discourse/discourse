@@ -217,6 +217,40 @@ ALTER SEQUENCE public.access_control_lists_id_seq OWNED BY public.access_control
 
 
 --
+-- Name: ad_plugin_dfp_category_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ad_plugin_dfp_category_settings (
+    id bigint NOT NULL,
+    category_id integer NOT NULL,
+    gam_adunit character varying,
+    gam_keywords character varying,
+    gtm_taxonomy character varying,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: ad_plugin_dfp_category_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ad_plugin_dfp_category_settings_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ad_plugin_dfp_category_settings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ad_plugin_dfp_category_settings_id_seq OWNED BY public.ad_plugin_dfp_category_settings.id;
+
+
+--
 -- Name: ad_plugin_house_ads; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -492,7 +526,9 @@ CREATE TABLE public.ai_agents (
     compression_threshold integer DEFAULT 80 NOT NULL,
     require_approval boolean DEFAULT false NOT NULL,
     thinking_effort character varying,
-    subagent_ids bigint[] DEFAULT '{}'::bigint[] NOT NULL
+    subagent_ids bigint[] DEFAULT '{}'::bigint[] NOT NULL,
+    external_bot boolean DEFAULT false NOT NULL,
+    title_llm_model_id bigint
 );
 
 
@@ -810,6 +846,23 @@ CREATE TABLE public.ai_document_fragments_embeddings (
 
 
 --
+-- Name: ai_inferred_concepts_embeddings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_inferred_concepts_embeddings (
+    inferred_concept_id bigint NOT NULL,
+    model_id bigint NOT NULL,
+    model_version integer NOT NULL,
+    strategy_id integer NOT NULL,
+    strategy_version integer NOT NULL,
+    digest text NOT NULL,
+    embeddings public.halfvec NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
 -- Name: ai_mcp_oauth_tokens; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -959,7 +1012,8 @@ CREATE TABLE public.ai_post_image_captions (
     last_attempted_at timestamp(6) without time zone,
     last_error text,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    source character varying DEFAULT 'unknown'::character varying NOT NULL
 );
 
 
@@ -997,6 +1051,40 @@ CREATE TABLE public.ai_posts_embeddings (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
+
+
+--
+-- Name: ai_reviewable_suggestions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_reviewable_suggestions (
+    id bigint NOT NULL,
+    reviewable_id bigint NOT NULL,
+    decision_model_id bigint NOT NULL,
+    action_name character varying,
+    confidence double precision,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: ai_reviewable_suggestions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ai_reviewable_suggestions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ai_reviewable_suggestions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ai_reviewable_suggestions_id_seq OWNED BY public.ai_reviewable_suggestions.id;
 
 
 --
@@ -1275,6 +1363,17 @@ ALTER SEQUENCE public.allowed_pm_users_id_seq OWNED BY public.allowed_pm_users.i
 
 
 --
+-- Name: anonymous_mode_sessions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.anonymous_mode_sessions (
+    id integer NOT NULL,
+    master_user_id integer NOT NULL,
+    user_auth_token_id integer NOT NULL
+);
+
+
+--
 -- Name: anonymous_users; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1391,14 +1490,18 @@ CREATE TABLE public.appearance_changes (
     kind integer NOT NULL,
     name character varying NOT NULL,
     theme_id integer NOT NULL,
-    light_color_scheme_id integer NOT NULL,
-    dark_color_scheme_id integer NOT NULL,
+    light_color_scheme_id integer,
+    dark_color_scheme_id integer,
     site_settings jsonb DEFAULT '{}'::jsonb NOT NULL,
     previous_state jsonb DEFAULT '{}'::jsonb NOT NULL,
     user_id integer NOT NULL,
     activated_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    styles jsonb DEFAULT '{}'::jsonb NOT NULL,
+    css text DEFAULT ''::text NOT NULL,
+    replaces_theme_id integer,
+    parent_theme_id integer
 );
 
 
@@ -1507,7 +1610,10 @@ CREATE TABLE public.ask_ai_logs (
     ask_tab_opened_after_ms integer DEFAULT 0 NOT NULL,
     ask_answer_seen_after_ms integer,
     ask_result_clicked_tab character varying DEFAULT ''::character varying NOT NULL,
-    ask_result_clicked_after_ms integer DEFAULT 0 NOT NULL
+    ask_result_clicked_after_ms integer DEFAULT 0 NOT NULL,
+    cache_hit boolean DEFAULT false NOT NULL,
+    answer_deferred_reason character varying,
+    cache_evictions integer DEFAULT 0 NOT NULL
 );
 
 
@@ -2218,6 +2324,49 @@ ALTER SEQUENCE public.badges_id_seq OWNED BY public.badges.id;
 
 
 --
+-- Name: blog_instances; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.blog_instances (
+    id bigint NOT NULL,
+    name character varying NOT NULL,
+    description text DEFAULT ''::text NOT NULL,
+    about text DEFAULT ''::text NOT NULL,
+    slug character varying NOT NULL,
+    url character varying,
+    category_id integer,
+    path_format character varying DEFAULT '/{slug}'::character varying NOT NULL,
+    posts_per_page integer DEFAULT 10 NOT NULL,
+    active_theme jsonb,
+    is_default boolean DEFAULT false NOT NULL,
+    "position" integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    published boolean DEFAULT true NOT NULL,
+    show_discussion boolean DEFAULT true NOT NULL
+);
+
+
+--
+-- Name: blog_instances_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.blog_instances_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: blog_instances_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.blog_instances_id_seq OWNED BY public.blog_instances.id;
+
+
+--
 -- Name: blog_paths; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2226,7 +2375,8 @@ CREATE TABLE public.blog_paths (
     publication_id bigint NOT NULL,
     path character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    blog_id bigint NOT NULL
 );
 
 
@@ -2283,7 +2433,9 @@ CREATE TABLE public.blog_publications (
     cover_upload_id integer,
     cover_alt character varying DEFAULT ''::character varying NOT NULL,
     word_count integer,
-    co_author_ids integer[] DEFAULT '{}'::integer[] NOT NULL
+    co_author_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
+    page boolean DEFAULT false NOT NULL,
+    blog_id bigint NOT NULL
 );
 
 
@@ -2571,7 +2723,8 @@ CREATE TABLE public.browser_pageview_event_scores (
     ip_rotation_score smallint DEFAULT 0 NOT NULL,
     datacenter_asn_score smallint DEFAULT 0 NOT NULL,
     single_request_no_referrer_score smallint DEFAULT 0 NOT NULL,
-    stale_browser_score smallint DEFAULT 0 NOT NULL
+    stale_browser_score smallint DEFAULT 0 NOT NULL,
+    distributed_traffic_score smallint DEFAULT 0 NOT NULL
 );
 
 
@@ -2592,7 +2745,8 @@ CREATE TABLE public.browser_pageview_event_scores_backup (
     ip_rotation_score smallint NOT NULL,
     datacenter_asn_score smallint NOT NULL,
     single_request_no_referrer_score smallint NOT NULL,
-    stale_browser_score smallint NOT NULL
+    stale_browser_score smallint NOT NULL,
+    distributed_traffic_score smallint DEFAULT 0 NOT NULL
 );
 
 
@@ -2634,7 +2788,6 @@ CREATE TABLE public.browser_pageview_events (
     score integer,
     normalized_referrer character varying(2000),
     normalized_referrer_version smallint,
-    source smallint DEFAULT 2 NOT NULL,
     normalized_url character varying(2000),
     normalized_url_version integer,
     browser smallint,
@@ -3474,37 +3627,6 @@ ALTER SEQUENCE public.chat_channels_id_seq OWNED BY public.chat_channels.id;
 
 
 --
--- Name: chat_discoverable_bots; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.chat_discoverable_bots (
-    id bigint NOT NULL,
-    user_id integer NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
-);
-
-
---
--- Name: chat_discoverable_bots_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.chat_discoverable_bots_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: chat_discoverable_bots_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.chat_discoverable_bots_id_seq OWNED BY public.chat_discoverable_bots.id;
-
-
---
 -- Name: chat_drafts; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3865,7 +3987,8 @@ CREATE TABLE public.chat_messages (
     streaming boolean DEFAULT false NOT NULL,
     excerpt character varying(1000),
     created_by_sdk boolean DEFAULT false NOT NULL,
-    blocks jsonb
+    blocks jsonb,
+    broadcasted boolean DEFAULT false NOT NULL
 );
 
 
@@ -5074,7 +5197,9 @@ CREATE TABLE public.discourse_kanban_boards (
     archived boolean DEFAULT false NOT NULL,
     archived_at timestamp(6) without time zone,
     archived_by_id bigint,
-    original_slug character varying
+    original_slug character varying,
+    description_raw text,
+    description_cooked text
 );
 
 
@@ -5154,7 +5279,10 @@ CREATE TABLE public.discourse_kanban_cards (
     assigned_to_type character varying,
     tag_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
     column_changed_at timestamp(6) without time zone NOT NULL,
-    inline_onebox_data jsonb
+    inline_onebox_data jsonb,
+    cooked_notes text,
+    baked_version integer,
+    notes_author_id integer
 );
 
 
@@ -7648,7 +7776,10 @@ CREATE TABLE public.inferred_concept_posts (
     inferred_concept_id bigint,
     post_id bigint,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    relevance double precision DEFAULT 1.0 NOT NULL,
+    "primary" boolean DEFAULT false NOT NULL,
+    digest character varying DEFAULT ''::character varying NOT NULL
 );
 
 
@@ -7660,7 +7791,10 @@ CREATE TABLE public.inferred_concept_topics (
     inferred_concept_id bigint,
     topic_id bigint,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    relevance double precision DEFAULT 1.0 NOT NULL,
+    "primary" boolean DEFAULT false NOT NULL,
+    digest character varying DEFAULT ''::character varying NOT NULL
 );
 
 
@@ -7672,7 +7806,12 @@ CREATE TABLE public.inferred_concepts (
     id bigint NOT NULL,
     name character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    description text DEFAULT ''::text NOT NULL,
+    slug character varying DEFAULT ''::character varying NOT NULL,
+    status integer DEFAULT 1 NOT NULL,
+    aliases text[] DEFAULT '{}'::text[] NOT NULL,
+    parent_id bigint
 );
 
 
@@ -8046,7 +8185,8 @@ CREATE TABLE public.live_rooms (
     livekit_enabled boolean DEFAULT false NOT NULL,
     max_quality_profile integer,
     ephemeral boolean DEFAULT false NOT NULL,
-    last_occupied_at timestamp(6) without time zone
+    last_occupied_at timestamp(6) without time zone,
+    speak_requests_enabled boolean DEFAULT true NOT NULL
 );
 
 
@@ -9996,7 +10136,8 @@ CREATE TABLE public.push_subscriptions (
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
     error_count integer DEFAULT 0 NOT NULL,
-    first_error_at timestamp without time zone
+    first_error_at timestamp without time zone,
+    user_auth_token_id integer
 );
 
 
@@ -10209,6 +10350,19 @@ CREATE SEQUENCE public.remote_themes_id_seq
 --
 
 ALTER SEQUENCE public.remote_themes_id_seq OWNED BY public.remote_themes.id;
+
+
+--
+-- Name: retired_user_auth_tokens; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.retired_user_auth_tokens (
+    id integer NOT NULL,
+    anonymous_mode_session_id integer NOT NULL,
+    token_hash character varying NOT NULL,
+    previous_token_hash character varying,
+    rotated_at timestamp(6) without time zone NOT NULL
+);
 
 
 --
@@ -14108,7 +14262,8 @@ CREATE TABLE public.users (
     flair_group_id integer,
     last_seen_reviewable_id integer,
     required_fields_version integer,
-    seen_notification_id bigint DEFAULT 0 NOT NULL
+    seen_notification_id bigint DEFAULT 0 NOT NULL,
+    interactive_bot boolean DEFAULT false NOT NULL
 );
 
 
@@ -14391,6 +14546,13 @@ ALTER TABLE ONLY public.access_control_lists ALTER COLUMN id SET DEFAULT nextval
 
 
 --
+-- Name: ad_plugin_dfp_category_settings id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ad_plugin_dfp_category_settings ALTER COLUMN id SET DEFAULT nextval('public.ad_plugin_dfp_category_settings_id_seq'::regclass);
+
+
+--
 -- Name: ad_plugin_house_ads id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -14514,6 +14676,13 @@ ALTER TABLE ONLY public.ai_moderation_settings ALTER COLUMN id SET DEFAULT nextv
 --
 
 ALTER TABLE ONLY public.ai_post_image_captions ALTER COLUMN id SET DEFAULT nextval('public.ai_post_image_captions_id_seq'::regclass);
+
+
+--
+-- Name: ai_reviewable_suggestions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_reviewable_suggestions ALTER COLUMN id SET DEFAULT nextval('public.ai_reviewable_suggestions_id_seq'::regclass);
 
 
 --
@@ -14682,6 +14851,13 @@ ALTER TABLE ONLY public.badge_types ALTER COLUMN id SET DEFAULT nextval('public.
 --
 
 ALTER TABLE ONLY public.badges ALTER COLUMN id SET DEFAULT nextval('public.badges_id_seq'::regclass);
+
+
+--
+-- Name: blog_instances id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blog_instances ALTER COLUMN id SET DEFAULT nextval('public.blog_instances_id_seq'::regclass);
 
 
 --
@@ -14913,13 +15089,6 @@ ALTER TABLE ONLY public.chat_channel_custom_fields ALTER COLUMN id SET DEFAULT n
 --
 
 ALTER TABLE ONLY public.chat_channels ALTER COLUMN id SET DEFAULT nextval('public.chat_channels_id_seq'::regclass);
-
-
---
--- Name: chat_discoverable_bots id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.chat_discoverable_bots ALTER COLUMN id SET DEFAULT nextval('public.chat_discoverable_bots_id_seq'::regclass);
 
 
 --
@@ -16968,6 +17137,14 @@ ALTER TABLE ONLY public.access_control_lists
 
 
 --
+-- Name: ad_plugin_dfp_category_settings ad_plugin_dfp_category_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ad_plugin_dfp_category_settings
+    ADD CONSTRAINT ad_plugin_dfp_category_settings_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: ad_plugin_house_ads ad_plugin_house_ads_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -17112,6 +17289,14 @@ ALTER TABLE ONLY public.ai_post_image_captions
 
 
 --
+-- Name: ai_reviewable_suggestions ai_reviewable_suggestions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_reviewable_suggestions
+    ADD CONSTRAINT ai_reviewable_suggestions_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: ai_secrets ai_secrets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -17165,6 +17350,14 @@ ALTER TABLE ONLY public.ai_tools
 
 ALTER TABLE ONLY public.allowed_pm_users
     ADD CONSTRAINT allowed_pm_users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: anonymous_mode_sessions anonymous_mode_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.anonymous_mode_sessions
+    ADD CONSTRAINT anonymous_mode_sessions_pkey PRIMARY KEY (id);
 
 
 --
@@ -17309,6 +17502,14 @@ ALTER TABLE ONLY public.badge_types
 
 ALTER TABLE ONLY public.badges
     ADD CONSTRAINT badges_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: blog_instances blog_instances_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blog_instances
+    ADD CONSTRAINT blog_instances_pkey PRIMARY KEY (id);
 
 
 --
@@ -17597,14 +17798,6 @@ ALTER TABLE ONLY public.chat_channel_custom_fields
 
 ALTER TABLE ONLY public.chat_channels
     ADD CONSTRAINT chat_channels_pkey PRIMARY KEY (id);
-
-
---
--- Name: chat_discoverable_bots chat_discoverable_bots_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.chat_discoverable_bots
-    ADD CONSTRAINT chat_discoverable_bots_pkey PRIMARY KEY (id);
 
 
 --
@@ -19096,6 +19289,14 @@ ALTER TABLE ONLY public.remote_themes
 
 
 --
+-- Name: retired_user_auth_tokens retired_user_auth_tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.retired_user_auth_tokens
+    ADD CONSTRAINT retired_user_auth_tokens_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: reviewable_claimed_topics reviewable_claimed_topics_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -20134,6 +20335,13 @@ CREATE INDEX idx_ai_api_audit_logs_user_id_id ON public.ai_api_audit_logs USING 
 
 
 --
+-- Name: idx_ai_api_audit_logs_workflow_usage; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_ai_api_audit_logs_workflow_usage ON public.ai_api_audit_logs USING btree (((feature_context ->> 'workflow_id'::text)), created_at) WHERE ((feature_name)::text = ANY ((ARRAY['workflow'::character varying, 'context_compression'::character varying])::text[]));
+
+
+--
 -- Name: idx_ai_bot_conversation_stars_topic_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -20173,6 +20381,20 @@ CREATE INDEX idx_ai_post_image_captions_reuse ON public.ai_post_image_captions U
 --
 
 CREATE UNIQUE INDEX idx_ai_summaries_on_target_type_and_locale ON public.ai_summaries USING btree (target_id, target_type, summary_type, locale) NULLS NOT DISTINCT;
+
+
+--
+-- Name: idx_anonymous_users_all_shadows_by_master; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_anonymous_users_all_shadows_by_master ON public.anonymous_users USING btree (master_user_id);
+
+
+--
+-- Name: idx_blog_publications_on_blog_id_published_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_blog_publications_on_blog_id_published_at ON public.blog_publications USING btree (blog_id, published, published_at);
 
 
 --
@@ -20232,10 +20454,10 @@ CREATE INDEX idx_bpe_created_at_id ON public.browser_pageview_events USING btree
 
 
 --
--- Name: idx_bpe_created_at_session_id; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_bpe_created_at_session; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_bpe_created_at_session_id ON public.browser_pageview_events USING btree (created_at, session_id, source);
+CREATE INDEX idx_bpe_created_at_session ON public.browser_pageview_events USING btree (created_at, session_id);
 
 
 --
@@ -21247,6 +21469,13 @@ CREATE INDEX idxtopicslug ON public.topics USING btree (slug) WHERE ((deleted_at
 
 
 --
+-- Name: index_ad_plugin_dfp_category_settings_on_category_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_ad_plugin_dfp_category_settings_on_category_id ON public.ad_plugin_dfp_category_settings USING btree (category_id);
+
+
+--
 -- Name: index_ad_plugin_house_ads_on_name; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -21363,6 +21592,13 @@ CREATE INDEX index_ai_agent_mcp_servers_on_ai_mcp_server_id ON public.ai_agent_m
 --
 
 CREATE UNIQUE INDEX index_ai_agents_on_name ON public.ai_agents USING btree (name);
+
+
+--
+-- Name: index_ai_agents_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_ai_agents_on_user_id ON public.ai_agents USING btree (user_id) WHERE external_bot;
 
 
 --
@@ -21520,6 +21756,13 @@ CREATE UNIQUE INDEX index_ai_artifact_versions_on_ai_artifact_id_and_version_num
 
 
 --
+-- Name: index_ai_concepts_embeddings_on_model_strategy_concept; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_ai_concepts_embeddings_on_model_strategy_concept ON public.ai_inferred_concepts_embeddings USING btree (model_id, strategy_id, inferred_concept_id);
+
+
+--
 -- Name: index_ai_fragments_embeddings_on_model_strategy_fragment; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -21566,6 +21809,13 @@ CREATE UNIQUE INDEX index_ai_moderation_settings_on_setting_type ON public.ai_mo
 --
 
 CREATE UNIQUE INDEX index_ai_posts_embeddings_on_model_strategy_post ON public.ai_posts_embeddings USING btree (model_id, strategy_id, post_id);
+
+
+--
+-- Name: index_ai_reviewable_suggestions_on_reviewable_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_ai_reviewable_suggestions_on_reviewable_id ON public.ai_reviewable_suggestions USING btree (reviewable_id);
 
 
 --
@@ -21653,6 +21903,20 @@ CREATE UNIQUE INDEX index_allowed_pm_users_on_user_id_and_allowed_pm_user_id ON 
 
 
 --
+-- Name: index_anonymous_mode_sessions_on_master_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_anonymous_mode_sessions_on_master_user_id ON public.anonymous_mode_sessions USING btree (master_user_id);
+
+
+--
+-- Name: index_anonymous_mode_sessions_on_user_auth_token_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_anonymous_mode_sessions_on_user_auth_token_id ON public.anonymous_mode_sessions USING btree (user_auth_token_id);
+
+
+--
 -- Name: index_anonymous_users_on_master_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -21685,6 +21949,13 @@ CREATE INDEX index_api_keys_on_key_hash ON public.api_keys USING btree (key_hash
 --
 
 CREATE INDEX index_api_keys_on_user_id ON public.api_keys USING btree (user_id);
+
+
+--
+-- Name: index_appearance_changes_on_parent_theme_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_appearance_changes_on_parent_theme_id ON public.appearance_changes USING btree (parent_theme_id);
 
 
 --
@@ -21828,10 +22099,38 @@ CREATE UNIQUE INDEX index_badges_on_name ON public.badges USING btree (name);
 
 
 --
--- Name: index_blog_paths_on_path; Type: INDEX; Schema: public; Owner: -
+-- Name: index_blog_instances_on_category_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_blog_paths_on_path ON public.blog_paths USING btree (path);
+CREATE UNIQUE INDEX index_blog_instances_on_category_id ON public.blog_instances USING btree (category_id);
+
+
+--
+-- Name: index_blog_instances_on_is_default; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_blog_instances_on_is_default ON public.blog_instances USING btree (is_default) WHERE is_default;
+
+
+--
+-- Name: index_blog_instances_on_slug; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_blog_instances_on_slug ON public.blog_instances USING btree (slug);
+
+
+--
+-- Name: index_blog_instances_on_url; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_blog_instances_on_url ON public.blog_instances USING btree (url);
+
+
+--
+-- Name: index_blog_paths_on_blog_id_and_path; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_blog_paths_on_blog_id_and_path ON public.blog_paths USING btree (blog_id, path);
 
 
 --
@@ -21853,13 +22152,6 @@ CREATE UNIQUE INDEX index_blog_publications_on_discussion_topic_id ON public.blo
 --
 
 CREATE UNIQUE INDEX index_blog_publications_on_draft_topic_id ON public.blog_publications USING btree (draft_topic_id);
-
-
---
--- Name: index_blog_publications_on_published_and_published_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_blog_publications_on_published_and_published_at ON public.blog_publications USING btree (published, published_at);
 
 
 --
@@ -22161,13 +22453,6 @@ CREATE UNIQUE INDEX index_chat_channels_on_slug ON public.chat_channels USING bt
 --
 
 CREATE INDEX index_chat_channels_on_status ON public.chat_channels USING btree (status);
-
-
---
--- Name: index_chat_discoverable_bots_on_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_chat_discoverable_bots_on_user_id ON public.chat_discoverable_bots USING btree (user_id);
 
 
 --
@@ -23319,10 +23604,38 @@ CREATE UNIQUE INDEX index_inferred_concept_topics_uniqueness ON public.inferred_
 
 
 --
+-- Name: index_inferred_concepts_on_lower_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_inferred_concepts_on_lower_name ON public.inferred_concepts USING btree (lower((name)::text));
+
+
+--
 -- Name: index_inferred_concepts_on_name; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX index_inferred_concepts_on_name ON public.inferred_concepts USING btree (name);
+
+
+--
+-- Name: index_inferred_concepts_on_parent_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_inferred_concepts_on_parent_id ON public.inferred_concepts USING btree (parent_id) WHERE (parent_id IS NOT NULL);
+
+
+--
+-- Name: index_inferred_concepts_on_slug; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_inferred_concepts_on_slug ON public.inferred_concepts USING btree (slug) WHERE ((slug)::text <> ''::text);
+
+
+--
+-- Name: index_inferred_concepts_on_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_inferred_concepts_on_status ON public.inferred_concepts USING btree (status);
 
 
 --
@@ -23806,6 +24119,13 @@ CREATE INDEX index_notifications_on_data_display_username ON public.notification
 --
 
 CREATE INDEX index_notifications_on_data_original_username ON public.notifications USING btree ((((data)::jsonb ->> 'original_username'::text))) WHERE (((data)::jsonb ->> 'original_username'::text) IS NOT NULL);
+
+
+--
+-- Name: index_notifications_on_data_reviewable_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_notifications_on_data_reviewable_id ON public.notifications USING btree ((((data)::jsonb ->> 'reviewable_id'::text))) WHERE (((data)::jsonb ->> 'reviewable_id'::text) IS NOT NULL);
 
 
 --
@@ -24418,6 +24738,20 @@ CREATE UNIQUE INDEX index_published_pages_on_topic_id ON public.published_pages 
 
 
 --
+-- Name: index_push_subscriptions_on_user_auth_token_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_push_subscriptions_on_user_auth_token_id ON public.push_subscriptions USING btree (user_auth_token_id) WHERE (user_auth_token_id IS NOT NULL);
+
+
+--
+-- Name: index_push_subscriptions_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_push_subscriptions_on_user_id ON public.push_subscriptions USING btree (user_id);
+
+
+--
 -- Name: index_quoted_posts_on_post_id_and_quoted_post_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -24457,6 +24791,34 @@ CREATE INDEX index_rag_document_sources_on_target_type_and_target_id ON public.r
 --
 
 CREATE INDEX index_redelivering_webhook_events_on_web_hook_event_id ON public.redelivering_webhook_events USING btree (web_hook_event_id);
+
+
+--
+-- Name: index_retired_user_auth_tokens_on_anonymous_mode_session_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_retired_user_auth_tokens_on_anonymous_mode_session_id ON public.retired_user_auth_tokens USING btree (anonymous_mode_session_id);
+
+
+--
+-- Name: index_retired_user_auth_tokens_on_previous_token_hash; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_retired_user_auth_tokens_on_previous_token_hash ON public.retired_user_auth_tokens USING btree (previous_token_hash) WHERE (previous_token_hash IS NOT NULL);
+
+
+--
+-- Name: index_retired_user_auth_tokens_on_rotated_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_retired_user_auth_tokens_on_rotated_at ON public.retired_user_auth_tokens USING btree (rotated_at);
+
+
+--
+-- Name: index_retired_user_auth_tokens_on_token_hash; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_retired_user_auth_tokens_on_token_hash ON public.retired_user_auth_tokens USING btree (token_hash);
 
 
 --
@@ -24639,6 +25001,13 @@ CREATE INDEX index_search_logs_on_created_at ON public.search_logs USING btree (
 --
 
 CREATE INDEX index_search_logs_on_created_at_excluding_crawlers ON public.search_logs USING btree (created_at) WHERE ((NOT crawler) AND (NOT likely_crawler));
+
+
+--
+-- Name: index_search_logs_on_session_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_search_logs_on_session_id ON public.search_logs USING btree (session_id) WHERE (session_id IS NOT NULL);
 
 
 --
@@ -25094,6 +25463,13 @@ CREATE UNIQUE INDEX index_topic_embeds_on_embed_url ON public.topic_embeds USING
 --
 
 CREATE INDEX index_topic_embeds_on_lower_embed_url ON public.topic_embeds USING btree (lower((embed_url)::text));
+
+
+--
+-- Name: index_topic_embeds_on_topic_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_topic_embeds_on_topic_id ON public.topic_embeds USING btree (topic_id);
 
 
 --
@@ -26392,13 +26768,6 @@ CREATE TRIGGER discourse_rss_polling_rss_feeds_author_readonly BEFORE INSERT OR 
 
 
 --
--- Name: browser_pageview_events skip_piggyback_browser_pageview_events; Type: TRIGGER; Schema: public; Owner: -
---
-
-CREATE TRIGGER skip_piggyback_browser_pageview_events BEFORE INSERT OR UPDATE OF source ON public.browser_pageview_events FOR EACH ROW WHEN ((new.source = ANY (ARRAY[1, 2]))) EXECUTE FUNCTION discourse_functions.skip_piggyback_browser_pageview_events();
-
-
---
 -- Name: topic_timers topic_timers_topic_id_readonly; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -26478,6 +26847,14 @@ ALTER TABLE ONLY public.javascript_caches
 
 
 --
+-- Name: anonymous_mode_sessions fk_rails_75ec4f4b22; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.anonymous_mode_sessions
+    ADD CONSTRAINT fk_rails_75ec4f4b22 FOREIGN KEY (user_auth_token_id) REFERENCES public.user_auth_tokens(id) ON DELETE CASCADE;
+
+
+--
 -- Name: optimized_videos fk_rails_7c76beeaf4; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -26550,6 +26927,14 @@ ALTER TABLE ONLY public.poll_options
 
 
 --
+-- Name: retired_user_auth_tokens fk_rails_ae20d58572; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.retired_user_auth_tokens
+    ADD CONSTRAINT fk_rails_ae20d58572 FOREIGN KEY (anonymous_mode_session_id) REFERENCES public.anonymous_mode_sessions(id) ON DELETE CASCADE;
+
+
+--
 -- Name: ad_plugin_house_ads_routes fk_rails_b126a33930; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -26614,6 +26999,14 @@ ALTER TABLE ONLY public.user_profiles
 
 
 --
+-- Name: ai_reviewable_suggestions fk_rails_d1e9158c31; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_reviewable_suggestions
+    ADD CONSTRAINT fk_rails_d1e9158c31 FOREIGN KEY (reviewable_id) REFERENCES public.reviewables(id) ON DELETE CASCADE;
+
+
+--
 -- Name: ask_ai_report_subject_asks fk_rails_e54eb07de5; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -26668,12 +27061,65 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261207185209'),
+('20261207180000'),
+('20261203171737'),
+('20261203073329'),
+('20261203035243'),
+('20261203032303'),
+('20261202062723'),
+('20261202061636'),
+('20261202014227'),
+('20261201194744'),
+('20261130232309'),
+('20261127183845'),
+('20261127101356'),
+('20261127042422'),
+('20261126120000'),
+('20261125230128'),
+('20261125161827'),
+('20261124234323'),
+('20261124183231'),
+('20261124173030'),
+('20261124170000'),
+('20261124152608'),
+('20261124152603'),
+('20261124151606'),
+('20261124013641'),
+('20261124013638'),
+('20261123182523'),
+('20261123103548'),
+('20261123051323'),
+('20261123051317'),
+('20261123051155'),
+('20261123031254'),
+('20261123030923'),
+('20261123011249'),
+('20261123011248'),
+('20261122235552'),
+('20261121231304'),
+('20261120183731'),
+('20261120090013'),
+('20261120035951'),
+('20261119190450'),
+('20261119153028'),
+('20261118215054'),
+('20261118184327'),
+('20261118184323'),
+('20261118172233'),
+('20261117234001'),
+('20261117200926'),
+('20261113163304'),
 ('20261113130002'),
 ('20261113090951'),
+('20261113004509'),
 ('20261112162839'),
 ('20261112150235'),
 ('20261110093228'),
 ('20261110093224'),
+('20261110080540'),
+('20261109184113'),
+('20261109074217'),
 ('20261109060019'),
 ('20261106020035'),
 ('20261105165644'),
@@ -26757,6 +27203,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20260918062145'),
 ('20260918061735'),
 ('20260917145657'),
+('20260917145535'),
 ('20260916113851'),
 ('20260916113806'),
 ('20260915204557'),

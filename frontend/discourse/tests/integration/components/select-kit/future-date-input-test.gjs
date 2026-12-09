@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import { fillIn, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -19,7 +18,7 @@ module(
     setupRenderingTest(hooks);
 
     hooks.beforeEach(function () {
-      this.set("subject", selectKit());
+      this.subject = selectKit();
     });
 
     hooks.afterEach(function () {
@@ -116,7 +115,7 @@ module(
     });
 
     test("changing date/time updates the input correctly", async function (assert) {
-      this.set("input", moment("2032-01-01 11:10"));
+      this.input = moment("2032-01-01 11:10");
 
       await render(
         <template>

@@ -14,6 +14,7 @@ class ApiKey < ActiveRecord::Base
 
   validates :description, length: { maximum: 255 }
   validate :valid_scope_mode_scopes
+  validate :all_users_scopes_restricted, on: :create
 
   enum :scope_mode, %i[global read_only granular].freeze
 
@@ -125,6 +126,24 @@ class ApiKey < ActiveRecord::Base
       )
     elsif read_only? && !valid_read_only_scope?
       errors.add(:api_key_scopes, I18n.t("activerecord.errors.models.api_key.base.read_only_scope"))
+    end
+  end
+
+  def all_users_scopes_restricted
+    return if user.present?
+
+    api_key_scopes.each do |scope|
+      missing = scope.missing_required_params_for_all_users
+      next if missing.empty?
+
+      errors.add(
+        :base,
+        I18n.t(
+          "activerecord.errors.models.api_key.base.all_users_scope_requires_parameters",
+          scope_name: "#{scope.resource}:#{scope.action}",
+          parameters: missing.join(", "),
+        ),
+      )
     end
   end
 

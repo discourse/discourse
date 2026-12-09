@@ -3,11 +3,18 @@
 class GroupSmtpMailer < ActionMailer::Base
   include Email::BuildEmailHelper
 
-  def send_mail(from_group, to_address, post, cc_addresses: nil, bcc_addresses: nil)
+  def send_mail(
+    from_group,
+    to_address,
+    post,
+    cc_addresses: nil,
+    bcc_addresses: nil,
+    recipient_user: nil
+  )
     raise "SMTP is disabled" if !SiteSetting.enable_smtp
 
     op_incoming_email = post.topic.first_post.incoming_email
-    recipient_user = User.find_by_email(to_address, primary: true)
+    recipient_user ||= User.find_by_email(to_address, primary: true)
 
     delivery_options = {
       address: from_group.smtp_server,

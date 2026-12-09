@@ -30,6 +30,7 @@ RSpec.describe JsonApiKitSpec::RequestBodyTopicsController, type: :request do
     let(:primary) { { "type" => "topics", "attributes" => attributes } }
     let(:attributes) { { "title" => "A new topic" } }
     let(:body) { document.to_json }
+    let(:content_type) { JsonApiKit::MediaType::JSON_API }
     let(:version) { "2026-09-01" }
     let(:version_changes) do
       JsonApiKit::VersionChanges.new([JsonApiKitSpec::RenameRequestBodyTopics.new(__FILE__)])
@@ -49,7 +50,7 @@ RSpec.describe JsonApiKitSpec::RequestBodyTopicsController, type: :request do
            params: body,
            headers: {
              "HTTP_API_VERSION" => version,
-             "CONTENT_TYPE" => JsonApiKit::MediaType::JSON_API,
+             "CONTENT_TYPE" => content_type,
            }
     end
 
@@ -265,9 +266,26 @@ RSpec.describe JsonApiKitSpec::RequestBodyTopicsController, type: :request do
     context "when the body contains malformed JSON" do
       let(:body) { '{"data":' }
 
-      it "returns a JSON:API error", :aggregate_failures do
-        expect(response).to have_http_status(:bad_request)
-        expect(parsed_body.fetch("errors")).to contain_exactly(a_hash_including("status" => "400"))
+      shared_examples "an unreadable request body" do
+        it "returns a JSON:API error", :aggregate_failures do
+          expect(response).to have_http_status(:bad_request)
+          expect(JsonApiKit::MediaType.new(response.media_type)).to be_json_api
+          expect(parsed_body.fetch("errors")).to contain_exactly(
+            a_hash_including(
+              "status" => "400",
+              "title" => "Invalid request body",
+              "detail" => "The request body must contain valid JSON.",
+            ),
+          )
+        end
+      end
+
+      it_behaves_like "an unreadable request body"
+
+      context "when the content type is application/json" do
+        let(:content_type) { "application/json" }
+
+        it_behaves_like "an unreadable request body"
       end
     end
   end

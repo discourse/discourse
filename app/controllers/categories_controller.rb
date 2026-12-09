@@ -240,6 +240,7 @@ class CategoriesController < ApplicationController
     end
 
     if @category.persisted?
+      Category.set_permission!(guardian, @category)
       render_serialized(@category, CategorySerializer)
     else
       render_json_error(@category)
@@ -506,12 +507,12 @@ class CategoriesController < ApplicationController
         break if words.size >= MAX_CATEGORY_SEARCH_WORDS
       end
 
+      # Wildcards are escaped after normalization, which can turn a character into `%` or `_`.
+      literal_pattern =
+        "'%' || replace(replace(replace(#{Category.normalize_sql("?")}, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%'"
       words.each do |word|
         categories =
-          categories.where(
-            "#{Category.normalize_sql("name")} ILIKE #{Category.normalize_sql("?")}",
-            "%#{word}%",
-          )
+          categories.where("#{Category.normalize_sql("name")} ILIKE #{literal_pattern}", word)
       end
     end
 
@@ -901,16 +902,14 @@ class CategoriesController < ApplicationController
 
     case style
     when "categories_and_latest_topics", "categories_and_latest_topics_created_date"
-      @topic_list = TopicQuery.new(current_user, topic_options).list_latest
+      @topic_list = build_topic_query(topic_options).list_latest
       @topic_list.more_topics_url = url_for(latest_path(sort: topic_options[:order]))
     when "categories_and_top_topics"
       @topic_list =
-        TopicQuery.new(current_user, topic_options).list_top_for(
-          SiteSetting.top_page_default_timeframe.to_sym,
-        )
+        build_topic_query(topic_options).list_top_for(SiteSetting.top_page_default_timeframe.to_sym)
       @topic_list.more_topics_url = url_for(top_path)
     when "categories_and_hot_topics"
-      @topic_list = TopicQuery.new(current_user, topic_options).list_hot
+      @topic_list = build_topic_query(topic_options).list_hot
       @topic_list.more_topics_url = url_for(hot_path)
     end
 

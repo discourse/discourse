@@ -10,6 +10,21 @@ ru:
       site_settings:
         categories:
           chat: Чат
+        sections:
+          chat_general: "Основное"
+        units:
+          messages:
+            one: "сообщение"
+            few: "сообщений"
+            many: "сообщений"
+            other: "сообщений"
+        chat_preferred_index:
+          channels: "Каналы"
+          my_threads: "Мои цепочки сообщений"
+        chat_archive_destination_topic_status:
+          archived: "Архивные"
+          open: "Открытые"
+          closed: "Закрытое"
   js:
     admin:
       site_settings:
@@ -341,6 +356,7 @@ ru:
         none: "Нет"
       title: "чат"
       title_capitalized: "Чат"
+      chat_with_user: "Чат с %{username}"
       upload: "Прикрепить файл"
       upload_to_channel: "Загрузить в канал «%{title}»"
       upload_to_thread: "Загрузить в цепочку сообщений"
@@ -548,6 +564,7 @@ ru:
           other: "<span>%{commaSeparatedUsernames} и еще %{count} отреагировали с эмодзи </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Переключить панель инструментов"
+        rich_text: "Форматированный текст"
         italic_text: "текст, выделенный курсивом"
         bold_text: "Жирный"
         code_text: "Код"
@@ -589,9 +606,6 @@ ru:
         history_label: "История"
         members_label: "Участники"
       admin:
-        bot_discoverability:
-          label: "Показать в чате"
-          description: "Пусть пользователи находят этого бота при начале личного сообщения в чате."
         title: "Чат"
         export_messages:
           title: "Экспорт сообщений чата"
@@ -715,19 +729,6 @@ ru:
         notify_moderators: "Это сообщение требует внимания персонала по причине, не указанной выше."
       flagging:
         action: "Пожаловаться на сообщение"
-      emoji_picker:
-        favorites: "Часто используемые"
-        smileys_&_emotion: "Смайлики и эмоции"
-        objects: "Объекты"
-        people_&_body: "Люди и части тел"
-        travel_&_places: "Путешествия и места"
-        animals_&_nature: "Животные и природа"
-        food_&_drink: "Еда и напитки"
-        activities: "Деятельность"
-        flags: "Флаги"
-        symbols: "Символы"
-        search_placeholder: "Поиск по названию эмодзи и псевдониму…"
-        no_results: "Нет результатов"
       thread:
         title: "Название"
         view_thread: Просмотреть цепочку

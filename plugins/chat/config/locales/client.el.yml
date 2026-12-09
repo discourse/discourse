@@ -10,6 +10,18 @@ el:
       site_settings:
         categories:
           chat: Συνομιλία
+        sections:
+          chat_general: "Γενικά"
+        units:
+          messages:
+            one: "μήνυμα"
+            other: "μηνύματα"
+        chat_preferred_index:
+          channels: "Κανάλια"
+        chat_archive_destination_topic_status:
+          archived: "Αρχειοθετημένο"
+          open: "Άνοιγμα"
+          closed: "Κλειστή"
   js:
     admin:
       site_settings:
@@ -230,6 +242,7 @@ el:
         none: "Κανένα"
       title: "συνομιλία"
       title_capitalized: "Συνομιλία"
+      chat_with_user: "Συνομιλία με %{username}"
       upload: "Επισύναψη αρχείου"
       upload_to_channel: "Μεταφόρτωση σε %{title}"
       upload_to_thread: "Μεταφόρτωση στο νήμα"
@@ -388,6 +401,7 @@ el:
           other: "<span>Οι %{commaSeparatedUsernames} και %{count} άλλοι αντέδρασαν με </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Εναλλαγή γραμμής εργαλείων"
+        rich_text: "Πλούσιο κείμενο"
         italic_text: "κείμενο σε έμφαση"
         bold_text: "έντονη γραφή"
         code_text: "κείμενο κώδικα"
@@ -512,13 +526,6 @@ el:
         notify_moderators: "Αυτό το μήνυμα χρειάζεται έλεγχο από το προσωπικό για έναν άλλον λόγο που δεν αναφέρεται παραπάνω."
       flagging:
         action: "Αναφορά μηνύματος"
-      emoji_picker:
-        favorites: "Συχνά χρησιμοποιούμενα"
-        objects: "Αντικείμενα"
-        activities: "Δραστηριότητες"
-        flags: "Σημάνσεις"
-        symbols: "Σύμβολα"
-        no_results: "Δεν υπάρχουν αποτελέσματα"
       thread:
         title: "Τίτλος"
         view_thread: Προβολή νήματος

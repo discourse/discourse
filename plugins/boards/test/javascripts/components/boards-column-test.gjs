@@ -1,8 +1,10 @@
 import { getOwner } from "@ember/owner";
-import { render } from "@ember/test-helpers";
+import { find, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import BoardsColumn from "discourse/plugins/boards/discourse/components/boards-column";
+import BoardsColumn, {
+  dropIndicatorInsertBefore,
+} from "discourse/plugins/boards/discourse/components/boards-column";
 import BoardsFabricators from "discourse/plugins/boards/discourse/lib/fabricators";
 
 function cardSelector(cardId) {
@@ -103,3 +105,97 @@ module("Integration | Component | BoardsColumn", function (hooks) {
       );
   });
 });
+
+module(
+  "Integration | Component | BoardsColumn | dropIndicatorInsertBefore",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    // Stacked rows of equal height. The test container may be scaled, so
+    // positions are given in rows: a card's midpoint is half a row into it.
+    async function renderStack(rows) {
+      await render(
+        <template>
+          <div class="stack">
+            {{#each rows as |row|}}
+              {{#if (eq row "indicator")}}
+                <div class="indicator" style="height: 100px"></div>
+              {{else}}
+                <div class="card" data-id={{row}} style="height: 100px"></div>
+              {{/if}}
+            {{/each}}
+          </div>
+        </template>
+      );
+
+      const stackElement = find(".stack");
+      return {
+        top: stackElement.getBoundingClientRect().top,
+        rowHeight:
+          stackElement.firstElementChild.getBoundingClientRect().height,
+        cards: findAll(".card"),
+        indicator: find(".indicator"),
+      };
+    }
+
+    function placement(stack, draggedTopInRows) {
+      const draggedTop = stack.top + draggedTopInRows * stack.rowHeight;
+      const insertBefore = dropIndicatorInsertBefore(
+        stack.cards,
+        stack.indicator,
+        draggedTop,
+        draggedTop + stack.rowHeight
+      );
+      return insertBefore?.dataset.id ?? "end";
+    }
+
+    test("entering a column opens the gap before the first card the dragged card's top hasn't passed halfway", async function (assert) {
+      const stack = await renderStack(["a", "b", "c"]);
+
+      assert.strictEqual(placement(stack, 0.4), "a", "above a's midpoint");
+      assert.strictEqual(placement(stack, 0.6), "b", "past a's midpoint");
+      assert.strictEqual(placement(stack, 2.6), "end", "past every midpoint");
+    });
+
+    test("the gap opened entering a column stays put on the next move", async function (assert) {
+      // The dragged card's middle is past a's, but its top isn't.
+      const entering = await renderStack(["a", "b"]);
+      const entered = placement(entering, 0.3);
+
+      const placed = await renderStack(["indicator", "a", "b"]);
+
+      assert.strictEqual(entered, "a", "the gap opens before a");
+      assert.strictEqual(
+        placement(placed, 0.3),
+        "a",
+        "the same position leaves it there"
+      );
+    });
+
+    test("a card above the gap moves down once the dragged card's top covers half of it", async function (assert) {
+      const stack = await renderStack(["a", "indicator", "b"]);
+
+      assert.strictEqual(placement(stack, 0.51), "b", "a stays put");
+      assert.strictEqual(placement(stack, 0.49), "a", "the gap moves above a");
+    });
+
+    test("a card below the gap moves up once the dragged card's bottom covers half of it", async function (assert) {
+      // b fills the third row, so its midpoint is 2.5 rows down.
+      const stack = await renderStack(["a", "indicator", "b", "c"]);
+
+      assert.strictEqual(placement(stack, 1.49), "b", "b stays put");
+      assert.strictEqual(placement(stack, 1.51), "c", "the gap moves below b");
+    });
+
+    test("measures cards where they will settle, not mid-slide", async function (assert) {
+      const stack = await renderStack(["a", "indicator", "b"]);
+      stack.cards[0].style.transform = "translateY(80%)";
+
+      assert.strictEqual(
+        placement(stack, 0.51),
+        "b",
+        "a's slide does not move its midpoint"
+      );
+    });
+  }
+);

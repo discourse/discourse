@@ -1,0 +1,46 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+vi:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Tên"
+            channels:
+              label: "Các kênh"
+              schema:
+                properties:
+                  type:
+                    label: "Loại"
+                  id:
+                    label: "ID"
+  create_channel:
+    types:
+      text:
+        title: "Văn bản"
+      forum:
+        title: "Diễn đàn"
+  channel_menu:
+    name: "Tên"
+    move_up: "Chuyển lên"
+    move_down: "Chuyển xuống"
+    delete: "Xóa"
+    notifications: "Thông báo"
+    default: "Mặc định"
+    mute: "Phớt lờ"
+    copy_link: "Sao chép link"
+    link_copied: "Đã sao chép link"
+    privacy: "Chính sách bảo mật"
+  channel_header:
+    back: "Quay lại %{name}"
+    more: "Thêm"
+  member_list:
+    title: "Thành viên kênh"
+    online: "Trực tuyến"
+    offline: "Ngoại tuyến"

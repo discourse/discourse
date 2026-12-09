@@ -50,28 +50,14 @@
     }
   }
 
-  // mirrors the board's column chip (.discourse-boards-column__title),
-  // on its own line below the board name
   .discourse-boards-boards-menu__column {
-    text-transform: uppercase;
-    font-size: var(--font-down-2);
-    font-weight: 500;
-    padding: var(--space-half) var(--space-1);
-    background: light-dark(
-      oklch(from var(--discourse-boards-column-color) 97% calc(c * 0.3) h),
-      oklch(from var(--discourse-boards-column-color) 45% calc(c * 0.5) h)
-    );
-    border-radius: var(--d-border-radius);
-    color: light-dark(
-      oklch(from var(--discourse-boards-column-color) 20% calc(c * 1) h),
-      oklch(from var(--discourse-boards-column-color) 100% calc(c * 0.9) h)
-    );
-    max-width: 25ch;
+    font-size: var(--font-down-1);
+    max-width: 100%;
 
-    .d-icon {
+    // Core's button rules recolor every icon inside the menu item.
+    .discourse-boards-column-label__status .d-icon {
       color: currentcolor;
-      font-size: 0.9em;
-      width: auto;
+      margin: 0;
     }
   }
 }

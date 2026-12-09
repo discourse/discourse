@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { destroy } from "@ember/destroyable";
-import { fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import { trackedArray } from "@ember/reactive/collections";
@@ -51,9 +50,12 @@ export default class DockedComposer extends Component {
   /** @type {HTMLInputElement | null} */
   fileInputEl = null;
   #rootElement = null;
+  #typingTime = 0;
+  #lastTypedValue = "";
 
   #handlePaste = (event) => {
-    if (!this.inputElement || document.activeElement !== this.inputElement) {
+    // fields rendered inside the editor, like an image's alt text, paste too
+    if (document.activeElement !== this.inputElement) {
       return;
     }
     const { canUpload, canPasteHtml, types } = clipboardHelpers(event, {
@@ -70,34 +72,12 @@ export default class DockedComposer extends Component {
     }
   };
 
-  #handleKeyDown = (event) => {
-    if (event.key !== "Enter" || event.isComposing) {
-      return;
-    }
-
-    const submitOnEnter =
+  get submitOnEnter() {
+    return (
       this.args.submitOnEnter ??
-      this.currentUser?.user_option?.send_shortcut !== SEND_SHORTCUT_META_ENTER;
-
-    if (submitOnEnter) {
-      if (
-        !event.shiftKey &&
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.altKey
-      ) {
-        event.preventDefault();
-        event.stopPropagation();
-        this.submit();
-      }
-    } else {
-      if (event.metaKey || event.ctrlKey) {
-        event.preventDefault();
-        event.stopPropagation();
-        this.submit();
-      }
-    }
-  };
+      this.currentUser?.user_option?.send_shortcut !== SEND_SHORTCUT_META_ENTER
+    );
+  }
 
   get autoResize() {
     return this.args.autoResize ?? false;
@@ -168,24 +148,16 @@ export default class DockedComposer extends Component {
     return this.uploads?.length > 0 || this.inProgressUploads?.length > 0;
   }
 
+  get #draftTimingKey() {
+    return `${this.draftKey}-timing`;
+  }
+
   @action
   setupEditor(textManipulation) {
-    this.inputElement?.removeEventListener(
-      "keydown",
-      this.#handleKeyDown,
-      true
-    );
     this.inputElement?.removeEventListener("paste", this.#handlePaste);
 
-    this.inputElement =
-      textManipulation?.textarea ??
-      // Scope the fallback to this instance's root so multiple docked
-      // composers on the same page can't cross-wire.
-      this.#rootElement?.querySelector(".d-editor-input") ??
-      null;
+    this.inputElement = textManipulation?.element ?? null;
     if (this.inputElement) {
-      // capture phase so Enter-to-send wins over ItsATrap / smart-list handlers
-      this.inputElement.addEventListener("keydown", this.#handleKeyDown, true);
       this.inputElement.addEventListener("paste", this.#handlePaste);
       this.syncAutoResizeHeight();
     }
@@ -196,6 +168,11 @@ export default class DockedComposer extends Component {
     const saved = this.keyValueStore.get(this.draftKey);
     if (saved) {
       this.reply = saved;
+      this.#resetTypingTime(saved);
+      const timing = this.keyValueStore.getObject(this.#draftTimingKey);
+      if (timing?.reply === saved) {
+        this.#typingTime = timing.typingTime ?? 0;
+      }
       this.syncAutoResizeHeight();
     }
   }
@@ -204,14 +181,23 @@ export default class DockedComposer extends Component {
   persistDraft(value) {
     if (value?.length) {
       this.keyValueStore.set({ key: this.draftKey, value });
+      this.keyValueStore.setObject({
+        key: this.#draftTimingKey,
+        value: { reply: value, typingTime: this.#typingTime },
+      });
     } else {
       this.keyValueStore.remove(this.draftKey);
+      this.keyValueStore.remove(this.#draftTimingKey);
     }
   }
 
   @action
   onReplyChange(event) {
     const value = event?.target?.value ?? "";
+    if (value !== this.#lastTypedValue) {
+      this.#typingTime += 100;
+      this.#lastTypedValue = value;
+    }
     this.reply = value;
     this.persistDraft(value);
     this.syncAutoResizeHeight();
@@ -228,6 +214,7 @@ export default class DockedComposer extends Component {
   @action
   setReply(value) {
     this.reply = value ?? "";
+    this.#resetTypingTime(this.reply);
     this.persistDraft(this.reply);
   }
 
@@ -264,11 +251,6 @@ export default class DockedComposer extends Component {
 
   @action
   teardown() {
-    this.inputElement?.removeEventListener(
-      "keydown",
-      this.#handleKeyDown,
-      true
-    );
     this.inputElement?.removeEventListener("paste", this.#handlePaste);
     if (this.uppyUpload) {
       destroy(this.uppyUpload);
@@ -322,6 +304,7 @@ export default class DockedComposer extends Component {
     try {
       const result = await this.args.onSubmit({
         raw: this.reply,
+        typingTime: this.#typingTime,
         uploads: this.uploads,
         inProgressUploadsCount: this.inProgressUploads.length,
       });
@@ -330,6 +313,7 @@ export default class DockedComposer extends Component {
       if (!result) {
         return;
       }
+      this.#resetTypingTime();
       this.reply = "";
       this.uploads = trackedArray();
       this.persistDraft("");
@@ -383,6 +367,11 @@ export default class DockedComposer extends Component {
     );
   }
 
+  #resetTypingTime(value = "") {
+    this.#lastTypedValue = value;
+    this.#typingTime = 0;
+  }
+
   <template>
     {{#if this.show}}
       {{#if @bodyClassName}}
@@ -425,8 +414,10 @@ export default class DockedComposer extends Component {
               @composerEvents={{this.composerEvents}}
               @extraButtons={{this.addToolbarButtons}}
               @onSetup={{this.setupEditor}}
+              @onSubmit={{this.submit}}
               @placeholder={{@placeholder}}
               @processPreview={{false}}
+              @submitOnEnter={{this.submitOnEnter}}
               @topicId={{@topicId}}
               @value={{this.reply}}
             >

@@ -38,11 +38,23 @@ sl:
             canned_reply:
               label: "Odgovori"
     discourse_ai:
+      review_bulk:
+        refresh: "Osveži"
+        columns:
+          user: "Uporabnik"
+          created: "Ustvarjeno"
+          status: "Status"
       copied: "Kopirano"
       ai_decoded_transcript:
         type: "Tip"
         error: "napaka"
+      post_image_captions:
+        image_descriptions:
+          apply: "Uporabi"
       discourse_workflows:
+        ai_tool:
+          list_item: "Element seznama"
+          add_list_item: "Dodajte element"
         classify:
           text: "Besedilo"
           upload_ids: "Slike"
@@ -80,6 +92,9 @@ sl:
           enabled: "Vključeno"
         search:
           name: "Išči"
+        review_queue:
+          setting_groups:
+            settings: "Nastavitve"
         image_caption:
           setting_groups:
             settings: "Nastavitve"
@@ -184,6 +199,26 @@ sl:
           deleted_stage: "Izbrisano"
           save: "Shrani"
       ai_agent:
+        external:
+          replies: "Odgovori:"
+          access: "Dostopnost"
+          status: "Status"
+          no_groups: "Brez"
+          list_status:
+            disabled: "Onemogočeno"
+            active: "Aktivni"
+        tool_groups:
+          moderation: "Moderiranje"
+          appearance: "Videz"
+          users: "Uporabniki"
+        tool_summary:
+          more: "+%{count} več"
+          fewer: "Prikaži manj"
+        tools_modal:
+          group: "Skupina"
+          selected: "izbrani (%{count})"
+          all_groups: "Vse skupine"
+          group_count: "%{name} (%{count})"
         name: "Ime"
         edit: "Uredi"
         export: "Izvozi"
@@ -228,6 +263,39 @@ sl:
         edit: "Uredi"
         delete: "Izbriši"
         embedding: "Vdelovanje"
+      concepts:
+        edit: "Uredi"
+        seed:
+          refresh: "Osveži"
+        delete: "Izbriši"
+        columns:
+          status: "Status"
+          topics: "Tem"
+          posts: "Prispevki"
+        statuses:
+          active: "Aktivni"
+        form:
+          name: "Ime"
+          description: "Opis"
+          status: "Status"
+        shared_topics_count:
+          one: "%{count} tema"
+          two: "%{count} temi"
+          few: "%{count} teme"
+          other: "%{count} tem"
+        topic_columns:
+          topic: "Tema"
+          primary: "Primarna"
+          relevance: "Pomembnosti"
+        primary_badge: "Primarna"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            two: "%{count} temi"
+            few: "%{count} teme"
+            other: "%{count} tem"
+          tree:
+            preset_label: "Prikaži"
       decision_models:
         no_preset: "Brez"
         display_name: "Ime"
@@ -332,6 +400,10 @@ sl:
             category: "Kategorija"
           table:
             total_count: "Skupaj"
+      summarization:
+        chat:
+          title: "Povzemi z AI"
+          panel_title: "Povzetek"
       ai_search:
         related_replies:
           one: "%{count} odgovor"

@@ -12,19 +12,38 @@ export default class AiUsage extends Component {
     }
 
     const ctx = canvas.getContext("2d");
-
-    canvas.width = canvas.offsetWidth;
-    canvas.height = canvas.offsetHeight;
-
     const characters =
       "01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン";
     const fontSize = 14;
-    const columns = Math.floor(canvas.width / fontSize);
-    const drops = Array(columns).fill(1);
+    const frameInterval = 33;
 
-    const draw = () => {
+    let width = 0;
+    let height = 0;
+    let drops = [];
+    let frame = null;
+    let lastDraw = 0;
+
+    // Sized when first visible: a report scrolled out of view may not be laid out yet.
+    const resize = () => {
+      const dpr = window.devicePixelRatio || 1;
+      width = canvas.offsetWidth;
+      height = canvas.offsetHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.scale(dpr, dpr);
+      drops = Array(Math.floor(width / fontSize)).fill(1);
+    };
+
+    const draw = (time) => {
+      frame = requestAnimationFrame(draw);
+
+      if (time - lastDraw < frameInterval) {
+        return;
+      }
+      lastDraw = time;
+
       ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, width, height);
 
       ctx.fillStyle = "#0f0";
       ctx.font = `${fontSize}px monospace`;
@@ -36,7 +55,7 @@ export default class AiUsage extends Component {
 
         ctx.fillText(char, x, y);
 
-        if (y > canvas.height && Math.random() > 0.975) {
+        if (y > height && Math.random() > 0.975) {
           drops[i] = 0;
         }
 
@@ -44,8 +63,29 @@ export default class AiUsage extends Component {
       }
     };
 
-    const interval = setInterval(draw, 33);
-    return () => clearInterval(interval);
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = null;
+    };
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) {
+        stop();
+        return;
+      }
+
+      if (!width) {
+        resize();
+      }
+
+      frame ??= requestAnimationFrame(draw);
+    });
+    observer.observe(canvas);
+
+    return () => {
+      observer.disconnect();
+      stop();
+    };
   });
 
   @action

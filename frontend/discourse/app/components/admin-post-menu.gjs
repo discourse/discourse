@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
@@ -216,7 +215,7 @@ export default class AdminPostMenu extends Component {
         </dropdown.item>
       {{/if}}
 
-      {{#if (or @data.post.canManage @data.post.can_wiki)}}
+      {{#if @data.post.can_wiki}}
         {{#if @data.post.wiki}}
           <dropdown.item>
             <DButton

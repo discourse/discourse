@@ -5,6 +5,19 @@
 # https://translate.discourse.org/
 
 be:
+  admin_js:
+    admin:
+      site_settings:
+        sections:
+          chat_general: "Агульныя"
+        units:
+          messages:
+            one: "паказаць выдаленыя паведамленні..."
+            few: "паведамленні"
+            many: "паведамленні"
+            other: "паведамленні"
+        chat_archive_destination_topic_status:
+          closed: "Закрыта"
   js:
     admin:
       site_settings:
@@ -121,8 +134,6 @@ be:
           title: "Перанос новай тэмы"
         existing_topic:
           title: "Перанос наяўнай тэмы"
-      emoji_picker:
-        flags: "сцягі"
       thread:
         title: "Загаловак"
         settings: "Налады"

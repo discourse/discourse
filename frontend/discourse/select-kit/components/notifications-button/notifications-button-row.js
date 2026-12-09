@@ -1,11 +1,17 @@
 import { computed } from "@ember/object";
 import { classNames } from "@ember-decorators/component";
+import { deprecateRetiredSelectKitRender } from "discourse/lib/select-kit-retired-families";
 import { escapeExpression } from "discourse/lib/utilities";
 import DropdownSelectBoxRowComponent from "discourse/select-kit/components/dropdown-select-box/dropdown-select-box-row";
 import { i18n } from "discourse-i18n";
 
 @classNames("notifications-button-row")
 export default class NotificationsButtonRow extends DropdownSelectBoxRowComponent {
+  init() {
+    super.init(...arguments);
+    deprecateRetiredSelectKitRender(this);
+  }
+
   @computed("selectKit.options.i18nPrefix")
   get i18nPrefix() {
     return this.selectKit?.options?.i18nPrefix;

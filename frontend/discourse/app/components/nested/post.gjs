@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { cancel, scheduleOnce } from "@ember/runloop";
@@ -174,10 +172,7 @@ export default class NestedPost extends Component {
     if (!this.isRoot || !this.args.getCloakingData) {
       return { active: false };
     }
-    return this.args.getCloakingData(this.args.post, {
-      above: this.args.cloakAbove,
-      below: this.args.cloakBelow,
-    });
+    return this.args.getCloakingData(this.args.post);
   }
 
   get avatarColorStyle() {

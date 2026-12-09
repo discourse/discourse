@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { cancel } from "@ember/runloop";
 import { isEmpty } from "@ember/utils";
@@ -25,10 +24,13 @@ export default class BoardsAddTopicAsCard extends Component {
   data = { topicSearch: "" };
   #debounced;
   #activeSearch;
+  #searchGeneration = 0;
 
   willDestroy() {
     super.willDestroy(...arguments);
     cancel(this.#debounced);
+    this.#searchGeneration++;
+    this.#activeSearch?.abort();
   }
 
   highlightRow(e, direction) {
@@ -56,31 +58,6 @@ export default class BoardsAddTopicAsCard extends Component {
       this.args.model.onAddTopicAsCard({ topicId, title });
       this.args.closeModal();
     }
-  }
-
-  async triggerSearch(value) {
-    const looksLikeUrl = /^(?:https?:)?\/\//i.test(value ?? "");
-    if (!value || value.length < 4 || looksLikeUrl) {
-      this.abortSearch();
-      return;
-    }
-
-    this.searchLoading = true;
-    this.#activeSearch = searchForTerm(value, { typeFilter: "topic" });
-
-    try {
-      const results = await this.#activeSearch;
-      this.searchResults = results?.topics || [];
-    } finally {
-      this.searchLoading = false;
-      this.#activeSearch = null;
-    }
-  }
-
-  abortSearch() {
-    this.#activeSearch?.abort();
-    this.searchResults = [];
-    this.searchLoading = false;
   }
 
   @action
@@ -142,7 +119,13 @@ export default class BoardsAddTopicAsCard extends Component {
   @action
   search(value) {
     this.formApi.set("topicSearch", value);
-    this.#debounced = discourseDebounce(this, this.triggerSearch, value, 400);
+    this.#debounced = discourseDebounce(
+      this,
+      this.#triggerSearch,
+      value,
+      ++this.#searchGeneration,
+      400
+    );
   }
 
   @action
@@ -157,6 +140,37 @@ export default class BoardsAddTopicAsCard extends Component {
       this.searchResults = [];
       this.args.model.onAddTopicAsCard({ topicId, title: value });
       this.args.closeModal();
+    }
+  }
+
+  async #triggerSearch(value, generation) {
+    const looksLikeUrl = /^(?:https?:)?\/\//i.test(value ?? "");
+    if (!value || value.length < 4 || looksLikeUrl) {
+      this.#activeSearch?.abort();
+      this.#activeSearch = null;
+      this.searchResults = [];
+      this.searchLoading = false;
+      return;
+    }
+
+    this.searchLoading = true;
+    this.#activeSearch?.abort();
+    this.#activeSearch = searchForTerm(value, { typeFilter: "topic" });
+
+    try {
+      const results = await this.#activeSearch;
+      if (generation === this.#searchGeneration) {
+        this.searchResults = results?.topics || [];
+      }
+    } catch (error) {
+      if (generation === this.#searchGeneration) {
+        throw error;
+      }
+    } finally {
+      if (generation === this.#searchGeneration) {
+        this.searchLoading = false;
+        this.#activeSearch = null;
+      }
     }
   }
 

@@ -1,5 +1,4 @@
-import { array, concat, fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import AddCategoryTagClasses from "discourse/components/add-category-tag-classes";
@@ -41,12 +40,12 @@ import hideScrollableContent from "discourse/helpers/hide-scrollable-content";
 import lazyHash from "discourse/helpers/lazy-hash";
 import routeAction from "discourse/helpers/route-action";
 import DButton from "discourse/ui-kit/d-button";
+import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DCookText from "discourse/ui-kit/d-cook-text";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import booleanString from "../helpers/boolean-string.js";
 
 export default <template>
   {{#unless @controller.shouldRenderNestedView}}
@@ -246,9 +245,7 @@ export default <template>
                 <h1
                   {{! Prevent duplicating the topic title heading on screen readers when the header is displaying the title
                 in the header }}
-                  aria-hidden={{booleanString
-                    @controller.titleIsVisibleOnHeader
-                  }}
+                  aria-hidden={{if @controller.titleIsVisibleOnHeader "true"}}
                   data-topic-id={{@controller.model.id}}
                 >
                   {{#unless @controller.model.is_warning}}
@@ -376,7 +373,7 @@ export default <template>
               @jumpToDate={{@controller.jumpToDate}}
               @jumpToIndex={{@controller.jumpToIndex}}
               @topic={{@controller.model}}
-              as |info toggleProgressExpansion|
+              as |info toggleProgressExpansion footerSlot|
             >
               <PluginOutlet
                 @connectorTagName="div"
@@ -419,42 +416,51 @@ export default <template>
                   @toggleVisibility={{@controller.toggleVisibility}}
                 />
               {{else}}
-                <TopicProgress
-                  @jumpToPost={{@controller.jumpToPost}}
-                  @onExpandToggle={{toggleProgressExpansion}}
-                  @prevEvent={{info.prevEvent}}
-                  @topic={{@controller.model}}
+                <DConditionalInElement
+                  @append={{true}}
+                  @element={{footerSlot}}
+                  @inline={{not footerSlot}}
                 >
-                  <PluginOutlet
-                    @connectorTagName="div"
-                    @name="before-topic-progress"
-                    @outletArgs={{lazyHash
-                      model=@controller.model
-                      jumpToPost=@controller.jumpToPost
-                    }}
-                  />
-                  <TopicAdminMenu
-                    @convertToPrivateMessage={{@controller.convertToPrivateMessage}}
-                    @convertToPublicTopic={{@controller.convertToPublicTopic}}
-                    @deleteTopic={{@controller.deleteTopic}}
-                    @recoverTopic={{@controller.recoverTopic}}
-                    @resetBumpDate={{@controller.resetBumpDate}}
-                    @showChangeTimestamp={{routeAction "showChangeTimestamp"}}
-                    @showFeatureTopic={{routeAction "showFeatureTopic"}}
-                    @showTopicSlowModeUpdate={{routeAction
-                      "showTopicSlowModeUpdate"
-                    }}
-                    @showTopicTimerModal={{routeAction "showTopicTimerModal"}}
-                    @toggleArchived={{@controller.toggleArchived}}
-                    @toggleClosed={{@controller.toggleClosed}}
-                    @toggleMultiSelect={{@controller.toggleMultiSelect}}
-                    @toggleVisibility={{@controller.toggleVisibility}}
+                  <TopicProgress
+                    @docked={{info.progressDocked}}
+                    @footerSlot={{footerSlot}}
+                    @jumpToPost={{@controller.jumpToPost}}
+                    @onExpandToggle={{toggleProgressExpansion}}
+                    @prevEvent={{info.prevEvent}}
+                    @showNavigation={{info.withTopicProgress}}
                     @topic={{@controller.model}}
-                  />
-                  {{#if @controller.model.has_localized_content}}
-                    <TopicContentLanguagePreferences />
-                  {{/if}}
-                </TopicProgress>
+                  >
+                    <PluginOutlet
+                      @connectorTagName="div"
+                      @name="before-topic-progress"
+                      @outletArgs={{lazyHash
+                        model=@controller.model
+                        jumpToPost=@controller.jumpToPost
+                      }}
+                    />
+                    <TopicAdminMenu
+                      @convertToPrivateMessage={{@controller.convertToPrivateMessage}}
+                      @convertToPublicTopic={{@controller.convertToPublicTopic}}
+                      @deleteTopic={{@controller.deleteTopic}}
+                      @recoverTopic={{@controller.recoverTopic}}
+                      @resetBumpDate={{@controller.resetBumpDate}}
+                      @showChangeTimestamp={{routeAction "showChangeTimestamp"}}
+                      @showFeatureTopic={{routeAction "showFeatureTopic"}}
+                      @showTopicSlowModeUpdate={{routeAction
+                        "showTopicSlowModeUpdate"
+                      }}
+                      @showTopicTimerModal={{routeAction "showTopicTimerModal"}}
+                      @toggleArchived={{@controller.toggleArchived}}
+                      @toggleClosed={{@controller.toggleClosed}}
+                      @toggleMultiSelect={{@controller.toggleMultiSelect}}
+                      @toggleVisibility={{@controller.toggleVisibility}}
+                      @topic={{@controller.model}}
+                    />
+                    {{#if @controller.model.has_localized_content}}
+                      <TopicContentLanguagePreferences />
+                    {{/if}}
+                  </TopicProgress>
+                </DConditionalInElement>
               {{/if}}
 
               <PluginOutlet

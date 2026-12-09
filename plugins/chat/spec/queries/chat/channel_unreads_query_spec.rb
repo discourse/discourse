@@ -4,7 +4,7 @@ describe Chat::ChannelUnreadsQuery do
   subject(:query) do
     described_class.call(
       channel_ids: channel_ids,
-      user_id: current_user.id,
+      user: current_user,
       include_missing_memberships: include_missing_memberships,
       include_read: include_read,
     ).map(&:to_h)
@@ -23,7 +23,7 @@ describe Chat::ChannelUnreadsQuery do
   end
 
   def counts_for(user)
-    described_class.call(channel_ids: channel_ids, user_id: user.id).first
+    described_class.call(channel_ids: channel_ids, user: user).first
   end
 
   context "with unread message" do
@@ -88,6 +88,18 @@ describe Chat::ChannelUnreadsQuery do
         )
       end
 
+      it "counts a broadcasted reply only once while threading is disabled" do
+        Fabricate(:chat_message, chat_channel: channel_1, thread: thread, broadcasted: true)
+        expect(query.first).to eq(
+          {
+            mention_count: 0,
+            unread_count: 3,
+            watched_threads_unread_count: 0,
+            channel_id: channel_1.id,
+          },
+        )
+      end
+
       context "when threading is enabled" do
         before { channel_1.update!(threading_enabled: true) }
 
@@ -98,6 +110,19 @@ describe Chat::ChannelUnreadsQuery do
             {
               mention_count: 0,
               unread_count: 2,
+              watched_threads_unread_count: 0,
+              channel_id: channel_1.id,
+            },
+          )
+        end
+
+        it "includes broadcasted thread replies in the unread count" do
+          Fabricate(:chat_message, chat_channel: channel_1, thread: thread)
+          Fabricate(:chat_message, chat_channel: channel_1, thread: thread, broadcasted: true)
+          expect(query.first).to eq(
+            {
+              mention_count: 0,
+              unread_count: 3,
               watched_threads_unread_count: 0,
               channel_id: channel_1.id,
             },
@@ -329,6 +354,96 @@ describe Chat::ChannelUnreadsQuery do
               unread_count: 2,
               watched_threads_unread_count: 0,
               channel_id: channel_2.id,
+            },
+          ],
+        )
+      end
+
+      it "aggregates multiple unread mentions per channel while excluding read and unlisted channels" do
+        message_1 = Fabricate(:chat_message, chat_channel: channel_1)
+        message_2 = Fabricate(:chat_message, chat_channel: channel_1)
+        create_mention(message_1, channel_1)
+        create_mention(message_2, channel_1)
+
+        channel_2.add(current_user)
+        read_message = Fabricate(:chat_message, chat_channel: channel_2)
+        create_mention(read_message, channel_2)
+        channel_2.membership_for(current_user).mark_read!(read_message.id)
+
+        excluded_channel = Fabricate(:category_channel)
+        excluded_channel.add(current_user)
+        excluded_message = Fabricate(:chat_message, chat_channel: excluded_channel)
+        create_mention(excluded_message, excluded_channel)
+
+        expect(query).to match_array(
+          [
+            {
+              mention_count: 2,
+              unread_count: 2,
+              watched_threads_unread_count: 0,
+              channel_id: channel_1.id,
+            },
+            {
+              mention_count: 0,
+              unread_count: 0,
+              watched_threads_unread_count: 0,
+              channel_id: channel_2.id,
+            },
+          ],
+        )
+      end
+
+      it "returns muted channels with unread mentions when include_read is false" do
+        message = Fabricate(:chat_message, chat_channel: channel_1)
+        create_mention(message, channel_1)
+        channel_1.membership_for(current_user).update!(muted: true)
+
+        channel_2.add(current_user)
+
+        result =
+          described_class.call(
+            channel_ids: channel_ids,
+            user: current_user,
+            include_read: false,
+          ).map(&:to_h)
+
+        expect(result).to eq(
+          [
+            {
+              mention_count: 1,
+              unread_count: 0,
+              watched_threads_unread_count: 0,
+              channel_id: channel_1.id,
+            },
+          ],
+        )
+      end
+
+      it "ignores unread mentions in unlisted channels when user has no membership in requested channels" do
+        unlisted_channel = Fabricate(:category_channel)
+        unlisted_channel.add(current_user)
+        unlisted_message = Fabricate(:chat_message, chat_channel: unlisted_channel)
+        create_mention(unlisted_message, unlisted_channel)
+
+        unjoined_channel = Fabricate(:category_channel)
+
+        expect(
+          described_class.call(channel_ids: [unjoined_channel.id], user: current_user),
+        ).to be_empty
+
+        expect(
+          described_class.call(
+            channel_ids: [unjoined_channel.id],
+            user: current_user,
+            include_missing_memberships: true,
+          ).map(&:to_h),
+        ).to eq(
+          [
+            {
+              channel_id: unjoined_channel.id,
+              unread_count: 0,
+              mention_count: 0,
+              watched_threads_unread_count: 0,
             },
           ],
         )

@@ -569,15 +569,15 @@ RSpec.describe DiscourseWorkflows::Executor do
       graph =
         build_workflow_graph do |g|
           g.node "trigger-1", "trigger:topic_closed"
-          g.node "code-1",
-                 "action:code",
+          g.node "tag-1",
+                 "action:topic_tags",
                  configuration: {
-                   "code" => "throw new Error('deliberate failure');",
+                   "topic_id" => "-999",
                    "onError" => "continueErrorOutput",
                  }
-          g.node "code-2", "action:code", configuration: { "code" => "return $input.all();" }
-          g.connect "trigger-1", "code-1"
-          g.connect "code-1", "code-2", output: 1
+          g.node "log-1", "action:log"
+          g.connect "trigger-1", "tag-1"
+          g.connect "tag-1", "log-1", output: 1
         end
       workflow =
         Fabricate(:discourse_workflows_workflow, created_by: user, published: true, **graph)
@@ -585,11 +585,18 @@ RSpec.describe DiscourseWorkflows::Executor do
       trigger_data = { topic_id: topic.id, tags: [] }
       execution = described_class.new(workflow, "trigger-1", trigger_data).run
 
-      expect(execution.status).to eq("success")
-      code_2_step = execution.execution_data.find_step(node_id: "code-2")
-      expect(code_2_step["input"].first["json"]).to include("topic_id" => topic.id)
-      expect(code_2_step["input"].first.dig("error", "message")).to include("deliberate failure")
-      expect(code_2_step["input"].first["pairedItem"]).to eq("item" => 0)
+      expect(execution).to have_attributes(status: "success", error: nil)
+      log_step = execution.execution_data.find_step(node_id: "log-1")
+      expect(log_step["input"]).to contain_exactly(
+        include(
+          "json" => include("topic_id" => topic.id),
+          "error" =>
+            include("name" => "ActiveRecord::RecordNotFound", "message" => include("-999")),
+          "pairedItem" => {
+            "item" => 0,
+          },
+        ),
+      )
     end
 
     context "with items failed one by one" do
