@@ -131,7 +131,7 @@ RSpec.describe MemberOnboarding::Reporting do
     end
 
     it "is exposed through the core stats without being exposed via the API" do
-      expect(Stat.all_stats).to include(member_onboarding_enabled: 1, member_onboarding_seen: 0)
+      expect(Stat.all_stats[:member_onboarding]).to include(checklist_enabled: 1, checklist_seen: 0)
       expect(Stat.api_stats.keys.grep(/member_onboarding/)).to eq([])
     end
   end
