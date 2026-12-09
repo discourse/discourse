@@ -292,6 +292,40 @@ class UserMerger
     SQL
   end
 
+  def merge_drafts
+    Draft.transaction do
+      DB.exec(<<~SQL, source_user_id: @source_user.id, target_user_id: @target_user.id)
+        UPDATE drafts d
+           SET user_id = :target_user_id,
+               sequence = GREATEST(d.sequence, (
+                 SELECT sequence FROM draft_sequences
+                  WHERE user_id = :target_user_id AND draft_key = d.draft_key
+               ))
+         WHERE d.user_id = :source_user_id AND d.deleted_at IS NULL
+           AND NOT EXISTS (
+             SELECT 1 FROM drafts
+              WHERE user_id = :target_user_id AND draft_key = d.draft_key AND deleted_at IS NULL
+           )
+           AND NOT EXISTS (
+             SELECT 1 FROM draft_sequences
+              WHERE user_id = :source_user_id AND draft_key = d.draft_key AND sequence > d.sequence
+           )
+      SQL
+      update_user_id(:draft_sequences, conditions: "x.draft_key = y.draft_key")
+      Draft.discarded.where(user_id: @source_user.id).update_all(user_id: @target_user.id)
+      DB.exec(<<~SQL, target_user_id: @target_user.id)
+        UPDATE draft_sequences s
+           SET sequence = d.sequence
+          FROM drafts d
+         WHERE d.user_id = :target_user_id
+           AND d.deleted_at IS NULL
+           AND s.user_id = d.user_id
+           AND s.draft_key = d.draft_key
+           AND s.sequence < d.sequence
+      SQL
+    end
+  end
+
   def update_user_ids
     if @acting_user
       ::MessageBus.publish "/merge_user",
@@ -305,25 +339,7 @@ class UserMerger
 
     update_user_id(:developers)
 
-    update_user_id(:draft_sequences, conditions: "x.draft_key = y.draft_key")
-    # one statement per state so each uses its partial index
-    Draft
-      .live
-      .where(user_id: @source_user.id)
-      .where.not(draft_key: Draft.live.where(user_id: @target_user.id).select(:draft_key))
-      .update_all(user_id: @target_user.id)
-    Draft.discarded.where(user_id: @source_user.id).update_all(user_id: @target_user.id)
-    # A moved draft ahead of the target's sequence for its key would be hidden and reject saves.
-    DB.exec(<<~SQL, target_user_id: @target_user.id)
-      UPDATE draft_sequences s
-         SET sequence = d.sequence
-        FROM drafts d
-       WHERE d.user_id = :target_user_id
-         AND d.deleted_at IS NULL
-         AND s.user_id = d.user_id
-         AND s.draft_key = d.draft_key
-         AND s.sequence < d.sequence
-    SQL
+    merge_drafts
 
     update_user_id(:dismissed_topic_users, conditions: "x.topic_id = y.topic_id")
 
