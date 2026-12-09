@@ -1402,17 +1402,42 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       );
     });
 
-    test("DSelectList always speaks an add, even while unfocused", async function (assert) {
+    test("DSelectList always speaks a selection, even while unfocused", async function (assert) {
+      let control;
+      withPluginApi((api) => {
+        api.registerValueTransformer(
+          "select-customizations",
+          ({ value: selects }) =>
+            selects.forKind("fruit-list", (spec) =>
+              spec.content((items, context) => {
+                control = context.control;
+                return items;
+              })
+            )
+        );
+      });
       const held = tracked([]);
-      await renderList(held, { options: FRUIT });
+      await renderList(held, {
+        kind: "fruit-list",
+        multiple: true,
+        options: FRUIT,
+      });
 
       this.announce.resetHistory();
       await click(rows()[0]);
-
       const spoken = this.announce.getCalls().map((call) => call.args[0]);
       assert.true(
         spoken.some((text) => text.includes("Apple")),
         `the add is spoken: ${spoken.join(" | ")}`
+      );
+
+      document.activeElement.blur();
+      this.announce.resetHistory();
+      control.selectMany([FRUIT[0]]);
+      await settled();
+      assert.true(
+        this.announce.calledWith(i18n("d_select.all_already_selected")),
+        "a batch that adds nothing is spoken too"
       );
     });
 

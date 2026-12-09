@@ -506,9 +506,6 @@ export default class SelectAnnouncer {
 
   /** Speaks a batch that added nothing, so the skipped rows are not met with silence. */
   bulkUnchanged({ held, limit }: { held: number; limit: number }): void {
-    if (!this.#canReport()) {
-      return;
-    }
     this.suppressCount();
     this.#say(
       limit === 0

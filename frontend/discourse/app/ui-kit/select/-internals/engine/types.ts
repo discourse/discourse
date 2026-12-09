@@ -464,7 +464,8 @@ export interface SelectEngineInit extends SelectPresentationArgs {
    *
    * Unlike a resolver, it is read reactively, so records may arrive after mount — a consumer
    * loading them itself can hand them over when they land and every selection surface
-   * refreshes. A resolver cannot do that: its outcome is cached, including the failure, and
+   * refreshes. Pass a new list or record rather than changing one in place, unless it is
+   * tracked; a record's id must never change in place. A resolver cannot do that: its outcome is cached, including the failure, and
    * only `reload()` retries it.
    *
    * A function receives the resolved config and returns the records, so a held record's name can

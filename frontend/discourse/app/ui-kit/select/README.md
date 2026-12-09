@@ -24,7 +24,7 @@ See the arg reference in `d-select.gts` (`Args` block) and the engine's inputs i
 construction, so a direct consumer passes an object whose changing keys read tracked state, such
 as a getter `get value() { return state.value; }`, or fixed values. Replacing an array must
 update tracked state; editing it in place requires a tracked collection such as `trackedArray`.
-Untracked changes are unsupported. The engine memoizes the normalized held value across reads
+Untracked changes are unsupported, and a record's id must never change in place. The engine memoizes the normalized held value across reads
 and list rebuilds, and Glimmer invalidates it when its tracked inputs change. `SelectHost`
 passes the component's own `args`. The public `value` remains an id or `null` in single mode and
 a frozen, de-duplicated array in multi mode.
@@ -1959,7 +1959,7 @@ Automatic cursor entry needs focus inside the root and room below the cap. With 
 cursor takes the first match. With an empty query a single list returns to its held value, as
 DSelect does when it opens, and only once that row has loaded. Blur clears the cursor and
 pending jumps while preserving the query; returning re-seeds it. List-state speech is restricted to the focused select, with a
-second ownership check for deferred reports. Adds and removals always speak, and so does a
+second ownership check for deferred reports. Adds, removals and batches that add nothing always speak, and so does a
 single list's pick ("Selected Apple"), since no trigger reads the new value back. Empty
 and error content remains visible while unfocused without live-region roles. An
 empty query with no options renders and speaks no empty-result message.

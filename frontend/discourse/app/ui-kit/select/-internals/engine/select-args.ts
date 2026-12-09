@@ -94,14 +94,13 @@ export default class SelectArgsView {
     >
   >();
 
-  /** Each `valueRecords` list with the entries it was indexed from, as for the wrapped lists. */
+  /**
+   * Each `valueRecords` list's key index, rebuilt when a tracked list or record it read changes.
+   * A plain list or record changed in place is not seen, so callers pass new ones instead.
+   */
   #valueRecordIndexes = new WeakMap<
     readonly unknown[],
-    {
-      entries: readonly unknown[];
-      present: readonly SelectOptionLike[];
-      index: ReadonlyMap<string, SelectOptionLike>;
-    }
+    ReturnType<typeof createCache<ReadonlyMap<string, SelectOptionLike>>>
   >();
 
   /** Each wrapped option list with its key index. A wrapped list is frozen and never edited. */
@@ -301,18 +300,17 @@ export default class SelectArgsView {
         : undefined;
     }
     const list = source as readonly SelectOptionLike[];
-    let cached = this.#valueRecordIndexes.get(list);
-    // Reading every entry also consumes a tracked list's contents, and catches an edit in place.
-    if (!cached || !sameEntries(cached.entries, list)) {
-      const present = list.filter((entry) => entry != null);
-      cached = {
-        entries: [...list],
-        present,
-        index: indexByKey(present, keyOf),
-      };
-      this.#valueRecordIndexes.set(list, cached);
+    let index = this.#valueRecordIndexes.get(list);
+    if (!index) {
+      index = createCache(() =>
+        indexByKey(
+          list.filter((entry) => entry != null),
+          keyOf
+        )
+      );
+      this.#valueRecordIndexes.set(list, index);
     }
-    return lookUpByKey(cached.index, cached.present, key, keyOf);
+    return getValue(index)!.get(key);
   }
 
   /**
@@ -331,7 +329,7 @@ export default class SelectArgsView {
       index = indexByKey(options, keyOf);
       this.#optionIndexes.set(options, index);
     }
-    return lookUpByKey(index, options, key, keyOf);
+    return index.get(key);
   }
 
   /** Connects engine-owned resolution without making raw option reads depend on it. */
@@ -547,30 +545,6 @@ export function indexByKey<T>(
     }
   }
   return index;
-}
-
-/**
- * Looks a key up through an index, which only accelerates the lookup: a hit is re-checked and a
- * miss walks the list, so a record whose key changed in place still answers for its new key,
- * and a tracked key is consumed by the read. A record changed in place to a key a later record
- * already holds does not displace it: duplicates are settled when the list is indexed.
- *
- * @param index - The list's index, from {@link indexByKey}.
- * @param items - The list the index was built from.
- * @param key - The normalized key to find.
- * @param keyOf - The item's normalized key, or `null` when it has none.
- */
-export function lookUpByKey<T>(
-  index: ReadonlyMap<string, T>,
-  items: readonly T[],
-  key: string,
-  keyOf: (item: T) => string | null
-): T | undefined {
-  const hit = index.get(key);
-  if (hit !== undefined && keyOf(hit) === key) {
-    return hit;
-  }
-  return items.find((item) => item != null && keyOf(item) === key);
 }
 
 /** Legacy select-kit takes a settings hash as `@options`; here it is the list. */
