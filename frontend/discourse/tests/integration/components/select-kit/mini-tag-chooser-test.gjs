@@ -51,6 +51,28 @@ module(
       );
     });
 
+    test("keeps the tag matching the filter first when sorting alphabetically", async function (assert) {
+      this.siteSettings.tags_sort_alphabetically = true;
+      pretender.get("/tags/filter/search", () =>
+        response({
+          results: [
+            { id: 1, name: "rock", count: 1 },
+            { id: 2, name: "alpha-rock", count: 5 },
+          ],
+        })
+      );
+
+      await render(<template><MiniTagChooser /></template>);
+      await this.subject.expand();
+      await this.subject.fillInFilter("rock");
+
+      assert.deepEqual(
+        findAll(".select-kit-row").map((el) => el.dataset.name),
+        ["rock", "alpha-rock"],
+        "the exact match stays first, as the server ranks it"
+      );
+    });
+
     test("keeps the server's recent-first order when tags_sort_alphabetically is enabled", async function (assert) {
       this.siteSettings.tags_sort_alphabetically = true;
       this.siteSettings.prioritize_recently_used_tags = true;
