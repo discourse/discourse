@@ -9,11 +9,19 @@ import { BlockCondition, blockCondition } from "discourse/blocks/conditions";
 import DeprecationWorkflow from "discourse/deprecation-workflow";
 import { _INTERNAL_SOURCE_KEY, apiInitializer } from "discourse/lib/api";
 import { rollbackAllPrepends } from "discourse/lib/class-prepend";
+import {
+  registerUniversalDeprecationHandler,
+  unregisterUniversalDeprecationHandler,
+} from "discourse/lib/deprecated";
 import * as environment from "discourse/lib/environment";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { MIGRATED_SELECT_KIT_MODULES } from "discourse/lib/select-kit-modify-class-deprecation";
 import selectKitCompatModules from "discourse/select-kit/compat-modules";
 import ComboBox from "discourse/select-kit/components/combo-box";
+import {
+  applyContentPluginApiCallbacks,
+  clearCallbacks,
+} from "discourse/select-kit/lib/plugin-api";
 import {
   getBlockEntry,
   hasBlock,
@@ -583,6 +591,94 @@ module("Unit | Utility | plugin-api", function (hooks) {
         this.comboBoxPrototype().__skDeprecationProbe?.(),
         "patched",
         "still applies the patch"
+      );
+    });
+  });
+
+  module("select-kit modifySelectKit deprecation", function (nestedHooks) {
+    const ID = "discourse.legacy-select.modify-select-kit";
+
+    nestedHooks.beforeEach(function () {
+      disableRaiseOnDeprecation();
+      sinon.stub(console, "warn");
+      sinon.stub(DeprecationCounter.prototype, "incrementCount");
+      this.fired = [];
+      this.record = (message, options) =>
+        this.fired.push({ message, id: options?.id, source: options?.source });
+      registerUniversalDeprecationHandler(this.record);
+      this.shippedMigrated = [...MIGRATED_SELECT_KIT_MODULES];
+      MIGRATED_SELECT_KIT_MODULES.clear();
+      MIGRATED_SELECT_KIT_MODULES.add("category-chooser");
+      this.siteSettings = getOwner(this).lookup("service:site-settings");
+      this.siteSettings.enable_new_select_controls = true;
+    });
+
+    nestedHooks.afterEach(function () {
+      unregisterUniversalDeprecationHandler(this.record);
+      clearCallbacks();
+      MIGRATED_SELECT_KIT_MODULES.clear();
+      this.shippedMigrated.forEach((path) =>
+        MIGRATED_SELECT_KIT_MODULES.add(path)
+      );
+      enableRaiseOnDeprecation();
+    });
+
+    test("a registration for a migrated select is reported, and still registers", function (assert) {
+      withPluginApi(
+        (api) =>
+          api
+            .modifySelectKit("category-chooser")
+            .appendContent(() => [{ id: "x" }]),
+        pluginOpts("sk-callback-plugin")
+      );
+
+      const fired = this.fired.filter(({ id }) => id === ID);
+      assert.deepEqual(
+        fired.map(({ source }) => source?.name),
+        ["sk-callback-plugin"],
+        "reports it once, for the plugin that registered it"
+      );
+      assert.true(
+        fired[0].message.includes('modifySelectKit("category-chooser")'),
+        "the message names the registration"
+      );
+      assert.deepEqual(
+        applyContentPluginApiCallbacks([], {
+          pluginApiIdentifiers: ["category-chooser"],
+        }),
+        [{ id: "x" }],
+        "select-kit components that still render keep running the callback"
+      );
+    });
+
+    test("a broad identifier names the migrated selects it no longer reaches", function (assert) {
+      withPluginApi(
+        (api) => api.modifySelectKit("combo-box").onChange(() => {}),
+        themeOpts(7)
+      );
+
+      const fired = this.fired.filter(({ id }) => id === ID);
+      assert.strictEqual(fired.length, 1, "reports it once");
+      assert.strictEqual(fired[0].source?.id, 7, "for the theme");
+      assert.true(
+        fired[0].message.includes("category-chooser"),
+        "names the migrated select it no longer reaches"
+      );
+    });
+
+    test("nothing is reported with the new controls off, or for a select that hasn't moved", function (assert) {
+      withPluginApi((api) =>
+        api.modifySelectKit("notifications-button").appendContent(() => [])
+      );
+      this.siteSettings.enable_new_select_controls = false;
+      withPluginApi((api) =>
+        api.modifySelectKit("category-chooser").appendContent(() => [])
+      );
+
+      assert.deepEqual(
+        this.fired.filter(({ id }) => id === ID),
+        [],
+        "no report"
       );
     });
   });

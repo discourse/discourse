@@ -376,9 +376,6 @@ export interface SelectEngineInit extends SelectPresentationArgs {
    */
   instanceContext?: object;
 
-  /** Temporary select-kit names, read only by the modifySelectKit deprecation. Never rendered. */
-  legacyKind?: string | readonly string[];
-
   /** Omits held options when composing the list. Defaults to false. */
   hideSelected?: boolean;
 

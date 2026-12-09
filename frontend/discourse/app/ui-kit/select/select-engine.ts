@@ -6,7 +6,6 @@ import { assert, warn } from "@ember/debug";
 import { isDestroying, registerDestructor } from "@ember/destroyable";
 import { bind } from "discourse/lib/decorators";
 import { makeArray } from "discourse/lib/helpers";
-import { reportLegacySelectKitCallbacks } from "discourse/select-kit/lib/plugin-api";
 import SelectExtensions, {
   SELECT_CLEAR_MODES,
   type SelectChangeContext,
@@ -377,7 +376,6 @@ export default class SelectEngine {
     if (DEBUG && this.hasValue) {
       this.#valueResolver.assertCanResolve(this.value);
     }
-    reportLegacySelectKitCallbacks(this);
   }
 
   /** The current filter term. */
@@ -616,11 +614,6 @@ export default class SelectEngine {
   /** The recipe or family name captured at construction. */
   get kind(): string | undefined {
     return this.#args.fixed.kind;
-  }
-
-  /** Compatibility aliases captured at construction; never extension keys. */
-  get legacyKinds(): readonly string[] {
-    return this.#args.fixed.legacyKinds;
   }
 
   /** The call-site name captured at construction. */
