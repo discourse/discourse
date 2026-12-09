@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { apiInitializer } from "discourse/lib/api";
 import AiTopicGist from "../components/ai-topic-gist.gjs";
 import BulkActionsAiRegenSummaries from "../components/bulk-actions/ai-regen-summaries.gjs";
-import AiRegenSummariesModal from "../components/modal/ai-regen-summaries-modal.gjs";
+import showLazyModal from "../lib/show-lazy-modal.js";
 
 export default apiInitializer((api) => {
   const settings = api.container.lookup("service:site-settings");
@@ -93,9 +93,13 @@ export default apiInitializer((api) => {
 
       return {
         action: () => {
-          modal.show(AiRegenSummariesModal, {
-            model: { topic },
-          });
+          showLazyModal(
+            modal,
+            () => import("../components/modal/ai-regen-summaries-modal.gjs"),
+            {
+              model: { topic },
+            }
+          );
         },
         icon: "arrows-rotate",
         className: "regenerate-ai-summaries-button",

@@ -8,7 +8,7 @@ import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
 import EmbedMode from "discourse/lib/embed-mode";
 import DButton from "discourse/ui-kit/d-button";
-import AiSummaryModal from "../../components/modal/ai-summary-modal.gjs";
+import showLazyModal from "../../lib/show-lazy-modal.js";
 
 export default class AiSummaryTrigger extends Component {
   @service aiCredits;
@@ -80,12 +80,16 @@ export default class AiSummaryTrigger extends Component {
     if (this.isDisabled) {
       return;
     }
-    this.modal.show(AiSummaryModal, {
-      model: {
-        topic: this.args.outletArgs.topic,
-        postStream: this.args.outletArgs.postStream,
-      },
-    });
+    showLazyModal(
+      this.modal,
+      () => import("../../components/modal/ai-summary-modal.gjs"),
+      {
+        model: {
+          topic: this.args.outletArgs.topic,
+          postStream: this.args.outletArgs.postStream,
+        },
+      }
+    );
   }
 
   <template>

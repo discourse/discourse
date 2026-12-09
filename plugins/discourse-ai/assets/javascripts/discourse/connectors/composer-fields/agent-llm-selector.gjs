@@ -1,6 +1,10 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
-import AiAgentLlmSelector from "discourse/plugins/discourse-ai/discourse/components/ai-agent-llm-selector";
+import lazyComponent from "../../lib/lazy-component.gjs";
+
+const AiAgentLlmSelector = lazyComponent(
+  () => import("../../components/ai-agent-llm-selector.gjs")
+);
 
 function isBotMessage(composer, currentUser) {
   if (composer?.topic?.is_bot_pm) {

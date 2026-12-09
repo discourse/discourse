@@ -1,8 +1,8 @@
 import Service, { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import Composer, { ADD_TRANSLATION, EDIT } from "discourse/models/composer";
-import ImageDescriptionsModal from "../components/modal/image-descriptions.gjs";
 import { imageBase62Sha1 } from "../lib/post-image-caption-editor.js";
+import showLazyModal from "../lib/show-lazy-modal.js";
 
 export default class PostImageCaptionEditor extends Service {
   @service composer;
@@ -26,14 +26,18 @@ export default class PostImageCaptionEditor extends Service {
       return;
     }
 
-    this.modal.show(ImageDescriptionsModal, {
-      model: {
-        alt: alt || "",
-        base62Sha1: imageBase62Sha1(image),
-        context: this.captureContext(),
-        onSaveAlt,
-      },
-    });
+    showLazyModal(
+      this.modal,
+      () => import("../components/modal/image-descriptions.gjs"),
+      {
+        model: {
+          alt: alt || "",
+          base62Sha1: imageBase62Sha1(image),
+          context: this.captureContext(),
+          onSaveAlt,
+        },
+      }
+    );
   }
 
   captureContext() {

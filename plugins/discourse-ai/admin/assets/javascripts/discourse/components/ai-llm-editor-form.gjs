@@ -21,12 +21,12 @@ import AiLlmAttachmentTypes from "discourse/plugins/discourse-ai/discourse/compo
 import AiLlmSelector from "discourse/plugins/discourse-ai/discourse/components/ai-llm-selector";
 import DurationSelector from "discourse/plugins/discourse-ai/discourse/components/ai-quota-duration-selector";
 import AiSecretSelector from "discourse/plugins/discourse-ai/discourse/components/ai-secret-selector";
-import AiLlmQuotaModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-llm-quota-modal";
 import {
   isProviderParamHidden,
   normalizeProviderParams,
   providerParamLabel,
 } from "discourse/plugins/discourse-ai/discourse/lib/llm-provider-param-helpers";
+import showLazyModal from "../lib/show-lazy-modal.js";
 
 export default class AiLlmEditorForm extends Component {
   @service toasts;
@@ -222,9 +222,14 @@ export default class AiLlmEditorForm extends Component {
 
   @action
   openAddQuotaModal(addItemToCollection) {
-    this.modal.show(AiLlmQuotaModal, {
-      model: { llm: this.args.model, addItemToCollection },
-    });
+    showLazyModal(
+      this.modal,
+      () =>
+        import("discourse/plugins/discourse-ai/discourse/components/modal/ai-llm-quota-modal"),
+      {
+        model: { llm: this.args.model, addItemToCollection },
+      }
+    );
   }
 
   @action

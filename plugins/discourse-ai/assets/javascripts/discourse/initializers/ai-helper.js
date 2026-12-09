@@ -1,9 +1,9 @@
+import { waitForPromise } from "@ember/test-waiters";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { waitForClosedKeyboard } from "discourse/lib/wait-for-keyboard";
 import { i18n } from "discourse-i18n";
-import AiComposerHelperMenu from "../components/ai-composer-helper-menu.gjs";
-import ModalDiffModal from "../components/modal/diff-modal.gjs";
 import { showComposerAiHelper } from "../lib/show-ai-helper.js";
+import showLazyModal from "../lib/show-lazy-modal.js";
 
 function initializeAiHelperTrigger(api) {
   api.onToolbarCreate((toolbar) => {
@@ -48,14 +48,18 @@ function initializeAiHelperTrigger(api) {
           (p) => p.name === "proofread"
         ).name;
 
-        modal.show(ModalDiffModal, {
-          model: {
-            mode,
-            selectedText: selectedText(toolbarEvent),
-            toolbarEvent,
-            showResultAsDiff: true,
-          },
-        });
+        showLazyModal(
+          modal,
+          () => import("../components/modal/diff-modal.gjs"),
+          {
+            model: {
+              mode,
+              selectedText: selectedText(toolbarEvent),
+              toolbarEvent,
+              showResultAsDiff: true,
+            },
+          }
+        );
       },
       condition: () =>
         showComposerAiHelper(
@@ -67,7 +71,10 @@ function initializeAiHelperTrigger(api) {
       sendAction: async (event) => {
         const capabilities = api.container.lookup("service:capabilities");
         const site = api.container.lookup("service:site");
-        await waitForClosedKeyboard(capabilities, site);
+        const [{ default: AiComposerHelperMenu }] = await Promise.all([
+          waitForPromise(import("../components/ai-composer-helper-menu.gjs")),
+          waitForClosedKeyboard(capabilities, site),
+        ]);
 
         const menu = api.container.lookup("service:menu");
         menu.show(document.querySelector(".ai-helper-trigger"), {

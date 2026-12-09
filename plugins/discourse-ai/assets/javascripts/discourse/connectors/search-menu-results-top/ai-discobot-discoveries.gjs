@@ -6,10 +6,13 @@ import helperFn from "discourse/helpers/helper-fn";
 import DSkeleton from "discourse/ui-kit/d-skeleton";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
-import AiDiscoveriesSearchOptions from "../../components/ai-discoveries-search-options.gjs";
-import AiSearchAnswer from "../../components/ai-search/ai-search-answer.gjs";
-import AiSearchTabs from "../../components/ai-search/ai-search-tabs.gjs";
-import AiSearchDiscoveries from "../../components/ai-search-discoveries.gjs";
+import {
+  AiDiscoveriesSearchOptions,
+  AiSearchAnswer,
+  AiSearchDiscoveries,
+  AiSearchTabs,
+  loadSearchUi,
+} from "../../components/ai-search/lazy-search-ui.js";
 import { contextScope } from "../../lib/ai-search-scope.js";
 
 export default class AiDiscobotDiscoveries extends Component {
@@ -79,6 +82,11 @@ export default class AiDiscobotDiscoveries extends Component {
     const timer = next(() => this.aiSearchSession.updateContextScope(scope));
     return () => cancel(timer);
   });
+
+  constructor() {
+    super(...arguments);
+    loadSearchUi();
+  }
 
   get combinedSearch() {
     return this.siteSettings.enable_ai_combined_search;

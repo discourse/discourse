@@ -3,7 +3,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DButton from "discourse/ui-kit/d-button";
 import { isPostFromAiBot } from "../../lib/ai-bot-helper.js";
-import DebugAiModal from "../modal/debug-ai-modal.gjs";
+import showLazyModal from "../../lib/show-lazy-modal.js";
 
 export default class AiDebugButton extends Component {
   static shouldRender(args) {
@@ -14,7 +14,9 @@ export default class AiDebugButton extends Component {
 
   @action
   debugAiResponse() {
-    this.modal.show(DebugAiModal, { model: this.args.post });
+    showLazyModal(this.modal, () => import("../modal/debug-ai-modal.gjs"), {
+      model: this.args.post,
+    });
   }
 
   <template>

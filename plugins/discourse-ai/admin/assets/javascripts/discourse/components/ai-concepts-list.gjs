@@ -21,7 +21,7 @@ import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DTabs from "discourse/ui-kit/d-tabs";
 import { i18n } from "discourse-i18n";
 import AiConceptsHierarchy from "discourse/plugins/discourse-ai/discourse/components/ai-concepts-hierarchy";
-import AiConceptMergeModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-merge-modal";
+import showLazyModal from "../lib/show-lazy-modal.js";
 
 const SEED_STATUS_CHANNEL = "/discourse-ai/admin/inferred-concepts/seed";
 const VIEWS = ["list", "tree", "depth_map"];
@@ -387,12 +387,17 @@ export default class AiConceptsList extends Component {
   async openMergeModal(concept, closeMenu) {
     await closeMenu?.();
 
-    this.modal.show(AiConceptMergeModal, {
-      model: {
-        concept,
-        onMerged: () => this.#refreshList(),
-      },
-    });
+    showLazyModal(
+      this.modal,
+      () =>
+        import("discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-merge-modal"),
+      {
+        model: {
+          concept,
+          onMerged: () => this.#refreshList(),
+        },
+      }
+    );
   }
 
   @action

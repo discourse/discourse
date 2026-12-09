@@ -15,9 +15,8 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import AiConceptChooser from "discourse/plugins/discourse-ai/discourse/components/ai-concept-chooser";
-import AiConceptMergeModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-merge-modal";
-import AiConceptPromoteTagModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-promote-tag-modal";
 import { reparentConcept } from "discourse/plugins/discourse-ai/discourse/lib/concept-hierarchy";
+import showLazyModal from "../lib/show-lazy-modal.js";
 
 const CONCEPT_STATUSES = ["active", "candidate", "retired"];
 
@@ -223,27 +222,37 @@ export default class AiConceptEditor extends Component {
 
   @action
   openMergeModal() {
-    this.modal.show(AiConceptMergeModal, {
-      model: {
-        concept: this.concept,
-        onMerged: (canonical) => {
-          this.router.transitionTo(
-            "adminPlugins.show.discourse-ai-concepts.edit",
-            canonical.id
-          );
+    showLazyModal(
+      this.modal,
+      () =>
+        import("discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-merge-modal"),
+      {
+        model: {
+          concept: this.concept,
+          onMerged: (canonical) => {
+            this.router.transitionTo(
+              "adminPlugins.show.discourse-ai-concepts.edit",
+              canonical.id
+            );
+          },
         },
-      },
-    });
+      }
+    );
   }
 
   @action
   openPromoteTagModal() {
-    this.modal.show(AiConceptPromoteTagModal, {
-      model: {
-        concept: this.concept,
-        topicsCount: this.topicsTotal,
-      },
-    });
+    showLazyModal(
+      this.modal,
+      () =>
+        import("discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-promote-tag-modal"),
+      {
+        model: {
+          concept: this.concept,
+          topicsCount: this.topicsTotal,
+        },
+      }
+    );
   }
 
   @action

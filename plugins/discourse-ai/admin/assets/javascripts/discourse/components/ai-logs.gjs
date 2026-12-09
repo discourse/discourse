@@ -28,9 +28,8 @@ import dAutocomplete from "discourse/ui-kit/modifiers/d-autocomplete";
 import { i18n } from "discourse-i18n";
 import AiLogRow from "discourse/plugins/discourse-ai/discourse/components/ai-log-row";
 import { newLogsPollIntervalMs } from "../lib/ai-logs-poll-interval.js";
+import showLazyModal from "../lib/show-lazy-modal.js";
 import AiLogFeatureFilter from "./ai-log-feature-filter.js";
-import AiLogDetailModal from "./modal/ai-log-detail-modal.gjs";
-import AiLogRetentionModal from "./modal/ai-log-retention-modal.gjs";
 
 const ALL_FILTER_VALUE = "__all__";
 const CUSTOM_DEFAULT_DAYS = 30;
@@ -677,7 +676,7 @@ export default class AiLogs extends Component {
       this.updateDetailsUrl(openLogId);
     }
 
-    this.modal.show(AiLogDetailModal, {
+    showLazyModal(this.modal, () => import("./modal/ai-log-detail-modal.gjs"), {
       model: {
         logId,
         onClose: () => {
@@ -695,18 +694,22 @@ export default class AiLogs extends Component {
 
   @action
   configureRetention() {
-    this.modal.show(AiLogRetentionModal, {
-      model: {
-        retention: this.meta.retention,
-        storage: this.meta.storage,
-        onSave: (retention) => {
-          this.meta = { ...this.meta, retention };
-          this.toasts.success({
-            data: { message: i18n("discourse_ai.logs.retention.saved") },
-          });
+    showLazyModal(
+      this.modal,
+      () => import("./modal/ai-log-retention-modal.gjs"),
+      {
+        model: {
+          retention: this.meta.retention,
+          storage: this.meta.storage,
+          onSave: (retention) => {
+            this.meta = { ...this.meta, retention };
+            this.toasts.success({
+              data: { message: i18n("discourse_ai.logs.retention.saved") },
+            });
+          },
         },
-      },
-    });
+      }
+    );
   }
 
   <template>

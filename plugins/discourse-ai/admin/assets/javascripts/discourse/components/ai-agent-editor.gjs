@@ -25,16 +25,15 @@ import { i18n } from "discourse-i18n";
 import AiAgentCollapsableExample from "discourse/plugins/discourse-ai/discourse/components/ai-agent-example";
 import AiLlmSelector from "discourse/plugins/discourse-ai/discourse/components/ai-llm-selector";
 import AiToolSelector from "discourse/plugins/discourse-ai/discourse/components/ai-tool-selector";
-import AiAgentMcpToolSelectorModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-agent-mcp-tool-selector-modal";
 import AiAgentResponseFormatEditor from "discourse/plugins/discourse-ai/discourse/components/modal/ai-agent-response-format-editor";
 import RagDocumentSources from "discourse/plugins/discourse-ai/discourse/components/rag-document-sources";
 import RagOptionsFk from "discourse/plugins/discourse-ai/discourse/components/rag-options-fk";
 import RagUploader from "discourse/plugins/discourse-ai/discourse/components/rag-uploader";
+import showLazyModal from "../lib/show-lazy-modal.js";
 import AiAgentForcedTools from "./ai-agent-forced-tools.gjs";
 import AiAgentToolCost from "./ai-agent-tool-cost.gjs";
 import AiAgentToolSummary from "./ai-agent-tool-summary.gjs";
 import AiAutomaticImageTools from "./ai-automatic-image-tools.gjs";
-import AiAgentToolsModal from "./modal/ai-agent-tools-modal.gjs";
 
 export default class AgentEditor extends Component {
   @service router;
@@ -471,43 +470,47 @@ export default class AgentEditor extends Component {
       ),
     ];
 
-    this.modal.show(AiAgentToolsModal, {
-      model: {
-        tools,
-        selection,
-        selectionDisabled: data.system,
-        llms: this.args.agents.resultSetMeta.llms,
-        forceableTools: this.allTools,
-        forcedToolStrategies: this.forcedToolStrategies,
-        data: {
-          forcedTools: data.forcedTools,
-          forced_tool_count: data.forced_tool_count,
-          tools: selection,
-          toolOptions: this.mapToolOptions(
-            data.toolOptions,
-            tools.map((tool) => tool.id)
-          ),
-          require_approval: data.require_approval,
-        },
-        onApply: (selectedIds, draft) => {
-          const toolOptions = { ...data.toolOptions };
-          selectedIds.forEach((id) => {
-            if (draft.toolOptions[id]) {
-              toolOptions[id] = draft.toolOptions[id];
-            }
-          });
-
-          this.updateToolNames(form, { ...data, toolOptions }, selectedIds);
-          form.setProperties({
-            forcedTools: (draft.forcedTools || []).filter((id) =>
-              selectedIds.includes(id)
+    showLazyModal(
+      this.modal,
+      () => import("./modal/ai-agent-tools-modal.gjs"),
+      {
+        model: {
+          tools,
+          selection,
+          selectionDisabled: data.system,
+          llms: this.args.agents.resultSetMeta.llms,
+          forceableTools: this.allTools,
+          forcedToolStrategies: this.forcedToolStrategies,
+          data: {
+            forcedTools: data.forcedTools,
+            forced_tool_count: data.forced_tool_count,
+            tools: selection,
+            toolOptions: this.mapToolOptions(
+              data.toolOptions,
+              tools.map((tool) => tool.id)
             ),
-            forced_tool_count: draft.forced_tool_count,
-            require_approval: draft.require_approval,
-          });
+            require_approval: data.require_approval,
+          },
+          onApply: (selectedIds, draft) => {
+            const toolOptions = { ...data.toolOptions };
+            selectedIds.forEach((id) => {
+              if (draft.toolOptions[id]) {
+                toolOptions[id] = draft.toolOptions[id];
+              }
+            });
+
+            this.updateToolNames(form, { ...data, toolOptions }, selectedIds);
+            form.setProperties({
+              forcedTools: (draft.forcedTools || []).filter((id) =>
+                selectedIds.includes(id)
+              ),
+              forced_tool_count: draft.forced_tool_count,
+              require_approval: draft.require_approval,
+            });
+          },
         },
-      },
-    });
+      }
+    );
   }
 
   @action
@@ -569,41 +572,46 @@ export default class AgentEditor extends Component {
 
   @action
   openMcpToolSelector(form, currentData, server) {
-    this.modal.show(AiAgentMcpToolSelectorModal, {
-      model: {
-        serverName: server.name,
-        tools: server.tools || [],
-        selectedToolNames: this.selectedMcpToolNames(
-          server.id,
-          currentData.mcp_server_tool_names || {}
-        ),
-        onSave: (selectedToolNames) => {
-          const updatedToolNames = {
-            ...(currentData.mcp_server_tool_names || {}),
-          };
-          let updatedServerIds = [...(currentData.mcp_server_ids || [])];
+    showLazyModal(
+      this.modal,
+      () =>
+        import("discourse/plugins/discourse-ai/discourse/components/modal/ai-agent-mcp-tool-selector-modal"),
+      {
+        model: {
+          serverName: server.name,
+          tools: server.tools || [],
+          selectedToolNames: this.selectedMcpToolNames(
+            server.id,
+            currentData.mcp_server_tool_names || {}
+          ),
+          onSave: (selectedToolNames) => {
+            const updatedToolNames = {
+              ...(currentData.mcp_server_tool_names || {}),
+            };
+            let updatedServerIds = [...(currentData.mcp_server_ids || [])];
 
-          if (selectedToolNames?.length) {
-            updatedToolNames[server.id] = selectedToolNames;
-          } else {
-            delete updatedToolNames[server.id];
-          }
+            if (selectedToolNames?.length) {
+              updatedToolNames[server.id] = selectedToolNames;
+            } else {
+              delete updatedToolNames[server.id];
+            }
 
-          if (selectedToolNames?.length === 0) {
-            updatedServerIds = updatedServerIds.filter(
-              (id) => id !== server.id
-            );
-          } else if (!updatedServerIds.includes(server.id)) {
-            updatedServerIds = [...updatedServerIds, server.id];
-          }
+            if (selectedToolNames?.length === 0) {
+              updatedServerIds = updatedServerIds.filter(
+                (id) => id !== server.id
+              );
+            } else if (!updatedServerIds.includes(server.id)) {
+              updatedServerIds = [...updatedServerIds, server.id];
+            }
 
-          form.setProperties({
-            mcp_server_ids: updatedServerIds,
-            mcp_server_tool_names: updatedToolNames,
-          });
+            form.setProperties({
+              mcp_server_ids: updatedServerIds,
+              mcp_server_tool_names: updatedToolNames,
+            });
+          },
         },
-      },
-    });
+      }
+    );
   }
 
   mapToolOptions(currentOptions, toolNames) {

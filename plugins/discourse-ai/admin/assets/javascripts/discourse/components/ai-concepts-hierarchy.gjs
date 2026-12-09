@@ -9,11 +9,11 @@ import { i18n } from "discourse-i18n";
 import DepthMap from "discourse/plugins/discourse-ai/discourse/components/ai-concepts-hierarchy/depth-map";
 import Summary from "discourse/plugins/discourse-ai/discourse/components/ai-concepts-hierarchy/summary";
 import Tree from "discourse/plugins/discourse-ai/discourse/components/ai-concepts-hierarchy/tree";
-import AiConceptMergeModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-merge-modal";
 import {
   buildConceptForest,
   reparentConcept,
 } from "discourse/plugins/discourse-ai/discourse/lib/concept-hierarchy";
+import showLazyModal from "../lib/show-lazy-modal.js";
 
 export default class AiConceptsHierarchy extends Component {
   @service modal;
@@ -82,12 +82,17 @@ export default class AiConceptsHierarchy extends Component {
 
   @action
   merge(node) {
-    this.modal.show(AiConceptMergeModal, {
-      model: {
-        concept: { id: node.id, name: node.name },
-        onMerged: () => this.#reload(),
-      },
-    });
+    showLazyModal(
+      this.modal,
+      () =>
+        import("discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-merge-modal"),
+      {
+        model: {
+          concept: { id: node.id, name: node.name },
+          onMerged: () => this.#reload(),
+        },
+      }
+    );
   }
 
   async #load() {

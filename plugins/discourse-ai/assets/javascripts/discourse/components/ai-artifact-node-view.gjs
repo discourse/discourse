@@ -6,7 +6,7 @@ import { ajax } from "discourse/lib/ajax";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import AiArtifactOptionsModal from "./modal/ai-artifact-options-modal.gjs";
+import showLazyModal from "../lib/show-lazy-modal.js";
 
 function metadataPath({ share, id, version }) {
   if (share) {
@@ -72,28 +72,32 @@ export default class AiArtifactNodeView extends Component {
   @action
   openOptions() {
     const { node, view, getPos, pluginParams } = this.args;
-    pluginParams.getContext().modal.show(AiArtifactOptionsModal, {
-      model: {
-        attrs: { ...node.attrs },
-        siteSettings: pluginParams.getContext().siteSettings,
-        onApply: (attrs) => {
-          const pos = getPos();
-          if (
-            pos === undefined ||
-            !view.state.doc.nodeAt(pos)?.sameMarkup(node)
-          ) {
-            return;
-          }
+    showLazyModal(
+      pluginParams.getContext().modal,
+      () => import("./modal/ai-artifact-options-modal.gjs"),
+      {
+        model: {
+          attrs: { ...node.attrs },
+          siteSettings: pluginParams.getContext().siteSettings,
+          onApply: (attrs) => {
+            const pos = getPos();
+            if (
+              pos === undefined ||
+              !view.state.doc.nodeAt(pos)?.sameMarkup(node)
+            ) {
+              return;
+            }
 
-          const tr = view.state.tr.setNodeMarkup(pos, null, attrs);
-          tr.setSelection(
-            pluginParams.pmState.NodeSelection.create(tr.doc, pos)
-          );
-          view.dispatch(tr);
+            const tr = view.state.tr.setNodeMarkup(pos, null, attrs);
+            tr.setSelection(
+              pluginParams.pmState.NodeSelection.create(tr.doc, pos)
+            );
+            view.dispatch(tr);
+          },
+          restoreFocus: () => next(() => !view.isDestroyed && view.focus()),
         },
-        restoreFocus: () => next(() => !view.isDestroyed && view.focus()),
-      },
-    });
+      }
+    );
   }
 
   update(node) {

@@ -160,13 +160,16 @@ async function performRollup(modules, opts) {
   const routeVirtualPrefix = `${basePath}virtual:route:`;
 
   // Keyed by the qualified `<entrypoint>:<bundle>` from the module id, because two entrypoints
-  // can each have a bundle of the same name.
-  const bundleNameByFile = {};
+  // can each have a bundle of the same name. A route bundle's chunk has no facade when code it
+  // loads on demand shares modules with it, so look for the bundle among the chunk's modules.
+  const bundleNamesByFile = {};
   for (const chunk of bundle.output) {
-    if (chunk.facadeModuleId?.startsWith(routeVirtualPrefix)) {
-      bundleNameByFile[chunk.fileName] = chunk.facadeModuleId.slice(
-        routeVirtualPrefix.length
-      );
+    for (const moduleId of chunk.moduleIds ?? []) {
+      if (moduleId.startsWith(routeVirtualPrefix)) {
+        (bundleNamesByFile[chunk.fileName] ??= []).push(
+          moduleId.slice(routeVirtualPrefix.length)
+        );
+      }
     }
   }
 
@@ -181,10 +184,10 @@ async function performRollup(modules, opts) {
     const fileNameByBundle = {};
 
     for (const fileName of owner?.dynamicImports ?? []) {
-      const qualified = bundleNameByFile[fileName];
-
-      if (qualified?.startsWith(`${entryName}:`)) {
-        fileNameByBundle[qualified.slice(entryName.length + 1)] = fileName;
+      for (const qualified of bundleNamesByFile[fileName] ?? []) {
+        if (qualified.startsWith(`${entryName}:`)) {
+          fileNameByBundle[qualified.slice(entryName.length + 1)] = fileName;
+        }
       }
     }
 

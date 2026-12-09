@@ -3,8 +3,11 @@ import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import LegacyAiSearchDiscoveries from "../../components/legacy-ai-search-discoveries.gjs";
-import LegacyAiSearchDiscoveriesTooltip from "../../components/legacy-ai-search-discoveries-tooltip.gjs";
+import {
+  LegacyAiSearchDiscoveries,
+  LegacyAiSearchDiscoveriesTooltip,
+  loadLegacySearchUi,
+} from "../../components/ai-search/lazy-search-ui.js";
 
 export default class LegacyAiDiscobotDiscoveries extends Component {
   static shouldRender(args, { siteSettings, currentUser }) {
@@ -29,6 +32,7 @@ export default class LegacyAiDiscobotDiscoveries extends Component {
 
   constructor() {
     super(...arguments);
+    loadLegacySearchUi();
     this._checkCredits();
   }
 

@@ -1,6 +1,6 @@
 import { apiInitializer } from "discourse/lib/api";
 import ChatChannelSummaryButton from "../components/chat-channel-summary-button.gjs";
-import ChatChannelSummaryPanel from "../components/chat-channel-summary-panel.gjs";
+import ChatChannelSummaryPanelOutlet from "../components/chat-channel-summary-panel-outlet.gjs";
 
 export default apiInitializer((api) => {
   const siteSettings = api.container.lookup("service:site-settings");
@@ -16,5 +16,8 @@ export default apiInitializer((api) => {
   }
 
   api.renderInOutlet("chat-channel-navbar-actions", ChatChannelSummaryButton);
-  api.renderInOutlet("chat-channel-above-messages", ChatChannelSummaryPanel);
+  api.renderInOutlet(
+    "chat-channel-above-messages",
+    ChatChannelSummaryPanelOutlet
+  );
 });

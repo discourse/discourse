@@ -16,7 +16,7 @@ import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import AiTool from "discourse/plugins/discourse-ai/discourse/admin/models/ai-tool";
-import AiMcpServerToolsModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-mcp-server-tools-modal";
+import showLazyModal from "../lib/show-lazy-modal.js";
 
 export default class AiToolListEditor extends Component {
   @service adminPluginNavManager;
@@ -137,12 +137,17 @@ export default class AiToolListEditor extends Component {
 
   @action
   showMcpServerTools(server) {
-    this.modal.show(AiMcpServerToolsModal, {
-      model: {
-        serverName: server.name,
-        tools: server.tools || [],
-      },
-    });
+    showLazyModal(
+      this.modal,
+      () =>
+        import("discourse/plugins/discourse-ai/discourse/components/modal/ai-mcp-server-tools-modal"),
+      {
+        model: {
+          serverName: server.name,
+          tools: server.tools || [],
+        },
+      }
+    );
   }
 
   credentialStatus(tool) {

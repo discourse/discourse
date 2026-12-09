@@ -18,7 +18,7 @@ import DStatTiles from "discourse/ui-kit/d-stat-tiles";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import SpamTestModal from "discourse/plugins/discourse-ai/discourse/components/modal/spam-test-modal";
+import showLazyModal from "../lib/show-lazy-modal.js";
 
 export default class AiSpam extends Component {
   @service toasts;
@@ -227,13 +227,18 @@ export default class AiSpam extends Component {
 
   @action
   showTestModal() {
-    this.modal.show(SpamTestModal, {
-      model: {
-        customInstructions: this.customInstructions,
-        llmId: this.llmId,
-        decisionModelId: this.selectedDecisionModelId,
-      },
-    });
+    showLazyModal(
+      this.modal,
+      () =>
+        import("discourse/plugins/discourse-ai/discourse/components/modal/spam-test-modal"),
+      {
+        model: {
+          customInstructions: this.customInstructions,
+          llmId: this.llmId,
+          decisionModelId: this.selectedDecisionModelId,
+        },
+      }
+    );
   }
 
   <template>

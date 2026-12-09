@@ -3,11 +3,19 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
+import AdminPluginsShowDiscourseAiFeaturesEditController from "discourse/plugins/discourse-ai/discourse/controllers/admin-plugins/show/discourse-ai-features/edit";
 
 module(
   "Unit | Controller | admin-plugins/show/discourse-ai-features/edit",
   function (hooks) {
     setupTest(hooks);
+
+    hooks.beforeEach(function () {
+      this.owner.register(
+        "controller:admin-plugins/show/discourse-ai-features/edit",
+        AdminPluginsShowDiscourseAiFeaturesEditController
+      );
+    });
 
     test("saving skips a dependent field hidden by a draft parent change", async function (assert) {
       const controller = this.owner.lookup(

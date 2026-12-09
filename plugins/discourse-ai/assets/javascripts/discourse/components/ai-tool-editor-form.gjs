@@ -8,9 +8,9 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
+import showLazyModal from "../lib/show-lazy-modal.js";
 import { toPlainObject } from "../lib/utilities.js";
 import AiSecretSelector from "./ai-secret-selector.gjs";
-import AiToolTestModal from "./modal/ai-tool-test-modal.gjs";
 import RagOptionsFk from "./rag-options-fk.gjs";
 import RagUploader from "./rag-uploader.gjs";
 
@@ -196,7 +196,7 @@ export default class AiToolEditorForm extends Component {
   openTestModal(data) {
     const toolData = this.cleanFormData(data);
 
-    this.modal.show(AiToolTestModal, {
+    showLazyModal(this.modal, () => import("./modal/ai-tool-test-modal.gjs"), {
       model: {
         toolId: this.args.editingModel.id,
         toolData,

@@ -1,5 +1,9 @@
 import { apiInitializer } from "discourse/lib/api";
-import AiToolApproval from "../components/ai-tool-approval.gjs";
+import lazyComponent from "../lib/lazy-component.gjs";
+
+const AiToolApproval = lazyComponent(
+  () => import("../components/ai-tool-approval.gjs")
+);
 
 const AiToolApprovalTemplate = <template>
   <AiToolApproval

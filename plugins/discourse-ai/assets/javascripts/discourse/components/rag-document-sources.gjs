@@ -3,7 +3,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
-import RagDocumentSourcesModal from "./modal/rag-document-sources-modal.gjs";
+import showLazyModal from "../lib/show-lazy-modal.js";
 
 const SUMMARY_URL_LIMIT = 3;
 
@@ -32,23 +32,27 @@ export default class RagDocumentSources extends Component {
   openEditor() {
     const currentSources = this.sources;
 
-    this.modal.show(RagDocumentSourcesModal, {
-      model: {
-        sources: currentSources,
-        onSave: ({ urls, refreshIntervalHours }) => {
-          const existingSources = new Map(
-            currentSources.map((source) => [source.url, source])
-          );
-          const updatedSources = urls.map((url) => ({
-            ...existingSources.get(url),
-            url,
-            refresh_interval_hours: refreshIntervalHours,
-          }));
+    showLazyModal(
+      this.modal,
+      () => import("./modal/rag-document-sources-modal.gjs"),
+      {
+        model: {
+          sources: currentSources,
+          onSave: ({ urls, refreshIntervalHours }) => {
+            const existingSources = new Map(
+              currentSources.map((source) => [source.url, source])
+            );
+            const updatedSources = urls.map((url) => ({
+              ...existingSources.get(url),
+              url,
+              refresh_interval_hours: refreshIntervalHours,
+            }));
 
-          this.args.form.set("rag_document_sources", updatedSources);
+            this.args.form.set("rag_document_sources", updatedSources);
+          },
         },
-      },
-    });
+      }
+    );
   }
 
   <template>
