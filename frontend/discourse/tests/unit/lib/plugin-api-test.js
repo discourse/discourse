@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import EmberObject, { computed } from "@ember/object";
 import { getOwner } from "@ember/owner";
+import Route from "@ember/routing/route";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -9,6 +10,7 @@ import { BlockCondition, blockCondition } from "discourse/blocks/conditions";
 import { _INTERNAL_SOURCE_KEY, apiInitializer } from "discourse/lib/api";
 import { rollbackAllPrepends } from "discourse/lib/class-prepend";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import { expireModuleTrieCache } from "discourse/resolver";
 import {
   getBlockEntry,
   hasBlock,
@@ -71,6 +73,44 @@ module("Unit | Utility | plugin-api", function (hooks) {
 
     const thingy = getOwner(this).lookup("native-test-thingy:main");
     assert.strictEqual(thingy.prop, "howdy partner");
+  });
+
+  test("modifyClass applies to routes loaded after the plugin initializes", function (assert) {
+    const owner = getOwner(this);
+    const resolver = owner.lookup("resolver:current");
+    const routeName = "route:plugin-api-lazy.child";
+    const moduleName =
+      "discourse/plugins/plugin-api-test/discourse/routes/plugin-api-lazy/child";
+
+    class LazyRoute extends Route {
+      model() {
+        return "original";
+      }
+    }
+
+    withPluginApi((api) => {
+      api.modifyClass(routeName, {
+        pluginId: "plugin-api-test",
+
+        model() {
+          return `${this._super(...arguments)} and modified`;
+        },
+      });
+    });
+
+    try {
+      resolver.addModules({ [moduleName]: { default: LazyRoute } });
+
+      assert.strictEqual(
+        owner.lookup(routeName)?.model(),
+        "original and modified",
+        "the application can look up the route with its plugin modification"
+      );
+    } finally {
+      delete requirejs.entries[moduleName];
+      expireModuleTrieCache();
+      resolver.namespace.unregister(routeName);
+    }
   });
 
   test("modifyClass works with native classes", function (assert) {

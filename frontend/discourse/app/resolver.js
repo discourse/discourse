@@ -303,6 +303,18 @@ export function buildResolver(baseName) {
       expireModuleTrieCache();
       DiscourseTemplateMap.setModuleNames(Object.keys(requirejs.entries));
 
+      // Ember remembers lookups made before the bundle loaded.
+      const failedLookups = this.namespace.__registry__?._failSet;
+      for (const name of failedLookups ?? []) {
+        const parsedName = this.parseName(name);
+        if (
+          (parsedName.type === "route" || parsedName.type === "controller") &&
+          Object.hasOwn(modules, this.findModuleName(parsedName))
+        ) {
+          failedLookups.delete(name);
+        }
+      }
+
       applyDeferredClassModifications();
     }
 
