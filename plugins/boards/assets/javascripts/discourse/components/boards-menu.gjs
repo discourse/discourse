@@ -3,9 +3,8 @@ import { action } from "@ember/object";
 import DiscourseURL from "discourse/lib/url";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
-import { columnColorVariable } from "../lib/boards-column-helpers.js";
 import { membershipCardUrl } from "../lib/boards-topic-pill.js";
+import BoardsColumnLabel from "./boards-column-label.gjs";
 
 export default class BoardsMenu extends Component {
   get memberships() {
@@ -38,15 +37,12 @@ export default class BoardsMenu extends Component {
                 class="discourse-boards-boards-menu__item-label"
               >{{membership.fancyTitle}}</span>
               {{#each membership.cards as |card|}}
-                <span
+                <BoardsColumnLabel
                   class="discourse-boards-boards-menu__column"
-                  style={{columnColorVariable card.column_color}}
-                >
-                  {{#if card.column_icon}}
-                    {{dIcon card.column_icon}}
-                  {{/if}}
-                  {{card.fancyTitle}}
-                </span>
+                  @color={{card.column_color}}
+                  @icon={{card.column_icon}}
+                  @title={{card.fancyTitle}}
+                />
               {{/each}}
             </div>
           </DButton>
