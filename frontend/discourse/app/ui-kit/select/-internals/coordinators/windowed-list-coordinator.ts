@@ -20,10 +20,12 @@ const ROW_HEIGHT_ESTIMATE = 38;
 /** An engine row with the DOM ids needed to render it. */
 interface OptionRow extends SelectRow {
   isSkeleton: false;
-  // Ties an option to its group's text boundaries for `aria-describedby`: a text header or
-  // footer carries `boundaryId`, and each option in the group lists those ids, header first, in
-  // `groupDescribedBy`, so a screen reader announces the group, which a flat listbox can't
-  // convey by structure alone.
+  /**
+   * Ties an option to its group's text boundaries for `aria-describedby`: a text header or
+   * footer carries `boundaryId`, and each option in the group lists those ids, header first, in
+   * `groupDescribedBy`, so a screen reader announces the group, which a flat listbox can't
+   * convey by structure alone.
+   */
   boundaryId?: string;
   groupDescribedBy?: string;
 }
@@ -233,13 +235,17 @@ export default class WindowedListCoordinator {
   #lastRows?: readonly ListRow[];
   #lastBoundaryIndices = new Map<number, number[]>();
 
-  // Maps a logical option ordinal to its raw index in the rendered row array, so a jump target
-  // (logical) can be scrolled through the virtualizer (which addresses rows by raw index).
+  /**
+   * Maps a logical option ordinal to its raw index in the rendered row array, so a jump target
+   * (logical) can be scrolled through the virtualizer (which addresses rows by raw index).
+   */
   #optionRawIndices: number[] = [];
 
-  // The navigable option count, written by `buildListRows` as the list renders and read by
-  // the jump handler to clamp a target. Kept off the template so a jump never clamps against a
-  // stale window.
+  /**
+   * The navigable option count, written by `buildListRows` as the list renders and read by
+   * the jump handler to clamp a target. Kept off the template so a jump never clamps against a
+   * stale window.
+   */
   #logicalNavCount = 0;
 
   /**
@@ -248,11 +254,11 @@ export default class WindowedListCoordinator {
    */
   #activeMountedKey: string | null = null;
 
-  // The active row's RAW array index (its virtualizer `data-index`), fed to the window extension
-  // alongside the headers for mounted groups. Not a logical option ordinal: with group headers
-  // the two diverge, and the roving modifier addresses options by `data-logical-index` instead
-  // (see #optionRawIndices).
-  @tracked _activeMountedIndex: number | undefined = undefined;
+  /**
+   * The cursor row's index in `rows` (its `data-index`), which the window keeps mounted. With
+   * group headers it differs from the option's logical index.
+   */
+  #activeMountedIndex = tracked<number | undefined>(undefined);
 
   constructor({
     engine,
@@ -406,7 +412,7 @@ export default class WindowedListCoordinator {
     // it never reports the clearing on teardown).
     this.activeOptionKey = null;
     this.#activeMountedKey = null;
-    this._activeMountedIndex = undefined;
+    this.#activeMountedIndex.value = undefined;
     this.#listboxApi = null;
     this.#listboxRoving = null;
     this.#heldKeys = [];
@@ -422,7 +428,7 @@ export default class WindowedListCoordinator {
     this.#listboxRoving?.clear();
     this.activeOptionKey = null;
     this.#activeMountedKey = null;
-    this._activeMountedIndex = undefined;
+    this.#activeMountedIndex.value = undefined;
   }
 
   @action
@@ -451,7 +457,7 @@ export default class WindowedListCoordinator {
       ? null
       : (element?.dataset.optionKey ?? null);
     this.#activeMountedKey = element?.dataset.optionKey ?? null;
-    this._activeMountedIndex =
+    this.#activeMountedIndex.value =
       element?.dataset.index == null
         ? undefined
         : Number(element.dataset.index);
@@ -465,7 +471,7 @@ export default class WindowedListCoordinator {
   #keptIndex(rows: readonly ListRow[]): number | undefined {
     // Read first so the window extension re-runs on every cursor move: the key is written with
     // the index but is not tracked itself.
-    const lastIndex = this._activeMountedIndex;
+    const lastIndex = this.#activeMountedIndex.value;
     const key = this.#activeMountedKey;
     if (key != null) {
       const index = rows.findIndex((row) => this.optionRow(row)?.key === key);

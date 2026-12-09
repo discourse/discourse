@@ -50,7 +50,7 @@ interface SingleTriggerDisplaySignature {
     resolveSelection: (
       value: unknown,
       request?: SelectLoadRequest
-    ) => SelectRecord | Promise<SelectRecord>;
+    ) => SelectRecord | Promise<SelectRecord | undefined> | undefined;
     /** Composes the component and consumer description ids. */
     composeDescribedBy: (
       ...ids: Array<string | undefined | false>

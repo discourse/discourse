@@ -422,6 +422,21 @@ module("Unit | ui-kit | select | texts", function (hooks) {
     }
   });
 
+  test("renderSelectText without a snapshot uses the defaults and warns once", function (assert) {
+    const warn = sinon.stub(console, "warn");
+    const first = renderSelectText({}, "noResults");
+    renderSelectText({}, "noResults");
+
+    assert.strictEqual(first, i18n("d_select.no_results"));
+    assert.strictEqual(
+      warn.args.filter(([message]) =>
+        String(message).includes("needs a resolved config snapshot")
+      ).length,
+      1,
+      "repeated calls warn once"
+    );
+  });
+
   test("renderSelectText asserts for a throwing, non-string or cyclic text", async function (assert) {
     for (const [name, makeText] of [
       [

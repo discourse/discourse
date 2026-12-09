@@ -64,16 +64,19 @@ export default class InteractionCoordinator {
   /** Identifies an open session for deferred context checks. */
   session = 0;
 
-  // The other query inputs only exist while the list is open.
+  /** The other query inputs only exist while the list is open. */
   shouldCorrectKeyboardOcclusion = () =>
     this.#capabilities.isIOS && (this.triggerFocused || this.isExpanded);
 
   #announcer: SelectAnnouncer;
 
   #capabilities: CapabilitiesService;
-  // Controls for moving focus into the multi-select chip group, registered by the
-  // chips' `dRovingFocus` (desktop only). Read imperatively from the keyboard handlers,
-  // so a plain field rather than tracked; `null` while unregistered (mobile / single).
+
+  /**
+   * Controls for moving focus into the multi-select chip group, registered by the
+   * chips' `dRovingFocus` (desktop only). Read imperatively from the keyboard handlers,
+   * so a plain field rather than tracked; `null` while unregistered (mobile / single).
+   */
   #chipRoving: DRovingFocusApi | null = null;
 
   /** Independent of the trigger chips, which can mount alongside the strip. */
@@ -93,17 +96,20 @@ export default class InteractionCoordinator {
   /** Set by a close request until the menu reports the close or opens again. */
   #closeRequested = false;
 
-  // The DMenu instance, captured on register so the engine can close the overlay.
+  /** The DMenu instance, captured on register so the engine can close the overlay. */
   #menu: DMenuInstance | null = null;
 
   #onClose: () => void;
 
   #onShow: () => void;
   #presenter: VariantPresenter;
-  // True only for the synchronous span of a programmatic focus whose caret is owned by
-  // something other than the select-on-focus rule (opening from a pointer, or a label
-  // activation), so the query input can tell those from a genuine keyboard focus (Tab-in,
-  // which selects the label for replacement).
+
+  /**
+   * True only for the synchronous span of a programmatic focus whose caret is owned by
+   * something other than the select-on-focus rule (opening from a pointer, or a label
+   * activation), so the query input can tell those from a genuine keyboard focus (Tab-in,
+   * which selects the label for replacement).
+   */
   #suppressSelectOnFocus = false;
 
   /**
@@ -123,7 +129,7 @@ export default class InteractionCoordinator {
   };
 
   /** Remembers eligibility for this open session, independently of the held count. */
-  @tracked _stripLatched = false;
+  #stripLatched = tracked(false);
 
   constructor({
     engine,
@@ -175,7 +181,7 @@ export default class InteractionCoordinator {
   get showSelectionStrip(): boolean {
     return (
       this.#engine.hasValue &&
-      (this._stripLatched || this.#presenter.selectionStripEligible)
+      (this.#stripLatched.value || this.#presenter.selectionStripEligible)
     );
   }
 
@@ -183,7 +189,7 @@ export default class InteractionCoordinator {
   @action
   latchSelectionStrip(): void {
     if (this.isExpanded && this.#presenter.selectionStripEligible) {
-      this._stripLatched = true;
+      this.#stripLatched.value = true;
     }
   }
 
@@ -340,7 +346,7 @@ export default class InteractionCoordinator {
     const wasExpanded = this.isExpanded;
     this.isExpanded = false;
     this.#closeRequested = false;
-    this._stripLatched = false;
+    this.#stripLatched.value = false;
     this.#stripFocusRequested = false;
     if (this.filterInput === this.#capturedFilter) {
       this.filterInput = null;

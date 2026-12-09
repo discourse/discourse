@@ -2,15 +2,6 @@ import { DEBUG } from "@glimmer/env";
 import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import { assert, warn } from "@ember/debug";
 import { makeArray } from "discourse/lib/helpers";
-import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/customizations";
-import {
-  entryRecord,
-  isSelectOption,
-  type SelectOption,
-  selectOption,
-  type SelectOptionLike,
-} from "discourse/ui-kit/select/-internals/engine/select-option";
-import { renderSelectText } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import type {
   SelectEngineHooks,
   SelectEngineInit,
@@ -19,6 +10,15 @@ import type {
   SelectValue,
   SelectValueRecordsBuilder,
 } from "discourse/ui-kit/select/select-engine";
+import type { SelectConfig } from "./customizations.ts";
+import {
+  entryRecord,
+  isSelectOption,
+  type SelectOption,
+  selectOption,
+  type SelectOptionLike,
+} from "./select-option.ts";
+import { renderSelectText } from "./select-texts.ts";
 
 /** The default `kindContext` and `instanceContext` data when none was provided. */
 const EMPTY_CONTEXT: object = Object.freeze({});
@@ -533,7 +533,7 @@ function sameEntries(
  * @param items - The list to index.
  * @param keyOf - The item's normalized key, or `null` when it has none.
  */
-export function indexByKey<T>(
+function indexByKey<T>(
   items: readonly T[],
   keyOf: (item: T) => string | null
 ): Map<string, T> {
@@ -548,7 +548,7 @@ export function indexByKey<T>(
 }
 
 /** Legacy select-kit takes a settings hash as `@options`; here it is the list. */
-function assertOptionsList(options: unknown): void {
+export function assertOptionsList(options: unknown): void {
   if (
     options == null ||
     Array.isArray(options) ||
@@ -562,5 +562,3 @@ function assertOptionsList(options: unknown): void {
     false
   );
 }
-
-export { assertOptionsList };

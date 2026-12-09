@@ -57,7 +57,7 @@ export default class SelectListInteraction {
   #platform: { isIOS: boolean; isAndroid: boolean };
   #root: HTMLElement | null = null;
   #roving: DRovingFocusApi | null = null;
-  #stripRoving: DRovingFocusApi | null = null;
+  #chipRoving: DRovingFocusApi | null = null;
   #focusCheck?: ReturnType<typeof schedule>;
   #destroyed = false;
 
@@ -175,12 +175,12 @@ export default class SelectListInteraction {
 
   @action
   registerChipRoving(api: DRovingFocusApi | null): void {
-    this.#stripRoving = api;
+    this.#chipRoving = api;
   }
 
   @action
   focusChip(index: number): boolean {
-    return this.#stripRoving?.focusIndex(index) ?? false;
+    return this.#chipRoving?.focusIndex(index) ?? false;
   }
 
   @action
@@ -231,7 +231,7 @@ export default class SelectListInteraction {
       locked: false,
       clearActive: () => this.#clearCursor(),
       navigateToSelection: (keyEvent) => {
-        if (this.#stripRoving?.focusLast()) {
+        if (this.#chipRoving?.focusLast()) {
           keyEvent.preventDefault();
           return true;
         }

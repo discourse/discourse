@@ -276,10 +276,11 @@ export default class SelectHost {
   resolveSingle(
     value: unknown,
     opts?: SelectLoadRequest
-  ): SelectRecordModel | Promise<SelectRecordModel> {
+  ): SelectRecordModel | Promise<SelectRecordModel | undefined> | undefined {
     return this.engine.resolveSelection(value as SelectValue, opts) as
       | SelectRecordModel
-      | Promise<SelectRecordModel>;
+      | Promise<SelectRecordModel | undefined>
+      | undefined;
   }
 
   @action

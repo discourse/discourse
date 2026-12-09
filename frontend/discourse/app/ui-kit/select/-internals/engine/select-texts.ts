@@ -1,5 +1,6 @@
 import { DEBUG } from "@glimmer/env";
 import { assert, warn } from "@ember/debug";
+import { reportClientError } from "discourse/lib/report-client-error";
 import I18n, { i18n } from "discourse-i18n";
 
 /** Values interpolated into a text, named after its default translation's placeholders. */
@@ -288,18 +289,6 @@ const RESOLVER = Symbol("select-texts");
 const MISSING_VALUE = /\[missing %\{[^}]+\} value\]/;
 const TRANSLATION_KEY = /^[a-z0-9_]+(\.[a-z0-9_]+)+$/;
 
-/** Reports an invalid text as a client error; the text then falls back. */
-function reportInvalid(message: string, error?: unknown): void {
-  document.dispatchEvent(
-    new CustomEvent("discourse-error", {
-      detail: {
-        messageKey: "broken_transformer_alert",
-        error: error ?? new Error(message),
-      },
-    })
-  );
-}
-
 /** Renders texts for one config snapshot: its layers, wrappers and select state. */
 export class SelectTextResolver {
   #init: SelectTextResolverInit;
@@ -557,7 +546,14 @@ export class SelectTextResolver {
       assert(message, false);
     }
     if (this.#init.notices.firstReport(key)) {
-      (report || reportInvalid)(message, error);
+      if (report) {
+        report(message, error);
+      } else {
+        reportClientError(
+          error ?? new Error(message),
+          "broken_transformer_alert"
+        );
+      }
     }
   }
 
@@ -602,13 +598,11 @@ export function renderSelectText(
 ): string {
   let resolver = selectTextResolver(options);
   if (!resolver) {
-    if (DEBUG) {
-      warn(
-        "DSelect: renderSelectText needs a resolved config snapshot; using the engine defaults",
-        false,
-        { id: "discourse.d-select.texts-no-snapshot" }
-      );
-    }
+    forAllTextNotices().warn(
+      "DSelect: renderSelectText needs a resolved config snapshot; using the engine defaults",
+      "discourse.d-select.texts-no-snapshot",
+      ""
+    );
     defaultResolver ??= new SelectTextResolver({
       layers: [],
       kind: undefined,

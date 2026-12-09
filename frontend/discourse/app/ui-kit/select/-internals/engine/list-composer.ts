@@ -1,7 +1,6 @@
 import { DEBUG } from "@glimmer/env";
 import { assert, warn } from "@ember/debug";
 import { makeArray } from "discourse/lib/helpers";
-import type SelectArgsView from "discourse/ui-kit/select/-internals/engine/select-args";
 import type {
   SelectHeldRow,
   SelectId,
@@ -13,6 +12,7 @@ import type {
 import type { SelectContentContext } from "./customizations.ts";
 import type { SelectResolvedOption } from "./resolved-option.ts";
 import { engineKey, groupIdentity, recordKey } from "./row-keys.ts";
+import type SelectArgsView from "./select-args.ts";
 import {
   engineOption,
   optionKind,
