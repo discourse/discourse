@@ -11,6 +11,7 @@ import {
   settled,
   triggerKeyEvent,
   waitFor,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -657,25 +658,26 @@ module(
     });
   }
 );
-/** A batch resolver that answers after `ms`, honours its abort signal, and counts its calls. */
-function delayedResolver(ms) {
+/** A batch resolver that answers when released, honours its abort signal, and counts its calls. */
+function heldResolver() {
   const calls = [];
+  const answers = [];
   const resolveValues = (values, { signal } = {}) => {
     calls.push(values);
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(
-        () => resolve(ITEMS.filter((item) => values.includes(item.id))),
-        ms
+      answers.push(() =>
+        resolve(ITEMS.filter((item) => values.includes(item.id)))
       );
-      signal?.addEventListener("abort", () => {
-        clearTimeout(timer);
-        reject(signal.reason);
-      });
+      signal?.addEventListener("abort", () => reject(signal.reason));
     });
   };
-  return { calls, resolveValues };
+  /** Waits for the first request, then answers every request so far. */
+  const release = async () => {
+    await waitUntil(() => calls.length > 0);
+    answers.splice(0).forEach((answer) => answer());
+  };
+  return { calls, release, resolveValues };
 }
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 module(
   "Integration | ui-kit | select | DSelect | held-label resolution",
   function (hooks) {
@@ -686,10 +688,10 @@ module(
         if (surface === "mobile") {
           forceMobile();
         }
-        const resolver = delayedResolver(30);
+        const resolver = heldResolver();
         const variant = surface === "button" ? "button" : undefined;
 
-        await render(
+        const rendering = render(
           <template>
             <CompactHost
               @resolver={{resolver}}
@@ -698,7 +700,8 @@ module(
             />
           </template>
         );
-        await wait(150);
+        await resolver.release();
+        await rendering;
         await settled();
 
         assert.deepEqual(
@@ -724,9 +727,9 @@ module(
     }
 
     test("held-label resolution: a capped trigger describes every held item from one call", async function (assert) {
-      const resolver = delayedResolver(30);
+      const resolver = heldResolver();
 
-      await render(
+      const rendering = render(
         <template>
           <CompactHost
             @maxVisibleChips={{1}}
@@ -736,7 +739,8 @@ module(
           />
         </template>
       );
-      await wait(150);
+      await resolver.release();
+      await rendering;
       await settled();
 
       assert.dom(`${TRIGGER} .d-select__chip`).exists({ count: 1 });
@@ -751,7 +755,7 @@ module(
     });
 
     test("held-label resolution: opening the panel while chips resolve adds no request and draws no spinner", async function (assert) {
-      const resolver = delayedResolver(200);
+      const resolver = heldResolver();
 
       const rendering = render(
         <template>
@@ -768,8 +772,8 @@ module(
         .doesNotExist("the hidden held-labels list draws no loading spinner");
       const opening = click(TRIGGER);
       await waitFor(".d-select__panel .d-select__chips");
+      await resolver.release();
       await Promise.all([rendering, opening]);
-      await wait(300);
       await settled();
 
       assert.strictEqual(
