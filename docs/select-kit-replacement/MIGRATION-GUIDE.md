@@ -230,7 +230,7 @@ default to `"id"` and `"name"`. Name the select with `@texts.ariaLabel` or `@ari
   fewer than 10; keep the typeahead for longer lists and lists built from the site's data.
 - **Width.** A static `DSelect` sizes to the picked label, where a native select keeps its
   longest option's width. Give it a width or a minimum width where a row must not shift. The
-  "Width" section of the select README has the widths core uses.
+  "Width" section of the selects guide (`34-select.md`) has the widths core uses.
 - **New values.** With `@allowCreate` the open list starts with "Search or add a new one", and the
   row for a typed value reads Add “…” beside a plus icon. The `typeHint` and `createOption` texts
   change them.

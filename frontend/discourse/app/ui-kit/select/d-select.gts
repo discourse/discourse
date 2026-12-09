@@ -435,7 +435,7 @@ export interface DSelectSignature {
       option: SelectResolvedOption,
       /** Resolved core and recipe values. */
       config: SelectConfig,
-      /** The group: its `key`, and `action` when the header is an action option. */
+      /** The group, identified by its `key`. */
       group: SelectGroupInfo,
     ];
     /** Draws a group footer of either kind, like `<:groupHeader>`. */
@@ -444,7 +444,7 @@ export interface DSelectSignature {
       option: SelectResolvedOption,
       /** Resolved core and recipe values. */
       config: SelectConfig,
-      /** The group: its `key`, and `action` when the footer is an action option. */
+      /** The group, identified by its `key`. */
       group: SelectGroupInfo,
     ];
     /**

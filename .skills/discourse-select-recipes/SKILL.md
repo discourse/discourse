@@ -14,9 +14,10 @@ usually owns lookup and search. Most recipe bugs come from re-implementing one o
 
 Do all of this before the first line of recipe code, and note what you found:
 
-1. **The engine.** Read "Options and records", "One resolved option per value" and "What the
-   engine already does" (under Recipes) in `frontend/discourse/app/ui-kit/select/README.md`,
-   then the argument docs in `d-select.gts` for anything you plan to rely on. The select lists
+1. **The engine.** Read "Options and records" and "Held values" in the selects guide
+   (`docs/developer-guides/docs/03-code-internals/34-select.md`), "One resolved option per value"
+   in `frontend/discourse/app/ui-kit/select/README.md`, and "What the engine already does" in
+   `frontend/discourse/app/ui-kit/select/recipes/README.md`, then the argument docs in `d-select.gts` for anything you plan to rely on. The select lists
    **options**; your data are **records**, handed back as they are; how the select is set up is
    its **config**. What it shows for each value is the **resolved option** its blocks receive.
    Name the recipe's own inputs by their domain (`group`, `tag`, `category`), never "record" or

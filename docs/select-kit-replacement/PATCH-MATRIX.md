@@ -23,7 +23,7 @@ A family joins only once the ports for its rows are done.
 Every route is a setup on the `d-select-extensions` value transformer, registered with
 `forKind` (what the select is) or `forIdentifier` (one call site). `spec.config` overrides
 presentation that only a call site could set before. The contract is in the DSelect README
-(`frontend/discourse/app/ui-kit/select/README.md`, Extension points).
+(`docs/developer-guides/docs/03-code-internals/34-select.md`, Extending selects from themes and plugins).
 
 ## Other live patches
 
