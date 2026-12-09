@@ -2,7 +2,7 @@ import { DEBUG } from "@glimmer/env";
 import { cached } from "@glimmer/tracking";
 import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import { untrack } from "@glimmer/validator";
-import { assert } from "@ember/debug";
+import { assert, warn } from "@ember/debug";
 import { isDestroying, registerDestructor } from "@ember/destroyable";
 import { bind } from "discourse/lib/decorators";
 import { makeArray } from "discourse/lib/helpers";
@@ -378,7 +378,7 @@ export default class SelectEngine {
     // Catch a both-sources misconfiguration up front (before any menu opens); the same
     // check also runs per load for a live `options` source that turns non-empty later.
     if (DEBUG) {
-      this.#assertSingleSource();
+      this.#warnDualSource();
     }
     // Checked here, during render, because the resolver's own check runs inside an async
     // data source that turns a throw into a rejection instead of failing the render.
@@ -881,7 +881,7 @@ export default class SelectEngine {
     opts: SelectLoadRequest = {}
   ): SelectOption[] | Promise<SelectOption[]> {
     if (DEBUG) {
-      this.#assertSingleSource();
+      this.#warnDualSource();
     }
     // A client list hands back every option; the query narrows them when rows are built.
     return this.#paged?.rows(opts) ?? (this.#localOptions() as SelectOption[]);
@@ -1352,7 +1352,7 @@ export default class SelectEngine {
     if (this.#args.locked) {
       return;
     }
-    if (origin && !this.hasValue) {
+    if (!this.hasValue) {
       return;
     }
     if (!this.#args.multiple) {
@@ -1363,7 +1363,7 @@ export default class SelectEngine {
     }
     const values = this.#heldValues;
     const kept = values.filter((value) => this.isLockedValue(value));
-    if (values.length > 0 && kept.length === values.length) {
+    if (kept.length === values.length) {
       return;
     }
     this.#emitChange(kept, origin, "clear");
@@ -1597,9 +1597,13 @@ export default class SelectEngine {
     )
   ): void {
     const staged = new Map(picks.map((pick) => [pick.key, pick.record]));
-    const lookUp = (value: SelectId) =>
-      staged.get(this.#args.valueKey(value) ?? "") ??
-      this.#valueResolver.resolveOneSync(value);
+    const lookUp = (value: SelectId) => {
+      const key = this.#args.valueKey(value);
+      return (
+        (key != null ? staged.get(key) : undefined) ??
+        this.#valueResolver.resolveOneSync(value)
+      );
+    };
     // Coerce ids to their source record's native type up front, so the payload and the change
     // customization context emit one consistent, single-typed value rather than a
     // parent/URL-typed held id mixed with a freshly-picked native one.
@@ -1868,10 +1872,11 @@ export default class SelectEngine {
       });
   }
 
-  // `options` and `load` are mutually exclusive; the construction-time source kind wins.
-  // Development builds warn once when both are supplied — checked here rather than only in the constructor
-  // because a live `options` source can turn non-empty after construction.
-  #assertSingleSource(): void {
+  /**
+   * Warns once in development when both `options` and `load` are given; the source kind chosen at
+   * construction wins. Checked on each load, since live `options` can fill in after construction.
+   */
+  #warnDualSource(): void {
     if (this.#dualSourceWarned || !this.#args.fixed.isAsync) {
       return;
     }
@@ -1885,9 +1890,10 @@ export default class SelectEngine {
     );
     if (local != null && (makeArray(local) as unknown[]).length > 0) {
       this.#dualSourceWarned = true;
-      // eslint-disable-next-line no-console
-      console.warn(
-        "DSelect: `@options` and `@load` are mutually exclusive; `@load` takes precedence and `@options` is ignored."
+      warn(
+        "DSelect: `@options` and `@load` are mutually exclusive; `@load` takes precedence and `@options` is ignored.",
+        false,
+        { id: "discourse.d-select.dual-source" }
       );
     }
   }

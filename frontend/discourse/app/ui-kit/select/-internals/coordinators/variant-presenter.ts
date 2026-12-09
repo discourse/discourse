@@ -327,7 +327,7 @@ export default class VariantPresenter
   /** The trigger's chip budget; undefined preserves all chips. */
   get maxVisibleChips(): number | undefined {
     const count = this.#getArgs().maxVisibleChips;
-    return count === undefined ? undefined : Math.max(0, Math.floor(count));
+    return count == null ? undefined : Math.max(0, Math.floor(count));
   }
 
   /** Held labels describe display-only triggers, including locked fields. */

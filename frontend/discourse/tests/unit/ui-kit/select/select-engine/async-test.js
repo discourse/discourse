@@ -829,10 +829,11 @@ module(
 
       const empty = controlledEngine({ options: [A] });
       empty.engine.control.clear();
+      empty.engine.clear();
       assert.strictEqual(
         empty.changes.length,
         0,
-        "clearing nothing emits nothing"
+        "clearing nothing emits nothing, from code or the keyboard"
       );
     });
 
