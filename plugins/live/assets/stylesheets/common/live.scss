@@ -917,6 +917,35 @@
   }
 }
 
+.live-stt-model-chooser {
+  .select-kit-collection {
+    max-height: 24rem;
+  }
+}
+
+.live-stt-model-chooser-row {
+  align-items: flex-start;
+  padding-block: 0.5rem;
+
+  .texts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .name {
+    font-weight: 600;
+  }
+
+  .desc {
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
+    white-space: normal;
+    line-height: var(--line-height-medium);
+  }
+}
+
 .live-video-settings {
   display: flex;
   flex-direction: column;

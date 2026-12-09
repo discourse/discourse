@@ -22,7 +22,12 @@ import {
   engineForMode,
   noiseSuppressionModeLabel,
 } from "../../lib/live/ns-engines.js";
-import { STT_MODELS, sttModelLabel } from "../../lib/live/stt-models.js";
+import {
+  STT_MODELS,
+  sttModelLabel,
+  sttModelLanguages,
+} from "../../lib/live/stt-models.js";
+import SttModelChooser from "../live/stt-model-chooser.js";
 
 const METER_INTERVAL_MS = 50;
 
@@ -95,6 +100,7 @@ export default class LiveVoiceSettingsModal extends Component {
     return Object.keys(STT_MODELS).map((model) => ({
       id: model,
       name: sttModelLabel(model),
+      description: sttModelLanguages(model),
     }));
   }
 
@@ -465,7 +471,7 @@ export default class LiveVoiceSettingsModal extends Component {
               <label class="live-voice-settings__label">
                 {{i18n "live.voice_settings.subtitles_model"}}
               </label>
-              <ComboBox
+              <SttModelChooser
                 class="live-voice-settings__subtitles-model-select"
                 @content={{this.sttModelOptions}}
                 @onChange={{this.liveWebrtc.setSttModel}}

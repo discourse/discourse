@@ -61,7 +61,9 @@ describe "Live subtitles" do
     end
 
     select = PageObjects::Components::SelectKit.new(".live-voice-settings__subtitles-model-select")
-    expect(select).to have_selected_name(I18n.t("js.live.voice_settings.subtitles_models.ultra"))
+    expect(select).to have_selected_name(
+      I18n.t("js.live.voice_settings.subtitles_models.cohere_2_nano"),
+    )
     expect(page.evaluate_script("localStorage.getItem('voice:stt-model') === null")).to eq(true)
 
     toggle = PageObjects::Components::DToggleSwitch.new(".live-voice-settings__subtitles-toggle")
@@ -76,9 +78,10 @@ describe "Live subtitles" do
     expect(toggle.unchecked?).to eq(true)
 
     select.expand
-    select.select_row_by_value("redux")
+    expect(page).to have_css(".live-stt-model-chooser-row .desc", count: 4)
+    select.select_row_by_value("ultra")
 
-    expect(select).to have_selected_name(I18n.t("js.live.voice_settings.subtitles_models.redux"))
-    expect(page.evaluate_script("localStorage.getItem('voice:stt-model')")).to eq("redux")
+    expect(select).to have_selected_name(I18n.t("js.live.voice_settings.subtitles_models.ultra"))
+    expect(page.evaluate_script("localStorage.getItem('voice:stt-model')")).to eq("ultra")
   end
 end
