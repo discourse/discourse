@@ -24,6 +24,7 @@ import {
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectList from "discourse/ui-kit/select/d-select-list";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
@@ -1086,32 +1087,44 @@ module(
         );
     });
 
-    test("the limit message is suppressed below @minChars", async function (assert) {
-      await render(
-        <template>
-          <DSelect
-            @maximum={{2}}
-            @minChars={{3}}
-            @multiple={{true}}
-            @options={{ITEMS}}
-            @value={{array 1 2}}
-          />
-        </template>
-      );
-      await fillIn("[role='combobox']", "a");
+    for (const list of [false, true]) {
+      test(`the limit message is suppressed below @minChars${list ? ", also in DSelectList" : ""}`, async function (assert) {
+        await render(
+          <template>
+            {{#if list}}
+              <DSelectList
+                @maximum={{2}}
+                @minChars={{3}}
+                @options={{ITEMS}}
+                @texts={{hash ariaLabel="Items"}}
+                @value={{array 1 2}}
+              />
+            {{else}}
+              <DSelect
+                @maximum={{2}}
+                @minChars={{3}}
+                @multiple={{true}}
+                @options={{ITEMS}}
+                @value={{array 1 2}}
+              />
+            {{/if}}
+          </template>
+        );
+        await fillIn(list ? ".d-select__filter" : "[role='combobox']", "a");
 
-      assert
-        .dom(".d-select__limit")
-        .doesNotExist(
-          "the cap message is hidden while the query is below minChars"
-        );
-      assert
-        .dom(".d-select__min-chars")
-        .hasText(
-          "Keep typing 2 more characters…",
-          "the min-chars hint remains visible as the relevant status"
-        );
-    });
+        assert
+          .dom(".d-select__limit")
+          .doesNotExist(
+            "the cap message is hidden while the query is below minChars"
+          );
+        assert
+          .dom(".d-select__min-chars")
+          .hasText(
+            "Keep typing 2 more characters…",
+            "the min-chars hint remains visible as the relevant status"
+          );
+      });
+    }
   }
 );
 

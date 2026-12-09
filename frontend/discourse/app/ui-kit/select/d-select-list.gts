@@ -284,7 +284,10 @@ export default class DSelectList extends Component<DSelectListSignature> {
         @host={{this.host}}
         @label={{this.presenter.ariaLabelText}}
         @limitId={{this.limitId}}
-        @limitMessage={{this.presenter.limitMessage}}
+        @limitMessage={{unless
+          this.engine.belowMinChars
+          this.presenter.limitMessage
+        }}
         @listboxId={{this.listboxId}}
         @locked={{this.presenter.isLocked}}
         @multiple={{this.multiple}}
