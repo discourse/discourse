@@ -32,13 +32,12 @@ export interface CodeEditorSignature {
     /**
      * A language shortcut: a built-in name such as `sql` or `scss`, or one
      * registered with `api.registerCodeEditorLanguage`. Unknown names fall
-     * back to plain text.
+     * back to plain text. JSON highlights syntax errors and duplicate keys.
      */
     language?: string;
     /**
-     * Configuration for the language. SQL accepts `{ schema }`. JSON accepts
-     * `{ lint: true }` for syntax errors and duplicate key warnings.
-     * Watched by identity, so pass a stable
+     * Configuration for the language, whose shape the language defines; the
+     * built-in `sql` takes `{ schema }`. Watched by identity, so pass a stable
      * reference rather than an inline hash.
      */
     languageOptions?: object;

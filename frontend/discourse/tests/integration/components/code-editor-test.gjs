@@ -16,6 +16,7 @@ import {
   startCompletion,
 } from "@codemirror/autocomplete";
 import { undo } from "@codemirror/commands";
+import { forEachDiagnostic } from "@codemirror/lint";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { module, test } from "qunit";
@@ -753,7 +754,6 @@ module("Integration | Component | code-editor", function (hooks) {
       <template>
         <CodeEditor
           @language="json"
-          @languageOptions={{hash lint=true}}
           @lineWarnings={{warnings.value}}
           @value={{value.value}}
         />
@@ -774,29 +774,46 @@ module("Integration | Component | code-editor", function (hooks) {
     assert.dom(".cm-lint-marker").doesNotExist();
   });
 
-  test("JSON lint flags equivalent keys only within the same object and only when enabled", async function (assert) {
-    const options = tracked({ lint: false });
+  test("JSON lint flags equivalent keys within the same object and clears when switching languages", async function (assert) {
+    const language = tracked("json");
     const value = '{"outer":{"name":1},"name":2,"\\u006eame":3}';
     await render(
       <template>
-        <CodeEditor
-          @language="json"
-          @languageOptions={{options.value}}
-          @value={{value}}
-        />
+        <CodeEditor @language={{language.value}} @value={{value}} />
       </template>
     );
-    await waitFor(".cm-content span[class]");
-    assert.dom(".cm-lintRange").doesNotExist();
-    options.value = { lint: true };
     await waitFor(".cm-lintRange-warning");
     assert
       .dom(".cm-lintRange-warning")
       .exists({ count: 1 })
       .hasText('"\\u006eame"');
-    options.value = {};
+    language.value = "text";
     await waitUntil(() => !find(".cm-lintRange"));
     assert.dom(".cm-lint-marker").doesNotExist();
+  });
+
+  test("JSON lint finds duplicate keys beyond the initial viewport", async function (assert) {
+    const value =
+      "[\n" + '{"item":0},\n'.repeat(18000) + '{"tail":1,"tail":2}\n]';
+    await render(
+      <template><CodeEditor @language="json" @value={{value}} /></template>
+    );
+    await waitFor(".cm-editor");
+    const view = codeEditorView();
+    const expected = value.lastIndexOf('"tail"');
+    await waitUntil(
+      () => {
+        let found = false;
+        forEachDiagnostic(view.state, (diagnostic, from) => {
+          if (diagnostic.severity === "warning" && from === expected) {
+            found = true;
+          }
+        });
+        return found;
+      },
+      { timeout: 10000 }
+    );
+    assert.true(view.viewport.to < expected);
   });
 
   test("marks the lines a caller reports as warnings", async function (assert) {

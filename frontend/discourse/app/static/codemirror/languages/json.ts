@@ -1,12 +1,48 @@
-import { json, jsonLanguage, jsonParseLinter } from "@codemirror/lang-json";
-import { ensureSyntaxTree } from "@codemirror/language";
+import { json, jsonParseLinter } from "@codemirror/lang-json";
+import {
+  forceParsing,
+  syntaxTree,
+  syntaxTreeAvailable,
+} from "@codemirror/language";
 import { type Diagnostic, linter } from "@codemirror/lint";
 import type { Extension } from "@codemirror/state";
-import type { EditorView } from "@codemirror/view";
-import type { CodeEditorParams } from "discourse/lib/code-editor-languages";
+import { type EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { i18n } from "discourse-i18n";
 
 const parseJson = jsonParseLinter();
+
+// CodeMirror can stop parsing beyond the viewport. Finish in short slices
+// so offscreen duplicate keys are checked without blocking a large paste.
+const parseWholeDocument = ViewPlugin.fromClass(
+  class {
+    timer?: number;
+
+    constructor(view: EditorView) {
+      this.schedule(view);
+    }
+
+    update({ docChanged, view }: ViewUpdate) {
+      if (docChanged) {
+        this.schedule(view);
+      }
+    }
+
+    schedule(view: EditorView) {
+      window.clearTimeout(this.timer);
+      if (!syntaxTreeAvailable(view.state)) {
+        this.timer = window.setTimeout(() => {
+          if (!forceParsing(view, view.state.doc.length, 8)) {
+            this.schedule(view);
+          }
+        }, 50);
+      }
+    }
+
+    destroy() {
+      window.clearTimeout(this.timer);
+    }
+  }
+);
 
 function jsonDiagnostics(view: EditorView): Diagnostic[] {
   const { state } = view;
@@ -15,11 +51,12 @@ function jsonDiagnostics(view: EditorView): Diagnostic[] {
     return [];
   }
 
-  const tree =
-    ensureSyntaxTree(state, state.doc.length) ??
-    jsonLanguage.parser.parse(text);
+  const tree = syntaxTree(state);
 
   const [syntaxError] = parseJson(view);
+  if (tree.length < text.length) {
+    return syntaxError ? [syntaxError] : [];
+  }
   if (syntaxError) {
     // Some browsers omit the position from their syntax error message.
     const cursor = tree.cursor();
@@ -65,10 +102,14 @@ function jsonDiagnostics(view: EditorView): Diagnostic[] {
   return diagnostics;
 }
 
-/** Enable `lint` for inline syntax errors and duplicate property warnings. */
-export default function jsonSupport(
-  _params: CodeEditorParams,
-  options?: { lint?: boolean }
-): Extension {
-  return options?.lint ? [json(), linter(jsonDiagnostics)] : json();
+export default function jsonSupport(): Extension {
+  return [
+    json(),
+    parseWholeDocument,
+    linter(jsonDiagnostics, {
+      needsRefresh: ({ startState, state }) =>
+        syntaxTree(startState) !== syntaxTree(state) &&
+        syntaxTree(state).length === state.doc.length,
+    }),
+  ];
 }
