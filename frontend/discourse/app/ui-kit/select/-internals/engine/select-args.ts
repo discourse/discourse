@@ -551,7 +551,6 @@ function indexByKey<T>(
   return index;
 }
 
-/** Legacy select-kit takes a settings hash as `@options`; here it is the list. */
 export function assertOptionsList(options: unknown): void {
   if (
     options == null ||
