@@ -656,8 +656,9 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
         expect_notice(args: Jobs::SendSystemMessage.jobs.sole["args"].first, baseline:, paragraph:)
       end
 
-      it "delivers the complete notice in both email parts when excerpts are enabled" do
+      it "uses the ordinary email excerpt for a moderation notice" do
         SiteSetting.post_excerpts_in_emails = true
+        SiteSetting.post_excerpt_maxlength = 40
         NotificationEmailer.enable
         author = post.user
         author.user_option.update!(email_messages_level: UserOption.email_level_types[:always])
@@ -672,18 +673,9 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
         Jobs::UserEmail.drain
 
         mail = ActionMailer::Base.deliveries.sole
-        html = Nokogiri::HTML5.fragment(mail.html_part.decoded)
-        quote = html.at_css("blockquote")
-        expect(quote.at_css("strong").text).to eq(rule.fetch("ground"))
-        expect(quote.text).to include(rule.fetch("explanation"))
-        expect(quote.previous_element.text).to eq(paragraph)
-        expect(quote.previous_element.previous_element.text).to include("For additional guidance")
-        expect(quote.next_element.text).to eq(
-          "To appeal this decision, contact appeals@example.com",
-        )
-        expect(mail.text_part.decoded).to match(
-          /For additional guidance.*#{Regexp.escape(rule.fetch("ground"))}.*#{Regexp.escape(rule.fetch("explanation"))}.*To appeal this decision/m,
-        )
+        excerpt = Nokogiri::HTML5.fragment(mail.html_part.decoded).at_css(".post-wrapper.excerpt")
+        expect(excerpt.text).not_to include(rule.fetch("ground"))
+        expect(mail.text_part.decoded).to include(Post.last.raw)
       end
 
       it "includes the selected rule only in the suspension email for the reviewed account" do
@@ -805,8 +797,8 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
         mail = ActionMailer::Base.deliveries.sole
         html = Nokogiri::HTML5.fragment(mail.html_part.decoded)
         expect(html.at_css("pre code").text.chomp).to eq(raw)
-        expect(html.css("blockquote").sole.at_css("strong").text).to eq(rule.fetch("ground"))
-        expect(mail.text_part.decoded).to include(raw, "> #{rule.fetch("explanation")}")
+        expect(html.text).to include(rule.fetch("ground"))
+        expect(mail.text_part.decoded).to include(Post.last.raw)
       end
 
       it "adds the selected rule and explanation to the removal notice for delete_and_ignore" do

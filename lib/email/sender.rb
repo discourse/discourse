@@ -32,7 +32,7 @@ module Email
       @to_address = to_address
     end
 
-    def send
+    def send(rewrite_relative_upload_links: true)
       bypass_disable = BYPASS_DISABLE_TYPES.include?(@email_type.to_s)
 
       return if SiteSetting.disable_emails == "yes" && !bypass_disable
@@ -85,21 +85,9 @@ module Email
       # Fix relative (ie upload) HTML links in markdown which do not work well in plain text emails.
       # These are the links we add when a user uploads a file or image.
       # Ideally we would parse general markdown into plain text, but that is almost an intractable problem.
-      url_prefix = Discourse.base_url
-      @message.parts[0].body =
-        @message.parts[0].body.to_s.gsub(
-          %r{<a class="attachment" href="(/uploads/default/[^"]+)">([^<]*)</a>},
-          '[\2|attachment](' + url_prefix + '\1)',
-        )
-      @message.parts[0].body =
-        @message.parts[0].body.to_s.gsub(
-          %r{<img src="(/uploads/default/[^"]+)"([^>]*)>},
-          "![](" + url_prefix + '\1)',
-        )
-
-      if @message.header[Dsa::ModerationGuideline::EMAIL_HEADER]
-        @message.text_part.body = renderer.text
-        @message.header[Dsa::ModerationGuideline::EMAIL_HEADER] = nil
+      if rewrite_relative_upload_links
+        @message.parts[0].body =
+          Email::MessageBuilder.expand_relative_upload_links(@message.parts[0].body.to_s)
       end
 
       @message.text_part.content_type = "text/plain; charset=UTF-8"

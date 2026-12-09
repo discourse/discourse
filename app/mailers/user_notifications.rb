@@ -934,10 +934,6 @@ class UserNotifications < ActionMailer::Base
     }
 
     email_opts[:body_topic_title] = body_topic_title if body_topic_title
-    if !SiteSetting.private_email? &&
-         [post, *context_posts].any? { |item| Dsa::ModerationGuideline.email_disclosure?(item) }
-      email_opts[:has_moderation_guideline] = true
-    end
     email_opts[:recipient_user] = user
     email_opts[:html_override] = html unless translation_override_exists
 
