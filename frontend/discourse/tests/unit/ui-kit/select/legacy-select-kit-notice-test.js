@@ -50,6 +50,8 @@ module("Unit | ui-kit | select | legacy select-kit notice", function (hooks) {
   setupTest(hooks);
 
   hooks.beforeEach(function () {
+    this.siteSettings = this.owner.lookup("service:site-settings");
+    this.siteSettings.enable_new_select_controls = true;
     // The notices under test must not raise, print or count.
     disableRaiseOnDeprecation();
     sinon.stub(console, "warn");
@@ -168,12 +170,17 @@ module("Unit | ui-kit | select | legacy select-kit notice", function (hooks) {
     );
   });
 
-  test("legacyOnly callbacks, and selects nothing targets, report nothing", async function (assert) {
+  test("callbacks registered with the new controls off, and selects nothing targets, report nothing", async function (assert) {
+    this.siteSettings.enable_new_select_controls = false;
     withPluginApi((api) =>
       api
-        .modifySelectKit("mini-tag-chooser", { legacyOnly: true })
+        .modifySelectKit("mini-tag-chooser")
         .prependContent(() => {})
         .onChange(() => {})
+    );
+    this.siteSettings.enable_new_select_controls = true;
+    withPluginApi((api) =>
+      api.modifySelectKit("tag-drop").prependContent(() => {})
     );
 
     engineFor({ legacyKind: "mini-tag-chooser" });

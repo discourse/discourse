@@ -13,6 +13,7 @@ import {
   disableRaiseOnDeprecation,
   enableRaiseOnDeprecation,
 } from "discourse/tests/helpers/raise-on-deprecation";
+import { currentSettings } from "discourse/tests/helpers/site-settings";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import {
@@ -421,6 +422,7 @@ function watchLegacyKind() {
   disableRaiseOnDeprecation();
   sinon.stub(console, "warn");
   sinon.stub(DeprecationCounter.prototype, "incrementCount");
+  currentSettings().enable_new_select_controls = true;
   withPluginApi((api) =>
     api.modifySelectKit(LEGACY_KIND).appendContent(() => {})
   );

@@ -1761,12 +1761,10 @@ class _PluginApi {
    * The callbacks apply to the legacy select-kit components only. With the new select
    * controls, a select that replaces the targeted component reports a deprecation naming
    * the `select-customizations` value transformer, which customizes the new controls.
+   * Callbacks registered while `enable_new_select_controls` is off report nothing, so a plugin
+   * that customizes the new controls can skip these calls when the setting is on.
    *
    * @param {string} pluginApiKey - The select-kit identifier to customize.
-   * @param {object} [options]
-   * @param {boolean} [options.legacyOnly=false] - Marks callbacks that only make sense
-   *   on the legacy components, because the caller customizes the new controls another
-   *   way, so they report no deprecation.
    *
    * Example:
    *
@@ -1775,11 +1773,11 @@ class _PluginApi {
    *   id: 1
    * }])
    */
-  modifySelectKit(pluginApiKey, options) {
+  modifySelectKit(pluginApiKey) {
     return modifySelectKit(
       pluginApiKey,
       noticeSourceFor(this.#source),
-      options
+      this._lookupContainer("service:site-settings")?.enable_new_select_controls
     );
   }
 

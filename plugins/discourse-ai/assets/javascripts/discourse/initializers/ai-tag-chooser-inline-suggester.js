@@ -263,65 +263,63 @@ function initInlineTagSuggester(api) {
     }
   );
 
-  api
-    .modifySelectKit("mini-tag-chooser", { legacyOnly: true })
-    .prependContent((component) => {
-      const context = chooserSuggestionContext(component);
-      if (!enabledFor(context, siteSettings, currentUser)) {
-        return;
-      }
+  if (siteSettings.enable_new_select_controls) {
+    return;
+  }
 
-      if (component.selectKit.filter) {
-        reset(component);
-        return;
-      }
+  api.modifySelectKit("mini-tag-chooser").prependContent((component) => {
+    const context = chooserSuggestionContext(component);
+    if (!enabledFor(context, siteSettings, currentUser)) {
+      return;
+    }
 
-      if (stateFor(component).mode === "idle" && context.available) {
-        return triggerRow(component, context);
-      }
-    });
+    if (component.selectKit.filter) {
+      reset(component);
+      return;
+    }
 
-  api
-    .modifySelectKit("mini-tag-chooser", { legacyOnly: true })
-    .replaceContent((component) => {
-      const context = chooserSuggestionContext(component);
-      if (!enabledFor(context, siteSettings, currentUser)) {
-        return;
-      }
+    if (stateFor(component).mode === "idle" && context.available) {
+      return triggerRow(component, context);
+    }
+  });
 
-      if (component.selectKit.filter) {
-        return;
-      }
+  api.modifySelectKit("mini-tag-chooser").replaceContent((component) => {
+    const context = chooserSuggestionContext(component);
+    if (!enabledFor(context, siteSettings, currentUser)) {
+      return;
+    }
 
-      const state = stateFor(component);
+    if (component.selectKit.filter) {
+      return;
+    }
 
-      if (state.mode === "loading") {
-        return [loadingRow()];
-      }
+    const state = stateFor(component);
 
-      if (state.mode === "results") {
-        const taken = context.selectedTagNames;
-        const remaining = state.suggestions.filter(
-          (s) => !taken.includes(s.name)
-        );
-        return [
-          exitRow(component),
-          ...remaining.map((s) => ({
-            id: s.name,
-            name: s.name,
-            count: s.count,
-          })),
-        ];
-      }
-    });
+    if (state.mode === "loading") {
+      return [loadingRow()];
+    }
 
-  api
-    .modifySelectKit("mini-tag-chooser", { legacyOnly: true })
-    .onChange((component) => {
-      if (stateFor(component).mode === "results") {
-        component.selectKit.triggerSearch();
-      }
-    });
+    if (state.mode === "results") {
+      const taken = context.selectedTagNames;
+      const remaining = state.suggestions.filter(
+        (s) => !taken.includes(s.name)
+      );
+      return [
+        exitRow(component),
+        ...remaining.map((s) => ({
+          id: s.name,
+          name: s.name,
+          count: s.count,
+        })),
+      ];
+    }
+  });
+
+  api.modifySelectKit("mini-tag-chooser").onChange((component) => {
+    if (stateFor(component).mode === "results") {
+      component.selectKit.triggerSearch();
+    }
+  });
 }
 
 export default {

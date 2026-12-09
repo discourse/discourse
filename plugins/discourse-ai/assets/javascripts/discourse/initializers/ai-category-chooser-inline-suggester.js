@@ -202,22 +202,20 @@ function initInlineCategorySuggester(api) {
     return;
   }
 
-  api
-    .modifySelectKit("category-chooser", { legacyOnly: true })
-    .prependContent((component) => {
-      const context = chooserSuggestionContext(component);
-      if (!enabledFor(context, siteSettings, currentUser)) {
-        return;
-      }
+  api.modifySelectKit("category-chooser").prependContent((component) => {
+    const context = chooserSuggestionContext(component);
+    if (!enabledFor(context, siteSettings, currentUser)) {
+      return;
+    }
 
-      if (component.selectKit.filter) {
-        return;
-      }
+    if (component.selectKit.filter) {
+      return;
+    }
 
-      if (!stateFor(component).loading && context.categoryAvailable) {
-        return triggerRow(component, context);
-      }
-    });
+    if (!stateFor(component).loading && context.categoryAvailable) {
+      return triggerRow(component, context);
+    }
+  });
 }
 
 export default {

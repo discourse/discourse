@@ -6,8 +6,8 @@ let _appendContentCallbacks = {};
 /** The plugin or theme that registered each callback, for attributing its deprecation. */
 let _callbackSources = new WeakMap();
 
-/** Callbacks registered for the legacy select-kit components only, which need no notice. */
-let _legacyOnlyCallbacks = new WeakSet();
+/** Callbacks registered while the new select controls were off, which only serve select-kit. */
+let _legacyCallbacks = new WeakSet();
 
 function appendContent(pluginApiIdentifiers, contentFunction) {
   if (isNone(_appendContentCallbacks[pluginApiIdentifiers])) {
@@ -87,8 +87,8 @@ function sourceKey(source) {
 }
 
 /**
- * The plugins and themes that registered callbacks for any of the given identifiers,
- * leaving out callbacks marked `legacyOnly`. Keyed by a stable string (`plugin:<name>`,
+ * The plugins and themes that registered callbacks for any of the given identifiers while the
+ * new select controls were on. Keyed by a stable string (`plugin:<name>`,
  * `theme:<id>` or `unattributed`), for reporting each source once.
  *
  * @param {string|string[]} identifiers
@@ -103,7 +103,7 @@ export function pluginApiCallbackSources(identifiers) {
     makeArray(identifiers).forEach((key) => {
       tables.forEach((table) => {
         (table[key] || []).forEach((callback) => {
-          if (_legacyOnlyCallbacks.has(callback)) {
+          if (_legacyCallbacks.has(callback)) {
             return;
           }
           const source = _callbackSources.get(callback);
@@ -128,25 +128,23 @@ export function pluginApiCallbackSources(identifiers) {
  * @param {string} targetedIdentifier
  * @param {object} [source] - The plugin or theme registering the callbacks, in the shape
  *   `deprecated()` takes as `options.source`.
- * @param {object} [options]
- * @param {boolean} [options.legacyOnly=false] - Marks callbacks meant for the legacy
- *   select-kit components only, so a new select that replaces their target reports no
- *   deprecation for them.
+ * @param {boolean} [newControls=false] - Whether `enable_new_select_controls` is on, so
+ *   the new controls replace the targeted component and the deprecation applies.
  */
 export function modifySelectKit(
   targetedIdentifier,
   source,
-  { legacyOnly = false } = {}
+  newControls = false
 ) {
   const register = (add) => (callback) => {
     if (source) {
       _callbackSources.set(callback, source);
     }
-    if (legacyOnly) {
-      _legacyOnlyCallbacks.add(callback);
+    if (!newControls) {
+      _legacyCallbacks.add(callback);
     }
     add(targetedIdentifier, callback);
-    return modifySelectKit(targetedIdentifier, source, { legacyOnly });
+    return modifySelectKit(targetedIdentifier, source, newControls);
   };
 
   return {
@@ -163,5 +161,5 @@ export function clearCallbacks() {
   _onChangeCallbacks = {};
   _replaceContentCallbacks = {};
   _callbackSources = new WeakMap();
-  _legacyOnlyCallbacks = new WeakSet();
+  _legacyCallbacks = new WeakSet();
 }

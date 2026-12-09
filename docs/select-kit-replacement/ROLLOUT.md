@@ -139,7 +139,8 @@ Paths are relative to the repository root.
   removed on 2026-12-08: about 4,500 lines of facade code and tests served four known callers.
   `-internals/legacy-select-kit-notice.ts` reports each registering plugin or theme once per
   select, under `discourse.legacy-select.modify-select-kit-content` and `-on-change`.
-  `{ legacyOnly: true }` marks callbacks kept for the flag-off path, which report nothing.
+  Callbacks registered while the flag is off report nothing, so a plugin that customizes the new
+  controls skips its `modifySelectKit` calls while the flag is on.
 - **`modifyClass` deprecation** (`frontend/discourse/app/lib/select-kit-modify-class-deprecation.ts`).
   After `modifyClass` or `modifyClassStatic` applies a patch, it fires
   `discourse.legacy-select.modify-class` when the patched class is exactly the default export
