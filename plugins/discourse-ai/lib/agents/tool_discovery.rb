@@ -18,8 +18,7 @@ module DiscourseAi
 
         # registered tools can retain their original base class after a reload
         tool != Tools::SearchUploadedDocuments && tool != Tools::ViewImage &&
-          !(tool <= Tools::SpawnAgent) && !(tool <= Tools::Mcp) &&
-          tool.method(:custom_system_message).super_method.nil? &&
+          !(tool <= Tools::SpawnAgent) && tool.method(:custom_system_message).super_method.nil? &&
           tool.method(:inject_prompt).super_method.nil?
       end
 

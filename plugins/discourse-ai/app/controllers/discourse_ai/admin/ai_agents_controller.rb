@@ -54,6 +54,7 @@ module DiscourseAi
         mcp_servers =
           AiMcpServer
             .where(enabled: true)
+            .includes(:oauth_token)
             .order(:name)
             .map { |server| serialize_mcp_server(server) }
 
@@ -837,6 +838,7 @@ module DiscourseAi
           token_count: server.token_count,
           last_health_status: server.last_health_status,
           last_checked_at: server.last_checked_at,
+          available_for_agent: server.available_for_agent?,
           tools: server.tools_for_serialization,
         }
       end

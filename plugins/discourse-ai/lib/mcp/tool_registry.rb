@@ -62,7 +62,7 @@ module DiscourseAi
         end
 
         def tool_classes_for_servers(servers, reserved_names: [], selected_tool_names_by_server: {})
-          servers = Array(servers).select { |server| !server.oauth? || server.oauth_connected? }
+          servers = Array(servers).select(&:available_for_agent?)
 
           definitions_by_server =
             servers.each_with_object({}) do |server, hash|

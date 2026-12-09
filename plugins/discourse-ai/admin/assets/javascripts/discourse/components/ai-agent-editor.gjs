@@ -439,27 +439,6 @@ export default class AgentEditor extends Component {
   }
 
   @action
-  toolDiscoveryCost(tools, forcedTools, system) {
-    const discovery = this.args.agents.resultSetMeta.settings.tool_discovery;
-    if (system || !discovery || tools.length < discovery.minimum_tools) {
-      return null;
-    }
-
-    const forced = new Set(forcedTools);
-    const eager = tools.filter(
-      (tool) => !tool.deferable || forced.has(tool.id)
-    );
-    if (eager.length === tools.length) {
-      return null;
-    }
-
-    return {
-      upfrontToolIds: eager.map((tool) => tool.id),
-      discoveryTokenCount: discovery.token_count,
-    };
-  }
-
-  @action
   openTools(form, data) {
     const selection = data.tools || [];
     const available = this.availableTools(data);
@@ -523,6 +502,7 @@ export default class AgentEditor extends Component {
         toolCount: server?.tool_count || 0,
         tokenCount: server?.token_count || 0,
         selectedToolCount: selectedTools.length,
+        availableForAgent: server?.available_for_agent,
         selectedTokenCount: selectedTools.reduce(
           (sum, tool) => sum + (tool.token_count || 0),
           0
@@ -990,14 +970,13 @@ export default class AgentEditor extends Component {
                   >
                     <:contextCost>
                       <AiAgentToolCost
+                        @discoverySettings={{unless
+                          data.system
+                          @agents.resultSetMeta.settings.tool_discovery
+                        }}
                         @forcedTools={{data.forcedTools}}
                         @mcpServers={{selectedMcpServers}}
                         @subagentTool={{subagentTool}}
-                        @toolDiscovery={{this.toolDiscoveryCost
-                          selectedTools
-                          data.forcedTools
-                          data.system
-                        }}
                         @tools={{selectedTools}}
                       />
                     </:contextCost>

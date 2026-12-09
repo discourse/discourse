@@ -485,9 +485,12 @@ module DiscourseAi
       def craft_prompt(context, llm: nil)
         available_tools = runtime_tools(llm: llm, context: context)
         context.tool_discovery =
-          if context.allow_tool_discovery && context.server_owned_tools &&
-               @ai_agent&.tools.to_a.size >= ToolDiscovery::MINIMUM_SELECTED_TOOLS
-            ToolDiscovery.for(available_tools, forced_tools: force_tool_use)
+          if context.allow_tool_discovery && context.server_owned_tools && @ai_agent
+            selected_tool_count =
+              @ai_agent.tools.to_a.size + available_tools.count { |tool| tool <= Tools::Mcp }
+            if selected_tool_count >= ToolDiscovery::MINIMUM_SELECTED_TOOLS
+              ToolDiscovery.for(available_tools, forced_tools: force_tool_use)
+            end
           end
         available_tools = context.tool_discovery.active_tools if context.tool_discovery
         context.runtime_tools = available_tools
