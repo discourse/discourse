@@ -350,8 +350,12 @@ export default class ChatComposer extends Component {
 
   @action
   sendUploadedRecording(file) {
-    if (file === this.#recordingToSend) {
-      this.#recordingToSend = null;
+    if (file !== this.#recordingToSend) {
+      return;
+    }
+
+    this.#recordingToSend = null;
+    if (this.draft.uploads?.length === 1 && !this.draft.message) {
       this.onSend();
     }
   }

@@ -116,6 +116,32 @@ RSpec.describe "Recording a chat voice message" do
     expect(page).to have_css(".chat-message .chat-audio-player")
   end
 
+  it "keeps both attachments in the draft when another upload finishes before the recording" do
+    start_recording
+    cdp.with_paused_request(%r{/uploads\.json(?:\?|$)}) do |request|
+      find(".chat-voice-recorder__send").click
+      request.wait
+      attach_file(
+        "channel-file-uploader",
+        file_from_fixtures("logo.png", "images").path,
+        make_visible: true,
+      )
+      expect(page).to have_css(
+        ".chat-composer-upload--image:not(.chat-composer-upload--in-progress)",
+      )
+    end
+
+    expect(page).to have_css(
+      ".chat-composer-upload:not(.chat-composer-upload--in-progress)",
+      count: 2,
+    )
+    channel_page.click_send_message
+    within(".chat-message") do
+      expect(page).to have_css(".chat-audio-player")
+      expect(page).to have_css(".chat-img-upload")
+    end
+  end
+
   it "keeps the recording as a draft when text is typed before its upload finishes" do
     start_recording
     cdp.with_paused_request(%r{/uploads\.json(?:\?|$)}) do
