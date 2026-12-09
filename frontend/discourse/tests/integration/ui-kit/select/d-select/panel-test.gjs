@@ -120,31 +120,9 @@ module(
 const serverLoad = () => ITEMS;
 const serverResolve = (values) =>
   ITEMS.filter((item) => values.includes(item.id));
-/**
- * A controlled multi host for compact and overflow tests. `@server` loads from the server, and
- * `@resolver` does too while resolving held ids through its `resolveValues`.
- */
+/** A controlled multi host that loads from the server and resolves held ids on its own. */
 class CompactHost extends Component {
   @tracked value = this.args.value ?? [];
-
-  get serverBacked() {
-    return this.args.server || this.args.resolver;
-  }
-
-  get items() {
-    return this.serverBacked ? undefined : ITEMS;
-  }
-
-  get load() {
-    return this.serverBacked ? serverLoad : undefined;
-  }
-
-  get resolveValues() {
-    return (
-      this.args.resolver?.resolveValues ??
-      (this.args.server ? serverResolve : undefined)
-    );
-  }
 
   @action
   onChange(value) {
@@ -153,12 +131,10 @@ class CompactHost extends Component {
 
   <template>
     <DSelect
-      @load={{this.load}}
-      @maxVisibleChips={{@maxVisibleChips}}
+      @load={{serverLoad}}
       @multiple={{true}}
       @onChange={{this.onChange}}
-      @options={{this.items}}
-      @resolveValues={{this.resolveValues}}
+      @resolveValues={{serverResolve}}
       @texts={{hash ariaLabel="Fruit"}}
       @value={{this.value}}
       @variant={{@variant}}
@@ -166,24 +142,6 @@ class CompactHost extends Component {
   </template>
 }
 const TRIGGER = ".d-select__trigger";
-/** A batch resolver that answers after `ms`, honours its abort signal, and counts its calls. */
-function delayedResolver(ms) {
-  const calls = [];
-  const resolveValues = (values, { signal } = {}) => {
-    calls.push(values);
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(
-        () => resolve(ITEMS.filter((item) => values.includes(item.id))),
-        ms
-      );
-      signal?.addEventListener("abort", () => {
-        clearTimeout(timer);
-        reject(signal.reason);
-      });
-    });
-  };
-  return { calls, resolveValues };
-}
 /** A controlled multi host exposing `@hideSelected`, `:listHeader` and the footer state. */
 class PanelBlocksHost extends Component {
   @tracked value = this.args.value ?? [];
@@ -440,14 +398,9 @@ module(
       findAll(`${PANEL} .d-select__chips .d-select__chip-remove`);
 
     test("panel field: a button popup holds its chips in the focused search field", async function (assert) {
-      const resolver = delayedResolver(0);
       await render(
         <template>
-          <CompactHost
-            @resolver={{resolver}}
-            @value={{array 1 2}}
-            @variant="button"
-          />
+          <CompactHost @value={{array 1 2}} @variant="button" />
         </template>
       );
       await click(TRIGGER);
@@ -492,14 +445,9 @@ module(
     });
 
     test("panel field: a button popup's search drives the active descendant on desktop", async function (assert) {
-      const resolver = delayedResolver(0);
       await render(
         <template>
-          <CompactHost
-            @resolver={{resolver}}
-            @value={{array 1}}
-            @variant="button"
-          />
+          <CompactHost @value={{array 1}} @variant="button" />
         </template>
       );
       find(TRIGGER).dispatchEvent(
@@ -516,14 +464,9 @@ module(
 
     test("panel field: a button popup opened by a touch screen reader drives no active descendant", async function (assert) {
       sinon.stub(capabilities, "isIOS").value(true);
-      const resolver = delayedResolver(0);
       await render(
         <template>
-          <CompactHost
-            @resolver={{resolver}}
-            @value={{array 1}}
-            @variant="button"
-          />
+          <CompactHost @value={{array 1}} @variant="button" />
         </template>
       );
       find(TRIGGER).dispatchEvent(
@@ -710,14 +653,9 @@ module(
     });
 
     test("panel field: Escape still closes the button popup", async function (assert) {
-      const resolver = delayedResolver(0);
       await render(
         <template>
-          <CompactHost
-            @resolver={{resolver}}
-            @value={{array 1}}
-            @variant="button"
-          />
+          <CompactHost @value={{array 1}} @variant="button" />
         </template>
       );
       await click(TRIGGER);
@@ -729,12 +667,7 @@ module(
 
     test("panel field: the mobile modal holds its chips in the search field", async function (assert) {
       forceMobile();
-      const resolver = delayedResolver(0);
-      await render(
-        <template>
-          <CompactHost @resolver={{resolver}} @value={{array 1 2}} />
-        </template>
-      );
+      await render(<template><CompactHost @value={{array 1 2}} /></template>);
       await click(".d-select");
 
       const field = ".d-modal .d-select__chips";
