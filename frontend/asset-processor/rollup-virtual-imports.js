@@ -327,6 +327,16 @@ export default {
       "",
     ].join("\n");
   },
+  "virtual:loader-globals": () => {
+    return cleanMultiline(`
+      import { deprecatedLoaderGlobal } from "discourse/lib/-internals/loader-globals";
+
+      export const require = /*#__PURE__*/ deprecatedLoaderGlobal("require");
+      export const requirejs = /*#__PURE__*/ deprecatedLoaderGlobal("requirejs");
+      export const requireModule = /*#__PURE__*/ deprecatedLoaderGlobal("requireModule");
+      export const define = /*#__PURE__*/ deprecatedLoaderGlobal("define");
+    `);
+  },
   "virtual:theme": ({ themeId }) => {
     return cleanMultiline(`
       import { getObjectForTheme } from "discourse/lib/theme-settings-store";

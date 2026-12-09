@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import Form from "discourse/components/form";
 import { AUTO_GROUPS } from "discourse/lib/constants";
+import { withSilencedDeprecations } from "discourse/lib/deprecated";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
@@ -16,8 +17,13 @@ module("Integration | Component | BoardsWorkflows", function (hooks) {
   hooks.beforeEach(function () {
     this.siteSettings.enable_discourse_workflows = true;
     this.siteSettings.boards_manage_board_allowed_groups = "1|2";
-    const initializer =
-      require("discourse/plugins/boards/discourse/initializers/boards-workflows").default;
+    // Cross-plugin imports cannot reach another plugin's admin bundle.
+    const initializer = withSilencedDeprecations(
+      "discourse.loader-globals",
+      () =>
+        require("discourse/plugins/boards/discourse/initializers/boards-workflows")
+          .default
+    );
     initializer.initialize(this.owner, this.owner);
     this.node = createNode("action:create_board", []);
     this.onSubmit = sinon.spy();
