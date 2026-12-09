@@ -460,26 +460,26 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(tool_ids).to include("RunSql")
     end
 
-    it "includes token_count for custom tools" do
-      tool =
-        AiTool.create!(
-          name: "Token Test",
-          tool_name: "token_test",
-          description: "A test tool",
-          parameters: [{ name: "query", type: "string", description: "search query" }],
-          script: "function invoke(params) { return 'test'; }",
-          summary: "Test",
-          created_by_id: admin.id,
+    it "includes token cost and on-demand eligibility for custom tools" do
+      tool = Fabricate(:ai_tool, enabled: true, script: "function invoke() { return 'test'; }")
+      prompt_tool =
+        Fabricate(
+          :ai_tool,
           enabled: true,
+          name: "Prompt context",
+          tool_name: "prompt_context",
+          script: "function customContext() { return 'Context'; }",
         )
 
       get "/admin/plugins/discourse-ai/ai-agents.json"
       expect(response).to be_successful
 
-      tools = response.parsed_body["meta"]["tools"]
-      custom_tool = tools.find { |t| t["id"] == "custom-#{tool.id}" }
-      expect(custom_tool["token_count"]).to be_a(Integer)
-      expect(custom_tool["token_count"]).to be > 0
+      tools = response.parsed_body["meta"]["tools"].index_by { |entry| entry["id"] }
+      expect(tools["custom-#{tool.id}"]).to include(
+        "token_count" => be_a(Integer).and(be_positive),
+        "deferable" => true,
+      )
+      expect(tools["custom-#{prompt_tool.id}"]).to include("deferable" => false)
     end
 
     it "sideloads llms" do

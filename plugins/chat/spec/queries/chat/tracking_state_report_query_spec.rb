@@ -7,6 +7,7 @@ RSpec.describe Chat::TrackingStateReportQuery do
       channel_ids: channel_ids,
       thread_ids: thread_ids,
       include_missing_memberships: include_missing_memberships,
+      include_channels: include_channels,
       include_threads: include_threads,
       include_read: include_read,
       include_last_reply_details: include_last_reply_details,
@@ -19,6 +20,7 @@ RSpec.describe Chat::TrackingStateReportQuery do
   let(:channel_ids) { [] }
   let(:thread_ids) { [] }
   let(:include_missing_memberships) { false }
+  let(:include_channels) { true }
   let(:include_threads) { false }
   let(:include_read) { true }
   let(:include_last_reply_details) { false }
@@ -192,6 +194,31 @@ RSpec.describe Chat::TrackingStateReportQuery do
                 watched_threads_unread_count: 0,
                 channel_id: channel_2.id,
                 last_reply_created_at: thread_2.reload.last_message.created_at,
+              },
+            },
+          )
+        end
+      end
+
+      context "when include_channels is false" do
+        let(:include_channels) { false }
+
+        before do
+          thread_1.add(current_user)
+          Fabricate(:chat_message, chat_channel: channel_1, thread: thread_1)
+        end
+
+        it "skips querying channel unreads and still populates thread tracking" do
+          Chat::ChannelUnreadsQuery.expects(:call).never
+
+          expect(query.channel_tracking).to eq({})
+          expect(query.thread_tracking).to eq(
+            {
+              thread_1.id => {
+                unread_count: 1,
+                mention_count: 0,
+                watched_threads_unread_count: 0,
+                channel_id: channel_1.id,
               },
             },
           )

@@ -115,6 +115,36 @@ module("Unit | Model | site", function (hooks) {
     );
   });
 
+  test("category lookups reuse one id map until the categories change", function (assert) {
+    const store = getOwner(this).lookup("service:store");
+    const site = store.createRecord("site", {
+      categories: [
+        { id: 1, name: "One" },
+        { id: 2, name: "Two" },
+      ],
+    });
+
+    const first = site.categoriesById;
+    assert.strictEqual(
+      site.categoriesById,
+      first,
+      "repeated lookups read the same map"
+    );
+
+    site.updateCategory({ id: 3, name: "Three" });
+
+    assert.notStrictEqual(
+      site.categoriesById,
+      first,
+      "adding a category builds a new map"
+    );
+    assert.strictEqual(
+      site.categoriesById.get(3)?.name,
+      "Three",
+      "the new map includes the added category"
+    );
+  });
+
   test("sortedCategories returns categories sorted by topic counts and sorts child categories after parent", function (assert) {
     const store = getOwner(this).lookup("service:store");
     const site = store.createRecord("site", {

@@ -86,6 +86,16 @@ describe Chat::Api::CurrentUserChannelsController do
         expect(response.parsed_body["public_channels"][0]["id"]).to eq(channel.id)
       end
 
+      it "queries channel unreads once per request" do
+        channel = Fabricate(:category_channel)
+        channel.add(current_user)
+        Chat::ChannelUnreadsQuery.expects(:call).once.returns([])
+
+        get "/chat/api/me/channels"
+
+        expect(response.status).to eq(200)
+      end
+
       it "escapes legacy upload filenames in last-message excerpts" do
         channel = Fabricate(:category_channel)
         channel.add(current_user)

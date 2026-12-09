@@ -1034,6 +1034,7 @@ de:
         load_admin_tools: "Administrationswerkzeuge laden"
         tool_discovery: "Tools finden und laden"
         theme_app_handoff: "Prüfe, wie sich Themes mit einer KI-App erstellen lassen"
+        connect_ai_app: "Prüfen, wie du deine KI-App verbinden kannst"
         install_popular_theme: "Theme installieren"
         enable_mcp_theme_access: "KI-Apps Themes erstellen lassen"
         load_discourse_website_page: "Seite der Discourse-Website laden"
@@ -1110,6 +1111,7 @@ de:
         load_admin_tools: "Lade die für eine Anfrage benötigten Administrationswerkzeuge."
         tool_discovery: "Ausgewählte Tools für die aktuelle Antwort finden und laden."
         theme_app_handoff: "Erklären, wie sich Themes mit einer KI-App über den MCP-Server erstellen lassen"
+        connect_ai_app: "Erklären, wie du deine eigene KI-App über den MCP-Server mit dieser Website verbinden kannst"
         install_popular_theme: "Ein von Discourse gepflegtes, fertiges Theme installieren, ohne es live zu schalten"
         enable_mcp_theme_access: "KI-Apps über den MCP-Server Themes erstellen lassen"
         load_discourse_website_page: "Eine bestimmte Seite von der offiziellen Discourse-Website laden"
@@ -1642,6 +1644,13 @@ de:
         theme_components: "Fertige Theme-Komponenten, zum Beispiel eigene Kopfzeilen-Links: %{base_url}/admin/config/customize/components"
     mcp_app_setup:
       none: "keine Erfassung"
+      not_allowed: "Nur Administratoren können hier ihre eigenen KI-Apps verbinden."
+      unavailable: "Das Verbinden deiner eigenen KI-App ist hier nicht verfügbar."
+      private_only: "Das funktioniert nur in einer privaten Unterhaltung mit dem Assistenten, da dort deine verbundenen Apps aufgelistet werden."
+      server_locked: "Eine globale Einstellung hält den MCP-Server deaktiviert, daher kann er hier nicht aktiviert werden."
+      starter_messages:
+        site_setup: "Hilf mir, meine Discourse-Website unter %{site_url} einzurichten. Rufe discourse_get_setup_guide auf und zeige mir dann einen Plan, bevor du etwas änderst."
+        general: "Ich bin Administrator der Discourse-Website %{site_url} und du bist mit ihr verbunden. Frag mich, was ich tun möchte, und zeige mir dann einen Plan, bevor du etwas änderst."
       notes:
         approved_domains: "Apps können sich nur von genehmigten Domains aus anmelden (%{domains}). Wenn auf der Anmeldeseite einer App steht, dass die Seite privat ist, füge deren Domain, zum Beispiel claude.ai oder chatgpt.com, in den MCP-Einstellungen hinzu: %{settings_url}"
         pre_registered_only: "Apps können sich erst anmelden, nachdem ein Administrator sie registriert hat, unter MCP-Clients: %{clients_url}"

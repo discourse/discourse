@@ -1429,6 +1429,7 @@ zh_CN:
         theme_components: "现成的主题组件，例如自定义头部链接： %{base_url}/admin/config/customize/components"
     mcp_app_setup:
       none: "无"
+      server_locked: "全局设置会关闭 MCP 服务器，因此无法在此处启用。"
       notes:
         approved_domains: "应用只能从已批准的域名登录（%{domains}）。如果应用的登录页面显示该页面为私有页面，请在 MCP 设置中添加其域名，例如 claude.ai 或 chatgpt.com： %{settings_url}"
         pre_registered_only: "应用程序只有在管理员注册后才能登录，注册方式为 MCP 客户端： %{clients_url}"

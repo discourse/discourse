@@ -338,17 +338,12 @@ acceptance("Live | Keyboard shortcuts | With chat", function (needs) {
     );
   });
 
-  test("preserves chat code formatting inside chat composer and toggles camera outside", async function (assert) {
+  test("leaves the shortcut to the chat composer and toggles camera outside", async function (assert) {
     await visit("/");
 
     const liveWebrtc = getOwner(this).lookup("service:live-webrtc");
     sinon.stub(liveWebrtc, "canToggleCamera").get(() => true);
     const toggleCameraStub = sinon.stub(liveWebrtc, "toggleCamera");
-
-    const appEvents = getOwner(this).lookup("service:app-events");
-    const chatEvents = [];
-    const onModifySelection = (_event, payload) => chatEvents.push(payload);
-    appEvents.on("chat:modify-selection", onModifySelection);
 
     const chatInput = document.createElement("textarea");
     chatInput.className = "chat-composer__input";
@@ -357,12 +352,6 @@ acceptance("Live | Keyboard shortcuts | With chat", function (needs) {
 
     try {
       await triggerKeyEvent(chatInput, "keydown", "E", metaModifier);
-      assert.strictEqual(
-        chatEvents.length,
-        1,
-        "triggers chat code formatting when targeting an unfocused chat composer"
-      );
-      assert.strictEqual(chatEvents[0].type, "code");
       assert.true(
         toggleCameraStub.notCalled,
         "does not toggle camera when targeting an unfocused chat composer"
@@ -370,12 +359,6 @@ acceptance("Live | Keyboard shortcuts | With chat", function (needs) {
 
       await focus(chatInput);
       await triggerKeyEvent(chatInput, "keydown", "E", metaModifier);
-      assert.strictEqual(
-        chatEvents.length,
-        2,
-        "triggers chat code formatting when chat composer is focused"
-      );
-      assert.strictEqual(chatEvents[1].type, "code");
       assert.true(
         toggleCameraStub.notCalled,
         "does not toggle camera when chat composer is focused"
@@ -391,13 +374,7 @@ acceptance("Live | Keyboard shortcuts | With chat", function (needs) {
         toggleCameraStub.calledOnce,
         "toggles camera outside chat composer"
       );
-      assert.strictEqual(
-        chatEvents.length,
-        2,
-        "does not fire chat code formatting outside chat composer"
-      );
     } finally {
-      appEvents.off("chat:modify-selection", onModifySelection);
       chatInput.remove();
     }
   });

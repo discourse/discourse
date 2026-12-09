@@ -399,23 +399,12 @@ export function applyBehaviorTransformer<
       });
     }
 
-    try {
-      return currentCallback({ context: appliedContext, next: nextCallback });
-    } catch (error) {
-      document.dispatchEvent(
-        new CustomEvent("discourse-error", {
-          detail: { messageKey: "broken_transformer_alert", error },
-        })
-      );
-
-      if (isTesting() && !skipApplyExceptionOnTests) {
-        throw error;
-      }
-
-      // if the current callback failed keep processing the callback queue
-      // hopefully the application won't be left in a broken state
-      return nextCallback();
-    }
+    // If the current callback fails, keep processing the callback queue so the
+    // application isn't left in a broken state.
+    return withTransformerErrorHandling(
+      () => currentCallback({ context: appliedContext, next: nextCallback }),
+      () => nextCallback()
+    );
   }
 
   return nextCallback();

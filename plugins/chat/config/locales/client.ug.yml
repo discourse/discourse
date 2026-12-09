@@ -458,6 +458,7 @@ ug:
           other: "<span>سىز، %{commaSeparatedUsernames} ۋە باشقا %{count} </span>:%{emoji}بىلەن ئىنكاس قايتۇردى:"
       composer:
         toggle_toolbar: "قورال بالداقنى ئالماشتۇر"
+        rich_text: "مول تېكىست"
         italic_text: "يانتۇ تېكىست"
         bold_text: "توم تېكىست"
         code_text: "كود تېكىستى"

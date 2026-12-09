@@ -315,6 +315,9 @@ export interface UserFields {
     title: string;
     slug: string;
     fancy_title?: string;
+    posts_count?: number;
+    category_id?: number;
+    like_count?: number;
   } | null;
   featured_user_badge_ids?: number[];
   featured_user_badges?: UserBadge[];
@@ -2004,7 +2007,12 @@ export default class User extends RestModel.extend(Evented) {
     return ajax<{
       topics: RestModelAttrs<Topic>[];
       user_summary: Omit<UserSummary, "badges"> & {
-        badges?: { badge_id: number; count: number }[];
+        badges?: {
+          badge_id: number;
+          count: number;
+          granted_at: string;
+          is_favorite: boolean;
+        }[];
       };
     }>(userPath(`${this.username_lower}/summary.json`)).then((json) => {
       const summary = json.user_summary;
@@ -2033,6 +2041,8 @@ export default class User extends RestModel.extend(Evented) {
         (summary as UserSummary).badges = summary.badges.map((ub) => {
           const badge = badgeMap[ub.badge_id];
           badge.count = ub.count;
+          badge.granted_at = ub.granted_at;
+          badge.is_favorite = ub.is_favorite;
           return badge;
         });
       }

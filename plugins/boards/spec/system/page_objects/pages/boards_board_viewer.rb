@@ -170,9 +170,7 @@ module PageObjects
       end
 
       def open_card_actions(card_title)
-        within(find(".discourse-boards-card", text: card_title)) do
-          find(".discourse-boards-card__actions-trigger", visible: :all).click
-        end
+        find(".discourse-boards-card", text: card_title).right_click
         self
       end
 

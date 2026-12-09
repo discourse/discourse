@@ -356,6 +356,7 @@ module Chat
         data[:unread_thread_overview] = ::Chat::TrackingStateReportQuery.call(
           guardian: user.guardian,
           channel_ids: [channel.id],
+          include_channels: false,
           include_threads: true,
           include_read: false,
           include_last_reply_details: true,
