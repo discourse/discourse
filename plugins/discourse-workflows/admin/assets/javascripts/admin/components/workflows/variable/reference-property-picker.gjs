@@ -119,9 +119,7 @@ export default class ReferencePropertyPicker extends Component {
       <div class="workflows-reference-picker__header">
         {{#if this.hasProperties}}
           <input
-            aria-label={{i18n
-              "discourse_workflows.reference_pill.filter_placeholder"
-            }}
+            aria-label={{i18n "discourse_workflows.reference_pill.properties"}}
             class="workflows-reference-picker__filter"
             placeholder={{i18n
               "discourse_workflows.reference_pill.filter_placeholder"
