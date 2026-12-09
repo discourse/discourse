@@ -25,7 +25,7 @@ import GroupManageCategories from "discourse/templates/group/manage/categories";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { DSelect as SelectDriver } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
-import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import {
   ALL_CATEGORIES_ID,
   NO_CATEGORIES_ID,
@@ -222,8 +222,8 @@ module(
         }
       });
 
-      test("customizations reach the breadcrumbs' category drops by identifier", async function (assert) {
-        customizeSelects((selects) => {
+      test("extensions reach the breadcrumbs' category drops by identifier", async function (assert) {
+        extendSelects((selects) => {
           selects.forIdentifier("breadcrumb-category", (spec) =>
             spec.config(() => ({
               texts: { placeholder: "breadcrumb level" },
@@ -733,7 +733,7 @@ module(
       });
     });
 
-    module("customizations", function () {
+    module("extensions", function () {
       test("patches on the category pickers are reported once their call sites migrate", function (assert) {
         for (const path of [
           "category-chooser",

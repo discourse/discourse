@@ -326,7 +326,7 @@ module(
           );
         });
 
-        test("customizations reach the breadcrumbs' tag drops by identifier", async function (assert) {
+        test("extensions reach the breadcrumbs' tag drops by identifier", async function (assert) {
           withPluginApi((api) =>
             api.registerValueTransformer("d-select-extensions", ({ value }) => {
               value.forIdentifier("breadcrumb-tag", (spec) =>

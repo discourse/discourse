@@ -153,7 +153,7 @@ interface DSelectUserSignature {
     loadContext?: Record<string, unknown>;
     /**
      * Extra search params; camelCase keys are sent snake_cased and unset ones aren't sent.
-     * Customizations override it as the `searchParams` config key.
+     * Extensions override it as the `searchParams` config key.
      */
     searchParams?: Record<string, unknown>;
     /** Shows each user's status in the rows. */

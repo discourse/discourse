@@ -1,7 +1,7 @@
 import { bind } from "discourse/lib/decorators";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import type { DRovingFocusEntry } from "discourse/ui-kit/modifiers/d-roving-focus";
-import type { SelectPresentationConfig } from "discourse/ui-kit/select/-internals/engine/customizations";
+import type { SelectPresentationConfig } from "discourse/ui-kit/select/-internals/engine/extensions";
 import type SelectEngine from "discourse/ui-kit/select/select-engine";
 
 /** Presentation contract shared by every options body. */

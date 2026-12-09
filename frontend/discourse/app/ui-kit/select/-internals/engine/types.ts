@@ -1,4 +1,4 @@
-import type { SelectConfig, SelectPresentationArgs } from "./customizations.ts";
+import type { SelectConfig, SelectPresentationArgs } from "./extensions.ts";
 import type { SelectResolvedOption } from "./resolved-option.ts";
 import type { SelectOption, SelectOptionLike } from "./select-option.ts";
 import type { SelectKindTexts, SelectTextWrapper } from "./select-texts.ts";
@@ -193,7 +193,7 @@ export interface SelectReloadRequest {
 }
 
 /**
- * The live handle for action rows and content, config, load, and change customizations.
+ * The live handle for action rows and content, config, load, and change extensions.
  * The object stays frozen for the select's life. Its methods are for event time,
  * never for render-time callbacks, and do nothing once the select is destroyed.
  */
@@ -299,11 +299,11 @@ export interface SelectEngineInit extends SelectPresentationArgs {
    */
   value?: SelectValue;
 
-  /** The recipe's data, passed to customizations as `context.kindContext`, such as its scope. */
+  /** The recipe's data, passed to extensions as `context.kindContext`, such as its scope. */
   kindContext?: object;
 
   /**
-   * The call site's data, passed to customizations as `context.instanceContext`, such as the
+   * The call site's data, passed to extensions as `context.instanceContext`, such as the
    * topic being edited.
    */
   instanceContext?: object;

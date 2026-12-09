@@ -16,7 +16,7 @@ import dRovingFocus, {
 } from "discourse/ui-kit/modifiers/d-roving-focus";
 import type SelectHost from "discourse/ui-kit/select/-internals/coordinators/select-host";
 import type { OptionsPresenter } from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
-import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/customizations";
+import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/extensions";
 import SelectOptionContent from "discourse/ui-kit/select/-internals/parts/select-option-content";
 import SelectionStrip from "discourse/ui-kit/select/-internals/parts/selection-strip";
 import {

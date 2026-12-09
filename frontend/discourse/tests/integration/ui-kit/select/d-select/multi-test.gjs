@@ -26,7 +26,7 @@ import {
   ITEMS,
   optionWithText,
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
-import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -498,7 +498,7 @@ module(
     test("coerces values emitted through the control", async function (assert) {
       let control;
       const onChange = sinon.spy();
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forKind("test-multi-value-coercion", (spec) =>
           spec.content((items) => [
             selectOption(
@@ -1919,7 +1919,7 @@ module(
     test("a footer whose group is all held says so and changes nothing", async function (assert) {
       disableClearA11yAnnouncementsInTests();
       const changes = [];
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.change((next) => {
             changes.push("middleware");

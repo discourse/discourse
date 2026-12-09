@@ -6,7 +6,7 @@ import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
-import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
@@ -706,7 +706,7 @@ module(
 
     test("an action row draws its icon property once, and a record field named icon draws nothing", async function (assert) {
       stubUserSearch();
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forKind("select-user", (spec) =>
           spec.content((options) => [
             selectOption(
@@ -754,9 +754,9 @@ module(
       }
     });
 
-    test("sends search options from the call site and from customizations", async function (assert) {
+    test("sends search options from the call site and from extensions", async function (assert) {
       const requests = stubUserSearch();
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forKind("select-user", (spec) =>
           spec.config((current) => ({
             searchParams: { ...current.searchParams, assignable: true },

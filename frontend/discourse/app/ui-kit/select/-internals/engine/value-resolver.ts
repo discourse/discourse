@@ -9,7 +9,7 @@ import type {
   SelectRecord,
   SelectValue,
 } from "discourse/ui-kit/select/select-engine";
-import { isThenable } from "./customizations.ts";
+import { isThenable } from "./extensions.ts";
 import type SelectArgsView from "./select-args.ts";
 import {
   entryRecord,

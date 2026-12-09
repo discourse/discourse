@@ -137,7 +137,7 @@ Several production computations survive after their warning/assertion bodies dis
   `buildRows` creates an `originals` map and prepares an array solely for
   `#assertDistinctExtras`; paged grouping maintains `#boundaryKinds` solely to diagnose a
   boundary changing kind. `#trackExtension` already returns false in production.
-- [`customizations.ts`](../../frontend/discourse/app/ui-kit/select/-internals/engine/customizations.ts):
+- [`extensions.ts`](../../frontend/discourse/app/ui-kit/select/-internals/engine/extensions.ts):
   the constructor's case-insensitive text-key collision scan remains after `assert` strips.
 
 The prototype guards these preparations with `DEBUG`, including the diagnostic map

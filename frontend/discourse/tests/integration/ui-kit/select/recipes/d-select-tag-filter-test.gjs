@@ -20,7 +20,7 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect, {
   DSelect as SelectDriver,
 } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
-import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import DSelectTagFilter, {
   ALL_TAGS_ID,
   NO_TAG_ID,
@@ -470,8 +470,8 @@ module(
         assert.dom(".d-select__placeholder").hasText("any tag");
       });
 
-      test("a customization renames the shortcuts, held or listed", async function (assert) {
-        customizeSelects((value) =>
+      test("an extension renames the shortcuts, held or listed", async function (assert) {
+        extendSelects((value) =>
           value.forKind("select-tag-filter", (spec) =>
             spec.config(() => ({
               texts: { removeFilter: "Show everything", noTags: "Untagged" },
@@ -497,9 +497,9 @@ module(
         assert.dom(optionNamed("Untagged")).exists();
       });
 
-      test("a customization rewords the hint for more tags", async function (assert) {
+      test("an extension rewords the hint for more tags", async function (assert) {
         this.siteSettings.max_tags_in_filter_list = 1;
-        customizeSelects((value) =>
+        extendSelects((value) =>
           value.forKind("select-tag-filter", (spec) =>
             spec.config(() => ({
               texts: { maxLoaded: "Type to find more" },
@@ -513,9 +513,9 @@ module(
         assert.dom(".d-select__narrow").hasText("Type to find more");
       });
 
-      test("a kind customization reaches the tag counts", async function (assert) {
+      test("a kind extension reaches the tag counts", async function (assert) {
         stubSearch();
-        customizeSelects((value) =>
+        extendSelects((value) =>
           value.forKind("select-tag-filter", (spec) =>
             spec.config(() => ({
               texts: { tagCount: ({ count }) => `${count} uses` },
@@ -601,8 +601,8 @@ module(
         );
       });
 
-      test("a call site or a customization can replace the empty text", async function (assert) {
-        customizeSelects((value) => {
+      test("a call site or an extension can replace the empty text", async function (assert) {
+        extendSelects((value) => {
           value.forIdentifier("custom-tags", (spec) =>
             spec.config(() => ({ texts: { placeholder: "any label" } }))
           );
@@ -623,13 +623,13 @@ module(
         assert.dom(".custom .d-select__placeholder").hasText("any label");
       });
 
-      test("the caret points right while closed and down while open, unless a customization replaces it", async function (assert) {
+      test("the caret points right while closed and down while open, unless an extension replaces it", async function (assert) {
         const variants = [
           { name: "default", closed: "angle-right", open: "angle-down" },
           {
             name: "customized",
             customize: () =>
-              customizeSelects((value) => {
+              extendSelects((value) => {
                 value.forKind("select-tag-filter", (spec) =>
                   spec.config(() => ({
                     caretIcon: {
@@ -644,7 +644,7 @@ module(
           },
         ];
 
-        // The customization stays registered, so the default runs first.
+        // The extension stays registered, so the default runs first.
         for (const { name, customize, closed, open } of variants) {
           customize?.();
           await render(<template><DSelectTagFilter /></template>);
@@ -1094,8 +1094,8 @@ module(
           .hasAttribute("placeholder", "any tag");
       });
 
-      test("a kind customization reaches it as it reaches the single filter", async function (assert) {
-        customizeSelects((value) =>
+      test("a kind extension reaches it as it reaches the single filter", async function (assert) {
+        extendSelects((value) =>
           value.forKind("select-tag-filter", (spec) =>
             spec.config(() => ({
               texts: {

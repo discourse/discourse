@@ -22,7 +22,7 @@ import {
   MultiLimitsHost,
   optionWithText,
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
-import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
@@ -1380,7 +1380,7 @@ module(
     });
 
     test("synchronous change middleware can supersede paste cleanup", async function (assert) {
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.change((next, context) => {
             context.control.clear();

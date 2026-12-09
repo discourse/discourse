@@ -11,7 +11,7 @@ aliases.
    `field-keyboard.ts`, both through `engine.hasRemovableValue`);
 2. hides the clear control (`variant-presenter.ts`, `showClear`);
 3. forbids `@clearable` and `@noneOption`, with a development assertion at the call site
-   (`select-engine.ts`) and for extensions (`customizations.ts`);
+   (`select-engine.ts`) and for extensions (`extensions.ts`);
 4. sets `aria-required="true"`, on the root, or on the query input for desktop typeahead
    (`d-select.gts`, `single-trigger-display.gts`).
 

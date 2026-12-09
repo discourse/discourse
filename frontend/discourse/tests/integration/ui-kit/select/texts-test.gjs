@@ -23,7 +23,7 @@ import {
   ITEMS,
   optionWithText,
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
-import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -77,7 +77,7 @@ registerWarnHandler((message, options, next) => {
 /** Records the resolved config the `texts-test` select builds its content with. */
 function captureConfig() {
   const config = tracked(undefined);
-  customizeSelects((selects) =>
+  extendSelects((selects) =>
     selects.forIdentifier("texts-test", (spec) =>
       spec.content((items, context) => {
         config.value = context.config;
@@ -89,7 +89,7 @@ function captureConfig() {
 }
 
 function forIdentifier(texts) {
-  customizeSelects((selects) =>
+  extendSelects((selects) =>
     selects.forIdentifier("texts-test", (spec) =>
       spec.config(() => ({ texts }))
     )
@@ -1569,7 +1569,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
     });
 
     test("DSelectList forwards kind texts and wrappers across all option layers", async function (assert) {
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forAll((spec) =>
           spec.config(() => ({ texts: { searchPlaceholder: "all" } }))
         );
@@ -1592,7 +1592,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
         .hasAttribute(
           "placeholder",
           "wrapped identifier",
-          "the list wraps the final customization layer"
+          "the list wraps the final extension layer"
         );
       assert
         .dom(".d-select__chips > .sr-only[id^='d-select-chip-hint-']")
@@ -1604,7 +1604,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
 
     test("each of the six layers wins over all lower layers", async function (assert) {
       const tier = tracked(0);
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forIdentifier("texts-test", (spec) =>
           spec.config(() =>
             tier.value >= 5 ? { texts: { placeholder: "identifier" } } : {}
@@ -1612,16 +1612,12 @@ module("Integration | ui-kit | select | texts", function (hooks) {
         );
         selects.forKind("texts-kind", (spec) =>
           spec.config(() =>
-            tier.value >= 4
-              ? { texts: { placeholder: "kind customization" } }
-              : {}
+            tier.value >= 4 ? { texts: { placeholder: "kind extension" } } : {}
           )
         );
         selects.forAll((spec) =>
           spec.config(() =>
-            tier.value >= 3
-              ? { texts: { placeholder: "all customization" } }
-              : {}
+            tier.value >= 3 ? { texts: { placeholder: "all extension" } } : {}
           )
         );
       });
@@ -1648,8 +1644,8 @@ module("Integration | ui-kit | select | texts", function (hooks) {
           "the call site beats the recipe"
         );
       for (const [level, expected] of [
-        [3, "all customization"],
-        [4, "kind customization"],
+        [3, "all extension"],
+        [4, "kind extension"],
         [5, "identifier"],
       ]) {
         tier.value = level;
@@ -1666,7 +1662,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
 
     test("per-entry merging preserves siblings from every layer", async function (assert) {
       const snapshot = tracked(undefined);
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forAll((spec) =>
           spec.config(() => ({
             texts: { placeholder: "all", noResults: "all sibling" },
@@ -1717,7 +1713,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
 
     test("a snapshot a config step was given keeps rendering the texts of its own steps", async function (assert) {
       let given;
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forAll((spec) =>
           spec.config((previous) => {
             given = previous;
@@ -1746,7 +1742,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
 
     test("a text named like an object's built-in member is an ordinary text", async function (assert) {
       let texts;
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.config((previous) => {
             texts = previous.texts;
@@ -1773,13 +1769,13 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       assert.strictEqual(
         Object.getOwnPropertyDescriptor(texts, "__proto__")?.value,
         "Recipe prompt",
-        "the merged texts a customization reads keep it too"
+        "the merged texts an extension reads keep it too"
       );
     });
 
     for (const tier of ["forAll", "forKind", "forIdentifier"]) {
       test(`registration order within ${tier} is respected`, async function (assert) {
-        customizeSelects((selects) => {
+        extendSelects((selects) => {
           const add = (setup) =>
             tier === "forAll"
               ? selects.forAll(setup)
@@ -1815,7 +1811,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
     }
 
     test("nullish entries at every higher tier are no-ops", async function (assert) {
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forAll((spec) =>
           spec.config(() => ({
             texts: { placeholder: null, searchPlaceholder: undefined },
@@ -1876,7 +1872,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
     test("own-key lookup walks every layer exactly once", async function (assert) {
       const decorate = (layer) => (_values, context) =>
         `${layer}(${context.text("placeholder")})`;
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forAll((spec) =>
           spec.config(() => ({ texts: { placeholder: decorate("all") } }))
         );
@@ -1902,14 +1898,14 @@ module("Integration | ui-kit | select | texts", function (hooks) {
         );
     });
 
-    test("a wrapper runs once after the final customization, including empty final", async function (assert) {
+    test("a wrapper runs once after the final extension, including empty final", async function (assert) {
       const final = tracked("identifier prompt");
       const config = tracked(undefined);
       const wrap = sinon.spy(
         (text, values, context) =>
           `wrap(${text}/${context.text("recipeText")}/${values.count}/${context.multiple})`
       );
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forIdentifier("texts-test", (spec) => {
           spec.config(() => ({ texts: { recipeText: final.value } }));
           spec.content((items, context) => {
@@ -1946,9 +1942,9 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       assert.true(wrap.calledOnceWith(""), "empty final wraps once too");
     });
 
-    test("customization snapshots render their own preceding layers without re-entry", async function (assert) {
+    test("extension snapshots render their own preceding layers without re-entry", async function (assert) {
       const preceding = tracked(undefined);
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forAll((spec) =>
           spec.config((current) => {
             preceding.value = current;
@@ -2502,7 +2498,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
     });
 
     test("a forAll noneLabel alone never adds a none row", async function (assert) {
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.config(() => ({ texts: { noneLabel: "Global none" } }))
         )
@@ -2529,8 +2525,8 @@ module("Integration | ui-kit | select | texts", function (hooks) {
         .doesNotExist("the engine none row remains single-select only");
     });
 
-    test("a customization can enable noneOption and customize its text", async function (assert) {
-      customizeSelects((selects) =>
+    test("an extension can enable noneOption and customize its text", async function (assert) {
+      extendSelects((selects) =>
         selects.forIdentifier("texts-test", (spec) =>
           spec.config(() => ({
             noneOption: true,
@@ -2548,11 +2544,11 @@ module("Integration | ui-kit | select | texts", function (hooks) {
         );
     });
 
-    for (const source of ["argument", "customization", "text alone"]) {
+    for (const source of ["argument", "extension", "text alone"]) {
       test(`loadingStatus via ${source} controls the status line`, async function (assert) {
         const pending = gate();
-        if (source === "customization") {
-          customizeSelects((selects) =>
+        if (source === "extension") {
+          extendSelects((selects) =>
             selects.forIdentifier("texts-test", (spec) =>
               spec.config(() => ({
                 loadingStatus: true,
@@ -2608,7 +2604,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
 
   module("warnings", function () {
     test("an unknown forAll text warns once across two selects", async function (assert) {
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.config(() => ({ texts: { unknownTypo: "unknown" } }))
         )
@@ -2636,7 +2632,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       test(`an unknown key in ${source} asserts, listing the known texts`, async function (assert) {
         const texts = { noResultz: "typo" };
         if (source === "forKind") {
-          customizeSelects((selects) =>
+          extendSelects((selects) =>
             selects.forKind("texts-kind", (spec) =>
               spec.config(() => ({ texts }))
             )
@@ -2654,7 +2650,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
     }
 
     test("a forAll key that differs from an engine text only in case asserts", async function (assert) {
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.config(() => ({ texts: { noresults: "typo" } }))
         )
@@ -2722,7 +2718,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       });
     }
 
-    test("declared recipe keys are valid in call-site and customization texts", async function (assert) {
+    test("declared recipe keys are valid in call-site and extension texts", async function (assert) {
       const config = captureConfig();
       forIdentifier({ recipePrompt: "custom recipe" });
       await mount({
@@ -2733,7 +2729,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       assert.strictEqual(
         renderSelectText(config.value, "recipePrompt"),
         "custom recipe",
-        "a kind-declared key is accepted at both layers, and the customization wins"
+        "a kind-declared key is accepted at both layers, and the extension wins"
       );
     });
   });
@@ -2955,10 +2951,10 @@ const SAMPLE_VALUES = {
   query: "b",
 };
 
-/** Captures the same final snapshot a consumer's content customization receives. */
+/** Captures the same final snapshot a consumer's content extension receives. */
 async function resolvedSnapshot(context, configuration = {}) {
   const captured = tracked(undefined);
-  customizeSelects((selects) =>
+  extendSelects((selects) =>
     selects.forIdentifier("texts-unit", (spec) =>
       spec.content((items, resolved) => {
         captured.value = resolved.config;

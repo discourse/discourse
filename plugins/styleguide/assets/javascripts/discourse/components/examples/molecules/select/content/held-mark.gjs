@@ -11,7 +11,7 @@ const SITE_DEFAULT = "latest";
  * What a plugin registers at boot, through the `d-select-extensions` value transformer. The
  * styleguide's own initializer passes it the registry.
  *
- * @param {object} selects - the customization registry.
+ * @param {object} selects - the extension registry.
  */
 export function markSiteDefault(selects) {
   selects.forIdentifier("sg-held-mark", (spec) =>

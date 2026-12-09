@@ -18,7 +18,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
-import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -83,7 +83,7 @@ module(
 
     module("trigger", function () {
       test("its kind is select-category-filter and its root carries the recipe block", async function (assert) {
-        customizeSelects((selects) => {
+        extendSelects((selects) => {
           selects.forKind("select-category-filter", (spec) =>
             spec.optionAttributes((attributes) =>
               attributes.classes.push("x-category-filter")
@@ -128,8 +128,8 @@ module(
         assert.dom(".d-select__caret").hasClass("d-icon-angle-down");
       });
 
-      test("a customization can replace the caret", async function (assert) {
-        customizeSelects((selects) => {
+      test("an extension can replace the caret", async function (assert) {
+        extendSelects((selects) => {
           selects.forKind("select-category-filter", (spec) =>
             spec.config(() => ({
               caretIcon: { open: "chevron-up", closed: "chevron-right" },
@@ -212,8 +212,8 @@ module(
           );
       });
 
-      test("a call site or a customization can replace the empty level's text", async function (assert) {
-        customizeSelects((selects) => {
+      test("a call site or an extension can replace the empty level's text", async function (assert) {
+        extendSelects((selects) => {
           selects.forKind("select-category-filter", (spec) =>
             spec.config((previous, { kindContext }) =>
               kindContext.parentCategory?.id === 2
@@ -314,8 +314,8 @@ module(
         assert.dom(".d-select__placeholder").hasText("anywhere");
       });
 
-      test("a customization renames both shortcuts, held or listed", async function (assert) {
-        customizeSelects((selects) =>
+      test("an extension renames both shortcuts, held or listed", async function (assert) {
+        extendSelects((selects) =>
           selects.forKind("select-category-filter", (spec) =>
             spec.config(() => ({
               texts: {
@@ -984,7 +984,7 @@ module(
       });
 
       test("a picked row the site does not know is listed but emits nothing and warns", async function (assert) {
-        customizeSelects((selects) => {
+        extendSelects((selects) => {
           selects.forKind("select-category-filter", (spec) =>
             spec.load(() => () => [{ id: 99001, name: "Custom category" }])
           );
@@ -997,7 +997,7 @@ module(
         await dSelect().open();
         assert
           .dom("[role='option'][data-value='99001']")
-          .includesText("Custom category", "the customization's row is listed");
+          .includesText("Custom category", "the extension's row is listed");
 
         await click("[role='option'][data-value='99001']");
 

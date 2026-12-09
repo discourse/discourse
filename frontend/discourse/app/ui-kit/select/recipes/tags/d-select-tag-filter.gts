@@ -124,8 +124,8 @@ export default class DSelectTagFilter extends Component<DSelectTagFilterSignatur
   };
 
   /**
-   * The filter's texts, over the tag texts it draws its rows with. Both modes declare them, so a
-   * customization for the kind applies whatever `@multiple` is.
+   * The filter's texts, over the tag texts it draws its rows with. Both modes declare them, so an
+   * extension for the kind applies whatever `@multiple` is.
    */
   kindTexts: SelectTexts = {
     ...TAG_TEXTS,

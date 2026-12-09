@@ -205,7 +205,7 @@ export default class DSelectCategoryFilter extends Component<DSelectCategoryFilt
 
   /**
    * Emits the site's category or a shortcut id. A record the site does not know, which only a
-   * caller's loader or a customization can supply, cannot be routed, so its pick is dropped.
+   * caller's loader or an extension can supply, cannot be routed, so its pick is dropped.
    */
   @action
   onChange(id: SelectValue, record: SelectRecord | SelectRecord[] | null) {

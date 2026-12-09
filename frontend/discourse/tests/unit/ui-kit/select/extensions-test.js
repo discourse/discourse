@@ -3,8 +3,8 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { disableThrowingApplyExceptionOnTests } from "discourse/lib/transformer";
-import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import { mergeArgs } from "discourse/tests/helpers/ui-kit/select/select-engine-args";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import { isSelectOption } from "discourse/ui-kit/select/-internals/engine/select-option";
 import SelectEngine, {
   selectOption,
@@ -40,7 +40,7 @@ function controlled(opts = {}) {
   return { engine, changes };
 }
 
-module("Unit | ui-kit | select | customizations", function (hooks) {
+module("Unit | ui-kit | select | extensions", function (hooks) {
   setupTest(hooks);
 
   hooks.beforeEach(function () {
@@ -55,7 +55,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
 
   module("targeting", function () {
     test("each tier reaches only its own targets", function (assert) {
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forAll(add("all"));
         selects.forKind("tag-chooser", add("kind"));
         selects.forIdentifier("composer-tags", add("identifier"));
@@ -94,12 +94,12 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
     });
 
     test("tiers compose general to specific, in registration order within a tier", function (assert) {
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forIdentifier("i", add("identifier-1"));
         selects.forKind("k", add("kind-1"));
         selects.forAll(add("all-1"));
       });
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forIdentifier("i", add("identifier-2"));
         selects.forAll(add("all-2"));
         selects.forKind("k", add("kind-2"));
@@ -123,7 +123,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
           trace.push(label);
           next();
         });
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forIdentifier("i", wrap("load-identifier"));
         selects.forKind("k", wrap("load-kind"));
         selects.forAll(wrap("load-all"));
@@ -162,7 +162,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
 
     test("a setup runs once per matching select, at construction", function (assert) {
       let setups = 0;
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forKind("k", (spec) => {
           setups++;
           spec.content((items) => items);
@@ -187,7 +187,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
     });
 
     test("each select keeps its own setup state", function (assert) {
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) => {
           let builds = 0;
           spec.content((items) => [
@@ -210,7 +210,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
 
     test("setup receives only the names", function (assert) {
       const seen = [];
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forAll((spec, names) => seen.push(names));
         selects.forKind("k", (spec, names) => seen.push(names));
       });
@@ -243,7 +243,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
 
     test("forKind and forIdentifier require a non-empty string", function (assert) {
       let attempt;
-      customizeSelects((selects) => attempt(selects));
+      extendSelects((selects) => attempt(selects));
 
       for (const [label, register] of [
         ["an empty kind", (selects) => selects.forKind("", () => {})],
@@ -271,7 +271,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
     test("registry methods return nothing and the registry is sealed once applied", function (assert) {
       let stored;
       const returned = [];
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         stored = selects;
         returned.push(
           selects.forAll(() => {}),
@@ -297,7 +297,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
 
     test("a stored spec is sealed after setup", function (assert) {
       let stored;
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) => {
           stored = spec;
         })
@@ -323,7 +323,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
     });
 
     test("an unknown spec member throws", function (assert) {
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) => spec.contnet((i) => i))
       );
 
@@ -337,7 +337,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
 
     test("a throwing setup is reported, skipped as a whole, and its spec is sealed", function (assert) {
       let stored;
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forAll((spec) => {
           stored = spec;
           add("partial")(spec);
@@ -374,7 +374,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
     });
 
     test("an async setup throws", function (assert) {
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forAll(async (spec) => {
           add("async")(spec);
         });
@@ -397,7 +397,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
 
     test("a registry whose application throws is still sealed", function (assert) {
       let stored;
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         stored = selects;
         throw new Error("registration failed");
       });
@@ -416,7 +416,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
 
     test("setups run before construction-time source validation", function (assert) {
       const order = [];
-      customizeSelects((selects) => selects.forAll(() => order.push("setup")));
+      extendSelects((selects) => selects.forAll(() => order.push("setup")));
 
       create({
         load: () => [],
@@ -436,7 +436,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
 
   module("isolation and fallbacks", function () {
     test("a throwing content step is reported, rethrown in tests, and otherwise keeps the previous list", function (assert) {
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forAll(add("first"));
         selects.forAll((spec) =>
           spec.content(() => {
@@ -466,7 +466,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
     });
 
     test("a content step that repeats a value lists it once", function (assert) {
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.content((options) => [
             ...options,
@@ -484,7 +484,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
     });
 
     test("a content step that returns no array keeps the previous list", function (assert) {
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forAll((spec) => spec.content(() => undefined));
         selects.forAll(add("after"));
       });
@@ -506,7 +506,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
 
     test("a throwing load step keeps the previous loader", async function (assert) {
       const calls = [];
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forAll((spec) =>
           spec.load(() => {
             throw new Error("load boom");
@@ -543,7 +543,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
     });
 
     test("a throwing change middleware falls through to the emit", function (assert) {
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.change(() => {
             throw new Error("middleware boom");
@@ -573,7 +573,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
     test("a middleware that throws after next() does not emit twice", function (assert) {
       disableThrowingApplyExceptionOnTests();
       let ran = 0;
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.change((next) => {
             ran++;
@@ -592,7 +592,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
 
     test("a second next() does not emit twice", function (assert) {
       let ran = 0;
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.change((next) => {
             ran++;
@@ -612,7 +612,7 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
     test("a consumer onChange error propagates past middleware", function (assert) {
       disableThrowingApplyExceptionOnTests();
       const order = [];
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.change((next) => {
             order.push("before");
@@ -640,13 +640,13 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
         this.reported.some(
           (detail) => detail.error?.message === "consumer boom"
         ),
-        "it is not reported as a broken customization"
+        "it is not reported as a broken extension"
       );
     });
 
     test("a throwing attributes step keeps what it set, and later steps still run", function (assert) {
       disableThrowingApplyExceptionOnTests();
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forAll((spec) =>
           spec.optionAttributes((attributes) => {
             attributes.classes.push("partial");
@@ -679,14 +679,14 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
             detail.messageKey === "broken_transformer_alert" &&
             detail.error.message === "attributes failed"
         ),
-        "as a broken customization"
+        "as a broken extension"
       );
     });
 
     test("a load step that returns no function keeps the previous loader", async function (assert) {
       disableThrowingApplyExceptionOnTests();
       const calls = [];
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) => {
           spec.load((load) => (filter, opts) => {
             calls.push("before");
@@ -722,15 +722,15 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
   });
 });
 
-module("Unit | ui-kit | select | customizations | config", function (hooks) {
+module("Unit | ui-kit | select | extensions | config", function (hooks) {
   setupTest(hooks);
 
   function noneOption(engine) {
     return engine.buildRows(ITEMS).find((row) => row.flags.none)?.record.name;
   }
 
-  test("a customization's noneOption and noneLabel reach a headless engine", function (assert) {
-    customizeSelects((selects) =>
+  test("an extension's noneOption and noneLabel reach a headless engine", function (assert) {
+    extendSelects((selects) =>
       selects.forAll((spec) =>
         spec.config(() => ({
           noneOption: true,
@@ -765,7 +765,7 @@ module("Unit | ui-kit | select | customizations | config", function (hooks) {
   });
 
   test("a throwing config callback throws in tests and its partial is skipped", function (assert) {
-    customizeSelects((selects) => {
+    extendSelects((selects) => {
       selects.forAll((spec) =>
         spec.config(() => {
           throw new Error("options boom");
@@ -789,9 +789,7 @@ module("Unit | ui-kit | select | customizations | config", function (hooks) {
   });
 
   test("config takes only a function", function (assert) {
-    customizeSelects((selects) =>
-      selects.forAll((spec) => spec.config("label"))
-    );
+    extendSelects((selects) => selects.forAll((spec) => spec.config("label")));
 
     assert.throws(() => new SelectEngine({}), /must be a function/);
   });
@@ -799,7 +797,7 @@ module("Unit | ui-kit | select | customizations | config", function (hooks) {
   test("each callback gets a frozen snapshot, an earlier lock survives a later false, and undefined keeps a value", function (assert) {
     const snapshots = [];
     const caret = { open: "plus", closed: "minus" };
-    customizeSelects((selects) => {
+    extendSelects((selects) => {
       selects.forIdentifier("fruit", (spec) =>
         spec.config((current) => {
           snapshots.push(current);
@@ -860,13 +858,13 @@ module("Unit | ui-kit | select | customizations | config", function (hooks) {
     assert.false(Object.isFrozen(caret), "the callback's own object is not");
   });
 
-  test("a headless none row follows the live texts until a customization overrides them", function (assert) {
+  test("a headless none row follows the live texts until an extension overrides them", function (assert) {
     const state = trackedObject({
       label: undefined,
       multiple: false,
       override: undefined,
     });
-    customizeSelects((selects) =>
+    extendSelects((selects) =>
       selects.forAll((spec) =>
         spec.config(() =>
           state.override === undefined
@@ -895,7 +893,7 @@ module("Unit | ui-kit | select | customizations | config", function (hooks) {
     state.label = "Live";
     assert.strictEqual(noneLabel(), "Live", "the live texts take over");
     state.override = "Override";
-    assert.strictEqual(noneLabel(), "Override", "the customization wins");
+    assert.strictEqual(noneLabel(), "Override", "the extension wins");
     state.multiple = true;
     assert.strictEqual(
       noneLabel(),
@@ -913,7 +911,7 @@ module("Unit | ui-kit | select | customizations | config", function (hooks) {
 
   test("resolving config never reads items or the lock", function (assert) {
     let itemReads = 0;
-    customizeSelects((selects) =>
+    extendSelects((selects) =>
       selects.forAll((spec) =>
         spec.config((current, context) => ({
           disabled: context.control.value === 2 && !context.control.pending,
@@ -942,68 +940,65 @@ module("Unit | ui-kit | select | customizations | config", function (hooks) {
   });
 });
 
-module(
-  "Unit | ui-kit | select | customizations | recipe config",
-  function (hooks) {
-    setupTest(hooks);
+module("Unit | ui-kit | select | extensions | recipe config", function (hooks) {
+  setupTest(hooks);
 
-    test("declared keys stay fixed while nullish base values stay live", function (assert) {
-      const state = trackedObject({
-        options: { prefix: undefined, suffix: null },
-      });
-      const warn = sinon.stub(console, "warn");
-      const seen = [];
-      customizeSelects((selects) =>
-        selects.forKind("recipe", (spec) =>
-          spec.config((current) => {
-            seen.push(current);
-            return { prefix: current.prefix ?? "fallback", added: "ignored" };
-          })
-        )
-      );
-
-      const engine = new SelectEngine({
-        kind: "recipe",
-        get kindConfig() {
-          return state.options;
-        },
-      });
-      assert.strictEqual(
-        engine.config.prefix,
-        "fallback",
-        "an undefined key can be overridden"
-      );
-      assert.true(Object.hasOwn(seen[0], "prefix"), "undefined stays declared");
-      assert.true(Object.hasOwn(seen[0], "suffix"), "null stays declared");
-      assert.strictEqual(seen[0].suffix, undefined, "null has no base value");
-
-      state.options = { prefix: "live", added: "new" };
-      assert.strictEqual(engine.config.prefix, "live", "new values are live");
-      assert.false(
-        Object.hasOwn(engine.config, "added"),
-        "a later key does not extend the declared set"
-      );
-      assert.true(
-        Object.hasOwn(seen[1], "suffix"),
-        "a removed key stays declared"
-      );
-      assert.true(warn.calledWithMatch('"added"'), "an undeclared key warns");
-      assert.false(
-        warn.calledWithMatch('"prefix"'),
-        "a declared key without a value does not"
-      );
+  test("declared keys stay fixed while nullish base values stay live", function (assert) {
+    const state = trackedObject({
+      options: { prefix: undefined, suffix: null },
     });
-  }
-);
+    const warn = sinon.stub(console, "warn");
+    const seen = [];
+    extendSelects((selects) =>
+      selects.forKind("recipe", (spec) =>
+        spec.config((current) => {
+          seen.push(current);
+          return { prefix: current.prefix ?? "fallback", added: "ignored" };
+        })
+      )
+    );
+
+    const engine = new SelectEngine({
+      kind: "recipe",
+      get kindConfig() {
+        return state.options;
+      },
+    });
+    assert.strictEqual(
+      engine.config.prefix,
+      "fallback",
+      "an undefined key can be overridden"
+    );
+    assert.true(Object.hasOwn(seen[0], "prefix"), "undefined stays declared");
+    assert.true(Object.hasOwn(seen[0], "suffix"), "null stays declared");
+    assert.strictEqual(seen[0].suffix, undefined, "null has no base value");
+
+    state.options = { prefix: "live", added: "new" };
+    assert.strictEqual(engine.config.prefix, "live", "new values are live");
+    assert.false(
+      Object.hasOwn(engine.config, "added"),
+      "a later key does not extend the declared set"
+    );
+    assert.true(
+      Object.hasOwn(seen[1], "suffix"),
+      "a removed key stays declared"
+    );
+    assert.true(warn.calledWithMatch('"added"'), "an undeclared key warns");
+    assert.false(
+      warn.calledWithMatch('"prefix"'),
+      "a declared key without a value does not"
+    );
+  });
+});
 
 module(
-  "Unit | ui-kit | select | customizations | options and records",
+  "Unit | ui-kit | select | extensions | options and records",
   function (hooks) {
     setupTest(hooks);
 
     test("an attributes step gets the option and its record", function (assert) {
       let context;
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.optionAttributes((attributes, received) => {
             context = received;
@@ -1045,7 +1040,7 @@ module(
         onSelect: action,
       });
       const seen = [];
-      customizeSelects((selects) => {
+      extendSelects((selects) => {
         selects.forIdentifier("options", (spec) =>
           spec.content((options) => {
             seen.push(options);
@@ -1162,7 +1157,7 @@ module(
           actions++;
         },
       });
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) => spec.content(() => [record]))
       );
       const changes = [];
@@ -1203,7 +1198,7 @@ module(
       const first = Object.freeze({ id: 1, name: "Identity" });
       const second = Object.freeze({ id: 2, name: "Key" });
       const copy = Object.freeze({ ...second });
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) => spec.content(() => [first, copy]))
       );
       const engine = new SelectEngine({});
@@ -1249,7 +1244,7 @@ module(
         disabled: true,
       });
       let seen;
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) => {
           spec.content(() => [option]);
           spec.content(() => ({ options: [] }));
@@ -1286,7 +1281,7 @@ module(
       const b = { id: 2, name: "B one", group: "B" };
       const extra = { id: 3, name: "Injected", group: "C" };
       const seen = [];
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.content((options) => {
             seen.push(options);
@@ -1333,7 +1328,7 @@ module(
 
     test("a load step hands the caller's loader the request and its context", async function (assert) {
       const requests = [];
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) => {
           spec.load((load) => (query, request) => load(query, request));
         })
@@ -1382,7 +1377,7 @@ module(
             : options;
         // Each variant targets its own select, since setups registered by an earlier
         // variant stay registered for the rest of the test.
-        customizeSelects((selects) =>
+        extendSelects((selects) =>
           selects.forIdentifier(name, (spec) => {
             spec.load((load) => async (query, request) => {
               const result = await load(query, request);
@@ -1477,7 +1472,7 @@ module(
         const payloads = [];
         // Each variant targets its own select, since setups registered by an earlier
         // variant stay registered for the rest of the test.
-        customizeSelects((selects) =>
+        extendSelects((selects) =>
           selects.forIdentifier(name, (spec) =>
             spec.change((next, context) => {
               contexts.push(context);

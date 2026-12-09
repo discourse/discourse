@@ -2,8 +2,8 @@ import { trackedArray, trackedObject } from "@ember/reactive/collections";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import { mergeArgs } from "discourse/tests/helpers/ui-kit/select/select-engine-args";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
@@ -904,8 +904,8 @@ module(
           );
         });
 
-        test("rows a customization adds reach groupBy", async function (assert) {
-          customizeSelects((selects) =>
+        test("rows an extension adds reach groupBy", async function (assert) {
+          extendSelects((selects) =>
             selects.forAll((spec) =>
               spec.content((list) => [...list, { id: "extra", name: "Extra" }])
             )
@@ -1363,8 +1363,8 @@ module(
             );
           });
 
-          test("a last row a customization removes holds back the run before it", async function (assert) {
-            customizeSelects((selects) =>
+          test("a last row an extension removes holds back the run before it", async function (assert) {
+            extendSelects((selects) =>
               selects.forAll((spec) =>
                 spec.content((list) =>
                   list.filter(({ record }) => record.id !== 2)

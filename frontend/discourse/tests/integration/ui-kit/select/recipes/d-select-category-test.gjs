@@ -23,7 +23,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
-import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -320,7 +320,7 @@ module(
       });
 
       test("its kind is select-category and its root carries the recipe block in every mode", async function (assert) {
-        customizeSelects((selects) => {
+        extendSelects((selects) => {
           selects.forKind("select-category", (spec) =>
             spec.optionAttributes((attributes) =>
               attributes.classes.push("x-select-category")
@@ -711,7 +711,7 @@ module(
       });
 
       test("a category disabled for another reason is not presented as read-only", async function (assert) {
-        customizeSelects((selects) =>
+        extendSelects((selects) =>
           selects.forAll((spec) =>
             spec.content((options) =>
               options.map((option) =>
@@ -832,11 +832,11 @@ module(
         assert.strictEqual(placeholderText(), "Pick a home");
       });
 
-      test("a customization rewords the read-only note", async function (assert) {
+      test("an extension rewords the read-only note", async function (assert) {
         Site.current().updateCategories([
           { id: 9600, name: "Announcements", slug: "news", permission: null },
         ]);
-        customizeSelects((selects) =>
+        extendSelects((selects) =>
           selects.forKind("select-category", (spec) =>
             spec.config(() => ({
               texts: { readOnlyDescription: "Locked here" },
@@ -878,10 +878,10 @@ module(
           .doesNotExist();
       });
 
-      test("a customization rewords the family footer, given the category and its count", async function (assert) {
+      test("an extension rewords the family footer, given the category and its count", async function (assert) {
         const accessibleName = await loadAccessibleName();
         const seen = [];
-        customizeSelects((selects) =>
+        extendSelects((selects) =>
           selects.forKind("select-category", (spec) =>
             spec.config(() => ({
               texts: {
@@ -1132,7 +1132,7 @@ module(
       });
 
       test("an action row draws its icon before its label", async function (assert) {
-        customizeSelects((selects) => {
+        extendSelects((selects) => {
           selects.forKind("select-category", (spec) =>
             spec.content((options) => [
               selectOption(
@@ -1167,7 +1167,7 @@ module(
       });
 
       test("an action row's record field named icon is data and draws nothing", async function (assert) {
-        customizeSelects((selects) => {
+        extendSelects((selects) => {
           selects.forKind("select-category", (spec) =>
             spec.content((options) => [
               selectOption(
@@ -1687,7 +1687,7 @@ module(
 
         // A loader that answers with a promise gets the input delay and the loading rows.
         const answers = [];
-        customizeSelects((selects) => {
+        extendSelects((selects) => {
           selects.forKind("select-category", (spec) =>
             spec.load((load) => (query, opts) => {
               const answer = load(query, opts);
@@ -2682,7 +2682,7 @@ module(
           });
         });
         let control;
-        customizeSelects((selects) =>
+        extendSelects((selects) =>
           selects.forAll((spec) =>
             spec.config((_config, context) => {
               control = context.control;
@@ -2823,7 +2823,7 @@ module(
       Site.current().set("categories", [enabled]);
       Site.current().set("loadedCategoryIds", new Set([enabled.id]));
       let control;
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.config((_config, context) => {
             control = context.control;

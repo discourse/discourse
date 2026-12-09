@@ -6,8 +6,8 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import {
   controlledEngine,
-  customizeSelects,
-} from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+  extendSelects,
+} from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
@@ -1601,7 +1601,7 @@ module("Unit | ui-kit | select | SelectEngine | selectMany", function (hooks) {
 
   test("batch skips disabled and action options, caches new records and runs middleware once", function (assert) {
     const middleware = sinon.spy((next) => next());
-    customizeSelects((selects) =>
+    extendSelects((selects) =>
       selects.forAll((spec) => spec.change(middleware))
     );
     const action = sinon.spy();
@@ -2075,9 +2075,9 @@ module(
       }
     });
 
-    test("protects deselect through a customization's EngineControl", function (assert) {
+    test("protects deselect through an extension's EngineControl", function (assert) {
       let attempted = false;
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.change((next, { control }) => {
             if (!attempted) {
@@ -2098,7 +2098,7 @@ module(
 
       engine.select(C);
 
-      assert.true(attempted, "the customization attempted the locked removal");
+      assert.true(attempted, "the extension attempted the locked removal");
       assert.deepEqual(
         changes.map(([next, items]) => [next, items]),
         [

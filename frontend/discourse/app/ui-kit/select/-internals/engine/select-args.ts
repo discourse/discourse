@@ -10,7 +10,7 @@ import type {
   SelectValue,
   SelectValueRecordsBuilder,
 } from "discourse/ui-kit/select/select-engine";
-import type { SelectConfig } from "./customizations.ts";
+import type { SelectConfig } from "./extensions.ts";
 import {
   entryRecord,
   isSelectOption,
@@ -78,7 +78,7 @@ export default class SelectArgsView {
   readonly fixed: Readonly<SelectFixedArgs>;
   #hasWarnedMaximum = false;
 
-  /** Attached after customization setup and before source validation. */
+  /** Attached after extension setup and before source validation. */
   #readResolvedOptions?: () => SelectConfig;
 
   /**

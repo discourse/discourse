@@ -1970,7 +1970,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
     });
   });
 
-  module("customizations", function () {
+  module("extensions", function () {
     test("DSelectList applies a d-select-extensions setup for its kind", async function (assert) {
       withPluginApi((api) => {
         api.registerValueTransformer(
@@ -1984,7 +1984,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       const held = tracked([]);
       await renderList(held, { kind: "test-list", options: FRUIT });
 
-      assert.true(rowNames().includes("Extra"), "the customization applied");
+      assert.true(rowNames().includes("Extra"), "the extension applied");
     });
 
     test("DSelectList refuses control mutations while locked", async function (assert) {

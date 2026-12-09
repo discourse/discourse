@@ -2,7 +2,7 @@ import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import { trackedObject } from "@ember/reactive/collections";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
@@ -933,7 +933,7 @@ module(
     setupTest(hooks);
 
     function hideRows(predicate) {
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.content((options) =>
             options.filter(({ record }) => !predicate(record))
@@ -1105,7 +1105,7 @@ module(
         { id: 2, name: "Apple green" },
         { id: 3, name: "Cherry" },
       ];
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) => spec.content((rows) => rows.slice(0, 1)))
       );
       const engine = new SelectEngine({ options: items });
@@ -1126,7 +1126,7 @@ module(
     });
 
     test("visible growth clears a barren streak", async function (assert) {
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.content((options) =>
             options.filter(({ record }) => record.id === 1 || record.id === 3)

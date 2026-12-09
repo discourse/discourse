@@ -98,7 +98,7 @@ options apart through `option.create` and `option.none`.
 
 ### Reading records
 
-Customizations and blocks receive options, so read a record's data through `option.record`:
+Extensions and blocks receive options, so read a record's data through `option.record`:
 `option.record.name`, never `option.name`. In typed code a forgotten `.record` fails to
 compile, because a `SelectOption` is not a `SelectRecord`. In JavaScript nothing catches it:
 `option.name` is simply `undefined`. There is no development guard for it, because test
@@ -185,7 +185,7 @@ Several sources can describe the same value: the list, `@valueRecords`, a pick, 
 answer. The select merges what they say into one **resolved option** per value key, and every
 surface shows that one: the row, the trigger, the chips, the selection strip and every block
 (`SelectResolvedOption`). The data edges hand back its record: `@onChange`, the change
-customizations, `onReconfirm` and `allowCreate`. The none option, the create
+extensions, `onReconfirm` and `allowCreate`. The none option, the create
 option, text group headers and footers, and dividers stand for no value key, so each row of those
 kinds resolves on its own.
 
@@ -372,7 +372,7 @@ id (so `3` locks `"3"`, and `@normalizeKey` applies). It is for values the calle
 such as groups a setting requires.
 
 - Removing a locked value does nothing, from a chip, the strip, an option, the keyboard, an
-  action option, a customization or `control.update()`.
+  action option, an extension or `control.update()`.
 - "Clear all", `clear()` and Backspace or Delete on a static root remove the other values and keep
   the locked ones, with `reason: "clear"`. With only locked values held, the clear button hides and
   clearing does nothing. A partial clear is announced by what it removed.
@@ -464,7 +464,7 @@ field preserves the outside control's focus.
 Keep `@load` stable for the component's lifetime. Pass its reactive inputs in a plain object
 through `@loadContext`, for example `@loadContext={{hash categoryId=this.categoryId}}`.
 The loader receives a shallow, frozen snapshot as `opts.context` alongside `opts.config`;
-`spec.load` customizations receive that same snapshot as `context.loadContext`. Every page and
+`spec.load` extensions receive that same snapshot as `context.loadContext`. Every page and
 retry of one query uses the same snapshot. An array entry compares by its elements, so a call site
 may derive an equal array on every render (`@exclude` rebuilt after each pick) without reloading;
 an array changed in place still counts. Other values, including nested ones, compare by identity.
@@ -527,7 +527,7 @@ that needs the DOM, focus or timing belongs in a coordinator; a rule that holds 
 all belongs in the engine.
 
 - `-internals/engine/`: the headless layer behind `SelectEngine`. The engine stays the single
-  stable identity, because customizations key on its instance.
+  stable identity, because extensions key on its instance.
   - `select-sources.ts`: reactive state, and the paged source with one `PagedQuery` per query.
   - `select-args.ts`: the call-site arguments read live, the keys read once, and defaults that
     depend on several arguments.
@@ -537,9 +537,9 @@ all belongs in the engine.
   - `resolved-option.ts`: the resolved option blocks receive for each value.
   - `value-resolver.ts`: value-to-record resolution and its caches.
   - `selection-updates.ts`: who may write during `control.update`.
-  - `customizations.ts`: the `d-select-extensions` tiers and their config.
+  - `extensions.ts`: the `d-select-extensions` tiers and their config.
   - `select-texts.ts`: text layers, defaults and validation.
-  - `engine-control.ts`: the control a recipe or customization receives.
+  - `engine-control.ts`: the control a recipe or extension receives.
   - `types.ts`: the engine's public types.
 
   The selection operations, limits and the order of change events live on `SelectEngine` itself.
@@ -597,8 +597,8 @@ assertion needs a real browser.
 
 ## Texts
 
-Every text a select or a recipe draws or speaks can be set by the call site and overridden by a
-customization: names, placeholders, panel messages, announcements, button labels and counts.
+Every text a select or a recipe draws or speaks can be set by the call site and overridden by an
+extension: names, placeholders, panel messages, announcements, button labels and counts.
 A record's data (names, titles) and an option's `description` setting are not texts.
 
 ### Setting a text
@@ -651,7 +651,7 @@ From lowest to highest, per entry:
 1. the engine's default (`DEFAULT_SELECT_TEXTS`);
 2. the recipe's `@kindTexts`, one object or a list of layers, lowest first (see below);
 3. the call site's `@texts`;
-4. the `texts` key of `config` customizations: `forAll`, then `forKind`, then `forIdentifier`,
+4. the `texts` key of `config` extensions: `forAll`, then `forKind`, then `forIdentifier`,
    each in registration order (`spec.config(() => ({ texts: { noResults: "…" } }))`).
 
 A recipe built on another can pass `@kindTexts` as a list, inner recipe first. Each layer stays
@@ -668,7 +668,7 @@ kindTexts = [
 ];
 ```
 
-A customization's callback reads the merged entries so far as `current.texts`. A recipe's
+An extension's callback reads the merged entries so far as `current.texts`. A recipe's
 `@kindTextWrappers` get the final say over a key, after every layer (see
 [Tag recipes](#tag-recipes)). A function that throws or returns another type, or two texts that
 read each other, assert in development and fall back one layer in production.
@@ -990,7 +990,7 @@ name the Suggest and Back options.
 - A matching setup runs once per select, when the select is created, as
   `setup(spec, { kind, identifier })`. Variables it declares belong to that select.
 - Setups run from general to specific: `forAll`, then `forKind`, then `forIdentifier`, each in
-  registration order. A call-site customization therefore overrides a kind-wide one.
+  registration order. A call-site extension therefore overrides a kind-wide one.
 - Setup only declares. It is synchronous and gets no control and no context data. A setup that
   throws or returns a promise is reported and skipped as a whole.
 - The registry and each `spec` are sealed once setup ends, so a stored one throws when called
@@ -1018,7 +1018,7 @@ from an input with the same value, and fields on the record (`disabled`, `descri
 action such as "Suggest" visible at the top while the list scrolls (see [Position](#position)). A result that is not
 an array is a development assertion and otherwise leaves the list unchanged. Content changes are reflected in
 `aria-setsize` and the announced count. On paged sources, the set is the declared total plus the
-customizations' net change. Two reveals in a row that add no visible options stop paging for that
+extensions' net change. Two reveals in a row that add no visible options stop paging for that
 query. The set is then sized by the options shown, and the footer's `total` becomes undefined.
 Otherwise, footer `total` and `loadedCount` remain source counts. A group's action header or
 footer is an option too, so `aria-setsize` counts every one shown: with a declared total it grows
@@ -1051,8 +1051,8 @@ per change in what they read, not once per option. The context has `value` and `
 
 **`load`** receives the loader for a new query and returns the one to use. The loader it receives
 answers with options, so a step reads the settings the steps inside it gave; a record it returns
-becomes an option with no settings. Remote work a
-customization adds belongs here rather than in an option's `onSelect`: a pending loader shows the
+becomes an option with no settings. Remote work an
+extension adds belongs here rather than in an option's `onSelect`: a pending loader shows the
 loading skeleton (with `loadingStatus` on, `loadingLabel` captions it, with a spinner, in place of one skeleton row), its
 `signal` cancels a superseded request, and a rejection shows the error state. It runs when the
 query's first page starts, outside render, and the returned loader handles every reveal of that
@@ -1069,7 +1069,7 @@ and `control`.
 ### Contexts
 
 Every callback gets `kind` and `identifier`, the select's names (`undefined` when absent), and two
-namespaces of outside data, so a key core adds later never collides with one a customization
+namespaces of outside data, so a key core adds later never collides with one an extension
 relies on:
 
 - `kindContext` comes from `@kindContext`, the recipe's raw state, such as its scope.
@@ -1101,7 +1101,7 @@ Every setup and callback runs through the transformer error handling: a failure 
 rethrown in tests. In production a failing setup is skipped, `content` and `load` keep the
 previous value, `optionAttributes` keeps what was already set, `config` skips that result, and a failing
 `change` middleware falls through to `next()` unless it already called it. An error thrown by the
-consumer's `@onChange` is never treated as a broken customization: it reaches the caller.
+consumer's `@onChange` is never treated as a broken extension: it reaches the caller.
 
 ### The control
 
@@ -1142,7 +1142,7 @@ reason. The update's own scope writes and `control.reload()` do not abort it.
 It has no `close()`, `reload()`, or `update()`. Inside `work`, call the scope's selection verbs.
 Calling `control.select()`, `control.selectMany()`, `control.deselect()`, or `control.clear()` expresses external
 selection intent and supersedes your own update. Scope writes use the normal selection rules,
-including caps, `change` customizations, resolved-record caching, `@onChange`, and close-on-select;
+including caps, `change` extensions, resolved-record caching, `@onChange`, and close-on-select;
 they do nothing while locked or after the scope loses authority.
 
 ```js
@@ -1248,7 +1248,7 @@ exception to the kit's domain-free primitives. A recipe:
   `option.record` is what the caller passed, and documents which rules it leaves to the source.
   A recipe that must build its own record from a caller's carries the caller's settings over
   with `option.settings`. `DSelectGroup` and `DSelectTagFilter` take `@options`, `DSelectUser`
-  takes `@load`. A customization changes the options through `spec.load` or `spec.content`;
+  takes `@load`. An extension changes the options through `spec.load` or `spec.content`;
 - passes `@suppressFooter={{not (has-block "footer")}}` with a forwarded `:footer`. A forwarded
   block always counts as passed, so without it every recipe panel ends in an empty footer;
 - never sets its own `@identifier`, which would take the call-site tier away from its callers.
@@ -1329,9 +1329,9 @@ Selection (`d-select.gts`, `-internals/engine/list-composer.ts`):
 
 Presentation:
 
-- `@caretIcon={{hash open closed}}` sets the caret, and customizations override it as the core
+- `@caretIcon={{hash open closed}}` sets the caret, and extensions override it as the core
   `caretIcon` config key (`-internals/coordinators/variant-presenter.ts`,
-  `-internals/engine/customizations.ts`). A recipe never tracks open state to draw its own.
+  `-internals/engine/extensions.ts`). A recipe never tracks open state to draw its own.
 - `@texts` (`ariaLabel`, `placeholder`), `@ariaLabelledBy`, `@id` and `@describedBy` name and
   describe the control. A recipe sets its own defaults through `@kindTexts` and forwards `@texts`
   untouched (see [Texts](#texts)).
@@ -1402,7 +1402,7 @@ required tag group (`requiredTagGroup`), otherwise "Select at least N tags…"
 (`minimumPlaceholder`) while `@minimum` applies, otherwise the `placeholder` text. With tags
 held, the field after the chips shows the group's remaining count (`requiredTagGroupRemaining`),
 then the tags the minimum still needs (`minimumRemaining`), then `addMorePlaceholder` ("Add more
-tags…"). A call site's or a customization's `placeholder` replaces only the last step; each step
+tags…"). A call site's or an extension's `placeholder` replaces only the last step; each step
 has its own key, and a step whose text is `""` hands over to the next. At a tag cap of zero the
 field says nothing more. The panel's
 `minimum` line uses progress wording ("1 of 2 required tags selected"), so it never repeats the
@@ -1456,7 +1456,7 @@ The category family has two recipes:
   a time. Its value is a category, `ALL_CATEGORIES_ID` or `NO_CATEGORIES_ID` (exported by the
   module), and `@parentCategory` names the level. An empty level, or `ALL_CATEGORIES_ID` ("remove
   filter"), holds nothing and shows the level's name ("categories", "subcategories") as its
-  placeholder, which a `placeholder` text from the call site or a customization replaces. The drop is named
+  placeholder, which a `placeholder` text from the call site or an extension replaces. The drop is named
   "Filter by: categories" or "Filter by: subcategories", and a held filter follows that name.
   `@noSubcategories` holds `NO_CATEGORIES_ID`, which then offers "remove filter" in its place.
   The filter never navigates; the call site routes the pick. The breadcrumbs pass the identifier
@@ -1508,7 +1508,7 @@ The people family has two recipes, one per data source:
   - `@topicId` or `@categoryId` scope the search, and list that topic's or category's users
     before anything is typed.
   - `@searchParams` adds search parameters: camelCase keys are sent snake_cased, and unset
-    keys are not sent. Customizations override it as the `searchParams` config key; the value is
+    keys are not sent. Extensions override it as the `searchParams` config key; the value is
     replaced, not merged, so an extension spreads `current.searchParams`.
   - `@showStatus` shows each user's status in the options.
   - `@load(term)` answers searches in place of the user search, for a call site with its own
@@ -1837,7 +1837,7 @@ by mechanism.
   (never stacking with the footer or an error body). Cap-disabled options also reference this message through `aria-describedby`,
   alongside any option description and group header. The limit state is exposed on the engine and
   yielded to `:footer`.
-- Customization through one `d-select-extensions` transformer targeting `@kind` or
+- Extensions through one `d-select-extensions` transformer targeting `@kind` or
   `@identifier` (`content`, `optionAttributes`, `config`, `load` and `change`, see
   [Extension points](#extension-points)); recipe config through `@kindConfig`.
 - Groups via `@groupBy` (a field name or `(record, config) => key`). Grouping runs after
@@ -1931,7 +1931,7 @@ by mechanism.
 - **Grid / multi-column layout**: a two-dimensional picker is a separate primitive, not a linear
   select.
 - **Full component overrides**: swapping the trigger, filter, or per-option component wholesale
-  is intentionally not offered; customization is the headless engine plus the `:option` /
+  is intentionally not offered; use the extension points and the `:option` /
   `:selection` blocks.
 - **`api.modifySelectKit`**: its callbacks never run on these selects. A select that replaces
   a targeted select-kit component reports a deprecation naming the `d-select-extensions`
@@ -1953,7 +1953,7 @@ held value on arrival. Where that option can scroll away, be filtered out or be 
 on a single list, since there is no chip to press. `@maximum` keeps its multi meaning, so a list that
 must hold one value at a time uses this mode rather than `@maximum={{1}}`, which refuses a
 second pick until the first is removed. It shares
-DSelect's sources, creation, paste parsing, customizations, selection limits, grouping
+DSelect's sources, creation, paste parsing, extensions, selection limits, grouping
 (`@groupBy` and `@groupHeader`, with text headers) and value resolution. It has no trigger, overlay lifecycle callbacks or mobile modal.
 
 The list windows its rows, so it handles large result sets and pagination, and scrolls

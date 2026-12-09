@@ -15,7 +15,7 @@ import {
 } from "discourse/tests/helpers/raise-on-deprecation";
 import { currentSettings } from "discourse/tests/helpers/site-settings";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
-import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import {
   isCoreTextKey,
   RECIPE_TEXT_KEYS,
@@ -434,7 +434,7 @@ function watchLegacyKind() {
  */
 function watchIdentifier() {
   const watched = { seen: [], textKeys: new Set() };
-  customizeSelects((selects) =>
+  extendSelects((selects) =>
     selects.forIdentifier(IDENTIFIER, (spec) =>
       spec.config((current, context) => {
         watched.seen.push(context.instanceContext);
@@ -450,12 +450,12 @@ function watchIdentifier() {
 /** How each shared argument shows that a recipe passed it on. */
 const PROBES = {
   identifier(assert, { seen }) {
-    assert.true(seen.length > 0, "a customization for its identifier runs");
+    assert.true(seen.length > 0, "an extension for its identifier runs");
   },
   instanceContext(assert, { seen }) {
     assert.true(
       seen.length > 0 && seen.every((context) => context === INSTANCE_CONTEXT),
-      "customizations receive its instance context"
+      "extensions receive its instance context"
     );
   },
   async legacyKind(assert) {
@@ -711,7 +711,7 @@ module(
           .dom(".d-select")
           .hasClass(block, "the root carries the recipe's own block");
 
-        // A text every select may get from one customization for all of them must not warn
+        // A text every select may get from one extension for all of them must not warn
         // on selects whose kind lacks it, so every recipe text is reserved.
         named.deepEqual(
           [...textKeys].filter(

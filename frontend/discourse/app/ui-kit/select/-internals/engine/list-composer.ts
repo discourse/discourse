@@ -9,7 +9,7 @@ import type {
   SelectSnapshot,
   SelectValue,
 } from "discourse/ui-kit/select/select-engine";
-import type { SelectContentContext } from "./customizations.ts";
+import type { SelectContentContext } from "./extensions.ts";
 import type { SelectResolvedOption } from "./resolved-option.ts";
 import { engineKey, groupIdentity, recordKey } from "./row-keys.ts";
 import type SelectArgsView from "./select-args.ts";
@@ -194,7 +194,7 @@ export default class ListComposer {
   }
 
   /**
-   * Builds the rendered rows from the source's options: applies content customizations,
+   * Builds the rendered rows from the source's options: applies content extensions,
    * groups the options, and adds the extra and create options.
    *
    * @param sourceOptions - The options the source resolved.
@@ -1079,7 +1079,7 @@ export default class ListComposer {
         return run;
       }
     }
-    // A customization that copies records leaves none to find; holding the last run keeps it
+    // An extension that copies records leaves none to find; holding the last run keeps it
     // safe.
     return [...runs.values()].at(-1);
   }

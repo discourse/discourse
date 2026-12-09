@@ -6,14 +6,14 @@ import { assert, warn } from "@ember/debug";
 import { isDestroying, registerDestructor } from "@ember/destroyable";
 import { bind } from "discourse/lib/decorators";
 import { makeArray } from "discourse/lib/helpers";
-import SelectCustomizations, {
+import SelectExtensions, {
   SELECT_CLEAR_MODES,
   type SelectChangeContext,
   type SelectClearMode,
   type SelectConfig,
   type SelectOptionAttributes,
   type SelectResolvedContext,
-} from "discourse/ui-kit/select/-internals/engine/customizations";
+} from "discourse/ui-kit/select/-internals/engine/extensions";
 import ListComposer from "discourse/ui-kit/select/-internals/engine/list-composer";
 import SelectArgsView from "discourse/ui-kit/select/-internals/engine/select-args";
 import {
@@ -248,7 +248,7 @@ export default class SelectEngine {
   #immediateQueryKey: string | null = null;
 
   /** Sealed declarations collected once, before source validation. */
-  #customizations: SelectCustomizations;
+  #extensions: SelectExtensions;
 
   /**
    * @param args - The call site's arguments, read live; every key is documented on
@@ -305,7 +305,7 @@ export default class SelectEngine {
     this.#listComposer = new ListComposer({
       args: this.#args,
       applyContent: (options, context) =>
-        this.#customizations.applyContent(options, context, (entry) =>
+        this.#extensions.applyContent(options, context, (entry) =>
           this.#args.wrapEntry(entry)
         ),
       getFilter: () => this.#state.filter,
@@ -355,7 +355,7 @@ export default class SelectEngine {
         onAccept: (accepted) => this.#valueResolver.sightPage(accepted),
       });
     }
-    this.#customizations = new SelectCustomizations(
+    this.#extensions = new SelectExtensions(
       {
         kind: this.kind,
         identifier: this.identifier,
@@ -426,7 +426,7 @@ export default class SelectEngine {
         "which would empty it.",
       args.clearMode !== "never" || this.multiple || !noneOption
     );
-    return this.#customizations.resolveOptions(
+    return this.#extensions.resolveOptions(
       {
         caretIcon: args.caretIcon,
         iconOnly: args.iconOnly,
@@ -618,7 +618,7 @@ export default class SelectEngine {
     return this.#args.fixed.kind;
   }
 
-  /** Compatibility aliases captured at construction; never customization keys. */
+  /** Compatibility aliases captured at construction; never extension keys. */
   get legacyKinds(): readonly string[] {
     return this.#args.fixed.legacyKinds;
   }
@@ -628,7 +628,7 @@ export default class SelectEngine {
     return this.#args.fixed.identifier;
   }
 
-  /** The live handle for action rows and content, config, load, and change customizations. */
+  /** The live handle for action rows and content, config, load, and change extensions. */
   get control(): SelectControl {
     return this.#control;
   }
@@ -903,7 +903,7 @@ export default class SelectEngine {
   }
 
   /**
-   * Builds the rendered rows from the source's options: applies content customizations, groups
+   * Builds the rendered rows from the source's options: applies content extensions, groups
    * the options, and adds the extra and create options.
    *
    * @param options - The options the source resolved; a bare record is an option with no settings.
@@ -1058,14 +1058,14 @@ export default class SelectEngine {
   }
 
   /**
-   * The classes and title the customizations' attributes steps add to an option's element. Each
+   * The classes and title the extensions' attributes steps add to an option's element. Each
    * evaluation starts fresh so classes and titles cannot leak between options or renders.
    *
    * @param row - The option's rendered row.
    */
   @bind
   optionAttributes(row: SelectRow): SelectOptionAttributes {
-    return this.#customizations.applyOptionAttributes({
+    return this.#extensions.applyOptionAttributes({
       option: row.option,
       record: row.record,
       selected: row.flags.selected,
@@ -1579,7 +1579,7 @@ export default class SelectEngine {
       );
     };
     // Coerce ids to their source record's native type up front, so the payload and the change
-    // customization context emit one consistent, single-typed value rather than a
+    // extension context emit one consistent, single-typed value rather than a
     // parent/URL-typed held id mixed with a freshly-picked native one.
     const nextValue = this.#coerceValue(rawNextValue, lookUp);
     const records = this.#recordsFor(nextValue, lookUp);
@@ -1590,7 +1590,7 @@ export default class SelectEngine {
       ...this.#changeContext(),
     };
 
-    this.#customizations.runChange(() => {
+    this.#extensions.runChange(() => {
       // Programmatic writes reach this without a removal action, so locks are checked here.
       if (
         !this.#dropsLockedValue(nextValue) &&
@@ -1785,7 +1785,7 @@ export default class SelectEngine {
     );
   }
 
-  /** The static names and live data shared by select customizations. */
+  /** The static names and live data shared by select extensions. */
   #extensionContext(): SelectResolvedContext {
     return {
       kind: this.kind,
@@ -1825,7 +1825,7 @@ export default class SelectEngine {
       })
     );
     this.#requestContextQuery = this.queryKey;
-    const load = this.#customizations.applyLoad(
+    const load = this.#extensions.applyLoad(
       this.#args.fixed.load!,
       {
         loadContext: snapshot,

@@ -72,8 +72,8 @@ export interface SelectNames {
   identifier: string | undefined;
 }
 
-/** Live data shared by the customization points. */
-export interface SelectCustomizationContext extends SelectNames {
+/** Live data shared by the extension points. */
+export interface SelectExtensionContext extends SelectNames {
   /** Data published by the recipe. */
   kindContext: object;
   /** Data published by the call site. */
@@ -90,7 +90,7 @@ export interface SelectContentContext extends SelectResolvedContext {
   control: SelectControl;
 }
 
-/** Core presentation values that customizations may override. */
+/** Core presentation values that extensions may override. */
 export interface SelectPresentationConfig {
   /** The caret glyph, optionally chosen separately for each menu state. */
   caretIcon?:
@@ -127,7 +127,7 @@ export interface SelectPresentationConfig {
   noneOption?: boolean;
   /** Says the field is required. It only announces: nothing stops the value being emptied. */
   ariaRequired?: boolean;
-  /** An additive lock: a later customization cannot remove it. */
+  /** An additive lock: a later extension cannot remove it. */
   disabled?: boolean;
 }
 
@@ -141,7 +141,7 @@ export const SELECT_CLEAR_MODES: readonly SelectClearMode[] = [
   "button",
 ];
 
-/** The call site's presentation arguments, read before customizations. */
+/** The call site's presentation arguments, read before extensions. */
 export interface SelectPresentationArgs extends SelectPresentationConfig {
   /** Id of the caller's visible caption, which names the control instead of `texts.ariaLabel`. */
   ariaLabelledBy?: string;
@@ -154,8 +154,8 @@ export type SelectConfig = Readonly<
   SelectPresentationConfig & Record<string, unknown>
 >;
 
-/** Runtime customization data after config resolution. */
-export interface SelectResolvedContext extends SelectCustomizationContext {
+/** Runtime extension data after config resolution. */
+export interface SelectResolvedContext extends SelectExtensionContext {
   /** The resolved core and recipe values at invocation time. */
   config: SelectConfig;
 }
@@ -205,7 +205,7 @@ function isCaseMissOfKnownText(key: string): boolean {
 }
 
 /** Config steps read upstream state only, avoiding selection and presentation cycles. */
-export interface SelectConfigContext extends SelectCustomizationContext {
+export interface SelectConfigContext extends SelectExtensionContext {
   /** The normalized controlled value. */
   value: SelectValue;
   /** The live select handle; only read it while resolving config. */
@@ -279,7 +279,7 @@ type Next = () => void;
 type Change = (next: Next, context: SelectChangeContext) => void;
 
 /** Declare-only builder, valid only during its synchronous setup. */
-export interface SelectCustomizationSpec {
+export interface SelectExtensionSpec {
   /** Appends a content step. */
   content(callback: Content): void;
   /** Appends a step adding classes and a title to each option's element. */
@@ -293,10 +293,10 @@ export interface SelectCustomizationSpec {
 }
 
 /** A setup has per-select closure state and may only register synchronous declarations. */
-type Setup = (spec: SelectCustomizationSpec, names: SelectNames) => unknown;
+type Setup = (spec: SelectExtensionSpec, names: SelectNames) => unknown;
 
 /** The registry the `d-select-extensions` value transformer receives. */
-export interface SelectCustomizationRegistry {
+export interface SelectExtensionRegistry {
   /** Registers a setup for every select. */
   forAll(setup: Setup): void;
   /** Registers a setup for an exact kind. */
@@ -339,7 +339,7 @@ class SelectTextLayers {
 }
 
 /** Collects sealed, per-select declarations and isolates each runtime invocation. */
-export default class SelectCustomizations {
+export default class SelectExtensions {
   /** Only declarations from successful setups reach the runtime points. */
   #steps = new Declarations();
 
@@ -410,12 +410,10 @@ export default class SelectCustomizations {
     let sealed = false;
     const register = (tier: number, setup: Setup, target?: string): void => {
       if (sealed) {
-        throw new Error("Select customization registry is sealed");
+        throw new Error("Select extension registry is sealed");
       }
       if (tier > 0 && (typeof target !== "string" || !target.length)) {
-        throw new Error(
-          "Select customization target must be a non-empty string"
-        );
+        throw new Error("Select extension target must be a non-empty string");
       }
       if (
         tier === 0 ||
@@ -425,7 +423,7 @@ export default class SelectCustomizations {
         tiers[tier]!.push(setup);
       }
     };
-    const registry: SelectCustomizationRegistry = {
+    const registry: SelectExtensionRegistry = {
       forAll: (setup) => register(0, setup),
       forKind: (kind, setup) => register(1, setup, kind),
       forIdentifier: (identifier, setup) => register(2, setup, identifier),
@@ -463,7 +461,7 @@ export default class SelectCustomizations {
         withTransformerErrorHandling(() => {
           const result = step(previous, context);
           assert(
-            "DSelect: content customization must return an array",
+            "DSelect: content extension must return an array",
             Array.isArray(result)
           );
           return Array.isArray(result) ? result.map(wrap) : previous;
@@ -505,7 +503,7 @@ export default class SelectCustomizations {
         withTransformerErrorHandling(() => {
           const result = step(previous, context);
           assert(
-            "DSelect: load customization must return a function",
+            "DSelect: load extension must return a function",
             typeof result === "function"
           );
           return typeof result === "function"
@@ -563,7 +561,7 @@ export default class SelectCustomizations {
           !this.#kindOptionKeys.includes(key)
         ) {
           this.#notices.warn(
-            `DSelect: unknown config customization key "${key}"`,
+            `DSelect: unknown config extension key "${key}"`,
             "discourse.d-select.unknown-config",
             key
           );
@@ -593,7 +591,7 @@ export default class SelectCustomizations {
       texts.push(
         this.#textLayer(
           partial.texts,
-          "a customization",
+          "an extension",
           this.#steps.configTiers[index] === 0
         )
       );
@@ -611,7 +609,7 @@ export default class SelectCustomizations {
         ? current.clearMode
         : "keyboard";
     const keepsValue = clearMode === "never" && !textInputs.multiple;
-    // The call site's own arguments are checked before customizations run, so a conflict
+    // The call site's own arguments are checked before extensions run, so a conflict
     // here comes from an extension.
     assert(
       'DSelect: an extension set `noneOption` on a `@clearMode="never"` select, which must ' +
@@ -678,7 +676,7 @@ export default class SelectCustomizations {
         if (returned) {
           if (DEBUG) {
             warn(
-              "DSelect: a change customization called next() after it returned, so the change was dropped. Call it before returning.",
+              "DSelect: a change extension called next() after it returned, so the change was dropped. Call it before returning.",
               false,
               { id: "discourse.d-select.late-change-next" }
             );
@@ -801,14 +799,14 @@ export default class SelectCustomizations {
     let sealed = false;
     const append = <T>(list: T[], callback: T): void => {
       if (sealed) {
-        throw new Error("Select customization spec is sealed");
+        throw new Error("Select extension spec is sealed");
       }
       if (typeof callback !== "function") {
-        throw new Error("Select customization callback must be a function");
+        throw new Error("Select extension callback must be a function");
       }
       list.push(callback);
     };
-    const spec = new Proxy<SelectCustomizationSpec>(
+    const spec = new Proxy<SelectExtensionSpec>(
       {
         content: (callback) => append(pending.content, callback),
         optionAttributes: (callback) =>
@@ -821,7 +819,7 @@ export default class SelectCustomizations {
         get(target, key, receiver) {
           if (!Object.hasOwn(target, key)) {
             throw new Error(
-              `Unknown select customization spec member: ${String(key)}`
+              `Unknown select extension spec member: ${String(key)}`
             );
           }
           return Reflect.get(target, key, receiver);
@@ -834,7 +832,7 @@ export default class SelectCustomizations {
         if (isThenable(result)) {
           // A rejected async setup must not also escape as an unhandled rejection.
           void Promise.resolve(result).catch(() => {});
-          throw new Error("Select customization setup must be synchronous");
+          throw new Error("Select extension setup must be synchronous");
         }
         return true;
       } finally {

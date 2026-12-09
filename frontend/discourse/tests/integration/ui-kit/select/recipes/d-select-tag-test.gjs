@@ -22,7 +22,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { paste as pasteTags } from "discourse/tests/helpers/qunit-helpers";
 import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
-import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import I18n, { i18n } from "discourse-i18n";
@@ -173,7 +173,7 @@ module(
 
       test("its kind is select-tag", async function (assert) {
         stubSearch();
-        customizeSelects((value) => {
+        extendSelects((value) => {
           value.forKind("select-tag", (spec) =>
             spec.optionAttributes((attributes) =>
               attributes.classes.push("x-select-tag")
@@ -193,7 +193,7 @@ module(
 
       test("an action row draws its icon property once, and a record field named icon draws nothing", async function (assert) {
         stubSearch();
-        customizeSelects((value) => {
+        extendSelects((value) => {
           value.forKind("select-tag", (spec) =>
             spec.content((options) => [
               selectOption(
@@ -1477,9 +1477,9 @@ module(
         );
       });
 
-      test("a customization rewords each step of the chain", async function (assert) {
+      test("an extension rewords each step of the chain", async function (assert) {
         stubSearch();
-        customizeSelects((value) =>
+        extendSelects((value) =>
           value.forIdentifier("composer-tags", (spec) =>
             spec.config(() => ({
               texts: {
@@ -1540,7 +1540,7 @@ module(
 
       test("a row's count and the create row take their texts from the options", async function (assert) {
         stubSearch();
-        customizeSelects((value) =>
+        extendSelects((value) =>
           value.forKind("select-tag", (spec) =>
             spec.config(() => ({
               texts: {

@@ -6,7 +6,7 @@ import { service } from "@ember/service";
 import type SiteSettingsService from "discourse/services/site-settings";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import type { SelectOptionAttributes } from "discourse/ui-kit/select/-internals/engine/customizations";
+import type { SelectOptionAttributes } from "discourse/ui-kit/select/-internals/engine/extensions";
 import { sameSettings } from "discourse/ui-kit/select/-internals/engine/select-option";
 import SelectEngine, {
   type SelectRecord as SelectRecordModel,
@@ -66,7 +66,7 @@ export default class SelectOptionContent extends Component<SelectOptionContentSi
   lockedHintId = `d-select-option-locked-${guidFor(this)}`;
 
   /**
-   * Descriptor wrappers are rebuilt by the list even when row customization inputs are unchanged.
+   * Descriptor wrappers are rebuilt by the list even when row extension inputs are unchanged.
    */
   #attributes?: {
     engine: SelectEngine;
