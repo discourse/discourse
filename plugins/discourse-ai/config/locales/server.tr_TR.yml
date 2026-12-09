@@ -211,6 +211,12 @@ tr_TR:
     unknown_model: "Bilinmeyen YZ modeli"
     tools:
       custom_name: "%{name} (özel)"
+      catalog_names:
+        create_category: "Kategori oluştur"
+        delete_category: "Kategoriyi sil"
+        edit_category: "Kategoriyi güncelle"
+        list_categories: "Kategorileri listele"
+        list_tags: "Etiketleri listele"
       presets:
         browse_web_jina:
           name: "Web'de gezinin (jina.ai)"
@@ -742,6 +748,9 @@ tr_TR:
         errors:
           tagging_disabled: "Bu sitede etiketleme özelliği etkin değildir."
       edit_category:
+        errors:
+          not_found: "Kategori bulunamadı."
+      get_category:
         errors:
           not_found: "Kategori bulunamadı."
       set_category_permissions:

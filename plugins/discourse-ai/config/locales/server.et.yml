@@ -68,6 +68,9 @@ et:
       edit_category:
         errors:
           not_found: "Kategooriat ei leitud."
+      get_category:
+        errors:
+          not_found: "Kategooriat ei leitud."
       set_category_permissions:
         errors:
           not_found: "Kategooriat ei leitud."

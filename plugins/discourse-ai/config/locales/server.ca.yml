@@ -70,6 +70,9 @@ ca:
       edit_category:
         errors:
           not_found: "Categoria no trobada."
+      get_category:
+        errors:
+          not_found: "Categoria no trobada."
       set_category_permissions:
         errors:
           not_found: "Categoria no trobada."

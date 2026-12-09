@@ -14,6 +14,9 @@ bs_BA:
         close: "Zatvori"
       fold:
         to: "za"
+      liquid:
+        sections:
+          tags: "oznake"
     user_api_key:
       deny: "Odustani"
       copied: "Kopirano!"

@@ -1,47 +1,45 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { destroy } from "@ember/destroyable";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
-import { cancel, next } from "@ember/runloop";
+import { cancel, next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isPresent } from "@ember/utils";
-import {
-  emojiSearch,
-  isSkinTonableEmoji,
-  normalizeEmoji,
-} from "pretty-text/emoji";
-import { replacements, translations } from "pretty-text/emoji/data";
-import { Promise } from "rsvp";
-import EmojiAutocompleteResults from "discourse/components/emoji-autocomplete-results";
+import { normalizeEmoji } from "pretty-text/emoji";
+import { replacements } from "pretty-text/emoji/data";
+import TextareaEditor from "discourse/components/composer/textarea-editor";
+import ToolbarButtons from "discourse/components/composer/toolbar-buttons";
 import EmojiPickerDetached from "discourse/components/emoji-picker/detached";
 import UpsertHyperlink from "discourse/components/modal/upsert-hyperlink";
 import PluginOutlet from "discourse/components/plugin-outlet";
-import UserAutocompleteResults from "discourse/components/user-autocomplete-results";
 import lazyHash from "discourse/helpers/lazy-hash";
+import {
+  emojiAutocompleteOptions,
+  mentionAutocompleteOptions,
+} from "discourse/lib/composer/autocomplete-options";
+import {
+  setCompositionMode,
+  toggledCompositionMode,
+} from "discourse/lib/composer/composition-mode";
+import { getExtensions } from "discourse/lib/composer/rich-editor-extensions";
+import selectionToolbarExtension from "discourse/lib/composer/selection-toolbar-extension";
+import {
+  buildToolbarEvent,
+  shortcutKeymap,
+} from "discourse/lib/composer/toolbar";
 import { SEND_SHORTCUT_META_ENTER } from "discourse/lib/constants";
 import { hashtagAutocompleteOptions } from "discourse/lib/hashtag-autocomplete";
-import loadEmojiSearchAliases from "discourse/lib/load-emoji-search-aliases";
+import loadRichEditor from "discourse/lib/load-rich-editor";
 import { cloneJSON } from "discourse/lib/object";
 import optionalService from "discourse/lib/optional-service";
-import { emojiUrlFor } from "discourse/lib/text";
-import { TextareaAutocompleteHandler } from "discourse/lib/textarea-text-manipulation";
-import userSearch, { validateSearchResult } from "discourse/lib/user-search";
-import {
-  destroyUserStatuses,
-  initUserStatusHtml,
-  renderUserStatusHtml,
-} from "discourse/lib/user-status-on-autocomplete";
 import virtualElementFromTextRange from "discourse/lib/virtual-element-from-text-range";
 import { waitForClosedKeyboard } from "discourse/lib/wait-for-keyboard";
-import forceScrollingElementPosition from "discourse/modifiers/force-scrolling-element-position";
-import preventScrollOnFocus from "discourse/modifiers/prevent-scroll-on-focus";
-import DTextarea from "discourse/ui-kit/d-textarea";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import dAutocomplete, { SKIP } from "discourse/ui-kit/modifiers/d-autocomplete";
+import { isAutocompleteOpen } from "discourse/ui-kit/modifiers/d-autocomplete";
 import { i18n } from "discourse-i18n";
 import DButton from "discourse/plugins/chat/discourse/components/chat/composer/button";
 import ChatComposerDropdown from "discourse/plugins/chat/discourse/components/chat-composer-dropdown";
@@ -49,8 +47,10 @@ import ChatComposerMessageDetails from "discourse/plugins/chat/discourse/compone
 import ChatComposerUploads from "discourse/plugins/chat/discourse/components/chat-composer-uploads";
 import ChatReplyingIndicator from "discourse/plugins/chat/discourse/components/chat-replying-indicator";
 import { chatComposerButtons } from "discourse/plugins/chat/discourse/lib/chat-composer-buttons";
+import ChatFormattingToolbar, {
+  SELECTION_TOOLBAR_BUTTONS,
+} from "discourse/plugins/chat/discourse/lib/chat-formatting-toolbar";
 import ChatMessageInteractor from "discourse/plugins/chat/discourse/lib/chat-message-interactor";
-import TextareaInteractor from "discourse/plugins/chat/discourse/lib/textarea-interactor";
 import LocalDatesCreateModal from "discourse/plugins/discourse-local-dates/discourse/components/modal/local-dates-create" with {
   discourseImport: "optional",
 };
@@ -64,20 +64,72 @@ export default class ChatComposer extends Component {
   @service store;
   @service chat;
   @service chatComposerWarningsTracker;
-  @service appEvents;
   @service emojiStore;
   @service currentUser;
   @service modal;
   @service menu;
+  @service chatFormattingBar;
 
   @optionalService composerPresenceManager;
 
   @tracked isFocused = false;
   @tracked inProgressUploadsCount = 0;
+  @tracked richEditorComponent;
+  @tracked contextualToolbar;
 
-  #autocompletes = [];
+  formattingToolbar = this.#buildToolbar();
+  richEditorExtensions;
+
+  // chat addresses the whole channel with @all
+  globalMentions = ["all"];
+
   #registeredScroller = null;
-  #textareaInteractor = null;
+  #addUploads;
+  #richEditorLoading;
+
+  constructor() {
+    super(...arguments);
+
+    if (this.useRichEditor) {
+      this.composer.awaitEditor(this);
+      this.#loadRichEditor();
+    }
+  }
+
+  // the same limits chat cooks with, so the editor can't author more
+  get markdownOptions() {
+    const chat = this.site.markdown_additional_options?.chat;
+    return {
+      featuresOverride: chat?.limited_pretty_text_features,
+      markdownItRules: chat?.limited_pretty_text_markdown_rules,
+    };
+  }
+
+  get showFormattingBar() {
+    return this.canUseRichEditor && this.chatFormattingBar.shown;
+  }
+
+  get showFormattingRow() {
+    return this.showFormattingBar && this.editor && !this.disabled;
+  }
+
+  get canUseRichEditor() {
+    return this.siteSettings.enable_composer_picker_and_rich_chat;
+  }
+
+  // mobile keeps its buttons beside the input box until the formatting rows,
+  // which need them inside it, are available
+  get buttonsBesideInput() {
+    return this.site.mobileView && !this.canUseRichEditor;
+  }
+
+  get useRichEditor() {
+    return this.canUseRichEditor && !!this.currentUser?.useRichEditor;
+  }
+
+  get editor() {
+    return this.composer.editor;
+  }
 
   get shouldRenderMessageDetails() {
     return (
@@ -131,6 +183,54 @@ export default class ChatComposer extends Component {
     return !this.currentUser || this.args.disabled;
   }
 
+  get editorComponent() {
+    return this.useRichEditor ? this.richEditorComponent : TextareaEditor;
+  }
+
+  get submitOnEnter() {
+    return (
+      !this.capabilities.isMobileDevice &&
+      this.currentUser?.user_option.send_shortcut !== SEND_SHORTCUT_META_ENTER
+    );
+  }
+
+  // a handler returning false consumes the key, in either editor
+  get keymap() {
+    const keymap = {
+      ...shortcutKeymap(this.formattingToolbar, () =>
+        buildToolbarEvent(this.editor)
+      ),
+    };
+
+    if (this.canUseRichEditor) {
+      keymap["ctrl+m"] = () => {
+        this.toggleEditor();
+        return false;
+      };
+      keymap["mod+shift+f"] = () => {
+        this.toggleFormattingBar();
+        return false;
+      };
+    }
+
+    if (!this.capabilities.isMobileDevice) {
+      // handlers return whether they acted
+      const unlessCompleting = (handle) => (event) =>
+        this.#isComposingOrCompleting(event) || !handle(event);
+
+      keymap.esc = unlessCompleting((event) => {
+        this.handleEscape(event);
+        return true;
+      });
+      keymap.up = unlessCompleting(() => this.#editOrReplyToLastMessage(false));
+      keymap["shift+up"] = unlessCompleting(() =>
+        this.#editOrReplyToLastMessage(true)
+      );
+    }
+
+    return keymap;
+  }
+
   get showBroadcastOption() {
     return false;
   }
@@ -150,43 +250,107 @@ export default class ChatComposer extends Component {
   persistDraft() {}
 
   @action
-  setupAutocomplete(textarea) {
-    this.#destroyAutocompletes();
-    this.#applyUserAutocomplete(textarea);
-    this.#applyEmojiAutocomplete(textarea);
-    this.#applyCategoryHashtagAutocomplete(textarea);
+  setupEditor(textManipulation) {
+    const { element } = textManipulation;
+
+    // an attribute, as composers of one context can overlap in a transition
+    element.id = this.composerId;
+
+    if (element.tagName === "TEXTAREA") {
+      element.rows = 1;
+      element.setAttribute("autocapitalize", "sentences");
+      element.setAttribute("autocorrect", "on");
+    }
+
+    element.addEventListener("paste", textManipulation.paste);
+    this.composer.registerEditor(textManipulation);
+    // reading the registered editor here would re-run this setup whenever
+    // another composer registers its own
+    this.#refreshTextareaHeight(element);
+
+    this.#applyAutocompletes((options) =>
+      textManipulation.autocomplete({
+        triggerRule: async () => !(await textManipulation.inCodeBlock()),
+        ...options,
+      })
+    );
+
+    this.#autofocus();
+
+    return () => {
+      textManipulation.autocomplete("destroy");
+      element.removeEventListener("paste", textManipulation.paste);
+      this.composer.unregisterEditor(textManipulation);
+    };
   }
 
   @action
-  setupTextareaInteractor(textarea) {
-    if (this.#textareaInteractor) {
-      destroy(this.#textareaInteractor);
+  async toggleEditor({ refocus = true } = {}) {
+    if (!this.canUseRichEditor) {
+      return;
     }
 
-    this.#textareaInteractor = new TextareaInteractor(getOwner(this), textarea);
-    this.composer.textarea = this.#textareaInteractor;
+    const preference = toggledCompositionMode(this.currentUser);
 
-    if (this.site.desktopView && this.args.autofocus) {
-      this.composer.focus({ ensureAtEnd: true, refreshHeight: true });
+    if (!this.useRichEditor) {
+      this.composer.awaitEditor(this);
+      await this.#loadRichEditor();
+    }
+
+    // Removing a focused editor mid-render would flip isFocused during the
+    // same render that reads it.
+    this.editor?.element.blur();
+    this.contextualToolbar = null;
+
+    setCompositionMode(this.currentUser, preference);
+
+    if (refocus) {
+      next(() => this.composer.focus({ ensureAtEnd: true }));
     }
   }
 
-  applyAutocomplete(textarea, options) {
-    const autocompleteHandler = new TextareaAutocompleteHandler(textarea);
-    const modifier = dAutocomplete.setupAutocomplete(
-      getOwner(this),
-      textarea,
-      autocompleteHandler,
-      options
-    );
-    this.#autocompletes.push(modifier);
-    return modifier;
+  @action
+  replaceToolbar(toolbar, owner) {
+    if (toolbar === null && owner && this.contextualToolbar !== owner) {
+      return;
+    }
+    this.contextualToolbar = toolbar;
+  }
+
+  @action
+  setupUploads(addUploads) {
+    this.#addUploads = addUploads;
+  }
+
+  @action
+  uploadFiles(files) {
+    if (!this.canAttachUploads || !this.#addUploads) {
+      return false;
+    }
+    return this.#addUploads(files, { pasted: true });
+  }
+
+  // the mode is a user preference shared with other open composers
+  @action
+  didUpdateEditorMode() {
+    if (this.useRichEditor) {
+      this.#loadRichEditor();
+    }
+  }
+
+  @action
+  toggleFormattingBar() {
+    if (!this.canUseRichEditor) {
+      return;
+    }
+
+    this.chatFormattingBar.toggle();
   }
 
   @action
   didUpdateMessage() {
     this.cancelPersistDraft();
-    this.composer.textarea.value = this.draft.message;
+    this.#refreshTextareaHeight();
     this.persistDraft();
     this.captureMentions({ skipDebounce: true });
   }
@@ -210,9 +374,15 @@ export default class ChatComposer extends Component {
   }
 
   @action
-  focusOrPromptLogin() {
+  focusOrPromptLogin(event) {
     if (!this.currentUser) {
       this.showLogin();
+      return;
+    }
+
+    // clicks inside the editor focus it on their own, and stealing focus
+    // from its controls closes them
+    if (event.target.closest(".chat-composer__input")) {
       return;
     }
 
@@ -227,37 +397,17 @@ export default class ChatComposer extends Component {
   setup() {
     this.#registeredScroller = this.args.scroller;
     this.composer.scroller = this.#registeredScroller;
-    this.appEvents.on("chat:modify-selection", this, "modifySelection");
-    this.appEvents.on(
-      "chat:open-insert-link-modal",
-      this,
-      "openUpsertLinkModal"
-    );
   }
 
   @action
   teardown() {
-    this.#destroyAutocompletes();
-
-    if (this.#textareaInteractor) {
-      if (this.composer.textarea === this.#textareaInteractor) {
-        this.composer.textarea = null;
-      }
-      destroy(this.#textareaInteractor);
-      this.#textareaInteractor = null;
-    }
+    this.composer.stopAwaitingEditor(this);
 
     if (this.composer.scroller === this.#registeredScroller) {
       this.composer.scroller = null;
     }
     this.#registeredScroller = null;
 
-    this.appEvents.off("chat:modify-selection", this, "modifySelection");
-    this.appEvents.off(
-      "chat:open-insert-link-modal",
-      this,
-      "openUpsertLinkModal"
-    );
     this.pane.sending = false;
   }
 
@@ -266,10 +416,7 @@ export default class ChatComposer extends Component {
     this.modal.show(LocalDatesCreateModal, {
       model: {
         insertDate: (markup) => {
-          this.composer.textarea.addText(
-            this.composer.textarea.getSelected(),
-            markup
-          );
+          this.editor.addText(this.editor.getSelected(), markup);
           this.composer.focus();
         },
       },
@@ -292,7 +439,7 @@ export default class ChatComposer extends Component {
   onInput(event) {
     this.draft.draftSaved = false;
     this.draft.message = event.target.value;
-    this.composer.textarea.refreshHeight();
+    this.#refreshTextareaHeight();
     this.reportReplyingPresence();
     this.persistDraft();
     this.captureMentions();
@@ -304,7 +451,7 @@ export default class ChatComposer extends Component {
 
     this.inProgressUploadsCount = inProgressUploadsCount || 0;
 
-    this.composer.textarea?.focus();
+    this.composer.focus();
     this.reportReplyingPresence();
 
     // Only persist once uploads settle.
@@ -352,7 +499,7 @@ export default class ChatComposer extends Component {
 
     await this.args.onSendMessage(this.draft);
     if (!this.isDestroying) {
-      this.composer.textarea?.refreshHeight();
+      this.#refreshTextareaHeight();
     }
   }
 
@@ -403,22 +550,6 @@ export default class ChatComposer extends Component {
     );
   }
 
-  @action
-  modifySelection(event, options = { type: null, context: null }) {
-    if (options.context !== this.context) {
-      return;
-    }
-
-    const sel = this.composer.textarea.getSelected("", { lineVal: true });
-    if (options.type === "bold") {
-      this.composer.textarea.applySurround(sel, "**", "**", "bold_text");
-    } else if (options.type === "italic") {
-      this.composer.textarea.applySurround(sel, "_", "_", "italic_text");
-    } else if (options.type === "code") {
-      this.composer.textarea.applySurround(sel, "`", "`", "code_text");
-    }
-  }
-
   forceScrollPosition() {
     if (!this.capabilities.isIOS || this.capabilities.isIpadOS) {
       return;
@@ -450,86 +581,19 @@ export default class ChatComposer extends Component {
   }
 
   @action
-  onKeyDown(event) {
-    if (
-      this.capabilities.isMobileDevice ||
-      event.altKey ||
-      event.isComposing ||
-      this.#isAutocompleteDisplayed()
-    ) {
-      return;
-    }
-
-    if (event.key === "Escape" && !event.shiftKey) {
-      return this.handleEscape(event);
-    }
-
-    if (event.key === "Enter") {
-      const shortcutPreference = this.currentUser.user_option.send_shortcut;
-      const send =
-        (shortcutPreference !== SEND_SHORTCUT_META_ENTER && !event.shiftKey) ||
-        event.ctrlKey ||
-        event.metaKey;
-
-      if (!send) {
-        // insert newline
-        return;
-      }
-
-      this.onSend();
-      event.preventDefault();
-      return false;
-    }
-
-    if (event.key === "ArrowUp" && !this.hasContent && !this.draft.editing) {
-      if (event.shiftKey && this.lastMessage?.replyable) {
-        this.composer.replyTo(this.lastMessage);
-      } else {
-        const editableMessage = this.lastUserMessage(this.currentUser);
-        if (editableMessage?.editable) {
-          this.composer.edit(editableMessage);
-          this.args.channel.draft = editableMessage;
-        }
-      }
-    }
-  }
-
-  @action
-  openUpsertLinkModal(event, options = { context: null }) {
-    if (options.context !== this.context) {
-      return;
-    }
-
-    const selected = this.composer.textarea.getSelected("", { lineVal: true });
-    const hasSelection = !!selected && selected.start !== selected.end;
+  openLinkModal(toolbarEvent) {
+    const { selected } = toolbarEvent;
     this.modal.show(UpsertHyperlink, {
       model: {
-        hasSelection,
-        toolbarEvent: {
-          selected,
-          addText: (text) => this.composer.textarea.addText(selected, text),
-          applyLink: (url) => this.composer.textarea.applyLink(url),
-        },
+        hasSelection: selected.start !== selected.end,
+        toolbarEvent,
       },
     });
   }
 
   @action
-  onSelectEmoji(emoji, context = {}) {
-    const textareaInteractor = this.composer.textarea;
-
-    if (context?.emojiTermStart != null) {
-      const value = textareaInteractor.textarea.value;
-      const valueUpToCursor = `${value.substring(0, context.emojiTermStart)}:${emoji}: `;
-      const valueAfterCursor = value.substring(context.emojiTermEnd + 1);
-      textareaInteractor.value = `${valueUpToCursor}${valueAfterCursor}`;
-      textareaInteractor.textarea.setSelectionRange(
-        valueUpToCursor.length,
-        valueUpToCursor.length
-      );
-    } else {
-      textareaInteractor.emojiSelected(emoji);
-    }
+  onSelectEmoji(emoji) {
+    this.editor.emojiSelected(emoji);
 
     if (this.site.desktopView) {
       this.composer.focus();
@@ -548,254 +612,181 @@ export default class ChatComposer extends Component {
     }
   }
 
+  async #loadRichEditor() {
+    this.#richEditorLoading ??= this.#importRichEditor();
+    await this.#richEditorLoading;
+  }
+
+  async #importRichEditor() {
+    const component = await loadRichEditor();
+
+    // read after the load, which registers the default extensions; mobile
+    // keeps its native selection menu
+    if (!this.site.mobileView) {
+      const selectionToolbar = this.#buildToolbar(SELECTION_TOOLBAR_BUTTONS);
+      this.richEditorExtensions = [
+        ...getExtensions(),
+        // the formatting bar already offers the same buttons
+        selectionToolbarExtension(() =>
+          this.showFormattingBar || this.contextualToolbar
+            ? null
+            : selectionToolbar
+        ),
+      ];
+    }
+
+    this.richEditorComponent = component;
+  }
+
+  #buildToolbar(only) {
+    return new ChatFormattingToolbar({
+      siteSettings: this.siteSettings,
+      capabilities: this.capabilities,
+      site: this.site,
+      only,
+      getEditor: () => this.editor,
+      openLinkModal: this.openLinkModal,
+    });
+  }
+
+  #autofocus() {
+    if (this.site.desktopView && this.args.autofocus) {
+      next(() => this.composer.focus({ ensureAtEnd: true }));
+    }
+  }
+
+  #editOrReplyToLastMessage(reply) {
+    if (this.hasContent || this.draft.editing) {
+      return false;
+    }
+
+    if (reply && this.lastMessage?.replyable) {
+      this.composer.replyTo(this.lastMessage);
+      return true;
+    }
+
+    const editableMessage = this.lastUserMessage(this.currentUser);
+    if (!editableMessage?.editable) {
+      return false;
+    }
+
+    this.composer.edit(editableMessage);
+    this.args.channel.draft = editableMessage;
+    return true;
+  }
+
   #addMentionedUser(userData) {
     const user = this.store.createRecord("user", userData);
     this.draft.mentionedUsers.set(user.id, user);
   }
 
-  #destroyAutocompletes() {
-    for (const autocomplete of this.#autocompletes) {
-      destroy(autocomplete);
-    }
-    this.#autocompletes = [];
-  }
-
-  #applyUserAutocomplete(textarea) {
-    if (!this.siteSettings.enable_mentions) {
-      return;
+  #applyAutocompletes(apply) {
+    if (this.siteSettings.enable_mentions) {
+      apply(this.#userAutocompleteOptions());
     }
 
-    this.applyAutocomplete(textarea, {
-      component: UserAutocompleteResults,
-      key: UserAutocompleteResults.TRIGGER_KEY,
-      width: "100%",
-      treatAsTextarea: true,
-      fixedTextareaPosition: true,
-      autoSelectFirstSuggestion: true,
-      transformComplete: (obj) => {
-        if (obj.isUser) {
-          this.#addMentionedUser(cloneJSON(obj));
-        }
-        validateSearchResult(obj);
-        return obj.username || obj.name;
-      },
-      dataSource: (term) => {
-        destroyUserStatuses();
-        return userSearch({ term, includeGroups: true }).then((result) => {
-          if (result?.users?.length > 0) {
-            const presentUserNames = this.chat.presenceChannel.users?.map(
-              (item) => item.username
-            );
-            result.users.forEach((user) => {
-              if (presentUserNames.includes(user.username)) {
-                user.cssClasses = "is-online";
-              }
-            });
-            initUserStatusHtml(getOwner(this), result.users);
-          }
-          return result;
-        });
-      },
-      onRender: (options) => {
-        renderUserStatusHtml(options);
-      },
-      afterComplete: (text, event) => {
-        event.preventDefault();
-        this.composer.textarea.value = text;
-        this.composer.focus();
-        this.captureMentions();
-      },
-      onClose: destroyUserStatuses,
-    });
-  }
+    if (this.siteSettings.enable_emoji) {
+      apply(this.#emojiAutocompleteOptions());
+    }
 
-  #applyCategoryHashtagAutocomplete(textarea) {
-    this.applyAutocomplete(
-      textarea,
+    apply(
       hashtagAutocompleteOptions(
         this.site.hashtag_configurations["chat-composer"],
         {
           fixedTextareaPosition: true,
-          treatAsTextarea: true,
-          afterComplete: (text, event) => {
-            event.preventDefault();
-            this.composer.textarea.value = text;
-            this.composer.focus();
-          },
+          afterComplete: () => this.composer.focus(),
         }
       )
     );
   }
 
-  #applyEmojiAutocomplete(textarea) {
-    if (!this.siteSettings.enable_emoji) {
-      return;
-    }
-
-    this.applyAutocomplete(textarea, {
-      component: EmojiAutocompleteResults,
-      key: EmojiAutocompleteResults.TRIGGER_KEY,
-      afterComplete: (text, event) => {
-        event.preventDefault();
-        this.composer.textarea.value = text;
-        this.composer.focus();
-      },
-      treatAsTextarea: true,
+  #userAutocompleteOptions() {
+    return {
+      ...mentionAutocompleteOptions({
+        owner: getOwner(this),
+        decorateUsers: (users) => {
+          const present = this.chat.presenceChannel.users?.map(
+            (user) => user.username
+          );
+          users.forEach((user) => {
+            if (present?.includes(user.username)) {
+              user.cssClasses = "is-online";
+            }
+          });
+        },
+        onSelect: (result) => {
+          if (result.isUser) {
+            this.#addMentionedUser(cloneJSON(result));
+          }
+        },
+      }),
+      width: "100%",
       fixedTextareaPosition: true,
-      onKeyUp: (text, cp) => {
-        const matches =
-          /(?:^|[\s.\?,@\/#!%&*;:\[\]{}=\-_()+])(:(?!:).?[\w-]*:?(?!:)(?:t\d?)?:?)$/gi.exec(
-            text.substring(0, cp)
-          );
-
-        if (matches && matches[1]) {
-          return [matches[1]];
-        }
+      autoSelectFirstSuggestion: true,
+      afterComplete: () => {
+        this.composer.focus();
+        this.captureMentions();
       },
-      transformComplete: async (v) => {
-        if (v.code) {
-          return `${v.code}:`;
-        } else {
-          // Capture emoji term positioning before opening the emoji picker which resets the textarea state
-          const textareaInteractor = this.composer.textarea;
-          const currentValue = textareaInteractor.textarea.value;
-          const currentCaretPos = textareaInteractor.textarea.selectionStart;
+    };
+  }
 
-          let emojiContext = null;
+  #emojiAutocompleteOptions() {
+    return {
+      ...emojiAutocompleteOptions({
+        site: this.site,
+        siteSettings: this.siteSettings,
+        emojiStore: this.emojiStore,
+        context: "chat",
+        openPicker: (term) => this.#openEmojiPicker(term),
+        // quick typing shouldn't trip the autocomplete
+        minLength: 2,
+        ignoreEmoticons: true,
+      }),
+      fixedTextareaPosition: true,
+      afterComplete: () => this.composer.focus(),
+    };
+  }
 
-          if (currentValue && currentCaretPos !== undefined) {
-            const textBeforeCursor = currentValue.substring(0, currentCaretPos);
-            const incompleteMatch =
-              textBeforeCursor.match(/(:[\p{L}\p{N}_-]+)$/u);
+  async #openEmojiPicker(term) {
+    // the picker takes focus, which resets a textarea's selection
+    const { start, end } = this.editor.getSelected();
 
-            if (incompleteMatch) {
-              emojiContext = {
-                emojiTermStart: currentCaretPos - incompleteMatch[1].length,
-                emojiTermEnd: currentCaretPos - 1,
-              };
-            }
-          }
+    // Close the keyboard before showing the emoji picker
+    // it avoids a whole range of bugs on iOS
+    await waitForClosedKeyboard(this.site, this.capabilities);
 
-          const menuOptions = {
-            identifier: "emoji-picker",
-            groupIdentifier: "emoji-picker",
-            component: EmojiPickerDetached,
-            context: "chat",
-            modalForMobile: true,
-            data: {
-              didSelectEmoji: (emoji) => {
-                this.onSelectEmoji(emoji, emojiContext);
-              },
-              term: v.term,
-              context: "chat",
-            },
-          };
-
-          // Close the keyboard before showing the emoji picker
-          // it avoids a whole range of bugs on iOS
-          await waitForClosedKeyboard(this.site, this.capabilities);
-
-          const virtualElement = virtualElementFromTextRange();
-          this.menuInstance = await this.menu.show(virtualElement, menuOptions);
-          return "";
-        }
-      },
-      dataSource: (term) => {
-        return new Promise((resolve) => {
-          const full = `:${term}`;
-          term = term.toLowerCase();
-
-          // We need to avoid quick emoji autocomplete cause it can interfere with quick
-          // typing, set minimal length to 2
-          let minLength = Math.max(
-            this.siteSettings.emoji_autocomplete_min_chars,
-            2
-          );
-
-          if (term.length < minLength) {
-            return resolve(SKIP);
-          }
-
-          // bypass :-p and other common typed smileys
-          if (
-            !term.match(
-              /[^-\{\}\[\]\(\)\*_\<\>\\\/].*[^-\{\}\[\]\(\)\*_\<\>\\\/]/
-            )
-          ) {
-            return resolve(SKIP);
-          }
-
-          if (term === "") {
-            const favorites = this.emojiStore.favoritesForContext("chat");
-            if (favorites.length > 0) {
-              return resolve(favorites.slice(0, 5));
-            } else {
-              return resolve([
-                "slight_smile",
-                "smile",
-                "wink",
-                "sunny",
-                "blush",
-              ]);
-            }
-          }
-
-          // note this will only work for emojis starting with :
-          // eg: :-)
-          const emojiTranslation = this.site.custom_emoji_translation || {};
-          const allTranslations = Object.assign(
-            {},
-            translations,
-            emojiTranslation
-          );
-          if (allTranslations[full]) {
-            return resolve([allTranslations[full]]);
-          }
-
-          const emojiDenied = this.site.denied_emojis || [];
-          const match = term.match(/^:?(.*?):t([2-6])?$/);
-          if (match) {
-            const name = match[1];
-            const scale = match[2];
-
-            if (isSkinTonableEmoji(name) && !emojiDenied.includes(name)) {
-              if (scale) {
-                return resolve([`${name}:t${scale}`]);
-              } else {
-                return resolve([2, 3, 4, 5, 6].map((x) => `${name}:t${x}`));
-              }
-            }
-          }
-
-          loadEmojiSearchAliases().then((searchAliases) => {
-            const options = emojiSearch(term, {
-              maxResults: 5,
-              diversity: this.emojiStore.diversity,
-              exclude: emojiDenied,
-              searchAliases,
-            });
-
-            resolve(options);
-          });
-        })
-          .then((list) => {
-            if (list === SKIP) {
-              return;
-            }
-            return list.map((code) => ({ code, src: emojiUrlFor(code) }));
-          })
-          .then((list) => {
-            if (list?.length) {
-              list.push({ label: i18n("composer.more_emoji"), term });
-            }
-            return list;
-          });
+    this.menuInstance = await this.menu.show(virtualElementFromTextRange(), {
+      identifier: "emoji-picker",
+      groupIdentifier: "emoji-picker",
+      component: EmojiPickerDetached,
+      context: "chat",
+      modalForMobile: true,
+      data: {
+        didSelectEmoji: (emoji) => {
+          this.editor.selectText(start, end - start, { scroll: false });
+          this.onSelectEmoji(emoji);
+        },
+        term,
+        context: "chat",
       },
     });
   }
 
-  #isAutocompleteDisplayed() {
-    return document.querySelector(".autocomplete");
+  #isComposingOrCompleting(event) {
+    return event.isComposing || isAutocompleteOpen();
+  }
+
+  #refreshTextareaHeight(textarea = this.editor?.element) {
+    if (textarea?.tagName !== "TEXTAREA") {
+      return;
+    }
+
+    schedule("afterRender", () => {
+      // `auto` first, or the textarea won't shrink
+      textarea.style.height = "auto";
+      // +1 avoids a scrollbar from rounding on some browsers
+      textarea.style.height = `${textarea.scrollHeight + 1}px`;
+    });
   }
 
   #deleteEmptyMessage() {
@@ -811,7 +802,12 @@ export default class ChatComposer extends Component {
     {{! eslint-disable ember/template-no-pointer-down-event-binding }}
     {{! eslint-disable ember/template-no-invalid-interactive }}
 
-    <div class="chat-composer__wrapper">
+    <div
+      class={{dConcatClass
+        "chat-composer__wrapper"
+        (if this.buttonsBesideInput "--buttons-beside-input")
+      }}
+    >
       {{#if this.shouldRenderMessageDetails}}
         <ChatComposerMessageDetails
           @cancelAction={{this.resetDraft}}
@@ -837,7 +833,7 @@ export default class ChatComposer extends Component {
         {{willDestroy this.cancelPersistDraft}}
       >
         <div class="chat-composer__outer-container">
-          {{#if this.site.mobileView}}
+          {{#if this.buttonsBesideInput}}
             <ChatComposerDropdown
               @buttons={{this.dropdownButtons}}
               @isDisabled={{this.disabled}}
@@ -845,71 +841,111 @@ export default class ChatComposer extends Component {
           {{/if}}
 
           <div class="chat-composer__inner-container">
-            {{#if this.site.desktopView}}
-              <ChatComposerDropdown
-                @buttons={{this.dropdownButtons}}
-                @isDisabled={{this.disabled}}
-              />
-            {{/if}}
-
-            <div
-              class="chat-composer__input-container"
-              {{on "click" this.focusOrPromptLogin}}
-            >
-              <DTextarea
-                autocapitalize="sentences"
-                autocorrect="on"
-                class="chat-composer__input"
-                data-chat-composer-context={{this.context}}
-                disabled={{this.disabled}}
-                id={{this.composerId}}
-                placeholder={{this.placeholder}}
-                rows={{1}}
-                type="text"
-                value={{readonly this.draft.message}}
-                {{preventScrollOnFocus}}
-                {{forceScrollingElementPosition}}
-                {{didInsert this.setupTextareaInteractor}}
-                {{on "input" this.onInput}}
-                {{on "keydown" this.onKeyDown}}
-                {{on "focusin" this.onTextareaFocusIn}}
-                {{on "focusout" this.onTextareaFocusOut}}
-                {{didInsert this.setupAutocomplete}}
-              />
-            </div>
-
-            {{#each this.inlineButtons as |button|}}
-              <DButton
-                class="-{{button.id}}"
-                disabled={{or this.disabled button.disabled}}
-                tabindex={{if button.disabled -1 0}}
-                @icon={{button.icon}}
-                {{on "click" (fn this.handleInlineButtonAction button.action)}}
-                {{on "focus" (fn this.computeIsFocused true)}}
-                {{on "blur" (fn this.computeIsFocused false)}}
-              />
-            {{/each}}
-
-            <PluginOutlet
-              @name="chat-composer-inline-buttons"
-              @outletArgs={{lazyHash composer=this channel=@channel}}
-            />
-
-            {{#if this.site.desktopView}}
-              <DButton
-                class="-send"
-                disabled={{or this.disabled (not this.sendEnabled)}}
-                tabindex={{if this.sendEnabled 0 -1}}
-                title={{i18n "chat.composer.send"}}
-                @icon="paper-plane"
-                {{on "click" this.onSend}}
+            {{#if
+              (and
+                this.useRichEditor this.contextualToolbar (not this.disabled)
+              )
+            }}
+              <div
+                aria-label={{i18n "chat.composer.formatting"}}
+                class="chat-composer__contextual-toolbar"
+                role="toolbar"
+              >
+                <ToolbarButtons @data={{this.contextualToolbar}} />
+              </div>
+            {{else if this.showFormattingRow}}
+              <div
+                aria-label={{i18n "chat.composer.formatting"}}
+                class="chat-composer__formatting-bar"
+                role="toolbar"
                 {{on "mousedown" this.trapMouseDown}}
-                {{on "focus" (fn this.computeIsFocused true)}}
-                {{on "blur" (fn this.computeIsFocused false)}}
-              />
+              >
+                <ToolbarButtons @data={{this.formattingToolbar}} />
+              </div>
             {{/if}}
+
+            <div class="chat-composer__input-row">
+              {{#unless this.buttonsBesideInput}}
+                <ChatComposerDropdown
+                  @buttons={{this.dropdownButtons}}
+                  @isDisabled={{this.disabled}}
+                />
+              {{/unless}}
+
+              <div
+                class="chat-composer__input-container"
+                {{on "click" this.focusOrPromptLogin}}
+                {{didUpdate this.didUpdateEditorMode this.useRichEditor}}
+              >
+                {{#if this.editorComponent}}
+                  <this.editorComponent
+                    @change={{this.onInput}}
+                    @class="chat-composer__input"
+                    @disabled={{this.disabled}}
+                    @eventPrefix={{null}}
+                    @extensions={{this.richEditorExtensions}}
+                    @focusIn={{this.onTextareaFocusIn}}
+                    @focusOut={{this.onTextareaFocusOut}}
+                    @globalMentions={{this.globalMentions}}
+                    @hashtagContext="chat-composer"
+                    @keymap={{this.keymap}}
+                    @lineBreakOnEnter={{true}}
+                    @markdownOptions={{this.markdownOptions}}
+                    @onSetup={{this.setupEditor}}
+                    @onSubmit={{this.onSend}}
+                    @placeholder={{this.placeholder}}
+                    @replaceToolbar={{this.replaceToolbar}}
+                    @submitOnEnter={{this.submitOnEnter}}
+                    @toggleRichEditor={{this.toggleEditor}}
+                    @trailingParagraph={{false}}
+                    @uploadFiles={{this.uploadFiles}}
+                    @value={{this.draft.message}}
+                  />
+                {{/if}}
+              </div>
+
+              {{#each this.inlineButtons as |button|}}
+                <DButton
+                  aria-label={{button.ariaLabel}}
+                  class={{dConcatClass
+                    (concat "-" button.id)
+                    button.classNames
+                  }}
+                  disabled={{or this.disabled button.disabled}}
+                  tabindex={{if button.disabled -1 0}}
+                  title={{button.title}}
+                  @icon={{button.icon}}
+                  {{on
+                    "click"
+                    (fn this.handleInlineButtonAction button.action)
+                  }}
+                  {{on "focus" (fn this.computeIsFocused true)}}
+                  {{on "blur" (fn this.computeIsFocused false)}}
+                />
+              {{/each}}
+
+              <PluginOutlet
+                @name="chat-composer-inline-buttons"
+                @outletArgs={{lazyHash composer=this channel=@channel}}
+              />
+
+              {{#unless this.buttonsBesideInput}}
+                <DButton
+                  class="-send"
+                  disabled={{or this.disabled (not this.sendEnabled)}}
+                  tabindex={{if this.sendEnabled 0 -1}}
+                  title={{i18n "chat.composer.send"}}
+                  @icon="paper-plane"
+                  {{on "click" this.onSend}}
+                  {{on "mousedown" this.trapMouseDown}}
+                  {{on "focus" (fn this.computeIsFocused true)}}
+                  {{on "blur" (fn this.computeIsFocused false)}}
+                />
+              {{/unless}}
+            </div>
           </div>
-          {{#if this.site.mobileView}}
+
+          {{#if this.buttonsBesideInput}}
             <DButton
               class="-send"
               disabled={{or this.disabled (not this.sendEnabled)}}
@@ -938,9 +974,10 @@ export default class ChatComposer extends Component {
 
       {{#if this.canAttachUploads}}
         <ChatComposerUploads
-          @composerInputEl={{this.composer.textarea.element}}
+          @composerInputEl={{this.editor.element}}
           @existingUploads={{this.draft.uploads}}
           @fileUploadElementId={{this.fileUploadElementId}}
+          @onSetup={{this.setupUploads}}
           @onUploadChanged={{this.onUploadChanged}}
           @uploadDropZone={{@uploadDropZone}}
         />

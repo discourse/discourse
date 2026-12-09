@@ -34,6 +34,9 @@ ug:
         go: "باشلا"
       fold:
         to: "كىمگە"
+      liquid:
+        sections:
+          tags: "بەلگە"
     user_api_key:
       authorize: "دەلىللە"
       deny: "ۋاز كەچ"
@@ -2970,10 +2973,6 @@ ug:
       publish: "ھەمبەھىر دەسلەپكى نۇسخا تارقات"
       confirm_publish: "بۇ دەسلەپكى نۇسخىنى راستىنلا تارقىتامسىز؟"
       publishing: "تېما ئېلان قىلىۋاتىدۇ…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "تەپسىلىي سانلىق مەلۇمات"
     composer:
       autocomplete:
         username_missing: "تاللانغان ئۆزلۈكىدىن تولۇقلاش نەتىجىسىدە ئىشلەتكۈچى ئاتى كەم."

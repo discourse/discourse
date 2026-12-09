@@ -49,4 +49,25 @@ module("Unit | Lib | nested-topic-model", function (hooks) {
       "records the ordering used by the server"
     );
   });
+
+  test("hydrates topic details into the reactive store", function (assert) {
+    const model = processNestedRootResponse({
+      data: {
+        topic: {
+          id: 99,
+          slug: "nested-details",
+          details: { notification_level: 2, can_create_post: true },
+        },
+        roots: [],
+      },
+      params: {},
+      site: this.owner.lookup("service:site"),
+      siteSettings: this.owner.lookup("service:site-settings"),
+      store: this.owner.lookup("service:store"),
+    });
+
+    assert.true(model.topic.details.loaded, "marks details loaded");
+    assert.strictEqual(model.topic.details.notification_level, 2);
+    assert.strictEqual(model.topic.details.topic, model.topic);
+  });
 });

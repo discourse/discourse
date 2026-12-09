@@ -246,6 +246,12 @@ fr:
           no_llm_configured: "Aucun LLM n'est configuré pour l'agent '%{agent}'. Sélectionnez un modèle LLM ou configurez un LLM par défaut pour l'agent ou le site."
     tools:
       custom_name: "%{name} (personnalisé)"
+      catalog_names:
+        create_category: "Créer une catégorie"
+        delete_category: "Supprimer la catégorie"
+        edit_category: "Mettre à jour la catégorie"
+        list_categories: "Répertorier les catégories"
+        list_tags: "Répertorier les étiquettes"
       presets:
         browse_web_jina:
           name: "Parcourir le Web (jina.ai)"
@@ -840,6 +846,9 @@ fr:
         errors:
           tagging_disabled: "L'étiquetage n'est pas activé sur ce site."
       edit_category:
+        errors:
+          not_found: "Catégorie introuvable."
+      get_category:
         errors:
           not_found: "Catégorie introuvable."
       set_category_permissions:

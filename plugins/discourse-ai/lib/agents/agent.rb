@@ -165,6 +165,7 @@ module DiscourseAi
             Tools::ReadSiteSetting,
             Tools::ListUpcomingChanges,
             Tools::ListMcpActivity,
+            Tools::ConnectAiApp,
             Tools::LoadAdminTools,
             Tools::ChangeSiteSetting,
             Tools::GenerateAppearanceChange,

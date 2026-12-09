@@ -212,9 +212,7 @@ export default class ComposerService extends Service {
   }
 
   set allowPreview(value) {
-    // the editor confirms the prediction during render; skipping the no-op
-    // write avoids dirtying an already-consumed tag
-    if (this.allowPreview === value) {
+    if (this._allowPreview === value) {
       return;
     }
 
@@ -1341,6 +1339,10 @@ export default class ComposerService extends Service {
       if (formTemplateData) {
         this.model.set("reply", formTemplateData);
       } else {
+        this.set("lastValidatedAt", Date.now());
+        this.appEvents.trigger("composer-service:last-validated-at-updated", {
+          model: this.model,
+        });
         return;
       }
     }

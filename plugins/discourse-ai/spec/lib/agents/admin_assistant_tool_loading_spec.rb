@@ -35,6 +35,20 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
       expect(prompt.system_message_text).not_to include(appearance_tool.custom_system_message.strip)
     end
 
+    it "knows from the start when to offer connecting the admin's own AI app, in private" do
+      expect(assistant.craft_prompt(context).tools.map(&:name)).not_to include("connect_ai_app")
+
+      topic = Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
+      context.topic_id = topic.id
+      context.private_message = true
+      prompt = assistant.craft_prompt(context)
+
+      expect(prompt.tools.map(&:name)).to include("connect_ai_app")
+      expect(prompt.system_message_text).to include(
+        DiscourseAi::Agents::Tools::ConnectAiApp.custom_system_message.strip,
+      )
+    end
+
     it "offers MCP activity only in a conversation nobody else reads" do
       topic = Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
       context.topic_id = topic.id

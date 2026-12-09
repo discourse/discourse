@@ -20,6 +20,10 @@ es:
         go: "Ir"
       fold:
         to: "a"
+      liquid:
+        sections:
+          tags: "etiquetas"
+          filters: "Filtros"
     user_api_key:
       title: 'Autorizar a «%{application_name}»'
       authorize: "Autorizar"
@@ -2941,10 +2945,6 @@ es:
       publish: "Publicar borrador compartido"
       confirm_publish: "¿Seguro que quieres publicar este borrador?"
       publishing: "Publicando tema…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Metadatos"
     composer:
       autocomplete:
         username_missing: "Falta el nombre de usuario en el resultado de autocompletar seleccionado."
