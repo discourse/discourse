@@ -1,0 +1,54 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+hu:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Név"
+            channels:
+              label: "Csatornák"
+              schema:
+                properties:
+                  type:
+                    label: "Típus"
+                  id:
+                    label: "ID"
+  create_channel:
+    action: "Csatorna létrehozása"
+    title: "Csatorna létrehozása"
+    types:
+      text:
+        title: "Szöveg"
+      forum:
+        title: "Fórum"
+    name: "Csatorna neve"
+    container_name: "Csevegőcsatornák"
+    submit: "Csatorna létrehozása"
+  channel_menu:
+    name: "Név"
+    move_up: "Mozgatás fel"
+    move_down: "Mozgatás le"
+    delete: "Törlés"
+    notifications: "Értesítések"
+    default: "Alapértelmezett"
+    mute: "Lenémít"
+    copy_link: "Hivatkozás másolása"
+    link_copied: "Hivatkozás másolva"
+    privacy: "Adatvédelem"
+  channel_header:
+    back: "%{name}-hoz vissza"
+    more: "Több"
+    threads: "Szálak"
+    pins: "Rögzített üzenetek"
+    settings: "Csatornabeállítások"
+  member_list:
+    title: "Tagok"
+    online: "Online"
+    offline: "Offline"

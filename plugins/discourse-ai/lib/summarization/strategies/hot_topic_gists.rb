@@ -56,7 +56,7 @@ module DiscourseAi
 
           posts_data =
             Post
-              .where(topic_id: target.id)
+              .where(topic_id: target.id, hidden: false)
               .joins(:user)
               .where("post_number IN (?)", recent_hot_posts << op_post_number)
               .order(:post_number)

@@ -4,22 +4,56 @@ import {
   fillIn as fillControl,
   find,
   triggerEvent,
+  triggerKeyEvent,
   visit,
+  waitFor,
+  waitUntil,
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
 import interceptClick from "discourse/lib/intercept-click";
 import {
+  codeEditorCompletions,
   codeEditorValue,
+  codeEditorView,
   fillInCodeEditor,
 } from "discourse/tests/helpers/code-editor-helper";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
+function completionLabels() {
+  return [
+    ...document.querySelectorAll(
+      ".cm-tooltip-autocomplete .cm-completionLabel"
+    ),
+  ].map((label) => label.textContent.trim());
+}
+
+async function typeAndComplete(view, text, expected) {
+  // An open list survives a whole-document replacement, so close it first.
+  if (document.querySelector(".cm-tooltip-autocomplete")) {
+    await triggerKeyEvent(view.contentDOM, "keydown", "Escape");
+    await waitUntil(() => !document.querySelector(".cm-tooltip-autocomplete"));
+  }
+  view.dispatch({
+    changes: { from: 0, to: view.state.doc.length, insert: text },
+    selection: { anchor: text.length },
+    userEvent: "input.type",
+  });
+  try {
+    await waitUntil(() => completionLabels().includes(expected));
+  } catch {
+    throw new Error(
+      `"${text}" offered [${completionLabels()}], not "${expected}"`
+    );
+  }
+  return completionLabels();
+}
+
 acceptance("Blog themes", function (needs) {
   needs.user({ admin: true });
-  needs.settings({ blog_enabled: true });
+  needs.settings({ blog_enabled: true, blog_custom_themes_enabled: true });
   needs.site({
     blogs: [{ id: 1, is_default: true, base_url: "https://blog.example.com" }],
   });
@@ -237,6 +271,28 @@ acceptance("Blog themes", function (needs) {
       "<main>Unsaved author edits</main>"
     );
     const editor = find(".blog-theme-editor__template-control");
+    const view = codeEditorView('[data-name="template_layout"]');
+    const insertVariable = async (name) => {
+      await click(".blog-theme-editor__variables");
+      await fillControl('input[aria-label="Find a variable"]', name);
+      await click(".blog-theme-variables__insert");
+    };
+
+    await insertVariable("site.title");
+    assert.strictEqual(
+      codeEditorValue('[data-name="template_layout"]'),
+      "<main>Unsaved author edits</main>\n{{ site.title }}",
+      "before the author places the cursor, the snippet goes at the end"
+    );
+
+    await fillInCodeEditor(
+      '[data-name="template_layout"]',
+      "<main>Unsaved author edits</main>"
+    );
+    view.dispatch({
+      selection: { anchor: "<main>".length },
+      userEvent: "select.pointer",
+    });
 
     await click(".blog-theme-editor__variables");
     assert
@@ -256,17 +312,10 @@ acceptance("Blog themes", function (needs) {
     assert
       .dom(".blog-theme-variables")
       .doesNotExist("inserting a snippet closes the reference");
-    assert.true(
-      codeEditorValue('[data-name="template_layout"]').includes(
-        "article.body_html"
-      ),
-      "the inserted snippet is visible in the editor"
-    );
-    assert.true(
-      codeEditorValue('[data-name="template_layout"]').includes(
-        "Unsaved author edits"
-      ),
-      "inserting preserves the author's changes"
+    assert.strictEqual(
+      codeEditorValue('[data-name="template_layout"]'),
+      "<main>{{ article.body_html }}Unsaved author edits</main>",
+      "the snippet lands at the cursor and keeps the author's changes"
     );
     assert.strictEqual(
       find(".blog-theme-editor__template-control"),
@@ -283,6 +332,20 @@ acceptance("Blog themes", function (needs) {
       "FormKit retains the snippet across tab changes"
     );
 
+    const remounted = codeEditorView('[data-name="template_layout"]');
+    assert.notStrictEqual(remounted, view, "the template editor was remounted");
+    const previous = remounted.state.doc.toString();
+    await insertVariable("site.title");
+    assert.strictEqual(
+      remounted.state.doc.toString(),
+      `${previous}\n{{ site.title }}`,
+      "insertion targets the new editor and appends until its cursor is placed"
+    );
+    assert.false(
+      view.state.doc.toString().includes("site.title"),
+      "the destroyed editor is no longer used"
+    );
+
     await click(".blog-theme-editor__restore-default");
     await click(".dialog-footer .btn-primary");
     assert
@@ -293,6 +356,108 @@ acceptance("Blog themes", function (needs) {
       .doesNotExist(
         "the override is removed rather than replaced with a hidden copy"
       );
+  });
+
+  test("completes template variables, their properties, and the allowed filters", async function (assert) {
+    pretender.get("/admin/plugins/blog/theme-authoring.json", () =>
+      response({
+        templates: { template_layout: "<main></main>" },
+        articles: [{ id: 1, title: "Published sample" }],
+        variables: {
+          site: { title: "Example blog" },
+          article: { title: "Published sample", body_html: "<p>Body</p>" },
+          articles: [{ title: "Published sample" }],
+          labels: { read_more: "Read more", posted: "Posted %{date}" },
+        },
+        tags: ["for", "if", "raw"],
+        filters: ["h", "upcase"],
+      })
+    );
+
+    await visit("/admin/plugins/blog/themes/candidate/edit");
+    await click('[data-authoring-tab="template_layout"]');
+    await click(".blog-theme-editor__customize");
+    await waitFor(
+      ".blog-theme-editor__template-control .cm-content span[class]"
+    );
+    const view = codeEditorView('[data-name="template_layout"]');
+
+    assert.true(
+      (await typeAndComplete(view, "{{ si", "site")).includes("site"),
+      "top-level variables"
+    );
+    await typeAndComplete(view, "{{ content", "content_html");
+    assert
+      .dom(".cm-tooltip-autocomplete .cm-completionDetail")
+      .doesNotExist("strings carry no trust badge, even with an HTML name");
+
+    const articleProperties = await typeAndComplete(
+      view,
+      "{{ article.",
+      "body_html"
+    );
+    assert.true(articleProperties.includes("title"), "properties by path");
+
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ articles.first.", "title"),
+      ["title"],
+      "list elements resolve through first"
+    );
+
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ labels.", "read_more"),
+      ["read_more"],
+      "labels that need arguments are left out"
+    );
+    await typeAndComplete(
+      view,
+      "{% assign when = labels.posted %}{{ wh",
+      "when"
+    );
+
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ site.title | h", "h"),
+      ["h"],
+      "filters the server allows beyond the standard list"
+    );
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ site.title | u", "upcase"),
+      ["upcase"],
+      "and only those"
+    );
+
+    assert.false(
+      (await typeAndComplete(view, "{% en", "endif")).includes("render"),
+      "only the tags the server allows"
+    );
+  });
+
+  test("offers no tags while the renderer's list is unavailable", async function (assert) {
+    draft.template_layout = "<main></main>";
+    pretender.get("/admin/plugins/blog/theme-authoring.json", () =>
+      response(500, {})
+    );
+
+    await visit("/admin/plugins/blog/themes/candidate/edit");
+    await click('[data-authoring-tab="template_layout"]');
+    await waitFor(
+      ".blog-theme-editor__template-control .cm-content span[class]"
+    );
+    const target = '[data-name="template_layout"]';
+    const view = codeEditorView(target);
+
+    await fillInCodeEditor(target, "{{ ");
+    assert.deepEqual(
+      await codeEditorCompletions(view),
+      ["content_html"],
+      "the template's variables still complete"
+    );
+    await fillInCodeEditor(target, "{% en");
+    assert.deepEqual(
+      await codeEditorCompletions(view),
+      [],
+      "standard Liquid would offer tags the renderer rejects"
+    );
   });
 
   test("previews unsaved changes in a modal without saving or activating", async function (assert) {
@@ -758,11 +923,11 @@ acceptance("Blog themes", function (needs) {
     );
     assert
       .dom(
-        '[data-identifier="blog-theme-actions-candidate"] .theme-card__button'
+        '[data-identifier="blog-theme-actions-candidate"] .blog-theme-card__button'
       )
       .exists(
-        { count: 4 },
-        "a Git design offers activate, pull, preview, and delete"
+        { count: 5 },
+        "a Git design offers activate, pull, preview, export, and delete"
       );
     assert
       .dom(
@@ -779,8 +944,10 @@ acceptance("Blog themes", function (needs) {
 
     await click(`.theme-card[data-theme-id="live"] .theme-card__footer-menu`);
     assert
-      .dom('[data-identifier="blog-theme-actions-live"] .theme-card__button')
-      .exists({ count: 3 }, "a design without a Git source cannot be pulled");
+      .dom(
+        '[data-identifier="blog-theme-actions-live"] .blog-theme-card__button'
+      )
+      .exists({ count: 4 }, "a design without a Git source cannot be pulled");
     assert
       .dom('[data-identifier="blog-theme-actions-live"] .preview')
       .exists("the live design keeps a useful action");
@@ -795,6 +962,57 @@ acceptance("Blog themes", function (needs) {
     assert
       .dom(`.theme-card[data-theme-id="live"] .theme-card__footer-menu`)
       .exists("the menu belongs to the card it was opened from");
+  });
+
+  test("locks making and changing themes when the site may not use custom themes", async function (assert) {
+    this.siteSettings.blog_custom_themes_enabled = false;
+    const preset = { ...draft, id: "default", name: "Default", preset: true };
+    const imported = {
+      ...draft,
+      source: { repository: "https://example.com/blog-theme.git" },
+    };
+    pretender.get("/admin/plugins/blog/themes.json", () =>
+      response({ themes: [preset, imported], active: preset })
+    );
+
+    await visit("/admin/plugins/blog/themes");
+
+    assert
+      .dom(".blog-themes .d-page-subheader .btn-primary")
+      .isDisabled("New theme is locked");
+    assert
+      .dom(".blog-themes .d-page-subheader .btn-default")
+      .isDisabled("Import is locked");
+    assert
+      .dom('.theme-card[data-theme-id="default"] .customize')
+      .isDisabled("a built-in design cannot be customized");
+    assert
+      .dom('.theme-card[data-theme-id="candidate"] .edit')
+      .isDisabled("a custom theme cannot be edited");
+
+    await click(
+      '.theme-card[data-theme-id="candidate"] .theme-card__footer-menu'
+    );
+    const menu = '[data-identifier="blog-theme-actions-candidate"]';
+    assert
+      .dom(`${menu} .activate`)
+      .isDisabled("a custom theme cannot be activated");
+    assert.dom(`${menu} .pull`).isDisabled("nor pulled");
+    assert
+      .dom(`${menu} .export`)
+      .hasAttribute(
+        "href",
+        "/admin/plugins/blog/themes/candidate/export",
+        "it can still be exported"
+      );
+    assert.dom(`${menu} .--danger`).isEnabled("and deleted");
+
+    await click(
+      '.theme-card[data-theme-id="default"] .theme-card__footer-menu'
+    );
+    assert
+      .dom('[data-identifier="blog-theme-actions-default"] .activate')
+      .isDisabled("the built-in design in use needs no activating");
   });
 
   test("shows presets as read-only cards that can be customized", async function (assert) {
@@ -854,7 +1072,7 @@ acceptance("Blog themes", function (needs) {
     );
     assert
       .dom(
-        '[data-identifier="blog-theme-actions-discourse-blog"] .theme-card__button'
+        '[data-identifier="blog-theme-actions-discourse-blog"] .blog-theme-card__button'
       )
       .exists({ count: 2 }, "a preset offers only activate and preview");
     assert
@@ -995,7 +1213,7 @@ acceptance("Blog themes", function (needs) {
     );
     const loadsBeforeActivating = listLoads;
     await click(
-      '[data-identifier="blog-theme-actions-candidate"] .theme-card__button:not([disabled])'
+      '[data-identifier="blog-theme-actions-candidate"] .blog-theme-card__button:not([disabled])'
     );
     assert.verifySteps([], "opening the confirmation changes nothing");
     await click(".dialog-footer .btn-primary");
@@ -1063,7 +1281,7 @@ acceptance("Blog themes", function (needs) {
 
 acceptance("Blog themes with several blogs", function (needs) {
   needs.user({ admin: true });
-  needs.settings({ blog_enabled: true });
+  needs.settings({ blog_enabled: true, blog_custom_themes_enabled: true });
   needs.site({
     blogs: [
       { id: 1, is_default: true, base_url: "https://blog.example.com" },

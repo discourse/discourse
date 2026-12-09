@@ -2,24 +2,36 @@ import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
+import {
+  AUTOMATIC_MOBILE_FOOTER_TABS,
+  mobileFooterTabDeclarations,
+} from "discourse/lib/mobile-tab-bar";
 import scrollLock from "discourse/lib/scroll-lock";
 import { scrollTop } from "discourse/lib/scroll-top";
 import { ADMIN_PANEL, MAIN_PANEL } from "discourse/lib/sidebar/panels";
 import DiscourseURL from "discourse/lib/url";
-import { postRNWebviewMessage } from "discourse/lib/utilities";
+import { postRNWebviewMessage, splitString } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
 
 const LOADING_ROUTE = /(^|[._-])loading$/;
 
 const MAX_TABS = 4;
-const HUB_TAB = "hub";
 const USER_DRAFTS_CHANGED_EVENT = "user-drafts:changed";
+
+function tabPriority({ key, primary }) {
+  if (key === MAIN_PANEL) {
+    return 0;
+  }
+  if (key === ADMIN_PANEL) {
+    return 3;
+  }
+  return primary ? 1 : 2;
+}
 
 /** Remembers navigation within sidebar panels that provide a `mobileTab`. */
 @disableImplicitInjections
 export default class MobileTabBar extends Service {
   @service appEvents;
-  @service capabilities;
   @service currentUser;
   @service header;
   @service routeHistory;
@@ -34,7 +46,7 @@ export default class MobileTabBar extends Service {
   @tracked draftCount = this.currentUser?.draft_count ?? 0;
 
   /**
-   * Where the current section renders its list views, above the tabs, with
+   * Where the current page renders its footer navigation with
    * `in-element`. Null while the bar is hidden.
    *
    * @type {HTMLElement|null}
@@ -84,21 +96,47 @@ export default class MobileTabBar extends Service {
     return this.enabled && this.#titledPage.value;
   }
 
-  /** @returns {Array<Object>} The tabs, in the order the bar shows them. */
+  /** @returns {Array<Object>} The sections in navigation order. */
   get tabs() {
-    return this.#allTabs;
+    return this.sidebarState.panels
+      .map((panel) => {
+        const tab = panel.mobileTab;
+        return tab && { ...tab, key: panel.key };
+      })
+      .filter(Boolean)
+      .sort((a, b) => tabPriority(a) - tabPriority(b));
+  }
+
+  get tabChoices() {
+    return mobileFooterTabDeclarations()
+      .sort((a, b) => tabPriority(a) - tabPriority(b))
+      .map(({ key, label }) => ({ id: key, name: i18n(label) }));
   }
 
   /** @returns {Array<Object>} The tabs shown on the bar itself. */
   get barTabs() {
-    const tabs = this.#allTabs;
-    return tabs.length > MAX_TABS ? tabs.slice(0, MAX_TABS - 1) : tabs;
+    return this.tabLayout.barTabs;
   }
 
   /** @returns {Array<Object>} The tabs gathered under the bar's More tab. */
   get moreTabs() {
-    const tabs = this.#allTabs;
-    return tabs.length > MAX_TABS ? tabs.slice(MAX_TABS - 1) : [];
+    return this.tabLayout.moreTabs;
+  }
+
+  get tabLayout() {
+    const registeredTabs = this.tabs;
+    const configuredKeys = this.#configuredKeys;
+    const tabsByKey = new Map(registeredTabs.map((tab) => [tab.key, tab]));
+    const tabs = configuredKeys
+      ? [...configuredKeys].map((key) => tabsByKey.get(key)).filter(Boolean)
+      : registeredTabs;
+    const visibleCount = tabs.length > MAX_TABS ? MAX_TABS - 1 : tabs.length;
+    const onlyTopics = tabs.length === 1 && tabs[0].key === MAIN_PANEL;
+
+    return {
+      barTabs: onlyTopics ? [] : tabs.slice(0, visibleCount),
+      moreTabs: tabs.slice(visibleCount),
+    };
   }
 
   /** Whether the current section is one gathered under More. */
@@ -106,12 +144,16 @@ export default class MobileTabBar extends Service {
     return this.moreTabs.some((tab) => this.isActive(tab));
   }
 
+  get hasActiveTab() {
+    return this.hasTab(this.sectionTabKey);
+  }
+
   /**
    * @returns {Array<{label: string, icon: string, action: Function}>} Every
    * way to start something new, the current section's first, then drafts.
    */
   get createActions() {
-    const tabs = this.#allTabs;
+    const tabs = this.tabs;
     const current = tabs.filter((tab) => tab.key === this.sectionTabKey);
     const others = tabs.filter((tab) => tab.key !== this.sectionTabKey);
     const actions = [...current, ...others].flatMap(
@@ -134,28 +176,16 @@ export default class MobileTabBar extends Service {
     return this.header.hamburgerVisible;
   }
 
-  // Forum, then primary sections so they stay on the bar rather than under
-  // More, then the rest and admin. Inside the app, a tab back to its list of
-  // sites leads.
-  get #allTabs() {
-    const panelTabs = this.sidebarState.panels
-      .map((panel) => panel.mobileTab && { key: panel.key, ...panel.mobileTab })
-      .filter(Boolean);
-    const byKey = (key) => panelTabs.find((tab) => tab.key === key);
-    const fixed = [MAIN_PANEL, ADMIN_PANEL];
-    const sections = panelTabs.filter((tab) => !fixed.includes(tab.key));
+  get #configuredKeys() {
+    const setting = this.siteSettings.mobile_footer_navigation_tabs;
+    return setting == null || setting === AUTOMATIC_MOBILE_FOOTER_TABS
+      ? null
+      : new Set(splitString(setting, "|"));
+  }
 
-    return [
-      this.capabilities.isAppWebview && {
-        key: HUB_TAB,
-        label: i18n("mobile_tab_bar.hub"),
-        icon: "fab-discourse",
-      },
-      byKey(MAIN_PANEL),
-      ...sections.filter((tab) => tab.primary),
-      ...sections.filter((tab) => !tab.primary),
-      byKey(ADMIN_PANEL),
-    ].filter(Boolean);
+  hasTab(key) {
+    const { barTabs, moreTabs } = this.tabLayout;
+    return [...barTabs, ...moreTabs].some((tab) => tab.key === key);
   }
 
   /**
@@ -197,8 +227,12 @@ export default class MobileTabBar extends Service {
       return false;
     }
 
-    return this.#allTabs.some(
-      (tab) => tab.key !== MAIN_PANEL && tab.ownsRoute?.(routeInfo)
+    const configuredKeys = this.#configuredKeys;
+    return this.tabs.some(
+      (tab) =>
+        tab.key !== MAIN_PANEL &&
+        (!configuredKeys || configuredKeys.has(tab.key)) &&
+        tab.ownsRoute?.(routeInfo)
     );
   }
 
@@ -249,14 +283,9 @@ export default class MobileTabBar extends Service {
    */
   @bind
   selectTab(key) {
-    const tab = this.#tab(key);
     this.closeMenu();
 
-    if (key === HUB_TAB) {
-      postRNWebviewMessage("dismiss", true);
-      return;
-    }
-
+    const tab = this.#tab(key);
     if (key !== this.sectionTabKey) {
       DiscourseURL.routeTo(this.#lastURLs.get(key) || tab.url);
     } else if (this.isNestedPage) {
@@ -272,6 +301,12 @@ export default class MobileTabBar extends Service {
   @bind
   goBack() {
     this.#returnToList(this.#tab(this.sectionTabKey));
+  }
+
+  @bind
+  returnToHub() {
+    this.closeMenu();
+    postRNWebviewMessage("dismiss", true);
   }
 
   @bind
@@ -301,7 +336,7 @@ export default class MobileTabBar extends Service {
   // their own conversations, so they're asked before the forum
   #ownerOf(route) {
     const owns = (tab) => tab.ownsRoute?.(route);
-    const tabs = this.#allTabs;
+    const tabs = this.tabs;
 
     return (
       tabs.find((tab) => tab.key !== MAIN_PANEL && owns(tab)) ??
@@ -310,7 +345,7 @@ export default class MobileTabBar extends Service {
   }
 
   #tab(key) {
-    return this.#allTabs.find((tab) => tab.key === key);
+    return this.tabs.find((tab) => tab.key === key);
   }
 
   // Stepping back through history keeps the list's scroll position

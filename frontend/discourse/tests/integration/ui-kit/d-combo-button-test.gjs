@@ -189,6 +189,49 @@ module("Integration | ui-kit | DComboButton", function (hooks) {
     assert.dom(".d-combo-button").doesNotHaveClass("first");
   });
 
+  test("changing an argument updates both halves in place and keeps the menu open", async function (assert) {
+    const btnTypeClass = tracked("btn-default");
+    const icon = tracked("plus");
+
+    await render(
+      <template>
+        <DComboButton
+          @btnTypeClass={{btnTypeClass.value}}
+          @hasMenu={{true}}
+          as |combo|
+        >
+          <combo.Button @icon={{icon.value}} @translatedLabel="Action" />
+          <combo.Menu @inline={{true}} @visibilityOptimizer="none">
+            content
+          </combo.Menu>
+        </DComboButton>
+      </template>
+    );
+    await open();
+
+    const button = document.querySelector(".d-combo-button-button");
+    const trigger = document.querySelector(".fk-d-menu__trigger");
+
+    btnTypeClass.value = "btn-success";
+    icon.value = "check";
+    await rerender();
+
+    assert.dom(".fk-d-menu").exists("the open menu stays open");
+    assert.dom(".d-combo-button-button").hasClass("btn-success");
+    assert.dom(".d-combo-button-button .d-icon-check").exists();
+    assert.dom(".fk-d-menu__trigger").hasClass("btn-success");
+    assert.strictEqual(
+      document.querySelector(".d-combo-button-button"),
+      button,
+      "the button element is kept"
+    );
+    assert.strictEqual(
+      document.querySelector(".fk-d-menu__trigger"),
+      trigger,
+      "the trigger element is kept"
+    );
+  });
+
   test("combo.Menu yields the menu API so its content can close it", async function (assert) {
     await render(
       <template>

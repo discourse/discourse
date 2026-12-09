@@ -480,6 +480,16 @@ describe Chat::Message do
       HTML
     end
 
+    it "doesn't turn a line above dashes into a heading" do
+      cooked = described_class.cook("thanks\n--\nBob")
+
+      expect(cooked).to match_html <<~HTML
+      <p>thanks<br>
+      –<br>
+      Bob</p>
+      HTML
+    end
+
     it "doesn't support grid" do
       cooked = described_class.cook("[grid]\ntest\n[/grid]")
 

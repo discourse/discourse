@@ -46,7 +46,7 @@ class PostAlerter
 
       DiscourseEvent.trigger(:pre_notification_alert, user, payload)
 
-      if user.allow_live_notifications?
+      if user.interactive_bot? || user.allow_live_notifications?
         send_notification =
           DiscoursePluginRegistry.push_notification_filters.all? do |filter|
             filter.call(user, payload)
@@ -100,7 +100,10 @@ class PostAlerter
       return
     end
 
-    return unless user.push_subscriptions.exists? || UserApiKey.push_clients_for(user).any?
+    unless user.push_subscriptions.with_unexpired_login.exists? ||
+             UserApiKey.push_clients_for(user).any?
+      return
+    end
 
     push_window = SiteSetting.push_notification_time_window_mins
     if push_window > 0 && user.seen_since?(push_window.minutes.ago)

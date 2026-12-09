@@ -373,13 +373,19 @@ RSpec.describe DiscourseAi::Configuration::Feature do
   describe ".find_features_using" do
     it "returns all features using a specific agent" do
       SiteSetting.ai_summarization_agent = ai_agent.id
+      SiteSetting.ai_chat_summarization_agent = ai_agent.id
       SiteSetting.ai_helper_proofreader_agent = ai_agent.id
       SiteSetting.ai_image_caption_agent = ai_agent.id
       SiteSetting.ai_translation_locale_detector_agent = 999
 
       features = described_class.find_features_using(agent_id: ai_agent.id)
 
-      expect(features.map(&:name)).to include("topic_summaries", "proofread", "post_image_captions")
+      expect(features.map(&:name)).to include(
+        "topic_summaries",
+        "chat_summaries",
+        "proofread",
+        "post_image_captions",
+      )
       expect(features.map(&:name)).not_to include("locale_detector")
     end
   end

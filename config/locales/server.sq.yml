@@ -20,8 +20,8 @@ sq:
       draft_too_long: "Mesazhi shembull është shumë i gjatë"
       topic_not_found: "Tema nuk u gjet"
     oauth:
-      deny: "Mohoni"
       approve: "Autorizo"
+      cancel: "Anulo"
   llms_txt:
     sections:
       optional: "Fakultative"
@@ -386,6 +386,8 @@ sq:
   activation:
     already_done: "Na vjen keq, ky link nuk vlen më. Mbase llogaria është që tani e aktivizuar?"
     approval_required: "A moderator must manually approve your new account before you can access this forum. You'll get an email when your account is approved!"
+    admin_confirm:
+      cancel: "Anulo"
   reviewable_score_types:
     needs_approval:
       title: "Tema që kërkojnë aprovim"
@@ -739,7 +741,6 @@ sq:
   site_settings:
     censored_words: "Fjalët do të zhvendosen automatikisht me &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Auto-delete any hidden posts that stay hidden for more than 30 days."
-    allow_user_locale: "Allow users to choose their own language interface preference"
     max_post_length: "Maximum allowed post length in characters"
     min_topic_title_length: "Minimum allowed topic title length in characters"
     max_topic_title_length: "Maximum allowed topic title length in characters"
@@ -1538,6 +1539,8 @@ sq:
       approve_post:
         title: "Po"
         complete: "Postimi u miratua."
+      deny_and_delete_post:
+        complete: "Postimi u fshi."
       approve_post_closed:
         title: "Po"
         complete: "Postimi u miratua."

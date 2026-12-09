@@ -56,11 +56,7 @@ module Chat
             channel_id: chat_channel.id,
             thread_id: chat_message.thread_id,
             force_thread: chat_message.thread&.force,
-            message:
-              Chat::MessageSerializer.new(
-                chat_message,
-                { scope: anonymous_guardian, root: false },
-              ).as_json,
+            message: serialize_message_for_unread_tracking(chat_message),
           },
           permissions(chat_channel),
         )
@@ -77,11 +73,7 @@ module Chat
           type: "channel",
           channel_id: chat_channel.id,
           thread_id: chat_message.thread_id,
-          message:
-            Chat::MessageSerializer.new(
-              chat_message,
-              { scope: anonymous_guardian, root: false },
-            ).as_json,
+          message: serialize_message_for_unread_tracking(chat_message),
         },
         permissions(chat_channel),
       )
@@ -364,6 +356,7 @@ module Chat
         data[:unread_thread_overview] = ::Chat::TrackingStateReportQuery.call(
           guardian: user.guardian,
           channel_ids: [channel.id],
+          include_channels: false,
           include_threads: true,
           include_read: false,
           include_last_reply_details: true,
@@ -566,13 +559,21 @@ module Chat
 
     private
 
+    def self.serialize_message_for_unread_tracking(chat_message)
+      Chat::MessageSerializer
+        .new(chat_message, { scope: anonymous_guardian, root: false })
+        .as_json
+        .merge(created_at: chat_message.created_at.iso8601(3))
+    end
+    private_class_method :serialize_message_for_unread_tracking
+
     def self.permissions(channel)
       if channel.category_channel? && channel.read_restricted?
         group_ids =
           channel.allowed_group_ids.map do |group_id|
             Chat.restricted_category_message_bus_audience_id(group_id)
           end
-        return { group_ids: }
+        return { group_ids:, user_ids: channel.allowed_user_ids.presence }.compact
       end
 
       group_ids = channel.allowed_group_ids.presence

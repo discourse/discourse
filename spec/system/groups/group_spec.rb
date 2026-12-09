@@ -68,7 +68,8 @@ describe "Group" do
   end
 
   describe "update a group" do
-    it "creates a new group" do
+    it "saves membership changes without changing invalid legacy flair colors" do
+      group.update_columns(flair_bg_color: "12345 ", flair_color: "12345 ")
       group_page.visit(group)
 
       group_page.click_manage
@@ -78,7 +79,33 @@ describe "Group" do
 
       group_page.click_save
 
-      expect(group_page).to have_css(".group-manage-save-button span", text: "Saved!")
+      expect(group_page).to have_saved
+
+      group_page.visit(group)
+      group_page.click_manage
+      group_page.click_membership
+      expect(page).to have_field("flair_bg_color", with: "12345 ")
+      page.find("#avatar-flair-icon").click
+      expect(page).to have_field("flair_color", with: "12345 ")
+    end
+
+    it "shows a changed flair icon in the header without a reload" do
+      group.update!(flair_icon: "bars")
+      group_page.visit(group)
+      expect(group_page).to have_css(".group-avatar-flair svg.d-icon-bars")
+
+      group_page.click_manage
+      group_page.click_membership
+      icon_picker = PageObjects::Components::DIconGridPicker.new(".group-flair-inputs")
+      icon_picker.expand.select_icon("heart")
+      group_page.fill_in("flair_bg_color", with: "#abc")
+      group_page.click_save
+
+      expect(group_page).to have_saved
+      expect(group_page).to have_css(".group-avatar-flair svg.d-icon-heart")
+      expect(group_page).to have_css(
+        '.group-avatar-flair .avatar-flair[style*="background-color: #abc"]',
+      )
     end
   end
 

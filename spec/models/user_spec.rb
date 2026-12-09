@@ -19,13 +19,13 @@ RSpec.describe User do
       Fabricate(:notification, user: user, notification_type: Notification.types[:mentioned])
       Fabricate(:notification, notification_type: Notification.types[:replied])
 
-      expect(user.available_notification_types).to contain_exactly(
+      expect(user.reload.available_notification_types).to contain_exactly(
         Notification.types[:liked],
         Notification.types[:mentioned],
       )
 
       like.destroy!
-      expect(user.available_notification_types).to eq([Notification.types[:mentioned]])
+      expect(user.reload.available_notification_types).to eq([Notification.types[:mentioned]])
     end
 
     it "excludes notifications for deleted topics" do
@@ -309,6 +309,32 @@ RSpec.describe User do
   end
 
   describe "Validations" do
+    it "rejects matches against the stored password without upgrading a legacy hash" do
+      password = "myawesomepassword"
+      algorithm = "$pbkdf2-sha256$i=5,l=32$"
+      salt = user.user_password.password_salt
+      hash = PasswordHasher.hash_password(password:, salt:, algorithm:)
+      user.user_password.update_columns(
+        password_hash: hash,
+        password_algorithm: algorithm,
+        password_expired_at: 1.day.ago,
+      )
+      expect(user.password_expired?(password)).to be(true)
+      expect(user.password_expired?("different password")).to be(false)
+
+      user.assign_attributes(username: password.capitalize, name: password.capitalize, password:)
+
+      expect(user).not_to be_valid
+      expect(user.errors.of_kind?(:username, :same_as_password)).to be(true)
+      expect(user.errors.of_kind?(:name, :same_as_password)).to be(true)
+      expect(user.user_password.errors.of_kind?(:password, :same_as_current)).to be(true)
+      expect(user.user_password.reload).to have_attributes(
+        password_algorithm: algorithm,
+        password_salt: salt,
+        password_hash: hash,
+      )
+    end
+
     describe "#username" do
       it { is_expected.to validate_presence_of :username }
 
@@ -844,6 +870,137 @@ RSpec.describe User do
       expect(messages[0].user_ids).to eq([shadow_user.id])
       expect(messages[0].data).to eq(shadow_user.id)
     end
+
+    def historical_shadow
+      shadow = Fabricate(:user)
+      AnonymousUser.create!(user: shadow, master_user: master_user, active: false)
+      shadow
+    end
+
+    it "identifies historical and orphaned shadows independently of anonymous posting eligibility" do
+      shadow = Fabricate(:user, trust_level: TrustLevel[0])
+      expect(shadow.anonymous_user_master).to be_nil
+      AnonymousUser.create!(user_id: shadow.id, master_user_id: master_user.id, active: false)
+      SiteSetting.anonymous_posting_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      SiteSetting.allow_anonymous_mode = false
+
+      expect(master_user.anonymous_shadow?).to eq(false)
+      expect(shadow.anonymous_shadow?).to eq(true)
+
+      master_user.destroy!
+
+      expect(shadow.reload.anonymous_shadow?).to eq(true)
+    end
+
+    it "revokes family sessions and only unrevoked shadow keys using current membership" do
+      freeze_time(Time.zone.now.change(usec: 0))
+      shadow = AnonymousShadowCreator.get(master_user)
+      master_user.anonymous_user_shadows.load
+      previous_shadow = historical_shadow
+      outsider = Fabricate(:user)
+      users = [master_user, shadow, previous_shadow, outsider]
+      tokens = users.map { |owner| UserAuthToken.generate!(user_id: owner.id) }
+      subscriptions = users.map { |owner| Fabricate(:push_subscription, user: owner) }
+      master_key, shadow_key, previous_shadow_key, outsider_key =
+        users.map { |owner| Fabricate(:user_api_key, user: owner) }
+      revoked_key = Fabricate(:user_api_key, user: previous_shadow, revoked_at: 1.day.ago)
+
+      master_user.revoke_family_sessions!
+
+      expect(UserAuthToken.where(id: tokens.map(&:id)).pluck(:user_id)).to contain_exactly(
+        outsider.id,
+      )
+      expect(
+        PushSubscription.where(id: subscriptions.map(&:id)).pluck(:user_id),
+      ).to contain_exactly(outsider.id)
+      expect(master_key.reload.revoked_at).to be_nil
+      expect(outsider_key.reload.revoked_at).to be_nil
+      expect(shadow_key.reload.revoked_at).to eq_time(Time.zone.now)
+      expect(previous_shadow_key.reload.revoked_at).to eq_time(Time.zone.now)
+      expect(revoked_key.reload.revoked_at).to eq_time(1.day.ago)
+    end
+
+    it "revokes the family when a historical shadow explicitly revokes credentials" do
+      shadow = AnonymousShadowCreator.get(master_user)
+      previous_shadow = historical_shadow
+      master_key = Fabricate(:user_api_key, user: master_user)
+      sibling_key = Fabricate(:user_api_key, user: shadow)
+      users = [master_user, shadow, previous_shadow]
+      tokens = users.map { |owner| UserAuthToken.generate!(user_id: owner.id) }
+
+      previous_shadow.revoke_family_sessions!
+
+      expect(UserAuthToken.where(id: tokens.map(&:id))).to be_empty
+      expect(sibling_key.reload.revoked_at).to be_present
+      expect(master_key.reload.revoked_at).to be_nil
+    end
+
+    it "revokes only the historical shadow's credentials when its password changes" do
+      sibling = AnonymousShadowCreator.get(master_user)
+      shadow = historical_shadow
+      users = [master_user, sibling, shadow]
+      tokens = users.map { |owner| UserAuthToken.generate!(user_id: owner.id) }
+      subscriptions = users.map { |owner| Fabricate(:push_subscription, user: owner) }
+      keys = users.map { |owner| Fabricate(:user_api_key, user: owner) }
+
+      shadow.update!(password: SecureRandom.hex)
+
+      remaining = [master_user.id, sibling.id]
+      expect(UserAuthToken.where(id: tokens.map(&:id)).pluck(:user_id)).to match_array(remaining)
+      expect(PushSubscription.where(id: subscriptions.map(&:id)).pluck(:user_id)).to match_array(
+        remaining,
+      )
+      expect(UserApiKey.where(id: keys.map(&:id), revoked_at: nil).pluck(:user_id)).to match_array(
+        remaining,
+      )
+    end
+
+    it "revokes both current and historical shadow credentials when the master is destroyed" do
+      shadows = [AnonymousShadowCreator.get(master_user), historical_shadow]
+      tokens = shadows.map { |shadow| UserAuthToken.generate!(user_id: shadow.id) }
+      keys = shadows.map { |shadow| Fabricate(:user_api_key, user: shadow) }
+
+      master_user.destroy!
+
+      expect(UserAuthToken.where(id: tokens.map(&:id))).to be_empty
+      expect(keys.map { |key| key.reload.revoked_at }).to all(be_present)
+    end
+
+    it "removes a single shadow without revoking master or sibling credentials" do
+      shadow = AnonymousShadowCreator.get(master_user)
+      sibling = historical_shadow
+      users = [master_user, sibling, shadow]
+      tokens = users.map { |owner| UserAuthToken.generate!(user_id: owner.id) }
+      master_key, sibling_key, shadow_key =
+        users.map { |owner| Fabricate(:user_api_key, user: owner) }
+
+      shadow.destroy!
+
+      expect(UserAuthToken.where(id: tokens.map(&:id)).pluck(:user_id)).to contain_exactly(
+        master_user.id,
+        sibling.id,
+      )
+      expect(master_key.reload.revoked_at).to be_nil
+      expect(sibling_key.reload.revoked_at).to be_nil
+      expect(UserApiKey.exists?(shadow_key.id)).to eq(false)
+    end
+
+    it "cleans up only the calling shadow's credentials when its master is missing" do
+      shadow = AnonymousShadowCreator.get(master_user)
+      sibling = historical_shadow
+      master_user.destroy!
+      shadow_token = UserAuthToken.generate!(user_id: shadow.id)
+      sibling_token = UserAuthToken.generate!(user_id: sibling.id)
+      shadow_key = Fabricate(:user_api_key, user: shadow)
+      sibling_key = Fabricate(:user_api_key, user: sibling)
+
+      shadow.revoke_family_sessions!
+
+      expect(UserAuthToken.exists?(shadow_token.id)).to eq(false)
+      expect(UserAuthToken.exists?(sibling_token.id)).to eq(true)
+      expect(shadow_key.reload.revoked_at).to be_present
+      expect(sibling_key.reload.revoked_at).to be_nil
+    end
   end
 
   describe "delete posts in batches" do
@@ -907,6 +1064,19 @@ RSpec.describe User do
         user.id,
         other_flagger.id,
       )
+    end
+
+    it "releases snapshot uploads when deleting the user's profile reports in a batch" do
+      profile = Fabricate(:user).user_profile
+      header = Fabricate(:upload)
+      profile.update!(profile_background_upload: header)
+      report = Fabricate(:reviewable_flagged_profile, created_by: user, target: profile)
+      reference = report.upload_references.find_by!(upload: header)
+
+      user.delete_posts_in_batches(guardian, 1)
+
+      expect(Reviewable.exists?(report.id)).to be(false)
+      expect(UploadReference.exists?(reference.id)).to be(false)
     end
 
     it "does not allow non moderators to delete all posts" do
@@ -1611,6 +1781,16 @@ RSpec.describe User do
   describe "passwords" do
     let(:user) { Fabricate.build(:user, active: false) }
 
+    it "does not lock a credential identity or sweep credentials on creation" do
+      queries = track_sql_queries { user.save! }
+
+      expect(queries.grep(/FROM "anonymous_users"|FROM "users".*FOR UPDATE/i)).to be_empty
+      expect(
+        queries.grep(/(?:FROM|UPDATE) "(?:user_auth_tokens|user_api_keys|push_subscriptions)"/i),
+      ).to be_empty
+      expect(user.email_tokens.where(expired: false)).to exist
+    end
+
     it "keeps the account inactive despite a valid password" do
       user.password = "ilovepasta"
       user.save!
@@ -1848,6 +2028,20 @@ RSpec.describe User do
         user.user_visits.where(visited_at: date).count
       }
     end
+
+    it "marks an existing desktop visit as mobile" do
+      user.update_visit_record!(date)
+      user.update_visit_record!(date, mobile: true)
+
+      expect(user.visit_record_for(date).mobile).to eq(true)
+    end
+
+    it "does not mark an existing mobile visit as desktop" do
+      user.update_visit_record!(date, mobile: true)
+      user.update_visit_record!(date)
+
+      expect(user.visit_record_for(date).mobile).to eq(true)
+    end
   end
 
   describe "email_confirmed?" do
@@ -1990,6 +2184,17 @@ RSpec.describe User do
     end
   end
 
+  describe "#post_count" do
+    it "uses the stats row created after the association was loaded as missing" do
+      user.user_stat.delete
+      expect(user.reload.user_stat).to be_nil
+      stats = UserStat.create!(user_id: user.id, new_since: Time.current, post_count: 5)
+
+      expect(user.post_count).to eq(5)
+      expect(user.user_stat).to eq(stats)
+    end
+  end
+
   describe "#new_user_posting_on_first_day?" do
     it "is true for a user who has never posted" do
       expect(Fabricate(:user, created_at: Time.zone.now).new_user_posting_on_first_day?).to eq(true)
@@ -2036,6 +2241,13 @@ RSpec.describe User do
           trust_level: TrustLevel[1],
         ).new_user_posting_on_first_day?,
       ).to eq(true)
+    end
+
+    it "exempts an interactive bot from first-day posting limits without changing its new-user status" do
+      bot = Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1])
+
+      expect(bot.new_user_posting_on_first_day?).to eq(false)
+      expect(bot.new_user?).to eq(true)
     end
 
     it "is false if account was created more than 24 hours ago" do
@@ -2174,7 +2386,7 @@ RSpec.describe User do
       %w[system alice codinghorror 日本語].each do |name|
         idx = Digest::MD5.hexdigest(name)[0...15].to_i(16) % LetterAvatar::COLORS.length
         expected = LetterAvatar::COLORS[idx].map { |c| c.to_s(16).rjust(2, "0") }.join
-        expect(User.letter_avatar_color(name)).to eq(expected)
+        expect(User.letter_avatar_color(name)).to eq(expected).and be_frozen
       end
     end
   end
@@ -2527,65 +2739,23 @@ RSpec.describe User do
     end
   end
 
-  describe "hash_passwords" do
-    let(:too_long) { "x" * (User.max_password_length + 1) }
-
-    def hash(password, salt, algorithm = UserPassword::TARGET_PASSWORD_ALGORITHM)
-      User.new.send(:hash_password, password, salt, algorithm)
-    end
-
-    it "returns the same hash for the same password and salt" do
-      expect(hash("poutine", "gravy")).to eq(hash("poutine", "gravy"))
-    end
-
-    it "returns a different hash for the same salt and different password" do
-      expect(hash("poutine", "gravy")).not_to eq(hash("fries", "gravy"))
-    end
-
-    it "returns a different hash for the same password and different salt" do
-      expect(hash("poutine", "gravy")).not_to eq(hash("poutine", "cheese"))
-    end
-
-    it "raises an error when passwords are too long" do
-      expect { hash(too_long, "gravy") }.to raise_error(StandardError)
-    end
-
-    it "uses the target algorithm for new users" do
-      expect(user.password_algorithm).to eq(UserPassword::TARGET_PASSWORD_ALGORITHM)
-    end
-
-    it "can use an older algorithm to verify existing passwords, then upgrade" do
-      old_algorithm = "$pbkdf2-sha256$i=5,l=32$"
-      expect(old_algorithm).not_to eq(UserPassword::TARGET_PASSWORD_ALGORITHM)
-
+  describe "#confirm_password?" do
+    it "upgrades a stored legacy hash only after a correct password" do
       password = "poutine"
-      old_hash = hash(password, user.salt, old_algorithm)
+      credential = user.user_password
+      algorithm = "$pbkdf2-sha256$i=5,l=32$"
+      hash = PasswordHasher.hash_password(password:, salt: credential.password_salt, algorithm:)
+      credential.update_columns(password_hash: hash, password_algorithm: algorithm)
 
-      user.user_password.update_columns(password_algorithm: old_algorithm, password_hash: old_hash)
+      expect(user.confirm_password?("notthepassword")).to be(false)
+      expect(credential.reload).to have_attributes(
+        password_algorithm: algorithm,
+        password_hash: hash,
+      )
 
-      expect(user.password_algorithm).to eq(old_algorithm)
-      expect(user.password_hash).to eq(old_hash)
-
-      # With an incorrect attempt, should return false with no side effects
-      expect(user.confirm_password?("notthepassword")).to eq(false)
-      expect(user.password_algorithm).to eq(old_algorithm)
-      expect(user.password_hash).to eq(old_hash)
-
-      # Should correctly verify against old algorithm
-      expect(user.confirm_password?(password)).to eq(true)
-
-      # Auto-upgrades to new algorithm
-      expected_new_hash = hash(password, user.salt, UserPassword::TARGET_PASSWORD_ALGORITHM)
-      expect(user.password_algorithm).to eq(UserPassword::TARGET_PASSWORD_ALGORITHM)
-      expect(user.password_hash).to eq(expected_new_hash)
-
-      # And persists to the db
-      user.reload
-      expect(user.password_algorithm).to eq(UserPassword::TARGET_PASSWORD_ALGORITHM)
-      expect(user.password_hash).to eq(expected_new_hash)
-
-      # And can still log in
-      expect(user.confirm_password?(password)).to eq(true)
+      expect(user.confirm_password?(password)).to be(true)
+      expect(credential.reload.password_algorithm).to eq(UserPassword::TARGET_PASSWORD_ALGORITHM)
+      expect(user.reload.confirm_password?(password)).to be(true)
     end
   end
 
@@ -3052,49 +3222,6 @@ RSpec.describe User do
       expect(messages.size).to eq(1)
     end
 
-    it "publishes the message sorted by descending ID" do
-      notification = Fabricate(:notification, user: user)
-      notification2 = Fabricate(:notification, user: user, read: true)
-
-      message =
-        MessageBus
-          .track_publish("/notification/#{user.id}") { user.publish_notifications_state }
-          .first
-
-      expect(message.data[:recent]).to eq([[notification2.id, true], [notification.id, false]])
-    end
-
-    it "floats the unread high priority notifications to the top" do
-      notification = Fabricate(:notification, user: user)
-      notification2 = Fabricate(:notification, user: user, read: true)
-      notification3 =
-        Fabricate(
-          :notification,
-          user: user,
-          notification_type: Notification.types[:private_message],
-        )
-      notification4 =
-        Fabricate(
-          :notification,
-          user: user,
-          notification_type: Notification.types[:bookmark_reminder],
-        )
-
-      message =
-        MessageBus
-          .track_publish("/notification/#{user.id}") { user.publish_notifications_state }
-          .first
-
-      expect(message.data[:recent]).to eq(
-        [
-          [notification4.id, false],
-          [notification3.id, false],
-          [notification2.id, true],
-          [notification.id, false],
-        ],
-      )
-    end
-
     it "has the correct counts" do
       _notification = Fabricate(:notification, user: user)
       _notification2 = Fabricate(:notification, user: user, read: true)
@@ -3270,6 +3397,7 @@ RSpec.describe User do
       Notification.create!(
         user_id: user.id,
         notification_type: Notification.types[:bookmark_reminder],
+        topic: Fabricate(:topic),
         read: false,
         data: "{}",
       )
@@ -3320,11 +3448,11 @@ RSpec.describe User do
     it "removes all previous notifications during unstaging" do
       Fabricate(:notification, user: user)
       Fabricate(:private_message_notification, user: user)
-      expect(user.total_unread_notifications).to eq(2)
+      expect(user.notifications.unread.count).to eq(2)
 
       user.unstage!
       user.reload
-      expect(user.total_unread_notifications).to eq(0)
+      expect(user.notifications.unread.count).to eq(0)
       expect(user.staged).to eq(false)
     end
 
@@ -3664,6 +3792,57 @@ RSpec.describe User do
     end
   end
 
+  describe ".username_site_setting_names" do
+    fab!(:helpdesk) { Fabricate(:user, username: "Helpdesk") }
+
+    it "returns the username settings that hold the username, ignoring case" do
+      SiteSetting.site_contact_username = helpdesk.username
+      SiteSetting.embed_by_username = helpdesk.username
+      SiteSetting.title = helpdesk.username
+
+      expect(User.username_site_setting_names("helpdesk")).to contain_exactly(
+        :site_contact_username,
+        :embed_by_username,
+      )
+    end
+
+    it "skips shadowed settings" do
+      SiteSetting.site_contact_username = helpdesk.username
+      SiteSetting.shadowed_settings << :site_contact_username
+
+      expect(User.username_site_setting_names(helpdesk.username)).to be_empty
+    ensure
+      SiteSetting.shadowed_settings.delete(:site_contact_username)
+    end
+  end
+
+  describe "username site settings" do
+    fab!(:contact_user, :moderator)
+
+    before do
+      SiteSetting.site_contact_username = contact_user.username
+      SiteSetting.embed_by_username = contact_user.username
+    end
+
+    it "follows a rename so a new account cannot claim the old username's settings" do
+      old_username = contact_user.username
+
+      UsernameChanger.change(contact_user, "support_team")
+      Fabricate(:user, username: old_username)
+
+      expect([SiteSetting.site_contact_username, SiteSetting.embed_by_username]).to eq(
+        %w[support_team support_team],
+      )
+      expect(Discourse.site_contact_user).to eq(contact_user)
+    end
+
+    it "clears the settings when the user is deleted" do
+      UserDestroyer.new(Discourse.system_user).destroy(contact_user)
+
+      expect([SiteSetting.site_contact_username, SiteSetting.embed_by_username]).to eq(["", ""])
+    end
+  end
+
   describe "check_site_contact_username" do
     before { SiteSetting.site_contact_username = contact_user.username }
 
@@ -3848,6 +4027,25 @@ RSpec.describe User do
           SiteSetting.external_system_avatars_url = "https://{hostname}/{username}.png"
           expect(User.system_avatar_template("बहुत")).to eq(
             "https://#{Discourse.current_hostname}/%E0%A4%AC%E0%A4%B9%E0%A5%81%E0%A4%A4.png",
+          )
+        end
+
+        it "does not resolve hostname when template omits {hostname}" do
+          allow(Discourse).to receive(:current_hostname).and_call_original
+
+          expect(User.system_avatar_template("falco")).to match(
+            %r|/letter_avatar_proxy/v\d/letter/f/[0-9a-f]{6}/\{size\}\.png|,
+          )
+          expect(Discourse).not_to have_received(:current_hostname)
+        end
+
+        it "handles single-character and multi-codepoint grapheme clusters" do
+          expect(User.system_avatar_template("a")).to match(
+            %r|/letter_avatar_proxy/v\d/letter/a/[0-9a-f]{6}/\{size\}\.png|,
+          )
+          zwj_cluster = "👨‍👩‍👧‍👦abc"
+          expect(User.system_avatar_template(zwj_cluster)).to include(
+            "/letter/#{UrlHelper.encode_component(zwj_cluster.grapheme_clusters.first)}/",
           )
         end
       end
@@ -4544,7 +4742,7 @@ RSpec.describe User do
       )
 
       user.update!(seen_notification_id: last_seen_id)
-      expect(user.new_personal_messages_notifications_count).to eq(1)
+      expect(user.reload.new_personal_messages_notifications_count).to eq(1)
     end
   end
 
@@ -4710,7 +4908,7 @@ RSpec.describe User do
   end
 
   describe "#effective_locale" do
-    before { SiteSetting.allow_user_locale = true }
+    before { SiteSetting.allowed_user_locales = "all" }
 
     it "returns the user's locale when it is valid" do
       user.update!(locale: "fr")
@@ -4727,10 +4925,94 @@ RSpec.describe User do
       expect(user.effective_locale).to eq(SiteSetting.default_locale)
     end
 
-    it "returns the default locale when allow_user_locale is disabled" do
-      SiteSetting.allow_user_locale = false
+    it "uses the default for an excluded saved language and restores it when allowed again" do
       user.update!(locale: "fr")
+      SiteSetting.allowed_user_locales = ""
       expect(user.effective_locale).to eq(SiteSetting.default_locale)
+
+      SiteSetting.allowed_user_locales = "ja"
+      expect(user.effective_locale).to eq(SiteSetting.default_locale)
+
+      SiteSetting.default_locale = "de"
+      expect(user.effective_locale).to eq("de")
+
+      SiteSetting.allowed_user_locales = "fr|ja"
+      expect(user.effective_locale).to eq("fr")
+      expect(user.reload.locale).to eq("fr")
+    end
+
+    it "returns the default locale when language selection is disabled" do
+      user.update!(locale: "fr")
+      SiteSetting.allowed_user_locales = ""
+      expect(user.effective_locale).to eq(SiteSetting.default_locale)
+    end
+  end
+
+  describe "#ignored_user_ids" do
+    it "returns an empty array without querying for an unsaved user" do
+      unsaved_user = Fabricate.build(:user)
+
+      queries = track_sql_queries { expect(unsaved_user.ignored_user_ids).to eq([]) }
+
+      expect(queries).to be_empty
+    end
+
+    it "returns ignored user IDs, memoizes the result, and clears on reload" do
+      target = Fabricate(:user)
+      other = Fabricate(:user)
+      Fabricate(:ignored_user, user:, ignored_user: target)
+
+      queries = track_sql_queries { expect(user.ignored_user_ids).to eq([target.id]) }
+      expect(queries.length).to eq(1)
+
+      Fabricate(:ignored_user, user:, ignored_user: other)
+      expect(user.ignored_user_ids).to eq([target.id])
+
+      expect(user.reload.ignored_user_ids).to contain_exactly(target.id, other.id)
+    end
+
+    it "uses the loaded ignored users without querying" do
+      target = Fabricate(:user)
+      Fabricate(:ignored_user, user:, ignored_user: target)
+      loaded_user = User.includes(:ignored_users).find(user.id)
+
+      queries = track_sql_queries { expect(loaded_user.ignored_user_ids).to eq([target.id]) }
+
+      expect(queries).to be_empty
+    end
+  end
+
+  describe "#muted_user_ids" do
+    it "returns an empty array without querying for an unsaved user" do
+      unsaved_user = Fabricate.build(:user)
+
+      queries = track_sql_queries { expect(unsaved_user.muted_user_ids).to eq([]) }
+
+      expect(queries).to be_empty
+    end
+
+    it "returns muted user IDs, memoizes the result, and clears on reload" do
+      target = Fabricate(:user)
+      other = Fabricate(:user)
+      Fabricate(:muted_user, user:, muted_user: target)
+
+      queries = track_sql_queries { expect(user.muted_user_ids).to eq([target.id]) }
+      expect(queries.length).to eq(1)
+
+      Fabricate(:muted_user, user:, muted_user: other)
+      expect(user.muted_user_ids).to eq([target.id])
+
+      expect(user.reload.muted_user_ids).to contain_exactly(target.id, other.id)
+    end
+
+    it "uses the loaded muted users without querying" do
+      target = Fabricate(:user)
+      Fabricate(:muted_user, user:, muted_user: target)
+      loaded_user = User.includes(:muted_users).find(user.id)
+
+      queries = track_sql_queries { expect(loaded_user.muted_user_ids).to eq([target.id]) }
+
+      expect(queries).to be_empty
     end
   end
 

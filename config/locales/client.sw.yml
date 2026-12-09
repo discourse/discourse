@@ -13,6 +13,10 @@ sw:
         close: "Funga"
       fold:
         to: "kwenda"
+      liquid:
+        sections:
+          tags: "lebo"
+          filters: "Inachujwa"
     user_api_key:
       authorize: "Idhini"
       deny: "Batili"
@@ -323,8 +327,6 @@ sw:
     dsa_statements:
       category: "Kikundi"
     review:
-      explain:
-        total: "Jumla"
       revise_and_reject_post:
         reason: "Sababu"
         optional: "sio muhimu"
@@ -377,6 +379,8 @@ sw:
       context_question:
         delimiter: "au"
       types:
+        reviewable_flagged_profile:
+          noun: "maelezo mafupi"
         reviewable_flagged_post:
           noun: "ujumbe"
         reviewable_queued_topic:
@@ -1571,7 +1575,6 @@ sw:
         toggle: "Badili kwa wingi chaguo la topiki"
         actions: "Vitendo za Jumla"
         move_messages_to_inbox: "Hamishia kwenye kisanduku-pokezi"
-        choose_new_category: "Chagua kategoria mpya kwa ajili ya mada:"
         error_topic_count:
           one: "%{count} topiki"
           other: "%{count} Topiki"
@@ -1611,9 +1614,6 @@ sw:
     share_target:
       new_message: "Ujumbe mpya"
     topic:
-      filter_to:
-        one: "%{count} chapisho kwenye mada"
-        other: "%{count} machapisho kwenye mada"
       create: "Mada Mpya"
       open_draft: "Fungua Mswadajaribio"
       private_message: "Anzisha ujumbe"
@@ -1692,7 +1692,7 @@ sw:
         back_description: "Rudi kwenye chapisho la mwisho ambalo haujalisoma"
         replies_short: "%{current} / %{total}"
       progress:
-        title: maendeleo ya mada
+        title: "maendeleo ya mada"
         jump_prompt_or: "au"
       notifications:
         title: badilisha mara ngapi utapata taarifa kuhusu mada hii
@@ -2010,18 +2010,12 @@ sw:
       creation_error: Tatizo limetokea wakati wa kutengeneza kategoria.
       save_error: Hitilafu imetokea wakati wa kuhifadhi kategoria.
       description: "Maelezo"
-      icon: "ikoni"
-      emoji: "Emoji"
       background_color: "Rangi"
       color_validations:
         cant_be_empty: "haiwezi kuachwa wazi"
       styles:
         icon: "ikoni"
         emoji: "Emoji"
-        options:
-          icon: "ikoni"
-          emoji: "Emoji"
-      color_placeholder: "Rangi yoyote ya mtandao"
       delete_confirm: "Una uhakika unataka kufuta kategoria hii?"
       delete_error: "Hitilafu imetokea wakati wa kuondoa kategoria."
       no_description: "Tafadhali, ongeza maelezo kuhusu kategoria hii."
@@ -2103,6 +2097,8 @@ sw:
         off_topic: "Ni Mada Isiyohusika"
         inappropriate: "Ni isiyofaa"
         spam: "Ni barua taka"
+    flagging_profile:
+      action: "Bendera"
     flagging_topic:
       action: "Ripoti Mada"
       notify_action: "Ujumbe"
@@ -2366,6 +2362,7 @@ sw:
       share: "Shirikisha"
       dismiss: "Ondosha"
     mobile_tab_bar:
+      new_topic: "Mada Mpya"
       create: "Tengeneza"
       more: "Zaidi"
       back: "Iliyopita"
@@ -2815,7 +2812,6 @@ sw:
         save: "Hifadhi"
         cancel: "Ghairi"
         continue: "Endelea"
-        copy_key: "Nakili"
         revoke: "Futa"
       api:
         none: "Hakuna funguo za API zilizo amilifu kwa sasa."
@@ -3067,7 +3063,6 @@ sw:
           custom_sections: "Vifungu binafsi:"
           theme_components: "Vipengele vya Mandhari"
           cancel: "Ghairi"
-          collapse: Kunja
           uploads: "Upakiaji"
           no_uploads: "Unaweza kupakia vitu vinavyoendana na mandhari yako kama picha na fonti"
           add_upload: "Ongeza Upakiaji"
@@ -3423,7 +3418,6 @@ sw:
         admin: "Kiongozi?"
         suspended: "Imesitishwa?"
         staged: "Sehemu ya kujaribu?"
-        show_admin_profile: "Msimamizi"
         show_public_profile: "Onyesha Taarifa za Umma"
         action_logs: "Taarifa za Shughuli Tofauti"
         ip_lookup: "Uangalizi wa anwani ya mtandao"
@@ -3505,9 +3499,7 @@ sw:
         suspend_modal_title: "Simamisha Mtumiaji"
         trust_level_2_users: "Watumiaji wenye Kiwango cha 2 cha Uaminifu"
         trust_level_3_requirements: "Mahitaji ya Kiwango cha 3 cha uaminifu"
-        trust_level_locked_tip: "kiwango cha uaminifu kimefungwa, mfumo hauta mvusha au kumshusha mtu daraja"
-        lock_trust_level: "Funga Kiwango cha Uaminifu"
-        unlock_trust_level: "Fungua Kiwango cha Uaminifu"
+        trust_level_automatic: "otomatiki"
         silenced_count: "Amenyamazishwa"
         suspended_count: "Alisitishwa"
         other_matches_list:
@@ -3594,6 +3586,21 @@ sw:
       site_settings:
         nav_title: "Mipangilio"
         no_results: "Hakuna Majibu Yaliyopatikana"
+        sections:
+          ungrouped: "Nyingine"
+        units:
+          days:
+            one: "siku"
+            other: "siku"
+          posts:
+            one: "ujumbe"
+            other: "machapisho"
+          topics:
+            one: "mada"
+            other: "mada"
+          users:
+            one: "Mtumiaji"
+            other: "Watumiaji"
         clear_filter: "Futa"
         add_url: "ongeza anwani ya mtandao"
         add_host: "ongeza mwenyeji"

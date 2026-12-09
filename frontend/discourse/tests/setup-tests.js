@@ -197,7 +197,10 @@ export default async function setupTests(config) {
 
   disableCloaking();
 
-  setupDeprecationCounter({ QUnit, origin: target });
+  const deprecationCounter = setupDeprecationCounter({
+    QUnit,
+    origin: target,
+  });
 
   QUnit.config.hidepassed = true;
   QUnit.config.testTimeout = 60_000;
@@ -314,6 +317,11 @@ export default async function setupTests(config) {
     // never disagree. A consumer whose behaviour depends on windowing therefore needs
     // its own module that opts back in, or its suite says nothing about what ships.
     disableVirtualization();
+
+    Object.defineProperty(window.navigator, "language", {
+      get: () => "en-US",
+      configurable: true,
+    });
   });
 
   QUnit.testDone(function () {
@@ -432,9 +440,16 @@ export default async function setupTests(config) {
   const isPreinstalledPluginTest = !!document.querySelector(
     `link[rel=modulepreload][data-plugin-name="${CSS.escape(target)}"][data-preinstalled="true"]`
   );
+  const isPreinstalledThemeTest = !!document.querySelector(
+    `link[rel=modulepreload][data-theme-id][data-preinstalled="true"]`
+  );
 
-  if (config.RAISE_ON_DEPRECATION ?? (isCoreTest || isPreinstalledPluginTest)) {
+  if (
+    config.RAISE_ON_DEPRECATION ??
+    (isCoreTest || isPreinstalledPluginTest || isPreinstalledThemeTest)
+  ) {
     configureRaiseOnDeprecation();
+    deprecationCounter.failTestsThatCountDeprecations(QUnit);
   }
 }
 

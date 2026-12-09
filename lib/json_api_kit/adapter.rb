@@ -17,7 +17,6 @@ module JsonApiKit
     end
 
     delegate :schema,
-             :identifier_type,
              :order,
              :sort_key,
              :paged_from?,
@@ -66,6 +65,13 @@ module JsonApiKit
     # Adapter::RelatedRecords supplies the loading and wrapping through scope and pair hooks.
     def related_records(_relationship, owners:, owner_resource:)
       raise NotImplementedError, "#{self.class} must implement #related_records."
+    end
+
+    # Resolves an association for the given owners using this adapter's schema,
+    # or yields to the caller's fallback when this adapter does not reflect associations.
+    def association_for(_relationship, _owners)
+      return yield if block_given?
+      raise NotImplementedError, "#{self.class} must implement #association_for."
     end
 
     def collection?(value) = value.is_a?(Array)

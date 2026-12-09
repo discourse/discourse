@@ -1,8 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { helper } from "@ember/component/helper";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -11,6 +9,7 @@ import { service } from "@ember/service";
 import MoreTopics from "discourse/components/more-topics";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
+import { visible } from "discourse/lib/dom-utils";
 import getURL, { withoutPrefix } from "discourse/lib/get-url";
 import DiscourseURL from "discourse/lib/url";
 import PostStreamViewportTracker from "discourse/modifiers/post-stream-viewport-tracker";
@@ -54,8 +53,6 @@ export default class Nested extends Component {
   @service site;
   @service siteSettings;
 
-  @tracked cloakAbove = 0;
-  @tracked cloakBelow = 0;
   @tracked focusDirection = "forward";
   @tracked focusedPath = [];
 
@@ -277,12 +274,6 @@ export default class Nested extends Component {
   }
 
   @action
-  setCloakingBoundaries(above, below) {
-    this.cloakAbove = above;
-    this.cloakBelow = below;
-  }
-
-  @action
   focusPath(path, returnAnchor) {
     if (!this.site.mobileView) {
       return;
@@ -383,6 +374,10 @@ export default class Nested extends Component {
 
     for (const article of articles) {
       const postElement = article.closest(".nested-post") || article;
+      if (!visible(postElement)) {
+        continue;
+      }
+
       const rect = postElement.getBoundingClientRect();
       const distance = Math.abs(rect.top);
       if (distance < bestDistance) {
@@ -852,7 +847,6 @@ export default class Nested extends Component {
         eyeline=false
         headerOffset=this.header.headerOffset
         screenTrack=this.screenTrack
-        setCloakingBoundaries=this.setCloakingBoundaries
         topicId=@topic.id
       }}
     >
@@ -939,8 +933,6 @@ export default class Nested extends Component {
                 @changeNotice={{@changeNotice}}
                 @changePostOwner={{@changePostOwner}}
                 @children={{focusedNode.children}}
-                @cloakAbove={{this.cloakAbove}}
-                @cloakBelow={{this.cloakBelow}}
                 @collapseFromDepth={{this.collapseFromDepth}}
                 @deletePost={{@deletePost}}
                 @depth={{0}}
@@ -1073,14 +1065,13 @@ export default class Nested extends Component {
         {{/if}}
 
         <div class="nested-view__roots">
+          {{! Keep the context chain mounted so its target can be scrolled to and highlighted. }}
           {{#each @rootNodes key="_renderKey" as |node index|}}
             <NestedPost
               @captureScrollAnchor={{this.captureScrollAnchor}}
               @changeNotice={{@changeNotice}}
               @changePostOwner={{@changePostOwner}}
               @children={{node.children}}
-              @cloakAbove={{this.cloakAbove}}
-              @cloakBelow={{this.cloakBelow}}
               @collapseFromDepth={{this.collapseFromDepth}}
               @deletePost={{@deletePost}}
               @depth={{0}}
@@ -1088,7 +1079,10 @@ export default class Nested extends Component {
               @expansionState={{@expansionState}}
               @fetchedChildrenCache={{@fetchedChildrenCache}}
               @focusPost={{this.focusPath}}
-              @getCloakingData={{this.viewportTracker.getCloakingData}}
+              @getCloakingData={{unless
+                @contextMode
+                this.viewportTracker.getCloakingData
+              }}
               @grantBadge={{@grantBadge}}
               @isPinned={{includes @pinnedPostIds node.post.id}}
               @lockPost={{@lockPost}}

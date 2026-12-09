@@ -22,7 +22,7 @@ describe "About page" do
 
   let(:about_page) { PageObjects::Pages::About.new }
 
-  it "renders successfully" do
+  it "shows the forum summary without visitor statistics by default" do
     about_page.visit
 
     expect(about_page).to have_banner_image(image_upload)
@@ -32,6 +32,9 @@ describe "About page" do
     expect(about_page).to have_members_count(3, "3")
     expect(about_page).to have_admins_count(1, "1")
     expect(about_page).to have_moderators_count(1, "1")
+
+    expect(about_page.site_activities).to have_no_activity_item("visitors")
+    expect(about_page).to have_no_traffic_info_footer
   end
 
   it "doesn't render banner image when it's not set" do
@@ -98,17 +101,6 @@ describe "About page" do
     end
 
     describe "visitors" do
-      context "when the display_eu_visitor_stats setting is disabled" do
-        before { SiteSetting.display_eu_visitor_stats = false }
-
-        it "doesn't show the row" do
-          about_page.visit
-
-          expect(about_page.site_activities).to have_no_activity_item("visitors")
-          expect(about_page).to have_no_traffic_info_footer
-        end
-      end
-
       context "when the display_eu_visitor_stats setting is enabled" do
         before { SiteSetting.display_eu_visitor_stats = true }
 
@@ -343,21 +335,22 @@ describe "About page" do
   end
 
   describe "extra groups" do
-    let!(:extra_groups) do
-      [
+    fab!(:extra_groups) do
+      groups = [
         Fabricate(:group, name: "bananas", created_at: 1.day.ago),
         Fabricate(:group, name: "apples", created_at: 3.days.ago),
         Fabricate(:group, name: "oranges", created_at: 2.days.ago),
       ]
+      groups.each { |group| group.users << Fabricate(:user) }
+      groups
     end
+
     let(:order) { "alphabetically" }
 
     before do
       SiteSetting.about_banner_image = ""
       SiteSetting.about_page_extra_groups = extra_groups_setting
       SiteSetting.about_page_extra_groups_order = order
-
-      extra_groups.each { |extra_group| extra_group.users << Fabricate(:user) }
     end
 
     context "when extra groups are configured" do

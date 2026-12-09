@@ -6,7 +6,7 @@ module DiscourseAi
       SUMMARIZATION = "summarization"
       SEARCH = "search"
       DISCORD = "discord"
-      INFERENCE = "inference"
+      CONCEPTS = "concepts"
       AI_HELPER = "ai_helper"
       IMAGE_CAPTION = "image_caption"
       TRANSLATION = "translation"
@@ -23,7 +23,7 @@ module DiscourseAi
         SUMMARIZATION,
         SEARCH,
         DISCORD,
-        INFERENCE,
+        CONCEPTS,
         AI_HELPER,
         IMAGE_CAPTION,
         TRANSLATION,
@@ -40,7 +40,7 @@ module DiscourseAi
       SUMMARIZATION_ID = 1
       SEARCH_ID = 2
       DISCORD_ID = 3
-      INFERENCE_ID = 4
+      CONCEPTS_ID = 4
       AI_HELPER_ID = 5
       TRANSLATION_ID = 6
       BOT_ID = 7
@@ -82,12 +82,12 @@ module DiscourseAi
               status_lookup: -> { DiscourseAi::Discord.admin_status },
             ),
             new(
-              INFERENCE_ID,
-              INFERENCE,
+              CONCEPTS_ID,
+              CONCEPTS,
               enabled_by_setting: "inferred_concepts_enabled",
-              features: DiscourseAi::Configuration::Feature.inference_features,
-              # Nothing displays the concepts yet, so admins would pay for output they cannot see.
-              visible: false,
+              features: DiscourseAi::Configuration::Feature.concepts_features,
+              extra_check: -> { DiscourseAi::Embeddings.enabled? },
+              setup_check: -> { DiscourseAi::Embeddings.enabled? },
             ),
             new(
               AI_HELPER_ID,

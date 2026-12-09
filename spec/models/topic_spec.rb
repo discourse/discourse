@@ -188,6 +188,32 @@ RSpec.describe Topic do
           end
         end
       end
+
+      describe "watched words requiring approval" do
+        before do
+          Fabricate(:watched_word, word: "approve", action: WatchedWord.actions[:require_approval])
+        end
+
+        def edit_title(to:, by:)
+          edited = Fabricate(:topic, title: "This is a perfectly ordinary title")
+          edited.title = to
+          edited.acting_user = by
+          edited.valid?
+          edited.errors[:base]
+        end
+
+        it "rejects title edits adding them" do
+          expect(edit_title(to: "Please approve this ordinary title", by: Fabricate(:user))).to eq(
+            [I18n.t(:edit_adds_words_needing_approval)],
+          )
+        end
+
+        it "accepts title edits from staff" do
+          expect(
+            edit_title(to: "Please approve this ordinary title", by: Fabricate(:moderator)),
+          ).to be_empty
+        end
+      end
     end
   end
 
@@ -2548,11 +2574,7 @@ RSpec.describe Topic do
     end
 
     it "sets topic status update user to system user if given user is not staff or a TL4 user" do
-      topic.set_or_create_timer(
-        TopicTimer.types[:close],
-        3,
-        by_user: Fabricate.build(:user, id: 444),
-      )
+      topic.set_or_create_timer(TopicTimer.types[:close], 3, by_user: user)
       expect(topic.topic_timers.first.user).to eq(Discourse.system_user)
     end
 
@@ -3228,6 +3250,41 @@ RSpec.describe Topic do
       )
     end
 
+    it "uses the regular topic quota for interactive bots on their first day" do
+      freeze_time
+      bot = Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1])
+      SiteSetting.tl1_max_topics_in_first_day = 1
+      SiteSetting.max_topics_per_day = 2
+
+      create_post(user: bot)
+      freeze_time 30.seconds.from_now
+      expect(create_post(user: bot)).to be_persisted
+
+      freeze_time 30.seconds.from_now
+      expect { create_post(user: bot) }.to raise_error(RateLimiter::LimitExceeded) do |error|
+        expect(error.type).to eq("topics-per-day")
+      end
+    end
+
+    it "keeps first-day topic and reply caps for non-interactive bots" do
+      freeze_time
+      bot = Fabricate(:bot, trust_level: TrustLevel[1])
+      SiteSetting.tl1_max_topics_in_first_day = 1
+      SiteSetting.tl1_max_replies_in_first_day = 1
+      topic = create_post(user: bot).topic
+
+      freeze_time 30.seconds.from_now
+      expect { create_post(user: bot) }.to raise_error(RateLimiter::LimitExceeded) do |error|
+        expect(error.type).to eq("first-day-topics-per-day")
+      end
+
+      create_post(user: bot, topic: topic)
+      freeze_time 30.seconds.from_now
+      expect { create_post(user: bot, topic: topic) }.to raise_error(
+        RateLimiter::LimitExceeded,
+      ) { |error| expect(error.type).to eq("first-day-replies-per-day") }
+    end
+
     it "starts counting when the account is created" do
       start = Time.now.tomorrow.beginning_of_day
 
@@ -3350,6 +3407,39 @@ RSpec.describe Topic do
 
       SiteSetting.embed_truncate = false
       expect(post.topic.expandable_first_post?).to eq(false)
+    end
+
+    it "is false when the topic embed has been soft-deleted" do
+      post = Fabricate(:post)
+      embed = Fabricate(:topic_embed, post:, content_truncated: true)
+      embed.trash!
+
+      expect(post.topic.expandable_first_post?).to eq(false)
+      expect(Topic.find(post.topic_id).expandable_first_post?).to eq(false)
+    end
+
+    it "queries only content_truncated without loading the full topic_embed row" do
+      post = Fabricate(:post)
+      Fabricate(:topic_embed, post:, content_truncated: true, embed_content_cache: "x" * 1000)
+      topic = Topic.find(post.topic_id)
+
+      queries = track_sql_queries { expect(topic.expandable_first_post?).to eq(true) }
+
+      expect(topic.association(:topic_embed)).not_to be_loaded
+      expect(queries.length).to eq(1)
+      expect(queries.first).to include("content_truncated")
+      expect(queries.first).not_to include("embed_content_cache")
+      expect(queries.first).not_to include("topic_embeds.*")
+    end
+
+    it "reuses an already loaded topic_embed without querying" do
+      post = Fabricate(:post)
+      Fabricate(:topic_embed, post:, content_truncated: false)
+      topic = Topic.includes(:topic_embed).find(post.topic_id)
+
+      queries = track_sql_queries { expect(topic.expandable_first_post?).to eq(false) }
+
+      expect(queries).to be_empty
     end
   end
 
@@ -4408,6 +4498,25 @@ RSpec.describe Topic do
       SiteSetting.nested_replies_default = true
       pm = Fabricate(:private_message_topic)
       expect(pm.nested_view?).to eq(false)
+    end
+  end
+
+  describe "#is_category_topic?" do
+    fab!(:topic)
+
+    it "memoizes false results and resets on reload" do
+      fresh_topic = Topic.find(topic.id)
+
+      queries =
+        track_sql_queries do
+          expect(fresh_topic.is_category_topic?).to eq(false)
+          expect(fresh_topic.is_category_topic?).to eq(false)
+        end
+
+      expect(queries.size).to eq(1)
+
+      Fabricate(:category, topic_id: fresh_topic.id)
+      expect(fresh_topic.reload.is_category_topic?).to eq(true)
     end
   end
 end

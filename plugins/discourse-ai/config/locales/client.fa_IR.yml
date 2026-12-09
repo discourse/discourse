@@ -64,12 +64,21 @@ fa_IR:
               label: "پاسخ کاربر"
     discourse_ai:
       title: "هوش مصنوعی"
+      review_bulk:
+        refresh: "تازه‌سازی"
+        columns:
+          user: "کاربر"
+          created: "ساخته شده"
+          status: "وضعیت"
       copied: "کپی شد"
       ai_decoded_transcript:
         tool: "ابزار"
         type: "نوع"
         error: "خطا"
         response: "پاسخ"
+      post_image_captions:
+        image_descriptions:
+          apply: "اعمال کردن"
       discourse_workflows:
         ai_tool:
           tool_ref: "ابزار"
@@ -227,6 +236,32 @@ fa_IR:
           deleted_stage: "حذف شده"
           save: "ذخیره"
       ai_agent:
+        external:
+          replies: "پاسخ‌ها:"
+          access: "دسترسی"
+          title_model: "مدل"
+          status: "وضعیت"
+          no_groups: "هیچ‌کدام"
+          list_status:
+            disabled: "ازکاراندازی"
+            active: "فعال"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          moderation: "نظارت"
+          site_settings: "تنظیمات سایت"
+          appearance: "ظاهر"
+          users: "کاربران"
+        tool_summary:
+          more: "+%{count} مورد دیگر"
+          fewer: "کمتر نشان بده"
+        tools_modal:
+          group: "گروه"
+          tool: "ابزار"
+          selected: "انتخاب شده (%{count}) "
+          all_groups: "همه گروه‌ها"
+          group_count: "%{name} (%{count})"
         name: "نام"
         edit: "ویرایش"
         export: "خروجی گرفتن"
@@ -279,6 +314,42 @@ fa_IR:
         delete: "حذف"
         embedding: "جاسازی"
         tool: "ابزار"
+      concepts:
+        edit: "ویرایش"
+        seed:
+          refresh: "تازه‌سازی"
+        delete: "حذف"
+        columns:
+          status: "وضعیت"
+          topics: "موضوعات"
+          posts: "فرسته‌ها"
+        statuses:
+          active: "فعال"
+        form:
+          name: "نام"
+          description: "توضیح"
+          status: "وضعیت"
+        shared_topics_count:
+          one: "%{count} موضوع"
+          other: "%{count} موضوع"
+        tagged_topics: "موضوعات برچسب خورده"
+        topic_columns:
+          topic: "موضوع"
+          primary: "اصلی"
+          relevance: "ارتباطات"
+        primary_badge: "اصلی"
+        promote_to_tag:
+          tag_name: "نام برچسب"
+        views:
+          list: "فهرست"
+        hierarchy:
+          topics_count:
+            one: "%{count} موضوع"
+            other: "%{count} موضوع"
+          columns:
+            level: "سطح"
+          tree:
+            preset_label: "نشان دادن"
       decision_models:
         no_preset: "هیچ‌کدام"
         display_name: "نام"
@@ -429,7 +500,7 @@ fa_IR:
             total_count: "مجموع"
       summarization:
         chat:
-          summarize: "خلاصه کن"
+          panel_title: "خلاصه"
       ai_search:
         related_replies:
           one: "%{count} پاسخ"

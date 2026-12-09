@@ -57,10 +57,19 @@ de:
             one: "Wähle <strong>%{count} Option</strong> aus."
             other: "Wähle <strong>%{count} Optionen</strong> aus."
           between_min_and_max_options: "Wähle zwischen <strong>%{min} und %{max} Optionen</strong> aus."
+      vote_recorded: "Deine Stimme wurde gespeichert."
+      voted_choices:
+        title: "Du hast gestimmt für:"
       cast-votes:
         title: "Gib deine Stimmen ab"
         label: "Jetzt abstimmen!"
+        update_title: "Deine Stimme aktualisieren"
+        update_label: "Stimme aktualisieren"
+      amend-vote:
+        title: "Deine Stimme ändern"
+        label: "Stimme ändern"
       keep-vote:
+        title: "Zurück, ohne deine Stimme zu ändern"
         label: "Zurück"
       show-results:
         title: "Das Ergebnis der Umfrage anzeigen"
@@ -126,6 +135,7 @@ de:
       error_while_fetching_voters: "Leider ist beim Anzeigen der Teilnehmer ein Fehler aufgetreten."
       error_while_exporting_results: "Leider ist beim Exportieren der Umfrageergebnisse ein Fehler aufgetreten."
       ui_builder:
+        edit: Umfrage bearbeiten
         title: Umfrage erstellen
         insert: Umfrage einfügen
         help:
@@ -163,6 +173,7 @@ de:
           label: Erlaube das Hinzufügen oder Entfernen von Optionen nach der Veröffentlichung
         poll_title:
           label: Titel (optional)
+          placeholder: Titel der Umfrage
         poll_options:
           label: Optionen (eine pro Zeile)
           add: Option hinzufügen

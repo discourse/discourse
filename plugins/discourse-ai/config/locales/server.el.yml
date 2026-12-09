@@ -26,6 +26,12 @@ el:
   discourse_ai:
     unknown_model: "Άγνωστο μοντέλο AI"
     tools:
+      catalog_names:
+        create_category: "Δημιουργία κατηγορίας"
+        delete_category: "Διαγραφή κατηγορίας"
+        edit_category: "Ενημέρωση κατηγορίας"
+        list_categories: "Λίστα κατηγοριών"
+        list_tags: "Λίστα ετικετών"
       presets:
         image_generation_custom:
           name: "Προσαρμοσμένο"
@@ -91,6 +97,7 @@ el:
         edit_post: "Επεξεργασία ανάρτησης"
         edit_tag: "Επεξεργασία ετικέτας"
         create_category: "Δημιουργία κατηγορίας"
+        delete_category: "Διαγραφή κατηγορίας"
         assign: "Ανάθεση θέματος"
         search: "Αναζήτηση"
         time: "Ώρα"
@@ -121,6 +128,15 @@ el:
       edit_category:
         errors:
           not_found: "Η κατηγορία δεν βρέθηκε."
+      get_category:
+        errors:
+          not_found: "Η κατηγορία δεν βρέθηκε."
+      set_category_permissions:
+        errors:
+          not_found: "Η κατηγορία δεν βρέθηκε."
+      delete_category:
+        errors:
+          not_found: "Η κατηγορία δεν βρέθηκε."
       change_topic_category:
         errors:
           not_found: "Το θέμα δε βρέθηκε."
@@ -142,6 +158,8 @@ el:
           action_failed: "Αποτυχία ενημέρωσης της κατάστασης επίλυσης."
         success: "Η κατάσταση επίλυσης ενημερώθηκε με επιτυχία."
     appearance_authoring:
+      component_on: "Ενεργό"
+      component_off: "Ανενεργό"
       default_theme: "Προεπιλεγμένο θέμα"
       colors:
         light:

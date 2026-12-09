@@ -182,6 +182,11 @@ he:
     unknown_model: "דגם בינה מלאכותית לא ידוע"
     tools:
       custom_name: "%{name} (מותאם אישית)"
+      catalog_names:
+        create_category: "יצירת קטגוריה"
+        delete_category: "מחיקת קטגוריה"
+        list_categories: "הצגת קטגוריות"
+        list_tags: "הצגת תגיות"
       presets:
         browse_web_jina:
           name: "גלישה באינטרנט (jina.ai)"
@@ -217,8 +222,6 @@ he:
         replace_dates: "תאריכים חכמים"
     share_ai:
       read_more: "הצגת התמליל המלא"
-      onebox_title: "דיון בינה מלאכותית עם %{llm_name}"
-      formatted_excerpt: "דיון בינה מלאכותית עם %{llm_name}:\n %{excerpt}"
       title: "%{title} - דיון בינה מלאכותית - %{site_name}"
       errors:
         not_allowed: "אין לך הרשאה לשתף את הנושא הזה"
@@ -285,7 +288,6 @@ he:
         reject_label: "לא"
         empty_value: "ריק"
       agents:
-        cannot_have_duplicate_tools: "לא יכולים להיות כלים כפולים"
         github_helper:
           name: "מסייע GitHub"
           description: "בוט בינה מלאכותית שמסייע במשימות ובשאלות שקשורות ב־GitHub"
@@ -440,6 +442,7 @@ he:
         edit_post: "עריכת פוסט"
         edit_tag: "עריכת תגית"
         create_category: "יצירת קטגוריה"
+        delete_category: "מחיקת קטגוריה"
         search: "חיפוש"
         tags: "הצגת תגיות"
         time: "מועד"
@@ -549,6 +552,15 @@ he:
         errors:
           not_found: "הנושא לא נמצא."
       edit_category:
+        errors:
+          not_found: "לא נמצאה קטגוריה."
+      get_category:
+        errors:
+          not_found: "לא נמצאה קטגוריה."
+      set_category_permissions:
+        errors:
+          not_found: "לא נמצאה קטגוריה."
+      delete_category:
         errors:
           not_found: "לא נמצאה קטגוריה."
       change_topic_category:

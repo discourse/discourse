@@ -43,12 +43,6 @@ module UpcomingChanges
       Themes::Action::HorizonHighContextTopicCardsToggled.should_display_upcoming_change?
     end
 
-    # Only relevant on sites that currently allow uncategorized topics, and must
-    # stay visible after being enabled (which disables that setting).
-    def self.should_display_remove_and_replace_uncategorized?
-      SiteSetting::Action::RemoveAndReplaceUncategorizedToggled.should_display_upcoming_change?
-    end
-
     # Code login is a delivery variant of email login (see
     # EnableLocalLoginsViaCodeValidator), so the change is only actionable when
     # local logins via email are possible. Must stay visible once enabled so
@@ -286,9 +280,13 @@ module UpcomingChanges
 
   # The `allow_enabled_for` metadata for an upcoming change, or nil if unset.
   # When nil, admins can enable for everyone or select groups. Otherwise it
-  # restricts the audience to everyone, staff, specific_groups, or staff plus specific_groups.
+  # restricts the audience to one of the supported scopes.
   def self.allow_enabled_for(change_setting_name)
     change_metadata(change_setting_name)[:allow_enabled_for]
+  end
+
+  def self.logged_in_users_only?(change_setting_name)
+    allow_enabled_for(change_setting_name) == [:logged_in_users]
   end
 
   # Whether a setting's `allow_enabled_for` permits a given audience.
@@ -360,6 +358,8 @@ module UpcomingChanges
   end
 
   def self.group_scope_allowed?(change_setting_name, group_names)
+    return group_names.empty? if logged_in_users_only?(change_setting_name)
+
     allow = allow_enabled_for(change_setting_name)
     staff_name = Group.find(Group::AUTO_GROUPS[:staff]).name
     if allow&.include?(:staff) && allow.include?(:specific_groups) &&
@@ -387,6 +387,8 @@ module UpcomingChanges
     if (group_setting = group_setting_name(change_setting_name))
       return settings_provider.public_send("#{group_setting}_map")
     end
+    return [Group::AUTO_GROUPS[:logged_in_users]] if logged_in_users_only?(change_setting_name)
+
     return [] if change_status(change_setting_name) == :permanent
     settings_provider.site_setting_group_ids[change_setting_name].presence || []
   end

@@ -14,6 +14,12 @@ module Chat
     def run!
       return if @user.staff?
 
+      if @user.interactive_bot?
+        @rate_limiter =
+          RateLimiter.new(@user, "create_interactive_bot_chat_message", 60, 30.seconds)
+        return @rate_limiter.performed!
+      end
+
       allowed_message_count =
         (
           if @user.trust_level == TrustLevel[0]

@@ -83,4 +83,17 @@ acceptance("Search - Full Page", function (needs) {
         'has updated search term to "none assigned:admin"'
       );
   });
+
+  test("removing assigned from the search term clears the assigned to filter", async function (assert) {
+    const assignedField = selectKit(".assigned-advanced-search .select-kit");
+
+    await visit("/search?expanded=true");
+    await assignedField.expand();
+    await assignedField.fillInFilter("admin");
+    await assignedField.selectRowByValue("admin");
+    assert.dom(".search-query").hasValue("assigned:admin");
+
+    await fillIn(".search-query", "");
+    assert.strictEqual(assignedField.header().value(), null);
+  });
 });

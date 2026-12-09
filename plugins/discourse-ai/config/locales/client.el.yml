@@ -98,12 +98,22 @@ el:
               label: "Περιεχόμενο ΠΜ"
               description: "Προαιρετικό προσαρμοσμένο μήνυμα για αποστολή στον συντάκτη"
     discourse_ai:
+      review_bulk:
+        refresh: "Ανανέωση"
+        columns:
+          user: "Χρήστης"
+          reason: "Αναφορά ως"
+          created: "Δημιουργήθηκε"
+          status: "Κατάσταση"
       copied: "Αντιγράφηκε"
       ai_decoded_transcript:
         arguments: "Παράμετροι"
         type: "Τύπος"
         error: "Σφάλμα"
         response: "Απάντηση"
+      post_image_captions:
+        image_descriptions:
+          apply: "Εφαρμογή"
       discourse_workflows:
         ai_agent:
           mode: "Λειτουργία"
@@ -165,6 +175,9 @@ el:
           name: "Αναζήτηση"
         admin_dashboard:
           highlights: "Σημαντικά σημεία"
+          setting_groups:
+            settings: "Βασικές ρυθμίσεις"
+        concepts:
           setting_groups:
             settings: "Βασικές ρυθμίσεις"
         ai_helper:
@@ -293,6 +306,37 @@ el:
           deleted_stage: "Διαγράφηκε"
           save: "Αποθήκευση"
       ai_agent:
+        external:
+          replies: "Απαντήσεις:"
+          access: "Πρόσβαση"
+          title_model: "Μοντέλο"
+          status: "Κατάσταση"
+          no_groups: "Κανένα"
+          list_status:
+            disabled: "Απενεργοποιημένος"
+            active: "Ενεργό"
+          notice:
+            no_one: "κανέναν"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          content: "Περιεχόμενο"
+          categories_tags: "Κατηγορίες & ετικέτες"
+          moderation: "Συντονισμός"
+          site_settings: "Ρυθμίσεις ιστότοπου"
+          appearance: "Εμφάνιση"
+          users: "Χρήστες"
+        tool_summary:
+          more: "+%{count} περισσότερο"
+          fewer: "Εμφάνιση λιγότερων"
+        tools_modal:
+          group: "Ομάδα"
+          selected: "επιλεγμένες (%{count})"
+          all_groups: "Όλες οι ομάδες"
+          group_count: "%{name} (%{count})"
+          configure: "Διαμόρφωση"
+          back: "Πίσω στα εργαλεία"
         mcp_server_enabled_tools:
           one: "%{count} από %{total} εργαλείο ενεργοποιημένο"
           other: "%{count} από %{total} εργαλεία ενεργοποιημένα"
@@ -364,6 +408,39 @@ el:
         edit: "Επεξεργασία"
         delete: "Διαγραφή"
         embedding: "Ενσωμάτωση"
+      concepts:
+        edit: "Επεξεργασία"
+        seed:
+          refresh: "Ανανέωση"
+        delete: "Σβήσιμο"
+        columns:
+          status: "Κατάσταση"
+          topics: "Θέματα"
+          posts: "Αναρτήσεις"
+        statuses:
+          all: "Όλες οι καταστάσεις"
+          active: "Ενεργό"
+        form:
+          name: "Όνομα"
+          description: "Περιγραφή"
+          status: "Κατάσταση"
+        shared_topics_count:
+          one: "%{count} θέμα"
+          other: "%{count} θέματα"
+        tagged_topics: "Θέματα με ετικέτα"
+        topic_columns:
+          topic: "Νήμα"
+          relevance: "Συνάφεια"
+        promote_to_tag:
+          tag_name: "Όνομα ετικέτας"
+        hierarchy:
+          topics_count:
+            one: "%{count} θέμα"
+            other: "%{count} θέματα"
+          columns:
+            level: "Επίπεδο"
+          tree:
+            preset_label: "Εμφάνιση"
       decision_models:
         no_preset: "Κανένα"
         display_name: "Όνομα"
@@ -536,7 +613,7 @@ el:
             total_count: "Σύνολο"
       summarization:
         chat:
-          summarize: "Συνοψίστε"
+          panel_title: "Περίληψη"
       ai_search:
         related_replies:
           one: "%{count} απάντηση"

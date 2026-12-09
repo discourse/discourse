@@ -1,13 +1,11 @@
 import { tracked } from "@glimmer/tracking";
-import { find, render, settled, waitUntil } from "@ember/test-helpers";
+import { click, find, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 import { centerOf } from "discourse/tests/helpers/ui-kit/drag-and-drop-helper";
-import {
-  settleGestureFrame,
-  stubPointerCapture,
-} from "discourse/tests/helpers/ui-kit/pointer-gesture-helper";
+import { stubPointerCapture } from "discourse/tests/helpers/ui-kit/pointer-gesture-helper";
 import {
   dropCoordinates,
   label,
@@ -70,6 +68,39 @@ function pressGrip(key, root) {
 module("Integration | ui-kit | DReorderableList | touch", function (hooks) {
   setupRenderingTest(hooks);
 
+  test("a menu-only row moves from its menu and still accepts dragged siblings", async function (assert) {
+    const items = objectItems();
+    const menuOnly = (item) => item.id === "alpha";
+    const onMove = sinon.spy();
+    await render(
+      <template>
+        <List @items={{items}} @menuOnly={{menuOnly}} @onMove={{onMove}} />
+      </template>
+    );
+
+    const row = rowSelector("alpha");
+    const handle = handleSelector("alpha");
+    assert.dom(row).doesNotHaveAttribute("data-drag-source");
+    assert.dom(handle).doesNotHaveAttribute("draggable");
+    const touch = pressGrip("alpha");
+    const end = dropCoordinates(rowSelector("charlie"), "after");
+    touch("pointermove", end);
+    touch("pointerup", end);
+    assert.false(onMove.called);
+
+    await click(handle);
+    await click(".d-reorderable-list__move-item.--bottom");
+    assert.strictEqual(onMove.firstCall.args[0].item, items[0]);
+    assert.strictEqual(onMove.firstCall.args[0].toIndex, 2);
+
+    const siblingTouch = pressGrip("bravo");
+    const start = dropCoordinates(row, "before");
+    siblingTouch("pointermove", start);
+    siblingTouch("pointerup", start);
+    assert.strictEqual(onMove.secondCall.args[0].item, items[1]);
+    assert.strictEqual(onMove.secondCall.args[0].toIndex, 0);
+  });
+
   test("a held grip keeps its drag when the host replaces the rows", async function (assert) {
     const items = tracked(objectItems());
     const onMove = sinon.spy();
@@ -81,7 +112,7 @@ module("Integration | ui-kit | DReorderableList | touch", function (hooks) {
     const target = rowSelector("charlie");
     const point = dropCoordinates(target, "after");
     touch("pointermove", point);
-    await settleGestureFrame();
+    await settledAfterFrame();
     assert
       .dom(target)
       .hasClass("--drag-below", "the touch reaches the destination");
@@ -167,7 +198,7 @@ module("Integration | ui-kit | DReorderableList | touch", function (hooks) {
     const touch = pressGrip("alpha");
     touch("pointermove", dropCoordinates(rowSelector("bravo"), "after"));
     touch("pointerup", dropCoordinates(rowSelector("charlie"), "after"));
-    await settleGestureFrame();
+    await settledAfterFrame();
 
     assert.strictEqual(
       onMove.firstCall.args[0].toIndex,
@@ -216,7 +247,7 @@ module("Integration | ui-kit | DReorderableList | touch", function (hooks) {
     for (const key of ["movable", "frozen"]) {
       const point = centerOf(rowSelector(key));
       touch("pointermove", point);
-      await settleGestureFrame();
+      await settledAfterFrame();
       const { top, height } = find(outer).getBoundingClientRect();
       const expected =
         point.clientY < top + height / 2 ? "--drag-above" : "--drag-below";
@@ -268,6 +299,38 @@ module("Integration | ui-kit | DReorderableList | touch", function (hooks) {
       .doesNotHaveClass("--drag-below", "release clears the indicator");
   });
 
+  test("touch rechecks the destination when its permission changes during a drag", async function (assert) {
+    let allowed = false;
+    const canMoveTo = (item, listId) =>
+      listId !== "second" || (item === scrollItems[0] && allowed);
+    const onMove = sinon.spy();
+    await render(
+      <template>
+        <DReorderableListGroup
+          @canMoveTo={{canMoveTo}}
+          @onMove={{onMove}}
+          as |group|
+        >
+          <ScrollableList id="first" @group={{group}} @listId="first" />
+          <ScrollableList id="second" @group={{group}} @listId="second" />
+        </DReorderableListGroup>
+      </template>
+    );
+    const target = rowSelector("0", "#second");
+    const point = dropCoordinates(target, "after");
+    const touch = pressGrip("0", "#first");
+    touch("pointermove", point);
+    await settledAfterFrame();
+    assert.dom(target).doesNotHaveClass("--drag-below");
+    allowed = true;
+    touch("pointermove", point);
+    await settledAfterFrame();
+    assert.dom(target).hasClass("--drag-below");
+    allowed = false;
+    touch("pointerup", point);
+    assert.false(onMove.called);
+  });
+
   test("crossing between grouped lists scrolls the list under the finger", async function (assert) {
     await render(
       <template>
@@ -310,7 +373,7 @@ module("Integration | ui-kit | DReorderableList | touch", function (hooks) {
     await waitUntil(() => scroller.scrollTop < start);
     touch("pointercancel", point);
     const cancelledAt = scroller.scrollTop;
-    await settleGestureFrame();
+    await settledAfterFrame();
     assert.strictEqual(
       scroller.scrollTop,
       cancelledAt,

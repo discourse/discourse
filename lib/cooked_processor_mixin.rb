@@ -19,9 +19,11 @@ module CookedProcessorMixin
             user_id: @model&.last_editor_id,
             category_id: @category_id,
             locale: @opts[:locale],
+            **@opts.slice(:external_only),
           )
 
         onebox = nil if respond_to?(:onebox_allowed?, true) && !onebox_allowed?(url, onebox)
+        element.remove_class(Oneboxer::ONEBOX_CSS_CLASS) if @opts[:external_only] && onebox.blank?
         @has_oneboxes = true if onebox.present?
         onebox
       else
@@ -331,6 +333,7 @@ module CookedProcessorMixin
         invalidate: !!@opts[:invalidate_oneboxes],
         user_id: @model&.user_id,
         category_id: @category_id,
+        **@opts.slice(:external_only),
       )
 
     if title = inline_onebox&.dig(:title)

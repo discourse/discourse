@@ -1,5 +1,3 @@
-import { array, fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { HORIZON_THEME_ID } from "discourse/lib/theme-selector";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";

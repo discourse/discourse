@@ -12,8 +12,9 @@ module EmberDeprecations
     example_file_path = example.metadata[:rerun_file_path]
     return if example_file_path.nil?
 
+    # RSpec gives the path relative to the root, as `./spec/...`.
     match =
-      example_file_path.to_s.match(
+      File.expand_path(example_file_path.to_s, Rails.root).match(
         %r{^#{Regexp.escape(Rails.root.to_s)}/(plugins|themes|spec)/([^/]+)/},
       )
     return if match.nil?

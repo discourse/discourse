@@ -38,11 +38,20 @@ et:
             canned_reply:
               label: "Vasta"
     discourse_ai:
+      review_bulk:
+        refresh: "Värskenda"
+        columns:
+          user: "Kasutaja"
+          created: "Loodud"
+          status: "Staatus"
       copied: "Kopeeritud"
       ai_decoded_transcript:
         type: "Tüüp"
         error: "Viga"
         response: "Vastus"
+      post_image_captions:
+        image_descriptions:
+          apply: "Rakenda"
       discourse_workflows:
         ai_tool:
           list_item: "Loendi element"
@@ -171,6 +180,25 @@ et:
           summary_stage: "Kokkuvõte"
           save: "Salvesta"
       ai_agent:
+        external:
+          replies: "Vastused:"
+          access: "Juurdepääs"
+          status: "Staatus"
+          no_groups: "Pole"
+          list_status:
+            disabled: "Välja lülitatud"
+            active: "Aktiivne"
+        tool_groups:
+          moderation: "Modereerimine"
+          users: "Kasutajad"
+        tool_summary:
+          more: "+%{count} veel"
+          fewer: "Näita vähem"
+        tools_modal:
+          group: "Rühm"
+          selected: "valitud (%{count})"
+          all_groups: "Kõik rühmad"
+          group_count: "%{name} (%{count})"
         name: "Nimi"
         edit: "Muuda"
         export: "Ekspordi"
@@ -212,6 +240,36 @@ et:
         edit: "Muuda"
         delete: "Kustuta"
         embedding: "Sängitamine"
+      concepts:
+        edit: "Muuda"
+        seed:
+          refresh: "Värskenda"
+        delete: "Kustuta"
+        columns:
+          status: "Staatus"
+          topics: "Teemasid"
+          posts: "Postitust"
+        statuses:
+          active: "Aktiivne"
+        form:
+          name: "Nimi"
+          description: "Kirjeldus"
+          status: "Staatus"
+        shared_topics_count:
+          one: "%{count} teema"
+          other: "%{count} teemat"
+        tagged_topics: "Sildistatud teemad"
+        topic_columns:
+          topic: "Teema"
+          relevance: "Asjakohasus"
+        hierarchy:
+          topics_count:
+            one: "%{count} teema"
+            other: "%{count} teemat"
+          columns:
+            level: "Tase"
+          tree:
+            preset_label: "Näita"
       decision_models:
         no_preset: "Pole"
         display_name: "Nimi"
@@ -310,6 +368,9 @@ et:
             category: "Kategooriad"
           table:
             total_count: "Kokku"
+      summarization:
+        chat:
+          panel_title: "Kokkuvõte"
       ai_search:
         related_replies:
           one: "%{count} vastus"

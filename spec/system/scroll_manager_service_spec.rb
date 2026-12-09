@@ -3,9 +3,9 @@
 describe "Ember route-scroll-manager service" do
   fab!(:topic)
 
-  before do
-    Fabricate(:admin)
-    Fabricate.times(50, :post)
+  before_all do
+    # Enough rows to scroll to index 10 with room below it.
+    Fabricate.times(30, :post)
     Fabricate.times(20, :post, topic: topic)
   end
 

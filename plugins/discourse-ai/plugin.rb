@@ -25,8 +25,10 @@ register_asset "stylesheets/common/ai-payload-viewer.scss"
 register_asset "stylesheets/common/ai-decoded-transcript.scss"
 
 register_asset "stylesheets/admin/ai-features-editor.scss", :admin
+register_asset "stylesheets/admin/ai-external-agents.scss", :admin
 register_asset "stylesheets/admin/ai-logs.scss", :admin
 register_asset "stylesheets/admin/ai-tool-arguments.scss", :admin
+register_asset "stylesheets/admin/ai-concepts.scss", :admin
 
 register_asset "stylesheets/modules/translation/admin/translations.scss", :admin
 
@@ -88,6 +90,9 @@ require_relative "lib/mcp/oauth_flow"
 # Other plugins can register features through this register.
 DiscoursePluginRegistry.define_filtered_register(:external_ai_features)
 DiscoursePluginRegistry.define_filtered_register(:external_ai_tools)
+# Not filtered: these explain why a feature is unavailable, including when the
+# plugin that provides it is disabled.
+DiscoursePluginRegistry.define_register(:admin_assistant_unavailable_explanations, Array)
 
 DiscourseAi::Configuration::Module::NAMES.each do |module_name|
   register_site_setting_area("ai-features/#{module_name}")
@@ -127,11 +132,26 @@ after_initialize do
     sources_by_user_id.fetch(object.id, []).present?
   end
 
+  add_to_serializer(
+    :admin_detailed_user,
+    :sources,
+    respect_plugin_enabled: false,
+    include_condition: -> { scope.is_admin? && object.bot? },
+  ) { DiscourseAi::AiBot::Sources.for_user_ids([object.id]).fetch(object.id, []) }
+
   register_admin_dashboard_section(
     id: "ask_ai",
     enabled: -> { SiteSetting.ai_ask_ai_enabled },
   ) do |start_date:, end_date:, current_user:|
     DiscourseAi::AdminDashboard::AskAi.build(start_date:, end_date:, current_user:)
+  end
+
+  register_modifier(:discourse_workflows_stats_summary) do |stats, context|
+    if SiteSetting.discourse_ai_enabled && context[:workflow_id].present?
+      stats.merge(ai_usage: DiscourseAi::WorkflowUsage.for(**context))
+    else
+      stats
+    end
   end
 
   register_modifier(:site_setting_result) do |setting_result|
@@ -183,6 +203,8 @@ after_initialize do
     DiscourseAi::Discoveries::EntryPoint.new,
   ].each { |a_module| a_module.inject_into(self) }
 
+  DiscourseAi::InferredConcepts::TopicsFilter.register(self)
+
   register_problem_check ProblemCheck::AiLlmStatus
   register_problem_check ProblemCheck::AiSpamScanErrors
   register_problem_check ProblemCheck::AiLlmVisionDelegation
@@ -194,10 +216,7 @@ after_initialize do
 
     automated ||
       scores
-        .where(
-          "context LIKE ?",
-          "#{ReviewableScore.sanitize_sql_like(DiscourseAi::Automation::TRIAGE_AUTOMATION_SCORE_CONTEXT_PREFIX)}%",
-        )
+        .merge(DiscourseAi::Automation.triage_scores)
         .or(
           scores.where(
             user_id: SiteSetting.ai_spam_detection_user_id.presence,
@@ -230,18 +249,20 @@ after_initialize do
                SiteSetting.ai_reviewable_action_suggestions_enabled
         next false
       end
-      name = object.ai_reviewable_suggestion&.action_name
-      name.present? &&
-        bundled_actions.any? do |bundle|
-          bundle.actions.any? { |action| action.action_name == name }
-        end
+      suggestion = object.ai_reviewable_suggestion
+      next false unless suggestion&.actionable?
+      name = suggestion.action_name
+      bundled_actions.any? { |bundle| bundle.actions.any? { |action| action.action_name == name } }
     end,
   ) { object.ai_reviewable_suggestion.action_name }
 
-  on(:reviewable_created) do |reviewable|
-    if reviewable.pending? && SiteSetting.ai_reviewable_action_suggestions_enabled &&
-         SiteSetting.ai_reviewable_action_decision_model.present?
-      Jobs.enqueue(:suggest_reviewable_action, reviewable_id: reviewable.id)
+  on(:reviewable_created) { |reviewable| Jobs::SuggestReviewableAction.enqueue_for(reviewable) }
+
+  # Invalidate even while the plugin is disabled so re-enabling it cannot expose an old decision.
+  DiscourseEvent.on(:reviewable_transitioned_to) do |status, reviewable| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
+    if status == :pending && reviewable.is_a?(ReviewableFlaggedProfile)
+      AiReviewableSuggestion.where(reviewable_id: reviewable.id).delete_all
+      Jobs::SuggestReviewableAction.enqueue_for(reviewable)
     end
   end
 
@@ -352,6 +373,20 @@ after_initialize do
     },
   )
 
+  add_api_key_scope(
+    :ai,
+    {
+      author_artifacts: {
+        actions: %w[
+          discourse_ai/artifacts#create
+          discourse_ai/artifacts#show
+          discourse_ai/artifacts#create_version
+        ],
+        path_params: %i[id],
+      },
+    },
+  )
+
   plugin_icons = %w[
     chart-column
     scale-balanced
@@ -368,6 +403,9 @@ after_initialize do
     face-angry
     circle-info
     discourse-ai
+    code-merge
+    link-slash
+    plug
   ]
   plugin_icons.each { |icon| register_svg_icon(icon) }
 
@@ -376,8 +414,18 @@ after_initialize do
   end
 
   add_model_callback(AiAgent, :after_commit, on: %i[create update]) do
-    if saved_change_to_user_id?
+    if saved_change_to_user_id? && !external_bot?
       DiscourseAi::AiBot::UserFlair.sync_user_ids!(saved_change_to_user_id)
+    end
+  end
+
+  add_model_callback(User, :after_commit, on: %i[update destroy]) do
+    if bot? &&
+         (
+           destroyed? || saved_change_to_interactive_bot? || saved_change_to_active? ||
+             saved_change_to_username_lower? || saved_change_to_admin? || saved_change_to_moderator?
+         ) && AiAgent.exists?(external_bot: true, user_id: id)
+      AiAgent.agent_cache.flush!
     end
   end
 
@@ -391,22 +439,13 @@ after_initialize do
     [
       :ai_triage_automation_id,
       Proc.new do |results, value|
-        context = "#{DiscourseAi::Automation::TRIAGE_AUTOMATION_SCORE_CONTEXT_PREFIX}%"
         if value != :all
           automation_id = value.is_a?(Integer) ? value : value.to_s[/\A\d+\z/]&.to_i
           next results if !automation_id || automation_id <= 0
-
-          context = DiscourseAi::Automation.triage_automation_score_context(automation_id)
         end
-
-        results.where(<<~SQL, context:)
-            EXISTS (
-              SELECT 1
-              FROM reviewable_scores
-              WHERE reviewable_scores.reviewable_id = reviewables.id
-              AND reviewable_scores.context LIKE :context
-            )
-          SQL
+        results.where(
+          id: DiscourseAi::Automation.triage_scores(automation_id).select(:reviewable_id),
+        )
       end,
     ],
     type_filter: {

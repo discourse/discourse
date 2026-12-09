@@ -38,7 +38,11 @@ module DiscourseAi
           end
 
           def help
-            I18n.t("discourse_ai.ai_bot.tool_help.#{signature[:name]}")
+            I18n.t("discourse_ai.ai_bot.tool_help.#{translation_key || signature[:name]}")
+          end
+
+          def translation_key
+            nil
           end
 
           def custom_system_message
@@ -66,10 +70,8 @@ module DiscourseAi
             true
           end
 
-          # When true, the replayed tool (after approval) is given the
-          # approving moderator as context.user, so guardian checks and
-          # downstream audit logs (StaffActionLogger, UserHistory) credit
-          # the real approver instead of the bot account.
+          # unused: approval replay always sets the approver as context.user
+          # for guardian checks (ReviewableAiToolAction#perform_approve)
           def attribute_to_approver?
             false
           end
@@ -118,11 +120,11 @@ module DiscourseAi
         end
 
         def summary
-          I18n.t("discourse_ai.ai_bot.tool_summary.#{name}")
+          I18n.t("discourse_ai.ai_bot.tool_summary.#{translation_key}")
         end
 
         def details
-          I18n.t("discourse_ai.ai_bot.tool_description.#{name}", description_args)
+          I18n.t("discourse_ai.ai_bot.tool_description.#{translation_key}", description_args)
         end
 
         def approval_title
@@ -201,7 +203,7 @@ module DiscourseAi
         end
 
         def help
-          I18n.t("discourse_ai.ai_bot.tool_help.#{name}")
+          I18n.t("discourse_ai.ai_bot.tool_help.#{translation_key}")
         end
 
         def options
@@ -311,6 +313,8 @@ module DiscourseAi
               )
 
             uri = fd.resolve
+          elsif !FinalDestination.new(url).validate_uri
+            return
           end
 
           return if uri.blank?
@@ -335,9 +339,11 @@ module DiscourseAi
           request["User-Agent"] = DiscourseAi::AiBot::USER_AGENT
           headers.each { |k, v| request[k] = v }
 
-          FinalDestination::HTTP.start(uri.hostname, uri.port, use_ssl: uri.port != 80) do |http|
-            http.request(request) { |response| yield response, uri }
-          end
+          FinalDestination::HTTP.start(
+            uri.hostname,
+            uri.port,
+            use_ssl: uri.scheme == "https",
+          ) { |http| http.request(request) { |response| yield response, uri } }
         end
 
         def self.read_response_body(response, max_length: nil)
@@ -381,6 +387,10 @@ module DiscourseAi
 
         def guardian
           Guardian.new(context.user || acting_user)
+        end
+
+        def translation_key
+          self.class.translation_key || name
         end
 
         def reason

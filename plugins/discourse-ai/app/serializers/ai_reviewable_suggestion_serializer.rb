@@ -18,7 +18,10 @@ class AiReviewableSuggestionSerializer < ApplicationSerializer
   def suggested_action
     return @suggested_action if defined?(@suggested_action)
 
-    name = object.ai_reviewable_suggestion.action_name
+    suggestion = object.ai_reviewable_suggestion
+    return @suggested_action = nil unless suggestion&.actionable?
+
+    name = suggestion.action_name
     @suggested_action = object.actions_for(scope).to_a.find { |action| action.action_name == name }
   end
 
@@ -40,7 +43,7 @@ class AiReviewableSuggestionSerializer < ApplicationSerializer
 
   def reasons
     object
-      .reviewable_scores
+      .scores_for_decision
       .map(&:reviewable_score_type)
       .uniq
       .filter_map { |type| ReviewableScore.type_title(ReviewableScore.types.key(type)) }

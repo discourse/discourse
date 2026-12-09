@@ -176,8 +176,29 @@ module DiscourseMcp
 
     class ListSiteSettings
       REQUIRED_SCOPES = [Scopes::SITE_SETTINGS_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: [],
+          categories:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 200),
+              max_items: 50,
+            ),
+          plugin: SchemaDefinition.string(min_length: 1, max_length: 200),
+          names:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(pattern: "^[a-z0-9_]+$", max_length: 200),
+              max_items: 100,
+            ),
+          overridden_only: SchemaDefinition::BOOLEAN,
+          offset: SchemaDefinition.integer(minimum: 0, default: 0),
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 500, default: 100),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(site_settings: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          site_settings: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
         SiteSettingSupport.ensure_admin!(request_context.guardian)
@@ -212,14 +233,42 @@ module DiscourseMcp
 
     class UpdateSiteSetting
       REQUIRED_SCOPES = [Scopes::SITE_SETTINGS_WRITE].freeze
+      SETTING_VALUE_SCHEMA = {
+        oneOf: [
+          SchemaDefinition.string(max_length: 20_000),
+          { type: "number" },
+          SchemaDefinition::BOOLEAN,
+          SchemaDefinition.array(
+            items: {
+              oneOf: [SchemaDefinition.string(max_length: 2_000), { type: "number" }],
+            },
+            max_items: 200,
+          ),
+        ],
+      }.freeze
+
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[setting operation expected_current_value confirm_change],
+          setting: SchemaDefinition.string(pattern: "^[a-z0-9_]+$", max_length: 200),
+          operation: SchemaDefinition.string(enum: %w[set reset_to_default]),
+          value: SETTING_VALUE_SCHEMA,
+          expected_current_value: SETTING_VALUE_SCHEMA,
+          confirm_change: {
+            const: true,
+          },
+          confirm_required_setting: {
+            const: true,
+          },
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          updated: OutputSchema::BOOLEAN,
-          setting: OutputSchema::STRING,
-          operation: OutputSchema::STRING,
-          before: OutputSchema::OBJECT,
-          after: OutputSchema::OBJECT,
-          verified: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          updated: SchemaDefinition::BOOLEAN,
+          setting: SchemaDefinition.string,
+          operation: SchemaDefinition.string,
+          before: SchemaDefinition::OBJECT,
+          after: SchemaDefinition::OBJECT,
+          verified: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)

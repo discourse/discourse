@@ -15,6 +15,10 @@ ko:
         go: "이동"
       fold:
         to: "받는사람"
+      liquid:
+        sections:
+          tags: "태그"
+          filters: "필터"
     user_api_key:
       authorize: "인증하기"
       deny: "취소"
@@ -196,6 +200,7 @@ ko:
     skip_to_post: "%{post_number} 게시물로 바로가기"
     skip_user_nav: "프로필 콘텐츠로 건너뛰기"
     reorder:
+      move_to: "다음으로 이동합니다"
       position: "%{total} 중 %{position}"
     emails_are_disabled: "운영자에 의해 모든 이메일의 발신이 비활성화되었습니다. 어떤 종류의 이메일 알림도 전송되지 않습니다."
     emails_are_disabled_non_staff: "운영진이 아닌 사용자의 발신 이메일이 비활성화되었습니다."
@@ -521,23 +526,6 @@ ko:
       unknown:
         ignore_all: "모두 무시"
         enable_plugins: "플러그인 사용"
-      explain:
-        why: "이 항목이 대기열에 있는 이유 설명"
-        formula: "공식"
-        subtotal: "소계"
-        total: "합계"
-        min_score_visibility: "가시성에 대한 최소 점수"
-        score_to_hide: "게시물 숨기기 점수"
-        take_action_bonus:
-          name: "조치를 취했습니다"
-          title: "운영진이 신고를 처리하면 보너스가 주어집니다."
-        user_accuracy_bonus:
-          name: "사용자 정확도"
-          title: "신고가 수락된 경우 신고자에게 보너스가 주어집니다."
-        trust_level_bonus:
-          name: "회원 레벨"
-        type_bonus:
-          name: "유형 보너스"
       revise_and_reject_post:
         title: "수정"
         reason: "이유"
@@ -583,15 +571,6 @@ ko:
         scrub_record:
           reason_placeholder: "이유..."
           cancel_button: "취소"
-      user_percentage:
-        summary:
-          other: "%{agreed}, %{disagreed}, %{ignored} (최근 %{count}개의 신고 중)"
-        agreed:
-          other: "동의 %{count}%"
-        disagreed:
-          other: "동의 안 함 %{count}%"
-        ignored:
-          other: "무시 %{count}%"
       topics:
         topic: "글"
         reviewable_count: "수"
@@ -654,6 +633,8 @@ ko:
       context_question:
         delimiter: "또는"
       types:
+        reviewable_flagged_profile:
+          noun: "프로필"
         reviewable_flagged_post:
           title: "신고된 게시물"
           flagged_by: "신고자"
@@ -726,6 +707,8 @@ ko:
       this_weekend: "이번 주말"
       start_of_next_business_week: "월요일"
       start_of_next_business_week_alt: "다음 월요일"
+      start_of_next_business_week_saturday: "토요일"
+      start_of_next_business_week_sunday: "일요일"
       next_week: "다음 주"
       two_weeks: "2주"
       next_month: "다음 달"
@@ -1373,9 +1356,6 @@ ko:
           지원되는 앱(<a href="https://www.google.com/search?q=authenticator+apps+for+android" target="_blank">Android</a> – <a href="https://www.google.com/search?q=authenticator+apps+for+ios" target="_blank">iOS</a>)에서 이 QR 코드를 스캔하고 인증 코드를 입력하세요.
         disable_description: "앱의 인증 코드를 입력하세요"
         show_key_description: "수동으로 입력"
-        extended_description: |
-          2단계 인증은 암호 외에 일회성 토큰을 요구하여 계정에 보안을 강화합니다. 토큰은 <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> 및 <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> 디바이스에서 생성될 수 있습니다.
-        oauth_enabled_warning: "계정에서 2단계 인증이 활성화되면 소셜 로그인이 비활성화됩니다."
         use: "인증 앱 사용"
         enforced_notice: "이 사이트에 액세스하려면 2단계 인증을 활성화해야 합니다."
         disable: "비활성화"
@@ -1735,6 +1715,8 @@ ko:
             <p> CSV 파일에서에 입력된 모든 이메일 주소로 초대장이 전송되며 나중에 관리 할 수 있습니다.</p>
           success: "파일이 성공적으로 업로드되었습니다. 프로세스가 완료되면 메시지를 통해 알려드립니다."
           error: "파일은 CSV 포맷이어야 합니다."
+      confirm_access:
+        confirm_code: "확인"
       password:
         title: "비밀번호"
         common: "비밀번호가 너무 평범합니다."
@@ -1985,7 +1967,6 @@ ko:
       not_allowed_from_ip_address: "이 IP 주소로는 로그인할 수 없습니다."
       admin_not_allowed_from_ip_address: "이 IP 주소로는 관리자로 로그인할 수 없습니다."
       resend_activation_email: "활성화 이메일을 다시 보내려면 여기를 클릭하세요."
-      omniauth_disallow_totp: "계정에 2단계 인증이 활성화되어 있습니다. 비밀번호로 로그인하세요."
       activate_account: "계정 활성화"
       resend_title: "활성화 이메일 재전송"
       change_email: "이메일 주소 변경"
@@ -2517,8 +2498,6 @@ ko:
         toggle: "글 일괄 선택 전환"
         actions: "일괄 작업"
         move_messages_to_inbox: "받은 편지함으로 이동"
-        change_notification_level: "알림 수준 변경"
-        choose_new_category: "글에 대한 새 카테고리 선택:"
         progress:
           other: "진행률: <strong>%{count}</strong>개의 글"
         error_topic_count:
@@ -2574,8 +2553,6 @@ ko:
       new_topic: "새 글"
       new_message: "새 메시지"
     topic:
-      filter_to:
-        other: "이 글의 댓글 %{count}개"
       create: "글쓰기"
       create_long: "새글 쓰기"
       open_draft: "초안 열기"
@@ -2694,7 +2671,7 @@ ko:
         back_description: "읽지 않은 마지막 게시물로 이동합니다"
         replies_short: "%{current} / %{total}"
       progress:
-        title: 진행 중인 주제
+        title: "진행 중인 주제"
         jump_prompt_of:
           other: "/ %{count}개의 게시물"
         jump_prompt_to_date: "현재까지"
@@ -3173,19 +3150,14 @@ ko:
       save_error: 카테고리 저장 중에 오류가 발생했습니다.
       validations:
         icon_required: "아이콘 선택."
+      icon_search_placeholder: "검색…"
       description: "설명"
-      icon: "아이콘"
-      emoji: "이모티콘"
       background_color: "색상"
       color_validations:
         cant_be_empty: "필수 작성"
       styles:
         icon: "아이콘"
         emoji: "이모티콘"
-        options:
-          icon: "아이콘"
-          emoji: "이모티콘"
-      color_placeholder: "모든 웹 색상"
       delete_confirm: "이 카테고리를 삭제할까요?"
       delete_error: "카테고리를 삭제하는 중에 오류가 발생했습니다."
       no_description: "이 카테고리에 대한 설명을 추가하세요."
@@ -3317,6 +3289,8 @@ ko:
           other: "최소 %{count}자 이상 입력하세요"
         left:
           other: "%{count} 남음"
+    flagging_profile:
+      action: "신고"
     flagging_topic:
       action: "주제 신고"
       notify_action: "메시지 보내기"
@@ -4296,7 +4270,6 @@ ko:
         save: "저장"
         cancel: "취소"
         continue: "계속하기"
-        copy_key: "복사"
         revoke: "취소"
         revoked: "해지"
       api:
@@ -4323,7 +4296,6 @@ ko:
         user_placeholder: 아이디 입력
         description_placeholder: 이 키의 용도가 무엇인가요?
         save: 저장
-        new_key: 새로운 API 키
         revoked: 취소됨
         not_shown_again: 이 키는 다시 표시되지 않습니다. 계속하기 전에 사본을 만드세요.
         continue: 계속
@@ -4506,14 +4478,11 @@ ko:
           delete: "삭제하기"
         themes_and_components:
           breadcrumb_title: "사용자 지정"
-          install: "설치"
           themes:
             title: "테마"
-            themes_intro: "새 테마를 설치하여 시작하거나 다음 리소스를 사용하여 처음부터 나만의 테마를 만드세요."
             install: "설치"
           components:
             title: "구성 요소"
-            components_intro: "새 컴포넌트를 설치하여 시작하거나 다음 리소스를 사용하여 처음부터 직접 만들 수 있습니다."
             install: "설치"
             name: "그룹명"
             enabled: "활성화?"
@@ -4655,9 +4624,6 @@ ko:
           theme_name: "테마명"
           component_name: "구성 요소 이름"
           themes_intro: "기존 테마를 선택하거나 새 테마를 설치하여 시작하세요."
-          beginners_guide_title: "Discourse 테마 사용에 대한 초보자 가이드"
-          developers_guide_title: "Discourse 테마에 대한 개발자 가이드"
-          browse_themes: "커뮤니티 테마 탐색"
           customize_desc: "사용자 지정:"
           title: "테마"
           create: "생성"
@@ -4695,13 +4661,7 @@ ko:
           inactive_themes: "비활성 테마:"
           inactive_components: "사용하지 않은 구성 요소:"
           cancel: "취소"
-          broken_theme_tooltip: "이 테마는 CSS, HTML 또는 YAML에 오류가 있습니다"
-          disabled_component_tooltip: "이 구성 요소가 비활성화되었습니다"
-          default_theme_tooltip: "이 테마는 사이트의 디폴트 테마입니다"
           updates_available_tooltip: "이 테마에 대한 업데이트가 있습니다"
-          and_x_more:
-            other: "그리고 %{count} 더."
-          collapse: 접기
           uploads: "업로드"
           no_uploads: "폰트나 이미지 같은 테마와 관련된 파일만 업로드할 수 있습니다"
           add_upload: "업로드 추가"
@@ -5246,7 +5206,6 @@ ko:
         admin: "관리자인가요?"
         suspended: "정지되었나요?"
         staged: "스테이징되었나요?"
-        show_admin_profile: "관리자"
         manage_user: "사용자 관리"
         show_public_profile: "공개 프로필 표시"
         action_logs: "작업 로그"
@@ -5367,9 +5326,7 @@ ko:
         confirm_cancel_penalty: "패널티를 취소할까요?"
         trust_level_2_users: "신뢰 레벨 2 사용자"
         trust_level_3_requirements: "신뢰 레벨 3 요구사항"
-        trust_level_locked_tip: "신뢰 레벨이 잠겼습니다. 시스템에서 사용자의 등급을 변경하지 않습니다"
-        lock_trust_level: "신뢰 레벨 잠금"
-        unlock_trust_level: "신뢰 레벨 잠금 해제"
+        trust_level_automatic: "자동화"
         silenced_count: "차단됨"
         suspended_count: "정지됨"
         last_six_months: "지난 6개월"
@@ -5477,6 +5434,31 @@ ko:
             label: "이모티콘 추가"
         nav_title: "설정"
         no_results: "검색 결과가 없습니다."
+        sections:
+          ungrouped: "기타"
+        units:
+          days:
+            other: "일"
+          hours:
+            other: "시간"
+          mentions:
+            other: "언급"
+          minutes:
+            other: "분"
+          months:
+            other: "월"
+          percent:
+            other: "퍼센트"
+          posts:
+            other: "포스트"
+          seconds:
+            other: "초"
+          tags:
+            other: "태그"
+          topics:
+            other: "글"
+          users:
+            other: "사용자들"
         clear_filter: "Clear"
         add_url: "URL 추가"
         add_host: "Host 추가"

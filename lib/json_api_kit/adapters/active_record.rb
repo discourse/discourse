@@ -30,6 +30,10 @@ module JsonApiKit
         RelatedRecords.for(resource, relationship, owners:, owner_resource:)
       end
 
+      def association_for(relationship, owners)
+        schema.association(relationship.name.to_sym, owners)
+      end
+
       def related_scope(name, owner_id:)
         schema.association(name.to_sym, [record_for(owner_id)]).related_scope
       end

@@ -1,4 +1,4 @@
-import { array, concat, fn, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -11,6 +11,7 @@ import routeAction from "discourse/helpers/route-action";
 import userStatus from "discourse/helpers/user-status";
 import UserNotificationsDropdown from "discourse/select-kit/components/user-notifications-dropdown";
 import DButton from "discourse/ui-kit/d-button";
+import DFlashMessage from "discourse/ui-kit/d-flash-message";
 import DHtmlWithLinks from "discourse/ui-kit/d-html-with-links";
 import DUserStatusMessage from "discourse/ui-kit/d-user-status-message";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -42,6 +43,13 @@ export default <template>
       >
         {{i18n "skip_user_nav"}}
       </a>
+      {{#if @controller.siteSettings.flaggable_user_profiles}}
+        <DFlashMessage
+          class="user-profile-flagged-notice"
+          @flash={{@controller.pendingProfileFlagNotice}}
+          @type="info"
+        />
+      {{/if}}
       <section
         class="{{if @controller.collapsedInfo 'collapsed-info'}}
           about
@@ -416,7 +424,7 @@ export default <template>
             </div>
 
             <section class="controls">
-              <ul>
+              <ul class="user-profile-controls">
                 {{#if
                   (and
                     @controller.model.can_send_private_message_to_user
@@ -425,13 +433,57 @@ export default <template>
                 }}
                   <li>
                     <DButton
-                      class="btn-primary compose-pm"
+                      class="btn-default compose-pm"
                       @action={{fn
                         (routeAction "composePrivateMessage")
                         @controller.model
                       }}
                       @icon="envelope"
-                      @label="user.private_message"
+                      @translatedAriaLabel={{i18n
+                        "user.private_message_user"
+                        username=@controller.model.username
+                      }}
+                      @translatedTitle={{i18n
+                        "user.private_message_user"
+                        username=@controller.model.username
+                      }}
+                    />
+                  </li>
+                {{/if}}
+
+                <PluginOutlet
+                  @connectorTagName="li"
+                  @name="user-profile-controls"
+                  @outletArgs={{lazyHash model=@controller.model}}
+                />
+
+                {{#if
+                  (and
+                    @controller.siteSettings.flaggable_user_profiles
+                    (or
+                      @controller.model.available_profile_flag_ids.length
+                      @controller.model.can_report_profile_by_email
+                      @controller.model.can_submit_profile_dsa_notice
+                    )
+                  )
+                }}
+                  <li>
+                    <DButton
+                      class="btn-default flag-profile"
+                      @action={{@controller.flagProfile}}
+                      @icon="flag"
+                      @translatedAriaLabel={{i18n
+                        "flagging_profile.flag_user"
+                        username=@controller.model.username
+                      }}
+                      @translatedTitle={{if
+                        @controller.currentUser
+                        (i18n
+                          "flagging_profile.flag_user"
+                          username=@controller.model.username
+                        )
+                        (i18n "anonymous_flagging.title")
+                      }}
                     />
                   </li>
                 {{/if}}
@@ -447,19 +499,22 @@ export default <template>
                 {{/if}}
 
                 {{#if @controller.displayTopLevelAdminButton}}
-                  <li><a
-                      class="btn btn-default user-admin"
-                      href={{@controller.model.adminPath}}
-                    >{{dIcon "wrench"}}<span class="d-button-label">{{i18n
-                          "admin.user.show_admin_profile"
-                        }}</span></a></li>
+                  <li>
+                    <DButton
+                      class="btn-default user-admin"
+                      @href={{@controller.model.adminPath}}
+                      @icon="wrench"
+                      @translatedAriaLabel={{i18n
+                        "admin.user.show_admin_profile_for_user"
+                        username=@controller.model.username
+                      }}
+                      @translatedTitle={{i18n
+                        "admin.user.show_admin_profile_for_user"
+                        username=@controller.model.username
+                      }}
+                    />
+                  </li>
                 {{/if}}
-
-                <PluginOutlet
-                  @connectorTagName="li"
-                  @name="user-profile-controls"
-                  @outletArgs={{lazyHash model=@controller.model}}
-                />
 
                 {{#if @controller.canExpandProfile}}
                   <li>
