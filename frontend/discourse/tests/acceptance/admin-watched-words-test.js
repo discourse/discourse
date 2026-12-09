@@ -7,7 +7,11 @@ import {
   waitFor,
 } from "@ember/test-helpers";
 import { test } from "qunit";
-import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { cloneJSON } from "discourse/lib/object";
+import pretender, {
+  fixturesByUrl,
+  response,
+} from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -172,6 +176,46 @@ acceptance("Admin - Watched Words", function (needs) {
     await click(`.delete-word-record`);
 
     assert.dom(".watched-words-list .watched-word").exists({ count: 2 });
+  });
+
+  test("a word the search hides still counts as existing", async function (assert) {
+    await visit("/admin/customize/watched_words/action/block");
+    await fillIn(".admin-controls .controls input[type=text]", "zzz");
+
+    await click(".select-kit-header.multi-select-header");
+    await fillIn(".select-kit-filter input", "anise");
+    await triggerKeyEvent(".select-kit-filter input", "keydown", "Enter");
+    await click(".watched-word-form .btn-primary");
+
+    assert
+      .dom(".watched-word-form .success-message")
+      .hasText(i18n("admin.watched_words.form.exists"));
+  });
+
+  test("a word counts as existing with its wildcards squeezed", async function (assert) {
+    const list = cloneJSON(
+      fixturesByUrl["/admin/customize/watched_words.json"]
+    );
+    list.words.push({
+      id: 99,
+      word: "fen*el",
+      action: "block",
+      case_sensitive: false,
+    });
+    pretender.get("/admin/customize/watched_words.json", () => response(list));
+
+    await visit("/admin/customize/watched_words/action/block");
+    await click(".select-kit-header.multi-select-header");
+    await fillIn(".select-kit-filter input", "fen**el");
+    await triggerKeyEvent(".select-kit-filter input", "keydown", "Enter");
+    await click(".watched-word-form .btn-primary");
+
+    assert
+      .dom(".watched-word-form .success-message")
+      .hasText(
+        i18n("admin.watched_words.form.exists"),
+        "the server stores a run of wildcards as one"
+      );
   });
 
   test("test modal - replace", async function (assert) {
