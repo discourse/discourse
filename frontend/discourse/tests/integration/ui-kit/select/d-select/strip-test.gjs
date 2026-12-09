@@ -874,6 +874,21 @@ module(
         nameOf(document.activeElement).startsWith("Banana"),
         "focus lands on the last held item"
       );
+
+      const dropped = [];
+      const strip = find(".d-select__strip");
+      strip.addEventListener("focusout", (event) =>
+        dropped.push(event.relatedTarget)
+      );
+      await triggerKeyEvent(document.activeElement, "keydown", "Delete");
+      assert.true(
+        nameOf(document.activeElement).startsWith("Apple"),
+        "removing it moves focus to its neighbour"
+      );
+      assert.false(
+        dropped.includes(null),
+        "focus never falls to the page on the way"
+      );
     });
 
     test("removing from the strip updates the count", async function (assert) {

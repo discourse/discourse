@@ -4,7 +4,7 @@ import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
-import { cancel, next, schedule } from "@ember/runloop";
+import { cancel, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { modifier as createModifier } from "ember-modifier";
 import { makeArray } from "discourse/lib/helpers";
@@ -183,23 +183,15 @@ export default class SelectionStrip extends Component<SelectionStripSignature> {
     if (this.args.locked || this.isLockedChip(chip)) {
       return;
     }
-    const item = chip.record;
-    // Move before the final chip unmounts, so focus never falls through to body.
-    const isLast = makeArray(this.args.value).length === 1;
-    if (isLast && restoreFocus) {
-      this.args.focusFallback();
+    // Move focus before the chip unmounts, so it never falls through to the page. The
+    // neighbour before it keeps its place; the first chip hands focus to the one after it.
+    if (restoreFocus) {
+      const isLast = makeArray(this.args.value).length === 1;
+      if (isLast || !this.args.focusStrip(index > 0 ? index - 1 : 1)) {
+        this.args.focusFallback();
+      }
     }
-    this.args.engine.deselect(item);
-    if (restoreFocus && !isLast) {
-      next(() => {
-        if (
-          !this.isDestroying &&
-          !this.args.focusStrip(Math.max(0, index - 1))
-        ) {
-          this.args.focusFallback();
-        }
-      });
-    }
+    this.args.engine.deselect(chip.record);
   }
 
   <template>
