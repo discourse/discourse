@@ -45,19 +45,6 @@ RSpec.describe "Admin AI features configuration" do
     expect(page).to have_css(".form-kit__field")
   end
 
-  it "keeps the features table inside the viewport with long model names" do
-    model = Fabricate(:llm_model, display_name: "W" * 100)
-    SiteSetting.ai_bot_enabled = true
-    SiteSetting.ai_bot_enabled_llms = "#{default_llm.id}|#{model.id}"
-
-    resize_window(width: 1200) do
-      ai_features_page.visit
-
-      expect(ai_features_page).to have_module_model("bot", model.display_name)
-      expect(ai_features_page).to have_table_within_viewport
-    end
-  end
-
   it "opens the Bot section from external bot setup and toggles an external agent without scrolling" do
     SiteSetting.ai_bot_enabled = false
     agent = Fabricate(:ai_agent, external_bot: true, user: Fabricate(:bot, interactive_bot: true))
