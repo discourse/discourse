@@ -6,6 +6,7 @@ import {
   fillIn,
   find,
   findAll,
+  focus,
   render,
   settled,
   triggerKeyEvent,
@@ -19,6 +20,7 @@ import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectList from "discourse/ui-kit/select/d-select-list";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 
 const INITIAL_ITEMS = [
@@ -904,31 +906,45 @@ module(
       }
     });
 
-    test("Enter before the first page lands says it is still loading", async function (assert) {
-      disableClearA11yAnnouncementsInTests();
-      const pending = deferred();
-      const onChange = sinon.spy();
-      const load = () => pending.promise;
+    for (const list of [false, true]) {
+      test(`Enter before the first page lands says it is still loading${list ? ", also in DSelectList" : ""}`, async function (assert) {
+        disableClearA11yAnnouncementsInTests();
+        const pending = deferred();
+        const onChange = sinon.spy();
+        const load = () => pending.promise;
 
-      await render(
-        <template>
-          <A11yLiveRegions />
-          <DSelect @load={{load}} @onChange={{onChange}} />
-        </template>
-      );
-      const opening = click("[role='combobox']");
-      try {
-        await waitUntil(() => find(".d-select__panel"));
-        pressEnter("[role='combobox']");
-        assert.true(onChange.notCalled);
-        await politeIncludes("Still loading");
-        assert.true(true, "even with no row to hold");
-      } finally {
-        pending.resolve([{ id: 1, name: "Apple" }]);
-        await opening;
-        await settled();
-      }
-    });
+        // DSelectList loads as it renders, so neither waits for the held page here.
+        const rendering = render(
+          <template>
+            <A11yLiveRegions />
+            {{#if list}}
+              <DSelectList
+                @load={{load}}
+                @onChange={{onChange}}
+                @texts={{hash ariaLabel="Fruit"}}
+              />
+            {{else}}
+              <DSelect @load={{load}} @onChange={{onChange}} />
+            {{/if}}
+          </template>
+        );
+        const input = list ? ".d-select__filter" : "[role='combobox']";
+        await waitUntil(() => find(input));
+        const opening = list ? focus(input) : click(input);
+        try {
+          await waitUntil(() => find(".d-select__listbox.--loading"));
+          pressEnter(input);
+          assert.true(onChange.notCalled);
+          await politeIncludes("Still loading");
+          assert.true(true, "even with no row to hold");
+        } finally {
+          pending.resolve([{ id: 1, name: "Apple" }]);
+          await rendering;
+          await opening;
+          await settled();
+        }
+      });
+    }
 
     test("a local source never holds Enter", async function (assert) {
       const onChange = sinon.spy();
