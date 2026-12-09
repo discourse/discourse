@@ -97,6 +97,10 @@ RSpec.describe MemberOnboarding::UpdateChecklist do
     let(:params) { { items:, revision: } }
     let(:seeds) { MemberOnboarding::Item.where.not(seed_key: nil).index_by(&:seed_key) }
 
+    def item_json(item)
+      MemberOnboarding::ItemSerializer.new(item, root: false).as_json
+    end
+
     before { SiteSetting.enable_member_onboarding = true }
 
     context "when the feature is disabled" do
@@ -152,7 +156,7 @@ RSpec.describe MemberOnboarding::UpdateChecklist do
 
       it "saves normalized items in the given order" do
         expect(result).to run_successfully
-        expect(result.checklist.items.map(&:as_checklist_json)).to eq(
+        expect(result.checklist.items.map { |item| item_json(item) }).to eq(
           [
             {
               id: MemberOnboarding::Item.find_by!(title: "Welcome").id,
@@ -179,7 +183,7 @@ RSpec.describe MemberOnboarding::UpdateChecklist do
     end
 
     context "when reordering and removing existing items" do
-      let(:items) { [seeds["guidelines"].as_checklist_json.stringify_keys, custom_item] }
+      let(:items) { [item_json(seeds["guidelines"]).stringify_keys, custom_item] }
 
       it "orders the checklist and deletes removed custom items on the next save" do
         expect(result).to run_successfully
@@ -201,7 +205,7 @@ RSpec.describe MemberOnboarding::UpdateChecklist do
 
     context "when editing a seeded item" do
       let(:seed) { seeds["profile_picture"] }
-      let(:items) { [seed.as_checklist_json.stringify_keys.merge("title" => "Choose your avatar")] }
+      let(:items) { [item_json(seed).stringify_keys.merge("title" => "Choose your avatar")] }
 
       it "stores only the overridden fields and stops listing the seed as unmodified" do
         expect(result).to run_successfully
@@ -212,7 +216,7 @@ RSpec.describe MemberOnboarding::UpdateChecklist do
           link_type: nil,
           url: nil,
         )
-        expect(result.checklist.as_admin_json[:unmodified_seed_ids]).not_to include(seed.id)
+        expect(result.checklist.unmodified_seed_ids).not_to include(seed.id)
       end
 
       it "keeps the edits when the seed is removed and restored" do
@@ -231,7 +235,7 @@ RSpec.describe MemberOnboarding::UpdateChecklist do
         restored =
           described_class.call(
             params: {
-              items: [seed.as_checklist_json.stringify_keys],
+              items: [item_json(seed).stringify_keys],
               revision: removed.checklist.revision,
             },
             guardian: acting_user.guardian,
@@ -243,11 +247,11 @@ RSpec.describe MemberOnboarding::UpdateChecklist do
 
     context "when a seeded item is saved with its default values" do
       let(:seed) { seeds["profile"] }
-      let(:items) { [seed.as_checklist_json.stringify_keys] }
+      let(:items) { [item_json(seed).stringify_keys] }
 
       it "keeps the seed unmodified" do
         expect(result).to run_successfully
-        expect(result.checklist.as_admin_json[:unmodified_seed_ids]).to include(seed.id)
+        expect(result.checklist.unmodified_seed_ids).to include(seed.id)
       end
     end
   end

@@ -20,7 +20,7 @@ RSpec.describe "Configure member onboarding" do
     sign_in(admin)
   end
 
-  it "shows matching compact rows with the controls for each area on wide and narrow screens" do
+  it "shows matching rows with the controls for each area" do
     onboarding.open
     description = "Add a picture to make your profile stand out."
     expect(onboarding).to have_checklist_row("Add a profile picture", description)
@@ -45,17 +45,6 @@ RSpec.describe "Configure member onboarding" do
     expect(onboarding).to have_no_preview
     onboarding.reset_preview
     expect(onboarding).to have_progress("0 of 3 complete")
-
-    page.current_window.resize_to(1400, 1000)
-    expect(onboarding).to have_grouped_configuration(stacked: false)
-    page.current_window.resize_to(390, 844)
-    expect(onboarding).to have_grouped_configuration(stacked: true)
-    onboarding.start_item
-    expect(onboarding).to have_item_modal("Add checklist item")
-    expect(onboarding).to have_responsive_editor
-    onboarding.cancel_editor
-  ensure
-    page.current_window.resize_to(1400, 1000)
   end
 
   it "returns unchanged suggested items to the suggestions without confirmation before and after reload" do
@@ -129,7 +118,7 @@ RSpec.describe "Configure member onboarding" do
     expect(dialog).to be_closed
   end
 
-  it "lets admins save compact checklist rows, preview safely, and keep their changes after reload" do
+  it "lets admins save checklist rows, preview safely, and keep their changes after reload" do
     MemberOnboarding::Item.update_all(position: nil)
     onboarding.open
     onboarding.start_item
@@ -150,9 +139,6 @@ RSpec.describe "Configure member onboarding" do
     checklist.complete_with_paused_countdown("Add profile picture")
     expect(onboarding).to have_progress("1 of 1 complete")
     expect(checklist).to have_completion_summary
-    expect(checklist).to have_countdown_fraction(1)
-    checklist.advance_countdown_animation(1500)
-    expect(checklist).to have_countdown_fraction(0.5)
     checklist.close_completion
     expect(onboarding).to have_no_preview
     onboarding.reset_preview

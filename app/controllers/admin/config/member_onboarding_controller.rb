@@ -5,14 +5,14 @@ class Admin::Config::MemberOnboardingController < Admin::AdminController
     raise Discourse::NotFound if !SiteSetting.enable_member_onboarding
 
     respond_to do |format|
-      format.json { render json: MemberOnboarding::Checklist.load.as_admin_json }
+      format.json { render_checklist(MemberOnboarding::Checklist.load) }
       format.html { render "default/empty" }
     end
   end
 
   def update
     MemberOnboarding::UpdateChecklist.call(service_params) do
-      on_success { |checklist:| render json: checklist.as_admin_json }
+      on_success { |checklist:| render_checklist(checklist) }
       on_failed_policy(:member_onboarding_enabled) { raise Discourse::NotFound }
       on_failed_policy(:can_configure_checklist) { raise Discourse::InvalidAccess }
       on_failed_policy(:items_exist) { raise Discourse::InvalidParameters.new(:items) }
@@ -24,5 +24,11 @@ class Admin::Config::MemberOnboardingController < Admin::AdminController
       end
       on_failure { render(json: failed_json, status: :unprocessable_entity) }
     end
+  end
+
+  private
+
+  def render_checklist(checklist)
+    render_serialized(checklist, MemberOnboarding::ChecklistSerializer, root: false)
   end
 end

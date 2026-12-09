@@ -18,8 +18,8 @@ module MemberOnboarding
           SELECT user_id, dismissed_at, completed_at, clicked_all_at
           FROM member_onboarding_user_states
           WHERE seen_at IS NOT NULL
-            #{"AND seen_at >= :start_date" if start_date}
-            #{"AND seen_at <= :end_date" if end_date}
+            AND (:start_date IS NULL OR seen_at >= :start_date)
+            AND (:end_date IS NULL OR seen_at <= :end_date)
         )
         SELECT
           COUNT(*) AS seen,
@@ -57,8 +57,8 @@ module MemberOnboarding
         FROM member_onboarding_user_items ui
         JOIN member_onboarding_user_states s ON s.user_id = ui.user_id
         WHERE s.seen_at IS NOT NULL
-          #{"AND s.seen_at >= :start_date" if start_date}
-          #{"AND s.seen_at <= :end_date" if end_date}
+          AND (:start_date IS NULL OR s.seen_at >= :start_date)
+          AND (:end_date IS NULL OR s.seen_at <= :end_date)
         GROUP BY ui.item_id
       SQL
     end

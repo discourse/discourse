@@ -8,7 +8,7 @@ RSpec.describe Admin::ReportsController do
 
   describe "#show" do
     it "serves the member onboarding reports to administrators" do
-      MemberOnboarding::UpdateProgress.call(params: { seen: true }, guardian: user.guardian)
+      MemberOnboarding::UpdateProgress.call(params: {}, guardian: user.guardian)
       sign_in(admin)
 
       get "/admin/reports/member_onboarding.json"

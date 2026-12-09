@@ -4,7 +4,6 @@ class MemberOnboarding::UpdateProgress
   include Service::Base
 
   params do
-    attribute :seen, :boolean
     attribute :clicked_item_id, :integer
     attribute :item_id, :integer
     attribute :completed, :boolean
@@ -18,8 +17,12 @@ class MemberOnboarding::UpdateProgress
   policy :member_onboarding_enabled
   model :checklist
   policy :items_exist
-  lock(:user) { transaction { step :update_progress } }
-  model :progress
+  lock(:user) do
+    transaction do
+      step :save_item_progress
+      step :save_state
+    end
+  end
 
   private
 
@@ -39,44 +42,42 @@ class MemberOnboarding::UpdateProgress
     [params.clicked_item_id, params.item_id].compact.all? { |id| checklist.find_item(id) }
   end
 
-  def update_progress(params:, user:, checklist:)
+  def save_item_progress(params:, user:)
     now = Time.zone.now
-    item_ids = checklist.items.map(&:id)
-    state = user.member_onboarding_user_state || user.build_member_onboarding_user_state
-    user_items = user.member_onboarding_user_items.where(item_id: item_ids).index_by(&:item_id)
-    user_item = ->(id) { user_items[id] ||= user.member_onboarding_user_items.build(item_id: id) }
-
-    state.seen_at ||= now if params.seen && item_ids.present? && state.dismissed_at.nil?
+    user_items = user.member_onboarding_user_items
 
     if params.item_id
-      item = user_item.(params.item_id)
-      item.completed_at = params.completed ? now : nil
-      item.first_completed_at ||= now if params.completed
-      item.save!
+      user_item = user_items.find_or_initialize_by(item_id: params.item_id)
+      user_item.toggle(params.completed, now)
+      user_item.save!
     end
 
     if params.clicked_item_id
-      item = user_item.(params.clicked_item_id)
-      item.first_clicked_at ||= now
-      item.save!
+      user_item = user_items.find_or_initialize_by(item_id: params.clicked_item_id)
+      user_item.click(now)
+      user_item.save!
     end
+  end
 
+  def save_state(params:, user:, checklist:)
+    now = Time.zone.now
+    item_ids = checklist.items.map(&:id)
+    user_items = user.member_onboarding_user_items.where(item_id: item_ids).to_a
+    state = user.member_onboarding_user_state || user.build_member_onboarding_user_state
+
+    state.seen_at ||= now if item_ids.present? && state.dismissed_at.nil?
     state.minimized = params.minimized if !params.minimized.nil?
     state.dismissed_at =
       params.dismissed ? state.dismissed_at || now : nil if !params.dismissed.nil?
 
-    if item_ids.present? && item_ids.all? { |id| user_items[id]&.completed_at }
-      state.completed_at ||= now
-      state.dismissed_at ||= now if params.completed
-    end
-    if item_ids.present? && item_ids.all? { |id| user_items[id]&.first_clicked_at }
-      state.clicked_all_at ||= now
+    if item_ids.present?
+      if user_items.count(&:completed_at) == item_ids.size
+        state.completed_at ||= now
+        state.dismissed_at ||= now if params.completed
+      end
+      state.clicked_all_at ||= now if user_items.count(&:first_clicked_at) == item_ids.size
     end
 
     state.save!
-  end
-
-  def fetch_progress(user:, checklist:)
-    checklist.as_member_json(user)
   end
 end

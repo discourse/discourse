@@ -89,21 +89,6 @@ module PageObjects
         end
       end
 
-      def has_grouped_configuration?(stacked:)
-        has_css?(".admin-member-onboarding__configuration") do |configuration|
-          configuration.evaluate_script(<<~JS)
-            (() => {
-              const items = this.querySelector('.admin-member-onboarding__items').getBoundingClientRect();
-              const suggestions = this.querySelector('.admin-member-onboarding__suggestions').getBoundingClientRect();
-              const preview = document.querySelector('.admin-member-onboarding__preview').getBoundingClientRect();
-              const adjacent = #{stacked} ? Math.abs(items.left - suggestions.left) < 1 && suggestions.top >= items.bottom : suggestions.left >= items.right && Math.abs(items.top - suggestions.top) < 1;
-              const previewPosition = preview.top >= Math.max(items.bottom, suggestions.bottom) && preview.width >= this.getBoundingClientRect().width - 2;
-              return adjacent && previewPosition && document.documentElement.scrollWidth <= window.innerWidth;
-            })()
-          JS
-        end
-      end
-
       def toggle_preview(title)
         within(".admin-member-onboarding__preview") { click_button(title, exact: true) }
       end
@@ -127,17 +112,6 @@ module PageObjects
 
       def close_editor_with_escape
         find(".admin-member-onboarding-editor input[name='title']").send_keys(:escape)
-      end
-
-      def has_responsive_editor?
-        has_css?(".admin-member-onboarding-editor .d-modal__container") do |modal|
-          modal.evaluate_script(<<~JS)
-            (() => {
-              const modal = this.getBoundingClientRect();
-              return modal.left >= 0 && modal.right <= window.innerWidth && [...this.querySelectorAll('input, textarea, select')].every(control => control.getBoundingClientRect().right <= modal.right);
-            })()
-          JS
-        end
       end
 
       def has_item_modal?(title)

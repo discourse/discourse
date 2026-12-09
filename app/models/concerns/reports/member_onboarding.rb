@@ -45,7 +45,7 @@ module Reports::MemberOnboarding
       report.labels = [
         {
           type: :text,
-          property: :activity,
+          property: :item,
           title: I18n.t("reports.member_onboarding_items.labels.item"),
         },
         {
@@ -55,16 +55,16 @@ module Reports::MemberOnboarding
         },
         {
           type: :number,
-          property: :count,
+          property: :completed_count,
           title: I18n.t("reports.member_onboarding_items.labels.completed"),
         },
       ]
       report.data =
         ids.map do |id|
           {
-            activity: items[id]&.resolved("title") || id.to_s,
+            item: items[id]&.resolved("title") || id.to_s,
             clicked_count: counts[id]&.clicked || 0,
-            count: counts[id]&.completed || 0,
+            completed_count: counts[id]&.completed || 0,
           }
         end
     end
