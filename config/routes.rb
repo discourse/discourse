@@ -200,6 +200,15 @@ Discourse::Application.routes.draw do
           :constraints => AdminConstraint.new
       post "users/bots" => "users#create_bot", :constraints => AdminConstraint.new
 
+      put "users/:user_id/bot_roles/:role" => "bot_roles#update",
+          :constraints => AdminConstraint.new,
+          :role => /admin|moderator/,
+          :user_id => /-?\d+/
+      delete "users/:user_id/bot_roles/:role" => "bot_roles#destroy",
+             :constraints => AdminConstraint.new,
+             :role => /admin|moderator/,
+             :user_id => /-?\d+/
+
       resources :users, id: RouteFormat.username, only: %i[index destroy] do
         collection do
           get "list" => "users#index"
@@ -840,6 +849,12 @@ Discourse::Application.routes.draw do
            :constraints => {
              token: /[0-9a-f]+/,
            }
+      if index == 1
+        match "#{root_path}/confirm-bot-admin/:token" => "bot_admin_confirmations#show",
+              :via => %i[get post],
+              :as => :confirm_bot_admin,
+              :token => /[0-9a-f]{32}/
+      end
       get "#{root_path}/:username/private-messages" => "users#show",
           :constraints => {
             username: RouteFormat.username,

@@ -44,6 +44,7 @@ class User < ActiveRecord::Base
   has_many :group_users, dependent: :destroy
   has_many :user_warnings, dependent: :destroy
   has_many :api_keys, dependent: :destroy
+  has_many :bot_role_grants, dependent: :delete_all
   has_many :push_subscriptions, dependent: :destroy
   has_many :acting_group_histories,
            dependent: :destroy,

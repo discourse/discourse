@@ -1,5 +1,6 @@
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
+import AdminBotRoleRow from "discourse/admin/components/admin-bot-role-row";
 import AdminEditableField from "discourse/admin/components/admin-editable-field";
 import AdminUserExportsTable from "discourse/admin/components/admin-user-exports-table";
 import AdminUserSource from "discourse/admin/components/admin-user-source";
@@ -473,51 +474,69 @@ export default <template>
       />
     {{/if}}
 
-    <div class="display-row">
-      <div class="field">{{i18n "admin.user.admin"}}</div>
-      <div class="value">{{i18nYesNo @controller.model.admin}}</div>
-      <div class="controls">
-        {{#if @controller.model.can_revoke_admin}}
-          <DButton
-            class="btn-default"
-            @action={{@controller.revokeAdmin}}
-            @icon="shield-halved"
-            @label="admin.user.revoke_admin"
-          />
-        {{/if}}
-        {{#if @controller.model.can_grant_admin}}
-          <DButton
-            class="btn-default grant-admin"
-            @action={{@controller.grantAdmin}}
-            @icon="shield-halved"
-            @label="admin.user.grant_admin"
-          />
-        {{/if}}
+    {{#if @controller.model.bot_roles}}
+      <AdminBotRoleRow
+        @blocked={{eq @controller.model.bot_roles.moderator.state "unmanaged"}}
+        @bot={{@controller.model}}
+        @onUpdate={{@controller.refreshBotRoles}}
+        @role="admin"
+        @state={{@controller.model.bot_roles.admin}}
+      />
+      <AdminBotRoleRow
+        @blocked={{eq @controller.model.bot_roles.admin.state "unmanaged"}}
+        @bot={{@controller.model}}
+        @onUpdate={{@controller.refreshBotRoles}}
+        @role="moderator"
+        @state={{@controller.model.bot_roles.moderator}}
+      />
+    {{else}}
+      <div class="display-row">
+        <div class="field">{{i18n "admin.user.admin"}}</div>
+        <div class="value">{{i18nYesNo @controller.model.admin}}</div>
+        <div class="controls">
+          {{#if @controller.model.can_revoke_admin}}
+            <DButton
+              class="btn-default"
+              @action={{@controller.revokeAdmin}}
+              @icon="shield-halved"
+              @label="admin.user.revoke_admin"
+            />
+          {{/if}}
+          {{#if @controller.model.can_grant_admin}}
+            <DButton
+              class="btn-default grant-admin"
+              @action={{@controller.grantAdmin}}
+              @icon="shield-halved"
+              @label="admin.user.grant_admin"
+            />
+          {{/if}}
+        </div>
       </div>
-    </div>
 
-    <div class="display-row">
-      <div class="field">{{i18n "admin.user.moderator"}}</div>
-      <div class="value">{{i18nYesNo @controller.model.moderator}}</div>
-      <div class="controls">
-        {{#if @controller.model.can_revoke_moderation}}
-          <DButton
-            class="btn-default"
-            @action={{@controller.revokeModeration}}
-            @icon="shield-halved"
-            @label="admin.user.revoke_moderation"
-          />
-        {{/if}}
-        {{#if @controller.model.can_grant_moderation}}
-          <DButton
-            class="btn-default grant-moderation"
-            @action={{@controller.grantModeration}}
-            @icon="shield-halved"
-            @label="admin.user.grant_moderation"
-          />
-        {{/if}}
+      <div class="display-row">
+        <div class="field">{{i18n "admin.user.moderator"}}</div>
+        <div class="value">{{i18nYesNo @controller.model.moderator}}</div>
+        <div class="controls">
+          {{#if @controller.model.can_revoke_moderation}}
+            <DButton
+              class="btn-default"
+              @action={{@controller.revokeModeration}}
+              @icon="shield-halved"
+              @label="admin.user.revoke_moderation"
+            />
+          {{/if}}
+          {{#if @controller.model.can_grant_moderation}}
+            <DButton
+              class="btn-default grant-moderation"
+              @action={{@controller.grantModeration}}
+              @icon="shield-halved"
+              @label="admin.user.grant_moderation"
+            />
+          {{/if}}
+        </div>
       </div>
-    </div>
+
+    {{/if}}
 
     <div class="display-row">
       <div class="field">{{i18n "trust_level"}}</div>

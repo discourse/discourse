@@ -90,6 +90,18 @@ RSpec.describe Admin::ImpersonateController do
       end
     end
 
+    it "refuses impersonation by a bot administrator" do
+      global_setting :allow_impersonation, true
+      bot = Fabricate(:bot, admin: true)
+      token = UserAuthToken.generate!(user_id: bot.id)
+      cookies[Auth::DefaultCurrentUserProvider::TOKEN_COOKIE] = token.unhashed_auth_token
+
+      post "/admin/impersonate.json", params: { username_or_email: user.username }
+
+      expect(response).to have_http_status(:forbidden)
+      expect(token.reload.impersonated_user_id).to be_nil
+    end
+
     shared_examples "impersonation not allowed" do
       it "prevents impersonation with a with 404 response" do
         expect do

@@ -153,7 +153,11 @@ class Auth::DefaultCurrentUserProvider
 
     # bypass if we have the shared session header
     if shared_key = @env["HTTP_X_SHARED_SESSION_KEY"]
-      return @env[CURRENT_USER_KEY] = self.class.read_shared_session_key(shared_key)
+      return(
+        @env[CURRENT_USER_KEY] = BotRoleGrant.enforce_for_request!(
+          self.class.read_shared_session_key(shared_key),
+        )
+      )
     end
 
     request = @request
@@ -260,6 +264,8 @@ class Auth::DefaultCurrentUserProvider
     # keep this rule here as a safeguard
     # under no conditions to suspended or inactive accounts get current_user
     current_user = nil if current_user && (current_user.suspended? || !current_user.active)
+
+    current_user = BotRoleGrant.enforce_for_request!(current_user)
 
     @env[BROWSER_LOGIN_ID] = @user_token.login_id if current_user && !api_key && !user_api_key
 

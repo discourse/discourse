@@ -329,6 +329,7 @@ en:
       # Format directives: https://ruby-doc.org/core/strftime_formatting_rdoc.html
       no_day: "%B %Y"
       # Format directives: https://ruby-doc.org/core/strftime_formatting_rdoc.html
+      utc_deadline: "%Y-%m-%d %H:%M:%S %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     # Do not remove the brackets and commas and do not translate the first month name. It should be "null".
@@ -1227,6 +1228,9 @@ en:
             at_least_one_granular_scope: "at least one must be selected"
             read_only_scope: "must be the global read scope"
             all_users_scope_requires_parameters: "The %{scope_name} scope must be restricted to specific values for %{parameters} when the key is for all users."
+          attributes:
+            expires_at:
+              in_the_past: "must be in the future."
 
   uncategorized_category_name: "Uncategorized"
 
@@ -3893,8 +3897,19 @@ en:
     challenge_expired: "Too much time has passed since the 2FA challenge was staged and it's no longer valid. Please try again."
     challenge_not_completed: "You've not completed the 2FA challenge to perform this action. Please complete the 2FA challenge and try again."
     actions:
+      create_api_key:
+        all_users: "Confirm your two-factor authentication to create an API key for all users."
+        single_user: "Confirm your two-factor authentication to create an API key for @%{username}."
+        expires: "The key expires at %{date}."
+        never_expires: "The key never expires."
+        browser_required: "Creating this API key requires two-factor authentication. Sign in to the admin interface in your browser to continue."
+      restore_api_key:
+        description: "Confirm your two-factor authentication to restore the API key starting with %{key}."
+        browser_required: "Restoring this API key requires two-factor authentication. Sign in to the admin interface in your browser to continue."
       grant_admin:
         description: "For additional security measures, you need to confirm your 2FA before %{username} is granted admin access."
+      grant_bot_admin:
+        description: "For additional security measures, you need to confirm your 2FA before @%{username} is granted admin access for %{timeframe}."
       discourse_connect_provider:
         description: "%{hostname} has requested that you confirm your 2FA. You'll be redirected back to the site once you confirm your 2FA."
       confirm_session:
@@ -4109,6 +4124,59 @@ en:
       (If you *didn't* request this download, you should be seriously concerned -- someone has admin access to your site.)
     no_token: |
       Sorry, this backup download link has already been used or has expired.
+
+  bot_roles:
+    browser_required: "Sign in as an administrator in your browser to manage bot roles. API keys cannot grant, change, or revoke bot roles."
+    stale_grant: "The bot's role has changed. Refresh the page and try again."
+    invalid_deadline: "Choose an end date and time in the future."
+    timeframes:
+      day: "1 day"
+      week: "1 week"
+      month: "1 month"
+      custom: "a custom timeframe"
+      custom_until: "a custom timeframe ending %{date}"
+      forever: "forever"
+    confirm:
+      title: "Confirm admin access"
+      description: "Are you sure you want the bot %{username} to be an administrator for %{timeframe}?"
+      ends: "Access will end around %{date}."
+      grant: "Grant admin access"
+      cancel: "Cancel"
+      complete: "%{username} now has admin access."
+      return: "Return to where you started"
+      expired: "This confirmation link has expired or been replaced. Request admin access again."
+      default_timing: "The timeframe starts when you confirm. This link expires in 3 hours, and a newer request replaces it."
+      custom_timing: "This link expires at the requested end time or in 3 hours, whichever is sooner. A newer request replaces it."
+    audit:
+      timeframe: "Timeframe: %{timeframe}"
+      ends: "Ends: %{date}"
+      granted_by: "Granted by: %{username}"
+      changed: "Timeframe changed"
+      confirmation:
+        email: "Confirmed: email"
+        two_factor: "Confirmed: two-factor authentication"
+      reason:
+        expired: "Reason: expired"
+        revoked: "Reason: revoked"
+        orphaned: "Reason: the bot no longer holds the role"
+      no_keys: "This bot created no API keys while it was admin."
+      keys:
+        one: "This bot created 1 API key while it was admin:"
+        other: "This bot created %{count} API keys while it was admin:"
+      key: "#%{id} %{description} (%{status})"
+      active: "active"
+      revoked: "revoked"
+
+  bot_admin_confirmation_mailer:
+    title: "Confirm bot admin access"
+    subject_template: "[%{email_prefix}] Confirm admin access for a bot"
+    subject_template_improved: "%{email_prefix}: Confirm admin access for a bot"
+    text_body_template: |
+      Please confirm that you'd like to give the bot **%{username}** admin access for **%{timeframe}**.
+
+      %{timing}
+
+      [Confirm admin access](%{confirm_url})
 
   admin_confirmation_mailer:
     title: "Admin Confirmation"

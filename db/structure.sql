@@ -1457,7 +1457,8 @@ CREATE TABLE public.api_keys (
     description text,
     key_hash character varying NOT NULL,
     truncated_key character varying NOT NULL,
-    scope_mode integer
+    scope_mode integer,
+    expires_at timestamp(6) without time zone
 );
 
 
@@ -2605,6 +2606,42 @@ CREATE SEQUENCE public.bookmarks_id_seq
 --
 
 ALTER SEQUENCE public.bookmarks_id_seq OWNED BY public.bookmarks.id;
+
+
+--
+-- Name: bot_role_grants; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.bot_role_grants (
+    id bigint NOT NULL,
+    user_id integer NOT NULL,
+    role integer NOT NULL,
+    granted_by_id integer NOT NULL,
+    timeframe character varying NOT NULL,
+    expires_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT bot_role_grants_eligible_id CHECK (((user_id <= 0) AND (user_id <> '-1'::integer)))
+);
+
+
+--
+-- Name: bot_role_grants_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.bot_role_grants_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: bot_role_grants_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.bot_role_grants_id_seq OWNED BY public.bot_role_grants.id;
 
 
 --
@@ -14902,6 +14939,13 @@ ALTER TABLE ONLY public.bookmarks ALTER COLUMN id SET DEFAULT nextval('public.bo
 
 
 --
+-- Name: bot_role_grants id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bot_role_grants ALTER COLUMN id SET DEFAULT nextval('public.bot_role_grants_id_seq'::regclass);
+
+
+--
 -- Name: browser_pageview_country_daily_rollups id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -17557,6 +17601,14 @@ ALTER TABLE ONLY public.blog_revisions
 
 ALTER TABLE ONLY public.bookmarks
     ADD CONSTRAINT bookmarks_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: bot_role_grants bot_role_grants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bot_role_grants
+    ADD CONSTRAINT bot_role_grants_pkey PRIMARY KEY (id);
 
 
 --
@@ -22179,6 +22231,20 @@ CREATE INDEX index_bookmarks_on_reminder_set_at ON public.bookmarks USING btree 
 --
 
 CREATE INDEX index_bookmarks_on_user_id ON public.bookmarks USING btree (user_id);
+
+
+--
+-- Name: index_bot_role_grants_on_expires_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bot_role_grants_on_expires_at ON public.bot_role_grants USING btree (expires_at) WHERE (expires_at IS NOT NULL);
+
+
+--
+-- Name: index_bot_role_grants_on_user_id_and_role; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_bot_role_grants_on_user_id_and_role ON public.bot_role_grants USING btree (user_id, role);
 
 
 --
@@ -27046,6 +27112,8 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261209054422'),
+('20261208041215'),
 ('20261207185209'),
 ('20261207180000'),
 ('20261203171737'),

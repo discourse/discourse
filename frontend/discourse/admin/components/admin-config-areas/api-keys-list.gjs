@@ -7,18 +7,31 @@ import { i18n } from "discourse-i18n";
 
 const ApiKeysList = <template>
   <div class="container admin-api_keys">
-    {{#if @username}}
-      <p class="admin-api_keys__filter">
-        {{i18n "admin.api_keys.filtered_by_username" username=@username}}
+    {{#if (or @filters.created_by_id @filters.username)}}
+      <div class="admin-api_keys__filter">
+        {{#if @filters.created_by_id}}
+          <div>{{i18n "admin.bot_roles.key_filter"}}</div>
+        {{/if}}
+        {{#if @filters.username}}
+          <div>{{i18n
+              "admin.api_keys.filtered_by_username"
+              username=@filters.username
+            }}</div>
+        {{/if}}
         <LinkTo
           class="btn btn-transparent btn-small"
-          @query={{hash username=null}}
+          @query={{hash
+            created_by_id=null
+            created_from=null
+            created_through=null
+            username=null
+          }}
           @route="adminApiKeys.index"
         >
           {{dIcon "xmark"}}
           {{i18n "admin.api_keys.show_all"}}
         </LinkTo>
-      </p>
+      </div>
     {{/if}}
 
     {{#if @apiKeys.content.length}}
@@ -33,12 +46,13 @@ const ApiKeysList = <template>
             <th class="d-table__header-cell">{{i18n "admin.api.created"}}</th>
             <th class="d-table__header-cell">{{i18n "admin.api.scope"}}</th>
             <th class="d-table__header-cell">{{i18n "admin.api.last_used"}}</th>
+            <th class="d-table__header-cell">{{i18n "admin.api.expires"}}</th>
             <th class="d-table__header-cell"></th>
           </tr>
         </thead>
         <tbody class="d-table__body">
           {{#each @apiKeys.content as |apiKey|}}
-            <ApiKeyItem @apiKey={{apiKey}} />
+            <ApiKeyItem @apiKey={{apiKey}} @filters={{@filters}} />
           {{/each}}
         </tbody>
       </table>
@@ -50,7 +64,9 @@ const ApiKeysList = <template>
           @label="admin.api_keys.load_more"
         />
       {{/if}}
-    {{else if @username}}
+    {{else if @filters.created_by_id}}
+      <AdminConfigAreaEmptyList @emptyLabel="admin.bot_roles.no_created_keys" />
+    {{else if @filters.username}}
       <AdminConfigAreaEmptyList @emptyLabel="admin.api_keys.no_keys_for_user" />
     {{else}}
       <AdminConfigAreaEmptyList

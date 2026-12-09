@@ -28,6 +28,13 @@ export default class ApiKeyItem extends Component {
     return i18n(`admin.api.scopes.${this.args.apiKey.scope_mode}`);
   }
 
+  get expiresAt() {
+    const expiresAt = this.args.apiKey.expires_at;
+    return expiresAt
+      ? moment(expiresAt).format("ll")
+      : i18n("admin.api.never_expires");
+  }
+
   @action
   onRegisterApi(api) {
     this.dMenu = api;
@@ -46,10 +53,20 @@ export default class ApiKeyItem extends Component {
   @action
   async undoRevokeKey(key) {
     try {
-      await key.undoRevoke();
+      await key.undoRevoke({
+        returnTo: "list",
+        filters: this.args.filters,
+      });
       await this.dMenu.close();
     } catch (error) {
-      popupAjaxError(error);
+      const nonce = error.jqXHR?.responseJSON?.second_factor_challenge_nonce;
+      if (nonce) {
+        this.router.transitionTo("second-factor-auth", {
+          queryParams: { nonce },
+        });
+      } else {
+        popupAjaxError(error);
+      }
     }
   }
 
@@ -68,6 +85,13 @@ export default class ApiKeyItem extends Component {
               <div class="status-label-indicator"></div>
               <div class="status-label-text">
                 {{i18n "admin.api.revoked"}}
+              </div>
+            </div>
+          {{else if @apiKey.expired}}
+            <div class="status-label --inactive">
+              <div class="status-label-indicator"></div>
+              <div class="status-label-text">
+                {{i18n "admin.api.expired"}}
               </div>
             </div>
           {{/if}}
@@ -112,6 +136,10 @@ export default class ApiKeyItem extends Component {
         {{else}}
           {{i18n "admin.api.never_used"}}
         {{/if}}
+      </td>
+      <td class="d-table__cell --detail key-expires">
+        <div class="d-table__mobile-label">{{i18n "admin.api.expires"}}</div>
+        {{this.expiresAt}}
       </td>
       <td class="d-table__cell --controls key-controls">
         <div class="d-table__cell-actions">

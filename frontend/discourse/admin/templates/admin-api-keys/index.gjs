@@ -3,7 +3,7 @@ import ApiKeysList from "discourse/admin/components/admin-config-areas/api-keys-
 export default <template>
   <ApiKeysList
     @apiKeys={{@model}}
+    @filters={{@controller.filters}}
     @loadMore={{@controller.loadMore}}
-    @username={{@controller.filteredUsername}}
   />
 </template>

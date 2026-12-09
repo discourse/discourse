@@ -31,6 +31,41 @@ export interface AdminUserExport {
   human_filesize: string;
 }
 
+/** Timeframe stored with a managed bot role or pending confirmation. */
+export type BotRoleTimeframe = "day" | "week" | "month" | "custom" | "forever";
+
+/** API key audit count and creator/date filters used by the keys page. */
+export interface BotRoleKeyAudit {
+  count: number;
+  created_by_id: number;
+  created_from: string;
+  created_through: string;
+}
+
+/** An administrator's view of one role on a bot account. */
+export type BotRoleState = {
+  key_audit?: BotRoleKeyAudit;
+  can_grant: boolean;
+  can_change: boolean;
+  can_revoke: boolean;
+  pending: {
+    requested_by: string;
+    timeframe: BotRoleTimeframe;
+    expires_at: string;
+    role_expires_at: string | null;
+  } | null;
+} & (
+  | { state: "absent" | "unmanaged" }
+  | {
+      state: "managed";
+      overdue: boolean;
+      timeframe: BotRoleTimeframe;
+      expires_at: string | null;
+      granted_at: string;
+      granted_by: { id: number; username: string } | null;
+    }
+);
+
 /** Core admin serializer additions; plugins augment this interface. All admin additions can be absent on basic users. */
 export interface AdminUserFields extends UserFields {
   interactive_bot?: boolean;
@@ -50,6 +85,7 @@ export interface AdminUserFields extends UserFields {
   ip_address?: string | null;
   registration_ip_address?: string | null;
   include_ip?: boolean | null;
+  bot_roles?: Record<"admin" | "moderator", BotRoleState>;
   can_grant_admin?: boolean;
   can_revoke_admin?: boolean;
   can_grant_moderation?: boolean;

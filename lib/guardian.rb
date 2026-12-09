@@ -374,7 +374,7 @@ class Guardian
 
   # Can we impersonate this user?
   def can_impersonate?(target)
-    GlobalSetting.allow_impersonation && target &&
+    GlobalSetting.allow_impersonation && target && human_or_system_actor? &&
       # You must be an admin to impersonate
       is_admin? &&
       # You may not impersonate other admins unless you are a dev
@@ -408,19 +408,56 @@ class Guardian
   end
 
   def can_revoke_admin?(admin)
-    can_administer_user?(admin) && admin.admin?
+    human_or_system_actor? && can_administer_user?(admin) && admin.admin?
   end
 
   def can_grant_admin?(user)
-    can_administer_user?(user) && !user.admin?
+    human_or_system_actor? && can_administer_user?(user) && !user.admin?
   end
 
   def can_revoke_moderation?(moderator)
-    can_administer?(moderator) && moderator.moderator?
+    human_or_system_actor? && can_administer?(moderator) && moderator.moderator?
   end
 
   def can_grant_moderation?(user)
-    can_administer?(user) && !user.moderator?
+    human_or_system_actor? && can_administer?(user) && !user.moderator?
+  end
+
+  def can_grant_bot_role?(bot, role, grants: nil)
+    bot_role_target_eligible?(bot, role, grants:) && !bot.public_send("#{role}?")
+  end
+
+  def can_change_bot_role?(bot, role, grants: nil)
+    return false if !bot_role_target?(bot, role)
+    grants ||= bot.bot_role_grants.to_a
+    bot_role_target_eligible?(bot, role, grants:) && bot.public_send("#{role}?") &&
+      !grants.find { |grant| grant.role == role.to_s }.due?
+  end
+
+  def can_revoke_bot_role?(bot, role, grants: nil)
+    bot_role_target?(bot, role) && bot.public_send("#{role}?") &&
+      (grants || bot.bot_role_grants).any? { |grant| grant.role == role.to_s }
+  end
+
+  def can_manage_bot_roles?
+    is_admin? && user.human? && user.active? && !user.suspended? && !user.anonymous? &&
+      !user.is_impersonating && !bot_role_api_request? && !shared_session_request?
+  end
+
+  def can_create_api_key_for?(target)
+    is_admin? && (human_or_system_actor? || target == user)
+  end
+
+  def can_view_bot_roles?(bot)
+    is_admin? && bot&.bot?
+  end
+
+  def bot_role_api_request?
+    is_api? || request&.env&.dig(Auth::DefaultCurrentUserProvider::USER_API_KEY_ENV)
+  end
+
+  def shared_session_request?
+    request&.env&.key?("HTTP_X_SHARED_SESSION_KEY")
   end
 
   def can_grant_title?(user, title = nil)
@@ -717,6 +754,23 @@ class Guardian
   end
 
   private
+
+  def human_or_system_actor?
+    !@user.bot? || @user.is_system_user?
+  end
+
+  def bot_role_target?(bot, role)
+    can_manage_bot_roles? && bot&.bot? && !bot.is_system_user? && BotRoleGrant.roles.key?(role)
+  end
+
+  def bot_role_target_eligible?(bot, role, grants:)
+    return false if !bot_role_target?(bot, role)
+
+    managed_roles = (grants || bot.bot_role_grants).map(&:role)
+    BotRoleGrant.roles.keys.none? do |staff_role|
+      bot.public_send("#{staff_role}?") && !managed_roles.include?(staff_role)
+    end
+  end
 
   def is_my_own?(obj)
     return false if anonymous?
