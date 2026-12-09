@@ -602,6 +602,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
           "name" => "Jira",
           "tool_count" => 1,
           "token_count" => an_instance_of(Integer),
+          "available_for_agent" => true,
           "tools" => [a_hash_including("name" => "search_issues")],
         ),
       )
