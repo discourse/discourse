@@ -479,8 +479,8 @@ export interface SelectEngineInit extends SelectPresentationArgs {
 
   /**
    * Advisory minimum for a multi-select: it drives {@link SelectEngine#belowMinimum} and the
-   * limit messaging only. It never blocks removal (only {@link lockedValues} does), so
-   * enforcement stays with the consuming form.
+   * limit messaging only. It never blocks removal (only {@link lockedValues} does). The select
+   * doesn't enforce it, so the code that uses the value must check it.
    */
   minimum?: number;
 
