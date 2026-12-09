@@ -266,6 +266,14 @@ export default <template>
                   searchTerm=@controller.searchTerm
                 }}
               />
+              {{! The error belongs to the results, not to the load-more
+                  spinner: a page-one failure must surface even while
+                  @controller.loading is false }}
+              {{#if @controller.error}}
+                <div class="warning">
+                  {{@controller.error}}
+                </div>
+              {{/if}}
               <SearchResultEntries
                 @bulkSelectEnabled={{@controller.bulkSelectEnabled}}
                 @highlightQuery={{@controller.highlightQuery}}
@@ -276,12 +284,6 @@ export default <template>
               />
 
               <DConditionalLoadingSpinner @condition={{@controller.loading}}>
-                {{#if @controller.error}}
-                  <div class="warning">
-                    {{@controller.error}}
-                  </div>
-                {{/if}}
-
                 {{#if @controller.showNoResults}}
                   <div class="no-results-container">
                     <h3>{{i18n "search.no_results"}}</h3>

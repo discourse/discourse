@@ -11,8 +11,12 @@ import {
   SEARCH_TYPE_DEFAULT,
   SEARCH_TYPE_USERS,
 } from "discourse/controllers/full-page-search";
+import { resetUserSearchCache } from "discourse/lib/user-search";
 import Site from "discourse/models/site";
-import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import pretender, {
+  fixturesByUrl,
+  response,
+} from "discourse/tests/helpers/create-pretender";
 import { acceptance, selectDate } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
@@ -1219,5 +1223,293 @@ acceptance("Search - Full Page", function (needs) {
 
     assert.strictEqual(currentURL(), "/t/lorem-ipsum-dolor-sit-amet/130");
     assert.true(searchResultClickTracked);
+  });
+});
+
+acceptance("Search - Full Page | concurrent requests", function (needs) {
+  needs.user();
+
+  let inFlight;
+  let userRequests;
+  let userInFlight;
+  let holdUsers;
+
+  needs.hooks.beforeEach(() => {
+    inFlight = [];
+    userRequests = [];
+    userInFlight = [];
+    holdUsers = false;
+    // the user-search cache lives at module scope and outlives the app reset
+    resetUserSearchCache();
+  });
+
+  needs.pretender((server) => {
+    server.get("/search", (request) => {
+      const q = request.queryParams.q;
+      // Hold every response until the test releases it, mimicking the slow
+      // connection the reporter reproduces with.
+      return new Promise((resolve) => {
+        inFlight.push({
+          q,
+          respond: (body, status = 200) => resolve(response(status, body)),
+        });
+      });
+    });
+
+    server.get("/u/search/users", (request) => {
+      const term = request.queryParams.term;
+      userRequests.push(term);
+      const body = {
+        users: [
+          {
+            id: 1,
+            username: "battery_hen",
+            name: "Battery Hen",
+            avatar_template: "/images/avatar.png",
+          },
+        ],
+      };
+      if (!holdUsers) {
+        return response(body);
+      }
+      return new Promise((resolve) => {
+        userInFlight.push({
+          term,
+          respond: (b = body) => resolve(response(200, b)),
+        });
+      });
+    });
+  });
+
+  function resultsFor(term) {
+    const body = JSON.parse(JSON.stringify(fixturesByUrl["/search.json"]));
+    body.grouped_search_result.term = term;
+    body.topics[0].title = `Result for ${term}`;
+    return body;
+  }
+
+  // Submits a search through the field while a request is in flight. The
+  // settled-dependent helpers (`fillIn`, `triggerKeyEvent`) would deadlock
+  // against the held response, so the events are dispatched directly, with
+  // the value binding given a chance to reach the controller in between.
+  async function submitSearchWhileInFlight(owner, term) {
+    const controller = owner.lookup("controller:full-page-search");
+    const input = document.querySelector(".search-query");
+    input.value = term;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await waitUntil(() => controller.searchTerm === term, {
+      timeout: 2000,
+    });
+    input.dispatchEvent(
+      new KeyboardEvent("keyup", { key: "Enter", keyCode: 13, bubbles: true })
+    );
+  }
+
+  // Likewise for switching search tabs while a request is in flight.
+  async function selectSearchTypeWhileInFlight(owner, searchType) {
+    const controller = owner.lookup("controller:full-page-search");
+    document
+      .querySelector(`.search-types__type[data-search-type="${searchType}"]`)
+      .click();
+    await waitUntil(() => controller.search_type === searchType, {
+      timeout: 2000,
+    });
+  }
+
+  test("replaces an in-flight search with the one submitted last", async function (assert) {
+    await visit("/search");
+
+    await fillIn(".search-query", "consectetur before:2024-06-01");
+
+    // not awaited yet: the held response keeps the app unsettled
+    const firstSearch = click(".search-cta");
+    await waitUntil(() => inFlight.length === 1);
+
+    assert.strictEqual(inFlight[0].q, "consectetur before:2024-06-01");
+
+    await submitSearchWhileInFlight(
+      this.owner,
+      "consectetur before:2025-01-15"
+    );
+    await waitUntil(() => inFlight.length === 2);
+
+    assert.strictEqual(
+      inFlight[1].q,
+      "consectetur before:2025-01-15",
+      "the newest submission runs without waiting for the one it replaces"
+    );
+
+    // the superseded request comes back afterwards; it must not be displayed
+    inFlight[0].respond(resultsFor("consectetur before:2024-06-01"));
+    // a macrotask, not `settled()`: the replacement request is still pending
+    await new Promise((resolve) => setTimeout(resolve));
+    assert
+      .dom(".fps-topic")
+      .doesNotExist("the response of the replaced search is ignored");
+
+    inFlight[1].respond(resultsFor("consectetur before:2025-01-15"));
+    await waitUntil(() => document.querySelector(".fps-topic"));
+    await firstSearch;
+
+    assert
+      .dom(".search-query")
+      .hasValue(
+        "consectetur before:2025-01-15",
+        "the search box shows the submitted term"
+      );
+    assert
+      .dom("#search-result-count")
+      .includesText(
+        "before:2025-01-15",
+        "the results heading names the latest filter"
+      );
+  });
+
+  test("a failed search clears stale results and reports the error", async function (assert) {
+    await visit("/search");
+
+    await fillIn(".search-query", "consectetur");
+
+    const firstSearch = click(".search-cta");
+    await waitUntil(() => inFlight.length === 1);
+    inFlight[0].respond(resultsFor("consectetur"));
+    await firstSearch;
+
+    assert.dom(".fps-topic").exists("results are on screen before the failure");
+
+    await fillIn(".search-query", "consectetur before:2025-01-15");
+    const secondSearch = click(".search-cta");
+    await waitUntil(() => inFlight.length === 2);
+    assert.strictEqual(inFlight[1].q, "consectetur before:2025-01-15");
+
+    inFlight[1].respond({ errors: ["Search is temporarily unavailable"] }, 500);
+    await secondSearch;
+
+    assert
+      .dom(".search-container .warning")
+      .hasText(
+        "Search is temporarily unavailable",
+        "the request error is shown"
+      );
+    assert
+      .dom(".fps-topic")
+      .doesNotExist("results from the earlier query are cleared");
+    assert
+      .dom("#search-result-count")
+      .doesNotExist("the heading from the earlier query is cleared");
+    assert
+      .dom(".no-results-container")
+      .doesNotExist("a failed request is not reported as no results");
+  });
+
+  test("the term echoed back by the server does not re-trigger a search", async function (assert) {
+    await visit("/search");
+
+    await fillIn(".search-query", "consectetur before:2025-01-15");
+    const firstSearch = click(".search-cta");
+    await waitUntil(() => inFlight.length === 1);
+
+    // the server normalizes the term; syncing it back must not read as a
+    // new submission
+    inFlight[0].respond(resultsFor("consectetur before:2025-01-15 @eviltrout"));
+    await firstSearch;
+
+    assert.strictEqual(
+      inFlight.length,
+      1,
+      "the normalized term echo does not send another search"
+    );
+    assert.dom(".fps-topic").exists("results are shown");
+  });
+
+  test("switching tabs while a request is in flight replaces it at once", async function (assert) {
+    await visit("/search");
+
+    await fillIn(".search-query", "consectetur");
+    const postsSearch = click(".search-cta");
+    await waitUntil(() => inFlight.length === 1);
+
+    await selectSearchTypeWhileInFlight(this.owner, SEARCH_TYPE_USERS);
+    await waitUntil(() => userRequests.includes("consectetur"));
+
+    assert.strictEqual(
+      inFlight.length,
+      1,
+      "the tab change replaced the Posts request instead of queueing behind it"
+    );
+
+    // the abandoned Posts response arrives late; it must not displace the
+    // Users results nor rewrite the term from its echo
+    inFlight[0].respond(resultsFor("consectetur @eviltrout"));
+    // a macrotask, not `settled()`: nothing guarantees a settled app while
+    // the replaced response was aborted mid-flight
+    await new Promise((resolve) => setTimeout(resolve));
+    await waitUntil(() => document.querySelector(".fps-user-item"));
+
+    assert
+      .dom(".fps-user-item")
+      .exists("the Users lookup the replacement ran for is shown");
+    assert
+      .dom(".fps-topic")
+      .doesNotExist("the replaced Posts response is ignored");
+    assert
+      .dom(".search-query")
+      .hasValue("consectetur", "the late echo does not rewrite the term");
+    await postsSearch;
+  });
+
+  test("a replaced users lookup cannot clear the spinner or paint its results", async function (assert) {
+    // the controller cannot abort the Users library's own request; only the
+    // epoch guard stops its late response from releasing the spinner and
+    // painting over the search that replaced it
+    holdUsers = true;
+
+    await visit("/search");
+    await fillIn(".search-query", "consectetur");
+    const postsSearch = click(".search-cta");
+    await waitUntil(() => inFlight.length === 1);
+
+    await selectSearchTypeWhileInFlight(this.owner, SEARCH_TYPE_USERS);
+    await waitUntil(() => userInFlight.length === 1);
+
+    await selectSearchTypeWhileInFlight(this.owner, SEARCH_TYPE_DEFAULT);
+    await waitUntil(() => inFlight.length === 2);
+
+    userInFlight[0].respond();
+    // a macrotask, not `settled()`: the posts request is still in flight
+    await new Promise((resolve) => setTimeout(resolve));
+
+    assert
+      .dom(".fps-user-item")
+      .doesNotExist("the replaced Users response does not paint results");
+    assert
+      .dom(".search-results")
+      .doesNotExist("the spinner survives the replaced response");
+
+    inFlight[1].respond(resultsFor("consectetur"));
+    await waitUntil(() => document.querySelector(".fps-topic"));
+    await postsSearch;
+
+    assert
+      .dom(".fps-topic")
+      .exists("the posts search that replaced it completes normally");
+  });
+
+  test("shows a generic error when the server sends no message", async function (assert) {
+    await visit("/search");
+
+    await fillIn(".search-query", "consectetur");
+    const firstSearch = click(".search-cta");
+    await waitUntil(() => inFlight.length === 1);
+
+    inFlight[0].respond("Gateway Timeout", 504);
+    await firstSearch;
+
+    assert
+      .dom(".search-container .warning")
+      .hasText(
+        i18n("search.request_failed"),
+        "the generic request-failure message is shown"
+      );
   });
 });

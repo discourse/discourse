@@ -125,6 +125,16 @@ export default class FullPageSearchController extends Controller {
   error = null;
   #filtersExpanded = tracked(null);
   #syncedQ;
+  // The newest submission wins: a new search cancels the request in flight,
+  // as the search menu and the Users and Categories lookups already do. Not
+  // cancelled on route transitions — `_afterTransition` also fires from a
+  // fresh search's own URL update, when the model is still empty, so a
+  // cancel there would abort the user's just-started request.
+  #activeSearch = null;
+  #searchEpoch = 0;
+  // q-driven internal re-entry (`qChanged` re-send) is a state sync, not a
+  // user submission; while a request runs it must not replace it
+  #syncingFromQ = false;
   _searchOnSortChange = true;
 
   init() {
@@ -245,11 +255,11 @@ export default class FullPageSearchController extends Controller {
     );
   }
 
-  @computed("hasResults", "searchActive", "search_type")
+  @computed("hasResults", "searchActive", "error", "search_type")
   get showNoResults() {
     return applyValueTransformer(
       "full-page-search-no-results-enabled",
-      !this.hasResults && this.searchActive,
+      !this.hasResults && this.searchActive && !this.error,
       { searchType: this.search_type }
     );
   }
@@ -534,7 +544,13 @@ export default class FullPageSearchController extends Controller {
     const model = this.model;
     if (model && this.get("model.q") !== this.q) {
       this.setSearchTerm(this.q);
-      this.send("search");
+      const wasSyncing = this.#syncingFromQ;
+      this.#syncingFromQ = true;
+      try {
+        this.send("search");
+      } finally {
+        this.#syncingFromQ = wasSyncing;
+      }
     } else {
       this.#syncedQ = this.q;
     }
@@ -672,7 +688,10 @@ export default class FullPageSearchController extends Controller {
 
   @action
   search(options = {}) {
-    if (this.searching) {
+    // `qChanged` re-enters this action to sync state after the server echoes
+    // a normalized term; while a request runs that sync is not a new
+    // submission and must not touch it (or the page counter mid-load-more)
+    if ((this.searching || this.loading) && this.#syncingFromQ) {
       return;
     }
 
@@ -692,7 +711,9 @@ export default class FullPageSearchController extends Controller {
 
   @action
   loadMore() {
-    if (!this.canLoadMore) {
+    // `canLoadMore` deliberately stays as-is for the template and plugins;
+    // a page-one search in flight also blocks paging here
+    if (!this.canLoadMore || this.searching) {
       return;
     }
 
@@ -724,12 +745,27 @@ export default class FullPageSearchController extends Controller {
     return true;
   }
 
-  @bind
-  _search() {
-    if (this.searching) {
-      return;
+  #buildSearchArgs() {
+    let args = { q: this.searchTerm, page: this.page };
+
+    const sortOrder = this.sortOrder;
+    if (sortOrder && this.sortOrders[sortOrder].term) {
+      args.q += " " + this.sortOrders[sortOrder].term;
     }
 
+    const skip = this.skip_context;
+    if ((!skip && this.context) || skip === "false") {
+      args.search_context = {
+        type: this.context,
+        id: this.context_id,
+      };
+    }
+
+    return args;
+  }
+
+  @bind
+  _search() {
     if (this.#failIfInvalidRange()) {
       return;
     }
@@ -747,32 +783,33 @@ export default class FullPageSearchController extends Controller {
       return;
     }
 
-    let args = { q: searchTerm, page: this.page };
+    const args = this.#buildSearchArgs();
+
+    // The newest submission wins: advance the epoch so the replaced
+    // request's remaining callbacks no longer own the displayed state, then
+    // cancel what is in flight (the Users and Categories lookups cancel
+    // their own).
+    const myEpoch = ++this.#searchEpoch;
+    this.#activeSearch?.abort();
+    this.#activeSearch = null;
 
     if (args.page === 1) {
       this.set("bulkSelectEnabled", false);
 
       this.bulkSelectHelper.clearAll();
-      this.set("searching", true);
+      // a new search replaces the failed one; its warning must not linger
+      // over the fresh lookup, on this tab or any other
+      this.setProperties({
+        searching: true,
+        loading: false,
+        error: null,
+      });
       scrollTop();
     } else {
       this.set("loading", true);
     }
 
-    const sortOrder = this.sortOrder;
-    if (sortOrder && this.sortOrders[sortOrder].term) {
-      args.q += " " + this.sortOrders[sortOrder].term;
-    }
-
     this.set("q", args.q);
-
-    const skip = this.skip_context;
-    if ((!skip && this.context) || skip === "false") {
-      args.search_context = {
-        type: this.context,
-        id: this.context_id,
-      };
-    }
 
     const searchKey = getSearchKey(args);
 
@@ -781,6 +818,8 @@ export default class FullPageSearchController extends Controller {
       customSearch(this, args, searchKey);
       return;
     }
+
+    const superseded = () => myEpoch !== this.#searchEpoch;
 
     switch (this.search_type) {
       case SEARCH_TYPE_CATS_TAGS:
@@ -797,12 +836,18 @@ export default class FullPageSearchController extends Controller {
           : [];
         Promise.resolve(categoryTagSearch)
           .then(async (results) => {
+            if (superseded()) {
+              return;
+            }
             const categories = results.filter((c) => Boolean(c.model));
             const tags = results.filter((c) => !c.model);
             const model = (await translateResults({ categories, tags })) || {};
             this.set("model", model);
           })
           .finally(() => {
+            if (superseded()) {
+              return;
+            }
             this.setProperties({
               searching: false,
               loading: false,
@@ -812,10 +857,16 @@ export default class FullPageSearchController extends Controller {
       case SEARCH_TYPE_USERS:
         userSearch({ term: searchTerm, limit: 20 })
           .then(async (results) => {
+            if (superseded()) {
+              return;
+            }
             const model = (await translateResults({ users: results })) || {};
             this.set("model", model);
           })
           .finally(() => {
+            if (superseded()) {
+              return;
+            }
             this.setProperties({
               searching: false,
               loading: false,
@@ -830,13 +881,19 @@ export default class FullPageSearchController extends Controller {
           "meta[name=discourse-track-view-session-id]"
         )?.content;
 
-        ajax("/search", {
+        const request = ajax("/search", {
           data: args,
           headers: sessionId
             ? { "Discourse-Pageview-Session-Id": sessionId }
             : {},
-        })
+        });
+        this.#activeSearch = request;
+
+        request
           .then(async (results) => {
+            if (superseded()) {
+              return;
+            }
             const model = (await translateResults(results)) || {};
 
             if (results.grouped_search_result) {
@@ -860,12 +917,45 @@ export default class FullPageSearchController extends Controller {
               model.grouped_search_result = results.grouped_search_result;
               this.set("model", model);
             }
+            // record the term the model answers, so the `qChanged` guard
+            // (`model.q !== q`) recognizes the server's normalized echo as
+            // synced state rather than an external change needing a re-search
+            this.model.set("q", results.grouped_search_result?.term ?? args.q);
             this.set("error", null);
           })
           .catch((e) => {
-            this.set("error", e.jqXHR.responseJSON?.message);
+            if (superseded()) {
+              return;
+            }
+
+            const json = e.jqXHR?.responseJSON;
+            const firstError = Array.isArray(json?.errors)
+              ? json.errors[0]
+              : undefined;
+            this.set(
+              "error",
+              (typeof json?.message === "string" && json.message) ||
+                (typeof firstError === "string" && firstError) ||
+                i18n("search.request_failed")
+            );
+
+            if (args.page === 1) {
+              // Results of an earlier query must not linger under the
+              // heading of the one that just failed
+              this.setProperties({
+                model: {},
+                resultCount: null,
+                additionalSearchResults: [],
+              });
+            }
           })
           .finally(() => {
+            if (superseded()) {
+              return;
+            }
+            if (this.#activeSearch === request) {
+              this.#activeSearch = null;
+            }
             this.setProperties({
               searching: false,
               loading: false,
