@@ -399,8 +399,10 @@ export default class ValueResolver {
     return answer?.record === record ? answer.option : undefined;
   }
 
-  // Narrows a resolved batch back to the single arity. `#resolveMany` always yields at least
-  // one record per requested id, so index 0 is present.
+  /**
+   * Narrows a resolved batch to one record. `#resolveMany` yields a record for every requested id,
+   * so the first is always there.
+   */
   async #firstOf(records: Promise<SelectRecord[]>): Promise<SelectRecord> {
     return (await records)[0]!;
   }
@@ -787,9 +789,10 @@ export default class ValueResolver {
     return true;
   }
 
-  // Resolves ids to a key→record map, containing only what genuinely resolved. Never throws
-  // and never rejects. One batch call via `resolveValues` when given; otherwise per-id via
-  // `resolveValue` (fans out — only when no batch resolver is supplied).
+  /**
+   * Resolves ids to a map of what really resolved, by key. Never throws or rejects. Calls
+   * `resolveValues` once when given, otherwise `resolveValue` per id.
+   */
   #resolveBatch(
     values: SelectId[],
     opts: SelectLoadRequest
@@ -830,9 +833,10 @@ export default class ValueResolver {
       : toMap(per as (SelectOptionLike | undefined)[]);
   }
 
-  // Runs a resolver, turning a synchronous throw into "nothing resolved" — the same shape a
-  // rejection produces. Without this a sync resolver's exception escapes mid-render, which
-  // the "never rejects, never blanks" contract promises it cannot.
+  /**
+   * Runs a resolver and turns a synchronous throw into "nothing resolved", as a rejection is.
+   * Otherwise the throw would escape mid-render.
+   */
   #attempt<T>(fn: () => T): T | undefined {
     try {
       return fn();
@@ -842,9 +846,10 @@ export default class ValueResolver {
     }
   }
 
-  // Keys the batch response by each record's OWN id, so a resolver that answers with a record
-  // whose id differs from the one requested leaves the requested id unresolved rather than
-  // silently mis-pairing the two.
+  /**
+   * Keys the response by each record's own id, so a record answering for another id leaves the
+   * requested one unresolved.
+   */
   #toResolvedMap(
     records: SelectRecord[] | null | undefined
   ): Map<string, SelectOptionLike> {

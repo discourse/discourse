@@ -215,9 +215,8 @@ export interface DSelectSignature {
      */
     ariaLabelledBy?: string;
     /**
-     * The id of the element that carries `role="combobox"`: the trigger root on `static`, the
-     * query input otherwise. As `...attributes` it would land on the wrapper, where a
-     * `<label for>` resolves to nothing.
+     * Goes on the query input of a desktop `typeahead` and on the trigger root otherwise. Only the
+     * typeahead input can take a `<label for>`; elsewhere name the control with `@ariaLabelledBy`.
      */
     id?: string;
     /** Description ids for the combobox element, merged with the component's own. */
@@ -418,9 +417,10 @@ export interface DSelectSignature {
     selectionLoading?: [];
     /**
      * Custom markup for a held value that cannot be resolved (deleted, restricted or never
-     * existed); yields the resolved option. Without it the built-in label is used ("Unknown record
+     * existed); yields the resolved option. Without it the built-in label is used ("Unknown item
      * (id)", or the name `@createUnresolvedRecord` gives), even when `:selection` is supplied, so
-     * the state is never lost in custom markup by accident.
+     * the state is never lost in custom markup by accident. A desktop single typeahead draws it
+     * only together with `:selection`; otherwise its input shows the built-in label.
      */
     unresolved?: [
       /** The held option the select could not resolve. */

@@ -16,8 +16,9 @@ interface KeepAboveKeyboardSignature {
 }
 
 /**
- * Scrolls the focused query input above the iOS keyboard when WebKit leaves it covered. It
- * compares `rect.bottom` with `visualViewport.height`. `offsetTop` is left out on purpose: with
+ * Scrolls the focused query input above the iOS keyboard when WebKit leaves it covered. It runs
+ * on every `visualViewport` resize and scroll, and compares `rect.bottom` with
+ * `visualViewport.height`. `offsetTop` is left out on purpose: with
  * the keyboard up, iPadOS reports one that hides an input under the accessory bar.
  */
 export default class KeepAboveKeyboard extends Modifier<KeepAboveKeyboardSignature> {

@@ -275,8 +275,8 @@ given that value.
 - **`typeahead`** (the default), or **`button`** where the trigger must stay a button, for 10
   options or more, and for any list that grows with the site's data (groups, locales, records).
 
-A site setting that names a handful of records, such as the user fields a poll can be broken down
-by, also makes a `static` list.
+A site setting that names a handful of records, such as a short list of user fields, also makes a
+`static` list.
 
 The variant doesn't change with the number of options. A list that crossed the threshold would
 change its role and keyboard model when an admin added an option.
@@ -890,12 +890,9 @@ namespaces, and `<:groupFooter>` is unrelated to the panel's `<:footer>`.
   input, the list and the panel, including the mobile modal. The trigger reads the held value, or
   a compact select's count, after the caption. An enabled static trigger already shows its value as
   text, so it adds nothing. An id missing from the page warns in development. A wrapping `<label>`
-  also works: the trigger renders an unrendered input as its first labelable
-  descendant, so the browser resolves the label to that sink instead of to whichever button
-  happens to come first (a chip's remove control, or the clear control). Without it, clicking a
-  field's caption would silently drop a selection. The sink then forwards the activation on as a
-  focus, so a caption puts the caret in the field without opening the panel. It is also why
-  adding a control to the trigger needs no click guard of its own.
+  does not name the control, so one of the three above is still needed. Clicking it focuses the
+  field without opening the panel: the trigger's first labelable element is a hidden input that
+  takes the click, so it never reaches a chip's remove control or the clear control.
 - `:selection` is the only block whose mere presence changes behaviour. On a desktop typeahead it
   moves the label out of the input into a sibling element until the field is focused; the input's
   value is empty at rest, and the control advertises the selection through `aria-describedby`
