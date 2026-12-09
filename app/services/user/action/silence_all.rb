@@ -14,6 +14,9 @@ class User::Action::SilenceAll < Service::ActionBase
 
   private
 
+  # Optional so callers can keep passing params without a preset key.
+  def reason_key = params.try(:reason_key)
+
   def silenced_users
     users.map do |user|
       next if raise_on_failure && user.silenced?
@@ -27,6 +30,7 @@ class User::Action::SilenceAll < Service::ActionBase
           keep_posts: true,
           silenced_till:,
           reason:,
+          reason_key:,
           post_id:,
           reviewable_id:,
         )

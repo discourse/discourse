@@ -14,12 +14,16 @@ class User::Action::SuspendAll < Service::ActionBase
 
   private
 
+  # Optional so callers can keep passing params without a preset key.
+  def reason_key = params.try(:reason_key)
+
   def suspended_users
     users.map do |user|
       UserSuspender.new(
         user,
         suspended_till: suspend_until,
         reason: reason,
+        reason_key:,
         by_user: actor,
         message: message,
         post_id: post_id,
