@@ -268,7 +268,7 @@ export type SelectGroupBoundaryBuilder = (
 /** Builds the held records from the resolved config. */
 export type SelectValueRecordsBuilder = (
   config: SelectConfig
-) => SelectRecord | SelectRecord[];
+) => SelectOptionLike | SelectOptionLike[];
 
 /** What `onChange`, `onSelect` and `onDeselect` receive besides the values and records. */
 export interface SelectChange {
@@ -470,7 +470,10 @@ export interface SelectEngineInit extends SelectPresentationArgs {
    * come from a text (`renderSelectText(options, key)`). It is rebuilt when the options or what
    * it reads change.
    */
-  valueRecords?: SelectRecord | SelectRecord[] | SelectValueRecordsBuilder;
+  valueRecords?:
+    | SelectOptionLike
+    | SelectOptionLike[]
+    | SelectValueRecordsBuilder;
 
   /**
    * `(value, { signal, config }) => record | Promise<record>`, used to resolve a value id to its

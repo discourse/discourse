@@ -196,7 +196,8 @@ export default class ListComposer {
    * groups the options, and adds the extra and create options.
    *
    * @param sourceOptions - The options the source resolved.
-   * @param filter - The query that produced them, retained for create checks during a reload.
+   * @param filter - The query the options were loaded for. The create, held-first and end
+   *   options follow it; content steps, extras and the none row follow the live query.
    * @returns The frozen rows to render.
    */
   buildRows(

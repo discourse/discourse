@@ -90,7 +90,7 @@ export default class SelectArgsView {
     SelectValueRecordsBuilder,
     WeakMap<
       object,
-      ReturnType<typeof createCache<SelectRecord | SelectRecord[]>>
+      ReturnType<typeof createCache<SelectOptionLike | SelectOptionLike[]>>
     >
   >();
 
@@ -207,11 +207,13 @@ export default class SelectArgsView {
     return raw != null && raw >= 1 ? Math.floor(raw) : 0;
   }
 
-  get valueRecords(): SelectRecord | SelectRecord[] | undefined {
-    const source = this.live.valueRecords;
-    if (typeof source !== "function") {
-      return source;
+  get valueRecords(): SelectOptionLike | SelectOptionLike[] | undefined {
+    const live = this.live.valueRecords;
+    if (typeof live !== "function") {
+      return live;
     }
+    // A record is never a function, so a function here is the builder.
+    const source = live as SelectValueRecordsBuilder;
     // Built once per builder and config snapshot. The cache keeps tracking what the builder
     // reads, so a change there rebuilds it even while the snapshot stays the same.
     const options = this.#readResolvedOptions!();
@@ -284,11 +286,7 @@ export default class SelectArgsView {
    * @param key - A normalized key, as {@link valueKey} returns.
    */
   valueRecordEntryFor(key: string): SelectOptionLike | undefined {
-    const source = this.valueRecords as
-      | SelectOptionLike
-      | readonly SelectOptionLike[]
-      | null
-      | undefined;
+    const source = this.valueRecords;
     if (source == null) {
       return undefined;
     }

@@ -928,7 +928,8 @@ export default class SelectEngine {
    * the options, and adds the extra and create options.
    *
    * @param options - The options the source resolved; a bare record is an option with no settings.
-   * @param filter - The query that produced them, retained for create checks during a reload.
+   * @param filter - The query the options were loaded for. The create, held-first and end
+   *   options follow it; content steps, extras and the none row follow the live query.
    * @returns The frozen rows to render.
    */
   @bind
