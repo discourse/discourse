@@ -59,7 +59,9 @@ export type { SelectPasteContext } from "discourse/ui-kit/select/-internals/coor
 /** DSelect's arguments and blocks, which recipes reuse for the ones they forward. */
 export interface DSelectSignature {
   Args: {
+    /** The held id, or an array of ids when `@multiple`. The parent owns it and applies `@onChange`. */
     value?: SelectValue;
+    /** Holds several values. Defaults to `false`. */
     multiple?: boolean;
     /**
      * Maximum chips displayed in a multi trigger. Zero shows only the held count;
@@ -67,17 +69,17 @@ export interface DSelectSignature {
      */
     maxVisibleChips?: number;
     /**
-     * Parses pasted text into a batch of records or options. Nullish results preserve native
-     * paste; arrays add the pickable ones and clear the original query, so a disabled or action
-     * option is skipped. Async results lose authority to newer selection intent; newer typing
+     * Parses pasted text into a batch of records or options. A synchronous nullish result leaves
+     * native paste alone; a promise always prevents it. Arrays add the pickable ones and clear
+     * the original query, so a disabled or action option is skipped. Async results lose authority to newer selection intent; newer typing
      * and sessions keep their query.
      */
     parsePaste?: SelectHostArgs["parsePaste"];
     /** The select's recipe or family, fixed at construction. */
     kind?: string;
     /**
-     * Temporary select-kit names for the legacy root classes and the modifySelectKit deprecation;
-     * not a customization key.
+     * Temporary select-kit names, used only by the `modifySelectKit` deprecation; not a
+     * customization key.
      */
     legacyKind?: string | string[];
     /** Declares recipe config keys and their live base values. Requires `@kind`; core keys are reserved. */
@@ -114,23 +116,33 @@ export interface DSelectSignature {
      * arguments, never a hash here.
      */
     options?: SelectEngineInit["options"];
+    /** Loads options for a query. See `SelectEngineInit`. */
     load?: SelectEngineInit["load"];
     /** Loader inputs, compared by own keys to reload the list: arrays by their elements, other values by identity. */
     loadContext?: SelectEngineInit["loadContext"];
+    /** The record field, or a predicate, a client list filters by. See `SelectEngineInit`. */
     filterBy?: SelectEngineInit["filterBy"];
+    /** Record field holding each option's value. Defaults to `id`. */
     valueField?: string;
     /** Maps an id to the key that decides identity, such as a lowercasing one for usernames. Ids match exactly without it. Read once. */
     normalizeKey?: SelectEngineInit["normalizeKey"];
+    /** Record field holding each option's label. Defaults to `name`. */
     labelField?: string;
     /** Record field holding each option's icon name. Without it, an option has an icon only when given one. */
     iconField?: string;
     /** Record field holding each option's description. Without it, an option has a description only when given one. */
     descriptionField?: string;
+    /** Records already resolved for the ids in `@value`. See `SelectEngineInit`. */
     valueRecords?: SelectEngineInit["valueRecords"];
+    /** Resolves one held id no source lists. See `SelectEngineInit`. */
     resolveValue?: SelectEngineInit["resolveValue"];
+    /** Resolves several held ids in one call. See `SelectEngineInit`. */
     resolveValues?: SelectEngineInit["resolveValues"];
+    /** Offers the typed text as a new option. See `SelectEngineInit`. */
     allowCreate?: SelectEngineInit["allowCreate"];
+    /** Builds the record for a created option. See `SelectEngineInit`. */
     createOption?: SelectEngineInit["createOption"];
+    /** Builds the fallback record for a held id nothing resolved. See `SelectEngineInit`. */
     createUnresolvedRecord?: SelectEngineInit["createUnresolvedRecord"];
     /**
      * Options listed before the source's, or after every option with `position: "end"`; never
@@ -186,15 +198,12 @@ export interface DSelectSignature {
      */
     ariaLabelledBy?: string;
     /**
-     * Identity and description for the element that actually carries `role="combobox"`, which
-     * differs by variant: the trigger root on `static`, the query input otherwise. Passing them
-     * as `...attributes` instead would land them on the wrapper, where a `<label for>` resolves
-     * to nothing and a description is never announced.
-     *
-     * `@describedBy` is merged with the component's own description ids rather than replacing
-     * them.
+     * The id of the element that carries `role="combobox"`: the trigger root on `static`, the
+     * query input otherwise. As `...attributes` it would land on the wrapper, where a
+     * `<label for>` resolves to nothing.
      */
     id?: string;
+    /** Description ids for the combobox element, merged with the component's own. */
     describedBy?: string;
     /** Marks the control invalid (`aria-invalid`), for a form that owns the validation. */
     invalid?: boolean;
@@ -247,7 +256,8 @@ export interface DSelectSignature {
      * - `"keyboard"` (default): Backspace or Delete empties a single value from an empty query,
      *   and Backspace removes the last chip in multi-select. That matches the family this
      *   replaces, so a picker is never a place a reader can reach a value but not leave.
-     * - `"button"`: the keyboard, plus a clear control that empties the whole selection. The
+     * - `"button"`: the keyboard, plus a clear control that empties the selection, except
+     *   `@lockedValues`. The
      *   control is a pointer affordance only (`tabindex="-1"`).
      * - `"never"`: a single value that must always be held, such as a choice with no empty state.
      *   Neither Backspace and Delete nor `clear()` and `deselect()` from code empty it, and
@@ -294,19 +304,9 @@ export interface DSelectSignature {
      */
     panelChips?: boolean;
     /**
-     * Hard cap on a multi-select's selection count. At the cap every unselected ordinary option
-     * is disabled (navigable, with activation blocked), no create row is offered, and the limit
-     * message appears. The cap never *newly* disables a selected option, so deselecting one is the
-     * way back under it (an option given `disabled` stays disabled either way, though its chip remains
-     * removable); action options stay enabled too, since they never become a value. Ignored
-     * on a single-select. Pass `false` for no cap; numbers below `1` (including `0` and
-     * negatives) and `NaN` also mean no cap but warn once per select in development.
-     *
-     * A value that arrives already over the cap is never trimmed: every held id still renders
-     * and can still be removed, only additions are refused. The cap is checked against the value
-     * read at activation time, so it assumes `@onChange` is applied synchronously and by
-     * replacement; a consumer that applies it asynchronously or merges additively can still
-     * exceed it. For a single choice use `@multiple={{false}}` rather than `@maximum={{1}}`.
+     * Caps a multi-select's held count. At the cap, unselected options are disabled, no create
+     * row shows, and the limit message appears. A value already over the cap is kept and can be
+     * removed. `false` or a number below 1 means no cap (below 1 warns in development).
      */
     maximum?: number | false;
     /**
@@ -381,10 +381,9 @@ export interface DSelectSignature {
       config: SelectConfig,
     ];
     /**
-     * Custom markup for the selection; yields the resolved record. On the button/static
-     * triggers it is the persistent selected display. On the typeahead it is the resting (closed)
-     * display only: once the menu opens the built-in input shows the editable label text instead,
-     * so the block is not a live-while-editing surface.
+     * Custom markup for the selection; yields the resolved option. On the button and static
+     * triggers it is the selected display. On a desktop typeahead it is the resting display;
+     * focusing the input shows the editable label instead.
      */
     selection?: [
       /** The held option, as the select resolved it. */
@@ -399,7 +398,7 @@ export interface DSelectSignature {
     selectionLoading?: [];
     /**
      * Custom markup for a held value that cannot be resolved (deleted, restricted or never
-     * existed); yields the fallback record. Without it the built-in label is used ("Unknown record
+     * existed); yields the resolved option. Without it the built-in label is used ("Unknown record
      * (id)", or the name `@createUnresolvedRecord` gives), even when `:selection` is supplied, so
      * the state is never lost in custom markup by accident.
      */
@@ -410,8 +409,8 @@ export interface DSelectSignature {
       config: SelectConfig,
     ];
     /**
-     * Draws a group header of either kind; yields its record. A text header's record carries
-     * its `label`; an action header's record is the one the builder's option stands for. The
+     * Draws a group header of either kind; yields its resolved option. A text header's option
+     * carries its `label`; an action header's is the builder's option. The
      * engine supplies the row around it, and `:option` never receives it.
      */
     groupHeader?: [
@@ -479,24 +478,14 @@ interface SelectState extends SelectPanelState {
 }
 
 /**
- * A single- or multi-select combobox built on the headless {@link SelectEngine}. It composes the
- * sanctioned foundations — `DMenu` (overlay + mobile modal), `DAsyncContent` (loading /
- * empty / error, on either a client or a server source), `dRovingFocus` (WAI-ARIA combobox
- * keyboard), and `DSkeleton` (loading) — and wires screen-reader announcements through the
- * `a11y` service.
+ * A single- or multi-select combobox built on the headless {@link SelectEngine}.
  *
  * The trigger style is chosen with `@variant` (default `typeahead`):
- * - `typeahead` — single-select renders the trigger as a `role="combobox"` input; multi-select
- *   renders chips alongside that input. A bare id resolves through `DAsyncContent` without
- *   flashing the id; on mobile the input moves into the modal.
- * - `button` — a button trigger with the filter input inside the panel.
- * - `static` — a short, unsearchable list whose listbox takes focus (the native-`<select>`
+ * - `typeahead`: single-select renders the trigger as a `role="combobox"` input; multi-select
+ *   renders chips alongside that input. On mobile the input moves into the modal.
+ * - `button`: a button trigger with the filter input inside the panel.
+ * - `static`: a short, unsearchable list driven from the trigger (the native-`<select>`
  *   replacement).
- *
- * Consumers pass a data source (`@options` or `@load`) and can override the label-field
- * fallback with `:option` and `:selection` blocks. Everything else — filtering, async state,
- * keyboard, ARIA, positioning, mobile — is handled. Recipes wrap this with a domain source
- * and option markup.
  */
 export default class DSelect extends Component<DSelectSignature> {
   @service declare a11y: A11y;
@@ -680,6 +669,7 @@ export default class DSelect extends Component<DSelectSignature> {
     return this.interaction.listboxElement ? this.listboxId : undefined;
   }
 
+  /** The id of the panel's search input. */
   get panelInputId(): string {
     return `${this.listboxId}-input`;
   }
@@ -712,14 +702,8 @@ export default class DSelect extends Component<DSelectSignature> {
   }
 
   /**
-   * Catches a bare `disabled` attribute, which does nothing here and fails silently: the trigger
-   * root is a `div`, so the attribute is inert, and the control renders fully interactive while
-   * looking correctly configured. Native form controls take the attribute, so reaching for it is
-   * the obvious mistake.
-   *
-   * The attribute is not read and honoured instead: `...attributes` are not visible to the
-   * component, so doing that means inspecting the DOM after render and mirroring it into tracked
-   * state — a second source of truth for a state the component already owns.
+   * Asserts on a bare `disabled` attribute. The trigger root is a `div`, so the attribute does
+   * nothing and the control stays interactive.
    */
   @action
   assertDisabledIsAnArg(element: HTMLElement): void {
@@ -743,7 +727,8 @@ export default class DSelect extends Component<DSelectSignature> {
       this.interaction.focusInput();
       return;
     }
-    // Runs while the removed chip still holds focus, so its panel is found from there.
+    // On a direct removal the chip still holds focus here. After a deferred removal it is gone,
+    // so there is no panel and only the options can take focus.
     const panel = document.activeElement?.closest(".d-select__panel");
     if (!this.listbox.focusFirstOption()) {
       panel?.parentElement?.closest<HTMLElement>("[tabindex]")?.focus();
@@ -783,32 +768,20 @@ export default class DSelect extends Component<DSelectSignature> {
       role={{this.presenter.triggerRootRole}}
       tabindex={{this.presenter.triggerRootTabIndex}}
       ...attributes
-      {{! The d-select__content class floors the overlay min-width in CSS: matchTriggerWidth pins
-        it to the trigger, which is unusably narrow for a compact icon-only trigger, and the
-        min-width floor overrides that (it also gives the windowed option list a real width).
-        The kind modifier lets a recipe or theme style its portaled overlay. }}
       @ariaLabel={{this.presenter.ariaLabelText}}
       @ariaLabelledBy={{this.presenter.ariaLabelledBy}}
       @contentClass={{this.contentClass}}
       @contentRole={{this.presenter.panelContentRole}}
-      {{! DMenu vetoes its own trigger open while locked, reactively. Keyboard/edit open + all
-        mutate paths are gated separately in this component (they are not DMenu listeners). }}
+      {{! DMenu only vetoes its own trigger open; keyboard opens and edits check isLocked
+        themselves. }}
       @disabled={{this.presenter.isLocked}}
       @fallbackPlacements={{this.fallbackPlacements}}
       @focusTarget={{this.interaction.focusTarget}}
       @groupIdentifier={{@menuGroupIdentifier}}
       @identifier={{@identifier}}
-      {{! The panel is portaled away from the trigger, so Tab follows the portal's place in the
-        document instead of the field's. Both directions need it, for different variants: the
-        panel-searchable trigger keeps its controller INSIDE the panel, so Tab out of it must
-        continue from the trigger; every variant can render a control in the panel (a footer block,
-        the error state's retry), which nothing would otherwise lead into. Containment is the
-        wrong tool for either — the desktop panel is a non-modal dialog, dismissed by clicking
-        outside, so Tab is meant to leave it.
-
-        Ungated: a panel with nothing focusable in it is unaffected in both directions, so a
-        plain list still lets Tab pass over the widget and is still read with the arrow keys.
-        Inert on mobile, where the overlay is a DModal that owns its own containment. }}
+      {{! The panel is portaled, so Tab would follow the portal's place in the page. This keeps
+        Tab moving between the trigger and the panel's controls. A panel with nothing focusable
+        is unaffected. On mobile the modal owns focus. }}
       @inlineTabOrder={{true}}
       @matchTriggerWidth={{true}}
       @modalForMobile={{true}}
@@ -822,14 +795,10 @@ export default class DSelect extends Component<DSelectSignature> {
       @placement={{this.placement}}
       @trapTab={{false}}
       @triggerClass={{this.presenter.triggerClass}}
-      {{! Desktop typeahead puts ARIA and keyboard behavior on its input; other surfaces use
-        the root. }}
       @triggerComponent={{dElement "div"}}
       {{! Typeahead: keep DMenu's default click-to-open (the whole trigger root opens the
         overlay) but disable close-on-click so clicking the already-open trigger/input does
-        not toggle it shut, and focus the input on open. Resetting the query is not scoped
-        here — every variant clears on close, inside the interaction coordinator's close
-        handler. }}
+        not toggle it shut, and focus the input on open. }}
       @untriggers={{if
         this.presenter.isTypeahead
         this.interaction.emptyTriggers
@@ -849,9 +818,6 @@ export default class DSelect extends Component<DSelectSignature> {
       {{didInsert this.interaction.openOnInsert @openOn}}
     >
       <:trigger as |menuArgs|>
-        {{! Resolve the raw @value (stable identity) rather than engine.value, so this
-          async context does not churn each render; a content-only skeleton shows while
-          it resolves, so a bare id never flashes. }}
         <TriggerFrame
           @caption={{this.presenter.caption}}
           @captionId={{this.presenter.captionId}}
@@ -904,6 +870,8 @@ export default class DSelect extends Component<DSelectSignature> {
                 this.presenter.panelListsSelection
               }}
               @triggerChipsInteractive={{this.presenter.triggerChipsInteractive}}
+              {{! The raw @value keeps a stable identity, so resolving it doesn't churn each
+                render the way engine.value would. }}
               @value={{@value}}
             >
               <:selection as |option|>

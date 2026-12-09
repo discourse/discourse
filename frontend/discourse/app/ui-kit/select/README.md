@@ -12,8 +12,9 @@ DSelect lists **options**, the things the user chooses among (see
 in the ui-kit guide for why it's `@options` and not `@items`). Pass your **records** as they
 are, and each becomes an option. To give one settings, wrap it:
 `selectOption(record, { disabled: true })`. A wrapped record is still an option, the way
-`<option disabled>` is still an option. Everything DSelect hands back (`@onChange`,
-`:selection`, the first argument of `:option`) is a record. How the select is set up is its
+`<option disabled>` is still an option. `@onChange` and the change callbacks hand back records.
+The `:option`, `:selection` and `:unresolved` blocks receive the resolved option; read your record
+through `option.record`. How the select is set up is its
 **config**. Rows (options, dividers and group headers as drawn) are internal.
 
 See the arg reference in `d-select.gts` (`Args` block) and the engine's inputs in
@@ -24,8 +25,8 @@ See the arg reference in `d-select.gts` (`Args` block) and the engine's inputs i
 construction, so a direct consumer passes an object whose changing keys read tracked state, such
 as a getter `get value() { return state.value; }`, or fixed values. Replacing an array must
 update tracked state; editing it in place requires a tracked collection such as `trackedArray`.
-Untracked changes are unsupported, and a record's id must never change in place. The engine memoizes the normalized held value across reads
-and list rebuilds, and Glimmer invalidates it when its tracked inputs change. `SelectHost`
+Untracked changes are unsupported, and a record's id must never change in place. The engine
+memoizes the normalized held value across reads and list rebuilds, and Glimmer invalidates it when its tracked inputs change. `SelectHost`
 passes the component's own `args`. The public `value` remains an id or `null` in single mode and
 a frozen, de-duplicated array in multi mode.
 
@@ -53,7 +54,8 @@ styles one kind's panel, for example `.d-select__content.--kind-select-tag-filte
 stacking, passes `@contentClass`, which lands on the overlay and the mobile modal.
 
 Tests drive a select through these hooks with `dSelect()` (actions) and `assert.dSelect()`
-(checks) from `discourse/tests/helpers/`, and with `PageObjects::Components::UiKit::DSelect.at`
+(checks) from `discourse/tests/helpers/ui-kit/select/d-select-helper` (which registers
+`d-select-assertions`), and with `PageObjects::Components::UiKit::DSelect.at`
 in system specs.
 
 ## Options and records
@@ -183,7 +185,7 @@ Several sources can describe the same value: the list, `@valueRecords`, a pick, 
 answer. The select merges what they say into one **resolved option** per value key, and every
 surface shows that one: the row, the trigger, the chips, the selection strip and every block
 (`SelectResolvedOption`). The data edges hand back its record: `@onChange`, the change
-customizations, `onReconfirm`, `allowCreate` and the legacy payload. The none option, the create
+customizations, `onReconfirm` and `allowCreate`. The none option, the create
 option, text group headers and footers, and dividers stand for no value key, so each row of those
 kinds resolves on its own.
 
@@ -201,7 +203,7 @@ One record answers for each key, wherever it is read. The first rule that knows 
 
 A content step's output adds properties to held values but never their record, so a held value
 only a content step adds still needs `@valueRecords` or a resolver. A copy of a record, from a
-content step or a legacy customization, never replaces it either; a copy's changed label, icon
+content step, never replaces it either; a copy's changed label, icon
 or description reaches the resolved option as an explicit property. A caller that needs a rich
 held record before the list loads passes it through `@valueRecords`.
 
@@ -227,7 +229,7 @@ Content steps run in two views. The **list view** runs them on the displayed opt
 current query, and their output is not filtered by it. The **held view** runs them at an empty
 filter over the held values, so what a step adds to a held value (an icon, a label) reaches the
 closed trigger and the chips. It never starts a load, and typing never changes what the held
-values show. Legacy content customizations run in the list view only.
+values show.
 
 A single select lists its held value even when no source has it, before the source's options and
 marked as selected, so the list always shows what is chosen when it opens. A search lists only
@@ -243,7 +245,7 @@ the source's option, then `@labelField`. An explicit `@filterBy` still receives 
 `@allowCreate` and `@createOption` enable creation from the query. The create option always
 comes after the sticky, none and extra options, before the source's options and their group
 headers. With ordinary source options, typing a partial match and pressing Enter creates the
-typed text (for example, "jav" creates "jav"), matching the legacy select behavior.
+typed text (for example, "jav" creates "jav").
 
 The create option, its `@allowCreate` check and its duplicate checks use the query whose
 options are on screen. While a new query is pending, retained options keep the previous
@@ -257,7 +259,7 @@ alone does not block creation; `@allowCreate` can impose additional rules.
 
 `@createOption(filter, config)` returns the record the create option stands for, or that record
 wrapped with settings. Name the record by its value text, without an "Add" prefix: the engine
-makes it the create option, draws a plus icon and renders `d_select.create_item`
+makes it the create option, draws a plus icon and renders `d_select.create_option`
 ("Add “%{label}”") around that label. An `icon` setting replaces the plus. The `data-name` hook
 remains the record's label, and a consumer `:option` block overrides the option's content.
 
@@ -506,36 +508,48 @@ Below `@minChars`, the keep-typing hint takes precedence over the loading announ
 
 ## Architecture
 
-Both public modules are facades over focused collaborators in `-internals/`, organized by
-kind. Consumers and tests never import from `-internals/`; the public API surface lives
-entirely on `d-select.gts` and `select-engine.ts`.
+The three public modules (`d-select.gts`, `d-select-list.gts` and `select-engine.ts`) are facades
+over collaborators in `-internals/`. Consumers never import from `-internals/`; unit tests of a
+collaborator may.
 
-- `-internals/engine/`: the headless layer behind `SelectEngine`, which stays the single
-  stable identity (plugin hooks key on the engine instance):
-  `select-sources.ts` (reactive state, and the paged source with one `PagedQuery` per query), `select-args.ts` (the
-  call-site args read live, the keys read once, and cross-argument defaults), `list-composer.ts` (the
-  ordered `buildRows` compiler and row stamping), `select-option.ts` (`selectOption` and the
-  option class), `selection-updates.ts` (update authority for `control.update`),
-  `value-resolver.ts` (value→record resolution and its caches), `types.ts` (the engine's public
-  types) and `engine-control.ts` (the control a recipe or customization receives). The selection
-  operations, limits and change-emission ordering live on `SelectEngine` itself.
-- `-internals/coordinators/`: non-rendering component-side classes, constructed once and
-  configured with the component's `args` and thunks (never holding a component reference):
-  `select-host.ts` (engine construction, selection, source context and helper ownership),
-  `select-presenter-base.ts` (shared presentation and the options presenter contract),
-  `variant-presenter.ts` (variant/ARIA policy), `select-announcer.ts` (screen-reader
-  announcement arbitration), `windowed-list-coordinator.ts` (windowing, keeping rows mounted,
-  sticky rows, and jump navigation), `interaction-coordinator.ts` (open/close, focus, and
-  pointer session), `load-feedback.ts` (loading timers and skeleton sizing).
-- `-internals/parts/`: the rendering subcomponents: trigger pieces (`trigger-frame`,
-  `combobox-query-input`, `multi-chips`, `single-trigger-display`, `held-value`),
-  the panel both hosts share (`select-panel`: its search field slot, limit hint, strip, async
-  list shell, windowed listbox and rows), the option element (`select-option-content`), and the
-  selection strip kept by the static and capped variants (`selection-strip`).
-  Parts receive the stable helper objects (`@engine`, `@presenter`, …) plus per-slot inputs;
-  they add no wrapper DOM.
-- `-internals/modifiers/`: element-attached behavior (`keep-above-keyboard.ts`, the iOS
-  keyboard-occlusion correction).
+- `-internals/engine/`: the headless layer behind `SelectEngine`. The engine stays the single
+  stable identity, because customizations key on its instance.
+  - `select-sources.ts`: reactive state, and the paged source with one `PagedQuery` per query.
+  - `select-args.ts`: the call-site arguments read live, the keys read once, and defaults that
+    depend on several arguments.
+  - `list-composer.ts`: the ordered `buildRows` compiler and row stamping.
+  - `row-keys.ts`: the keys of the rows the engine builds itself.
+  - `select-option.ts`: `selectOption` and the option class.
+  - `resolved-option.ts`: the resolved option blocks receive for each value.
+  - `value-resolver.ts`: value-to-record resolution and its caches.
+  - `selection-updates.ts`: who may write during `control.update`.
+  - `customizations.ts`: the `select-customizations` tiers and their config.
+  - `select-texts.ts`: text layers, defaults and validation.
+  - `engine-control.ts`: the control a recipe or customization receives.
+  - `types.ts`: the engine's public types.
+
+  The selection operations, limits and the order of change events live on `SelectEngine` itself.
+- `-internals/coordinators/`: component-side classes that render nothing. Each is built once and
+  configured with the component's `args` and callbacks; none holds the component.
+  - `select-host.ts`: engine construction, selection, source context and helper ownership.
+  - `select-presenter-base.ts`: shared presentation and the options presenter contract.
+  - `variant-presenter.ts`: `DSelect`'s variant and ARIA policy.
+  - `select-list-presenter.ts`: the same for `DSelectList`.
+  - `select-announcer.ts`: which screen-reader announcement wins.
+  - `windowed-list-coordinator.ts`: windowing, kept-mounted and sticky rows, jumps.
+  - `interaction-coordinator.ts`: `DSelect`'s open and close, focus and pointer session.
+  - `select-list-interaction.ts`: focus and the cursor for `DSelectList`.
+  - `field-keyboard.ts`: keys in the query input that move between the field and its chips.
+  - `load-feedback.ts`: loading timers and skeleton sizing.
+- `-internals/parts/`: the rendering subcomponents. The trigger pieces are `trigger-frame`,
+  `combobox-query-input`, `multi-chips`, `single-trigger-display` and `held-value`. Both
+  components share `select-panel` (search field, limit hint, strip, async list shell, listbox and
+  rows), `select-option-content` (the option element) and `selection-strip`. Parts receive the
+  shared helper objects (`@engine`, `@presenter`, …) and add no wrapper DOM.
+- `-internals/modifiers/`: `keep-above-keyboard.ts` (the iOS keyboard correction) and
+  `measure-placeholder.ts` (keeps a long placeholder whole beside chips).
+- `-internals/interaction-modality.ts`: whether the last interaction was a key, a pointer or
+  assistive technology.
 - `-internals/legacy-select-kit-notice.ts`: reports `api.modifySelectKit` callbacks that
   targeted a replaced select-kit component, which no longer run. Removed at cleanup.
 
@@ -545,14 +559,12 @@ The overlay is a `DMenu`, so on desktop float-kit teleports the panel into a por
 the document root rather than rendering it beside the trigger. That is deliberate and worth not
 undoing: the portal is what lets the panel escape the `overflow` clipping and stacking context of
 whatever contains the field, and a combobox has to work inside modals, the composer, the sidebar,
-admin tables and chat. The component this replaces rendered its list inline and paid for it:
-`position: fixed` by default on desktop, per-call-site strategy overrides, a `transform`
-containing-block hack on one table container, and a recurring tail of "dropdown is cut off" fixes.
+admin tables and chat. A list rendered inline needs per-call-site fixes for every container that
+clips it.
 
 Inside a modal dialog the panel renders in the dialog's own outlet instead (`DModal` provides
-one, marked `data-float-outlet`). Browsers leave everything outside an open `aria-modal` dialog
-out of the accessibility tree, so a panel in the page's portal would be silent to a screen
-reader.
+one, marked `data-float-outlet`). Screen readers often ignore everything outside an open `aria-modal`
+dialog, so a panel in the page's portal could be silent.
 
 Rendering near the trigger (float-kit's `portalOutletElement`) was evaluated and rejected. It
 would make the tab order correct for free, since the panel would be adjacent in document order,
@@ -561,9 +573,10 @@ makes the portaled panel take part in the tab sequence as if it were inline: Tab
 panel's own controls and, off the end of them, continues from the trigger.
 
 Two things to know when testing this area. float-kit renders floats **in place** under tests
-(`DFloatPortal`, `@inline ?? isTesting()`), so a component test sees no portal unless it forces
-one with `@inline={{false}}` plus an outlet, which is worth doing, since `tab()` dispatches a
-cancelable keydown and so does exercise the real handling. What no component test can reach is a
+(`DFloatPortal`, `@inline ?? isTesting()`), so a component test sees no portal. A float-kit test that renders
+`DMenu` directly can force one with `@inline={{false}}` plus an outlet (see
+`tab-order-inline-test.gjs`); `tab()` dispatches a cancelable keydown, so that does exercise the
+real handling. What no component test can reach is a
 browser adopting a scroll container as a tab stop: such an element reports `tabIndex === -1` and
 matches no focusable selector, so `tab()` skips it whether or not it was suppressed. That one
 assertion needs a real browser.
@@ -597,7 +610,7 @@ Every text accepts the same three forms:
   uses a function that closes over its own state; there is no `{ translationKey, values }` form.
 
 The values are named after the default translation's placeholders (`item`, `label`, `value`,
-`count`, `added`, `not_added`), and `count` is always a number. Extra values are harmless, since a
+`count`, `added`, `not_added`, `results`, `query`, `selected`), and `count` is always a number. Extra values are harmless, since a
 message fills only the placeholders it has. The context holds `kind`, `identifier`, `multiple`
 and `text(key, values)`, which renders another text. For the text being evaluated, `text` returns
 the layer below, so a function can decorate the default or hand back to it.
@@ -637,7 +650,7 @@ the tag recipes, a spread is simpler and renders the same.
 ```js
 kindTexts = [
   INNER_TEXTS,
-  { placeholder: (values, context) => `${context.text("placeholder")} (optional)` },
+  { placeholder: (values, context) => `${context.text("placeholder")} ${i18n("my_theme.optional_suffix")}` },
 ];
 ```
 
@@ -651,9 +664,9 @@ option and the loading status line, and `noneLabel` and `loadingLabel` word them
 rewording never turns a feature on.
 
 A recipe reads its texts with `renderSelectText(config, key, values)`, from the `config` that
-`@extraOptions`, the group builders and the blocks receive. The engine reads its own with
-`engine.text(key, values)`. Both are exported from `select-engine.ts`, with the `SelectText`,
-`SelectTexts`, `SelectTextContext` and `SelectTextWrapper` types.
+`@extraOptions`, the group builders and the blocks receive. `renderSelectText` is exported
+from `select-engine.ts`, with the `SelectText`, `SelectTexts`, `SelectTextContext` and
+`SelectTextWrapper` types. The engine reads its own texts with its `text(key, values)` method.
 
 ### Development checks
 
@@ -665,7 +678,8 @@ Asserts: an unknown key in `@texts`, `forKind` or `forIdentifier`, a wrong entry
 containing `%{`, a failing function or a cycle, an empty required text, `@kindTexts` without
 `@kind`, and a recipe key that matches an engine key except for case. In `forAll`, a key that
 differs from a known text only in case asserts; any other unknown key warns once overall, because
-it may belong to a kind that isn't on the page. Warnings, once per key per select: a `{ translationKey }`
+it may belong to a kind that isn't on the page. The keys reserved for recipes are ignored without
+a warning. Warnings, once per key per select: a `{ translationKey }`
 missing from the locale, and a plain string that is a translation key. Production drops an
 unknown key silently.
 
@@ -673,7 +687,7 @@ unknown key silently.
 
 | Key | Default | Values | Where |
 |---|---|---|---|
-| `ariaLabel` | `d_select.label` "Options" | | Names the trigger, the list and the panel. Required |
+| `ariaLabel` | `d_select.aria_label` "Options" | | Names the trigger, the list and the panel. Required |
 | `caption` | none | | Drawn at the start of the trigger, and names the control in place of `ariaLabel`. See [Captions](#captions) |
 | `labelWithValue` | `d_select.label_with_value` | `label`, `value` | Name of a button trigger, or a disabled static one, while a value is held. A focusable static combobox exposes its value itself. Required |
 | `labelWithCount` | `d_select.label_with_count` | `label`, `count` | Compact multi trigger name. Required |
@@ -682,32 +696,34 @@ unknown key silently.
 | `searchPlaceholder` | `d_select.search_placeholder` "Search…" | | Panel and modal search field |
 | `noResults` | `d_select.no_results_for` "No results for “…”" while a query is typed, or `d_select.no_results` "No results found" | `query` | Empty state, drawn and announced |
 | `minChars` | `d_select.min_chars` | `count` | Drawn and announced below `@minChars` |
-| `maximum` | `d_select.max_reached` | `count` | Limit line at `@maximum`, announced |
-| `minimum` | `d_select.min_not_reached` | `count`, `selected` | Limit line below `@minimum`, announced |
-| `maxLoaded` | `d_select.filter_to_narrow` | | Hint at `@maxLoaded`, announced |
-| `noneLabel` | `d_select.none` "None" | | The none option, with `@noneOption`, and the field's value while nothing is chosen |
-| `loadingLabel` | `d_select.loading` "Loading…" | | Loading status, with `@loadingStatus` |
+| `maximum` | `d_select.maximum` | `count` | Limit line at `@maximum`, announced |
+| `minimum` | `d_select.minimum` | `count`, `selected` | Limit line below `@minimum`, announced |
+| `maxLoaded` | `d_select.max_loaded` | | Hint at `@maxLoaded`, announced |
+| `noneLabel` | `d_select.none_label` "None" | | The none option, with `@noneOption`, and the field's value while nothing is chosen |
+| `loadingLabel` | `d_select.loading_label` "Loading…" | | Loading status, with `@loadingStatus` |
 | `loadError` | `d_select.load_error` | | Error box. Required |
 | `retry` | `d_select.retry` | | Retry button. Required |
 | `unresolvedValue` | `d_select.unresolved_value` | `value` | A held id no source resolved. Required |
-| `createOption` | `d_select.create_item` "Add “…”" | `label` | The create option. Required |
+| `createOption` | `d_select.create_option` "Add “…”" | `label` | The create option. Required |
 | `typeHint` | With `@allowCreate`, `d_select.search_or_add` "Search or add a new one", or `d_select.type_to_add` "Type to add a new one" in an empty list; otherwise none | `creates`, `listed` | What typing is for, while nothing is typed: above the options (`listed` is true), or in an empty list in place of `noResults`. It is outside the listbox, which admits only options, and is announced once per opening. Not shown at `@maximum`, below `@minChars`, once `@maxLoaded` is reached or with the `static` variant |
 | `clear` / `clearAll` | `d_select.clear` / `d_select.clear_all` | | Clear control, single / multiple. Required |
-| `chipsLabel` / `stripLabel` | `d_select.selected_items` / `d_select.selected_items_list` | | Chip list / selection strip. Required |
-| `removeSelected` | `d_select.remove_item` | `item` | Touch remove buttons. Required |
+| `chipsLabel` / `stripLabel` | `d_select.chips_label` / `d_select.strip_label` | | Chip list / selection strip. Required |
+| `removeSelected` | `d_select.remove_selected` | `item` | Touch remove buttons. Required |
 | `removeHint` | `d_select.remove_hint` | | Chip and strip remove hint. Required |
 | `lockedHint` | `d_select.locked_hint` | `item` | Hint on a chip, strip item or option that can't be removed. Required |
-| `chipsHint` / `selectedOptionsHint` | `d_select.chips_hint` (`d_select.chips_hint_rtl` on a right-to-left page) / `d_select.selected_items_hint` | `rtl` | Input description beside chips |
+| `chipsHint` / `selectedOptionsHint` | `d_select.chips_hint` (`d_select.chips_hint_rtl` on a right-to-left page) / `d_select.selected_options_hint` | `rtl` | Input description beside chips |
 | `selectedCount` | `d_select.selected_count` | `count` | Compact count description |
 | `compactCount` / `moreChips` | `d_select.compact_count` / `d_select.more_chips` | `count` | Count with `@maxVisibleChips=0` / overflow badge |
 | `footerLabel` | `d_select.footer_label` | | Panel footer group. Required |
-| `optionSelected`, `optionAdded`, `optionRemoved` | `d_select.item_selected`, `item_added`, `item_removed` | `item` | Announced |
-| `optionsAdded`, `optionsNotAddedHeld`, `optionsNotAddedLimit` | `d_select.items_added`, `items_not_added_held`, `items_not_added_limit` | `count` | Announced bulk parts |
-| `optionsRemoved` | `d_select.items_removed` | `count` | Announced when a clear that keeps locked values removes several |
+| `optionSelected`, `optionAdded`, `optionRemoved` | `d_select.option_selected`, `option_added`, `option_removed` | `item` | Announced |
+| `optionsAdded`, `optionsNotAddedHeld`, `optionsNotAddedLimit` | `d_select.options_added`, `options_not_added_held`, `options_not_added_limit` | `count` | Announced bulk parts |
+| `optionsRemoved` | `d_select.options_removed` | `count` | Announced when a clear that keeps locked values removes several |
 | `bulkAddSummary` | `d_select.bulk_add_summary` | `added`, `not_added` | Announced, joins the parts |
 | `allAlreadySelected` | `d_select.all_already_selected` | | Announced when a bulk add adds nothing |
 | `selectionCleared`, `updatingSelection` | `d_select.selection_cleared`, `updating_selection` | | Announced |
 | `resultsCount`, `resultsLoaded` | `d_select.results_count`, `results_loaded` | `count` | Announced |
+| `filteredResults` / `filteredResultsAll` | `d_select.filtered_results` / `filtered_results_all` | `results`, `query`, `selected` / `results`, `selected` | Announced count, with its query and how many are selected |
+| `selectedOfResults` / `noneOfResultsSelected` | `d_select.selected_of_results` / `none_of_results_selected` | `count` / none | The "selected" part of that count |
 | `stillLoading`, `loadingMore`, `loadingComplete` | `d_select.still_loading`, `loading_more`, `loading_complete` | | Announced |
 
 `maximum` is left out of `addMorePlaceholder`'s values when the select is uncapped. The engine
@@ -764,8 +780,9 @@ Named blocks control what the component renders: `:option`, `:selection`, `:sele
 **Supply a block only when an argument cannot express the content.** `@labelField` picks the
 field to display, `@iconField` (or an option's `icon` setting) draws a glyph before each option
 and held value, `@selectedIcon` changes the mark beside the chosen option, `@icon` puts a glyph in the trigger,
-and `@texts` rewords the empty state (`noResults`). The select draws an option's icon itself, before
-any block's content, so a block never draws it again. A block that reproduces one of those is not
+and `@texts` rewords the empty state (`noResults`). The select draws an option's icon before the
+content of `:option` and `:selection`, so those blocks never draw it again. A `:groupHeader` or
+`:groupFooter` that draws an action row draws its own icon. A block that reproduces one of those is not
 neutral: it costs behaviour (see `:selection` below) and it costs the reader a reason to look.
 
 ### What each block replaces
@@ -837,8 +854,6 @@ namespaces, and `<:groupFooter>` is unrelated to the panel's `<:footer>`.
 
 ### Blocks that interact
 
-Two behaviours only appear once blocks are used together, and both are easy to get wrong:
-
 - **`:footer` outlives the list.** It is a sibling of the async content rather than part of it,
   so it renders in every panel state: while loading, when populated, when empty, and when the
   source has failed. Gate its contents on the yielded `total`/`loadedCount` rather than assuming
@@ -871,9 +886,11 @@ Two behaviours only appear once blocks are used together, and both are easy to g
   `@groupFooter`.
 - **Naming the control:** use the `ariaLabel` text, the `caption` text (drawn in the trigger, see
   [Captions](#captions)), or `@ariaLabelledBy` with the id of a caption already on the page.
-  `ariaLabel` and `@ariaLabelledBy` are not drawn. `@ariaLabelledBy` names the trigger, its query input, the
-  list and the panel (the mobile modal too), and on the trigger the held value (or a compact multiple select's count) is read after the caption, except on an enabled static trigger that shows its value as text, whose contents already are its value; an id missing from the page warns
-  in development. A wrapping `<label>` also works: the trigger renders an unrendered input as its first labelable
+  `ariaLabel` and `@ariaLabelledBy` are not drawn. `@ariaLabelledBy` names the trigger, its query
+  input, the list and the panel, including the mobile modal. The trigger reads the held value, or
+  a compact select's count, after the caption. An enabled static trigger already shows its value as
+  text, so it adds nothing. An id missing from the page warns in development. A wrapping `<label>`
+  also works: the trigger renders an unrendered input as its first labelable
   descendant, so the browser resolves the label to that sink instead of to whichever button
   happens to come first (a chip's remove control, or the clear control). Without it, clicking a
   field's caption would silently drop a selection. The sink then forwards the activation on as a
@@ -912,6 +929,7 @@ block, and a single place through a class the call site adds. The old select-kit
 ```js
 import { trackedObject } from "@ember/reactive/collections";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
+import { i18n } from "discourse-i18n";
 
 api.registerValueTransformer("select-customizations", ({ value: selects }) => {
   selects.forKind("select-tag", (spec) => {
@@ -930,7 +948,7 @@ api.registerValueTransformer("select-customizations", ({ value: selects }) => {
         {
           onSelect(control) {
             state.suggesting = !state.suggesting;
-            control.reload();
+            control.reload({ immediate: true });
           },
         }
       );
@@ -1000,7 +1018,8 @@ result. Paging never counts them.
 them to the option's element; it cannot change what the option is or does. Classes are added
 after the core classes, and falsy entries are ignored. `title` renders only when a callback sets
 it; a record's own `title` field is never a tooltip. It runs for the none, create and action
-options, but not for group headers, dividers, chips or the trigger. The context adds `option`
+options, but not for text group headers and footers, dividers, chips or the trigger. A group's
+action header or footer is an option, so it runs for those. The context adds `option`
 (with its settings), `record`, `selected` and `disabled` (which includes selection-cap
 restrictions). It has no `control`. An option rebuilt with equal settings does not run the step
 again.
@@ -1076,8 +1095,9 @@ consumer's `@onChange` is never treated as a broken customization: it reaches th
 ### The control
 
 `control` is the select's handle. Action options receive it as `onSelect(control, record)`, and
-the `content`, `config`, `load` and `change` contexts carry it. It is the same frozen object for
-the select's whole life. It exposes:
+the `content`, `config`, `load` and `change` contexts carry it. Each control is frozen and lives
+as long as the select. Content that runs for the held values gets a separate control whose
+`filter` is always empty. It exposes:
 
 - `value`, `filter`, and tracked `pending` (whether async update work is in flight).
 - `close()` to close the overlay.
@@ -1160,7 +1180,7 @@ for a single token), or an array of records or options to prevent native paste a
 An accepted array clears the original query, including when the batch adds nothing. A
 rejected promise changes nothing.
 
-Without `@parsePaste`, a multi-select parses pastes itself, as select-kit did: two or more
+Without `@parsePaste`, a multi-select parses pastes itself: two or more
 `|`-separated names are matched against the options the source knows (every `@options` entry,
 or the options `@load` has returned so far), by value or by label ignoring case. A name that
 matches a disabled or action option adds nothing. A name with no option is created where
@@ -1235,8 +1255,9 @@ Sources (`-internals/engine/select-sources.ts`):
   `{ options, total, hasMore, cursor }` only to page: the engine keeps the offset, the page number and
   the cursor, hands them back as `opts.offset`/`opts.page`/`opts.cursor`, and asks again on a
   reveal. A recipe never counts pages itself.
-- Without `hasMore`, `total` decides whether more pages remain, and sizes the list for
-  `aria-setsize`. An explicit `hasMore` wins, and `hasMore: false` ends paging. Return only the
+- `hasMore: false` always ends paging. `hasMore: true` asks for another page until the loaded
+  options reach a declared `total`. Without `hasMore`, a `total` above the loaded count asks for
+  another page. `total` also sizes the list for `aria-setsize`. Return only the
   counted records: an option that belongs after a record, such as an action on its family, is a
   group footer the engine adds (see Grouping below), never an option in the page, and an action
   that belongs after everything is an `@extraOptions` entry with `position: "end"`.
@@ -1289,8 +1310,8 @@ Selection (`d-select.gts`, `-internals/engine/list-composer.ts`):
 - `@ariaRequired` says the field is required, for a real form field. It only announces, so a form
   can still let the value be emptied, then validate it. `@clearMode="never"` never implies it.
 - Held options stay listed and marked as selected, which keeps the selection reachable for
-  assistive technology. `@hideSelected` exists, but is not a default to copy from the old
-  component.
+  assistive technology. `@hideSelected` exists, but keep held options listed unless a design
+  needs otherwise.
 - An option with an `onSelect` setting is an action: `control.update(async (scope) => …)` runs its work, and
   `scope.selectMany` is a no-op once a later change supersedes it (`SelectUpdateScope` in
   `select-engine.ts`).
@@ -1306,7 +1327,7 @@ Presentation:
 - `@kindConfig` declares only rules the engine has no argument for.
 
 Shared helpers outside the engine: `makeArray` (`lib/helpers.ts`) normalizes one-or-many values,
-`removeAccents` (`lib/utilities.js`) folds accents, and the `ui-kit/helpers/` badges
+`removeAccents` (`lib/utilities.ts`) folds accents, and the `ui-kit/helpers/` badges
 (`dCategoryBadge`, `dDiscourseTag`) render domain records. A domain model's statics, such as
 `Category.findByIds`, `findByIdsOrLoad`, `asyncFindByIds`, `search`, `searchCategories`,
 `matchesSearch` and `asyncFindDescendants`, answer lookups and searches; a recipe calls them instead of wrapping them in a `lib/*-source`
@@ -1382,7 +1403,7 @@ chain then falls back to the minimum or the prompt. The server counts the group'
 against the ids the search sends (at most 100), so tags held by name are missing from the count
 until their names resolve.
 
-The default tag option draws the create option with the `createOption` text (`d_select.create_item`). A custom
+The default tag option draws the create option with the `createOption` text (`d_select.create_option`). A custom
 `:option` block owns that wording too; the yielded option's `create` tells the create option from
 existing tags.
 
@@ -1721,8 +1742,10 @@ by mechanism.
 
 - Single and multiple selection, with chips and per-chip removal (`@multiple`).
 - A first-class "none" option on single-select (`@noneOption`, worded by `noneLabel`): a selectable
-  option that clears the value to `null`, reads as selected while nothing is chosen, and is what the field shows then. Always present while browsing, and
-  filtered out under an active query so a non-matching search still reaches the empty state.
+  option that clears the value to `null`, reads as selected while nothing is chosen, and is what
+  the field shows then. Always present while browsing. Under a query it stays only when its label
+  contains the query, ignoring case, so a search that matches nothing still reaches the empty
+  state.
 - Client (`@options`) and server (`@load`) sources; true pagination with tail reveal and an
   optional server ceiling (`@maxLoaded`, uncapped by default); opaque paging cursors;
   `@filterBy` field or predicate; `@minChars` gate (2 or more: any one character already searches); `@debounce` (filter changes only; reveals
@@ -1744,8 +1767,8 @@ by mechanism.
   passes through unchanged, and `@value` is never mutated (the engine only emits via `@onChange`).
 - Per-option settings through `selectOption(record, settings)` (see
   [Options and records](#options-and-records)):
-  - `disabled`: arrow keys, Home/End and PageUp/PageDown reach every option, including disabled
-    and cap-disabled ones. They keep `aria-disabled="true"` and cannot be activated by Enter or
+  - `disabled`: arrow keys and PageUp/PageDown reach every option, including disabled and
+    cap-disabled ones, and so do Home/End where the control has no text caret. They keep `aria-disabled="true"` and cannot be activated by Enter or
     click. Entry seeding and typeahead auto-highlight still skip disabled options.
   - `description` (string): visible secondary text inside the option, referenced through
     `aria-describedby` alongside its group header. It is excluded from the option's accessible
@@ -1761,25 +1784,27 @@ by mechanism.
   a check beside the held option, with room for it only while it holds a value or its none option.
   `@selectedIcon` names another icon, and `@selectedIcon={{false}}` leaves a single select without
   a marker (it asserts in development on a multi-select).
-- Trigger variants (`@variant`: typeahead / button / static); a leading `@icon`; a label-less
-  icon-only trigger on the button/static variants (`@iconOnly`, which needs `@icon` and a resolved
-  `ariaLabel` text, and is ignored with a warning without either; its accessible name is that text
-  followed by the held value, which the trigger no longer shows); the
-  held option's icon (from `@iconField` or its `icon` setting) before its label when `@icon` is
-  not set, hidden while a typed term shows; caret swap
-  (`@caretIcon`) and caret suppression (`@showCaret={{false}}`); a trailing `@searchIcon` in a
-  search field that is not the trigger (the `button` panel's field, the mobile modal's, and
-  DSelectList's; never a desktop `typeahead` trigger, and `static` has no search); `@clearMode`; `@disabled`;
-  overlay placement (`@placement` / `@offset`); `@openOn="insert"`, for a select
-  that is what its dialog is for; `@onShow` / `@onClose`.
-- Custom option and selection markup (`:option` / `:selection` blocks; on the typeahead variant the
-  `:selection` block is the resting/closed display: once the menu opens the built-in input shows
-  the editable label text, so it is not a live-while-editing surface. Focus selects that label,
-  whether it comes from the keyboard or from the press that focuses the input, so typing replaces
-  it; a press in an input that already has focus places the caret, for editing); empty state
-  (the `noResults` text / `:empty`); loading skeleton (`@skeletonCount`, and a `:skeleton` block
-  for one placeholder row); a muted source-error state with an optional retry (`@retryable`) and an
-  `:error` consumer block.
+- Trigger arguments:
+  - `@variant`: typeahead, button or static.
+  - `@icon`: a leading glyph. Without it, the held option's icon (from `@iconField` or its `icon`
+    setting) shows before its label, hidden while a typed term shows.
+  - `@iconOnly`: a label-less trigger on the button and static variants. It needs `@icon` and an
+    `ariaLabel` text, and is ignored with a warning without either. Its accessible name is that
+    text followed by the held value, which the trigger no longer shows.
+  - `@caretIcon` swaps the caret, and `@showCaret={{false}}` hides it.
+  - `@searchIcon`: a trailing glyph in a search field that is not the trigger (the `button`
+    panel's field, the mobile modal's, and DSelectList's). A desktop `typeahead` trigger never
+    shows it, and `static` has no search.
+  - `@clearMode` and `@disabled`.
+  - `@placement` and `@offset` place the overlay.
+  - `@openOn="insert"` opens a select that is what its dialog is for.
+  - `@onShow` and `@onClose`.
+- Custom option and selection markup (`:option` / `:selection` blocks); empty state (the
+  `noResults` text / `:empty`); loading skeleton (`@skeletonCount`, and a `:skeleton` block for one
+  placeholder row); a muted source-error state with an optional retry (`@retryable`) and an
+  `:error` consumer block. On the typeahead variant, `:selection` is only the resting display:
+  once the menu opens, the input shows the editable label text. Focus selects that label, so typing
+  replaces it; a press in an input that already has focus places the caret, for editing.
 - A fixed `:footer` block below the option list (labels, links, action buttons), keyboard-reachable,
   and a `:listHeader` block between the search field and the results, outside the listbox. Both
   yield live state `{filter, query, pending, showingSkeleton, value, hasValue, total, loadedCount,
@@ -1789,10 +1814,11 @@ by mechanism.
   as chips; a local static list shows its strip of held records instead. `@panelChips` lists held
   records in the panel even where the options already show them (see "The panel field").
 - Selection limits (`@maximum` / `@minimum`, multi-select). `@maximum` is a hard cap enforced at the
-  engine's single `select()` chokepoint (so pointer, keyboard and create-on-the-fly are all covered) and reinforced by disabling every unselected option at the cap. Action
-  options stay open at the cap because they never become a value, except a group's action header
-  or footer, which acts by adding options and so closes like any other; a value
-  seeded over the cap is displayed and removable, never trimmed. Pass `@maximum={{false}}` for no
+  engine's single `select()` chokepoint, so pointer, keyboard and create-on-the-fly are all
+  covered. Every unselected option is also disabled at the cap. Action options stay enabled at the
+  cap because they never become a value. A group's action header or footer adds options, so it is
+  disabled at the cap like any other option. A value seeded over the cap is displayed and
+  removable, never trimmed. Pass `@maximum={{false}}` for no
   cap. Numbers below 1 and NaN also mean no cap, with a once-per-select development warning.
   `@minimum` is advisory (message + state only, never blocks removal; the consuming form owns
   submit-time enforcement). Values in `@lockedValues` count toward `@maximum`, so a cap they
@@ -1801,9 +1827,8 @@ by mechanism.
   alongside any option description and group header. The limit state is exposed on the engine and
   yielded to `:footer`.
 - Customization through one `select-customizations` transformer targeting `@kind` or
-  `@identifier` (content, options, config, loading and change, see
-  [Extension points](#extension-points)); recipe config through `@kindConfig`; plus richer
-  screen-reader announcements than the legacy family.
+  `@identifier` (`content`, `optionAttributes`, `config`, `load` and `change`, see
+  [Extension points](#extension-points)); recipe config through `@kindConfig`.
 - Groups via `@groupBy` (a field name or `(record, config) => key`). Grouping runs after
   filtering on every render, so an empty group draws nothing and boundaries are always
   recomputed. A client (`@options`) source merges every option of a key into one group, in
@@ -1849,8 +1874,8 @@ by mechanism.
   still rejects a string `@groupBy` that names the value field outright.
 
   Keeping headers mounted guarantees ID references for every published window. During the
-  one-runloop transient after an options change (the same stale-window interval covered by the
-  row part's `{{#if @descriptor}}` guard), a regrouped option
+  one-runloop transient after an options change (the same stale-window interval the panel guards
+  against for a row whose option is gone), a regrouped option
   can briefly reference a header outside the stale mounted set. Assistive technology treats that
   unresolvable ID reference as no description for that runloop.
   `aria-posinset`/`aria-setsize` stay global across groups: per-group numbering carries no
@@ -1872,10 +1897,9 @@ by mechanism.
   the windowing primitive to position nested group containers; the current flat list uses the
   `aria-describedby` fallback instead.
 - **Group-exclusive (radio) selection**: a multi-select where picking an option evicts its
-  group-mates from the value. Designed, not implemented: see
-  `docs/select-kit-replacement/RADIO-GROUPS-DESIGN.md`.
+  group-mates from the value. Designed, not implemented.
 - **Misc knobs**: hidden native form input; hidden-value exclusion; autofocus without opening;
-  a consumer keydown boundary hook; filter icon.
+  a consumer keydown boundary hook.
 
 ### Deferred decisions
 
@@ -1886,9 +1910,9 @@ by mechanism.
   re-export, while a public one cannot be demoted once external code imports it. Revisit in a
   follow-up before external consumers appear.
 - **`DIconGridPicker` as the first headless consumer**: the most concrete candidate for a
-  second engine renderer: it currently re-implements filtering and result-count announcements
-  by hand and shares the roving-focus and announcement infrastructure already, while its grid
-  rendering stays its own concern. A spike porting it onto the engine would answer the
+  second engine renderer: it re-implements filtering, grid keyboard navigation and
+  result-count announcements by hand, and already uses the a11y service's announcements, while
+  its grid rendering stays its own concern. A spike porting it onto the engine would answer the
   visibility question above with a second real consumer instead of a hypothesis.
 
 ### Deferred / out of scope
@@ -1942,16 +1966,16 @@ when `state.query` is empty. Four fields describe a search, the same way in DSel
   loading-feedback delay and skeleton rows replace the results; `query` then names the last
   search that finished. Placeholder rows added below results for the next page do not count.
 
-This works with async `@load` sources. Unlike DSelect's, neither state has a `close`
-action. Other blocks are `:option`, `:selection`, `:selectionLoading`,
+This works with async `@load` sources. The state yielded to `:listHeader` and `:footer` has no
+`close` action, unlike DSelect's. Other blocks are `:option`, `:selection`, `:selectionLoading`,
 `:unresolved`, `:empty` and `:error`; see the typed signature in `d-select-list.gts` for
 their yielded values. Held values resolve through `@resolveValues`, `@resolveValue` or
 `@valueRecords`, as in DSelect.
 
 Nothing takes focus on render. An option press first focuses this select's search and keeps
 it there, including when another select previously held focus. The search field and its
-chips follow [the panel field](#the-panel-field) model. In a static list PageUp/PageDown
-jump to the first/last option, since every row is mounted. Tab visits the search field,
+chips follow [the panel field](#the-panel-field) model. PageUp and PageDown move by one
+window of rows; in a list short enough to mount every row, that is the first or last option. Tab visits the search field,
 footer controls, then the next control; neither the chips nor the listbox are Tab
 stops. Escape clears a non-empty query, and with none it is left to the page, so a modal
 around the list closes on the next Escape. Inside a `DMenu` the menu closes on Escape either
@@ -1966,9 +1990,9 @@ single list's pick ("Selected Apple"), since no trigger reads the new value back
 and error content remains visible while unfocused without live-region roles. An
 empty query with no options renders and speaks no empty-result message.
 
-`@texts` (`ariaLabel`, and `searchPlaceholder`, default “Search…”), `@searchIcon` (a trailing glyph), `@id`, `@describedBy`, `@invalid`,
-`@disabled` applies to the search input. Its `aria-controls` exists only
-while a listbox renders. The root is `.d-select.--list`, takes `...attributes`, and
+`@texts` (`ariaLabel`, and `searchPlaceholder`, default “Search…”), `@searchIcon` (a trailing
+glyph), `@id`, `@describedBy`, `@invalid` and `@disabled` apply to the search input. Its
+`aria-controls` exists only while a listbox renders. The root is `.d-select.--list`, takes `...attributes`, and
 exposes the same `data-select-id`, `data-value` and `data-name` hooks as DSelect.
 `dSelect()` and `PageObjects::Components::UiKit::DSelect.at` accept this root too.
 

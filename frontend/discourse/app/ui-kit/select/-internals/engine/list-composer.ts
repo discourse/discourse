@@ -999,11 +999,10 @@ export default class ListComposer {
   }
 
   /**
-   * The single-select none option: a selectable option whose value is `null`. Shown only while
-   * the filter is empty — a none option that survived filtering would sit at the top of a
-   * non-matching result and, being auto-highlighted, turn "type a non-match, press Enter" into a
-   * silent clear (and would suppress the empty state). Selecting it routes through the normal
-   * `select()` path, which emits `null` because its record's value field is `null`.
+   * The single-select none option: a selectable option whose value is `null`. Under a query it
+   * stays only when its label contains the query. Otherwise it would lead a non-matching result,
+   * and "type a non-match, press Enter" would silently clear the value. Selecting it emits `null`
+   * through the normal `select()` path.
    */
   #noneOption(): SelectOption | null {
     const label = this.#args.noneLabel;
