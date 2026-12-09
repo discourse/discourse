@@ -211,8 +211,9 @@
   gap: var(--space-3);
   margin-block-end: var(--space-8);
 
-  h3 {
+  h2 {
     margin: 0;
+    font-size: var(--font-up-1);
   }
 }
 
@@ -418,8 +419,9 @@
     justify-content: space-between;
     align-items: baseline;
 
-    h3 {
+    h2 {
       margin: 0;
+      font-size: var(--font-up-1);
     }
   }
 
@@ -569,8 +571,8 @@
 
   &__times {
     position: absolute;
-    top: var(--space-2);
-    right: var(--space-2);
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--space-2);
     padding: 0.21em 0.42em;
     border-radius: 0.6em;
     background: var(--tertiary);

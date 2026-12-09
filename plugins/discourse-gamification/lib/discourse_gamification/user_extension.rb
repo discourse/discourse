@@ -25,8 +25,6 @@ module DiscourseGamification
         DiscourseGamification::GamificationLeaderboard.select(:id, :visible_to_groups_ids).first
     end
 
-    private
-
     def default_leaderboard_position
       return if !default_leaderboard
 

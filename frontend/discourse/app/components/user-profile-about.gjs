@@ -79,6 +79,7 @@ export default class UserProfileAbout extends Component {
   <template>
     {{#if this.hasContent}}
       <section class="user-profile-about">
+        <h2>{{i18n "user.bio"}}</h2>
 
         <PluginOutlet
           @connectorTagName="div"

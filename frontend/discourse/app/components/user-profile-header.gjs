@@ -362,7 +362,7 @@ export default class UserProfileHeader extends Component {
                     {{else}}
                       {{dIcon "users"}}
                     {{/if}}
-                    <div>{{group.name}}</div>
+                    <span>{{group.name}}</span>
                   </LinkTo>
                 </li>
               {{/each}}
@@ -373,10 +373,10 @@ export default class UserProfileHeader extends Component {
                     @query={{hash username=this.user.username}}
                     @route="groups"
                   >
-                    <div>{{i18n
-                        "user.profile_sidebar.more_groups"
+                    <span>{{i18n
+                        "user.profile_page.more_groups"
                         count=this.moreGroupsCount
-                      }}</div>
+                      }}</span>
                   </LinkTo>
                 </li>
               {{/if}}

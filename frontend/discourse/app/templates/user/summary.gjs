@@ -50,7 +50,7 @@ export default <template>
     }}
       <section class="user-profile-badges">
         <div class="user-profile-badges__header">
-          <h3>{{i18n "badges.title"}}</h3>
+          <h2>{{i18n "badges.title"}}</h2>
         </div>
 
         {{#if @controller.model.badges}}
