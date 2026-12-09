@@ -32,7 +32,8 @@ RSpec.describe "Use member checklist" do
     checklist.toggle("Complete your profile")
     expect(checklist).to have_progress("2 of 3 complete")
     expect(checklist).to have_profile_link
-    checklist.complete_with_paused_clock("Read community guidelines")
+    checklist.pause_dismissal_fade
+    checklist.complete_with_paused_countdown("Read community guidelines")
     expect(checklist).to have_progress("3 of 3 complete")
     expect(checklist).to have_completion_summary
     expect(checklist).to have_confetti
@@ -46,14 +47,12 @@ RSpec.describe "Use member checklist" do
     checklist.use_rtl_layout
     expect(checklist).to have_countdown_fraction(0.5)
     expect(checklist).to have_countdown_origin_on_right
-    checklist.advance_completion_clock(2000)
-    expect(checklist).to have_completion_summary
     checklist.advance_countdown_animation(3000)
     expect(checklist).to have_countdown_fraction(0)
-    checklist.advance_completion_clock(1000)
+    expect(checklist).to have_completion_summary
+    checklist.finish_countdown
     expect(checklist).to have_fading_checklist
-    checklist.advance_completion_clock(300)
-    checklist.resume_completion_clock
+    checklist.finish_dismissal_fade
     expect(checklist).to have_no_checklist
     page.refresh
     expect(checklist).to have_no_checklist
@@ -74,12 +73,12 @@ RSpec.describe "Use member checklist" do
     expect(checklist).to have_progress("1 of 3 complete")
     checklist.toggle("Add a profile picture")
     expect(checklist).to have_progress("2 of 3 complete")
-    checklist.complete_with_paused_clock("Read community guidelines")
+    checklist.pause_dismissal_fade
+    checklist.complete_with_paused_countdown("Read community guidelines")
     expect(checklist).to have_completion_summary
-    checklist.dismiss_completion_with_paused_clock
+    checklist.close_completion
     expect(checklist).to have_fading_checklist
-    checklist.advance_completion_clock(300)
-    checklist.resume_completion_clock
+    checklist.finish_dismissal_fade
     expect(checklist).to have_no_checklist
     page.refresh
     expect(checklist).to have_no_checklist
@@ -91,9 +90,8 @@ RSpec.describe "Use member checklist" do
     expect(checklist).to have_progress("1 of 3 complete")
     checklist.toggle("Add a profile picture")
     expect(checklist).to have_progress("2 of 3 complete")
-    checklist.complete_with_paused_clock("Read community guidelines")
+    checklist.complete_with_paused_countdown("Read community guidelines")
     expect(checklist).to have_completion_summary
-    checklist.resume_completion_clock
     page.refresh
     expect(checklist).to have_no_checklist
   end
@@ -112,12 +110,11 @@ RSpec.describe "Use member checklist" do
       expect(checklist).to have_progress("1 of 3 complete")
       checklist.toggle("Add a profile picture")
       expect(checklist).to have_progress("2 of 3 complete")
-      checklist.complete_with_paused_clock("Read community guidelines")
+      checklist.complete_with_paused_countdown("Read community guidelines")
       expect(checklist).to have_completion_summary
       expect(checklist).to have_no_confetti
       expect(checklist).to have_stepped_countdown
-      checklist.advance_completion_clock(3000)
-      checklist.resume_completion_clock
+      checklist.finish_countdown
       expect(checklist).to have_no_checklist
       page.refresh
       expect(checklist).to have_no_checklist

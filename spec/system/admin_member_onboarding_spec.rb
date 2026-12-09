@@ -147,7 +147,7 @@ RSpec.describe "Configure member onboarding" do
     expect(onboarding).to have_preview_link("/my/preferences/profile")
 
     checklist = PageObjects::Pages::MemberOnboardingChecklist.new
-    checklist.complete_with_paused_clock("Add profile picture")
+    checklist.complete_with_paused_countdown("Add profile picture")
     expect(onboarding).to have_progress("1 of 1 complete")
     expect(checklist).to have_completion_summary
     expect(checklist).to have_countdown_fraction(1)

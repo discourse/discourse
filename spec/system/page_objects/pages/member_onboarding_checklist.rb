@@ -121,82 +121,34 @@ module PageObjects
         has_button?("Expand", exact: true) && has_no_css?(".member-onboarding-checklist__items")
       end
 
-      def complete_with_paused_clock(title)
-        prepare_completion_visuals
-        pause_completion_clock
+      def complete_with_paused_countdown(title)
         click_button(title, exact: true)
-        advance_completion_clock(100)
         find(".member-onboarding-checklist__celebration")
-        advance_completion_clock(100)
         advance_countdown_animation(0)
       end
 
-      def pause_completion_clock
+      def pause_dismissal_fade
         page.execute_script(<<~JS)
-          (() => {
-            const realNow = Date.now;
-            const realSetTimeout = window.setTimeout;
-            const realClearTimeout = window.clearTimeout;
-            const start = realNow.call(Date);
-            const held = new Map();
-            let elapsed = 0;
-            let nextId = 0;
-
-            Date.now = () => start + elapsed;
-            window.setTimeout = (callback, delay, ...args) => {
-              if (!(delay > 0)) {
-                return realSetTimeout(callback, delay, ...args);
-              }
-              const id = --nextId;
-              held.set(id, { callback, args, due: elapsed + delay });
-              return id;
-            };
-            window.clearTimeout = (id) => held.delete(id) || realClearTimeout(id);
-
-            window.memberOnboardingCompletionClock = {
-              runFor(milliseconds) {
-                const target = elapsed + milliseconds;
-                for (;;) {
-                  const [id, timer] = [...held].filter(([, t]) => t.due <= target).sort(([, a], [, b]) => a.due - b.due)[0] || [];
-                  if (!timer) {
-                    break;
-                  }
-                  held.delete(id);
-                  elapsed = timer.due;
-                  timer.callback(...timer.args);
-                }
-                elapsed = target;
-              },
-              resume() {
-                Date.now = realNow;
-                window.setTimeout = realSetTimeout;
-                window.clearTimeout = realClearTimeout;
-                held.forEach((timer) => realSetTimeout(timer.callback, timer.due - elapsed, ...timer.args));
-                delete window.memberOnboardingCompletionClock;
-              },
-            };
-          })();
-        JS
-      end
-
-      def prepare_completion_visuals
-        page.execute_script(<<~JS)
-          // Restore native transitions so the fade can be inspected independently of the clock.
-          document.querySelectorAll('style').forEach(style => {
-            if (style.textContent.includes('animation-duration: 0s !important;') && style.textContent.includes('scroll-behavior: auto !important;')) {
-              style.remove();
-            }
-          });
           const checklist = document.querySelector('.member-onboarding-checklist');
           new MutationObserver(() => {
-            checklist.getAnimations().forEach(animation => {
-              if (animation.transitionProperty === 'opacity') {
-                animation.pause();
-                animation.currentTime = animation.effect.getTiming().duration / 2;
-              }
+            checklist.getAnimations().forEach((animation) => {
+              animation.pause();
+              animation.currentTime = animation.effect.getTiming().duration / 2;
             });
           }).observe(checklist, { attributes: true, attributeFilter: ['class'] });
         JS
+      end
+
+      def finish_countdown
+        find(".member-onboarding-checklist__countdown-bar").execute_script(
+          "this.getAnimations()[0].finish()",
+        )
+      end
+
+      def finish_dismissal_fade
+        find(".member-onboarding-checklist").execute_script(
+          "this.getAnimations().forEach((animation) => animation.finish())",
+        )
       end
 
       def advance_countdown_animation(milliseconds)
@@ -255,24 +207,7 @@ module PageObjects
         end
       end
 
-      def dismiss_completion_with_paused_clock
-        click_button("Dismiss", exact: true)
-        advance_completion_clock(10)
-      end
-
-      def advance_completion_clock(milliseconds)
-        page.execute_script(
-          "window.memberOnboardingCompletionClock.runFor(arguments[0])",
-          milliseconds,
-        )
-      end
-
-      def resume_completion_clock
-        page.execute_script("window.memberOnboardingCompletionClock?.resume()")
-      end
-
       def close_completion
-        resume_completion_clock
         click_button("Dismiss", exact: true)
       end
 
