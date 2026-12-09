@@ -433,7 +433,7 @@ Touch screen readers ignore `aria-activedescendant`. When a session starts on iO
 and the latest interaction carried no key or pointer press (a screen reader's double-tap
 or focus move), that session moves real focus through the results instead: the input
 points at no option, no option is pre-activated, and a pick does not pull focus back to the
-input. The shared `ui-kit/select/-internals/coordinators/interaction-modality` tracker records that signal.
+input. The capabilities service's `isTouchScreenReader` records that signal.
 
 The input keeps a minimum width and wraps onto its own line rather than shrinking. The
 field scrolls within `--d-select-field-max-height` (default `8em`) and keeps the focused
@@ -572,8 +572,6 @@ Tests follow the same layout: `tests/unit/ui-kit/select/{engine,coordinators}/` 
   - `windowed-list-coordinator.ts`: windowing, kept-mounted and sticky rows, jumps.
   - `load-feedback.ts`: loading timers and skeleton sizing.
   - `field-keyboard.ts`: keys in the query input that move between the field and its chips.
-  - `interaction-modality.ts`: whether the last interaction was a key, a pointer or assistive
-    technology.
   - `d-select/presenter.ts` (`DSelectPresenter`): `DSelect`'s variant and ARIA policy.
   - `d-select/interaction.ts` (`DSelectInteraction`): `DSelect`'s open and close, focus and
     pointer session.

@@ -8,7 +8,6 @@ import type { DRovingFocusApi } from "discourse/ui-kit/modifiers/d-roving-focus"
 import { isTypeAheadKey } from "discourse/ui-kit/modifiers/d-roving-focus/type-ahead";
 import DSelectPresenter from "discourse/ui-kit/select/-internals/coordinators/d-select/presenter";
 import { handleFieldKeydown } from "discourse/ui-kit/select/-internals/coordinators/field-keyboard";
-import { isTouchScreenReader } from "discourse/ui-kit/select/-internals/coordinators/interaction-modality";
 import SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/select-announcer";
 import SelectEngine from "discourse/ui-kit/select/select-engine";
 
@@ -369,7 +368,7 @@ export default class DSelectInteraction {
     }
     if (!wasExpanded) {
       this.session++;
-      this.usesDirectFocus = isTouchScreenReader(this.#capabilities);
+      this.usesDirectFocus = this.#capabilities.isTouchScreenReader;
       this.#engine.reloadIfContextChanged();
       this.#engine.supersedeUpdate();
       this.#onShow();

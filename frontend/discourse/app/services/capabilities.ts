@@ -60,6 +60,23 @@ export function noteKeyboardEvidence() {
   keyboardSeen.value = true;
 }
 
+/**
+ * How the user last interacted with the page: a key press, a pointer press, or a "virtual"
+ * interaction that arrived with neither, which is what assistive technology produces.
+ */
+type InteractionModality = "keyboard" | "pointer" | "virtual";
+
+let modality: InteractionModality = "pointer";
+let hasEventBeforeFocus = false;
+let hasBlurredWindowRecently = false;
+
+/** Forgets how the user last interacted with the page; for test isolation. */
+export function resetInteractionModality() {
+  modality = "pointer";
+  hasEventBeforeFocus = false;
+  hasBlurredWindowRecently = false;
+}
+
 let siteInitialized = false;
 
 class _Capabilities {
@@ -182,11 +199,47 @@ class _Capabilities {
     }
   };
 
+  #noteKey = () => {
+    modality = "keyboard";
+    hasEventBeforeFocus = true;
+  };
+  #notePointer = () => {
+    modality = "pointer";
+    hasEventBeforeFocus = true;
+  };
+  #noteClick = (event: MouseEvent) => {
+    if (this.#isVirtualClick(event)) {
+      modality = "virtual";
+      hasEventBeforeFocus = true;
+    }
+  };
+  #noteFocus = (event: FocusEvent) => {
+    if (event.target === document || event.target === window) {
+      return;
+    }
+    // Focus with no key or pointer press before it was moved by assistive technology, unless
+    // the window itself just regained focus and restored it.
+    if (!hasEventBeforeFocus && !hasBlurredWindowRecently) {
+      modality = "virtual";
+    }
+    hasEventBeforeFocus = false;
+    hasBlurredWindowRecently = false;
+  };
+  #noteWindowBlur = () => {
+    hasBlurredWindowRecently = true;
+  };
+
   constructor() {
     document.addEventListener("keydown", this.#noteKeyboardEvent, {
       capture: true,
       passive: true,
     });
+    document.addEventListener("keydown", this.#noteKey, true);
+    document.addEventListener("pointerdown", this.#notePointer, true);
+    document.addEventListener("mousedown", this.#notePointer, true);
+    document.addEventListener("click", this.#noteClick, true);
+    document.addEventListener("focus", this.#noteFocus, true);
+    window.addEventListener("blur", this.#noteWindowBlur, false);
   }
 
   get isMobileDevice() {
@@ -224,6 +277,17 @@ class _Capabilities {
     return keyboardSeen.value;
   }
 
+  /**
+   * Whether a screen reader is likely driving a touch device: the latest interaction on iOS or
+   * Android came from assistive technology rather than a key or a finger. Such readers ignore
+   * `aria-activedescendant`, so a list should move real focus through its options instead.
+   *
+   * @returns Whether a touch screen reader drove the latest interaction.
+   */
+  get isTouchScreenReader(): boolean {
+    return (this.isIOS || this.isAndroid) && modality === "virtual";
+  }
+
   get userHasBeenActive() {
     return (
       !("userActivation" in navigator) || navigator.userActivation.hasBeenActive
@@ -238,6 +302,25 @@ class _Capabilities {
       navigator.serviceWorker.controller &&
       navigator.serviceWorker.controller.state === "activated"
     );
+  }
+
+  /**
+   * Whether a click came from assistive technology, a keyboard or `element.click()` rather than
+   * a pointer. Browsers report `detail` 0 for such clicks; NVDA and JAWS in Firefox send an empty
+   * `pointerType`, and Android TalkBack sends a click with `buttons` set.
+   *
+   * @param event - The click to classify.
+   * @returns Whether the click was virtual.
+   */
+  #isVirtualClick(event: MouseEvent): boolean {
+    const pointerType = (event as PointerEvent).pointerType;
+    if (pointerType === "" && event.isTrusted) {
+      return true;
+    }
+    if (this.isAndroid && pointerType) {
+      return event.type === "click" && event.buttons === 1;
+    }
+    return event.detail === 0 && !pointerType;
   }
 }
 
