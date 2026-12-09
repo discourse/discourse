@@ -85,6 +85,44 @@ RSpec.describe DiscourseWorkflows::Nodes::DataTable::V1 do
     end
   end
 
+  describe "sort direction property" do
+    let(:property) { described_class.properties[:sort_direction] }
+
+    it "is shown once a sort column is picked" do
+      {
+        {} => false,
+        { sort_column: nil } => false,
+        { sort_column: "" } => false,
+        { sort_column: "email" } => true,
+        { sort_column: "={{ $json.column }}" } => true,
+      }.each do |parameters, visible|
+        expect(
+          DiscourseWorkflows::Schema.visible?(
+            property[:display_options],
+            operation: "get",
+            **parameters,
+          ),
+        ).to eq(visible),
+        parameters.inspect
+      end
+    end
+
+    it "always holds a direction, also for nodes saved without one" do
+      node = {
+        "type" => "action:data_table",
+        "parameters" => {
+          "operation" => "get",
+          "data_table_id" => data_table.id.to_s,
+          "sort_column" => "email",
+          "sort_direction" => nil,
+        },
+      }
+
+      expect(property[:required]).to eq(true)
+      expect(DiscourseWorkflows::NodeIssues.for_node(node, described_class)).to be_empty
+    end
+  end
+
   describe "error handling" do
     it "raises when data table does not exist" do
       expect {
