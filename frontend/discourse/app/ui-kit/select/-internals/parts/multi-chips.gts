@@ -17,10 +17,9 @@ import dRovingFocus, {
   type DRovingFocusAxis,
 } from "discourse/ui-kit/modifiers/d-roving-focus";
 import type SelectPresenterBase from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
+import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
-import describedBy from "discourse/ui-kit/select/-internals/parts/described-by";
 import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
-import keepAboveKeyboard from "discourse/ui-kit/select/-internals/parts/keep-above-keyboard";
 import { LabelSink } from "discourse/ui-kit/select/-internals/parts/trigger-frame";
 import SelectEngine, {
   type SelectHeldRow,
@@ -257,6 +256,23 @@ export default class MultiChips extends Component<MultiChipsSignature> {
     return String(chip.value ?? "");
   }
 
+  /**
+   * The ids naming a remove button: its item's label, then its hint, which says how to remove
+   * it or why it can't be removed. On touch an unlocked item is named by a plain "Remove X"
+   * label instead, so it gets none.
+   *
+   * @param index - The item's position.
+   * @param locked - Whether the item is locked.
+   * @returns The ids, or `undefined` for an unlocked item on touch.
+   */
+  @action
+  removeLabelledBy(index: number, locked: boolean): string | undefined {
+    if (!locked && this.capabilities.touch) {
+      return undefined;
+    }
+    return `${this.chipIdPrefix}-${index}-label ${this.chipIdPrefix}-${index}-remove`;
+  }
+
   /** Whether a held chip is locked, read live because chip descriptors are cached per value. */
   @action
   isLockedChip(chip: SelectHeldRow): boolean {
@@ -460,19 +476,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
                           (hash item=(@engine.getSelectionLabel chip.record))
                         )
                       }}
-                      aria-labelledby={{if
-                        (or locked (not this.capabilities.touch))
-                        (concat
-                          this.chipIdPrefix
-                          "-"
-                          index
-                          "-label "
-                          this.chipIdPrefix
-                          "-"
-                          index
-                          "-remove"
-                        )
-                      }}
+                      aria-labelledby={{this.removeLabelledBy index locked}}
                       class="d-select__chip-remove"
                       tabindex="-1"
                       type="button"
@@ -533,8 +537,9 @@ export default class MultiChips extends Component<MultiChipsSignature> {
           class={{if (eq @roleMode "search") "d-select__filter"}}
           id={{@id}}
           @ariaOwns={{@ariaOwns}}
-          @describedBy={{describedBy
+          @describedBy={{concat
             (if this.chipHint this.chipHintId)
+            " "
             @describedBy
           }}
           @disabled={{@presenter.isDisabled}}

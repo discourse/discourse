@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
@@ -173,6 +172,23 @@ export default class SelectionStrip extends Component<SelectionStripSignature> {
     return String(chip.value ?? "");
   }
 
+  /**
+   * The ids naming a remove button: its item's label, then its hint, which says how to remove
+   * it or why it can't be removed. On touch an unlocked item is named by a plain "Remove X"
+   * label instead, so it gets none.
+   *
+   * @param index - The item's position.
+   * @param locked - Whether the item is locked.
+   * @returns The ids, or `undefined` for an unlocked item on touch.
+   */
+  @action
+  removeLabelledBy(index: number, locked: boolean): string | undefined {
+    if (!locked && this.capabilities.touch) {
+      return undefined;
+    }
+    return `${this.idPrefix}-${index}-label ${this.idPrefix}-${index}-hint`;
+  }
+
   /** Whether a held item is locked, read live because its descriptor is resolved once. */
   @action
   isLockedChip(chip: SelectHeldRow): boolean {
@@ -251,19 +267,7 @@ export default class SelectionStrip extends Component<SelectionStripSignature> {
                       (hash item=(@engine.getSelectionLabel chip.record))
                     )
                   }}
-                  aria-labelledby={{if
-                    (or locked (not this.capabilities.touch))
-                    (concat
-                      this.idPrefix
-                      "-"
-                      index
-                      "-label "
-                      this.idPrefix
-                      "-"
-                      index
-                      "-hint"
-                    )
-                  }}
+                  aria-labelledby={{this.removeLabelledBy index locked}}
                   class="d-select__strip-remove"
                   disabled={{@locked}}
                   tabindex="-1"

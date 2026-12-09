@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { associateDestroyableChild } from "@ember/destroyable";
+import { concat } from "@ember/helper";
 import { guidFor } from "@ember/object/internals";
 import Owner from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
@@ -16,7 +17,6 @@ import DSelectListPresenter from "discourse/ui-kit/select/-internals/coordinator
 import SelectHost from "discourse/ui-kit/select/-internals/coordinators/select-host";
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/types";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
-import describedBy from "discourse/ui-kit/select/-internals/parts/described-by";
 import MultiChips from "discourse/ui-kit/select/-internals/parts/multi-chips";
 import SelectPanel, {
   type SelectPanelState,
@@ -337,8 +337,9 @@ export default class DSelectList extends Component<DSelectListSignature> {
                 aria-invalid={{if @invalid "true"}}
                 class="d-select__filter"
                 id={{@id}}
-                @describedBy={{describedBy
+                @describedBy={{concat
                   (if this.engine.hasValue this.heldDescriptionId)
+                  " "
                   @describedBy
                 }}
                 @disabled={{this.presenter.isDisabled}}
