@@ -1,4 +1,3 @@
-// Styles for the ui-kit DSelect family.
 .d-select {
   &__trigger {
     --d-select-trigger-gap: 0.25em;
@@ -41,11 +40,8 @@
         }
       }
 
-      // While the held value is drawn (or still loading) the field is not being typed in, so the
-      // value takes the room the input would, and adds no width of its own: a field sized by its
-      // content stays as wide as when focused. The input keeps a token grow factor because only a
-      // growable item counts its own width there; the value's negative margin cancels the one
-      // extra gap.
+      // The held value takes the input's room, so the field keeps its focused width. The negative
+      // margin cancels the extra gap.
       .d-select__presentation:is(.--beside-input, .--loading) {
         flex: 1 1 0;
         contain: inline-size;
@@ -80,7 +76,6 @@
       width: auto;
     }
 
-    // Icon-only: the leading icon is the primary content rather than a muted adornment.
     &.--icon-only {
       justify-content: center;
 
@@ -89,7 +84,6 @@
       }
     }
 
-    // Disabled dims the whole trigger and blocks the pointer.
     &.--disabled {
       cursor: not-allowed;
       opacity: 0.5;
@@ -111,7 +105,7 @@
       border: 0;
       color: var(--d-button-transparent-text-color);
 
-      // Outweighs the mixin's one-line row height: the caption puts the value on a second line.
+      // Doubled to tie the mixin's `:not(...)` row height (0,3,0); it wins by coming later.
       &.--menu-item {
         height: auto;
         padding-block: var(--space-2);
@@ -151,8 +145,7 @@
       align-items: center;
     }
 
-    // Likewise the held value with no input beside it (mobile typeahead), so the trigger's
-    // space-between doesn't center it between a leading icon and the caret.
+    // The held value with no input beside it grows, so space-between doesn't centre it.
     > .d-select__presentation {
       flex: 1 1 auto;
     }
@@ -249,11 +242,7 @@
     list-style: none;
   }
 
-  // Floor every dropdown's width so it is never uselessly narrow. `matchTriggerWidth` pins the
-  // overlay to the trigger, which is unusably tight for a compact icon-only trigger; the
-  // min-width overrides that smaller matched width (and gives the windowed option list a real
-  // width to lay its absolutely-positioned rows against). A token so a consumer or theme can
-  // tune it.
+  // A floor: a matched trigger width can be too narrow, as for an icon-only trigger.
   &__content {
     min-width: var(--d-select-menu-min-width, 12em);
 
@@ -388,10 +377,7 @@
     padding: 0;
   }
 
-  // The scroll viewport is capped and contains its own overscroll. In the content state the
-  // list renders through DVirtualList, whose OUTER element is the scroller (the inner sizer ul
-  // also carries d-select__listbox but must not scroll); the first-load skeleton renders in
-  // a plain ul that scrolls itself.
+  // DVirtualList's outer element scrolls; its inner listbox must not.
   &__panel .d-virtual-list,
   &__listbox.--loading {
     flex: 0 1 auto;
@@ -436,39 +422,24 @@
       border-block-end: 1px solid var(--primary-low);
     }
 
-    // The keyboard cursor is a POSITION, not a state, so it is framed rather than filled. Sharing
-    // the fill channel with the selection made both unreadable: a row just deselected still
-    // looked selected, and on a row that IS selected the cursor vanished — which is exactly where
-    // a list opens, since it reveals the held value. An outline also composes over either fill
-    // instead of replacing it, and it is how the chip cursor is already marked.
+    // The cursor is an outline, not a fill, so it stays visible on a selected row.
     &.--active {
       outline: 2px solid var(--tertiary);
-
-      // Drawn inside the row, so it neither overlaps its neighbours nor shifts any layout.
       outline-offset: -2px;
     }
 
-    // Hover keeps a fill: the pointer is visibly on the row, so it is never read at the same time
-    // as the keyboard cursor, and a fill is what a list is expected to do under a pointer.
     .discourse-no-touch &:not([aria-disabled="true"]):hover {
       background: var(--d-hover);
     }
 
-    // The surface, which consumer markup cannot reach. `font-weight` alone used to be the
-    // affordance and it is inherited, so any custom `:item` that styled its own label overrode it
-    // and the selection silently stopped being visible — which is every rich row.
-    //
-    // The tokens are the ones the list this replaces uses for the same state, so a reader moving
-    // between them sees one language rather than two.
+    // Set on the row, so a custom option block can't hide the selected state.
     &.--selected {
       background: var(--d-selected);
       color: var(--d-selected-text-color);
       font-weight: 700;
     }
 
-    // Selected AND hovered. The cursor needs no such rule now that it is an outline, but a
-    // pointer over a selected row still replaces one fill with another, so it gets the paired
-    // token rather than the plain hover grey.
+    // A selected row under the pointer uses the paired hover token.
     .discourse-no-touch &.--selected:not([aria-disabled="true"]):hover {
       background: var(--d-selected-hover);
     }
@@ -517,8 +488,7 @@
     visibility: hidden;
     color: var(--tertiary);
 
-    // A checkbox pair carries its own unselected state, so it is always drawn — hiding the empty
-    // box is what left the awkward gap. Muted until selected, where the rule above colours it.
+    // A checkbox always shows; it is muted until selected.
     &.--checkbox {
       visibility: visible;
       color: var(--primary-medium);
@@ -620,8 +590,6 @@
     }
   }
 
-  // A group header: a non-interactive section label. The top rule separates it from the rows
-  // above; at the list's top edge it reads as a subtle inset.
   &__group-header {
     padding: 0.5em var(--d-select-option-padding-inline) 0.25em;
     border-top: 1px solid var(--primary-low);
@@ -631,7 +599,6 @@
     cursor: default;
   }
 
-  // A group footer: a non-interactive note closing its group; the next header's rule follows it.
   &__group-footer {
     padding: 0.25em var(--d-select-option-padding-inline) 0.5em;
     color: var(--primary-medium);
@@ -671,9 +638,7 @@
     font-size: var(--font-down-1);
   }
 
-  // Message and recovery on one line, the way a form field states a problem and offers the way
-  // out: stacked, the retry read as a second paragraph rather than as the answer to the message
-  // above it. Wraps rather than crushing the control when the panel is narrow.
+  // Wraps when the panel is narrow.
   &__error {
     display: flex;
     flex-wrap: wrap;
@@ -686,14 +651,10 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4em;
-
-    // Takes the slack so the retry sits at the far edge, and shrinks before the control does.
     flex: 1 1 auto;
     min-width: 0;
   }
 
-  // Low emphasis: the failure is the message, not the button. Sized down and coloured as a link
-  // so it reads as the way out rather than as a call to action competing with the option list.
   &__retry {
     flex: none;
     padding: 0;
@@ -715,10 +676,6 @@
     }
   }
 
-  // Pinned below the scrolling option list (a flex:none panel child), separated by a top rule.
-  // Status reads from the leading edge and any action sits at the trailing one, which is the
-  // shape a footer takes whatever a consumer puts in it; packed together they read as one
-  // run-on phrase.
   &__footer {
     flex: none;
     display: flex;
@@ -729,13 +686,7 @@
     padding: var(--space-1) var(--d-select-option-padding-inline);
     border-top: 1px solid var(--primary-low);
 
-    // The footer states something; it is not a call to action competing with the list above it
-    // — which is what `btn-flat` already means, so a control here wears that class and this only
-    // sets the smaller type. Nothing is restated: flat is transparent at rest, tertiary text, and
-    // fills with `--d-hover` on hover AND on `:focus-visible`. That last one matters more than it
-    // looks: a footer control is a real tab stop, since the panel takes part in the tab sequence,
-    // so it needs a focus indicator — and an earlier `background: none` here silently suppressed
-    // it.
+    // Footer buttons use btn-flat. Don't reset its background: that fill is its focus indicator.
     .btn {
       font-size: var(--font-down-1);
     }
@@ -761,12 +712,9 @@
     }
   }
 
-  // Multi-select chips (rendered in the trigger)
+  // Multi-select chips
   &__chips {
-    // No inline-start padding: the chips box sits inside a `form-item-sizing` typeahead
-    // trigger that already provides the field inset, so the box aligns the first chip (or the
-    // inline input) with where a single-select value would sit. Adding $hpad here would
-    // double the inset.
+    // No inline padding: the field's form-item-sizing already insets it.
     --d-select-input-room: 100%;
     --d-select-chips-gap: 0.25em;
     display: flex;
@@ -777,11 +725,12 @@
     min-width: 0;
     width: 100%;
 
-    // A placeholder never wraps, so a long one takes its own row rather than being cut short.
+    // Leaves room for the search icon.
     &.--with-icon {
       --d-select-input-room: calc(100% - 1.25em);
     }
 
+    // A placeholder never wraps, so a long one takes its own row rather than being cut short.
     .d-select__trigger.--typeahead & > .d-select__input {
       min-width: min(
         var(--d-select-input-room),
@@ -1027,8 +976,7 @@
       transform: translateY(-50%);
     }
 
-    // In a popover the field is a flat strip ruled off from the list. As a boxed input its
-    // border lay on the panel's own, and the strip lines its text up with the options instead.
+    // In a popover the field is a flat strip above the list.
     .fk-d-menu.d-select__content & {
       margin-bottom: 0;
       border-bottom: 1px solid var(--content-border-color);

@@ -1764,14 +1764,14 @@ class _PluginApi {
    * Callbacks registered while `enable_new_select_controls` is off report nothing, so a plugin
    * that customizes the new controls can skip these calls when the setting is on.
    *
-   * @param {string} pluginApiKey - The select-kit identifier to customize.
-   *
    * Example:
    *
    * api.modifySelectKit("topic-footer-mobile-dropdown").appendContent(() => [{
    *   name: "discourse",
    *   id: 1
    * }])
+   *
+   * @param {string} pluginApiKey - The select-kit identifier to customize.
    */
   modifySelectKit(pluginApiKey) {
     return modifySelectKit(
@@ -2645,10 +2645,6 @@ class _PluginApi {
    *   )
    * }}
    * ```
-   *
-   * The registered key reaches only the select-kit pickers. With the new select controls, a
-   * `DSelectUser` call site passes `@searchParams={{hash adminsOnly=true}}`, or a customization
-   * sets the `searchParams` config key.
    */
   addUserSearchOption(value) {
     CUSTOM_USER_SEARCH_OPTIONS.push(value);

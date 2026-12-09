@@ -318,8 +318,7 @@ const workflows = [
     matchId: "deprecate-import-meta-from-ember",
   },
   // A patch on a select-kit class that core has stopped rendering silently does nothing, so
-  // development fails loudly. The select replacement's other deprecations, and this one in
-  // production, only log to the console for now.
+  // development fails loudly.
   {
     handler: "throw",
     matchId: "discourse.legacy-select.modify-class",

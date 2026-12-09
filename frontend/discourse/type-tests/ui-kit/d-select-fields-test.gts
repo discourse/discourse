@@ -15,7 +15,7 @@ selectOption(items[0]!, { label: 3 });
 // @ts-expect-error - an icon is an icon name
 selectOption(items[0]!, { icon: { id: "lemon" } });
 
-/* Field arguments name record fields. */
+/* Field arguments are strings. */
 const Test = <template>
   <DSelect
     @descriptionField="detail"
@@ -30,7 +30,7 @@ const Test = <template>
     @options={{items}}
   />
 
-  {{! @glint-expect-error - a field argument is a field name }}
+  {{! @glint-expect-error - a field argument is a string }}
   <DSelect @iconField={{3}} @onChange={{onChange}} @options={{items}} />
 </template>;
 

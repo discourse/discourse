@@ -9,13 +9,15 @@ module PageObjects
         # @param panel [String, nil] a CSS selector for the instance's overlay. Without it
         #   panel lookups fall back to the whole document, which is only correct when a single
         #   overlay can be open at a time.
+        # @param root_mode [Boolean] whether `root` may select the `.d-select` root or an element
+        #   inside it, resolved to that root; `.at` sets it.
         def initialize(root, panel: nil, root_mode: false)
           @root = root
           @panel = panel
           @root_mode = root_mode
         end
 
-        # Lazily resolves selectors so the driver survives visits and trigger replacement.
+        # Drives the select at or around root_selector, and finds its panel by data-select-id.
         def self.at(root_selector)
           new(root_selector, root_mode: true)
         end
@@ -297,9 +299,7 @@ module PageObjects
           page.has_no_css?("#{linked_panel_selector} [role='option'][aria-selected='true']")
         end
 
-        # Keeps the `[role='listbox']` ancestor the pre-scoping selector had: a panel may host
-        # consumer markup (a `:footer`, an `:empty` block) that could carry its own option role,
-        # and dropping the ancestor would let it count as a row.
+        # Scoped to the listbox: markup in a :footer or :empty block may carry its own option role.
         def option_selector
           in_panel("[role='listbox'] [role='option']")
         end
@@ -660,10 +660,7 @@ module PageObjects
         # select-only combobox). The `static` variant puts `role="combobox"` on the trigger root
         # itself, so a descendant-only lookup would never find it.
         def press_in_controller(*keys)
-          # `trigger` does the waiting, so by here the element exists and the role question is
-          # about that resolved node — `wait: 0` is correct and not a race. Without it
-          # `matches_css?` waits the full Capybara duration before answering false, which is a
-          # 5s stall on every typeahead (the variant where the role is on a descendant).
+          # trigger already waited; wait: 0 only skips a 5s wait for a false.
           root = trigger
           controller =
             if root.matches_css?("[role='combobox']", wait: 0)

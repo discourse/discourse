@@ -506,7 +506,7 @@ export function applyValueTransformer<
 
 /**
  * Runs an extension callback with transformer error reporting and test rethrowing.
- * Callers handle asynchronous rejections by passing their rejection handler here.
+ * To report a rejected promise, call it from the rejection handler with a callback that rethrows.
  *
  * @param callback - The extension code to run.
  * @param fallback - Supplies the result when the callback throws outside tests.

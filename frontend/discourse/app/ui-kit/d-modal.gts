@@ -508,7 +508,8 @@ export default class DModal extends Component<DModalSignature> {
       document.activeElement?.closest(ENTER_HANDLING_CONTROLS) ||
       document.activeElement?.closest(".select-kit") ||
       this.#focusedComboboxClaimsEnter() ||
-      this.#focusedListFieldClaimsEnter()
+      // A select's search field handles Enter itself.
+      !!this.#focusedListField()
     ) {
       return false;
     }
@@ -532,15 +533,6 @@ export default class DModal extends Component<DModalSignature> {
       combobox instanceof HTMLTextAreaElement;
 
     return !isTextEntry || combobox.getAttribute("aria-expanded") === "true";
-  }
-
-  /**
-   * A search field that drives a listbox it controls (`aria-autocomplete` with
-   * `aria-controls`, but no combobox role) picks the active option on Enter
-   * while that listbox is rendered.
-   */
-  #focusedListFieldClaimsEnter() {
-    return !!this.#focusedListField();
   }
 
   /**

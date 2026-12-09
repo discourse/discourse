@@ -8,7 +8,7 @@ import {
 } from "discourse/lib/source-identifier";
 import compatModules from "discourse/select-kit/compat-modules";
 
-/** The deprecation id; the workflow throws on it in development and logs it in production. */
+/** The deprecation id. The workflow throws on it in development. */
 const SELECT_KIT_MODIFY_CLASS_DEPRECATION_ID =
   "discourse.legacy-select.modify-class";
 
@@ -65,8 +65,11 @@ export function resetSelectKitLegacyRenderNotices(): void {
 }
 
 /**
- * Reports a migrated family's legacy render after rendering, once per class. A template render
- * has no theme or plugin code on its stack, so the notice names a source only when one is there.
+ * Reports a render of a migrated select-kit class after rendering, once per class. A template
+ * render has no theme or plugin code on its stack, so the notice names a source only when one is
+ * there.
+ *
+ * @param instance - The component being rendered.
  * @param source - Captured synchronously in init, before deferral loses the caller's stack.
  */
 export function deprecateSelectKitLegacyRender(
@@ -115,10 +118,8 @@ export function deprecateSelectKitLegacyRender(
 }
 
 /**
- * Deprecates an `api.modifyClass` or `api.modifyClassStatic` patch on a migrated select-kit
- * module while the new select controls are on, because core no longer renders that class there.
- * Called after the patch is applied, so the patch still reaches third-party call sites even when
- * the deprecation throws.
+ * Reports a patch on a migrated select-kit class while the flag is on. Call it after the patch is
+ * applied, since the report can throw.
  *
  * Only an exact match counts: a subclass defined elsewhere keeps rendering select-kit, so a patch
  * on it keeps working.
