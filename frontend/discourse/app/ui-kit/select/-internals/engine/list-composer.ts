@@ -158,7 +158,9 @@ export default class ListComposer {
     peekOption: ResolvedLookup;
     /** The resolved option of a row that stands for no value key. */
     rowOption: (input: SelectOption) => SelectResolvedOption;
-    /** Called after a build with the keys it showed, so other keys' resolved options can be let go. */
+    /**
+     * Called after a build with the keys it showed, so other keys' resolved options can be let go.
+     */
     keepOptions: (keys: ReadonlySet<string>) => void;
     getContentContext: () => Omit<SelectContentContext, "filter" | "value">;
     /** Applies sealed per-select content declarations. */
@@ -217,7 +219,8 @@ export default class ListComposer {
     const callerExtra = this.#wrapExtras(this.#snapshot());
     const heldFirst = this.#heldFirst(before, callerExtra, filter);
     const rawExtra = [...callerExtra, ...heldFirst];
-    // A source option an extra replaces never reaches a row, so it never claims the key's resolved option.
+    // A source option an extra replaces never reaches a row, so it never claims the key's resolved
+    // option.
     const resolvedOf = this.#unlessShadowed(rawExtra, this.#resolvedOptionFor);
     options = options.map((option) => {
       const normalized = this.#normalize(option, before, byOption, resolvedOf);
@@ -401,9 +404,9 @@ export default class ListComposer {
   }
 
   /**
-   * The held records as the trigger and chips list them: each with its key and value only, so
-   * held async data never reads presentation or list state. Surfaces read the resolved option for a record
-   * outside the data.
+   * The held records as the trigger and chips list them: each with its key and value only, so held
+   * async data never reads presentation or list state. Surfaces read the resolved option for a
+   * record outside the data.
    *
    * @param records - The held records.
    * @returns One frozen row per record.
@@ -655,8 +658,8 @@ export default class ListComposer {
   }
 
   /**
-   * The resolved option a placed row shows: its key's, for an option that stands for a value, and its own
-   * option's for every row kind the engine builds.
+   * The resolved option a placed row shows: its key's, for an option that stands for a value, and
+   * its own option's for every row kind the engine builds.
    */
   #resolvedOf(
     placed: PlacedRow,
@@ -730,9 +733,9 @@ export default class ListComposer {
   }
 
   /**
-   * The option over the record its key stands for, so grouping, runs and every data edge read
-   * one record, and with the behaviour its resolved option merged from every source. A copy a content step
-   * made contributes the presentation it changed from what it was made from: the listed option
+   * The option over the record its key stands for, so grouping, runs and every data edge read one
+   * record, and with the behaviour its resolved option merged from every source. A copy a content
+   * step made contributes the presentation it changed from what it was made from: the listed option
    * of its key, or the key's record when none was listed. The copy's own settings outrank that.
    */
   #normalize(
@@ -760,9 +763,9 @@ export default class ListComposer {
   }
 
   /**
-   * An extra option over its key's record. It takes the slot of a listed option with its key,
-   * whose resolved option properties it keeps wherever it is silent; placement stays its own. Like a content
-   * copy, a different record of that key contributes the presentation it shows differently.
+   * An extra option over its key's record. It takes the slot of a listed option with its key, whose
+   * resolved option properties it keeps wherever it is silent; placement stays its own. Like a
+   * content copy, a different record of that key contributes the presentation it shows differently.
    */
   #normalizeExtra(
     extra: SelectOption,
@@ -798,8 +801,8 @@ export default class ListComposer {
   }
 
   /**
-   * Looks the view's resolved option up and returns the option the row acts through: the view, carrying
-   * the disabled state and action the resolved option merged.
+   * Looks the view's resolved option up and returns the option the row acts through: the view,
+   * carrying the disabled state and action the resolved option merged.
    */
   #withResolved(
     key: string,

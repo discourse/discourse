@@ -6,7 +6,7 @@ import SelectPresenterBase, {
 } from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
 import type SelectEngine from "discourse/ui-kit/select/select-engine";
 
-/** Presentation for a persistent, searchable multi-select. */
+/** Presentation for `DSelectList`, an always-open searchable select. */
 export default class SelectListPresenter
   extends SelectPresenterBase
   implements OptionsPresenter

@@ -81,7 +81,10 @@ export default class SelectArgsView {
   /** Attached after customization setup and before source validation. */
   #readResolvedOptions?: () => SelectConfig;
 
-  /** Each list the caller passed with the entries it was wrapped from, so it is wrapped again only when they change. */
+  /**
+   * Each list the caller passed with the entries it was wrapped from, so it is wrapped again only
+   * when they change.
+   */
   #wrapped = new WeakMap<
     readonly unknown[],
     { entries: readonly unknown[]; options: readonly SelectOption[] }

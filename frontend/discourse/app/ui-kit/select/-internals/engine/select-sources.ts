@@ -194,7 +194,10 @@ export class PagedSource {
   #getMaxLoaded: () => number | undefined;
   #onAccept: (accepted: ReadonlyMap<string, SelectOption>) => void;
 
-  /** Whether the loader's latest call returned its answer rather than a promise. It outlives its query. */
+  /**
+   * Whether the loader's latest call returned its answer rather than a promise. It outlives its
+   * query.
+   */
   #answeredSynchronously = false;
 
   constructor(opts: {

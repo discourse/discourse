@@ -868,7 +868,10 @@ export default class ValueResolver {
     return map;
   }
 
-  /** Orders the records by `values`, filling each unresolved id with a fallback. Writes nothing to the ledger. */
+  /**
+   * Orders the records by `values`, filling each unresolved id with a fallback. Writes nothing to
+   * the ledger.
+   */
   #assemble(
     values: SelectId[],
     synced: Array<SelectRecord | undefined>,

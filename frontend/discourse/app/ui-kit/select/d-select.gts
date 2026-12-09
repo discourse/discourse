@@ -59,7 +59,9 @@ export type { SelectPasteContext } from "discourse/ui-kit/select/-internals/coor
 /** DSelect's arguments and blocks, which recipes reuse for the ones they forward. */
 export interface DSelectSignature {
   Args: {
-    /** The held id, or an array of ids when `@multiple`. The parent owns it and applies `@onChange`. */
+    /**
+     * The held id, or an array of ids when `@multiple`. The parent owns it and applies `@onChange`.
+     */
     value?: SelectValue;
     /** Holds several values. Defaults to `false`. */
     multiple?: boolean;
@@ -70,9 +72,9 @@ export interface DSelectSignature {
     maxVisibleChips?: number;
     /**
      * Parses pasted text into a batch of records or options. A synchronous nullish result leaves
-     * native paste alone; a promise always prevents it. Arrays add the pickable ones and clear
-     * the original query, so a disabled or action option is skipped. Async results lose authority to newer selection intent; newer typing
-     * and sessions keep their query.
+     * native paste alone; a promise always prevents it. Arrays add the pickable ones and clear the
+     * original query, so a disabled or action option is skipped. Async results lose authority to
+     * newer selection intent; newer typing and sessions keep their query.
      */
     parsePaste?: SelectHostArgs["parsePaste"];
     /** The select's recipe or family, fixed at construction. */
@@ -82,7 +84,10 @@ export interface DSelectSignature {
      * customization key.
      */
     legacyKind?: string | string[];
-    /** Declares recipe config keys and their live base values. Requires `@kind`; core keys are reserved. */
+    /**
+     * Declares recipe config keys and their live base values. Requires `@kind`; core keys are
+     * reserved.
+     */
     kindConfig?: Record<string, unknown>;
     /**
      * Every text the select draws or speaks, by key: a translated string, `{ translationKey }`
@@ -106,8 +111,8 @@ export interface DSelectSignature {
     /** A recipe's own data, passed to customizations as `context.kindContext`. */
     kindContext?: object;
     /**
-     * The call site's data, passed to customizations as `context.instanceContext`. A recipe forwards the
-     * one it was given.
+     * The call site's data, passed to customizations as `context.instanceContext`. A recipe
+     * forwards the one it was given.
      */
     instanceContext?: object;
     /**
@@ -118,19 +123,31 @@ export interface DSelectSignature {
     options?: SelectEngineInit["options"];
     /** Loads options for a query. See `SelectEngineInit`. */
     load?: SelectEngineInit["load"];
-    /** Loader inputs, compared by own keys to reload the list: arrays by their elements, other values by identity. */
+    /**
+     * Loader inputs, compared by own keys to reload the list: arrays by their elements, other
+     * values by identity.
+     */
     loadContext?: SelectEngineInit["loadContext"];
     /** The record field, or a predicate, a client list filters by. See `SelectEngineInit`. */
     filterBy?: SelectEngineInit["filterBy"];
     /** Record field holding each option's value. Defaults to `id`. */
     valueField?: string;
-    /** Maps an id to the key that decides identity, such as a lowercasing one for usernames. Ids match exactly without it. Read once. */
+    /**
+     * Maps an id to the key that decides identity, such as a lowercasing one for usernames. Ids
+     * match exactly without it. Read once.
+     */
     normalizeKey?: SelectEngineInit["normalizeKey"];
     /** Record field holding each option's label. Defaults to `name`. */
     labelField?: string;
-    /** Record field holding each option's icon name. Without it, an option has an icon only when given one. */
+    /**
+     * Record field holding each option's icon name. Without it, an option has an icon only when
+     * given one.
+     */
     iconField?: string;
-    /** Record field holding each option's description. Without it, an option has a description only when given one. */
+    /**
+     * Record field holding each option's description. Without it, an option has a description only
+     * when given one.
+     */
     descriptionField?: string;
     /** Records already resolved for the ids in `@value`. See `SelectEngineInit`. */
     valueRecords?: SelectEngineInit["valueRecords"];
@@ -191,9 +208,9 @@ export interface DSelectSignature {
      */
     searchIcon?: string;
     /**
-     * Id of a visible caption that names the control, for a field whose caption is already on
-     * the page. It replaces `texts.ariaLabel` on every part of the control, and the held value, or
-     * the count of a compact multiple select, is read after it. An enabled static trigger that shows
+     * Id of a visible caption that names the control, for a field whose caption is already on the
+     * page. It replaces `texts.ariaLabel` on every part of the control, and the held value, or the
+     * count of a compact multiple select, is read after it. An enabled static trigger that shows
      * its value as text reads it from its contents instead.
      */
     ariaLabelledBy?: string;
@@ -243,7 +260,10 @@ export interface DSelectSignature {
      * open (keyed off the overlay's expanded state). Defaults to `angle-up` / `angle-down`.
      */
     caretIcon?: string | { open?: string; closed?: string };
-    /** Whether the trigger shows its caret. Defaults to `true`; set `false` for an icon-only trigger. */
+    /**
+     * Whether the trigger shows its caret. Defaults to `true`; set `false` for an icon-only
+     * trigger.
+     */
     showCaret?: boolean;
     /**
      * A class for the portaled overlay and the mobile modal, which styles on the root never
@@ -431,8 +451,8 @@ export interface DSelectSignature {
       group: SelectGroupInfo,
     ];
     /**
-     * One placeholder row, shown while a page of rows loads (the first load, or more rows
-     * arriving at the end of the list). Repeated per row, so it should match the shape of `:option`.
+     * One placeholder row, shown while a page of rows loads (the first load, or more rows arriving
+     * at the end of the list). Repeated per row, so it should match the shape of `:option`.
      */
     skeleton?: [];
     /**
@@ -761,7 +781,7 @@ export default class DSelect extends Component<DSelectSignature> {
       class="d-select"
       data-select-id={{this.listboxId}}
       data-selection-removal={{this.presenter.selectionRemovalSurface}}
-      data-unresolved={{if this.presenter.hasUnresolvedSelection "true"}}
+      data-unresolved={{if this.engine.hasUnresolvedSelection "true"}}
       {{! Desktop typeahead owns the field id on its input; every other surface needs it on
         the root because no trigger input renders there. }}
       id={{unless this.presenter.isDesktopTypeahead @id}}

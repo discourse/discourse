@@ -591,7 +591,9 @@ export default class SelectEngine {
       : Math.max(0, maximum - this.selectedCount);
   }
 
-  /** Whether a held value can be removed: one that isn't locked, in a select that may be emptied. */
+  /**
+   * Whether a held value can be removed: one that isn't locked, in a select that may be emptied.
+   */
   get hasRemovableValue(): boolean {
     if (this.#keepsValue) {
       return false;
@@ -602,7 +604,9 @@ export default class SelectEngine {
     return this.#heldValues.some((value) => !this.isLockedValue(value));
   }
 
-  /** Whether the field must always hold its single value (`"never"`); never true for multi-select. */
+  /**
+   * Whether the field must always hold its single value (`"never"`); never true for multi-select.
+   */
   get #keepsValue(): boolean {
     return this.config.clearMode === "never" && !this.multiple;
   }
@@ -1000,8 +1004,8 @@ export default class SelectEngine {
   }
 
   /**
-   * The resolved option a view shows for a value key: the key-scope record with every source's settings
-   * merged. `undefined` when no source knows the key and the view brought no input.
+   * The resolved option a view shows for a value key: the key-scope record with every source's
+   * settings merged. `undefined` when no source knows the key and the view brought no input.
    *
    * @param key - A normalized key, as {@link SelectArgsView#valueKey} returns.
    * @param view - The surface asking.
@@ -1017,9 +1021,9 @@ export default class SelectEngine {
   }
 
   /**
-   * The resolved option the held surfaces show for a held record: the key's record, with what every source
-   * knows merged, and the held view's options outranking the rest. The record passed is the floor
-   * when nothing else knows its key.
+   * The resolved option the held surfaces show for a held record: the key's record, with what every
+   * source knows merged, and the held view's options outranking the rest. The record passed is the
+   * floor when nothing else knows its key.
    *
    * @param record - A held record, resolved or not.
    */
@@ -1486,7 +1490,9 @@ export default class SelectEngine {
     return this.#valueResolver.isCustomUnresolvedRecord(record);
   }
 
-  /** One input per held key, over the key's record, through native content and the extras at rest. */
+  /**
+   * One input per held key, over the key's record, through native content and the extras at rest.
+   */
   #composeHeldView(): Map<string, SelectOption> {
     const inputs: SelectOption[] = [];
     for (const value of this.#heldValues) {
@@ -1518,9 +1524,9 @@ export default class SelectEngine {
   }
 
   /**
-   * Whether picking an entry is refused: the key's merged resolved option is disabled. The view tier is the
-   * row the list shows for the key while a list is shown, and the key's known option at rest
-   * otherwise; then `@valueRecords`, the entry itself at pick tier, and the matching answer.
+   * Whether picking an entry is refused: the key's merged resolved option is disabled. The view
+   * tier is the row the list shows for the key while a list is shown, and the key's known option at
+   * rest otherwise; then `@valueRecords`, the entry itself at pick tier, and the matching answer.
    */
   #isDisabledPick(entry: SelectOptionLike): boolean {
     const record = recordOf(entry) as SelectRecord;
@@ -1724,12 +1730,11 @@ export default class SelectEngine {
       .filter((record): record is SelectRecord => record != null);
   }
 
-  // Multi-select only: re-emit each id in its resolved source record's native type, so a held
-  // parent/URL-typed id (a string `"5"`) and a freshly-picked native id (`3`) never leave as a
-  // mixed-type array. An id that resolves to no known record passes through unchanged — its type is
-  // unknowable — and order is preserved. Single-select already emits the native id, so its value
-  // is returned untouched. Matching is by string form, so coercion never changes which option is
-  // selected, only the emitted type.
+  /**
+   * Multi-select only: re-emits each id in its record's native type, so a held string `"5"` and
+   * a picked `3` never leave as a mixed-type array. An id with no known record passes through
+   * unchanged. Matching is by string form, so coercion changes only the emitted type.
+   */
   #coerceValue(
     value: SelectValue,
     lookUp: (value: SelectId) => SelectRecord | undefined

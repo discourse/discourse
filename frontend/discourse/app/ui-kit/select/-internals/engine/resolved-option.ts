@@ -235,8 +235,8 @@ export class ResolvedOptions {
   }
 
   /**
-   * The resolved option a view would show for a key, built afresh and never memoised, for reads such as
-   * matching that must not keep resolved options alive.
+   * The resolved option a view would show for a key, built afresh and never memoised, for reads
+   * such as matching that must not keep resolved options alive.
    *
    * @param key - A normalized key.
    * @param view - The surface asking.

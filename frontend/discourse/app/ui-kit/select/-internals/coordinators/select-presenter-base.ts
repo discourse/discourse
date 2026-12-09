@@ -18,7 +18,9 @@ export interface OptionsPresenter {
   readonly entryFocus: DRovingFocusEntry;
   /** Whether Up and Down wrap around at the ends of the list. */
   readonly wrapsNavigation?: boolean;
-  /** Whether the list has no search field, so a typed letter moves to an option starting with it. */
+  /**
+   * Whether the list has no search field, so a typed letter moves to an option starting with it.
+   */
   readonly isStatic?: boolean;
   /**
    * What typing is for, while nothing is typed; empty when there is nothing to say. `listed`
@@ -62,13 +64,8 @@ export default class SelectPresenterBase {
   }
 
   /**
-   * Whether the cursor enters on the held option. This outranks first-row entry and so also
-   * applies to `button`, whose "wait for the user" rule exists to avoid pre-highlighting an
-   * *arbitrary* row — the user's own choice is not one.
-   *
-   * Excluded while filtering (the first match is what Enter should take, not a row the user
-   * already holds) and for a multi-select, where activating a selected row would make Enter
-   * call `deselect` and silently drop a value.
+   * Whether the cursor enters on the held option. Not while filtering, where Enter should take
+   * the first match, and not in a multi-select, where Enter on a held row would remove it.
    */
   get shouldActivateSelected(): boolean {
     return (
@@ -78,11 +75,12 @@ export default class SelectPresenterBase {
     );
   }
 
-  /** Whether the resolved disabled option prevents opening or mutation. */
+  /** Whether the `disabled` config blocks opening and changes. */
   get isDisabled(): boolean {
     return this.#engine.config.disabled ?? false;
   }
 
+  /** Whether activation is blocked; subclasses add their own reasons. */
   get isLocked(): boolean {
     return this.isDisabled;
   }
@@ -110,12 +108,7 @@ export default class SelectPresenterBase {
     return debounce === true ? INPUT_DELAY : debounce || 0;
   }
 
-  /**
-   * The built-in limit hint, or `undefined` when neither bound applies. At-max wins over
-   * below-min so a `minimum > maximum` misconfiguration still reads sensibly. Rendered in the
-   * panel's top zone (a sibling of the list, not inside it), so it never competes with the
-   * footer or an error body for the same edge.
-   */
+  /** The limit hint, or `undefined` when no bound applies. The maximum wins when both do. */
   get limitMessage(): string | undefined {
     let message = "";
     if (this.#engine.atMaximum) {

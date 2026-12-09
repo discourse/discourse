@@ -61,8 +61,8 @@ export interface SelectRow {
   /** The option behind the row, with its settings. */
   option: SelectOption;
   /**
-   * What the row shows: its key's resolved option, or for a row that stands for no value key, a resolved option of
-   * its own option.
+   * What the row shows: its key's resolved option, or for a row that stands for no value key, a
+   * resolved option of its own option.
    */
   resolved: SelectResolvedOption;
   /** The group a boundary row belongs to; absent on every other row. */
@@ -208,7 +208,10 @@ export interface SelectControl {
   close(): void;
   /** Selects a record, honouring the settings of an option passed instead. */
   select(entry: SelectOptionLike): void;
-  /** Adds eligible entries in one change, skipping disabled and action options; single-select chooses the first new one. */
+  /**
+   * Adds eligible entries in one change, skipping disabled and action options; single-select
+   * chooses the first new one.
+   */
   selectMany(entries: readonly SelectOptionLike[]): void;
   /** Removes a record if held; single-select clears its held record. */
   deselect(entry: SelectOptionLike): void;
@@ -261,7 +264,10 @@ export type SelectValueRecordsBuilder = (
 
 /** What `onChange`, `onSelect` and `onDeselect` receive besides the values and records. */
 export interface SelectChange {
-  /** `"clear"` when the selection was cleared (locked values stay); absent when records were removed one by one. */
+  /**
+   * `"clear"` when the selection was cleared (locked values stay); absent when records were removed
+   * one by one.
+   */
   reason?: "clear";
   /** The config snapshot shared with the change middleware. */
   config: SelectConfig;
@@ -425,7 +431,9 @@ export interface SelectEngineInit extends SelectPresentationArgs {
   /** Field holding a record's label. Defaults to `"name"`. */
   labelField?: string;
 
-  /** Field holding a record's icon name. Without it, an option shows an icon only when given one. */
+  /**
+   * Field holding a record's icon name. Without it, an option shows an icon only when given one.
+   */
   iconField?: string;
 
   /**
@@ -465,8 +473,8 @@ export interface SelectEngineInit extends SelectPresentationArgs {
 
   /**
    * Batch counterpart to `resolveValue` for multi-select:
-   * `(values, { signal, config }) => records | Promise<records>`. The engine calls it once for the uncached
-   * ids (cached / seeded ids are skipped) so N chips never mean N requests. Omitted or errored
+   * `(values, { signal, config }) => records | Promise<records>`. The engine calls it once for
+   * the uncached ids (cached / seeded ids are skipped) so N chips never mean N requests. Omitted or errored
    * ids become fallbacks.
    */
   resolveValues?: (
@@ -516,8 +524,9 @@ export interface SelectEngineInit extends SelectPresentationArgs {
   ) => SelectOptionLike[];
 
   /**
-   * Groups the filtered options by a record field name or `(record, config) => key`. A group without a
-   * header of either kind gets an unlabeled divider, except at the head of the list or when
+   * Groups the filtered options by a record field name or `(record, config) => key`. A group
+   * without a header of either kind gets an unlabeled divider, except at the head of the list or
+   * when
    * `groupDividers` is false. A client source merges every row of a key into one group; a
    * source that pages groups consecutive rows, so a later page only extends the last group or
    * adds new ones, and a key that comes back starts another group.

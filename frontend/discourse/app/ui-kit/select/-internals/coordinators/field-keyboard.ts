@@ -49,7 +49,6 @@ export function handleFieldKeydown(
       input.setSelectionRange(caret, caret);
     }
   }
-  // Clearability governs the visible clear control, not empty-query keyboard removal.
   if (!event.isComposing && input.value === "" && engine.hasValue && !locked) {
     if (multiple && selectionInField && event.key === "Backspace") {
       event.preventDefault();

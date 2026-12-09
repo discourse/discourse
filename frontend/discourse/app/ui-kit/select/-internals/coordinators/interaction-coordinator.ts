@@ -30,9 +30,8 @@ interface InteractionCoordinatorInit {
 
 export default class InteractionCoordinator {
   /**
-   * The filter input element, handed to `dRovingFocus` as the combobox controller
-   * (keydown binds to it; `aria-activedescendant` is written on it). In `typeahead` it is
-   * the trigger input; in `button` it is the in-panel filter.
+   * The roving controller: the query input for a typeahead (in the trigger, or in the mobile
+   * modal), the panel filter for button, the root for desktop static.
    */
   @tracked filterInput: HTMLElement | null = null;
 
@@ -54,11 +53,7 @@ export default class InteractionCoordinator {
    */
   @tracked usesDirectFocus = false;
 
-  /**
-   * Empty `@untriggers` for `typeahead`: keeps DMenu's default click-to-open on the whole
-   * trigger while disabling close-on-click, so clicking the open trigger/input doesn't
-   * toggle it shut (see template).
-   */
+  /** Passed as `@untriggers` for typeahead; see the template. */
   emptyTriggers: string[] = [];
 
   /** Identifies an open session for deferred context checks. */
@@ -151,10 +146,6 @@ export default class InteractionCoordinator {
     this.#isMultiple = isMultiple;
     this.#clearActive = clearActive;
     this.#holdTypeAhead = holdTypeAhead;
-    // A pointer press outside the widget ends the interaction, so a focused custom-selection
-    // field reverts to its resting markup. The browser leaves DOM focus on the input when the
-    // press lands on a non-focusable element, so revert explicitly rather than waiting for a
-    // blur that never comes; the overlay's own close-on-click-outside runs in parallel.
     document.addEventListener(
       "pointerdown",
       this.#handleOutsidePointerDown,
@@ -185,7 +176,7 @@ export default class InteractionCoordinator {
     );
   }
 
-  /** Called after render so selecting the first item can latch without backtracking. */
+  /** Latches the strip for this open session. Never call it during render. */
   @action
   latchSelectionStrip(): void {
     if (this.isExpanded && this.#presenter.selectionStripEligible) {
@@ -460,11 +451,8 @@ export default class InteractionCoordinator {
       this.#menu?.show();
       return;
     }
-    // Keyboard clear for a focusable root: it has no text input, so the closed trigger
-    // IS their empty-query state and Backspace/Delete empties the selection. Not gated on
-    // `@clearMode="button"`, which only adds the visible × control, for the same reason the typeahead
-    // path is not: the family this replaces clears from an empty filter unconditionally, and
-    // gating it here left a static select with no way out at all.
+    // A root has no text input, so Backspace or Delete clears the selection whatever
+    // @clearMode="button" says.
     if (
       this.#engine.hasRemovableValue &&
       (event.key === "Backspace" || event.key === "Delete")
@@ -542,8 +530,9 @@ export default class InteractionCoordinator {
    * Keeps focus on the controller (the query input or the static trigger) when an option is
    * pointer-selected: preventing the `mousedown` default stops it blurring, which would
    * otherwise close a typeahead menu before the option's `click` resolves, and leave a multi
-   * popup that stays open with focus on an option instead of where the keyboard was. Lists
-   * whose options take real focus (static in the mobile modal, touch screen readers) keep it.
+   * popup that stays open with focus on an option instead of where the keyboard was.
+   * Non-typeahead lists whose options take real focus (static in the mobile modal, touch
+   * screen readers) keep it.
    */
   @action
   preventPointerBlur(event: MouseEvent): void {
@@ -553,13 +542,8 @@ export default class InteractionCoordinator {
   }
 
   /**
-   * Keeps focus in the query input when a press lands on the trigger but outside that input —
-   * the caret indicator, the leading icon, or the padding around them.
-   *
-   * Without this the input blurs on `mousedown` and is refocused by the open that follows, and
-   * that churn swallows the open entirely: pressing the caret did nothing whenever the input
-   * already held focus, which is every time after the first use. A press that starts on the
-   * input itself is left alone, so the browser still places the text caret where it was clicked.
+   * Keeps focus in the query input when a press lands elsewhere on the trigger. Otherwise the
+   * blur swallows the open. A press on the input keeps the browser's caret placement.
    */
   @action
   preventTriggerBlur(event: MouseEvent): void {
@@ -607,11 +591,8 @@ export default class InteractionCoordinator {
   }
 
   /**
-   * A panel control lost focus. Mirrors {@link handleTriggerBlur} — close when focus
-   * leaves the whole widget — but DESKTOP ONLY: on mobile the overlay is a modal that owns its
-   * dismissal (and whose `content` is undefined, so the containment guard can't run), and closes
-   * with `focusTrigger: false` so a Tab-forward off the last footer control lands on the next page
-   * control rather than being yanked back to the trigger.
+   * Closes when focus leaves the whole widget, on desktop only. The mobile modal owns its
+   * dismissal. Closes without refocusing the trigger, so Tab continues to the next control.
    */
   @action
   handlePanelFocusOut(event: FocusEvent): void {
@@ -666,10 +647,6 @@ export default class InteractionCoordinator {
     this.#menu?.close();
   }
 
-  // True when focus moved to a real element outside both the trigger and the overlay content — the
-  // signal that the whole widget lost focus. A `null` relatedTarget is treated as "stayed" (an
-  // in-widget non-focusable click; a truly-outside non-focusable click is caught by
-  // close-on-click-outside), matching the documented trigger-blur edge above.
   /**
    * Which way a horizontal arrow points for a menu item, whose list opens beside its row: toward
    * the list (Right, or Left in a right-to-left layout) or back toward the row.
@@ -683,6 +660,10 @@ export default class InteractionCoordinator {
     return (event.key === "ArrowRight") !== rtl ? "toward-list" : "toward-row";
   }
 
+  /**
+   * Whether focus moved to an element outside the trigger and the overlay. A null target counts
+   * as staying.
+   */
   #focusEscapedWidget(next: EventTarget | null): boolean {
     if (!(next instanceof Node)) {
       return false;
@@ -730,18 +711,8 @@ export default class InteractionCoordinator {
   }
 
   /**
-   * Resets the query so the next open starts clean, for every variant.
-   *
-   * A query is draft state that belongs to the session that typed it, and closing ends that
-   * session — so a reopened list must never arrive still narrowed by a term the reader has moved
-   * on from and can no longer see a reason for. That holds wherever the query lives: in the
-   * trigger for a typeahead, or in the panel for a button variant, where it is doubly hidden
-   * because the trigger is showing the value instead.
-   *
-   * Unguarded by the open→closed transition, unlike `@onClose`: a spurious close only fires when
-   * the panel is already shut, where clearing is inert.
-   *
-   * Multi-select also resets on an add, because its menu stays open after selection.
+   * Clears the query on every close. A spurious close is harmless because the panel is already
+   * shut.
    */
   #resetQueryOnClose(): void {
     this.#engine.setFilter("");

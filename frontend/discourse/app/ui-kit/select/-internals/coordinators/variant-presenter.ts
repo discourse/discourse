@@ -159,32 +159,16 @@ export default class VariantPresenter
   }
 
   /**
-   * The ARIA role for the floated panel, decided by whether the panel owns a controller of its
-   * own. Only the panel-searchable variant does; a select-only trigger is itself the combobox and
-   * a typeahead keeps its query input in the trigger, so both leave the panel holding nothing but
-   * the list. Wrapping that in a `dialog` puts a container between the combobox and the options
-   * its `aria-activedescendant` points at, which is not the structure APG describes; `none` keeps
-   * the element a presentational wrapper.
-   *
-   * A searchable panel is a genuine composite surface, which is what
-   * {@link triggerRootHasPopup} promises there — dropping the role would make that promise false.
-   * Mobile is unaffected either way, since there the panel is a `DModal`.
+   * `dialog` for the panel that holds its own filter input; `none` elsewhere, so nothing sits
+   * between the combobox and its options.
    */
   get panelContentRole(): FloatContentRole {
     return this.isPanelSearchable ? "dialog" : "none";
   }
 
   /**
-   * `aria-haspopup` names what the trigger opens, and the control variants open different
-   * things.
-   *
-   * `static` is a select-only combobox: its `aria-controls` points at the listbox, and the
-   * listbox is what a reader is being sent to — so `listbox` is both correct and consistent
-   * with that reference.
-   *
-   * A button trigger is a disclosure. What it opens is a dialog (the panel, or the mobile
-   * typeahead's modal), and that dialog holds a query input as well as the list. Calling it a
-   * listbox told a reader to expect a list and hid the input they actually land on.
+   * `listbox` for a static combobox; `dialog` for a button root, whose popup holds a query input
+   * as well as the list.
    */
   get triggerRootHasPopup(): string | undefined {
     if (this.isStatic) {
@@ -194,21 +178,9 @@ export default class VariantPresenter
   }
 
   /**
-   * The accessible name for a focusable trigger root — the `role` lives on the `<div>`, so the
-   * name must too. The desktop typeahead names its inner `role="combobox"` input instead (via
-   * `ComboboxQueryInput @label`), so the root stays unnamed there.
-   *
-   * An author-supplied name REPLACES name-from-contents, so naming the root with the field label
-   * alone made the held value unspeakable: a category picker showing "Support" announced only
-   * "Options, button". The value is composed in rather than dropped, because the label still has
-   * to say what the control is FOR — the visible text alone would not.
-   *
-   * A focusable static combobox is the exception: browsers expose its contents as its value
-   * and screen readers speak it beside the name, so composing it in read it twice. A disabled
-   * one leaves the tab order, and browsers then expose no value, so it keeps the composed name.
-   * So does an icon-only one, whose contents hold no text to expose.
-   *
-   * Multi-select held labels are exposed through a separate description.
+   * The focusable root's name: the label plus the held value, since an explicit name replaces
+   * name-from-contents. A focusable static combobox already exposes its contents, so it gets the
+   * label alone, unless it is disabled or icon-only. Multi-select labels go in a description.
    */
   get triggerRootLabel(): string | undefined {
     if (!this.triggerTakesFocus || this.ariaLabelledBy) {
@@ -291,7 +263,9 @@ export default class VariantPresenter
     );
   }
 
-  /** The clear control's accessible name — `"Clear all"` for multi, `"Clear selection"` otherwise. */
+  /**
+   * The clear control's accessible name — `"Clear all"` for multi, `"Clear selection"` otherwise.
+   */
   get clearLabel(): string {
     return this.#engine.text(this.#getArgs().multiple ? "clearAll" : "clear");
   }
@@ -386,7 +360,6 @@ export default class VariantPresenter
     );
   }
 
-  /** Compact and overflow controls announce the entire held count. */
   /**
    * What a caption named by `@ariaLabelledBy` is followed by: the held value of a single select, or
    * the count of a compact multiple one. The caption replaces `label`, so the value the composed
@@ -454,18 +427,17 @@ export default class VariantPresenter
     return this.ariaLabelText;
   }
 
-  /** Mobile typeahead: the query input lives inside the modal (the trigger only shows the value). */
+  /**
+   * Mobile typeahead: the query input lives inside the modal (the trigger only shows the value).
+   */
   get isMobileTypeahead(): boolean {
     return this.isTypeahead && this.overlayIsModal;
   }
 
   /**
-   * Whether roving uses the `active-descendant` strategy — the combobox controller keeps DOM
-   * focus and `aria-activedescendant` drives the highlight — rather than `roving-tabindex`
-   * through the options. The controller is the query input for `typeahead` and the trigger
-   * `<div>` for desktop `static` (a WAI-ARIA select-only combobox). Only **static in the mobile
-   * modal** roves the tabindex: its list lives in an `aria-modal` dialog, so DOM focus must move
-   * into the listbox rather than stay on the out-of-modal trigger.
+   * Whether the controller keeps DOM focus and `aria-activedescendant` drives the highlight.
+   * False for static in the mobile modal and for a touch screen reader session, where real focus
+   * moves through the options.
    */
   get usesActiveRoving(): boolean {
     return !this.#usesDirectFocus() && !(this.isStatic && this.overlayIsModal);
@@ -501,8 +473,8 @@ export default class VariantPresenter
   }
 
   /**
-   * The fallback is the whole distinction between the four values: `button` restores a held
-   * value but highlights nothing without one, so it cannot share `typeahead`'s.
+   * Where the cursor lands when the list opens. `button` lands on a held value or nothing;
+   * typeahead falls back to the first row.
    */
   get entryFocus(): DRovingFocusEntry {
     if (this.#usesDirectFocus()) {
@@ -514,16 +486,6 @@ export default class VariantPresenter
         : "selected-or-none";
     }
     return this.shouldAutoActivateFirst ? "first" : "none";
-  }
-
-  /**
-   * Whether any held id is displaying as an unresolved fallback, stamped on the trigger as
-   * `data-unresolved`. The state is otherwise expressed differently per variant — a muted span
-   * for a chip or a control, but only the input's value text on a desktop typeahead, where
-   * there is no element to mark — so this is the one hook that reads the same everywhere.
-   */
-  get hasUnresolvedSelection(): boolean {
-    return this.#engine.hasUnresolvedSelection;
   }
 
   get fallbackSelectionLabel(): string {

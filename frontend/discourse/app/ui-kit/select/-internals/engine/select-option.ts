@@ -70,8 +70,9 @@ const NO_SETTINGS = Object.freeze({});
 const BOUND_ACTIONS = new WeakSet<object>();
 
 /**
- * The record each engine-built resolved option stands for. A resolved option handed back as an entry means its record
- * and nothing more, so its merged properties are never stored again as one source's settings.
+ * The record each engine-built resolved option stands for. A resolved option handed back as an
+ * entry means its record and nothing more, so its merged properties are never stored again as one
+ * source's settings.
  */
 const RESOLVED_RECORDS = new WeakMap<object, object>();
 

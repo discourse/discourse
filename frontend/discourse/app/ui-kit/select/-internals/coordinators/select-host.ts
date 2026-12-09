@@ -100,8 +100,8 @@ export default class SelectHost {
   listbox: WindowedListCoordinator;
 
   /**
-   * Reads selection labels after the trigger records synchronous resolution outcomes.
-   * Sync cache reads track async arrivals without starting another resolution.
+   * Writes `data-value` and `data-name` on the root. It reads names from the cache only, so it
+   * never starts a lookup and updates when one lands.
    */
   selectionHooks = modifier((element: HTMLElement) => {
     const value = this.engine.value;
@@ -191,17 +191,13 @@ export default class SelectHost {
   /**
    * Composes an `aria-describedby` token list from the component's own description ids and the
    * consumer's `@describedBy`, dropping the empty ones.
-   *
-   * A merge rather than a fallback because both sides are real: the component describes its own
-   * state (the chip-navigation hint, the resting selection) while a form describes the field
-   * (its validation message). Letting either win silently discards the other, and the loss is
-   * inaudible to anyone not using a screen reader.
    */
   describedBy(...ids: Array<string | undefined | false>): string | undefined {
     const tokens = ids.filter(Boolean);
     return tokens.length ? tokens.join(" ") : undefined;
   }
 
+  /** The list source for `DAsyncContent`: loads a page and records the query it answers. */
   @action
   loadListContent(
     context: unknown,
@@ -214,8 +210,8 @@ export default class SelectHost {
       }
       return content;
     };
-    // Stamped at resolve time, not call time: an aborted-then-superseded load never reaches
-    // here, so the query read on resolution is the one these rows were fetched for.
+    // Stamped on resolve: a superseded load resolves with the current query's rows, so the query
+    // read here is the one they belong to. `report` skips aborted loads.
     if (options instanceof Promise) {
       return options.then((loaded) =>
         report(
@@ -238,11 +234,8 @@ export default class SelectHost {
   }
 
   /**
-   * Resolves the bound ids to chip descriptors for the multi trigger. Narrows to the
-   * array form; an empty value returns `undefined` (→ `:empty`). Uncached ids resolve in a
-   * single batch, and any id that can't resolve becomes an unresolved fallback chip
-   * (never a hole). Normalizing to rows here (not in the template) means the chips
-   * are built once per value change and stay referentially stable across re-renders.
+   * Resolves the held ids to chip rows, or `undefined` for an empty value. Uncached ids resolve
+   * in one batch; an id that can't resolve becomes a fallback row.
    */
   @action
   resolveMulti(

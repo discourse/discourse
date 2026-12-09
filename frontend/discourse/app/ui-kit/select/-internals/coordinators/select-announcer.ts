@@ -12,12 +12,10 @@ import SelectEngine, {
   type SelectValue,
 } from "discourse/ui-kit/select/select-engine";
 
-// How long a settled query waits before it is reported. Long, and deliberately so: a screen
-// reader echoes what is being typed, and that echo interrupts anything the page says underneath
-// it — so a report fired promptly is begun and then abandoned mid-word, which is worse than one
-// that arrives late. The wait has to outlast the echo, not merely the typing. This value matches
-// what long-standing accessible autocomplete implementations have converged on for the same
-// collision. Client filtering stays un-debounced, so the list itself never lags a keystroke.
+/**
+ * How long a settled query waits before it is reported. It must outlast the screen reader's
+ * typing echo, which cuts off anything spoken under it.
+ */
 const RESULT_REPORT_DELAY = 1400;
 
 /** A count report as last spoken or deliberately swallowed. */
@@ -53,7 +51,9 @@ interface SelectAnnouncerInit {
   getActiveOptionKey: () => string | null;
   reannounceActive: () => boolean;
   getShouldSuppressEntryCount: () => boolean;
-  /** Whether the list shows selected options as rows, which a multi-select does unless told not to. */
+  /**
+   * Whether the list shows selected options as rows, which a multi-select does unless told not to.
+   */
   listsHeldRows?: () => boolean;
   /**
    * Whether a pending reveal has waited long enough to show its frontier placeholders. The
@@ -83,11 +83,10 @@ export default class SelectAnnouncer {
   #reannounceActive: () => boolean;
   #speaksSinglePick: () => boolean;
 
-  // Deduping on the message rather than a count keeps a change silent whenever it does not
-  // change what the message says.
-  //
-  // Scoped to the query as well, because the same count for a *different* query is news: a reader
-  // who types on and hears nothing has no way to tell a settled search from a dropped keystroke.
+  /**
+   * The last count spoken or swallowed. Reports dedupe on the message alone; the query only
+   * tells a new search from more rows for the same one.
+   */
   #lastAnnouncedCount: AnnouncedCount | null = null;
 
   /**
@@ -98,30 +97,30 @@ export default class SelectAnnouncer {
    */
   #knownTotalQuery: string | null = null;
 
-  // A count waiting to learn whether the cursor moved — see `announceCount`. Holds the message,
-  // the query it describes, where the cursor sat when it was scheduled, and what was last known,
-  // so the resolve can tell a new search from more rows for the same one.
+  /** A count waiting to learn whether the cursor moved; see `announceCount`. */
   #pendingCount?: PendingCount;
 
   #suppressNextCount = false;
 
-  // Whether a "loading more" was announced and still owes its completion.
+  /** Whether a "loading more" was announced and still owes its completion. */
   #revealAnnounced = false;
 
-  // The last limit message announced, so re-crossing the cap boundary does not re-read it.
+  /** The last limit message spoken, so an in-place update that repeats it stays silent. */
   #lastAnnouncedLimit: string | null = null;
 
-  // The last keep-typing "characters remaining" announced, so a repeat isn't re-read.
+  /** The last keep-typing "characters remaining" announced, so a repeat isn't re-read. */
   #lastAnnouncedRemaining: number | null = null;
 
   /** The hint waiting for typing, or what opening says, to settle. */
   #hintTimer?: ReturnType<typeof discourseLater>;
 
-  // Once per open session: it says the same each time the query is emptied.
+  /** Once per open session: it says the same each time the query is emptied. */
   #typeHintAnnounced = false;
 
-  // Keyed on the query, not a flag: the hint unmounts and remounts as the window grows, and
-  // only a new query should re-read it.
+  /**
+   * Keyed on the query, not a flag: the hint unmounts and remounts as the window grows, and only
+   * a new query should re-read it.
+   */
   #narrowAnnouncedFor: string | null = null;
 
   constructor({
@@ -227,23 +226,9 @@ export default class SelectAnnouncer {
   }
 
   /**
-   * A freshly mounted listbox is a fresh context, so the count always announces on open even
-   * when it matches what the previous open announced. Updates while the list stays mounted
-   * keep deduping through {@link announceCount}.
-   *
-   * Except when opening seeds a cursor. The seeded row is announced with its own position in the
-   * set, from `aria-posinset`/`aria-setsize` — "1 of 15" — so a count fired in the same moment
-   * restates it through a second channel, and assistive tech speaks one of the two and drops the
-   * other. Observed against VoiceOver on both the select-only and query-input variants: the open
-   * that spoke the count never spoke the row, and the open that spoke the row never spoke the
-   * count, alternating between opens. The row wins because it says strictly more, and in the
-   * reader's own verbosity settings rather than ours.
-   *
-   * Only the count at *entry* is affected. A count that changes while the list stays open has no
-   * row announcement to compete with, and remains the only thing reporting the new set size.
-   *
-   * Recorded rather than skipped outright, so a later count change while the list stays open is
-   * still a change and still announces.
+   * Opening is a fresh context, so the count always announces, unless opening seeds a cursor:
+   * the row's own "1 of 15" says it, and readers drop one of two simultaneous reports. The count
+   * is recorded, so a later change still announces.
    */
   @action
   announceCountOnEntry(
@@ -265,27 +250,9 @@ export default class SelectAnnouncer {
   }
 
   /**
-   * Politely announces an empty result set — the count announcement for a count of zero.
-   *
-   * {@link announceCount} hangs off the list, which `{{#if items.length}}` unmounts the moment
-   * a query matches nothing, so the one outcome a reader most needs reported was the only one
-   * nothing reported. Shares the count's dedupe slot and its suppression flag rather than
-   * owning new ones: "no results" and "3 results" answer the same question about the same
-   * query, and a suppressed refilter must swallow either identically.
-   *
-   * Unlike {@link announceCount} there is no `serverPending` bail. A stale *count* is possible
-   * mid-flight because retention keeps the previous rows on screen; a stale *empty* is not —
-   * the empty branch renders only once a load has resolved to nothing.
-   *
-   * Held for the same delay as a count, and for a sharper reason. Emptying the list destroys the
-   * element the query input's `aria-controls` names, so the control momentarily points at nothing
-   * and its `aria-activedescendant` is stripped; a screen reader answers that by re-introducing the
-   * whole combobox, and that speech preempts anything said underneath it. Reported immediately,
-   * this was begun and abandoned — heard as "no results" arriving only sometimes.
-   *
-   * Both row branches in `#resolvePendingCount` are inert here by construction: with no rows
-   * the cursor cannot have moved to one, and the roving API is released along with the listbox, so
-   * there is nothing to ask for a re-read.
+   * Reports an empty result set through the count's dedupe slot and suppression flag. Held for
+   * the count's delay: the list unmounts the moment a query matches nothing, and the reader
+   * re-introduces the combobox, cutting off anything said at once.
    */
   @action
   announceNoResults(element: HTMLElement, [query]: [string?] = []): void {
@@ -745,28 +712,8 @@ export default class SelectAnnouncer {
   }
 
   /**
-   * Decides what a held count should do, now that the cursor has settled. Three outcomes, and
-   * only one of them is the count.
-   *
-   * **The cursor moved.** The row that became active announced itself along with its position in
-   * the set — "Banana, 1 of 1" — so a count fired for the same change restates it through a
-   * second channel and assistive tech speaks one of the two and drops the other. That is the
-   * collision {@link announceCountOnEntry} resolves at the open, arriving here through every
-   * later query.
-   *
-   * **A new search left the cursor where it was.** Narrowing two matches to the first one keeps
-   * the cursor on that row while its `aria-setsize` goes from 2 to 1, and nothing re-reads it — so
-   * the reader learns the count changed but never which option survived. Ask for the row again
-   * instead: it reports the match and the new set together, and in the reader's own verbosity
-   * settings. A count reaching here always describes a set that changed, since an unchanged one
-   * never gets this far.
-   *
-   * **The count, for the cases with no row to carry it.** No cursor at all (a variant that waits
-   * for the reader to move), or more rows arriving under a stationary cursor, where the set grew
-   * without the reader's question changing.
-   *
-   * A list that shows its selected options as rows skips the first two: its row speech is
-   * displaced by the selection speech (see {@link announceCount}), so its report is always spoken.
+   * Speaks a held count unless the cursor moved (the row says "N of M"), or a new search left the
+   * cursor in place (re-read the row instead). Held-row lists always speak it.
    */
   #resolvePendingCount(): void {
     const pending = this.#pendingCount;
@@ -820,11 +767,7 @@ export default class SelectAnnouncer {
       overridesCursor = false,
     }: ScheduleReportParams = {}
   ): void {
-    // A query that lands on exactly the set it already had is not news, whatever the reader typed
-    // to get there — and there is no honest way to say it. Announcing the unchanged count is
-    // audible only when the region's clear timer happens to have fired since it was last spoken,
-    // so it comes and goes with the reader's typing rhythm, which is the erratic re-announcement
-    // this work set out to remove. The typing echo already confirms the keystroke landed.
+    // An unchanged count is not news; the typing echo already confirms the keystroke.
     const last = this.#lastAnnouncedCount;
     if (
       !repeatable &&

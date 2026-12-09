@@ -30,7 +30,7 @@ interface OptionRow extends SelectRow {
   groupDescribedBy?: string;
 }
 
-/** A rendered list row: a navigable engine row or a frontier skeleton. */
+/** A rendered list row: an engine row or a frontier skeleton. */
 export type ListRow = OptionRow | SkeletonRow;
 
 /** The rows of one rendered list, with the facts the list reads about them. */
@@ -70,8 +70,8 @@ export default class WindowedListCoordinator {
    * placeholders appended while a server source is fetching MORE rows at the tail (a reveal),
    * so the pending page reads as "more coming" in the list. Gated on `showRevealPlaceholder`,
    * which also carries the fast-source delay (no flash) and excludes a re-query (which
-   * replaces the set rather than extending it). `buildItems` is recomputed per render on
-   * purpose — its output reflects live selection/special state as well as the displayed query.
+   * replaces the set rather than extending it). `buildListRows` runs on every render on
+   * purpose: its output reflects live selection state as well as the displayed query.
    *
    * The facts are counted in the same pass. Structural rows and frontier skeletons carry no
    * option position, so they count neither towards the cursor nor the set. A non-empty list
@@ -172,9 +172,9 @@ export default class WindowedListCoordinator {
    * chosen instead of opening at row one. The roving cursor cannot do this alone: it seeds
    * from the mounted rows, and a selection below the fold is not among them.
    *
-   * Deliberately a weaker condition than {@link shouldActivateSelected}, which governs where
-   * Enter lands and so excludes `multiple`. Scrolling changes nothing about what Enter does,
-   * and a multi-select's held rows are worth revealing too.
+   * Deliberately weaker than the presenter's `shouldActivateSelected`, which governs where Enter
+   * lands and so excludes `multiple`. Scrolling changes nothing about what Enter does, and a
+   * multi-select's held rows are worth revealing too.
    */
   revealRowIndex = (rows: readonly ListRow[]): number | undefined => {
     if (!this.#engine.hasValue || this.#engine.filter !== "") {
@@ -185,18 +185,10 @@ export default class WindowedListCoordinator {
   };
 
   /**
-   * Extends the virtualizer's window with the roving cursor's row once one exists (or the held
-   * selection before that), plus the group header for every mounted option.
-   *
-   * The seed in `dRovingFocus` can only see MOUNTED rows, and the reveal scroll that brings an
-   * off-window selection into view is deferred a runloop tick — so without this the seed of a
-   * windowed list never sees the selection, activates row zero instead, and then keeps row
-   * zero mounted. That is self-sustaining: the stale cursor stays mounted, so every later reconcile
-   * finds it still present and keeps it. The user-visible result is not a misplaced highlight
-   * but silent data loss — Enter activates row zero and replaces the held value with the first
-   * item, only ever past the fold.
-   *
-   * `??`, never `||`: index 0 is a legitimate index to keep mounted.
+   * Keeps the cursor's row mounted (or the held selection before a cursor exists), plus the text
+   * boundaries of every mounted group. Without it the roving seed never sees a selection below
+   * the fold, and Enter replaces the held value with row zero. Use `??`, not `||`: index 0 is
+   * valid.
    */
   mountedRows = (rows: readonly ListRow[]) => {
     const kept = this.#keptIndex(rows) ?? this.revealRowIndex(rows);
@@ -204,7 +196,7 @@ export default class WindowedListCoordinator {
 
     return (indices: readonly number[]) => {
       const extras: Array<number | undefined> = kept == null ? [] : [kept];
-      const collectHeader = (index: number) => {
+      const collectBoundaries = (index: number) => {
         const row = rows[index];
         const option = row && this.optionRow(row);
         if (!option || option.groupOrdinal == null) {
@@ -213,9 +205,9 @@ export default class WindowedListCoordinator {
         extras.push(...(boundaryIndices.get(option.groupOrdinal) ?? []));
       };
 
-      indices.forEach(collectHeader);
+      indices.forEach(collectBoundaries);
       if (kept != null) {
-        collectHeader(kept);
+        collectBoundaries(kept);
       }
       return extras.filter((index): index is number => index != null);
     };
@@ -407,9 +399,6 @@ export default class WindowedListCoordinator {
   @action
   releaseListbox(): void {
     cancel(this.#jumpTimer);
-    // Drop the roving highlight key on close so a reopened list does not render a stale
-    // `--active` (the modifier reports the active option only while it moves the cursor, so
-    // it never reports the clearing on teardown).
     this.activeOptionKey = null;
     this.#activeMountedKey = null;
     this.#activeMountedIndex.value = undefined;
@@ -438,11 +427,8 @@ export default class WindowedListCoordinator {
   }
 
   /**
-   * `dRovingFocus` reports the highlighted option element on every cursor move (and the
-   * initial auto-seed), or `null` when the highlight is cleared. We record its `key` so each
-   * option renders its own `--active` from state, including rows disabled under the cursor.
-   * The element carries the
-   * key via `data-option-key` (stamped in the template).
+   * Records the active option's `data-option-key` so each row renders its own `--active`,
+   * disabled rows included. `null` clears it.
    */
   @action
   trackActiveOption(

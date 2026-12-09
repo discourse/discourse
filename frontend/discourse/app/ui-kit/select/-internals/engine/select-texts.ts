@@ -427,7 +427,10 @@ export class SelectTextResolver {
     return undefined;
   }
 
-  /** Translates a `{ translationKey }` entry, catching a message that needs a value the text doesn't pass. */
+  /**
+   * Translates a `{ translationKey }` entry, catching a message that needs a value the text doesn't
+   * pass.
+   */
   #translate(key: string, locale: string, values: object): string | undefined {
     if (DEBUG && I18n.lookup(locale) === undefined) {
       this.#init.notices.warn(
