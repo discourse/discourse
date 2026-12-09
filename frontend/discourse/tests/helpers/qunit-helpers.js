@@ -106,7 +106,10 @@ import User from "discourse/models/user";
 import { clearResolverOptions } from "discourse/resolver";
 import { clearCallbacks as clearSelectKitCallbacks } from "discourse/select-kit/lib/plugin-api";
 import { enableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
-import { noteKeyboardEvidence } from "discourse/services/capabilities";
+import {
+  noteKeyboardEvidence,
+  resetInteractionModality,
+} from "discourse/services/capabilities";
 import {
   clearDisabledDefaultKeyboardBindings,
   clearExtraKeyboardShortcutHelp,
@@ -229,6 +232,7 @@ export function testCleanup(app) {
   resetMobile();
   resetEscapeLayersForTesting();
   noteKeyboardEvidence();
+  resetInteractionModality();
   resetAdditionalReportModes();
   resetAdminReportRelatedItemsRenderers();
   resetAdminDashboardSections();

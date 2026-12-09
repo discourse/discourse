@@ -179,7 +179,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
       presenter: this.presenter,
       announcer: this.host.announcer,
       listbox: this.listbox,
-      platform: this.capabilities,
+      capabilities: this.capabilities,
     });
     associateDestroyableChild(this, this.host);
     associateDestroyableChild(this, this.interaction);

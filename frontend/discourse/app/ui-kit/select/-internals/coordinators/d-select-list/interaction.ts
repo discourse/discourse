@@ -3,10 +3,10 @@ import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
 import { cancel, schedule } from "@ember/runloop";
 import { modifier } from "ember-modifier";
+import type { CapabilitiesService } from "discourse/services/capabilities";
 import type { DRovingFocusApi } from "discourse/ui-kit/modifiers/d-roving-focus";
 import type DSelectListPresenter from "discourse/ui-kit/select/-internals/coordinators/d-select-list/presenter";
 import { handleFieldKeydown } from "discourse/ui-kit/select/-internals/coordinators/field-keyboard";
-import { isTouchScreenReader } from "discourse/ui-kit/select/-internals/coordinators/interaction-modality";
 import type SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/select-announcer";
 import type WindowedListCoordinator from "discourse/ui-kit/select/-internals/coordinators/windowed-list-coordinator";
 import type SelectEngine from "discourse/ui-kit/select/select-engine";
@@ -54,7 +54,7 @@ export default class DSelectListInteraction {
   #engine: SelectEngine;
   #listbox: WindowedListCoordinator;
   #presenter: DSelectListPresenter;
-  #platform: { isIOS: boolean; isAndroid: boolean };
+  #capabilities: Pick<CapabilitiesService, "isTouchScreenReader">;
   #root: HTMLElement | null = null;
   #roving: DRovingFocusApi | null = null;
   #chipRoving: DRovingFocusApi | null = null;
@@ -70,7 +70,7 @@ export default class DSelectListInteraction {
       }
       const entering = !this.focused;
       if (entering) {
-        this.usesDirectFocus = isTouchScreenReader(this.#platform);
+        this.usesDirectFocus = this.#capabilities.isTouchScreenReader;
       }
       this.focused = true;
       // The list is always drawn, so its typing hint mounted before anyone could hear it.
@@ -124,14 +124,14 @@ export default class DSelectListInteraction {
     listbox: WindowedListCoordinator;
     /** Live presentation and lock state. */
     presenter: DSelectListPresenter;
-    /** The device's platform flags. */
-    platform: { isIOS: boolean; isAndroid: boolean };
+    /** The device's capabilities. */
+    capabilities: Pick<CapabilitiesService, "isTouchScreenReader">;
   }) {
     this.#announcer = options.announcer;
     this.#engine = options.engine;
     this.#listbox = options.listbox;
     this.#presenter = options.presenter;
-    this.#platform = options.platform;
+    this.#capabilities = options.capabilities;
     registerDestructor(this, () => {
       this.#destroyed = true;
       cancel(this.#focusCheck);
