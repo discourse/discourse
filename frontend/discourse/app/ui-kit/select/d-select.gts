@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { DEBUG } from "@glimmer/env";
-import { cached } from "@glimmer/tracking";
 import { assert, warn } from "@ember/debug";
 import { associateDestroyableChild } from "@ember/destroyable";
 import { action } from "@ember/object";
@@ -11,7 +10,6 @@ import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { cancel, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
-import { TrackedAsyncData } from "ember-async-data";
 import { modifier } from "ember-modifier";
 import DMenu from "discourse/float-kit/components/d-menu";
 import type { MenuOptions } from "discourse/float-kit/lib/constants";
@@ -34,6 +32,7 @@ import SelectHost, {
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/types";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
 import SingleTriggerDisplay from "discourse/ui-kit/select/-internals/parts/d-select/single-trigger-display";
+import describedBy from "discourse/ui-kit/select/-internals/parts/described-by";
 import keepAboveKeyboard from "discourse/ui-kit/select/-internals/parts/keep-above-keyboard";
 import MultiChips from "discourse/ui-kit/select/-internals/parts/multi-chips";
 import SelectPanel, {
@@ -45,7 +44,6 @@ import type {
   SelectCoreTexts,
   SelectEngineInit,
   SelectGroupInfo,
-  SelectHeldRow,
   SelectKindTexts,
   SelectResolvedOption,
   SelectTextWrapper,
@@ -652,7 +650,7 @@ export default class DSelect extends Component<DSelectSignature> {
 
   /** Description for every display-only trigger, merged with consumer help. */
   get triggerDescribedBy(): string | undefined {
-    return this.host.describedBy(
+    return describedBy(
       this.presenter.describeHeldLabels && this.engine.hasValue
         ? this.heldLabelsId
         : undefined,
@@ -663,15 +661,6 @@ export default class DSelect extends Component<DSelectSignature> {
   /** Stable association for the complete list of held labels. */
   get heldLabelsId(): string {
     return `${this.#listboxId}-held-labels`;
-  }
-
-  /**
-   * The held values resolved once, for both the trigger chips and the held-labels description.
-   * Separate lookups race: one landing re-renders the other, which aborts its own request.
-   */
-  @cached
-  get heldSelection(): TrackedAsyncData<readonly SelectHeldRow[] | undefined> {
-    return new TrackedAsyncData(this.host.resolveMulti(this.args.value));
   }
 
   /** The listbox id, wiring `aria-controls`/`aria-activedescendant`. */
@@ -823,7 +812,7 @@ export default class DSelect extends Component<DSelectSignature> {
         this.presenter.isTypeahead
         this.interaction.emptyTriggers
       }}
-      {{this.host.selectionHooks}}
+      {{this.host.dataAttributes}}
       {{on "keydown" this.interaction.handleControllerKeydown capture=true}}
       {{on "keydown" this.interaction.handleTriggerRootKeydown}}
       {{on "focusout" this.interaction.handleTriggerRootFocusOut}}
@@ -855,7 +844,6 @@ export default class DSelect extends Component<DSelectSignature> {
             <MultiChips
               @ariaOwns={{true}}
               @closeMenu={{menuArgs.close}}
-              @composeDescribedBy={{this.host.describedBy}}
               @describedBy={{this.triggerDescribedBy}}
               @editing={{this.interaction.queryActive}}
               @engine={{this.engine}}
@@ -881,7 +869,7 @@ export default class DSelect extends Component<DSelectSignature> {
               @placeholder={{this.presenter.queryPlaceholder}}
               @presenter={{this.presenter}}
               @registerInput={{this.interaction.registerTriggerInput}}
-              @selection={{this.heldSelection}}
+              @selection={{this.host.heldSelection}}
               @shouldCorrectKeyboardOcclusion={{this.interaction.shouldCorrectKeyboardOcclusion}}
               @shouldSelectOnFocus={{this.interaction.shouldSelectOnFocus}}
               @showMenu={{menuArgs.show}}
@@ -907,7 +895,6 @@ export default class DSelect extends Component<DSelectSignature> {
           {{else}}
             <SingleTriggerDisplay
               @closeMenu={{menuArgs.close}}
-              @composeDescribedBy={{this.host.describedBy}}
               @describedBy={{@describedBy}}
               @editing={{this.interaction.queryActive}}
               @engine={{this.engine}}
@@ -927,7 +914,7 @@ export default class DSelect extends Component<DSelectSignature> {
               @placeholder={{this.presenter.triggerPlaceholder}}
               @presenter={{this.presenter}}
               @registerInput={{this.interaction.registerTriggerInput}}
-              @resolveSelection={{this.host.resolveSingle}}
+              @resolveSelection={{this.engine.resolveHeldRecord}}
               @selectionId={{this.selectionId}}
               @shouldCorrectKeyboardOcclusion={{this.interaction.shouldCorrectKeyboardOcclusion}}
               @shouldSelectOnFocus={{this.interaction.shouldSelectOnFocus}}
@@ -996,7 +983,7 @@ export default class DSelect extends Component<DSelectSignature> {
             @onOptionMousedown={{this.interaction.preventPointerBlur}}
             @onRegisterListbox={{this.interaction.registerListbox}}
             @presenter={{this.presenter}}
-            @resolveSelection={{this.host.resolveMulti}}
+            @resolveSelection={{this.engine.resolveHeldRows}}
             @returnToInput={{if
               this.presenter.isDesktopTypeahead
               this.interaction.focusInput
@@ -1037,7 +1024,6 @@ export default class DSelect extends Component<DSelectSignature> {
                   <MultiChips
                     @ariaOwns={{false}}
                     @closeMenu={{menuArgs.close}}
-                    @composeDescribedBy={{this.host.describedBy}}
                     @describedBy={{@describedBy}}
                     @editing={{true}}
                     @engine={{this.engine}}
@@ -1066,7 +1052,7 @@ export default class DSelect extends Component<DSelectSignature> {
                     @registerInput={{this.interaction.captureFilter}}
                     @roleMode="search"
                     @searchIcon={{this.engine.config.searchIcon}}
-                    @selection={{this.heldSelection}}
+                    @selection={{this.host.heldSelection}}
                     @shouldCorrectKeyboardOcclusion={{this.interaction.shouldCorrectKeyboardOcclusion}}
                     @showMenu={{menuArgs.show}}
                     @triggerChipsInteractive={{true}}
@@ -1166,7 +1152,7 @@ export default class DSelect extends Component<DSelectSignature> {
     {{/if}}
     {{#if this.presenter.describeHeldLabels}}
       {{#if this.engine.hasValue}}
-        <DAsyncContent @asyncData={{this.heldSelection}}>
+        <DAsyncContent @asyncData={{this.host.heldSelection}}>
           <:loading></:loading>
           <:error></:error>
           <:content as |chips|>

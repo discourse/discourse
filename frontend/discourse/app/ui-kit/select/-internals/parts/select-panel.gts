@@ -441,13 +441,13 @@ export default class SelectPanel<State> extends Component<
                 {{willDestroy @host.listbox.releaseListbox}}
                 {{didInsert @host.feedback.recordRowCount list.rows.length}}
                 {{didUpdate @host.feedback.recordRowCount list.rows.length}}
-                {{! content.query is a key: a new query that returns the same rows must still
-                  be announced. }}
+                {{! Keyed on the query too: a new query that returns the same rows must still be
+                  announced. }}
                 {{didInsert
                   @host.announcer.announceCountOnEntry
                   list.setSize
                   @host.engine.total
-                  content.query
+                  content.queryKey
                   list.selectedCount
                   content.filter
                 }}
@@ -455,7 +455,7 @@ export default class SelectPanel<State> extends Component<
                   @host.announcer.announceCount
                   list.setSize
                   @host.engine.total
-                  content.query
+                  content.queryKey
                   list.selectedCount
                   content.filter
                 }}
@@ -480,7 +480,7 @@ export default class SelectPanel<State> extends Component<
                   disabledItems="focusable"
                   itemSelector="[role=option]"
                   itemsKey=(@presenter.rovingItemsKey list.rows)
-                  resetKey=content.query
+                  resetKey=content.queryKey
                   logicalCount=list.navigableCount
                   onActivate=@host.listbox.activateElement
                   onActiveChange=@host.listbox.trackActiveOption
@@ -702,8 +702,14 @@ export default class SelectPanel<State> extends Component<
                 <div
                   class="d-select__empty"
                   {{didInsert @host.feedback.recordRowCount 0}}
-                  {{didInsert @host.announcer.announceNoResults content.query}}
-                  {{didUpdate @host.announcer.announceNoResults content.query}}
+                  {{didInsert
+                    @host.announcer.announceNoResults
+                    content.queryKey
+                  }}
+                  {{didUpdate
+                    @host.announcer.announceNoResults
+                    content.queryKey
+                  }}
                 >
                   {{#if @blocks.empty}}
                     {{yield @state this.config to="empty"}}

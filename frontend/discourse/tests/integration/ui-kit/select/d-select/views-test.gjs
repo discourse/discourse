@@ -29,10 +29,10 @@ function customize(setup) {
   extendSelects((selects) => selects.forAll(setup));
 }
 
-/** Replaces a `SelectHost` method with a spy, to count re-runs a cached source spy can't see. */
-function spyOnHostCallback(host, name) {
-  const spy = sinon.spy(host[name]);
-  Object.defineProperty(host, name, { configurable: true, value: spy });
+/** Replaces a host or engine method with a spy, to count re-runs a cached source spy can't see. */
+function spyOnCallback(owner, name) {
+  const spy = sinon.spy(owner[name]);
+  Object.defineProperty(owner, name, { configurable: true, value: spy });
   return spy;
 }
 
@@ -152,7 +152,7 @@ module("Integration | ui-kit | select | DSelect | list view", function (hooks) {
     class Probe extends EngineProbe {
       constructor() {
         super(...arguments);
-        loadListContent = spyOnHostCallback(this.host, "loadListContent");
+        loadListContent = spyOnCallback(this.host, "loadListContent");
       }
     }
     await render(
@@ -210,12 +210,12 @@ module("Integration | ui-kit | select | DSelect | list view", function (hooks) {
     const options = [record];
     const value = ["a"];
     let loadListContent;
-    let resolveMulti;
+    let resolveHeldRows;
     class Probe extends EngineProbe {
       constructor() {
         super(...arguments);
-        resolveMulti = spyOnHostCallback(this.host, "resolveMulti");
-        loadListContent = spyOnHostCallback(this.host, "loadListContent");
+        resolveHeldRows = spyOnCallback(this.host.engine, "resolveHeldRows");
+        loadListContent = spyOnCallback(this.host, "loadListContent");
       }
     }
     await render(
@@ -229,7 +229,7 @@ module("Integration | ui-kit | select | DSelect | list view", function (hooks) {
       </template>
     );
     await dSelect().open();
-    const heldRuns = resolveMulti.callCount;
+    const heldRuns = resolveHeldRows.callCount;
     const listRuns = loadListContent.callCount;
     assert.true(
       heldRuns > 0,
@@ -252,7 +252,7 @@ module("Integration | ui-kit | select | DSelect | list view", function (hooks) {
       .dom('[data-value="a"] .d-select__option-description')
       .hasText("After detail", "the list reads the same presentation");
     assert.strictEqual(
-      resolveMulti.callCount,
+      resolveHeldRows.callCount,
       heldRuns,
       "held async data does not rerun"
     );
@@ -963,11 +963,14 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
           )
         )
       );
-      let resolveSingle;
+      let resolveHeldRecord;
       class Probe extends EngineProbe {
         constructor() {
           super(...arguments);
-          resolveSingle = spyOnHostCallback(this.host, "resolveSingle");
+          resolveHeldRecord = spyOnCallback(
+            this.host.engine,
+            "resolveHeldRecord"
+          );
         }
       }
       await render(
@@ -1019,7 +1022,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
         "Before detail",
         "the held resolved option carries the content description"
       );
-      const runs = resolveSingle.callCount;
+      const runs = resolveHeldRecord.callCount;
       assert.true(
         runs > 0,
         "the actual single held async-data boundary was exercised"
@@ -1055,7 +1058,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
         "content re-derives the description"
       );
       assert.strictEqual(
-        resolveSingle.callCount,
+        resolveHeldRecord.callCount,
         runs,
         "presentation never re-runs single held async data"
       );
@@ -1110,11 +1113,11 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
         )
       )
     );
-    let resolveMulti;
+    let resolveHeldRows;
     class Probe extends EngineProbe {
       constructor() {
         super(...arguments);
-        resolveMulti = spyOnHostCallback(this.host, "resolveMulti");
+        resolveHeldRows = spyOnCallback(this.host.engine, "resolveHeldRows");
       }
     }
     await render(
@@ -1141,7 +1144,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
         "Before b",
         "each chip has its resolved option name"
       );
-    const runs = resolveMulti.callCount;
+    const runs = resolveHeldRows.callCount;
     assert.true(
       runs > 0,
       "the real multi held async-data boundary was exercised"
@@ -1179,7 +1182,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
       "typing leaves the held icon at rest"
     );
     assert.strictEqual(
-      resolveMulti.callCount,
+      resolveHeldRows.callCount,
       runs,
       "neither presentation nor typing re-runs held async data"
     );
@@ -1201,11 +1204,11 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
         )
       )
     );
-    let resolveMulti;
+    let resolveHeldRows;
     class Probe extends EngineProbe {
       constructor() {
         super(...arguments);
-        resolveMulti = spyOnHostCallback(this.host, "resolveMulti");
+        resolveHeldRows = spyOnCallback(this.host.engine, "resolveHeldRows");
       }
     }
     await render(
@@ -1250,7 +1253,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
         "Before b",
         "the compact typeahead renders a strip for the overflow resolved option"
       );
-    const runs = resolveMulti.callCount;
+    const runs = resolveHeldRows.callCount;
     state.prefix = "After";
     await settled();
     assert
@@ -1273,7 +1276,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
       .dom('.d-select__strip-item[data-value="b"] .d-select__strip-label')
       .hasText("After b", "typing cannot change strip presentation");
     assert.strictEqual(
-      resolveMulti.callCount,
+      resolveHeldRows.callCount,
       runs,
       "the strip and screen-reader list do not rerun held async data"
     );
@@ -1627,9 +1630,9 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
       class Probe extends EngineProbe {
         constructor() {
           super(...arguments);
-          heldData = spyOnHostCallback(
-            this.host,
-            multiple ? "resolveMulti" : "resolveSingle"
+          heldData = spyOnCallback(
+            this.host.engine,
+            multiple ? "resolveHeldRows" : "resolveHeldRecord"
           );
         }
       }

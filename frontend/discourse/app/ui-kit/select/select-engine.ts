@@ -963,6 +963,55 @@ export default class SelectEngine {
   }
 
   /**
+   * The record a single select's trigger shows for its value: {@link resolveSelection} narrowed to
+   * the single form.
+   *
+   * @param value - The single value.
+   * @param opts - The load request, with its abort signal.
+   * @returns The record, a promise of it, or `undefined` for an empty value.
+   */
+  @bind
+  resolveHeldRecord(
+    value: SelectValue,
+    opts?: SelectLoadRequest
+  ): SelectRecord | Promise<SelectRecord | undefined> | undefined {
+    return this.resolveSelection(value, opts) as
+      | SelectRecord
+      | Promise<SelectRecord | undefined>
+      | undefined;
+  }
+
+  /**
+   * The rows the chips, the strip and the held-labels description list for a value, one per held
+   * id, whether the select is single or multiple.
+   *
+   * @param value - The value (an id, or an array of ids).
+   * @param opts - The load request, with its abort signal.
+   * @returns The rows, a promise of them, or `undefined` for an empty value.
+   */
+  @bind
+  resolveHeldRows(
+    value: SelectValue,
+    opts?: SelectLoadRequest
+  ):
+    | readonly SelectHeldRow[]
+    | Promise<readonly SelectHeldRow[] | undefined>
+    | undefined {
+    const resolved = this.resolveSelection(value, opts);
+    if (resolved == null) {
+      return undefined;
+    }
+    const describe = (records: SelectRecord | SelectRecord[]) =>
+      this.describeRecords(makeArray(records));
+    if (resolved instanceof Promise) {
+      return (resolved as Promise<SelectRecord | SelectRecord[] | void>).then(
+        (records) => (records ? describe(records) : undefined)
+      );
+    }
+    return describe(resolved);
+  }
+
+  /**
    * The record to display for a single value without awaiting — including the unresolved
    * fallback once an attempt has failed, so a trigger can tell "failed" (render the
    * fallback) from "still resolving" (`undefined`, render nothing).

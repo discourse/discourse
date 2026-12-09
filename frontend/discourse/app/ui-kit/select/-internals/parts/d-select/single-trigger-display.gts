@@ -3,6 +3,7 @@ import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DSkeleton from "discourse/ui-kit/d-skeleton";
 import type DSelectPresenter from "discourse/ui-kit/select/-internals/coordinators/d-select/presenter";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
+import describedBy from "discourse/ui-kit/select/-internals/parts/described-by";
 import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
 import keepAboveKeyboard from "discourse/ui-kit/select/-internals/parts/keep-above-keyboard";
 import SelectEngine, {
@@ -51,10 +52,6 @@ interface SingleTriggerDisplaySignature {
       value: unknown,
       request?: SelectLoadRequest
     ) => SelectRecord | Promise<SelectRecord | undefined> | undefined;
-    /** Composes the component and consumer description ids. */
-    composeDescribedBy: (
-      ...ids: Array<string | undefined | false>
-    ) => string | undefined;
     /** Opens the menu. */
     showMenu: () => void;
     /** Closes the menu. */
@@ -248,7 +245,7 @@ const SingleTriggerDisplay: TemplateOnlyComponent<SingleTriggerDisplaySignature>
           @ariaOwns={{true}}
           {{! Only the resting held value needs a description. Pending feedback can also
             render while focused, when the input must not describe that sibling. }}
-          @describedBy={{@composeDescribedBy
+          @describedBy={{describedBy
             (if
               (and @hasSelectionBlock @engine.hasValue (not @triggerFocused))
               @selectionId
