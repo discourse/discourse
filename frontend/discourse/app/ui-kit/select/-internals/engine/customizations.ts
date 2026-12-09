@@ -560,7 +560,10 @@ export default class SelectCustomizations {
         if (key === "texts" || partial[key] === undefined) {
           continue;
         }
-        if (!Object.hasOwn(declared, key)) {
+        if (
+          !CORE_CONFIG_KEYS.has(key as keyof SelectPresentationConfig) &&
+          !this.#kindOptionKeys.includes(key)
+        ) {
           if (DEBUG) {
             warn(`DSelect: unknown config customization key "${key}"`, false, {
               id: "discourse.d-select.unknown-config",
@@ -568,14 +571,20 @@ export default class SelectCustomizations {
           }
           continue;
         }
+        const keepsNever =
+          key !== "clearMode" ||
+          current.clearMode !== "never" ||
+          partial.clearMode === "never" ||
+          textInputs.multiple;
         assert(
           `DSelect: an extension set \`clearMode\` on a \`@clearMode="never"\` select, which ` +
             'must keep its value. Return nothing for it when `current.clearMode` is "never".',
-          key !== "clearMode" ||
-            current.clearMode !== "never" ||
-            partial.clearMode === "never" ||
-            textInputs.multiple
+          keepsNever
         );
+        // Production skips the change the assert reports, so the value is still kept.
+        if (!keepsNever) {
+          continue;
+        }
         Object.assign(next, {
           [key]:
             key === "disabled"
@@ -599,7 +608,10 @@ export default class SelectCustomizations {
       current.clearMode === undefined ||
         SELECT_CLEAR_MODES.includes(current.clearMode)
     );
-    const clearMode = current.clearMode ?? "keyboard";
+    const clearMode =
+      current.clearMode && SELECT_CLEAR_MODES.includes(current.clearMode)
+        ? current.clearMode
+        : "keyboard";
     const keepsValue = clearMode === "never" && !textInputs.multiple;
     // The call site's own arguments are checked before customizations run, so a conflict
     // here comes from an extension.

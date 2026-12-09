@@ -427,7 +427,11 @@ export default class ValueResolver {
         return false;
       }
       const key = this.#args.valueKey(value);
-      const pending = key == null ? undefined : this.#pending.get(key);
+      // A held null has no record to ask for; assembling gives it the fallback.
+      if (key == null) {
+        return false;
+      }
+      const pending = this.#pending.get(key);
       if (pending && !pending.controller.signal.aborted) {
         requests.add(pending);
         return false;

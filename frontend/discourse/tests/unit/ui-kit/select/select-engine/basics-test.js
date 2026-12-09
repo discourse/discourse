@@ -972,21 +972,21 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
         },
       });
 
-      const items = await engine.resolveSelection([1, 2, 3]);
+      const items = await engine.resolveSelection([1, 2, 3, null]);
       assert.deepEqual(
         calls,
         [[2, 3]],
-        "only the uncached ids are batched, in a single call"
+        "only the uncached ids are batched, in a single call; a null is never asked about"
       );
       assert.deepEqual(
         items.map((i) => i.id),
-        [1, 2, 3],
+        [1, 2, 3, null],
         "items come back in the original value order"
       );
       assert.deepEqual(
         items.map((i) => engine.isUnresolvedRecord(i)),
-        [false, false, true],
-        "the omitted id becomes a fallback; the rest resolve"
+        [false, false, true, true],
+        "the omitted id and the null become fallbacks; the rest resolve"
       );
     });
 

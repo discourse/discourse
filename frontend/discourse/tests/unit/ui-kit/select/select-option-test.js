@@ -302,6 +302,7 @@ module("Unit | ui-kit | select | selectOption", function (hooks) {
       ...merged,
       ["a non-string label", { label: 3 }],
       ["a non-string icon", { icon: { id: "lemon" } }],
+      ["a non-string description", { description: ["Sweet"] }],
     ]) {
       assert.throws(
         () => selectOption(fruit, settings),

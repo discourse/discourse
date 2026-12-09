@@ -184,11 +184,12 @@ function validateSettings(settings: object): void {
       SETTING_KEYS.has(key)
     );
   }
-  const { position, divider, onSelect, label, icon } =
+  const { position, divider, onSelect, label, icon, description } =
     settings as SelectOptionSettings;
   for (const [name, value] of [
     ["label", label],
     ["icon", icon],
+    ["description", description],
   ] as const) {
     assert(
       `DSelect: an option's \`${name}\` is a string, not ${typeof value}.`,
