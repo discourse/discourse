@@ -152,51 +152,47 @@ function initInlineCategorySuggester(api) {
   const currentUser = api.getCurrentUser();
   const siteSettings = api.container.lookup("service:site-settings");
 
-  api.registerValueTransformer(
-    "select-customizations",
-    ({ value: selects }) => {
-      for (const identifier of ["composer-category", "topic-edit-category"]) {
-        selects.forIdentifier(identifier, (spec) => {
-          spec.content((options, { filter, instanceContext, control }) => {
-            const context =
-              chooserSuggestionContextFromInstance(instanceContext);
-            if (
-              filter ||
-              control.pending ||
-              !enabledFor(context, siteSettings, currentUser) ||
-              !context.categoryAvailable
-            ) {
-              return options;
-            }
-            return [
-              selectOption(
-                {
-                  id: SUGGEST_ID,
-                  name: i18n("discourse_ai.ai_helper.choose"),
-                },
-                {
-                  icon: "discourse-sparkles",
-                  position: "sticky",
-                  // Looked up on use: resolving them at boot would pin them before tests can stub them.
-                  onSelect: (select) =>
-                    applyNewSuggestion(select, context, {
-                      toasts: api.container.lookup("service:toasts"),
-                      a11y: api.container.lookup("service:a11y"),
-                    }),
-                }
-              ),
-              ...options,
-            ];
-          });
-          spec.optionAttributes((attributes, { record }) => {
-            if (record.id === SUGGEST_ID) {
-              attributes.classes.push("ai-category-suggest-row");
-            }
-          });
+  api.registerValueTransformer("d-select-extensions", ({ value: selects }) => {
+    for (const identifier of ["composer-category", "topic-edit-category"]) {
+      selects.forIdentifier(identifier, (spec) => {
+        spec.content((options, { filter, instanceContext, control }) => {
+          const context = chooserSuggestionContextFromInstance(instanceContext);
+          if (
+            filter ||
+            control.pending ||
+            !enabledFor(context, siteSettings, currentUser) ||
+            !context.categoryAvailable
+          ) {
+            return options;
+          }
+          return [
+            selectOption(
+              {
+                id: SUGGEST_ID,
+                name: i18n("discourse_ai.ai_helper.choose"),
+              },
+              {
+                icon: "discourse-sparkles",
+                position: "sticky",
+                // Looked up on use: resolving them at boot would pin them before tests can stub them.
+                onSelect: (select) =>
+                  applyNewSuggestion(select, context, {
+                    toasts: api.container.lookup("service:toasts"),
+                    a11y: api.container.lookup("service:a11y"),
+                  }),
+              }
+            ),
+            ...options,
+          ];
         });
-      }
+        spec.optionAttributes((attributes, { record }) => {
+          if (record.id === SUGGEST_ID) {
+            attributes.classes.push("ai-category-suggest-row");
+          }
+        });
+      });
     }
-  );
+  });
 
   if (siteSettings.enable_new_select_controls) {
     return;

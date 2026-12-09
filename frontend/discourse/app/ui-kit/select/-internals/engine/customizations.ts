@@ -295,7 +295,7 @@ export interface SelectCustomizationSpec {
 /** A setup has per-select closure state and may only register synchronous declarations. */
 type Setup = (spec: SelectCustomizationSpec, names: SelectNames) => unknown;
 
-/** The registry the `select-customizations` value transformer receives. */
+/** The registry the `d-select-extensions` value transformer receives. */
 export interface SelectCustomizationRegistry {
   /** Registers a setup for every select. */
   forAll(setup: Setup): void;
@@ -431,7 +431,7 @@ export default class SelectCustomizations {
       forIdentifier: (identifier, setup) => register(2, setup, identifier),
     };
     try {
-      applyMutableValueTransformer("select-customizations", registry);
+      applyMutableValueTransformer("d-select-extensions", registry);
     } finally {
       sealed = true;
     }

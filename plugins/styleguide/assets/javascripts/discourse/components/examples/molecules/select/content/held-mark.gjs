@@ -8,7 +8,7 @@ import { sortOrders } from "../../../../../lib/select-fixtures.js";
 const SITE_DEFAULT = "latest";
 
 /**
- * What a plugin registers at boot, through the `select-customizations` value transformer. The
+ * What a plugin registers at boot, through the `d-select-extensions` value transformer. The
  * styleguide's own initializer passes it the registry.
  *
  * @param {object} selects - the customization registry.

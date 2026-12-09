@@ -35,7 +35,7 @@ facade and codemod plan this phase used to carry is superseded.
 - ☑ **Patch replacement matrix** ([`PATCH-MATRIX.md`](PATCH-MATRIX.md)), from a verified audit
   (see `ROLLOUT.md`, blast radius). Its per-repo list names customer repos, so it is kept outside
   the repository.
-- ☑ **Customization API:** one `select-customizations` transformer targeting `@kind` or
+- ☑ **Customization API:** one `d-select-extensions` transformer targeting `@kind` or
   `@identifier` replaces the four per-point transformers (`2a8637024a4`).
 - ☑ **Presentation config:** `spec.config` overrides a select's caret icon, icon-only trigger,
   placeholders, label, none-option label, disabled state and more, which only call sites could set

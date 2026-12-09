@@ -20,7 +20,7 @@ A family joins only once the ports for its rows are done.
 | Shortcut rows with their own change routing | 1 | `category-drop` | `spec.content` for the options and `spec.change` (without calling `next()`) for the routing, through `forKind("select-category-filter")`; the recipe has no shortcut or URL options, since the call site owns routing | Available |
 | Reordering notification levels | 1 | `notifications-button` (group settings); the same patch also overrides opening the menu | Depends on the notification-level route (open decision, `ROLLOUT.md`) | Open |
 
-Every route is a setup on the `select-customizations` value transformer, registered with
+Every route is a setup on the `d-select-extensions` value transformer, registered with
 `forKind` (what the select is) or `forIdentifier` (one call site). `spec.config` overrides
 presentation that only a call site could set before. The contract is in the DSelect README
 (`frontend/discourse/app/ui-kit/select/README.md`, Extension points).

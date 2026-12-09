@@ -40,7 +40,7 @@ export function reportLegacySelectKitCallbacks(select: {
       [ON_CHANGE_DEPRECATION_ID, onChange],
     ] as const) {
       for (const source of sources.values()) {
-        const message = `\`api.modifySelectKit("${identifier}")\` no longer applies: this select is now built on the ui-kit select engine. Migrate to \`api.registerValueTransformer("select-customizations", …)\`.`;
+        const message = `\`api.modifySelectKit("${identifier}")\` no longer applies: this select is now built on the ui-kit select engine. Migrate to \`api.registerValueTransformer("d-select-extensions", …)\`.`;
         schedule("afterRender", () =>
           deprecated(message, { id, since: DEPRECATION_SINCE, source })
         );

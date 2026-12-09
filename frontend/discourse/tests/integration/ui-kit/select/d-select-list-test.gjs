@@ -1403,7 +1403,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       let control;
       withPluginApi((api) => {
         api.registerValueTransformer(
-          "select-customizations",
+          "d-select-extensions",
           ({ value: selects }) =>
             selects.forKind("fruit-list", (spec) =>
               spec.content((items, context) => {
@@ -1971,10 +1971,10 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
   });
 
   module("customizations", function () {
-    test("DSelectList applies a select-customizations spec for its kind", async function (assert) {
+    test("DSelectList applies a d-select-extensions setup for its kind", async function (assert) {
       withPluginApi((api) => {
         api.registerValueTransformer(
-          "select-customizations",
+          "d-select-extensions",
           ({ value: selects }) =>
             selects.forKind("test-list", (spec) =>
               spec.content((items) => [...items, { id: 99, name: "Extra" }])
@@ -1991,7 +1991,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       let control;
       withPluginApi((api) => {
         api.registerValueTransformer(
-          "select-customizations",
+          "d-select-extensions",
           ({ value: selects }) =>
             selects.forKind("test-list", (spec) =>
               spec.content((items, context) => {

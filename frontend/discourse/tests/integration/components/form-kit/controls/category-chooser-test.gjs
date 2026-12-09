@@ -115,7 +115,7 @@ module(
 
     test("the control is a select-category that stores an id", async function (assert) {
       withPluginApi((api) =>
-        api.registerValueTransformer("select-customizations", ({ value }) => {
+        api.registerValueTransformer("d-select-extensions", ({ value }) => {
           value.forKind("select-category", (spec) =>
             spec.optionAttributes((attributes) =>
               attributes.classes.push("x-select-category")

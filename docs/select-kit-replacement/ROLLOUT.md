@@ -13,7 +13,7 @@ Paths are relative to the repository root.
 1. **One upcoming-change flag; picker families join it as they reach parity.** The flag is
    `enable_new_select_controls`. A family joins when its converted call sites merge; there is no
    runtime list of families. `body_class: true` comes when the first family needs CSS scoped to it.
-2. **The new components ignore `api.modifySelectKit`** (decided 2026-12-08, the compatibility bridge was removed). A select that replaces a targeted select-kit component reports a deprecation naming the `select-customizations` transformer. The known callers (discourse-ai, two customer plugins, one third-party theme) migrate or stay on the legacy path.
+2. **The new components ignore `api.modifySelectKit`** (decided 2026-12-08, the compatibility bridge was removed). A select that replaces a targeted select-kit component reports a deprecation naming the `d-select-extensions` transformer. The known callers (discourse-ai, two customer plugins, one third-party theme) migrate or stay on the legacy path.
 3. **`api.modifyClass` on select-kit gets no fallback.** Known repos are ported. A deprecation
    throws in development and logs to the console in production, for families that have joined.
 4. **FormKit's `select` and `tag-chooser` controls and `DNativeSelect` are in scope.**
@@ -647,7 +647,7 @@ The parent-category field drops its caret icon options and the report category f
 
 The composer and topic-edit choosers take `@identifier` (`composer-category`,
 `topic-edit-category`) and an `@instanceContext` carrying the composer model, or the topic and its
-buffered state, so customizations can target them through `select-customizations`. An option that
+buffered state, so customizations can target them through `d-select-extensions`. An option that
 picks asynchronously closes the list and runs `control.update`; a later pick, reopening the list
 or destroying the control aborts its signal.
 

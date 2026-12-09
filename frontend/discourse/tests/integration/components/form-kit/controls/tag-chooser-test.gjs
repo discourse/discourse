@@ -224,7 +224,7 @@ module(
 
     test("the control is a select-tag", async function (assert) {
       withPluginApi((api) =>
-        api.registerValueTransformer("select-customizations", ({ value }) => {
+        api.registerValueTransformer("d-select-extensions", ({ value }) => {
           value.forKind("select-tag", (spec) =>
             spec.optionAttributes((attributes) =>
               attributes.classes.push("x-select-tag")

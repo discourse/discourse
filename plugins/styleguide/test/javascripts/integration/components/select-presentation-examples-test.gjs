@@ -68,7 +68,7 @@ module(
 
     test("a plugin's mark reaches the closed trigger and survives a search", async function (assert) {
       withPluginApi((api) =>
-        api.registerValueTransformer("select-customizations", ({ value }) => {
+        api.registerValueTransformer("d-select-extensions", ({ value }) => {
           markSiteDefault(value);
         })
       );

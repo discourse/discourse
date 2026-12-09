@@ -328,19 +328,16 @@ module(
 
         test("customizations reach the breadcrumbs' tag drops by identifier", async function (assert) {
           withPluginApi((api) =>
-            api.registerValueTransformer(
-              "select-customizations",
-              ({ value }) => {
-                value.forIdentifier("breadcrumb-tag", (spec) =>
-                  spec.config(() => ({ texts: { placeholder: "tag level" } }))
-                );
-                value.forIdentifier("breadcrumb-tag-intersection", (spec) =>
-                  spec.optionAttributes((attributes) =>
-                    attributes.classes.push("x-intersection")
-                  )
-                );
-              }
-            )
+            api.registerValueTransformer("d-select-extensions", ({ value }) => {
+              value.forIdentifier("breadcrumb-tag", (spec) =>
+                spec.config(() => ({ texts: { placeholder: "tag level" } }))
+              );
+              value.forIdentifier("breadcrumb-tag-intersection", (spec) =>
+                spec.optionAttributes((attributes) =>
+                  attributes.classes.push("x-intersection")
+                )
+              );
+            })
           );
           const main = { id: 2, name: "ui", slug: "ui" };
           await render(
@@ -374,16 +371,13 @@ module(
 
         test("one kind reaches both breadcrumb tag filters", async function (assert) {
           withPluginApi((api) =>
-            api.registerValueTransformer(
-              "select-customizations",
-              ({ value }) => {
-                value.forKind("select-tag-filter", (spec) =>
-                  spec.optionAttributes((attributes) =>
-                    attributes.classes.push("x-filter")
-                  )
-                );
-              }
-            )
+            api.registerValueTransformer("d-select-extensions", ({ value }) => {
+              value.forKind("select-tag-filter", (spec) =>
+                spec.optionAttributes((attributes) =>
+                  attributes.classes.push("x-filter")
+                )
+              );
+            })
           );
           const main = { id: 2, name: "ui", slug: "ui" };
           await render(

@@ -160,7 +160,7 @@ See [`ROLLOUT.md`](ROLLOUT.md), *Waves*. See RFC: *Selected-value resolution*. R
   existing tag, a created tag and a category, and each reopens the other's draft and keeps its
   tags (`composer-tags-test.js`, "Composer - Tags and category in both select modes").
 - ☐ **discourse-ai** suggesters and the customer `modifySelectKit` plugin work through the bridge.
-  The tag and category suggesters now use `select-customizations` on the composer and topic-edit
+  The tag and category suggesters now use `d-select-extensions` on the composer and topic-edit
   identifiers instead of the bridge.
 - ☐ **Customer `modifyClass` ports** for category-drop, tag-drop and category-chooser.
 - ☐ SCSS for these families migrated.

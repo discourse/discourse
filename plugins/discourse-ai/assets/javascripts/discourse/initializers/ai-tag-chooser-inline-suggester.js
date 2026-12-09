@@ -132,136 +132,131 @@ function initInlineTagSuggester(api) {
   const siteSettings = api.container.lookup("service:site-settings");
   const toasts = api.container.lookup("service:toasts");
 
-  api.registerValueTransformer(
-    "select-customizations",
-    ({ value: selects }) => {
-      for (const identifier of ["composer-tags", "topic-edit-tags"]) {
-        selects.forIdentifier(identifier, (spec) => {
-          // `suggestions` caches one suggesting session's results.
-          const state = trackedObject({ suggesting: false, suggestions: null });
+  api.registerValueTransformer("d-select-extensions", ({ value: selects }) => {
+    for (const identifier of ["composer-tags", "topic-edit-tags"]) {
+      selects.forIdentifier(identifier, (spec) => {
+        // `suggestions` caches one suggesting session's results.
+        const state = trackedObject({ suggesting: false, suggestions: null });
 
-          const stopSuggesting = () => {
-            state.suggesting = false;
-            state.suggestions = null;
-          };
+        const stopSuggesting = () => {
+          state.suggesting = false;
+          state.suggestions = null;
+        };
 
-          spec.load((load, { filter, instanceContext }) => {
-            const context =
-              chooserSuggestionContextFromInstance(instanceContext);
-            if (filter || !enabledFor(context, siteSettings, currentUser)) {
+        spec.load((load, { filter, instanceContext }) => {
+          const context = chooserSuggestionContextFromInstance(instanceContext);
+          if (filter || !enabledFor(context, siteSettings, currentUser)) {
+            stopSuggesting();
+          }
+          if (!state.suggesting) {
+            return load;
+          }
+          // Cached suggestions answer synchronously, so reopening the list while suggesting
+          // neither asks the AI again nor shows a loading state.
+          if (state.suggestions) {
+            return () => state.suggestions;
+          }
+          return async (query, opts) => {
+            const data = context.tagRequestData();
+            if (!data) {
               stopSuggesting();
+              return load(query, opts);
             }
-            if (!state.suggesting) {
-              return load;
+            state.suggestions =
+              (
+                await ajax("/discourse-ai/ai-helper/suggest_tags", {
+                  method: "POST",
+                  data,
+                  signal: opts?.signal,
+                })
+              ).assistant ?? [];
+            if (!state.suggestions.length) {
+              toasts.error({
+                duration: "short",
+                data: {
+                  message: i18n(
+                    "discourse_ai.ai_helper.suggest_errors.no_suggestions"
+                  ),
+                },
+              });
+              stopSuggesting();
+              return load(query, opts);
             }
-            // Cached suggestions answer synchronously, so reopening the list while suggesting
-            // neither asks the AI again nor shows a loading state.
-            if (state.suggestions) {
-              return () => state.suggestions;
-            }
-            return async (query, opts) => {
-              const data = context.tagRequestData();
-              if (!data) {
-                stopSuggesting();
-                return load(query, opts);
-              }
-              state.suggestions =
-                (
-                  await ajax("/discourse-ai/ai-helper/suggest_tags", {
-                    method: "POST",
-                    data,
-                    signal: opts?.signal,
-                  })
-                ).assistant ?? [];
-              if (!state.suggestions.length) {
-                toasts.error({
-                  duration: "short",
-                  data: {
-                    message: i18n(
-                      "discourse_ai.ai_helper.suggest_errors.no_suggestions"
-                    ),
-                  },
-                });
-                stopSuggesting();
-                return load(query, opts);
-              }
-              return state.suggestions;
-            };
-          });
+            return state.suggestions;
+          };
+        });
 
-          spec.content((options, { filter, instanceContext }) => {
-            const context =
-              chooserSuggestionContextFromInstance(instanceContext);
-            if (filter || !enabledFor(context, siteSettings, currentUser)) {
-              return options;
-            }
-            if (state.suggesting) {
-              // Held tags leave the suggestions as they are picked, and return when removed.
-              const held = context.selectedTagNames;
-              return [
-                selectOption(
-                  {
-                    id: EXIT_ID,
-                    name: i18n("discourse_ai.ai_helper.suggestions"),
-                  },
-                  {
-                    icon: "xmark",
-                    position: "sticky",
-                    onSelect(control) {
-                      stopSuggesting();
-                      control.reload({ immediate: true });
-                    },
-                  }
-                ),
-                ...options.filter(({ record }) => !held.includes(record.name)),
-              ];
-            }
-            if (!context.available) {
-              return options;
-            }
+        spec.content((options, { filter, instanceContext }) => {
+          const context = chooserSuggestionContextFromInstance(instanceContext);
+          if (filter || !enabledFor(context, siteSettings, currentUser)) {
+            return options;
+          }
+          if (state.suggesting) {
+            // Held tags leave the suggestions as they are picked, and return when removed.
+            const held = context.selectedTagNames;
             return [
               selectOption(
                 {
-                  id: SUGGEST_ID,
-                  name: i18n("discourse_ai.ai_helper.suggest"),
+                  id: EXIT_ID,
+                  name: i18n("discourse_ai.ai_helper.suggestions"),
                 },
                 {
-                  icon: "discourse-sparkles",
+                  icon: "xmark",
                   position: "sticky",
                   onSelect(control) {
-                    state.suggesting = true;
+                    stopSuggesting();
                     control.reload({ immediate: true });
                   },
                 }
               ),
-              ...options,
+              ...options.filter(({ record }) => !held.includes(record.name)),
             ];
-          });
-
-          spec.config(() =>
-            state.suggesting
-              ? {
-                  loadingStatus: true,
-                  texts: {
-                    loadingLabel: i18n(
-                      "discourse_ai.ai_helper.context_menu.loading"
-                    ),
-                  },
-                }
-              : {}
-          );
-
-          spec.optionAttributes((attributes, { record }) => {
-            if (record.id === SUGGEST_ID || record.id === EXIT_ID) {
-              attributes.classes.push(
-                record.id === EXIT_ID ? "ai-tag-exit-row" : "ai-tag-suggest-row"
-              );
-            }
-          });
+          }
+          if (!context.available) {
+            return options;
+          }
+          return [
+            selectOption(
+              {
+                id: SUGGEST_ID,
+                name: i18n("discourse_ai.ai_helper.suggest"),
+              },
+              {
+                icon: "discourse-sparkles",
+                position: "sticky",
+                onSelect(control) {
+                  state.suggesting = true;
+                  control.reload({ immediate: true });
+                },
+              }
+            ),
+            ...options,
+          ];
         });
-      }
+
+        spec.config(() =>
+          state.suggesting
+            ? {
+                loadingStatus: true,
+                texts: {
+                  loadingLabel: i18n(
+                    "discourse_ai.ai_helper.context_menu.loading"
+                  ),
+                },
+              }
+            : {}
+        );
+
+        spec.optionAttributes((attributes, { record }) => {
+          if (record.id === SUGGEST_ID || record.id === EXIT_ID) {
+            attributes.classes.push(
+              record.id === EXIT_ID ? "ai-tag-exit-row" : "ai-tag-suggest-row"
+            );
+          }
+        });
+      });
     }
-  );
+  });
 
   if (siteSettings.enable_new_select_controls) {
     return;
