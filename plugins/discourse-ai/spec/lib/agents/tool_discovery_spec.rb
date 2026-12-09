@@ -29,6 +29,34 @@ describe DiscourseAi::Agents::ToolDiscovery do
     expect(discovery.active_tools).to contain_exactly(custom_tool, tools::ToolDiscovery)
   end
 
+  it "finds a tool for the named system among tools with generic matching names" do
+    record =
+      Fabricate(
+        :ai_tool,
+        tool_name: "run_readonly_sql",
+        description: "Run a readonly query on BigQuery",
+        script: "function invoke() { return 'ok'; }",
+      )
+    tools = DiscourseAi::Agents::Tools
+    warehouse_tool = tools::Custom.class_instance(record.id)
+    workflow_tools =
+      {
+        "data_table_query" => "Reads rows from a workflow data table",
+        "data_table_schema" => "Lists the workflow data tables this agent can use",
+        "data_table_write" => "Inserts, updates, or deletes rows in a workflow data table",
+      }.map do |name, description|
+        Class.new(tools::Tool) { define_singleton_method(:signature) { { name:, description: } } }
+      end
+    discovery =
+      described_class.for(
+        [warehouse_tool, tools::ReadSiteSetting, *workflow_tools],
+        forced_tools: [],
+      )
+
+    result = discovery.lookup(["query bigquery table site_activation_events"])
+    expect(result[:results].first[:candidates].pluck(:name)).to include(record.tool_name)
+  end
+
   it "finds a deferred tool by a term inside a description without word spaces" do
     record =
       Fabricate(

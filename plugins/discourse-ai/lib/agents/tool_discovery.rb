@@ -9,6 +9,8 @@ module DiscourseAi
       MAX_CANDIDATES = 4
       MAX_DESCRIPTION_LENGTH = 180
       MAX_LOADED_TOOLS = 16
+      BM25_K1 = 1.2
+      BM25_B = 0.75
       TERM_PATTERN = /[[:alnum:]][[:alnum:]\p{M}]*/u
 
       def self.deferable?(tool, custom_tools: {})
@@ -92,23 +94,11 @@ module DiscourseAi
           return { query:, error: "The tool loading limit for this reply was reached." }
         end
 
-        substring_terms, word_terms =
-          query
-            .scan(TERM_PATTERN)
-            .uniq
-            .partition { |term| term.match?(/[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}]/u) }
-        matches =
-          @catalog.filter_map do |name, entry|
-            score =
-              matching_term_count(name, word_terms, substring_terms) * 3 +
-                matching_term_count(entry[:description].downcase, word_terms, substring_terms)
-            [score, entry] if score.positive?
-          end
         candidates =
-          matches
-            .sort_by { |score, entry| [-score, active?(entry[:tool]) ? 1 : 0, entry[:name]] }
+          search_scores(query)
+            .sort_by { |entry, score| [-score, active?(entry[:tool]) ? 1 : 0, entry[:name]] }
             .first(MAX_CANDIDATES)
-            .map do |_, entry|
+            .map do |entry, _|
               candidate = entry.slice(:name, :description)
               candidate[:available] = true if active?(entry[:tool])
               candidate
@@ -116,9 +106,48 @@ module DiscourseAi
         { query:, candidates: }
       end
 
-      def matching_term_count(text, word_terms, substring_terms)
-        (word_terms & text.scan(TERM_PATTERN)).length +
-          substring_terms.count { |term| text.include?(term) }
+      def search_scores(query)
+        documents = search_documents
+        scores = Hash.new(0.0)
+
+        query
+          .scan(TERM_PATTERN)
+          .uniq
+          .each do |term|
+            match_substring = term.match?(/[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}]/u)
+            matches =
+              documents.filter_map do |entry, text, frequencies, length_normalization|
+                frequency = frequencies[term]
+                frequency ||= 1 if match_substring && text.include?(term)
+                [entry, frequency, length_normalization] if frequency
+              end
+            next if matches.empty?
+
+            term_weight = Math.log(1 + (documents.size - matches.size + 0.5) / (matches.size + 0.5))
+            matches.each do |entry, frequency, length_normalization|
+              scores[entry] += term_weight * frequency * (BM25_K1 + 1) /
+                (frequency + length_normalization)
+            end
+          end
+
+        scores
+      end
+
+      def search_documents
+        @search_documents ||=
+          begin
+            documents =
+              @catalog.values.map do |entry|
+                text = "#{entry[:name]} #{entry[:description]}".downcase
+                terms = text.scan(TERM_PATTERN)
+                [entry, text, terms.tally, terms.length]
+              end
+            average_length = [documents.sum(&:last), 1].max.fdiv(documents.size)
+            documents.map! do |entry, text, frequencies, length|
+              length_normalization = BM25_K1 * (1 - BM25_B + BM25_B * length / average_length)
+              [entry, text, frequencies, length_normalization]
+            end
+          end
       end
     end
   end
