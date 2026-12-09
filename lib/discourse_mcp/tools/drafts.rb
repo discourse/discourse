@@ -109,7 +109,7 @@ module DiscourseMcp
           action:,
         )
         ToolHelpers.ensure_private_message_stored_draft_scope!(
-          Draft.find_by(user_id: user.id, draft_key:),
+          Draft.live.find_by(user_id: user.id, draft_key:),
           request_context,
           access: :write,
         )
@@ -166,7 +166,7 @@ module DiscourseMcp
         draft_key = arguments.fetch("draft_key")
         ToolHelpers.ensure_private_message_draft_scope!(draft_key, request_context, access: :write)
         ToolHelpers.ensure_private_message_stored_draft_scope!(
-          Draft.find_by(user_id: user.id, draft_key:),
+          Draft.live.find_by(user_id: user.id, draft_key:),
           request_context,
           access: :write,
         )

@@ -597,7 +597,7 @@ describe "MCP content access" do
 
     call_tool("discourse_delete_draft", { draft_key:, sequence: 0 })
     expect(response.status).to eq(200)
-    expect(Draft.exists?(user_id: user.id, draft_key:)).to eq(false)
+    expect(Draft.live.exists?(user_id: user.id, draft_key:)).to eq(false)
   end
 
   it "requires private-message write scope when overwriting a stored private-message draft" do
@@ -626,8 +626,10 @@ describe "MCP content access" do
     expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq("Permitted overwrite")
   end
 
-  it "requires private-message scopes when a stored draft marks the private-message archetype" do
+  it "requires private-message scopes to save or delete a live private draft with a discarded public copy" do
     draft_key = "topic_#{Fabricate(:topic, user:).id}"
+    Draft.set(user, draft_key, 0, { reply: "Discarded public reply" }.to_json)
+    Draft.clear(user, draft_key, 0)
     stored_reply = "Stored archetype reply"
     Draft.set(
       user,
@@ -640,7 +642,7 @@ describe "MCP content access" do
     call_tool("discourse_save_draft", { draft_key:, reply: "Overwritten reply", sequence: 0 })
 
     expect_missing_scope("mcp:private-messages:write")
-    expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq(stored_reply)
+    expect(Draft.live.find_by!(user:, draft_key:).parsed_data["reply"]).to eq(stored_reply)
 
     call_tool("discourse_get_draft", { draft_key:, sequence: 0 })
     expect_missing_scope("mcp:private-messages:read")
@@ -648,13 +650,13 @@ describe "MCP content access" do
 
     call_tool("discourse_delete_draft", { draft_key:, sequence: 0 })
     expect_missing_scope("mcp:private-messages:write")
-    expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq(stored_reply)
+    expect(Draft.live.find_by!(user:, draft_key:).parsed_data["reply"]).to eq(stored_reply)
 
     authorize("mcp:drafts:write", "mcp:private-messages:write")
     call_tool("discourse_save_draft", { draft_key:, reply: "Permitted overwrite", sequence: 0 })
 
     expect(response.status).to eq(200)
-    expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq("Permitted overwrite")
+    expect(Draft.live.find_by!(user:, draft_key:).parsed_data["reply"]).to eq("Permitted overwrite")
   end
 
   it "saves stored non-private drafts without private-message scopes" do
@@ -672,6 +674,23 @@ describe "MCP content access" do
     expect(response.status).to eq(200)
     expect(response.parsed_body.dig("result", "structuredContent", "saved")).to eq(true)
     expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq("Updated public reply")
+  end
+
+  it "ignores a discarded private draft when deleting or starting a public draft" do
+    draft_key = Draft::NEW_TOPIC
+    Draft.set(user, draft_key, 0, { reply: "Archived reply", action: "privateMessage" }.to_json)
+    Draft.clear(user, draft_key, 0)
+    archived = Draft.discarded.find_by!(user:, draft_key:)
+    authorize("mcp:drafts:write")
+
+    call_tool("discourse_delete_draft", { draft_key:, sequence: 0 })
+    expect(response.parsed_body.dig("result", "structuredContent", "deleted")).to eq(true)
+
+    call_tool("discourse_save_draft", { draft_key:, reply: "Public reply", sequence: 0 })
+    expect(response.parsed_body.dig("result", "structuredContent", "saved")).to eq(true)
+    expect(Draft.live.find_by!(user:, draft_key:).parsed_data["reply"]).to eq("Public reply")
+    expect(archived.reload.deleted_at).to be_present
+    expect(archived.parsed_data["reply"]).to eq("Archived reply")
   end
 
   it "excludes bookmarks on trashed private messages without the read scope" do
