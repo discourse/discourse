@@ -28,6 +28,7 @@ interface InteractionCoordinatorInit {
   holdTypeAhead: (key: string) => boolean;
 }
 
+/** Opens and closes a `DSelect`'s list, and owns where focus goes and the pointer session. */
 export default class InteractionCoordinator {
   /**
    * The roving controller: the query input for a typeahead (in the trigger, or in the mobile

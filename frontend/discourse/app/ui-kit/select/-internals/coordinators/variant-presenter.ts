@@ -43,6 +43,7 @@ interface VariantPresenterInit {
   usesDirectFocus: () => boolean;
 }
 
+/** `DSelect`'s presentation: its variant (typeahead, button or static) and the matching ARIA. */
 export default class VariantPresenter
   extends SelectPresenterBase
   implements OptionsPresenter
