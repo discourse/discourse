@@ -224,9 +224,12 @@ export default class MultiChips extends Component<MultiChipsSignature> {
     if (!this.args.engine.hasValue) {
       return undefined;
     }
-    return this.args.engine.text(
-      this.args.triggerChipsInteractive ? "chipsHint" : "selectedOptionsHint"
-    );
+    if (!this.args.triggerChipsInteractive) {
+      return this.args.engine.text("selectedOptionsHint");
+    }
+    return this.args.engine.text("chipsHint", {
+      rtl: document.documentElement.classList.contains("rtl"),
+    });
   }
 
   /** Restricts both resolved chips and loading placeholders to the trigger budget. */

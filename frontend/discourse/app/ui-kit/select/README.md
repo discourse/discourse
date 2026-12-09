@@ -697,7 +697,7 @@ unknown key silently.
 | `removeSelected` | `d_select.remove_item` | `item` | Touch remove buttons. Required |
 | `removeHint` | `d_select.remove_hint` | | Chip and strip remove hint. Required |
 | `lockedHint` | `d_select.locked_hint` | `item` | Hint on a chip, strip item or option that can't be removed. Required |
-| `chipsHint` / `selectedOptionsHint` | `d_select.chips_hint` / `d_select.selected_items_hint` | | Input description beside chips |
+| `chipsHint` / `selectedOptionsHint` | `d_select.chips_hint` (`d_select.chips_hint_rtl` on a right-to-left page) / `d_select.selected_items_hint` | `rtl` | Input description beside chips |
 | `selectedCount` | `d_select.selected_count` | `count` | Compact count description |
 | `compactCount` / `moreChips` | `d_select.compact_count` / `d_select.more_chips` | `count` | Count with `@maxVisibleChips=0` / overflow badge |
 | `footerLabel` | `d_select.footer_label` | | Panel footer group. Required |

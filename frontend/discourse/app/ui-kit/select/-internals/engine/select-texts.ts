@@ -92,7 +92,6 @@ const TRANSLATED_TEXTS = [
   "chipsLabel",
   "stripLabel",
   "removeSelected",
-  "chipsHint",
   "selectedOptionsHint",
   "selectedCount",
   "updatingSelection",
@@ -130,6 +129,7 @@ export type SelectCoreTextKey =
   | (typeof TRANSLATED_TEXTS)[number]
   | "addMorePlaceholder"
   | "caption"
+  | "chipsHint"
   | "placeholder"
   | "noResults"
   | "typeHint";
@@ -163,6 +163,9 @@ export const DEFAULT_SELECT_TEXTS: Readonly<
   addMorePlaceholder: Object.freeze({
     translationKey: "d_select.add_placeholder",
   }),
+  // Names the arrow that points toward the chips, which is the right one in a right-to-left page.
+  chipsHint: (values: SelectTextValues) =>
+    i18n(values.rtl ? "d_select.chips_hint_rtl" : "d_select.chips_hint"),
   ...(Object.fromEntries(
     TRANSLATED_TEXTS.map((name) => [
       name,

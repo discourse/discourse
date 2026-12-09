@@ -1347,6 +1347,7 @@ function assertValues(assert, row, calls) {
       optionRemoved: { item: "Apple" },
       optionsRemoved: { count: 2 },
       lockedHint: { item: "Apple" },
+      chipsHint: { rtl: false },
       unresolvedValue: { value: "404" },
       resultsCount: { count: 3 },
       resultsLoaded: { count: 3 },

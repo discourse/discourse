@@ -219,7 +219,7 @@ module("Integration | ui-kit | DNativeSelect | deprecation", function (hooks) {
   const reports = (stub) =>
     stub.getCalls().filter((call) => call.args[0] === ID).length;
 
-  test("a render with the new select controls is reported once per caller", async function (assert) {
+  test("a render with the new select controls is reported once", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
 
     await render(

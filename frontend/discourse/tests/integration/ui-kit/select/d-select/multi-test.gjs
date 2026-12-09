@@ -1544,19 +1544,33 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("trigger chips use the logical previous key and let Tab leave through the input", async function (assert) {
-      await render(
-        <template>
-          <div dir="rtl"><MultiHost @value={{array 1 2}} /></div>
-        </template>
-      );
-      const input = find(".d-select__input");
-      await focus(input);
-      input.setSelectionRange(0, 0);
-      await triggerKeyEvent(input, "keydown", "ArrowRight");
-      assert
-        .dom(document.activeElement)
-        .hasClass("d-select__chip-remove", "RTL entry reaches a chip");
+    test("trigger chips use the logical previous key, which their hint names", async function (assert) {
+      const root = document.documentElement;
+      root.classList.add("rtl");
+      try {
+        await render(
+          <template>
+            <div dir="rtl"><MultiHost @value={{array 1 2}} /></div>
+          </template>
+        );
+        const input = find(".d-select__input");
+        const hints = input
+          .getAttribute("aria-describedby")
+          .split(" ")
+          .map((id) => document.getElementById(id)?.textContent.trim());
+        assert.true(
+          hints.includes(i18n("d_select.chips_hint_rtl")),
+          "the hint names the Right arrow"
+        );
+        await focus(input);
+        input.setSelectionRange(0, 0);
+        await triggerKeyEvent(input, "keydown", "ArrowRight");
+        assert
+          .dom(document.activeElement)
+          .hasClass("d-select__chip-remove", "RTL entry reaches a chip");
+      } finally {
+        root.classList.remove("rtl");
+      }
     });
 
     test("Tab in either direction leaves trigger chips through the input", async function (assert) {

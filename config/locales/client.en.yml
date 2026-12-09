@@ -3702,6 +3702,7 @@ en:
       strip_label: "Selected items"
       remove_selected: "Remove %{item}"
       chips_hint: "Press Left arrow to reach selected items."
+      chips_hint_rtl: "Press Right arrow to reach selected items."
       selected_options_hint: "Selected items are listed when you open the list."
       selected_count:
         one: "%{count} selected"

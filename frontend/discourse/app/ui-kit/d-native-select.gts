@@ -23,11 +23,11 @@ type SiteSettings = {
   enable_new_select_controls: boolean;
 };
 
-let reportedSources = new Set<string>();
+let reported = false;
 
 /** Clears the render notice's deduplication between tests. */
 export function resetNativeSelectNotices(): void {
-  reportedSources = new Set();
+  reported = false;
 }
 
 function optionValue(value: DNativeSelectValue) {
@@ -155,22 +155,20 @@ export default class DNativeSelect extends Component<DNativeSelectSignature> {
 
   /**
    * Core renders the new select controls while the flag is on, so a render then comes from
-   * third-party code. Reported once per caller, after rendering.
+   * third-party code. Reported once, after rendering; the notice names the theme or plugin only
+   * when its code is on the stack, which a template render's is not.
    */
   #deprecateRender() {
     if (!this.siteSettings.enable_new_select_controls) {
       return;
     }
 
-    // Captured now, before deferral loses the caller's stack.
-    const source = identifySource(new Error());
-    const key = source
-      ? JSON.stringify([source.type, "id" in source ? source.id : source.name])
-      : "core/unknown";
-    if (reportedSources.has(key)) {
+    if (reported) {
       return;
     }
-    reportedSources.add(key);
+    reported = true;
+    // Captured now, before deferral loses the caller's stack.
+    const source = identifySource(new Error());
 
     schedule("afterRender", () => {
       deprecated(

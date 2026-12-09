@@ -56,15 +56,16 @@ const selectKitModules = compatModules as Record<
   { default?: unknown } | undefined
 >;
 
-let legacyRenderNotices = new WeakMap<object, Set<string>>();
+let legacyRenderNotices = new WeakSet<object>();
 
 /** Clears legacy render notice deduplication between tests. */
 export function resetSelectKitLegacyRenderNotices(): void {
-  legacyRenderNotices = new WeakMap();
+  legacyRenderNotices = new WeakSet();
 }
 
 /**
- * Reports a migrated family's legacy render after rendering, once per class and source.
+ * Reports a migrated family's legacy render after rendering, once per class. A template render
+ * has no theme or plugin code on its stack, so the notice names a source only when one is there.
  * @param source - Captured synchronously in init, before deferral loses the caller's stack.
  */
 export function deprecateSelectKitLegacyRender(
@@ -95,18 +96,10 @@ export function deprecateSelectKitLegacyRender(
     return;
   }
 
-  const sourceKey = source
-    ? JSON.stringify([source.type, "id" in source ? source.id : source.name])
-    : "core/unknown";
-  let reportedSources = legacyRenderNotices.get(instance.constructor);
-  if (!reportedSources) {
-    reportedSources = new Set();
-    legacyRenderNotices.set(instance.constructor, reportedSources);
-  }
-  if (reportedSources.has(sourceKey)) {
+  if (legacyRenderNotices.has(instance.constructor)) {
     return;
   }
-  reportedSources.add(sourceKey);
+  legacyRenderNotices.add(instance.constructor);
 
   schedule("afterRender", () => {
     deprecated(
