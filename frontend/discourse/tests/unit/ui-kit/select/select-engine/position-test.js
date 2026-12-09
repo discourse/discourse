@@ -15,7 +15,6 @@ const labels = (rows) =>
   rows.map((row) =>
     row.flags.divider ? "DIV" : (row.record.name ?? row.record.label)
   );
-
 module(
   "Unit | ui-kit | select | SelectEngine | position and dividers",
   function (hooks) {
@@ -871,3 +870,139 @@ module(
     });
   }
 );
+module("Unit | ui-kit | select | SelectEngine | sticky rows", function (hooks) {
+  setupTest(hooks);
+
+  const ROWS = [
+    { id: 1, name: "Apple", section: "fruit" },
+    { id: 2, name: "Beet", section: "vegetable" },
+    { id: 3, name: "Cherry", section: "fruit" },
+  ];
+
+  function names(descriptors) {
+    return descriptors.map((row) => row.record.name ?? row.record.label);
+  }
+
+  test("sticky rows are hoisted ahead of the none row and the specials, in order", async function (assert) {
+    customizeSelects((selects) =>
+      selects.forAll((spec) =>
+        spec.content((items) => [
+          ...items,
+          selectOption(
+            { id: "late", name: "Late action" },
+            { position: "sticky", onSelect() {} }
+          ),
+          selectOption(
+            { id: "plain", name: "Plain action" },
+            { onSelect() {} }
+          ),
+        ])
+      )
+    );
+    const engine = new SelectEngine({
+      options: [
+        ROWS[0],
+        selectOption(
+          { id: "early", name: "Early action" },
+          { position: "sticky", onSelect() {} }
+        ),
+        ROWS[1],
+      ],
+      noneOption: true,
+      extraOptions: () => [
+        { id: "special", name: "Special" },
+        selectOption(
+          { id: "sticky-special", name: "Sticky special" },
+          { position: "sticky" }
+        ),
+      ],
+    });
+
+    const rows = engine.buildRows(await engine.loadOptions(engine.loadContext));
+
+    assert.deepEqual(
+      names(rows),
+      [
+        "Sticky special",
+        "Early action",
+        "Late action",
+        "None",
+        "Special",
+        "Apple",
+        "Beet",
+        "Plain action",
+      ],
+      "sticky rows lead, keeping the order they had in the unhoisted list"
+    );
+    assert.deepEqual(
+      rows.map((row) => row.flags.sticky),
+      [true, true, true, false, false, false, false, false],
+      "only the hoisted rows are flagged sticky"
+    );
+  });
+
+  test("sticky rows are never grouped and headers never stick", async function (assert) {
+    customizeSelects((selects) =>
+      selects.forAll((spec) =>
+        spec.content((options) => [
+          selectOption(
+            { id: "act", name: "Sticky action", section: "fruit" },
+            { position: "sticky" }
+          ),
+          ...options,
+        ])
+      )
+    );
+    const engine = new SelectEngine({
+      options: ROWS,
+      groupBy: "section",
+      groupHeader: (key) => (key === "fruit" ? "Fruit" : "Vegetables"),
+    });
+
+    const rows = engine.buildRows(await engine.loadOptions(engine.loadContext));
+    const sticky = rows.find((row) => row.record.id === "act");
+
+    assert.strictEqual(rows[0], sticky, "the sticky row comes first");
+    assert.strictEqual(
+      sticky.groupOrdinal,
+      undefined,
+      "it belongs to no group"
+    );
+    assert.false(
+      rows.some((row) => row.flags.sticky && row.flags.groupHeader),
+      "a header is never sticky"
+    );
+  });
+
+  test("sticky rows number from 1 and leave the set size unchanged", async function (assert) {
+    let makeSticky = true;
+    customizeSelects((selects) =>
+      selects.forAll((spec) =>
+        spec.content((items) => [
+          ...items,
+          { id: "act", name: "Action", sticky: makeSticky, onSelect() {} },
+        ])
+      )
+    );
+    const engine = new SelectEngine({ options: ROWS, noneOption: true });
+
+    const stickyRows = engine.buildRows(
+      await engine.loadOptions(engine.loadContext)
+    );
+    makeSticky = false;
+    const plainRows = engine.buildRows(
+      await engine.loadOptions(engine.loadContext)
+    );
+
+    assert.deepEqual(
+      stickyRows.map((row) => row.posInSet),
+      [1, 2, 3, 4, 5],
+      "positions run contiguously from the sticky row"
+    );
+    assert.strictEqual(
+      stickyRows[0].setSize,
+      plainRows[0].setSize,
+      "pinning moves a row without changing the size of the set"
+    );
+  });
+});
