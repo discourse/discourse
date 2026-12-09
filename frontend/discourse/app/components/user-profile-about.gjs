@@ -57,7 +57,7 @@ export default class UserProfileAbout extends Component {
     const formatted = I18n.toNumber(count, { precision: 0 });
     return {
       value: formatted,
-      label: i18n("user.profile_sidebar.featured_topic_replies", {
+      label: i18n("user.profile_page.featured_topic_replies", {
         count,
         formatted_number: formatted,
       }),
@@ -69,7 +69,7 @@ export default class UserProfileAbout extends Component {
     const formatted = I18n.toNumber(count, { precision: 0 });
     return {
       value: formatted,
-      label: i18n("user.profile_sidebar.featured_topic_likes", {
+      label: i18n("user.profile_page.featured_topic_likes", {
         count,
         formatted_number: formatted,
       }),
@@ -79,7 +79,6 @@ export default class UserProfileAbout extends Component {
   <template>
     {{#if this.hasContent}}
       <section class="user-profile-about">
-        <h3>{{i18n "user.bio"}}</h3>
 
         <PluginOutlet
           @connectorTagName="div"

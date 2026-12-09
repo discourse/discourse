@@ -9,7 +9,7 @@ export default {
 
     withPluginApi((api) => {
       api.registerValueTransformer(
-        "user-profile-sidebar-stats",
+        "user-profile-stats",
         ({ value, context: { user } }) => {
           if (!user.gamification_score || !user.gamification_position) {
             return value;

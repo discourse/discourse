@@ -72,7 +72,7 @@ function customizeNotificationDescriptions(api) {
 
 function addProfileSidebarStat(api) {
   api.registerValueTransformer(
-    "user-profile-sidebar-stats",
+    "user-profile-stats",
     ({ value, context: { summary } }) => {
       if (
         !helperContext().siteSettings.solved_enabled ||

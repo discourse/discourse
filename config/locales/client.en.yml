@@ -1847,7 +1847,7 @@ en:
         more_badges_label:
           one: "more badge"
           other: "more badges"
-      profile_sidebar:
+      profile_page:
         visits: "Visits"
         visits_per_week:
           one: "%{formatted_number} day a week"

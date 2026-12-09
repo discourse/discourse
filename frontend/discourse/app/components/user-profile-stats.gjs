@@ -28,7 +28,7 @@ export default class UserProfileStats extends Component {
   }
 
   get trustLevelOf() {
-    return i18n("user.profile_sidebar.trust_level_of", {
+    return i18n("user.profile_page.trust_level_of", {
       level: this.user.trust_level,
       max: this.#maxTrustLevel,
     });
@@ -64,8 +64,8 @@ export default class UserProfileStats extends Component {
       {
         key: "visits",
         icon: "calendar-days",
-        label: i18n("user.profile_sidebar.visits"),
-        value: i18n("user.profile_sidebar.visit_days", {
+        label: i18n("user.profile_page.visits"),
+        value: i18n("user.profile_page.visit_days", {
           count: stats.days_visited,
           formatted_number: format(stats.days_visited),
         }),
@@ -74,31 +74,31 @@ export default class UserProfileStats extends Component {
       {
         key: "topics-started",
         icon: "file",
-        label: i18n("user.profile_sidebar.topics_started"),
+        label: i18n("user.profile_page.topics_started"),
         value: format(stats.topic_count),
       },
       {
         key: "replies",
         icon: "reply",
-        label: i18n("user.profile_sidebar.replies"),
+        label: i18n("user.profile_page.replies"),
         value: format(stats.post_count),
         help: this.#repliesPerVisit(stats, format),
       },
       {
         key: "likes-per-post",
         icon: "heart",
-        label: i18n("user.profile_sidebar.likes_per_post"),
+        label: i18n("user.profile_page.likes_per_post"),
         value: format(posts > 0 ? stats.likes_received / posts : 0, 1),
         help:
           stats.likes_received > 0 &&
-          i18n("user.profile_sidebar.likes_total", {
+          i18n("user.profile_page.likes_total", {
             count: stats.likes_received,
             formatted_number: format(stats.likes_received),
           }),
       },
     ];
 
-    return applyValueTransformer("user-profile-sidebar-stats", rows, {
+    return applyValueTransformer("user-profile-stats", rows, {
       summary: stats,
       user: this.user,
     }).map((stat) => ({ ...stat, style: this.#colorStyle(stat.color) }));
@@ -112,7 +112,7 @@ export default class UserProfileStats extends Component {
 
   #visitsValue(perWeek, format) {
     if (perWeek >= 1) {
-      return i18n("user.profile_sidebar.visits_per_week", {
+      return i18n("user.profile_page.visits_per_week", {
         count: Number(perWeek.toFixed(1)),
         formatted_number: format(perWeek, 1),
       });
@@ -120,13 +120,13 @@ export default class UserProfileStats extends Component {
 
     const perMonth = perWeek * WEEKS_PER_MONTH;
     if (perMonth >= 1) {
-      return i18n("user.profile_sidebar.visits_per_month", {
+      return i18n("user.profile_page.visits_per_month", {
         count: Number(perMonth.toFixed(1)),
         formatted_number: format(perMonth, 1),
       });
     }
 
-    return i18n("user.profile_sidebar.visits_less_than_monthly");
+    return i18n("user.profile_page.visits_less_than_monthly");
   }
 
   #repliesPerVisit(stats, format) {
@@ -136,12 +136,12 @@ export default class UserProfileStats extends Component {
 
     const perVisit = stats.post_count / stats.days_visited;
     if (perVisit >= 1) {
-      return i18n("user.profile_sidebar.replies_per_visit", {
+      return i18n("user.profile_page.replies_per_visit", {
         formatted_number: format(perVisit),
       });
     }
 
-    return i18n("user.profile_sidebar.visits_per_reply", {
+    return i18n("user.profile_page.visits_per_reply", {
       formatted_number: format(1 / perVisit),
     });
   }
@@ -149,7 +149,7 @@ export default class UserProfileStats extends Component {
   <template>
     {{#if (or this.user.trustLevel this.stats.length)}}
       <section class="user-profile-stats">
-        <h3>{{i18n "user.summary.stats"}}</h3>
+        <h2>{{i18n "user.summary.stats"}}</h2>
         <ul class="user-profile-stats__list">
           {{#if this.user.trustLevel}}
             <li
@@ -157,7 +157,7 @@ export default class UserProfileStats extends Component {
             >
               <div class="user-profile-stats__header">
                 <div class="user-profile-stats__label">
-                  {{i18n "user.profile_sidebar.trust_level"}}
+                  {{i18n "user.profile_page.trust_level"}}
                 </div>
                 <div class="user-profile-stats__icon">
                   {{dIcon "shield-halved"}}
@@ -166,7 +166,7 @@ export default class UserProfileStats extends Component {
               <div class="user-profile-stats__value user-trust-level__label">
                 {{this.user.trustLevel.name}}
               </div>
-              <ol class="user-trust-level__segments">
+              <ol aria-hidden="true" class="user-trust-level__segments">
                 {{#each this.trustLevelSegments as |segment|}}
                   <li class={{if segment.filled "--filled"}}></li>
                 {{/each}}
