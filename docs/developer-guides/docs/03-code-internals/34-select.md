@@ -216,21 +216,24 @@ the list, but use it only when a design needs it.
 
 ## Choosing a variant
 
-- **`static`** for a fixed list of fewer than 10 options. It has no search field. Typing a letter
-  moves to the next option whose name starts with it.
-- **`typeahead`** (the default), or **`button`** where the trigger must stay a button, for 10
-  options or more, and for any list that grows with the site's data.
+- **`static`** for a short, fixed list. It has no search field. Typing a letter moves to the next
+  option whose name starts with it.
+- **`typeahead`** (the default) for a longer list, and for any list that grows with the site's
+  data. Use **`button`** instead when the trigger must stay a button.
 
-The variant doesn't change with the number of options. Otherwise a list would change its role and
-keyboard model when an admin added an option.
+About 10 options is a good point to switch from `static` to `typeahead`. It's a recommendation, not
+a rule.
+
+The variant isn't dynamic. A select keeps the variant you pass and never switches on its own when
+the number of options changes, so pick the one that fits the size the list can reach.
 
 ## Limits, none and clearing
 
 - `@maximum` caps a multi-select. At the cap every unselected option is disabled, while action
   options stay enabled. A value already over the cap is shown and can be removed.
   `@maximum={{false}}` means no cap. Locked values count toward it.
-- `@minimum` is advisory. It shows a message but never blocks removal, so the form checks it on
-  submit.
+- `@minimum` is advisory. It shows a message but never blocks removal. The select doesn't enforce
+  it, so the code that uses the value must check it.
 - `@noneOption` adds an option that holds `null`, worded by the `noneLabel` text. While
   nothing is chosen, the field shows that label. Offer it only when it names a real choice, such
   as "All themes" or "Site default". When it would only say that nothing is chosen, leave it out,
