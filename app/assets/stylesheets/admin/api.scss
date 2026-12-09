@@ -54,6 +54,21 @@
         }
       }
     }
+
+    &__allowed-ips.--invalid {
+      color: var(--danger);
+    }
+
+    &__allowed-ips-help,
+    &__default-allowed-ips-link {
+      display: block;
+      margin-top: var(--space-1);
+      font-size: var(--font-down-1);
+    }
+
+    &__allowed-ips-help {
+      color: var(--primary-medium);
+    }
   }
 
   .api-key {

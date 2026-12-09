@@ -15,6 +15,7 @@ class ApiKey < ActiveRecord::Base
   validates :description, length: { maximum: 255 }
   validate :valid_scope_mode_scopes
   validate :all_users_scopes_restricted, on: :create
+  validate :allowed_ips_are_valid
 
   enum :scope_mode, %i[global read_only granular].freeze
 
@@ -98,10 +99,81 @@ class ApiKey < ActiveRecord::Base
     Digest::SHA256.hexdigest key
   end
 
+  DefaultAllowedIps = Data.define(:raw, :ips, :configured)
+  INVALID_DEFAULT_WARNING_INTERVAL = 5.minutes
+  MAX_ALLOWED_IPS = IpListSettingValidator::DEFAULT_MAX_ENTRIES
+  PARSED_DEFAULT_ALLOWED_IPS = Concurrent::Map.new
+
+  # Unparseable entries are dropped; a configured-but-unparseable default is
+  # treated as deny-all by #ip_allowed? (fail closed) and logged.
+  def self.default_allowed_ips
+    parsed_default_allowed_ips.ips
+  end
+
+  # True when a non-blank default yields no usable entries, so every key
+  # inheriting it is denied. Only a blank setting leaves keys unrestricted.
+  def self.default_allowed_ips_invalid?
+    parsed = parsed_default_allowed_ips
+    parsed.configured && parsed.ips.empty?
+  end
+
+  # Memoized per site and invalidated when the raw value changes, so the
+  # setting is not re-parsed on every API request.
+  def self.parsed_default_allowed_ips
+    raw = SiteSetting.api_key_default_allowed_ips
+    db = RailsMultisite::ConnectionManagement.current_db
+    cached = PARSED_DEFAULT_ALLOWED_IPS[db]
+    return cached if cached&.raw == raw
+
+    entries = raw.split(IpListSettingValidator::SEPARATOR).map(&:strip).reject(&:empty?)
+    ips =
+      entries.filter_map do |entry|
+        IPAddr.new(entry) if !entry.include?("%")
+      rescue IPAddr::Error
+        nil
+      end
+    PARSED_DEFAULT_ALLOWED_IPS[db] = DefaultAllowedIps.new(
+      raw: raw.dup.freeze,
+      ips: ips.freeze,
+      configured: raw.strip.present?,
+    )
+  end
+
+  def self.warn_invalid_default
+    db = RailsMultisite::ConnectionManagement.current_db
+    @invalid_default_warned_at ||= Concurrent::Map.new
+    # Process-local guard keeps Redis off the per-request path between warnings.
+    return if @invalid_default_warned_at[db]&.>(INVALID_DEFAULT_WARNING_INTERVAL.ago)
+    @invalid_default_warned_at[db] = Time.zone.now
+
+    # Redis keys are namespaced per site; this dedupes across processes.
+    key = "api_key_invalid_default_allowed_ips_warned"
+    return if !Discourse.redis.set(key, 1, nx: true, ex: INVALID_DEFAULT_WARNING_INTERVAL.to_i)
+
+    Rails.logger.warn(
+      "ApiKey: api_key_default_allowed_ips is configured but contains no valid entries; denying key requests (site: #{db}).",
+    )
+  rescue Redis::BaseError
+    # Logging is best-effort; the caller still denies the request.
+  end
+
+  # IPAddr#to_s drops the mask and Discourse's to_cidr_s patch assumes IPv4,
+  # so format explicitly: bare address for full-host prefixes, "addr/prefix"
+  # for ranges (including IPv6 /32, whose mask length alone looks "host-only").
+  def self.format_ip(ip)
+    host_only = ip.prefix >= (ip.ipv4? ? 32 : 128)
+    host_only ? ip.to_s : "#{ip}/#{ip.prefix}"
+  end
+
+  # True when any stored entry failed the inet cast (pre-validation writes);
+  # such keys deny every request.
+  def allowed_ips_invalid?
+    allowed_ips.present? && allowed_ips.any? { |ip| !ip.is_a?(IPAddr) }
+  end
+
   def request_allowed?(env)
-    if allowed_ips.present? && allowed_ips.none? { |ip| ip.include?(Rack::Request.new(env).ip) }
-      return false
-    end
+    return false if !ip_allowed?(env)
+
     if RouteMatcher.new(methods: :get, actions: %w[session#scopes about#index]).match?(env: env)
       return true
     end
@@ -117,6 +189,58 @@ class ApiKey < ActiveRecord::Base
   end
 
   private
+
+  # A key's own allowed_ips replace the site-wide default rather than
+  # narrowing it; the default only applies to keys without their own list.
+  def ip_allowed?(env)
+    ips = effective_allowed_ips
+    return true if ips.nil?
+    return false if ips.empty?
+
+    client = client_ip(env)
+    return false if client.nil?
+
+    ips.any? { |allowed| allowed.native.include?(client) }
+  end
+
+  # nil means unrestricted; an empty list denies every request. Fails closed
+  # when the key's list holds an uncastable entry or a non-blank default has
+  # no parseable entries.
+  def effective_allowed_ips
+    if allowed_ips.present?
+      return [] if allowed_ips_invalid?
+      return allowed_ips
+    end
+
+    parsed = self.class.parsed_default_allowed_ips
+    return nil if !parsed.configured
+
+    self.class.warn_invalid_default if parsed.ips.empty?
+    parsed.ips
+  end
+
+  # Deliberately not ActionDispatch's remote_ip, which takes X-Forwarded-For
+  # from any peer. Rack only reads forwarding headers when the peer matches
+  # Rack::Request.ip_filter (loopback, RFC 1918, fd00::/8, unix sockets).
+  def client_ip(env)
+    IPAddr.new(Rack::Request.new(env).ip.to_s).native
+  rescue IPAddr::Error, ArgumentError
+    nil
+  end
+
+  # Guards new writes only; legacy rows with uncastable entries must stay
+  # updatable (notably revocable) until an admin repairs the list. Zone ids
+  # cast to IPAddr in Ruby but cannot be stored in a Postgres inet column.
+  def allowed_ips_are_valid
+    return if !attribute_changed?("allowed_ips")
+    return if allowed_ips.nil?
+
+    if allowed_ips.size > MAX_ALLOWED_IPS
+      errors.add(:allowed_ips, :too_many, count: MAX_ALLOWED_IPS)
+    elsif allowed_ips.any? { |ip| !ip.is_a?(IPAddr) || (ip.ipv6? && ip.zone_id) }
+      errors.add(:allowed_ips, :invalid)
+    end
+  end
 
   def valid_scope_mode_scopes
     if granular? && api_key_scopes.empty?

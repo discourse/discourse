@@ -1225,6 +1225,9 @@ en:
             base:
               too_many_sidebar_urls: "Maximum %{limit} records are allowed. Got %{count} records instead."
         api_key:
+          attributes:
+            allowed_ips:
+              too_many: "can contain at most %{count} entries"
           base:
             at_least_one_granular_scope: "at least one must be selected"
             read_only_scope: "must be the global read scope"
@@ -3248,6 +3251,7 @@ en:
     retry_web_hook_events: "Automatically retry failed web hook events for 4 times. Time gaps between the retries are 1, 5, 25 and 125 minutes."
     revoke_api_keys_unused_days: "Number of days since an API key was last used before it is automatically revoked (0 for never)"
     revoke_api_keys_maxlife_days: "Number of days before an API key is automatically revoked (0 for never)"
+    api_key_default_allowed_ips: "Source IP addresses API key requests are accepted from. Valid entries are single IPv4 or IPv6 addresses (192.0.2.1 or 2001:db8::1) and CIDR ranges (198.51.100.0/24 or 2001:db8::/32); anything else is rejected. Applied to every key that does not define its own allowed IPs. Applies to server API keys only; user API keys are not affected. At most 100 entries. X-Forwarded-For is only honoured when the request reaches Discourse from a loopback or private-network address (127.0.0.1, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, ::1, fd00::/8); only your reverse proxy should be able to reach Discourse from those addresses, and it must set X-Forwarded-For to the client address. Leave blank to accept requests from any IP."
 
     allow_user_api_key_scopes: "List of scopes allowed for user API keys"
     user_api_key_allowed_groups: |
@@ -3421,6 +3425,8 @@ en:
       invalid_date: "Invalid date format. Please enter a valid date."
       invalid_datetime: "Invalid datetime format. Please ensure you've entered a valid date and time."
       invalid_email: "Invalid email address."
+      invalid_ip_address: "Invalid IP address. Enter single addresses like 192.0.2.1 or ranges like 198.51.100.0/24."
+      too_many_ip_addresses: "Too many IP addresses. Enter at most %{max} entries; use CIDR ranges to cover more addresses."
       invalid_username: "There's no user with that username."
       valid_username: "There's a user with that username."
       invalid_group: "There's no such group."

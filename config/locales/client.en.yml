@@ -8492,6 +8492,19 @@ en:
         single_user: "Single user"
         user_placeholder: Enter username
         description_placeholder: What will this key be used for?
+        allowed_ips: Allowed IPs
+        allowed_ips_placeholder: "e.g. 192.0.2.1, 198.51.100.0/24, 2001:db8::/32"
+        allowed_ips_help: "Source IP addresses this key may be called from. Valid entries are single IPv4 or IPv6 addresses (192.0.2.1 or 2001:db8::1) and CIDR ranges (198.51.100.0/24 or 2001:db8::/32); anything else is rejected. Separate multiple entries with commas or spaces, up to 100 entries. This list replaces the site-wide default for this key; leave blank to use the site-wide default."
+        allowed_ips_invalid: "(invalid entries - this key denies all requests until corrected)"
+        allowed_ips_no_valid_entries: "Enter at least one valid IP address or CIDR range, or save blank to use the site-wide default."
+        allowed_ips_edit_help: "Replaces the site-wide default for this key. Save blank to remove this key's own list and use the site-wide default."
+        allowed_ips_overrides_default: "Replaces site-wide default: %{ips}"
+        allowed_ips_repair_help: "Enter valid addresses to replace this list, or clear it to use the site-wide default."
+        clear_allowed_ips: "Clear and use site-wide default"
+        default_allowed_ips: "Site-wide default: %{ips}"
+        edit_default_allowed_ips: "Edit site-wide default"
+        default_allowed_ips_invalid: "(site-wide default has no valid entries - this key denies all requests)"
+        no_ip_restriction: (any IP)
         save: Save
         new_key: New key
         revoked: Revoked
