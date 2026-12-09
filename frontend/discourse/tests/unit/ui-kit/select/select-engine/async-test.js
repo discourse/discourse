@@ -172,6 +172,15 @@ module(
       engine.reload();
       assert.true(engine.serverPending, "the reload is in flight");
       assert.false(engine.serverQueryPending, "a reload is not a new query");
+
+      await engine.loadOptions(engine.loadContext);
+      engine.setFilter("qr");
+      engine.loadOptions(engine.loadContext);
+      engine.setFilter("q");
+      assert.true(
+        engine.serverPending,
+        "typing and reverting before the middle query lands still loads the query again"
+      );
     });
 
     test("load feedback waits out the filter debounce only for a new query", function (assert) {

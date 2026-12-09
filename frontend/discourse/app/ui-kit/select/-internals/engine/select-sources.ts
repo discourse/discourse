@@ -159,8 +159,9 @@ export class PagedQuery {
 
 /** The load a paged source last finished, by the query and reveal it answered. */
 interface CompletedLoad {
+  /** A filter change or reload starts a new query, so a reverted filter is still new. */
+  query: PagedQuery;
   filter: string;
-  nonce: number;
   reveal: number;
 }
 
@@ -373,11 +374,7 @@ export class PagedSource {
       return query.options.slice(0, maxLoaded);
     }
 
-    const key: CompletedLoad = {
-      filter,
-      nonce: this.#state.nonce,
-      reveal: query.reveal,
-    };
+    const key: CompletedLoad = { query, filter, reveal: query.reveal };
     const { offset, cursor, page, pageSize: limit } = query;
     // Started after the current task rather than inside it: this runs during render, where a
     // loader writing tracked state would fail the render and its tracked reads would turn into
@@ -537,11 +534,9 @@ export class PagedSource {
     return false;
   }
 
-  /** Whether a finished load answered the current filter and reload. */
+  /** Whether a finished load answered the current query. */
   #sameQuery(load: CompletedLoad): boolean {
-    return (
-      load.filter === this.#state.filter && load.nonce === this.#state.nonce
-    );
+    return load.query === this.#state.query;
   }
 
   #unwrapLoadResult(response: SelectLoadResult): SelectLoadedPage {
