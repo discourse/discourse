@@ -21,12 +21,12 @@ import SelectOptionContent from "discourse/ui-kit/select/-internals/parts/select
 import SelectionStrip from "discourse/ui-kit/select/-internals/parts/selection-strip";
 import {
   type SelectGroupInfo,
-  SelectHeldRow,
-  SelectLoadRequest,
+  type SelectHeldRow,
+  type SelectLoadRequest,
   type SelectOption,
   type SelectResolvedOption,
   type SelectRow,
-  SelectValue,
+  type SelectValue,
 } from "discourse/ui-kit/select/select-engine";
 
 export interface SelectListContent {

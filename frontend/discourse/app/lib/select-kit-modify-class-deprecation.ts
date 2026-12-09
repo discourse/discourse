@@ -17,6 +17,7 @@ const SELECT_KIT_MODIFY_CLASS_DEPRECATION_ID =
  * `"select-kit/select-kit-row"`), whose core call sites render the new select controls when
  * `enable_new_select_controls` is on. A family adds its modules here when its converted call
  * sites merge; a patch on any other module still reaches every call site, so it isn't reported.
+ * Renders match subclasses too, so list a module only when core renders none of its subclasses.
  */
 export const MIGRATED_SELECT_KIT_MODULES = new Set<string>([
   "category-chooser",
@@ -106,7 +107,7 @@ export function deprecateSelectKitLegacyRender(
       "Core renders the new select controls for this family while `enable_new_select_controls` is on, so this select-kit render is a third-party use that will stop working when select-kit is removed. Move to the new select controls.",
       {
         id: "discourse.legacy-select.select-kit-render",
-        since: "2026.10.0",
+        since: "2026.12.0",
         source,
       }
     );
@@ -158,7 +159,7 @@ export function deprecateSelectKitModifyClass(
     `\`api.${apiName}\` on \`${resolverName}\` no longer affects core's dropdowns while \`enable_new_select_controls\` is on, because they render the new select controls instead of this select-kit class. Customize the new controls through their supported APIs instead.`,
     {
       id: SELECT_KIT_MODIFY_CLASS_DEPRECATION_ID,
-      since: "2026.10.0",
+      since: "2026.12.0",
       source: noticeSourceFor(source),
     }
   );

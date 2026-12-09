@@ -6,10 +6,10 @@ import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
 import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
 import SelectEngine, {
-  SelectLoadRequest,
-  SelectRecord,
+  type SelectLoadRequest,
+  type SelectRecord,
   type SelectResolvedOption,
-  SelectValue,
+  type SelectValue,
 } from "discourse/ui-kit/select/select-engine";
 
 interface SingleTriggerDisplaySignature {

@@ -6,7 +6,7 @@ const CONTENT_DEPRECATION_ID =
   "discourse.legacy-select.modify-select-kit-content";
 const ON_CHANGE_DEPRECATION_ID =
   "discourse.legacy-select.modify-select-kit-on-change";
-const DEPRECATION_SINCE = "2026.7.0";
+const DEPRECATION_SINCE = "2026.12.0";
 
 /**
  * TODO (select-kit-replacement-cleanup): Reports the `api.modifySelectKit` callbacks that
@@ -14,8 +14,9 @@ const DEPRECATION_SINCE = "2026.7.0";
  * or theme hears it once per select, with the replacement to migrate to.
  *
  * A select answers to its own kind and its `@legacyKind` names. One that replaces a select-kit
- * component also answers to the kind every such component inherited, `single-select` or
- * `multi-select`.
+ * component also answers to the kinds every such component inherited: `select-kit`, and
+ * `single-select` or `multi-select`. `@legacyKind` lists the replaced component's other
+ * select-kit ancestors, such as `combo-box`.
  *
  * Reported after render, so a deprecation configured to raise never aborts a render midway.
  *
@@ -27,7 +28,7 @@ export function reportLegacySelectKitCallbacks(select: {
   multiple: boolean;
 }): void {
   const inherited = select.legacyKinds.length
-    ? [select.multiple ? "multi-select" : "single-select"]
+    ? ["select-kit", select.multiple ? "multi-select" : "single-select"]
     : [];
   const identifiers = [
     ...new Set([

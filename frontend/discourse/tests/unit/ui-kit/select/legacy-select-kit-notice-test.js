@@ -110,7 +110,10 @@ module("Unit | ui-kit | select | legacy select-kit notice", function (hooks) {
     );
   });
 
-  test("a select also answers to the kind every select-kit component inherited", async function (assert) {
+  test("a select also answers to the kinds every select-kit component inherited", async function (assert) {
+    withPluginApi((api) =>
+      api.modifySelectKit("select-kit").onChange(() => {})
+    );
     withPluginApi((api) =>
       api.modifySelectKit("single-select").onChange(() => {})
     );
@@ -127,7 +130,7 @@ module("Unit | ui-kit | select | legacy select-kit notice", function (hooks) {
       firedFor(ON_CHANGE_ID).map(
         ({ message }) => message.match(/modifySelectKit\("([^"]+)"\)/)[1]
       ),
-      ["single-select", "multi-select"],
+      ["select-kit", "single-select", "select-kit", "multi-select"],
       "single and multiple selects that replaced a component are reported; a new one is not"
     );
   });

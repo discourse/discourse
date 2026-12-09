@@ -99,9 +99,9 @@ const DTextarea = Component.extend({
   _elementValueDidChange() {
     const { value } = this.element;
 
-    // Writing "" over an unset value is no change, and focus can leave the field while the page
-    // renders, when writing throws.
-    if (value === "" && this.value == null) {
+    // Writing back what the field already shows is no change, and focus can leave the field
+    // while the page renders, when writing throws.
+    if (value === String(this.value ?? "")) {
       return;
     }
 

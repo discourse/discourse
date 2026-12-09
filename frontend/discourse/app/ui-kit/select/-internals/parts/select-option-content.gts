@@ -9,8 +9,8 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import type { SelectOptionAttributes } from "discourse/ui-kit/select/-internals/engine/customizations";
 import { sameSettings } from "discourse/ui-kit/select/-internals/engine/select-option";
 import SelectEngine, {
-  SelectRecord as SelectRecordModel,
-  SelectRow,
+  type SelectRecord as SelectRecordModel,
+  type SelectRow,
 } from "discourse/ui-kit/select/select-engine";
 
 interface SelectOptionContentSignature {

@@ -1296,13 +1296,15 @@ module("Integration | ui-kit | DModal", function (hooks) {
     });
   }
 
-  for (const [name, Field] of [
-    ["text area", DTextarea],
-    ["text field", DTextField],
+  for (const [name, Field, held] of [
+    ["text area", DTextarea, undefined],
+    ["text field", DTextField, undefined],
+    ["text area holding a number", DTextarea, 5],
+    ["text field holding a number", DTextField, 5],
   ]) {
     test(`a phone select opens from an untouched ${name}`, async function (assert) {
       forceMobile();
-      const note = tracked(undefined);
+      const note = tracked(held);
       const onChange = () => {};
 
       await render(
@@ -1319,7 +1321,7 @@ module("Integration | ui-kit | DModal", function (hooks) {
       await click(".d-select");
 
       assert.dom("[role='option']").exists({ count: 2 });
-      assert.strictEqual(note.value, undefined, "leaving it writes nothing");
+      assert.strictEqual(note.value, held, "leaving it writes nothing");
     });
   }
 

@@ -1776,7 +1776,7 @@ class _PluginApi {
   modifySelectKit(pluginApiKey) {
     return modifySelectKit(
       pluginApiKey,
-      noticeSourceFor(this.#source),
+      noticeSourceFor(this.source),
       this._lookupContainer("service:site-settings")?.enable_new_select_controls
     );
   }

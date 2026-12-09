@@ -9,8 +9,8 @@ import LoadFeedbackTracker, {
   SkeletonRow,
 } from "discourse/ui-kit/select/-internals/coordinators/load-feedback";
 import SelectEngine, {
-  SelectOption,
-  SelectRow,
+  type SelectOption,
+  type SelectRow,
 } from "discourse/ui-kit/select/select-engine";
 
 // A row's estimated height before measurement (~2.4em option). Windowing refines it from

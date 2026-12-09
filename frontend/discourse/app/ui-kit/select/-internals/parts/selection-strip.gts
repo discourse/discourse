@@ -18,10 +18,10 @@ import dRovingFocus, {
 } from "discourse/ui-kit/modifiers/d-roving-focus";
 import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
 import SelectEngine, {
-  SelectHeldRow,
-  SelectLoadRequest,
+  type SelectHeldRow,
+  type SelectLoadRequest,
   type SelectResolvedOption,
-  SelectValue,
+  type SelectValue,
 } from "discourse/ui-kit/select/select-engine";
 
 interface SelectionStripSignature {
