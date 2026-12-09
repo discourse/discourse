@@ -528,9 +528,7 @@ export default class DSelect extends Component<DSelectSignature> {
     getListboxId: () => this.listboxId,
     isStaticModal: () =>
       this.presenter.isStatic && this.presenter.overlayIsModal,
-    shouldSuppressEntryCount: () =>
-      this.presenter.shouldActivateSelected ||
-      this.presenter.shouldAutoActivateFirst,
+    shouldSuppressEntryCount: () => this.presenter.entryFocus !== "none",
   });
 
   engine = this.host.engine;

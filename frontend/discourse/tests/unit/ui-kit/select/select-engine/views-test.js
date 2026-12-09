@@ -1695,41 +1695,46 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
     }
   });
 
-  test("a row picked under a query leaves its query-only settings in the list", async function (assert) {
-    const record = { id: "a", name: "Record" };
-    const input = selectOption(record, { description: "Source detail" });
-    customize((spec) =>
-      spec.content((options, { filter }) =>
-        options.map((option) =>
-          filter ? option.with({ label: `Results for ${filter}` }) : option
+  for (const viaExtra of [false, true]) {
+    test(`a row picked under a query leaves its query-only settings in the list${viaExtra ? ", also through an extra that covers it" : ""}`, async function (assert) {
+      const record = { id: "a", name: "Record" };
+      const input = selectOption(record, { description: "Source detail" });
+      customize((spec) =>
+        spec.content((options, { filter }) =>
+          options.map((option) =>
+            filter ? option.with({ label: `Results for ${filter}` }) : option
+          )
         )
-      )
-    );
-    // Only a search finds the record, so at rest the chip has nothing but the pick to go on.
-    const { engine } = controlledEngine({
-      load: async (filter) => (filter ? [input] : []),
+      );
+      // Only a search finds the record, so at rest the chip has nothing but the pick to go on.
+      const { engine } = controlledEngine({
+        load: async (filter) => (filter ? [input] : []),
+        extraOptions: viaExtra
+          ? ({ filter }) => (filter ? [{ id: "a", name: "Record" }] : [])
+          : undefined,
+      });
+
+      engine.setFilter("q");
+      const [row] = engine.buildRows(
+        await engine.loadOptions(engine.loadContext)
+      );
+      assert.strictEqual(
+        row.resolved.label,
+        "Results for q",
+        "the row is listed"
+      );
+      engine.select(row.option);
+      engine.setFilter("");
+
+      const held = engine.heldOption(record);
+      assert.strictEqual(held.label, "Record", "the chip shows no query label");
+      assert.strictEqual(
+        held.description,
+        "Source detail",
+        "the chip keeps what the source gave the option"
+      );
     });
-
-    engine.setFilter("q");
-    const [row] = engine.buildRows(
-      await engine.loadOptions(engine.loadContext)
-    );
-    assert.strictEqual(
-      row.resolved.label,
-      "Results for q",
-      "the row is listed"
-    );
-    engine.select(row.option);
-    engine.setFilter("");
-
-    const held = engine.heldOption(record);
-    assert.strictEqual(held.label, "Record", "the chip shows no query label");
-    assert.strictEqual(
-      held.description,
-      "Source detail",
-      "the chip keeps what the source gave the option"
-    );
-  });
+  }
 
   test("retains inputs dropped by a native content step", function (assert) {
     const records = [

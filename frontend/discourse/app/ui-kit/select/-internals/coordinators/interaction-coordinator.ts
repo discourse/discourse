@@ -42,10 +42,10 @@ export default class InteractionCoordinator {
 
   @tracked queryActive = false;
 
-  // Whether focus is anywhere within the widget (the trigger input, or the open panel's
-  // footer/options). A custom `:selection` block is a resting adornment, shown only while the
-  // field is unfocused; focusing it — by Tab or by opening — reveals the plain editable label,
-  // so keyboard focus and a click behave alike.
+  /**
+   * Whether the single desktop typeahead's input has focus. A custom `:selection` block shows
+   * only while it doesn't, so focusing the field by Tab or by opening reveals the editable label.
+   */
   @tracked triggerFocused = false;
 
   /**
@@ -64,8 +64,9 @@ export default class InteractionCoordinator {
   /** Identifies an open session for deferred context checks. */
   session = 0;
 
+  // The other query inputs only exist while the list is open.
   shouldCorrectKeyboardOcclusion = () =>
-    this.#capabilities.isIOS && this.triggerFocused;
+    this.#capabilities.isIOS && (this.triggerFocused || this.isExpanded);
 
   #announcer: SelectAnnouncer;
 
@@ -315,6 +316,9 @@ export default class InteractionCoordinator {
   registerStaticController(element: HTMLElement): void {
     if (this.#presenter.isStatic && !this.#presenter.overlayIsModal) {
       this.filterInput = element;
+    } else if (this.filterInput === element) {
+      // The window narrowed to the modal, whose own field takes over once it opens.
+      this.filterInput = null;
     }
   }
 

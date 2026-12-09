@@ -19,6 +19,7 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { forceMobile } from "discourse/lib/mobile";
+import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
@@ -651,6 +652,26 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
       announce.withArgs(sinon.match(/result/), "polite").callCount,
       1,
       "with no row spoken, the count is the only thing describing the list"
+    );
+  });
+
+  test("a touch screen reader's open announces the count, since it seeds no cursor", async function (assert) {
+    sinon.stub(capabilities, "isIOS").value(true);
+    const announce = spyAnnounce(this);
+
+    await render(<template><Host /></template>);
+    find("[role='combobox']").dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true, detail: 0 })
+    );
+    await settled();
+
+    assert
+      .dom("[role='option'].--active")
+      .doesNotExist("the reader's own cursor walks the rows");
+    assert.strictEqual(
+      announce.withArgs(sinon.match(/result/), "polite").callCount,
+      1,
+      "the count describes the list it opened onto"
     );
   });
 

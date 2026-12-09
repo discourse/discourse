@@ -778,17 +778,28 @@ export default class ListComposer {
     const record = this.#viewRecord(key, extra) ?? extra.record;
     const shadowed = listed.get(key);
     let view = extra;
+    let pick: SelectOption | undefined;
     if (record !== extra.record || shadowed) {
-      const kept: Record<string, unknown> = { ...shadowed?.settings };
-      delete kept.position;
-      delete kept.divider;
       const changed =
         record === extra.record
           ? undefined
           : this.#args.changedPresentation(record, extra.record);
-      view = selectOption(record, { ...kept, ...changed, ...extra.settings });
+      const over = (under?: SelectOption) => {
+        const kept: Record<string, unknown> = { ...under?.settings };
+        delete kept.position;
+        delete kept.divider;
+        return selectOption(record, { ...kept, ...changed, ...extra.settings });
+      };
+      view = over(shadowed);
+      // A pick keeps what the source gave the covered row, not what a step gave it for a query.
+      const source = shadowed && this.#sourceOptions.get(shadowed);
+      pick = source && over(source);
     }
-    return this.#withResolved(key, view, byOption, resolvedOf);
+    const acting = this.#withResolved(key, view, byOption, resolvedOf);
+    if (pick) {
+      this.#sourceOptions.set(acting, pick);
+    }
+    return acting;
   }
 
   /**
