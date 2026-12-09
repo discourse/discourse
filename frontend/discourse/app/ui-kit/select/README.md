@@ -63,10 +63,10 @@ Tests follow the same layout: `tests/unit/ui-kit/select/{engine,coordinators}/` 
   - `engine-control.ts`: the control an extension or an action option receives.
   - `types.ts`: the engine's public types, including `SelectEngineInit`, `SelectControl` and
     `SelectUpdateScope`.
-  - `legacy-select-kit-notice.ts`: reports `api.modifySelectKit` callbacks that targeted a
-    replaced select-kit component, which no longer run. Removed at cleanup.
 
   The selection operations, limits and the order of change events live on `SelectEngine` itself.
+  Its only call into select-kit is `reportLegacySelectKitCallbacks`, which lives with the
+  `api.modifySelectKit` registry in `select-kit/lib/plugin-api.js` and goes away with it.
 - `coordinators/`: component-side classes that render nothing. Each is built once and configured
   with the component's `args` and callbacks; none holds the component.
   - `select-host.ts`: builds the engine and the shared coordinators, and forwards changes.
