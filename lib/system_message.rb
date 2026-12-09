@@ -132,17 +132,21 @@ class SystemMessage
     template = I18n.t(key, skip_interpolation: true)
     template =
       template.gsub(
-        /^(?<indent> {0,3})(?<fence>`{2,}|~{3,})(?<language>[^\n]*)\n%\{(?<content>flagged_post_(?:response_)?raw_content)\}\n(?<closing_indent> {0,3})\k<fence>[ \t]*$/,
+        /^(?<indent> {0,3})(?<fence>`{2,}|~{3,})(?<language>[^\n]*)\n%\{(?<content>flagged_post_(?:response_)?raw_content)\}\n(?<closing_indent> {0,3})(?<closing_fence>`{2,}|~{3,})[ \t]*$/,
       ) do |block|
         match = Regexp.last_match
         fence = match[:fence]
-        longest_run =
-          params[match[:content].to_sym].to_s.scan(/#{fence[0]}+/).map(&:length).max.to_i
+        closing_fence = match[:closing_fence]
+        next block unless closing_fence.start_with?(fence)
+
+        marker = fence[0]
+        longest_run = params[match[:content].to_sym].to_s.scan(/#{marker}+/).map(&:length).max.to_i
         fence_length = [3, longest_run + 1].max
         next block if fence_length <= fence.length
 
-        fence = fence[0] * fence_length
-        "#{match[:indent]}#{fence}#{match[:language]}\n%{#{match[:content]}}\n#{match[:closing_indent]}#{fence}"
+        fence = fence.ljust(fence_length, marker)
+        closing_fence = closing_fence.ljust(fence_length, marker)
+        "#{match[:indent]}#{fence}#{match[:language]}\n%{#{match[:content]}}\n#{match[:closing_indent]}#{closing_fence}"
       end
     I18n.interpolate(template, params)
   end

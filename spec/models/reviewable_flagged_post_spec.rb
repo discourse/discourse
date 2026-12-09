@@ -801,6 +801,39 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
         expect(mail.text_part.decoded).to include(Post.last.raw)
       end
 
+      it "preserves the guideline when a custom removal quote has a longer closing fence" do
+        template = <<~MARKDOWN
+          %{flag_reason}
+
+          ``` markdown
+          %{flagged_post_raw_content}
+          ````
+
+          [Community guidelines](%{base_url}/guidelines)
+        MARKDOWN
+        TranslationOverride.upsert!(
+          "en",
+          "system_messages.flags_agreed_and_post_deleted.text_body_template",
+          template,
+        )
+        raw = "An ordinary Ruby example:\n\n```ruby\nputs :example\n```"
+        post.update!(raw:)
+        reviewable = PostActionCreator.inappropriate(user, post).reviewable
+        Jobs::SendSystemMessage.clear
+
+        reviewable.perform(moderator, :delete_and_agree, dsa_classification: classification)
+        Jobs::SendSystemMessage.drain
+
+        notice = Nokogiri::HTML5.fragment(Post.last.cooked)
+        guideline = notice.css("details").sole
+        expect(notice.css("pre code").sole.text.chomp).to eq(raw)
+        expect(guideline.at_css("summary").text).to eq(rule.fetch("ground"))
+        expect(guideline.previous_element.previous_element.text).to eq("Community guidelines")
+        expect(guideline.next_element.text).to eq(
+          "To appeal this decision, contact appeals@example.com",
+        )
+      end
+
       it "adds the selected rule and explanation to the removal notice for delete_and_ignore" do
         baseline = existing_notice(type: :flags_agreed_and_post_deleted)
         reviewable = PostActionCreator.inappropriate(user, post).reviewable
