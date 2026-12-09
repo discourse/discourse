@@ -113,6 +113,7 @@ import {
   addLogSearchLinkClickedCallbacks,
   addSearchResultsCallback,
 } from "discourse/lib/search";
+import { deprecateSelectKitModifyClass } from "discourse/lib/select-kit-modify-class-deprecation";
 import { deprecateRetiredSelectKitModifyClass } from "discourse/lib/select-kit-retired-families";
 import Sharing from "discourse/lib/sharing";
 import { addAdminSidebarSectionLink } from "discourse/lib/sidebar/admin-sidebar";
@@ -128,7 +129,10 @@ import {
 } from "discourse/lib/sidebar/user/categories-section/category-section-link";
 import { registerCustomTagSectionLinkPrefixIcon } from "discourse/lib/sidebar/user/tags-section/base-tag-section-link";
 import { addUserNavSidebarLink } from "discourse/lib/sidebar/user-nav-sidebar";
-import { consolePrefix } from "discourse/lib/source-identifier";
+import {
+  consolePrefix,
+  noticeSourceFor,
+} from "discourse/lib/source-identifier";
 import {
   _addTransformerName,
   _registerTransformer,
@@ -367,6 +371,8 @@ class _PluginApi {
           Object.getOwnPropertyDescriptors(changes)
         );
       }
+
+      this.#deprecateSelectKitModifyClass(klass, resolverName, "modifyClass");
     }
 
     deprecateRetiredSelectKitModifyClass(klass, resolverName, "modifyClass");
@@ -403,6 +409,12 @@ class _PluginApi {
       withPrependsRolledBack(klass.class, () => {
         klass.class.reopenClass(changes);
       });
+
+      this.#deprecateSelectKitModifyClass(
+        klass,
+        resolverName,
+        "modifyClassStatic"
+      );
     }
 
     deprecateRetiredSelectKitModifyClass(
@@ -1746,15 +1758,27 @@ class _PluginApi {
    *
    * Access SelectKit plugin api
    *
+   * The callbacks apply to the legacy select-kit components only. With the new select
+   * controls, a select that replaces the targeted component reports a deprecation naming
+   * the `select-customizations` value transformer, which customizes the new controls.
+   * Callbacks registered while `enable_new_select_controls` is off report nothing, so a plugin
+   * that customizes the new controls can skip these calls when the setting is on.
+   *
    * Example:
    *
    * api.modifySelectKit("topic-footer-mobile-dropdown").appendContent(() => [{
    *   name: "discourse",
    *   id: 1
    * }])
+   *
+   * @param {string} pluginApiKey - The select-kit identifier to customize.
    */
   modifySelectKit(pluginApiKey) {
-    return modifySelectKit(pluginApiKey);
+    return modifySelectKit(
+      pluginApiKey,
+      noticeSourceFor(this.source),
+      this._lookupContainer("service:site-settings")?.enable_new_select_controls
+    );
   }
 
   /**
@@ -3937,6 +3961,16 @@ class _PluginApi {
         id: "discourse.modify-class-model",
         since: "2026.8",
       }
+    );
+  }
+
+  #deprecateSelectKitModifyClass(klass, resolverName, apiName) {
+    deprecateSelectKitModifyClass(
+      klass,
+      resolverName,
+      apiName,
+      this.source,
+      (path) => this._lookupContainer(path)
     );
   }
 

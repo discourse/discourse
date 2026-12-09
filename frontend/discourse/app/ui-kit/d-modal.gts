@@ -507,7 +507,9 @@ export default class DModal extends Component<DModalSignature> {
       document.activeElement?.closest("form") ||
       document.activeElement?.closest(ENTER_HANDLING_CONTROLS) ||
       document.activeElement?.closest(".select-kit") ||
-      this.#focusedComboboxClaimsEnter()
+      this.#focusedComboboxClaimsEnter() ||
+      // A select's search field handles Enter itself.
+      !!this.#focusedListField()
     ) {
       return false;
     }
@@ -548,7 +550,7 @@ export default class DModal extends Component<DModalSignature> {
 
   /**
    * The focused field when it drives a rendered listbox through `aria-autocomplete` and
-   * `aria-controls`, or `null`.
+   * `aria-controls`, or a search of that kind that holds a query; otherwise `null`.
    */
   #focusedListField(): HTMLInputElement | null {
     const field = document.activeElement;
@@ -557,6 +559,10 @@ export default class DModal extends Component<DModalSignature> {
       !field.hasAttribute("aria-autocomplete")
     ) {
       return null;
+    }
+    // A query that matched nothing leaves no listbox, but the search still owns its keys.
+    if (field.value !== "" && field.getAttribute("role") !== "combobox") {
+      return field;
     }
 
     const controlsListbox = (field.getAttribute("aria-controls") ?? "")
