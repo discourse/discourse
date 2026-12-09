@@ -62,4 +62,10 @@ RSpec.describe JsonApiKit::Adapters::ActiveRecord::Association::Through do
       end
     end
   end
+
+  describe "#to_scoping" do
+    subject(:scoping) { association.to_scoping }
+
+    it { is_expected.to be_a(JsonApiKit::Adapters::ActiveRecord::Scoping::PerOwner) }
+  end
 end

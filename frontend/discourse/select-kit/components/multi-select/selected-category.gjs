@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import { computed } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import { classNames } from "@ember-decorators/component";

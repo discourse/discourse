@@ -2,10 +2,8 @@
 
 describe "Admin Fonts Page" do
   fab!(:admin)
-  fab!(:image_upload)
 
   let(:fonts_page) { PageObjects::Pages::AdminFonts.new }
-  let(:image_file) { file_from_fixtures("logo.png", "images") }
   let(:modal) { PageObjects::Modals::Base.new }
 
   before { sign_in(admin) }
@@ -28,8 +26,6 @@ describe "Admin Fonts Page" do
 
       fonts_page.visit
       expect(fonts_page.form.active_font("base")).to eq("Helvetica")
-
-      fonts_page.visit
       expect(fonts_page.form.active_font("heading")).to eq("JetBrains Mono")
     end
 

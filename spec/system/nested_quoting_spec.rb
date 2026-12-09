@@ -28,15 +28,7 @@ RSpec.describe "Nested view quoting" do
     "[data-post-number='#{post.post_number}'] .cooked p"
   end
 
-  it "shows the quote button when selecting text in a nested post" do
-    nested_view.visit_nested(topic)
-    expect(nested_view).to have_post(root_reply)
-
-    select_text_range(nested_post_cooked_selector(root_reply), 0, 5)
-    expect(page).to have_css(".quote-button")
-  end
-
-  it "inserts a quote into the composer when clicking the quote button" do
+  it "offers to quote selected text in a nested reply and inserts the quote into the composer" do
     nested_view.visit_nested(topic)
     expect(nested_view).to have_post(root_reply)
 

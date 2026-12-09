@@ -20,6 +20,7 @@ Boards::Engine.routes.draw do
     delete "/boards/:board_id/columns/:column_id/cards" => "cards#clear"
 
     post "/boards/:board_id/cards" => "cards#create"
+    get "/boards/:board_id/cards/:id" => "cards#show"
     put "/boards/:board_id/cards/:id" => "cards#update"
     post "/boards/:board_id/cards/:id/view" => "cards#view"
     delete "/boards/:board_id/cards/:id" => "cards#destroy"

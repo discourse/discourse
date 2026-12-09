@@ -38,6 +38,7 @@ hr:
           other: "Vlasnici"
       manage:
         name: "Ime"
+        board_description: "Opis"
         slug: "Puž"
         constraint_categories: "Kategorije"
         constraint_tags: "Oznake"
@@ -46,6 +47,7 @@ hr:
           column_title: "Titula"
           icon: "Ikona"
           color: "Boja"
+          icon_search_placeholder: "Traži…"
           tag: "Označiti"
           move_to_status_open: "Otvori"
           move_to_status_closed: "🔐"

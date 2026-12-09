@@ -15,6 +15,7 @@ de:
       create_zendesk_issue: "Zendesk-Ticket erstellen"
       view_zendesk_issue: "Auf Zendesk anzeigen"
     zendesk:
+      ticket_created: "Zendesk-Ticket erstellt"
       credentials_not_setup: Du hast deine Zendesk-Anmeldedaten nicht eingerichtet.
       url_not_set: Deine Zendesk-URL ist derzeit nicht festgelegt.
       general_error: Etwas ist schiefgelaufen.

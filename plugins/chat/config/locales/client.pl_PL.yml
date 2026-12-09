@@ -10,6 +10,26 @@ pl_PL:
       site_settings:
         categories:
           chat: Czat
+        sections:
+          chat_general: "Ogólne"
+          chat_access: "Dostęp i uprawnienia"
+          chat_messages: "Wiadomości i edycja"
+          chat_moderation: "Moderacja i limity stawek"
+          chat_retention: "Przechowywanie i archiwizacja"
+        units:
+          messages:
+            one: "wiadomość"
+            few: "wiadomości"
+            many: "wiadomości"
+            other: "wiadomości"
+        chat_preferred_index:
+          channels: "Kanały"
+          direct_messages: "Wiadomości bezpośrednie"
+          my_threads: "Moje wątki"
+        chat_archive_destination_topic_status:
+          archived: "Zarchiwizowane"
+          open: "Otwórz"
+          closed: "Zamknięto"
   js:
     admin:
       site_settings:
@@ -89,6 +109,10 @@ pl_PL:
       no_pinned_messages: "Żadnych przypiętych wiadomości na tym kanale."
       pin_message: "Przypnij wiadomość"
       unpin_message: "Odepnij wiadomość"
+      broadcast_to_channel: "Wyślij do #%{channelName}"
+      remove_broadcast_from_channel: "Usuń z #%{channelName}"
+      broadcast_to_dm: "Wyślij również na główny DM"
+      remove_broadcast_from_dm: "Usuń z głównego DM"
       pinned: "Przypięty"
       browse_all_channels: "Przeglądaj wszystkie kanały"
       see_in: "Zobacz w"
@@ -396,6 +420,7 @@ pl_PL:
         ethereal: "Eteryczne szkło"
       title: "czat"
       title_capitalized: "Czat"
+      chat_with_user: "Czat z %{username}"
       disabled:
         title: "Wyłączyłeś czat"
         body: "Włącz go ponownie, aby przeglądać kanały i wiadomości."
@@ -625,6 +650,8 @@ pl_PL:
         bold_text: "pogrubiony tekst"
         code_text: "kod"
         send: "Wyślij"
+        broadcast_label: "Wyślij również na #%{channelName}"
+        broadcast_label_dm: "Wyślij również na główny DM"
       quote:
         original_channel: 'Oryginalnie wysłane w <a href="%{channelLink}">%{channel}</a>'
         copy_success: "Cytat z czatu skopiowany do schowka"
@@ -670,9 +697,6 @@ pl_PL:
         history_label: "Historia"
         members_label: "Członkowie"
       admin:
-        bot_discoverability:
-          label: "Pokaż na czacie"
-          description: "Umożliw użytkownikom znalezienie tego bota podczas rozpoczynania bezpośredniej wiadomości na czacie"
         title: "Czat"
         export_messages:
           title: "Eksportuj wiadomości czatu"
@@ -831,6 +855,8 @@ pl_PL:
           many: "%{count} odpowiedzi"
           other: "%{count} odpowiedzi"
         label: Wątek
+        broadcast_also_sent_to: "Wysłano do"
+        broadcast_sent_from_thread: "Wysłano z wątku"
         close: "Zamknij wątek"
         original_message:
           started_by: "Rozpoczęty przez"

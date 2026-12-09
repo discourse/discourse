@@ -50,6 +50,9 @@ ru:
           title: "Шрифты"
         colors:
           title: "Цвета"
+        design_variables:
+          type: "Тип"
+          default: "Домашнюю страницу"
         dialog:
           title: "Диалог"
         drag_and_drop:
@@ -142,6 +145,11 @@ ru:
           title: "Значки заголовков"
         spinners:
           title: "Спиннеры"
+        pill:
+          neutral: "Завтра"
+          success: "Доставленные"
+          locked: "Только для чтения"
+          category_name: "Персонал"
         empty_state:
           title: "Пустое состояние"
         tooltips:

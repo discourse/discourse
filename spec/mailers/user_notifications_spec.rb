@@ -143,6 +143,25 @@ RSpec.describe UserNotifications do
     end
   end
 
+  describe ".suspicious_login" do
+    it "renders the login details in the recipient locale" do
+      SiteSetting.allowed_user_locales = "all"
+      user = Fabricate(:user, locale: "de")
+      client_ip = "192.0.2.1"
+      DiscourseIpInfo.stubs(:get).with(client_ip).returns({})
+
+      mail = UserNotifications.suspicious_login(user, client_ip:, user_agent: "DiscourseHub/1.0")
+
+      expect(mail.subject).to include("Neue Anmeldung von unbekannt")
+      expect(mail.body.decoded).to include(
+        "Ort: unbekannt (#{client_ip})",
+        "Browser: DiscourseHub-App",
+        "Gerät: unbekanntes Gerät – unbekanntes Betriebssystem",
+      )
+      expect(I18n.locale).to eq(:en)
+    end
+  end
+
   describe ".forgot_password" do
     subject(:email) { UserNotifications.forgot_password(user) }
 
@@ -279,7 +298,7 @@ RSpec.describe UserNotifications do
 
       it "renders selected topics and replies with the standard digest preparation" do
         SiteSetting.content_localization_enabled = true
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         user.update!(locale: "ja")
         topic = Fabricate(:topic, locale: "en")
         first_post = Fabricate(:post, topic: topic, locale: "en")
@@ -747,7 +766,7 @@ RSpec.describe UserNotifications do
     fab!(:other_topic_translation) { Fabricate(:topic_localization, topic: other_topic) }
 
     before do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       SiteSetting.content_localization_enabled = true
       SiteSetting.digest_topics = 1
       SiteSetting.digest_other_topics = 1
@@ -825,7 +844,7 @@ RSpec.describe UserNotifications do
     end
 
     it "uses the effective locale when user locales are disabled" do
-      SiteSetting.allow_user_locale = false
+      SiteSetting.allowed_user_locales = ""
       mail = digest_mail
       [mail.html_part.body.to_s, mail.text_part.body.to_s].each do |body|
         expect(body).to include(topic.title, reply.raw)
@@ -908,7 +927,7 @@ RSpec.describe UserNotifications do
     fab!(:topic_translation) { Fabricate(:topic_localization, topic: topic) }
 
     before do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       SiteSetting.content_localization_enabled = true
       user.user_option.update!(
         email_previous_replies: UserOption.previous_replies_type[:always],
@@ -1094,7 +1113,7 @@ RSpec.describe UserNotifications do
     end
 
     it "uses the effective locale when user locales are disabled" do
-      SiteSetting.allow_user_locale = false
+      SiteSetting.allowed_user_locales = ""
       mail = notification_mail
       expect(mail.subject).to include(topic.title)
       expect(mail.html_part.body.to_s).to include(reply.raw)
@@ -1191,14 +1210,14 @@ RSpec.describe UserNotifications do
   end
 
   describe ".user_replied" do
-    let(:response_by_user) { Fabricate(:user, name: "John Doe") }
-    let(:category) { Fabricate(:category, name: "India") }
-    let(:tag1) { Fabricate(:tag, name: "Taggo", public_topic_count: 1) }
-    let(:tag2) { Fabricate(:tag, name: "Taggie", public_topic_count: 3) }
-    let(:tag3) { Fabricate(:tag, name: "Teggo", public_topic_count: 2) }
+    fab!(:response_by_user) { Fabricate(:user, name: "John Doe") }
+    fab!(:category) { Fabricate(:category, name: "India") }
+    fab!(:tag1) { Fabricate(:tag, name: "Taggo", public_topic_count: 1) }
+    fab!(:tag2) { Fabricate(:tag, name: "Taggie", public_topic_count: 3) }
+    fab!(:tag3) { Fabricate(:tag, name: "Teggo", public_topic_count: 2) }
 
-    let(:hidden_tag) { Fabricate(:tag, name: "hidden") }
-    let!(:hidden_tag_group) do
+    fab!(:hidden_tag) { Fabricate(:tag, name: "hidden") }
+    fab!(:hidden_tag_group) do
       Fabricate(:tag_group, permissions: { "staff" => 1 }, tag_names: [hidden_tag.name])
     end
 
@@ -1481,8 +1500,8 @@ RSpec.describe UserNotifications do
   end
 
   describe ".user_posted" do
-    let(:response_by_user) { Fabricate(:user, name: "John Doe", username: "john") }
-    let(:topic) { Fabricate(:topic, title: "Super cool topic") }
+    fab!(:response_by_user) { Fabricate(:user, name: "John Doe", username: "john") }
+    fab!(:topic) { Fabricate(:topic, title: "Super cool topic") }
     let(:post) { Fabricate(:post, topic: topic) }
     let(:response) { Fabricate(:post, topic: topic, user: response_by_user) }
     let(:user) { Fabricate(:user) }
@@ -2168,6 +2187,82 @@ RSpec.describe UserNotifications do
       include_examples "supports reply by email"
       include_examples "sets user locale"
     end
+
+    context "when the recipient uses a different locale" do
+      fab!(:user) { Fabricate(:user, locale: "de") }
+      fab!(:post)
+      fab!(:notification) { Fabricate(:mentioned_notification, user:, post:) }
+
+      before { SiteSetting.allowed_user_locales = "all" }
+
+      let(:mail) do
+        UserNotifications.user_mentioned(
+          user,
+          post:,
+          notification_type: notification.notification_type,
+          notification_data_hash: notification.data_hash,
+        )
+      end
+
+      let(:body_key) { "user_notifications.user_mentioned.text_body_template" }
+
+      it "uses the recipient locale for the sender display name override" do
+        TranslationOverride.upsert!("de", "email_from", "Nachricht von %{site_name}")
+
+        expect(mail[:from].display_names).to eq(["Nachricht von #{Email.site_title}"])
+        expect(I18n.locale).to eq(:en)
+      end
+
+      it "renders the recipient's customized body in both text and HTML" do
+        custom_body = "Du wurdest in einem Beitrag erwähnt."
+        TranslationOverride.upsert!("de", body_key, custom_body)
+
+        renderer = Email::Renderer.new(mail)
+        expect(renderer.text).to include(custom_body)
+        expect(renderer.html).to include(custom_body)
+        expect(I18n.locale).to eq(:en)
+      end
+
+      after do
+        TranslationOverride.revert!("de", [body_key, "email_from"])
+        TranslationOverride.revert!(SiteSetting.default_locale.to_s, body_key)
+      end
+
+      it "serves the text-only mail when only the default locale has a body override" do
+        # Matches the pre-existing default-locale suppression: the de recipient
+        # keeps its stock body text (the en override only wins for locales with
+        # no translation), and the stock HTML is dropped so both parts agree.
+        TranslationOverride.upsert!(SiteSetting.default_locale, body_key, "Custom English body")
+
+        renderer = Email::Renderer.new(mail)
+        expect(mail.html_part).to be_nil
+        expect(renderer.text).to include(post.raw)
+        expect(renderer.text).not_to include("Custom English body")
+        expect(I18n.locale).to eq(:en)
+      end
+
+      it "uses the fallback locale's customized body in both parts when the recipient locale has no translation" do
+        custom_body = "Customized fallback body"
+        TranslationOverride.upsert!(SiteSetting.default_locale, body_key, custom_body)
+
+        # Saving an override schedules a reload. Load German before removing its template.
+        I18n.with_locale(:de) { I18n.ensure_all_loaded! }
+        I18n.backend.store_translations(
+          :de,
+          user_notifications: {
+            user_mentioned: {
+              text_body_template: nil,
+            },
+          },
+        )
+
+        renderer = Email::Renderer.new(mail)
+
+        expect(renderer.text).to include(custom_body)
+        expect(renderer.html).to include(custom_body)
+        expect(I18n.locale).to eq(:en)
+      end
+    end
   end
 
   describe "group mentioned email" do
@@ -2375,8 +2470,8 @@ RSpec.describe UserNotifications do
     end
 
     context "when showing the right name in 'From' field" do
-      let(:inviter) { Fabricate(:user) }
-      let(:invitee) { Fabricate(:user) }
+      fab!(:inviter, :user)
+      fab!(:invitee, :user)
 
       let(:notification) do
         Fabricate(
@@ -2524,7 +2619,7 @@ RSpec.describe UserNotifications do
     end
 
     context "when user locale is allowed" do
-      before { SiteSetting.allow_user_locale = true }
+      before { SiteSetting.allowed_user_locales = "all" }
 
       context "with signup mail" do
         include_examples "applying the site locale policy to notification mail",
@@ -2576,7 +2671,10 @@ RSpec.describe UserNotifications do
     end
 
     context "when user locale is not allowed" do
-      before { SiteSetting.allow_user_locale = false }
+      before do
+        user
+        SiteSetting.allowed_user_locales = ""
+      end
 
       context "with signup mail" do
         include_examples "applying the site locale policy to notification mail",
@@ -2882,7 +2980,7 @@ RSpec.describe UserNotifications do
     end
 
     it "uses the recipient locale and customized date format" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       user.locale = "fr"
       user.user_option.timezone = "Asia/Kolkata"
       user.suspended_till = Time.iso8601("2027-01-15T12:00:00Z")

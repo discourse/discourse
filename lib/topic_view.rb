@@ -61,6 +61,7 @@ class TopicView
     :include_suggested,
     :include_related,
   )
+  attr_writer :desired_post
 
   # Generic store for plugins to stash per-post preloaded data (keyed by post_id)
   # on the TopicView rather than on Post objects. Cleared automatically when the
@@ -141,6 +142,11 @@ class TopicView
     @message_bus_last_id = MessageBus.last_id("/topic/#{@topic.id}")
 
     options.each { |key, value| instance_variable_set(:"@#{key}", value) }
+
+    if @skip_post_loading_if_nested && @topic.nested_view?
+      @skip_post_loading = true
+      @skip_custom_fields = true
+    end
 
     @post_number = [@post_number.to_i, 1].max
 
@@ -407,7 +413,7 @@ class TopicView
   end
 
   def desired_post
-    return @desired_post if @desired_post.present?
+    return @desired_post if defined?(@desired_post)
     return nil if posts.blank?
 
     @desired_post = posts.detect { |p| p.post_number == @post_number }
@@ -596,11 +602,13 @@ class TopicView
   end
 
   def has_deleted?
-    @predelete_filtered_posts
-      .with_deleted
-      .where.not(deleted_at: nil)
-      .where("posts.post_number > 1")
-      .exists?
+    return @has_deleted if defined?(@has_deleted)
+    @has_deleted =
+      @predelete_filtered_posts
+        .with_deleted
+        .where.not(deleted_at: nil)
+        .where("posts.post_number > 1")
+        .exists?
   end
 
   def topic_user
@@ -783,7 +791,14 @@ class TopicView
 
   def pending_posts
     @pending_posts ||=
-      ReviewableQueuedPost.pending.where(target_created_by: @user, topic: @topic).order(:created_at)
+      if @user&.admin? && defined?(@queued_posts_count) && @queued_posts_count == 0
+        ReviewableQueuedPost.none
+      else
+        ReviewableQueuedPost
+          .pending
+          .where(target_created_by: @user, topic: @topic)
+          .order(:created_at)
+      end
   end
 
   def post_action_type_view
@@ -941,13 +956,21 @@ class TopicView
   end
 
   def current_post_number
+    return @desired_post&.post_number if @skip_post_loading
+
     if highest_post_number.present?
       post_number > highest_post_number ? highest_post_number : post_number
     end
   end
 
   def queued_posts_count
-    ReviewableQueuedPost.viewable_by(@user).where(topic_id: @topic.id).pending.count
+    return @queued_posts_count if defined?(@queued_posts_count)
+    @queued_posts_count =
+      ReviewableQueuedPost
+        .viewable_by(@user, preload: false)
+        .where(topic_id: @topic.id)
+        .pending
+        .count
   end
 
   def published_page
@@ -1003,7 +1026,7 @@ class TopicView
 
   def calculate_page
     posts_count =
-      is_mega_topic? ? @post_number : unfiltered_posts.where("post_number <= ?", @post_number).count
+      is_mega_topic? ? @post_number : unfiltered_posts.where(post_number: ..@post_number).count
     ((posts_count - 1) / @limit) + 1
   end
 
@@ -1072,6 +1095,12 @@ class TopicView
     @posts
   end
 
+  TOPIC_LOADER =
+    JoinLoader.compile(Topic, %i[category shared_draft user last_poster nested_topic]) do |params|
+      Topic.with_deleted.where(id: params.bind)
+    end
+  private_constant :TOPIC_LOADER
+
   def find_topic(topic_or_topic_id)
     if topic_or_topic_id.is_a?(Topic)
       if SiteSetting.content_localization_enabled &&
@@ -1086,18 +1115,19 @@ class TopicView
     end
 
     # with_deleted covered in #check_and_raise_exceptions
-    tags_include =
-      if SiteSetting.tagging_enabled && SiteSetting.content_localization_enabled
-        { tags: :localizations }
-      elsif SiteSetting.tagging_enabled
-        :tags
-      end
-    nested_topic_include = :nested_topic if SiteSetting.nested_replies_enabled
-    localizations_include = :localizations if SiteSetting.content_localization_enabled
-    Topic
-      .with_deleted
-      .includes(:category, nested_topic_include, tags_include, localizations_include)
-      .find_by(id: topic_or_topic_id)
+    topic = TOPIC_LOADER.take(topic_or_topic_id)
+    return nil if !topic
+
+    preloads = []
+    if SiteSetting.tagging_enabled
+      preloads << (SiteSetting.content_localization_enabled ? { tags: :localizations } : :tags)
+    end
+    preloads << :localizations if SiteSetting.content_localization_enabled
+    if preloads.any?
+      ActiveRecord::Associations::Preloader.new(records: [topic], associations: preloads).call
+    end
+
+    topic
   end
 
   def find_post_replies_ids(post_id)

@@ -94,12 +94,12 @@ export function processNestedContextResponse({
     effectiveSort: data.effective_sort || sort,
     pinnedPostIds: /** @type {number[]} */ ([]),
     messageBusLastId: data.message_bus_last_id,
-    postNumber: Number(params.post_number),
+    postNumber: targetNode.post.post_number,
     context: params.context ?? null,
     contextMode: true,
     contextChain: chainTip,
     initialFocusedPath: focusedPath,
-    targetPostNumber: Number(params.post_number),
+    targetPostNumber: targetNode.post.post_number,
     contextNoAncestors: noAncestors,
     ancestorsTruncated: data.ancestors_truncated || false,
     topAncestorPostNumber:
@@ -121,8 +121,13 @@ function hydrateCategories(site, data) {
 }
 
 function buildNestedTopic(store, data) {
-  const topic = store.createRecord("topic", data.topic);
+  const { details, ...topicAttrs } = data.topic || {};
+  const topic = store.createRecord("topic", topicAttrs);
   topic.set("is_nested_view", true);
+  if (details) {
+    topic.details.set("topic", topic);
+    topic.details.updateFromJson(details);
+  }
 
   // Suggested/related are piggybacked at top-level on whichever response has
   // has_more_roots=false.

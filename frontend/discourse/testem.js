@@ -1,5 +1,6 @@
 const TapReporter = require("testem/lib/reporters/tap_reporter");
 const fs = require("fs");
+const { execFileSync } = require("node:child_process");
 const path = require("path");
 const displayUtils = require("testem/lib/utils/displayutils");
 const colors = require("@colors/colors/safe");
@@ -12,18 +13,21 @@ require("./patch-testem-output")();
 require("./patch-testem-browser-watchdog")();
 
 const browser = process.env.TESTEM_DEFAULT_BROWSER || "Chrome";
+const REPO_ROOT = path.resolve(__dirname, "..", "..");
 
-function playwrightChromiumPath() {
-  const executable = require("playwright-core").chromium.executablePath();
-  if (!fs.existsSync(executable)) {
+function chromiumPath() {
+  try {
+    return execFileSync(path.join(REPO_ROOT, "script/test-chromium"), {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+    }).trim();
+  } catch (error) {
     throw new Error(
-      "Playwright's Chromium isn't installed. Run `pnpm playwright-install` and try again."
+      "Chromium is unavailable. Run `script/test-chromium --install` and try again.",
+      { cause: error }
     );
   }
-  return executable;
 }
-
-const REPO_ROOT = path.resolve(__dirname, "..", "..");
 
 /**
  * Label identifying which CI run group produced a report, so the artifacts of a
@@ -197,7 +201,10 @@ class Reporter extends TapReporter {
       fs.appendFileSync(
         process.env.GITHUB_STEP_SUMMARY,
         `${renderReportSummary(report.document, {
-          reportLocation: "the `js-deprecation-report` artifact",
+          reportLocation:
+            process.env.PUBLISH_JS_DEPRECATION_REPORT === "1"
+              ? "the `js-deprecation-report` artifact"
+              : undefined,
         })}\n`
       );
     }
@@ -284,18 +291,22 @@ module.exports = {
   chrome_stderr_info_only: true,
   browser_args: {
     Chrome: [
-      // Playwright also launches Chromium without the sandbox, which containers need
+      // The test container runs Chromium without its own sandbox.
       "--no-sandbox",
       process.env.QUNIT_HEADLESS === "0" ? null : "--headless=new",
       "--disable-dev-shm-usage",
       "--disable-software-rasterizer",
       "--disable-search-engine-choice-screen",
+      "--disable-features=WebUIOmniboxPopup,WebUIOmniboxAimPopup",
       "--mute-audio",
       "--remote-debugging-port=0",
       "--window-size=1440,900",
       "--enable-precise-memory-info",
-      "--js-flags=--max_old_space_size=4096",
+      "--js-flags=--max_old_space_size=4096 --no-enable-lazy-source-positions",
       "--disable-background-networking",
+      // Without it, macOS asks for the login keychain password whenever Chromium needs its
+      // storage encryption key.
+      "--use-mock-keychain",
     ].filter(Boolean),
     Firefox: ["-headless", "--width=1440", "--height=900"],
   },
@@ -303,12 +314,12 @@ module.exports = {
 };
 
 if (browser === "Chrome") {
-  module.exports.browser_paths = { Chrome: playwrightChromiumPath() };
+  module.exports.browser_paths = { Chrome: chromiumPath() };
 }
 
 if (process.env.TESTEM_FIREFOX_PATH) {
   module.exports.browser_paths ||= {};
-  module.exports.browser_paths["Firefox"] = process.env.TESTEM_FIREFOX_PATH;
+  module.exports.browser_paths.Firefox = process.env.TESTEM_FIREFOX_PATH;
 }
 
 const target = `http://127.0.0.1:${process.env.UNICORN_PORT || "3000"}`;

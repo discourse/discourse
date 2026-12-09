@@ -10,6 +10,20 @@ lt:
       site_settings:
         categories:
           chat: Pokalbis
+        sections:
+          chat_general: "Bendra"
+        units:
+          messages:
+            one: "Žinutės"
+            few: "žinutės"
+            many: "žinutės"
+            other: "žinutės"
+        chat_preferred_index:
+          channels: "Kanalai"
+        chat_archive_destination_topic_status:
+          archived: "Archyvuota"
+          open: "Atidaryti"
+          closed: "Uždaryta"
   js:
     admin:
       site_settings:
@@ -381,6 +395,7 @@ lt:
         ethereal: "Varpeliai"
       title: "pokalbis"
       title_capitalized: "Pokalbis"
+      chat_with_user: "Pokalbis su %{username}"
       disabled:
         title: "Išjungėte pokalbių langą"
         body: "Įjunkite jį vėl, kad galėtumėte peržiūrėti kanalus ir pranešimus."

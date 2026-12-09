@@ -21,33 +21,42 @@ class SystemMessage
 
     from_system = params.delete(:from_system)
     target_group_names = params.delete(:target_group_names)
+    markdown_escape_keys = Array(params.delete(:escape_markdown_params))
 
     params = defaults.merge(params)
 
-    if I18n.exists?("system_messages.#{type}.preview", @recipient.effective_locale)
-      params[:email_preview] = I18n.t("system_messages.#{type}.preview", params)
+    locale = @recipient.effective_locale
+
+    if I18n.exists?("system_messages.#{type}.preview", locale)
+      params[:email_preview] = I18n.with_locale(locale) do
+        I18n.t("system_messages.#{type}.preview", params)
+      end
     end
 
     title =
       params[:message_title] ||
-        I18n.with_locale(@recipient.effective_locale) do
-          I18n.t("system_messages.#{type}.subject_template", params)
-        end
+        I18n.with_locale(locale) { I18n.t("system_messages.#{type}.subject_template", params) }
+
+    body_params = params.dup
+    markdown_escape_keys.each do |key|
+      body_params[key] = escape_markdown(params[key]) if params.key?(key)
+    end
+
     raw =
       params[:message_raw] ||
-        I18n.with_locale(@recipient.effective_locale) do
-          translate_body("system_messages.#{type}.text_body_template", params)
+        I18n.with_locale(locale) do
+          translate_body("system_messages.#{type}.text_body_template", body_params)
         end
     raw =
       Dsa::ModerationGuideline.append_to(
         raw,
         rule: params[:community_rule],
-        locale: @recipient.effective_locale,
+        locale:,
         for_responders: params[:community_rule_for_responders],
       )
 
     if key = params[:body_suffix_key]
-      paragraph = I18n.with_locale(@recipient.effective_locale) { I18n.t(key, params) }
+      paragraph = I18n.with_locale(locale) { I18n.t(key, body_params) }
       raw = "#{raw.rstrip}\n\n#{paragraph}"
     end
 
@@ -80,7 +89,7 @@ class SystemMessage
 
     creator = PostCreator.new(*post_creator_args)
 
-    post = I18n.with_locale(@recipient.effective_locale) { creator.create }
+    post = I18n.with_locale(locale) { creator.create }
 
     DiscourseEvent.trigger(
       :system_message_sent,
@@ -136,5 +145,11 @@ class SystemMessage
         "#{match[:indent]}#{fence}#{match[:language]}\n%{#{match[:content]}}\n#{match[:closing_indent]}#{fence}"
       end
     I18n.interpolate(template, params)
+  end
+
+  # Escapes user-provided values so that they render as literal text instead of
+  # adding links, images, tags or block level elements to the cooked body.
+  def escape_markdown(text)
+    text.to_s.squish.gsub(/[!-\/:-@\[-`{-~]/) { |character| "\\#{character}" }
   end
 end

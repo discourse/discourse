@@ -48,9 +48,6 @@ ko:
         save: "채널 저장"
         cancel: "취소"
         provider: "공급자"
-        channel_validation:
-          ok: "유효한"
-          fail: "잘못된 형식"
       edit_rule_modal:
         cancel: 취소
         provider: 공급자

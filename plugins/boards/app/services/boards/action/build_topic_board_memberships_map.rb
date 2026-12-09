@@ -17,9 +17,16 @@ module Boards
       # With the board & column details preloaded for
       # each card.
       def call
-        cards = cards_query(readable_board_ids).to_a
+        topic_ids = Array(topics).map(&:id)
+        return {} if topic_ids.empty?
 
-        cards
+        cards_relation = Boards::Card.topic.with_column.where(topic_id: topic_ids)
+        board_ids = cards_relation.distinct.pluck(:board_id)
+        return {} if board_ids.empty?
+
+        cards_relation
+          .where(board_id: readable_boards.where(id: board_ids).select(:id))
+          .includes(:column, :board)
           .group_by(&:topic_id)
           .transform_values do |topic_cards|
             topic_cards
@@ -33,19 +40,11 @@ module Boards
 
       private
 
-      def cards_query(readable_board_ids)
-        Boards::Card
-          .topic
-          .with_column
-          .where(topic_id: Array(topics).map(&:id), board_id: readable_board_ids)
-          .includes(:column, :board)
-      end
-
-      def readable_board_ids
+      def readable_boards
         member_boards = Boards::Board.with_any_acl_permissions(guardian, %w[view edit manage])
         anonymous_boards = Boards::Board.with_any_acl_permissions(Guardian.new, %w[view])
 
-        member_boards.or(anonymous_boards).pluck(:id).to_set
+        member_boards.or(anonymous_boards)
       end
     end
   end

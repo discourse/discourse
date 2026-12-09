@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import ColorPalettePicker from "discourse/select-kit/components/color-palette-picker";
 import DButton from "discourse/ui-kit/d-button";

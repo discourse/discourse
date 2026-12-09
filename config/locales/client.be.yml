@@ -12,6 +12,9 @@ be:
         close: "Закрыць"
       fold:
         to: "каму"
+      liquid:
+        sections:
+          tags: "Цэтлікі"
     user_api_key:
       authorize: "Аўтарызаваць"
       deny: "Скасаваць"
@@ -657,10 +660,6 @@ be:
       in_reply_to: "у адказ на"
       unknown:
         ignore_all: "Ігнараваць усе"
-      explain:
-        formula: "Формула"
-        subtotal: "Прамежкавы вынік"
-        total: "Усяго"
       revise_and_reject_post:
         reason: "Прычына"
         other_reason: "Іншае..."
@@ -718,8 +717,9 @@ be:
           title: "Усё"
       context_question:
         delimiter: "або"
-        something_wrong_with_post: "Штосьці не так з гэтай публікацыяй?"
       types:
+        reviewable_flagged_profile:
+          noun: "профіль"
         reviewable_flagged_post:
           noun: "пост"
         reviewable_queued_topic:
@@ -1582,7 +1582,7 @@ be:
       timeline:
         back: "Назад"
       progress:
-        title: прагрэс у тэме
+        title: "прагрэс у тэме"
         jump_prompt_or: "або"
       notifications:
         reasons:
@@ -1728,18 +1728,12 @@ be:
       creation_error: Падчас стварэння катэгорыі адбылася памылка.
       save_error: Падчас захавання катэгорыі адбылася памылка.
       description: "Апісанне"
-      icon: "Значок"
-      emoji: "Эмодзі"
       background_color: "Колер"
       color_validations:
         cant_be_empty: "не можа быць пустым"
       styles:
         icon: "Значок"
         emoji: "Эмодзі"
-        options:
-          icon: "Значок"
-          emoji: "Эмодзі"
-      color_placeholder: "Любы вэб-колер"
       delete_confirm: "Вы ўпэўнены, што хочаце выдаліць гэту катэгорыю?"
       delete_error: "Пры выдаленні катэгорыі адбылася памылка."
       latest_topics: "Апошнія тэмы"
@@ -1797,6 +1791,8 @@ be:
       delete_spammer: "Выдаліць спамера"
       yes_delete_spammer: "Так, выдаліць спамера"
       notify_moderators_textarea_label: "Паведамленне для мадэратараў"
+    flagging_profile:
+      action: "Паскардзіцца"
     flagging_topic:
       notify_action: "Паведамленне"
     topic_map:
@@ -1971,6 +1967,7 @@ be:
       back: "Назад"
       share: "Абагуліць"
     mobile_tab_bar:
+      new_topic: "Новая тэма"
       create: "Ствараць"
       more: "Яшчэ"
       back: "Назад"
@@ -2400,7 +2397,6 @@ be:
         save: "Захаваць"
         cancel: "Скасаваць"
         continue: "Працягнуць"
-        copy_key: "Капіраваць"
         revoke: "Адклікаць"
       api:
         generate_master: "Згенерыраваць галоўны ключ API"
@@ -2859,7 +2855,6 @@ be:
         moderator: "Мадэратар?"
         admin: "Адміністратар?"
         suspended: "Прыпынены?"
-        show_admin_profile: "Адміністратар"
         show_public_profile: "Паказаць публічны профіль"
         ip_lookup: "Пошук IP-адраса"
         log_out: "Выйсці"
@@ -2962,6 +2957,8 @@ be:
           dropdown: "Выпадаючы спіс"
       site_text:
         search_label: "Пошук"
+        preview:
+          default: "Прадвызначаная"
         theme_disabled: "Адключаныя"
         edit: "рэдагаваць"
         revert_confirm: "Ці ўпэўненыя вы, што хочаце вярнуць вашы змены?"
@@ -2975,6 +2972,34 @@ be:
       site_settings:
         nav_title: "Налады"
         no_results: "Няма вынікаў."
+        sections:
+          ungrouped: "Іншае"
+        units:
+          days:
+            one: "дзень"
+            few: "сут."
+            many: "сут."
+            other: "сут."
+          percent:
+            one: "адсоткаў"
+            few: "адсоткаў"
+            many: "адсоткаў"
+            other: "адсоткаў"
+          posts:
+            one: "пост"
+            few: "паведамленняў"
+            many: "паведамленняў"
+            other: "паведамленняў"
+          topics:
+            one: "тэма"
+            few: "тэмы"
+            many: "тэмы"
+            other: "тэмы"
+          users:
+            one: "карыстальнік"
+            few: "карыстальніка"
+            many: "карыстальніка"
+            other: "карыстальніка"
         clear_filter: "ачысціць"
         add_url: "дадаць URL"
         add_host: "дадаць хост"

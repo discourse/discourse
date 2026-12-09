@@ -1,0 +1,21 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "success": { "type": "string", "example": "OK" },
+    "flair_url": { "type": ["string", "null"] },
+    "flair_type": { "type": ["string", "null"], "enum": ["icon", "image", null] },
+    "flair_icon": { "type": ["string", "null"] },
+    "flair_upload_id": { "type": ["integer", "null"] },
+    "flair_bg_color": { "type": ["string", "null"] },
+    "flair_color": { "type": ["string", "null"] }
+  },
+  "required": [
+    "success",
+    "flair_url",
+    "flair_type",
+    "flair_icon",
+    "flair_upload_id",
+    "flair_bg_color",
+    "flair_color"
+  ]
+}

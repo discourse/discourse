@@ -10,6 +10,18 @@ ur:
       site_settings:
         categories:
           chat: گفتگو
+        sections:
+          chat_general: "عام"
+        units:
+          messages:
+            one: "پیغام"
+            other: "پیغامات"
+        chat_preferred_index:
+          channels: "چینلوں"
+        chat_archive_destination_topic_status:
+          archived: "محفوظ شدہ"
+          open: "کھولیں"
+          closed: "بند کیا"
   js:
     admin:
       site_settings:
@@ -277,6 +289,7 @@ ur:
         none: "کوئی نہیں"
       title: "گفتگو"
       title_capitalized: "گفتگو"
+      chat_with_user: "%{username} کے ساتھ گفتگو کریں"
       upload: "ایک فائل منسلک کریں"
       upload_to_channel: "%{title}پر اپ لوڈ کریں"
       upload_to_thread: "دھاگے پر اپ لوڈ کریں"

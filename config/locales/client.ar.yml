@@ -20,6 +20,10 @@ ar:
         close: "إغلاق"
       fold:
         to: "إلى"
+      liquid:
+        sections:
+          tags: "الوسوم"
+          filters: "المرشحات"
     user_api_key:
       title: 'تفويض "%{application_name}"'
       authorize: "تفويض"
@@ -498,6 +502,7 @@ ar:
       removed: "تمت إزالة %{label}"
       move_up: "التحريك لأعلى"
       move_down: "التحريك لأسفل"
+      move_to: "النقل إلى"
       position: "%{position} من %{total}"
     emails_are_disabled: "أوقف أحد المسؤولين البريد الصادر بشكلٍ عام. ولن يتم إرسال إشعارات عبر البريد الإلكتروني أيًا كان نوعها."
     emails_are_disabled_no_smtp: "تم إيقاف جميع رسائل البريد الإلكتروني الصادرة نظرًا لعدم وجود خادم SMTP تم تكوينه. لا يمكن إرسال أي نوع من الرسائل الإلكترونية."
@@ -690,9 +695,6 @@ ar:
       fonts:
         base_font: "النص الأساسي"
         heading_font: "العناوين"
-      logo:
-        description: "يظهر في شريط التنقل العلوي للموقع، وكذلك في الجزء العلوي من إشعارات البريد الإلكتروني الخاصة بالموقع."
-        help_text: "الحجم الموصى به هو 600 × 80 بكسل."
       homepage:
         topics: "الموضوعات"
         categories: "الفئات"
@@ -1079,26 +1081,6 @@ ar:
         enable_plugins: "تفعيل المكوِّنات الإضافية"
         delete_confirm: "هل ترغب بالتأكيد في حذف كل العناصر الموجودة في قائمة انتظار المراجعة التي أُنشِئت بواسطة المكوِّنات الإضافية المعطّلة؟"
         ignore_success: "حُذفت كل العناصر الموجودة في قائمة انتظار المراجعة التي أُنشِئت بواسطة المكوِّنات الإضافية المعطّلة."
-      explain:
-        why: "اشرح سبب دخول هذا العنصر في قائمة الانتظار"
-        title: "تقييم العناصر الموجودة في قائمة انتظار المراجعة"
-        formula: "المُعادلة"
-        subtotal: "الإجمالي الفرعي"
-        total: "الإجمالي"
-        min_score_visibility: "الحد الأدنى من النقاط للرؤية"
-        score_to_hide: "النقاط اللازمة لإخفاء المنشور"
-        take_action_bonus:
-          name: "اتخذ إجراءً"
-          title: "عندما يقرر أحد أعضاء فريق العمل اتخاذ إجراء، يتم منح مكافأة على البلاغ."
-        user_accuracy_bonus:
-          name: "دقة المستخدم"
-          title: "يحصل المستخدمون الذين تم التحقُّق من صحة بلاغاتهم بشكلٍ متكرر على مكافأة."
-        trust_level_bonus:
-          name: "مستوى الثقة"
-          title: "تحظى البلاغات التي أنشأها مستخدمون من مستوى ثقة أعلى بتقييم أعلى."
-        type_bonus:
-          name: "مكافأة النوع"
-          title: "يمكن لفريق العمل تخصيص مكافأة لبعض أنواع البلاغات لمنحها أولوية أعلى."
       revise_and_reject_post:
         title: "مراجعة"
         reason: "السبب"
@@ -1166,35 +1148,6 @@ ar:
           reason_placeholder: "السبب..."
           confirm_button: "تأكيد الإزالة"
           cancel_button: "إلغاء"
-      user_percentage:
-        summary:
-          zero: "%{agreed}، %{disagreed}، %{ignored} (من آخر %{count} بلاغ)"
-          one: "%{agreed}، %{disagreed}، %{ignored} (من آخر بلاغ)"
-          two: "%{agreed}، %{disagreed}، %{ignored} (من آخر بلاغين (%{count}))"
-          few: "%{agreed}، %{disagreed}، %{ignored} (من آخر %{count} بلاغات)"
-          many: "%{agreed}، %{disagreed}، %{ignored} (من آخر %{count} بلاغًا)"
-          other: "%{agreed}، %{disagreed}، %{ignored} (من آخر %{count} بلاغ)"
-        agreed:
-          zero: "%{count}% اتفقوا"
-          one: "%{count}% اتفقوا"
-          two: "%{count}% اتفقوا"
-          few: "%{count}% اتفقوا"
-          many: "%{count}% اتفقوا"
-          other: "%{count}% اتفقوا"
-        disagreed:
-          zero: "%{count}% لم يتفقوا"
-          one: "%{count}% لم يتفقوا"
-          two: "%{count}% لم يتفقوا"
-          few: "%{count}% لم يتفقوا"
-          many: "%{count}% لم يتفقوا"
-          other: "%{count}% لم يتفقوا"
-        ignored:
-          zero: "%{count}% تجاهلوا"
-          one: "%{count}% تجاهلوا"
-          two: "%{count}% تجاهلوا"
-          few: "%{count}% تجاهلوا"
-          many: "%{count}% تجاهلوا"
-          other: "%{count}% تجاهلوا"
       topics:
         topic: "الموضوع"
         reviewable_count: "العدد"
@@ -1291,8 +1244,9 @@ ar:
         suspect_user: "هل ينشر هذا المستخدم رسائل عشوائية؟"
         approve_post: "هل توافق على هذا المنشور؟"
         approve_topic: "هل توافق على هذا الموضوع؟"
-        something_wrong_with_post: "هل هناك خطأ في هذا المنشور؟"
       types:
+        reviewable_flagged_profile:
+          noun: "الملف الشخصي"
         reviewable_flagged_post:
           title: "المنشورات المُبلَغ عنها"
           flagged_by: "تم الإبلاغ بواسطة"
@@ -1474,6 +1428,8 @@ ar:
       this_weekend: "عطلة هذا الأسبوع"
       start_of_next_business_week: "الاثنين"
       start_of_next_business_week_alt: "الاثنين القادم"
+      start_of_next_business_week_saturday: "السبت"
+      start_of_next_business_week_sunday: "الأحد"
       next_week: "الأسبوع القادم"
       two_weeks: "أسبوعان"
       next_month: "الشهر القادم"
@@ -2022,7 +1978,6 @@ ar:
         perm_default: "تشغيل الإشعارات"
         perm_denied_btn: "تم رفض الإذن"
         perm_denied_expl: "لقد رفضت منح الإذن بإرسال الإشعارات. يمكنك السماح بالإشعارات في إعدادات المتصفح."
-        disable: "إيقاف الإشعارات"
         enable: "تفعيل الإشعارات"
         enable_failed: "تعذَّر تفعيل الإشعارات. إما أن متصفحك حظر الطلب أو أن خدمة الإشعارات الفورية غير متوفرة."
         each_browser_note: "ملاحظة: عليك تغيير هذا الإعداد في كل متصفح تستخدمه. سيتم إيقاف جميع الإشعارات إذا أوقفت الإشعارات من قائمة المستخدم، بغض النظر عن هذا الإعداد."
@@ -2426,9 +2381,6 @@ ar:
         show_key_description: "الإدخال يدويًا"
         short_description: |
           قم بحماية حسابك باستخدام رموز الأمان لمرة واحدة أو مفاتيح الأمان المادية.
-        extended_description: |
-          تضيف المصادقة الثنائية أمانًا إضافيًا إلى حسابك من خلال طلب رمز مميَّز لمرة واحدة بالإضافة إلى كلمة مرورك. يمكن إنشاء الرموز المميَّزة على الأجهزة التي تعمل بنظام التشغيل <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> و<a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a>.
-        oauth_enabled_warning: "يُرجى العلم بأنه سيتم إيقاف تسجيل الدخول بحسابات التواصل الاجتماعي بعد تفعيل المصادقة الثنائية على حسابك."
         use: "استخدام تطبيق المصادقة"
         enforced_with_oauth_notice: "مطلوب منك تفعيل المصادقة الثنائية. سيُطلب منك فقط استخدام هذا عند تسجيل الدخول بكلمة مرور، وليس باستخدام المصادقة الخارجية أو طرق تسجيل الدخول الاجتماعية."
         enforced_notice: "يلزم تفعيل المصادقة الثنائية قبل الوصول إلى هذا الموقع."
@@ -2481,7 +2433,6 @@ ar:
         never_used: "لم يُستخدَم قط"
         not_allowed_error: "انتهت مهلة عملية تسجيل مفتاح المرور أو تم إلغاؤها أو أنها غير مسموح بها."
         already_added_error: "لقد سجَّلت مفتاح المرور هذا بالفعل. ليس عليك تسجيله مرة أخرى."
-        confirm_button: "أو استخدم مفتاح مرور"
       change_about:
         title: "تغيير \"نبذة عني\""
         error: "حدث خطأ في أثناء تغيير هذه القيمة."
@@ -2883,12 +2834,17 @@ ar:
         title: "تأكيد الوصول"
         incorrect_password: "كلمة المرور المدخلة غير صحيحة."
         incorrect_passkey: "مفتاح المرور هذا غير صحيح."
+        incorrect_code: "هذا الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا وحاول مرة أخرى."
         logged_in_as: "أنت مسجِّل الدخول باسم: "
         forgot_password: "نسيت كلمة مرورك؟"
         password_reset_email_sent: "تم إرسال بريد إلكتروني لإعادة تعيين كلمة المرور."
         cannot_send_password_reset_email: "تعذر إرسال بريد إلكتروني لإعادة تعيين كلمة المرور."
         instructions: "يُرجى تأكيد هويتك لإكمال هذا الإجراء."
         fine_print: "نطلب منك تأكيد هويتك لأن هذا إجراء قد يكون حساسًا. بمجرد المصادقة، سيُطلَب منك إعادة المصادقة مرة أخرى فقط بعد بضع ساعات من عدم النشاط."
+        confirm_code: "تأكيد"
+        resend_code: "إعادة إرسال الرمز"
+        resend_code_countdown: "إعادة إرسال الرمز (%{count} ث)"
+        code_resent: "أرسلنا رمزًا جديدًا"
       password:
         title: "كلمة المرور"
         too_short:
@@ -3340,7 +3296,6 @@ ar:
       use_password_instead: "تسجيل الدخول باستخدام كلمة مرورك بدلًا من ذلك"
       email_me_code: "إرسال رمز تسجيل دخول لمرة واحدة إلى بريدي الإلكتروني"
       signup_title: "عملية إنشاء حسابك"
-      signup_instructions: "أدخل عنوان بريدك الإلكتروني للانضمام إلى هذا المجتمع. سنرسل إليك رمزًا لتأكيده وستصبح جاهزًا للانطلاق!"
       user_fields_title: "أوشكت على الانتهاء"
       user_fields_instructions: "بضع تفاصيل إضافية للانتهاء من إنشاء حسابك."
       account_ready_continue: "متابعة"
@@ -3395,7 +3350,6 @@ ar:
       not_allowed_from_ip_address: "لا يمكنك تسجيل الدخول من عنوان IP هذا."
       admin_not_allowed_from_ip_address: "لا يمكنك تسجيل الدخول كمسؤول من عنوان IP هذا."
       resend_activation_email: "انقر هنا لإرسال الرسالة الإلكترونية للتفعيل مرة أخرى."
-      omniauth_disallow_totp: "لقد فعَّلت المصادقة الثنائية على حسابك. يُرجى تسجيل الدخول بكلمة المرور."
       works_with: "يعمل مع"
       activate_account: "تفعيل الحساب"
       resend_title: "إعادة إرسال الرسالة الإلكترونية للتفعيل"
@@ -3650,77 +3604,6 @@ ar:
       bad_api_key: "مفتاح واجهة برمجة تطبيقات Klipy مفقود أو غير صالح. يُرجى التحقُّق من إعداد مفتاح واجهة برمجة تطبيقات صور GIF."
       error_rate_limit: "لقد وصلنا إلى الحد الأقصى لمعدَّل استخدام واجهة برمجة تطبيقات GIF. يُرجى الانتظار لحظة ثم إعادة المحاولة."
       error_search_too_long: "يُرجى اختصار عبارة البحث إلى أقل من 50 حرفًا، ثم إعادة المحاولة."
-    codemirror:
-      expression:
-        sections:
-          recommended: "موصى بها"
-          properties: "الخصائص"
-          methods: "الطرق"
-          metadata: "البيانات الوصفية"
-          globals: "العناصر العامة"
-        methods:
-          string:
-            length: "عدد الأحرف في السلسلة النصية."
-            includes: "تُرجِع القيمة \"true\" إذا كانت السلسلة النصية تحتوي على السلسلة الفرعية."
-            startsWith: "تُرجع القيمة \"true\" إذا كانت السلسلة النصية تبدأ بالأحرف المُعطاة."
-            endsWith: "تُرجع القيمة \"true\" إذا كانت السلسلة النصية تنتهي بالأحرف المُعطاة."
-            split: "يقسِّم السلسلة النصية إلى مصفوفة من السلاسل الفرعية."
-            replaceAll: "يستبدل جميع حالات ظهور سلسلة البحث."
-            replace: "يستبدل أول ظهور لسلسلة البحث."
-            trim: "يزيل المسافات البيضاء من طرفي السلسلة النصية."
-            trimStart: "يزيل المسافات البيضاء من بداية السلسلة النصية."
-            trimEnd: "يزيل المسافات البيضاء من نهاية السلسلة النصية."
-            toLowerCase: "يحوِّل السلسلة النصية إلى أحرف صغيرة."
-            toUpperCase: "يحوِّل السلسلة النصية إلى أحرف كبيرة."
-            slice: "يستخرج جزءًا من السلسلة النصية."
-            substring: "يُرجع الجزء من السلسلة النصية الواقع بين مؤشِّري البداية والنهاية."
-            indexOf: "يُرجع مؤشر أول ظهور، أو -1 إذا لم يتم العثور عليه."
-            match: "يطابق السلسلة النصية مع تعبير نمطي."
-            concat: "يدمج سلسلة نصية واحدة أو أكثر."
-          number:
-            toFixed: "ينسِّق العدد بعددٍ ثابت من المنازل العشرية."
-            toString: "يُرجع تمثيلًا للعدد على هيئة سلسلة نصية."
-            toPrecision: "ينسِّق العدد وفق دقة محدَّدة."
-            toLocaleString: "يُرجع تمثيلًا للسلسلة النصية يكون حساسًا للغة."
-          boolean:
-            toString: "يحوِّل القيمة true إلى \"true\" والقيمة false إلى \"false\"."
-          array:
-            length: "عدد العناصر في المصفوفة."
-            map: "يُنشِئ مصفوفة جديدة بنتائج استدعاء دالة على كل عنصر."
-            filter: "يُنشِئ مصفوفة جديدة بالعناصر التي تجتاز الاختبار."
-            find: "يُرجع أول عنصر يحقِّق شرط دالة الاختبار."
-            includes: "تُرجع القيمة \"true\" إذا كانت المصفوفة تحتوي على القيمة المحدَّدة."
-            join: "يدمج جميع العناصر في سلسلة نصية."
-            slice: "يُرجع نسخة سطحية من جزء من المصفوفة."
-            sort: "يرتِّب عناصر المصفوفة في مكانها."
-            reverse: "يعكس ترتيب العناصر."
-            reduce: "يختزل المصفوفة في قيمة واحدة."
-            indexOf: "يُرجع أول مؤشر للقيمة، أو -1 إذا لم يتم العثور عليها."
-            concat: "يدمج المصفوفات و/أو القيم في مصفوفة جديدة."
-          date:
-            toISOString: "يُرجع التاريخ على هيئة سلسلة نصية متوافقة مع معيار ISO 8601."
-            toLocaleDateString: "يُرجع سلسلة نصية للتاريخ تكون حساسة للغة."
-            getTime: "يُرجع عدد المللي ثانية منذ بداية حقبة Unix."
-            getFullYear: "يُرجع السنة بتنسيق مكوَّن من 4 أرقام."
-            getMonth: "يُرجع الشهر (0-11)."
-            getDate: "يُرجع رقم اليوم من الشهر (1-31)."
-            getHours: "يُرجع الساعة (0-23)."
-            getMinutes: "يُرجع الدقائق (0-59)."
-            toLocaleString: "يُرجع سلسلة نصية للتاريخ والوقت تكون حساسة للغة."
-        globals:
-          Math: "الثوابت والدوال الرياضية (Math.round، وMath.random، إلى آخره)"
-          JSON: "تحليل نص JSON وتحويله إلى سلسلة نصية (JSON.parse, JSON.stringify)"
-          Object: "أدوات الكائنات (Object.keys، وObject.values، وObject.entries)"
-          Array: "أدوات مساعدة المصفوفات (Array.isArray, Array.from)"
-          String: "مُنشِئ وأدوات مساعدة السلاسل النصية"
-          Number: "أدوات مساعدة الأرقام (Number.isInteger, Number.parseFloat)"
-          Date: "مُنشِئ التواريخ. استخدم دالة Date() الجديدة لإنشاء التواريخ."
-          parseInt: "يحلِّل سلسلة نصية ويُرجع عددًا صحيحًا."
-          parseFloat: "يحلِّل سلسلة نصية ويُرجع عددًا ذا فاصلة عائمة."
-          encodeURIComponent: "يرمِّز مكوِّن URI عن طريق استبدال الأحرف الخاصة."
-          decodeURIComponent: "يفك ترميز مكوِّن URI مرمَّز."
-          isNaN: "يُرجع \"true\" إذ كانت القيمة هي NaN."
-          isFinite: "يُرجع \"true\" إذا كانت القيمة عددًا محدودًا."
     composer:
       autocomplete:
         username_missing: "النتيجة المختارة من الإكمال التلقائي تفتقد اسم المستخدم."
@@ -4594,8 +4477,6 @@ ar:
         convert_to_public_topic: "تحويل الموضوعات إلى عامة"
         convert_to_private_message: "التحويل إلى رسائل خاصة"
         notification_level: "حدِّث الإشعارات"
-        change_notification_level: "تغيير مستوى الإشعارات"
-        choose_new_category: "اختر الفئة الجديدة للموضوعات:"
         selected_count:
           zero: "المحدَّدة: %{count}"
           one: "المحدَّدة: %{count}"
@@ -4892,13 +4773,6 @@ ar:
       add_to_reply: "الإضافة إلى رد"
       added_to_reply: "تم الحفظ. ستتم إضافة المحتوى في المرة التالية التي تفتح فيها ردًا."
     topic:
-      filter_to:
-        zero: "%{count} منشور في الموضوع"
-        one: "منشور واحد (%{count}) في الموضوع"
-        two: "منشوران (%{count}) في الموضوع"
-        few: "%{count} منشورات في الموضوع"
-        many: "%{count} منشورًا في الموضوع"
-        other: "%{count} منشور في الموضوع"
       create: "موضوع جديد"
       create_shared_draft: "مسودة جديدة تمت مشاركتها"
       create_long: "إنشاء موضوع جديد"
@@ -5122,7 +4996,7 @@ ar:
         back_description: "الرجوع إلى آخر منشور غير مقروء"
         replies_short: "%{current}/%{total}"
       progress:
-        title: تقدُّم الموضوع
+        title: "تقدُّم الموضوع"
         jump_prompt: "الانتقال إلى…"
         jump_prompt_of:
           zero: "من %{count} منشورات"
@@ -5940,6 +5814,8 @@ ar:
         delete_title: "حذف هذه الفئة"
         delete_description: "بمجرد الحذف، لا يمكن استعادة هذه الفئة أو إعداداتها. وسيلزم إعادة تعيين الموضوعات بداخلها قبل ذلك."
         delete_title_forbidden: "لا يمكن حذف هذه الفئة"
+      empty_state:
+        edit_category: "تعديل الفئة"
       create: "فئة جديدة"
       create_with_type: "الفئة %{typeName} الجديدة"
       create_long: "إنشاء فئة جديدة"
@@ -5968,7 +5844,7 @@ ar:
         icon_required: "تحديد أيقونة."
         groups_required: "يرجى تحديد مجموعة واحدة على الأقل لوضع نمط الموافقة هذا."
       name: "اسم الفئة"
-      untitled: "فئة بلا عنوان"
+      icon_search_placeholder: "البحث…"
       description: "الوصف"
       logo: "صورة شعار الفئة"
       logo_dark: "صورة شعار فئة الوضع الداكن"
@@ -5976,10 +5852,6 @@ ar:
       background_image: "صورة خلفية الفئة"
       background_image_dark: "صورة خلفية داكنة للفئة"
       style: "النمط"
-      icon: "الأيقونة"
-      emoji: "الرمز التعبيري"
-      select_emoji: "اختيار رمز تعبيري"
-      select_icon: "تحديد أيقونة"
       background_color: "اللون"
       foreground_color: "لون النص"
       color_validations:
@@ -5987,22 +5859,15 @@ ar:
         incorrect_length: "يجب أن يتطابق مع التنسيق #RRGGBB أو #RGB"
         non_hexdecimal: "يجب أن يحتوي فقط على أحرف سداسية عشرية (0-9، AF)"
       styles:
-        type: "النمط"
         icon: "الأيقونة"
         emoji: "الرمز التعبيري"
         square: "مربع"
-        options:
-          square: "مربع"
-          icon: "الأيقونة"
-          emoji: "الرمز التعبيري"
       color_used: "اللون قيد الاستخدام"
-      predefined_colors: "خيارات الألوان المحدَّدة مسبقًا"
       name_placeholder: "من المستحسن استخدام كلمة أو كلمتين"
       category_types: "أنواع الفئات"
       unknown_category_type: "نوع فئة غير معروف"
       unknown_category_type_description: "نوع الفئة \"%{categoryType}\" غير مدعوم أو غير مفعّل في هذه الفئة."
       category_types_no_results: "لا توجد أنواع فئات أخرى"
-      color_placeholder: "لون الويب"
       delete_confirm: "هل تريد بالتأكيد حذف هذه الفئة؟"
       delete_error: "حدث خطأ في أثناء حذف هذه الفئة"
       list: "إدراج الفئات"
@@ -6209,6 +6074,8 @@ ar:
           few: "بقي %{count}..."
           many: "بقي %{count}..."
           other: "بقي %{count}..."
+    flagging_profile:
+      action: "إبلاغ"
     flagging_topic:
       title: "نشكرك على الحفاظ على مجتمعنا متحضرًا."
       action: "الإبلاغ عن الموضوع"
@@ -6916,7 +6783,6 @@ ar:
         other: "المسودات (%{count})"
     safe_mode:
       enabled: "تم تفعيل الوضع الآمن، أغلق نافذة المتصفح هذه للخروج منه"
-    theme_preview_notice: "أنت تقوم حاليًا بمعاينة إحدى السمات، أغلق علامة تبويب أو نافذة هذا المتصفح للرجوع إلى التكوين الطبيعي للموقع."
     theme_preview_failed: "فشل معاينة السمة لأنها غير موجودة، أو ليس لديك الإذن للوصول إليها."
     image_removed: "(تمت إزالة الصورة)"
     pause_notifications:
@@ -8526,7 +8392,6 @@ ar:
         save: "حفظ"
         cancel: "إلغاء"
         continue: "متابعة"
-        copy_key: "نسخ"
         key_copied_to_clipboard: "تم نسخ مفتاح API إلى الحافظة"
         back: "العودة إلى مفاتيح API"
         revoke: "إلغاء"
@@ -8563,7 +8428,6 @@ ar:
         user_placeholder: أدخِل اسم المستخدم
         description_placeholder: ما الذي سيتم استخدام هذا المفتاح فيه؟
         save: حفظ
-        new_key: مفتاح API جديد
         revoked: تم الإلغاء
         delete: الحذف بشكلٍ دائم
         not_shown_again: لن يتم عرض هذا المفتاح مرة أخرى. تأكَّد من أخذ نسخة قبل المتابعة.
@@ -8968,22 +8832,17 @@ ar:
             title: "خيارات إضافية"
         themes_and_components:
           breadcrumb_title: "تخصيص"
-          install: "تثبيت"
           theme_site_settings:
             title: "إعدادات موقع السمات"
             description: "إعدادات تتيح للسمات التحكم بشكل أكبر في تجربة الموقع بالكامل من خلال تجاوز مجموعة محدَّدة من إعدادات الموقع الأساسية."
           themes:
             title: "السمات"
             description: "السمات الشاملة للموقع التي تغيّر المظهر العام وتجربة استخدام الموقع لجميع المستخدمين."
-            themes_intro: "ثبّت سِمة جديدة للبدء، أو أنشئ سِمتك الخاصة من الصفر باستخدام هذه الموارد."
-            new_theme: "سمة جديدة"
             back: "الرجوع إلى قائمة السمات"
             install: "تثبيت"
           components:
             title: "المكوِّنات"
             description: "تخصيصات تغير عناصر الواجهة في تصميم المنتدى، أو تضيف ميزات إضافية للواجهة الأمامية."
-            components_intro: "يمكنك تثبيت مكون جديد للبدء، أو أنشئ مكونك الخاص من الصفر باستخدام هذه الموارد."
-            new_component: "مكون جديد"
             back: "الرجوع إلى قائمة المكوِّنات"
             install: "تثبيت"
             name: "الاسم"
@@ -9183,9 +9042,6 @@ ar:
         install: "تثبيت"
         delete: "حذف"
         delete_confirm: 'هل تريد بالتأكيد حذف السمة "%{theme_name}"؟'
-        bulk_delete: "هل أنت متأكد؟"
-        bulk_themes_delete_confirm: "سيؤدي هذا إلى إلغاء تثبيت السمات التالية، ولن تكون قابلة للاستخدام من قِبل أي مستخدم على موقعك بعد الآن:"
-        bulk_components_delete_confirm: "سيؤدي هذا إلى إلغاء تثبيت المكوِّنات التالية، ولن تكون قابلة للاستخدام من قِبل أي مستخدم على موقعك بعد الآن:"
         color: "اللون"
         opacity: "الشفافية"
         copy: "تكرار"
@@ -9227,9 +9083,6 @@ ar:
           themes_intro_new: "قم بتثبيت سمة جديدة للبدء، أو إنشاء سمة خاصة بك من الصفر باستخدام هذه الموارد."
           components_intro_new: "يمكنك تثبيت مكون جديد للبدء، أو أنشئ مكونك الخاص من الصفر باستخدام هذه الموارد."
           themes_intro_img_alt: "عنصر نائب لسمة جديدة"
-          beginners_guide_title: "دليل المبتدئين لاستخدام سمات Discourse"
-          developers_guide_title: "دليل المطوِّرين لاستخدام سمات Discourse"
-          browse_themes: "تصفُّح سمات المجتمع"
           install_more_themes: "تثبيت المزيد من السمات"
           install_more_themes_description: "تصفح سمات المجتمع الشائعة أو تثبيت واحدة من ملف أو مستودع git."
           customize_desc: "تخصيص:"
@@ -9300,20 +9153,9 @@ ar:
             many: "المحدَّدة: %{count}"
             other: "المحدَّدة: %{count}"
           cancel: "إلغاء"
-          broken_theme_tooltip: "هذه السمة بها أخطاء في CSS أو HTML أو YAML"
           broken_theme: "إيقاف السمة المُعطَّلة"
-          disabled_component_tooltip: "لقد تم إيقاف هذا المكوِّن"
-          default_theme_tooltip: "هذه السمة هي السمة الافتراضية للموقع"
           updates_available_tooltip: "تتوفَّر تحديثات لهذه السمة"
           update_available: "يحتاج إلى تحديث"
-          and_x_more:
-            zero: "و%{count} أخرى."
-            one: "و%{count} أخرى."
-            two: "و%{count} أخرى."
-            few: "و%{count} أخرى."
-            many: "و%{count} أخرى."
-            other: "و%{count} أخرى."
-          collapse: طي
           uploads: "التحميلات"
           no_uploads: "يمكنك تحميل الملفات المرتبطة بسمتك، مثل الخطوط والصور"
           add_upload: "إضافة ملف"
@@ -9521,8 +9363,6 @@ ar:
           title: "الألوان"
           edit: "تعديل"
           view: "اعرض"
-          set_default_light: "تعيينها كلوحة ألوان فاتحة للسمة الافتراضية (%{theme})"
-          set_default_dark: "تعيينها كلوحة ألوان داكنة للسمة الافتراضية (%{theme})"
           set_default_success: "تم تعيين %{schemeName} كلوحة ألوان افتراضية للسمة %{themeName}"
           saved_refreshing: "تم الحفظ! جاري تحديث الألوان..."
           from_theme: "من السمة: %{name}"
@@ -10255,7 +10095,6 @@ ar:
         admin: "مسؤول؟"
         suspended: "معلَّق؟"
         staged: "مؤقت؟"
-        show_admin_profile: "مسؤول"
         manage_user: "إدارة المستخدم"
         show_public_profile: "إظهار الملف الشخصي العام"
         action_logs: "سجلات الإجراءات"
@@ -10437,10 +10276,8 @@ ar:
         confirm_cancel_penalty: "هل تريد بالتأكيد تجاهل العقوبة؟"
         trust_level_2_users: "المستخدمون من مستوى الثقة 2."
         trust_level_3_requirements: "متطلبات مستوى الثقة 3"
-        trust_level_locked_tip: "مستوى الثقة مقفل، لن يرقِّي النظام المستخدم أو يخفض رتبته"
-        trust_level_unlocked_tip: "تم إلغاء قفل مستوى الثقة، قد يرقِّي النظام المستخدم أو يخفض رتبته"
-        lock_trust_level: "قفل مستوى الثقة"
-        unlock_trust_level: "إلغاء قفل مستوى الثقة"
+        trust_level_locked: "مغلق"
+        trust_level_automatic: "تلقائية"
         silenced_count: "مكتوم"
         suspended_count: "معلَّق"
         last_six_months: "آخر 6 أشهر"
@@ -10565,6 +10402,8 @@ ar:
       site_text:
         description: "يمكنك تخصيص أي نص في المنتدى الخاص بك."
         search_label: "البحث"
+        preview:
+          default: "افتراضي"
         theme_disabled: "متوقفة"
         filters: "المرشحات"
         status:
@@ -10642,6 +10481,79 @@ ar:
             label: "إضافة رمز تعبيري"
         nav_title: "الإعدادات"
         no_results: "لم يتم العثور على نتائج."
+        sections:
+          ungrouped: "أخرى"
+        units:
+          days:
+            zero: "يومان"
+            one: "يوم واحد"
+            two: "يومًا"
+            few: "يومًا"
+            many: "يومان"
+            other: "يومان"
+          hours:
+            zero: "ساعات"
+            one: "ساعة واحدة"
+            two: "ساعتان"
+            few: "ساعات"
+            many: "ساعات"
+            other: "ساعات"
+          minutes:
+            zero: "دقائق"
+            one: "دقيقة واحدة"
+            two: "دقائق"
+            few: "دقائق"
+            many: "دقائق"
+            other: "دقائق"
+          months:
+            zero: "شهرًا"
+            one: "شهر"
+            two: "شهران"
+            few: "أشهر"
+            many: "شهرًا"
+            other: "شهرًا"
+          percent:
+            zero: "النسبة المئوية"
+            one: "النسبة المئوية"
+            two: "النسبة المئوية"
+            few: "النسبة المئوية"
+            many: "النسبة المئوية"
+            other: "النسبة المئوية"
+          posts:
+            zero: "المنشورات"
+            one: "منشور"
+            two: "المنشورات"
+            few: "المنشورات"
+            many: "المنشورات"
+            other: "المنشورات"
+          seconds:
+            zero: "الثواني"
+            one: "ثاني"
+            two: "الثواني"
+            few: "الثواني"
+            many: "الثواني"
+            other: "الثواني"
+          tags:
+            zero: "الوسوم"
+            one: "الوسم"
+            two: "الوسوم"
+            few: "الوسوم"
+            many: "الوسوم"
+            other: "الوسوم"
+          topics:
+            zero: "الموضوعات"
+            one: "الموضوع"
+            two: "الموضوعات"
+            few: "الموضوعات"
+            many: "الموضوعات"
+            other: "الموضوعات"
+          users:
+            zero: "مستخدمًا"
+            one: "مستخدم واحد"
+            two: "مستخدمان"
+            few: "مستخدمين"
+            many: "مستخدمًا"
+            other: "مستخدمًا"
         more_site_setting_results:
           zero: "هناك أكثر من %{count} نتيجة. يُرجى تحسين بحثك أو تحديد فئة."
           one: "هناك أكثر من نتيجة واحدة (%{count}). يُرجى تحسين بحثك أو تحديد فئة."
@@ -10772,7 +10684,7 @@ ar:
           modal_title: تجميعات الشارات
         granted_by: منحها
         granted_at: تاريخ المنح
-        reason_help: (رابط إلى منشور أو موضوع)
+        reason_help: رابط إلى منشور أو موضوع
         save: حفظ
         delete: حذف
         delete_confirm: هل تريد بالتأكيد حذف هذه الشارة؟

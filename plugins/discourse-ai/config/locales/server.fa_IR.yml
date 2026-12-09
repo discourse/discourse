@@ -12,6 +12,10 @@ fa_IR:
       yaxis: "تاریخ"
   discourse_ai:
     tools:
+      catalog_names:
+        delete_category: "حذف دسته‌بندی"
+        list_categories: "فهرست دسته‌بندی‌ها"
+        list_tags: "فهرست برچسب‌ها"
       presets:
         image_generation_custom:
           name: "سفارشی"
@@ -20,8 +24,6 @@ fa_IR:
         image_generation_flux2:
           name: "FLUX 2 Pro"
     share_ai:
-      onebox_title: "گفتگوی هوش‌مصنوعی با %{llm_name}"
-      formatted_excerpt: "گفتگوی هوش‌مصنوعی با %{llm_name}:\n %{excerpt}"
       title: "%{title} - گفتگوی هوش‌مصنوعی - %{site_name}"
     ai_bot:
       sources:
@@ -71,6 +73,7 @@ fa_IR:
         categories: "فهرست دسته‌بندی‌ها"
         users: "فهرست کاربران"
         suspend_user: "کاربر تعلیق شده"
+        delete_category: "حذف دسته‌بندی"
         search: "جستجو"
         tags: "فهرست برچسب‌ها"
         time: "زمان"
@@ -104,6 +107,15 @@ fa_IR:
         errors:
           not_found: "موضوع پیدا نشد."
       edit_category:
+        errors:
+          not_found: "دسته یافت نشد."
+      get_category:
+        errors:
+          not_found: "دسته یافت نشد."
+      set_category_permissions:
+        errors:
+          not_found: "دسته یافت نشد."
+      delete_category:
         errors:
           not_found: "دسته یافت نشد."
       change_topic_category:

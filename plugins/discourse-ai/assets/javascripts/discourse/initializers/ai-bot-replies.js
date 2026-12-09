@@ -1,4 +1,6 @@
+import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import { i18n } from "discourse-i18n";
 import AiBotDockedComposer from "../components/ai-bot-docked-composer.gjs";
 import AiBotHeaderIcon from "../components/ai-bot-header-icon.gjs";
 import AiChatModelLabel from "../components/ai-chat-model-label.gjs";
@@ -8,7 +10,7 @@ import AiCancelStreamingButton from "../components/post-menu/ai-cancel-streaming
 import AiDebugButton from "../components/post-menu/ai-debug-button.gjs";
 import AiRetryStreamingButton from "../components/post-menu/ai-retry-streaming-button.gjs";
 import AiShareButton from "../components/post-menu/ai-share-button.gjs";
-import { isGPTBot, isPostFromAiBot } from "../lib/ai-bot-helper.js";
+import { agentForUser, isPostFromAiBot } from "../lib/ai-bot-helper.js";
 import {
   cleanupStreamingData,
   streamPostText,
@@ -70,6 +72,30 @@ function initializeAIBotReplies(api) {
 
   initializePauseButton(api);
 
+  api.registerValueTransformer(
+    "user-card-avatar-link",
+    ({ value, context: { currentUser, topic, post, user } }) => {
+      if (!currentUser?.admin || !topic?.isPrivateMessage) {
+        return value;
+      }
+
+      const agentIds = user.ai_agent_ids ?? [];
+      const replyAgentId = post?.user_id === user.id ? post.ai_agent_id : null;
+      let agentId = replyAgentId ?? topic.ai_agent_id;
+      if (!agentIds.includes(agentId)) {
+        agentId = !replyAgentId && agentIds.length === 1 ? agentIds[0] : null;
+      }
+      if (!agentId) {
+        return value;
+      }
+
+      return {
+        href: getURL(`/admin/plugins/discourse-ai/ai-agents/${agentId}/edit`),
+        label: i18n("discourse_ai.ai_agent.edit_agent"),
+      };
+    }
+  );
+
   api.renderInOutlet("topic-area-bottom", AiBotDockedComposer);
 
   // Suppress MoreTopics tabs (Related Messages / Suggested) entirely on
@@ -130,7 +156,7 @@ function initializeAIBotReplies(api) {
       if (
         this.model.isPrivateMessage &&
         this.model.details.allowed_users &&
-        this.model.details.allowed_users.filter(isGPTBot).length >= 1
+        this.model.details.allowed_users.some(agentForUser)
       ) {
         // -2 replays only the last message before listening for new ones.
         // A completed stream always ends with done:true as its final message,
@@ -205,7 +231,7 @@ function initializePauseButton(api) {
   api.registerValueTransformer(
     "post-meta-data-infos",
     ({ value: dag, context: { post, metaDataInfoKeys } }) => {
-      if (isGPTBot(post.user)) {
+      if (agentForUser(post.user)) {
         dag.add("ai-cancel-streaming", AiCancelStreaming, {
           before: metaDataInfoKeys.DATE,
         });
@@ -218,7 +244,8 @@ function initializeRetryButton(api) {
   api.registerValueTransformer(
     "post-menu-buttons",
     ({ value: dag, context: { post, firstButtonKey } }) => {
-      if (isGPTBot(post.user)) {
+      const agent = agentForUser(post.user);
+      if (agent && !agent.external_bot) {
         dag.add("ai-retry", AiRetryStreamingButton, {
           before: firstButtonKey,
           after: ["ai-cancel-gpt", "ai-share", "ai-debug"],

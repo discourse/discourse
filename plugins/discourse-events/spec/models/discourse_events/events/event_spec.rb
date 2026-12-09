@@ -8,6 +8,78 @@ RSpec.describe DiscourseEvents::Events::Event do
     SiteSetting.discourse_post_event_enabled = true
   end
 
+  describe "#each_recurring_occurrence" do
+    def occurrences_from_series_start(event, after, before)
+      event
+        .send(:recurrence_rule)
+        .each(floor_date: after)
+        .lazy
+        .drop_while { |starts_at| starts_at < after }
+        .take_while { |starts_at| starts_at < before }
+        .map { |starts_at| { starts_at:, ends_at: event.send(:derive_next_ends_at, starts_at) } }
+        .to_a
+    end
+
+    it "preserves wall times when a seek lands in a skipped local hour or date" do
+      [
+        ["America/New_York", [2026, 2, 22, 2, 30], [2026, 3, 8], [2026, 4, 1]],
+        ["Pacific/Apia", [2011, 12, 2, 9], [2011, 12, 31], [2012, 3, 1]],
+      ].each do |timezone, original, lower, upper|
+        zone = Time.find_zone!(timezone)
+        event =
+          described_class.new(
+            original_starts_at: zone.local(*original),
+            recurrence: "every_two_weeks",
+            timezone:,
+          )
+        after = zone.local(*lower)
+        before = zone.local(*upper)
+
+        expect(event.each_recurring_occurrence(after:, before:).to_a).to eq(
+          occurrences_from_series_start(event, after, before),
+        )
+      end
+    end
+
+    it "includes an original start outside the rule when it is the lower bound" do
+      saturday = Time.utc(2026, 5, 2)
+      event =
+        described_class.new(
+          original_starts_at: saturday,
+          recurrence: "every_weekday",
+          timezone: "UTC",
+        )
+
+      expect(
+        event.each_recurring_occurrence(after: saturday, before: saturday + 3.days).pluck(
+          :starts_at,
+        ),
+      ).to eq([saturday, saturday + 2.days])
+    end
+
+    it "preserves recurrence dates and durations when seeking old series across DST" do
+      %w[UTC America/New_York].each do |timezone|
+        zone = Time.find_zone!(timezone)
+        DiscourseEvents::Events::RRuleConfigurator::RECURRENCES.each do |recurrence|
+          event =
+            described_class.new(
+              original_starts_at: zone.local(2000, 1, 1, 9),
+              original_ends_at: zone.local(2000, 1, 1, 11),
+              recurrence:,
+              timezone:,
+              recurrence_until: zone.local(2026, 10, 1),
+            )
+          after = zone.local(2026, 1, 1)
+          before = zone.local(2027, 1, 1)
+
+          expect(event.each_recurring_occurrence(after:, before:).to_a).to eq(
+            occurrences_from_series_start(event, after, before),
+          )
+        end
+      end
+    end
+  end
+
   it do
     is_expected.to validate_length_of(:description).is_at_most(
       DiscourseEvents::Events::Event::MAX_DESCRIPTION_LENGTH,
@@ -36,7 +108,6 @@ RSpec.describe DiscourseEvents::Events::Event do
     is_expected.to validate_numericality_of(:max_attendees)
       .only_integer
       .is_greater_than(0)
-      .is_less_than_or_equal_to(DiscourseEvents::Events::Event::MAX_ATTENDEES_LIMIT)
       .allow_nil
   end
 
@@ -1235,6 +1306,35 @@ RSpec.describe DiscourseEvents::Events::Event do
     it "is empty without reminders" do
       expect(event_with_reminders(nil).parsed_reminders).to eq([])
     end
+
+    it "deduplicates reminders with the same type, value, and unit" do
+      event = event_with_reminders("notification.15.minutes,notification.15.minutes")
+
+      expect(event.parsed_reminders).to eq([{ type: "notification", value: 15, unit: "minutes" }])
+    end
+
+    it "deduplicates reminders with the same overall time value regardless of unit" do
+      event = event_with_reminders("notification.1.hour,notification.60.minutes")
+
+      expect(event.parsed_reminders).to eq([{ type: "notification", value: 60, unit: "minutes" }])
+    end
+
+    it "keeps at most the allowed number of reminders per type" do
+      event =
+        event_with_reminders(
+          "notification.1.minutes,notification.2.minutes,notification.3.minutes," \
+            "bumpTopic.1.hours,bumpTopic.2.hours,bumpTopic.3.hours",
+        )
+
+      expect(event.parsed_reminders).to eq(
+        [
+          { type: "notification", value: 1, unit: "minutes" },
+          { type: "notification", value: 2, unit: "minutes" },
+          { type: "bumpTopic", value: 1, unit: "hours" },
+          { type: "bumpTopic", value: 2, unit: "hours" },
+        ],
+      )
+    end
   end
 
   describe ".valid_reminder?" do
@@ -1892,6 +1992,36 @@ describe DiscourseEvents::Events::Event, "#capacity" do
     event.create_invitees(
       [{ user_id: creator.id, status: DiscourseEvents::Events::Invitee.statuses[:going] }],
     )
+    expect(event.at_capacity?).to eq(true)
+  end
+
+  it "uses the site setting limit when max_attendees is not set" do
+    SiteSetting.discourse_post_event_max_attendees_limit = 1
+    creator = Fabricate(:user)
+    post = Fabricate(:post, user: creator, topic: Fabricate(:topic, user: creator))
+    event = Fabricate(:event, post: post, max_attendees: nil)
+
+    expect(event.at_capacity?).to eq(false)
+
+    event.create_invitees(
+      [{ user_id: creator.id, status: DiscourseEvents::Events::Invitee.statuses[:going] }],
+    )
+
+    expect(event.at_capacity?).to eq(true)
+  end
+
+  it "uses the site setting limit when max_attendees is above it" do
+    creator = Fabricate(:user)
+    post = Fabricate(:post, user: creator, topic: Fabricate(:topic, user: creator))
+    event = Fabricate(:event, post: post, max_attendees: 2)
+    event.create_invitees(
+      [{ user_id: creator.id, status: DiscourseEvents::Events::Invitee.statuses[:going] }],
+    )
+
+    expect(event.at_capacity?).to eq(false)
+
+    SiteSetting.discourse_post_event_max_attendees_limit = 1
+
     expect(event.at_capacity?).to eq(true)
   end
 end

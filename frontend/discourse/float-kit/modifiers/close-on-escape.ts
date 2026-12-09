@@ -1,6 +1,7 @@
 import { registerDestructor } from "@ember/destroyable";
 import type Owner from "@ember/owner";
 import Modifier, { type ArgsFor } from "ember-modifier";
+import EscapeLayer from "discourse/lib/-internals/escape-layer";
 import { bind } from "discourse/lib/decorators";
 
 interface FloatKitCloseOnEscapeSignature {
@@ -16,6 +17,8 @@ interface FloatKitCloseOnEscapeSignature {
 export default class FloatKitCloseOnEscape extends Modifier<FloatKitCloseOnEscapeSignature> {
   declare closeFn: () => void;
   declare element: HTMLElement;
+
+  #escapeLayer = new EscapeLayer(this);
 
   constructor(owner: Owner, args: ArgsFor<FloatKitCloseOnEscapeSignature>) {
     super(owner, args);
@@ -34,7 +37,7 @@ export default class FloatKitCloseOnEscape extends Modifier<FloatKitCloseOnEscap
 
   @bind
   check(event: KeyboardEvent) {
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && this.#escapeLayer.isTop(event)) {
       event.stopPropagation();
       event.preventDefault();
       this.closeFn();

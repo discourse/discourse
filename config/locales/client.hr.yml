@@ -18,6 +18,10 @@ hr:
         close: "Zatvori"
       fold:
         to: "za"
+      liquid:
+        sections:
+          tags: "oznake"
+          filters: "Filteri"
     user_api_key:
       authorize: "Odobriti"
       deny: "Odustani"
@@ -358,6 +362,7 @@ hr:
       removed: "Uklonjen/a je  %{label}"
       move_up: "Pomakni gore"
       move_down: "Pomakni dolje"
+      move_to: "premjestiti u"
       position: "%{position} od %{total}"
     emails_are_disabled: "Administrator je globalno onemogućio sav odlazni e-mail. Neće se slati nikakve obavijesti putem e-maila."
     emails_are_disabled_no_smtp: "Sva odlazna e-pošta je onemogućena jer nije konfiguriran SMTP poslužitelj. Nije moguće slati e-poštu bilo koje vrste."
@@ -495,9 +500,6 @@ hr:
       fonts:
         base_font: "Tijelo"
         heading_font: "Naslovi"
-      logo:
-        description: "Pojavljuje se na gornjoj navigaciji web stranice, kao i na vrhu obavijesti putem e-pošte web stranice."
-        help_text: "Preporučena veličina je 600 x 80 piksela."
       homepage:
         topics: "Tema"
         categories: "Kategorije"
@@ -769,23 +771,6 @@ hr:
         ignore_all: "Zanemari sve"
         enable_plugins: "Omogući pluginove"
         ignore_success: "Svi sadržaji za moderaciju koje su stvorili onemogućeni plugini su obrisani."
-      explain:
-        why: "objasnite zašto je ta stavka završila u redu čekanja"
-        formula: "Formula"
-        subtotal: "Suma stavke"
-        total: "Ukupno"
-        min_score_visibility: "Minimalna ocjena za vidljivost"
-        score_to_hide: "Ocjena za skrivanje objave"
-        take_action_bonus:
-          name: "poduzeo akciju"
-          title: "Kada član osoblja odabere nešto, zastava mu se daje kao bonus."
-        user_accuracy_bonus:
-          name: "točnost korisnika"
-          title: "Korisnici s čijim se zastavama povijesno dogovara dobivaju bonus."
-        trust_level_bonus:
-          name: "razina povjerenja"
-        type_bonus:
-          name: "upišite bonus"
       revise_and_reject_post:
         title: "Revidiraj"
         reason: "Razlog"
@@ -842,23 +827,6 @@ hr:
           reason_placeholder: "Razlog..."
           confirm_button: "Potvrdi uklanjanje"
           cancel_button: "Odustani"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (zadnjih zastava-flagova)"
-          few: "%{agreed}, %{disagreed}, %{ignored} (od zadnjih %{count} zastava)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (od zadnjih %{count} zastava)"
-        agreed:
-          one: "%{count}% se slaže"
-          few: "%{count}% se slaže"
-          other: "%{count}% se slaže"
-        disagreed:
-          one: "%{count}% se ne slaže"
-          few: "%{count}% se ne slaže"
-          other: "%{count}% se ne slaže"
-        ignored:
-          one: "%{count}% ignorira"
-          few: "%{count}% ignorira"
-          other: "%{count}% ignorira"
       topics:
         topic: "Teme"
         reviewable_count: "Količina"
@@ -943,6 +911,8 @@ hr:
         delimiter: "ili"
         something_else_wrong: "Nešto nije u redu s ovim %{reviewable_type}?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Objava označena zastavicom"
           flagged_by: "Označio/la"
@@ -1064,6 +1034,8 @@ hr:
       this_weekend: "Ovaj vikend"
       start_of_next_business_week: "Ponedjeljak"
       start_of_next_business_week_alt: "Sljedećeg ponedjeljka"
+      start_of_next_business_week_saturday: "subota"
+      start_of_next_business_week_sunday: "nedjelja"
       next_week: "Idući tjedan"
       two_weeks: "Dva tjedna"
       next_month: "Sljedeći mjesec"
@@ -1871,9 +1843,6 @@ hr:
         show_key_description: "Unesite ručno"
         short_description: |
           Zaštitite svoj račun jednokratnim sigurnosnim kodovima ili fizičkim sigurnosnim ključevima.
-        extended_description: |
-          Dvofaktorna provjera autentičnosti dodaje dodatnu sigurnost vašem računu tako da uz lozinku zahtijeva jednokratni token. Tokeni se mogu generirati na <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> i <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> uređajima.
-        oauth_enabled_warning: "Imajte na umu da će prijave na društvene mreže biti onemogućene nakon što je omogućena dva faktora autentifikacije na vašem računu."
         use: "Korištenje aplikacije Authenticator"
         enforced_with_oauth_notice: "Morate omogućiti dvofaktorsku provjeru autentičnosti. Od vas će se tražiti da to koristite samo kada se prijavite lozinkom, a ne vanjskom autentifikacijom ili metodom prijave s društvenih mreža."
         enforced_notice: "Morate omogućiti dvofaktorsku autentifikaciju prije pristupa ovoj stranici."
@@ -1926,7 +1895,6 @@ hr:
         never_used: "Nikad korišteno"
         not_allowed_error: "Proces registracije pristupnog ključa je istekao, otkazan je ili nije dopušten."
         already_added_error: "Već ste registrirali ovaj pristupni ključ. Ne morate ga ponovno registrirati."
-        confirm_button: "ili koristite pristupni ključ"
       change_about:
         title: "Promijeni O meni"
         error: "Došlo je do pogreške u promjeni ove vrijednosti."
@@ -2297,6 +2265,7 @@ hr:
         cannot_send_password_reset_email: "Nije moguće poslati e-mail za ponovo postavljanje zaporke."
         instructions: "Potvrdite svoj identitet kako biste dovršili ovu radnju."
         fine_print: "Molimo vas da potvrdite svoj identitet jer je ovo potencijalno osjetljiva akcija. Nakon provjere autentičnosti, od vas će se tražiti ponovna autentifikacija tek nakon nekoliko sati neaktivnosti."
+        confirm_code: "Potvrdi"
       password:
         title: "Zaporka"
         too_short:
@@ -2703,7 +2672,6 @@ hr:
       not_allowed_from_ip_address: "Ne možete se prijaviti s te IP adrese."
       admin_not_allowed_from_ip_address: "Ne možete se prijaviti kao administrator s te IP adrese."
       resend_activation_email: "Pritisnite ovjde da ponovno pošaljemo aktivacijski e-mail."
-      omniauth_disallow_totp: "Na vašem je računu omogućena dvofaktorska provjera autentičnosti. Molimo prijavite se zaporkom."
       activate_account: "Aktiviraj račun"
       resend_title: "Ponovno pošaljite e-mail za aktivaciju"
       change_email: "Promijeni e-mail adresu"
@@ -3525,8 +3493,6 @@ hr:
         actions: "Grupne aktivnosti"
         move_messages_to_inbox: "Premjesti u Inbox"
         archive_messages: "Premjestiti u arhivu"
-        change_notification_level: "Promijenite razinu obavijesti"
-        choose_new_category: "Odaberite novu kategoriju za teme:"
         selected_count:
           one: "%{count} odabrano"
           few: "%{count} odabrano"
@@ -3614,10 +3580,6 @@ hr:
       new_topic: "Nova tema"
       new_message: "Nova poruka"
     topic:
-      filter_to:
-        one: "%{count} objava u temi"
-        few: "%{count} objava u temi"
-        other: "%{count} objave u temi"
       create: "Nova tema"
       create_long: "Stvori novu temu"
       open_draft: "Otvori skicu"
@@ -3759,7 +3721,7 @@ hr:
         back_description: "Vrati se na posljednju nepročitanu poruku"
         replies_short: "%{current} / %{total}"
       progress:
-        title: napredak teme
+        title: "napredak teme"
         jump_prompt: "idite na"
         jump_prompt_of:
           one: "od %{count} objava"
@@ -4396,27 +4358,19 @@ hr:
       save_error: Dogodila se greška pri spremanju kategorije.
       validations:
         icon_required: "Odaberi ikonu."
+      icon_search_placeholder: "Traži…"
       description: "Opis"
       logo_description: "Preporučeni omjer slike 1:1 s minimalnom veličinom od 200 px. Ako je ostavljeno prazno, slika neće biti prikazana."
       style: "Stil"
-      icon: "Ikona"
-      emoji: "Emoji"
       background_color: "Boja"
       foreground_color: "Boja teksta"
       color_validations:
         cant_be_empty: "ne može biti prazno"
       styles:
-        type: "Stil"
         icon: "Ikona"
         emoji: "Emoji"
         square: "Kvadrat"
-        options:
-          square: "Kvadrat"
-          icon: "Ikona"
-          emoji: "Emoji"
       color_used: "Boja u upotrebi"
-      predefined_colors: "Unaprijed definirane opcije boja"
-      color_placeholder: "bilo koja boja"
       delete_confirm: "Jeste li sigurni da želite izbrisati ovu kategoriju?"
       delete_error: "Dogodila se greška pri brisanju kategrije."
       no_description: "Molimo dodajte opis ovoj kategoriji."
@@ -4572,6 +4526,8 @@ hr:
           one: "%{count} preostalih"
           few: "%{count} preostalih"
           other: "%{count} preostalih"
+    flagging_profile:
+      action: "Prijavi"
     flagging_topic:
       title: "Hvala što pomažete održavati našu zajednicu pristojnom!"
       action: "Označi temu zastavicom"
@@ -5067,7 +5023,6 @@ hr:
         other: "Skice (%{count})"
     safe_mode:
       enabled: "Omogućen je siguran način rada, da biste izašli iz sigurnog načina rada, zatvorite ovaj prozor preglednika"
-    theme_preview_notice: "Trenutno pregledavate temu, zatvorite ovu karticu ili prozor preglednika da biste se vratili na uobičajenu konfiguraciju web stranice."
     image_removed: "(slika uklonjena)"
     pause_notifications:
       title: "Pauzirajte obavijesti za"
@@ -6068,7 +6023,6 @@ hr:
         save: "Spremi"
         cancel: "Odustani"
         continue: "Nastavi"
-        copy_key: "Kopija"
         revoke: "Povuci"
         undo_revoke: "Poništi opoziv"
         revoked: "Opoziv"
@@ -6103,7 +6057,6 @@ hr:
         user_placeholder: Unesite korisničko ime
         description_placeholder: Za što će se koristiti ovaj ključ?
         save: Spremi
-        new_key: Novi API ključ
         revoked: Opoziv
         delete: Trajno brisanje
         not_shown_again: Ovaj ključ se više neće prikazati. Provjerite jeste li uzeti kopiju prije nastavka.
@@ -6369,10 +6322,8 @@ hr:
             title: "Više opcija"
         themes_and_components:
           breadcrumb_title: "Prilagodba"
-          install: "Instalirajte"
           themes:
             title: "Teme"
-            new_theme: "Nova tema"
             back: "Natrag na teme"
             install: "Instalirajte"
           components:
@@ -6562,9 +6513,6 @@ hr:
           theme_name: "Naziv teme"
           component_name: "Naziv komponente"
           themes_intro: "Odaberite postojeću temu ili instalirajte novu da biste započeli"
-          beginners_guide_title: "Vodič za početnike za korištenje tema diskursa"
-          developers_guide_title: "Vodič za programere za teme diskursa"
-          browse_themes: "Pregledaj teme zajednice"
           customize_desc: "Prilagodba:"
           title: "Teme"
           create: "Kreiraj"
@@ -6607,15 +6555,7 @@ hr:
             few: "%{count} odabrano"
             other: "%{count} odabrano"
           cancel: "Odustani"
-          broken_theme_tooltip: "Ova tema ima pogreške u svom CSS -u, HTML -u ili YAML -u"
-          disabled_component_tooltip: "Ova komponenta je onemogućena"
-          default_theme_tooltip: "Ova je tema zadana tema web stranice"
           updates_available_tooltip: "Dostupna su ažuriranja za ovu temu"
-          and_x_more:
-            one: "i %{count} više."
-            few: "i %{count} više."
-            other: "i %{count} više."
-          collapse: Sakrij
           uploads: "Prijenosi"
           no_uploads: "Možete prenijeti materijale povezane s vašom temom, poput fontova i slika"
           add_upload: "Dodaj prijenos"
@@ -7206,7 +7146,6 @@ hr:
         admin: "Administrator?"
         suspended: "Suspendiran?"
         staged: "Priređen?"
-        show_admin_profile: "Administrator"
         manage_user: "Upravljanje korisnikom"
         show_public_profile: "Prikaži javni profil"
         action_logs: "Logovi akcija"
@@ -7356,10 +7295,7 @@ hr:
         confirm_cancel_penalty: "Jeste li sigurni da želite odbaciti kaznu?"
         trust_level_2_users: "Korisnici na razini povjerenja 2"
         trust_level_3_requirements: "Predispozicije za razinu povjerenja 3"
-        trust_level_locked_tip: "razina povjerenja zaključana, sistem neće promovirati ili demotirati korisnika"
-        trust_level_unlocked_tip: "razina povjerenja odključana, sistem će promovirati ili demotirati korisnika"
-        lock_trust_level: "Zaključaj razinu povjerenja"
-        unlock_trust_level: "Odključaj razinu povjerenja"
+        trust_level_automatic: "Automatska"
         silenced_count: "Utišano"
         suspended_count: "Suspendirani"
         last_six_months: "Posljednjih 6 mjeseci"
@@ -7452,6 +7388,8 @@ hr:
       site_text:
         description: "Možete prilagoditi bilo koji tekst na svom forumu."
         search_label: "Pretraživanje"
+        preview:
+          default: "Zadano"
         theme_disabled: "Onemogućeno"
         filters: "Filteri"
         edit: "Uredi"
@@ -7484,6 +7422,45 @@ hr:
             label: "Dodaj emotikone"
         nav_title: "Postavke"
         no_results: "Nema pronađenih rezultata"
+        sections:
+          ungrouped: "Ostalo"
+        units:
+          days:
+            one: "dan"
+            few: "dana"
+            other: "dana"
+          hours:
+            one: "sat"
+            few: "sata"
+            other: "sati"
+          minutes:
+            one: "minuta"
+            few: "minute"
+            other: "minute"
+          months:
+            one: "mjesec"
+            few: "mjeseca"
+            other: "mjeseci"
+          percent:
+            one: "postotak"
+            few: "postotak"
+            other: "postotak"
+          posts:
+            one: "Objava"
+            few: "objave"
+            other: "objave"
+          tags:
+            one: "označiti"
+            few: "oznake"
+            other: "oznake"
+          topics:
+            one: "Tema"
+            few: "tema"
+            other: "tema"
+          users:
+            one: "Korisnik"
+            few: "korisnika"
+            other: "korisnika"
         clear_filter: "Izbriši"
         add_url: "dodaj URL"
         add_host: "dodaj host"
@@ -7561,7 +7538,7 @@ hr:
           modal_title: Grupiranja znački
         granted_by: Dodijelio/la
         granted_at: Dodijeljeno pri
-        reason_help: (Poveznica na objavu ili temu)
+        reason_help: Poveznica na objavu ili temu
         save: Spremi
         delete: Obriši
         delete_confirm: Jeste li sigurni da želite izbrisati ovu značku?

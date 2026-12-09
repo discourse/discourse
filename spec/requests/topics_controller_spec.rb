@@ -303,6 +303,71 @@ RSpec.describe TopicsController do
         SiteSetting.enable_category_group_moderation = true
       end
 
+      context "when the destination category requires approval" do
+        fab!(:approval_category, :category)
+        fab!(:approval_topic) { Fabricate(:topic, category: approval_category) }
+
+        it "refuses to split posts into a new topic when topics require approval" do
+          approval_category.category_setting.update!(topic_posting_review_mode: :everyone)
+
+          expect do
+            post "/t/#{topic.id}/move-posts.json",
+                 params: {
+                   title: "Logan is a good movie",
+                   post_ids: [p2.id],
+                   category_id: approval_category.id,
+                 }
+          end.not_to change { Topic.count }
+
+          expect(response).to be_forbidden
+        end
+
+        it "refuses to split several posts into a new topic when replies require approval" do
+          approval_category.category_setting.update!(reply_posting_review_mode: :everyone)
+          p3 = Fabricate(:post, user: user, topic: topic)
+
+          expect do
+            post "/t/#{topic.id}/move-posts.json",
+                 params: {
+                   title: "Logan is a good movie",
+                   post_ids: [p2.id, p3.id],
+                   category_id: approval_category.id,
+                 }
+          end.not_to change { Topic.count }
+
+          expect(response).to be_forbidden
+        end
+
+        it "refuses to move posts into an existing topic when replies require approval" do
+          approval_category.category_setting.update!(reply_posting_review_mode: :everyone)
+
+          post "/t/#{topic.id}/move-posts.json",
+               params: {
+                 post_ids: [p2.id],
+                 destination_topic_id: approval_topic.id,
+               }
+
+          expect(response).to be_forbidden
+          expect(p2.reload.topic_id).to eq(topic.id)
+        end
+
+        it "allows moving posts within the moderated category" do
+          category.category_setting.update!(
+            topic_posting_review_mode: :everyone,
+            reply_posting_review_mode: :everyone,
+          )
+
+          post "/t/#{topic.id}/move-posts.json",
+               params: {
+                 title: "Logan is a good movie",
+                 post_ids: [p2.id],
+                 category_id: category.id,
+               }
+
+          expect(response.status).to eq(200)
+        end
+      end
+
       context "with a new topic destination" do
         it "moves the posts" do
           expect do
@@ -2040,6 +2105,48 @@ RSpec.describe TopicsController do
       end
     end
 
+    context "when logged in as the author of a recent topic without replies" do
+      fab!(:author) { Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true) }
+      fab!(:restricted_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+      fab!(:author_topic) do
+        Fabricate(:topic, user: author, category: category, created_at: 1.hour.ago)
+      end
+      fab!(:author_post) { Fabricate(:post, topic: author_topic, user: author, post_number: 1) }
+
+      before do
+        author_topic.update!(posts_count: 1)
+        sign_in(author)
+      end
+
+      it "deletes the topic while the author can see it" do
+        delete "/t/#{author_topic.id}.json"
+
+        expect(response.status).to eq(200)
+        expect(author_post.reload.user_deleted).to eq(true)
+      end
+
+      it "refuses to delete the topic after staff move it to a category the author cannot see" do
+        sign_in(admin)
+        put "/t/#{author_topic.id}.json", params: { category_id: restricted_category.id }
+
+        expect(response.status).to eq(200)
+        expect(author_topic.reload.posts_count).to eq(1)
+
+        sign_in(author)
+        get "/t/#{author_topic.id}.json"
+        expect(response.status).to eq(404)
+
+        original_raw = author_post.reload.raw
+
+        delete "/t/#{author_topic.id}.json"
+
+        expect(response.status).to eq(422)
+        expect(author_post.reload.user_deleted).to eq(false)
+        expect(author_post.raw).to eq(original_raw)
+        expect(author_topic.reload.closed?).to eq(false)
+      end
+    end
+
     context "when logged in as a category group moderator" do
       fab!(:private_category) do
         Fabricate(:private_category, group: Fabricate(:group), user: post_author1)
@@ -3003,11 +3110,13 @@ RSpec.describe TopicsController do
             filter_top_level_replies: true,
             print: true,
             preview_theme_id: 9999,
+            preview_color_scheme_id: 1,
+            preview_dark_color_scheme_id: 2,
             include_raw: true,
           }
       expect(response.status).to eq(301)
       expect(response).to redirect_to(
-        "#{topic.relative_url}.json?print=true&filter_top_level_replies=true&preview_theme_id=9999&include_raw=true",
+        "#{topic.relative_url}.json?print=true&filter_top_level_replies=true&preview_theme_id=9999&preview_color_scheme_id=1&preview_dark_color_scheme_id=2&include_raw=true",
       )
 
       get "/t/external_id/asdf.json", params: { page: "0" }
@@ -3111,10 +3220,16 @@ RSpec.describe TopicsController do
       it "shows a descriptive error message containing the group name" do
         get "/t/#{topic.id}.json"
 
-        html = CGI.unescapeHTML(response.parsed_body["extras"]["html"])
+        extras = response.parsed_body["extras"]
+        html = CGI.unescapeHTML(extras["html"])
         expect(response.status).to eq(403)
+        expect(extras["title"]).to eq(I18n.t("js.errors.reasons.forbidden"))
         expect(html).to include(I18n.t("not_in_group.title_topic", group: group.name))
         expect(html).to include(I18n.t("not_in_group.join_group"))
+
+        get "/t/#{topic.id}"
+        expect(response).to have_http_status(:forbidden)
+        expect(css_select("title").text).to include(I18n.t("js.errors.reasons.forbidden"))
       end
     end
 
@@ -3400,6 +3515,21 @@ RSpec.describe TopicsController do
       expect(response.body).not_to include(hidden_link.url)
     end
 
+    it "keeps the preview params when redirecting a short topic URL" do
+      get "/t/#{topic.id}",
+          params: {
+            preview_theme_id: 9999,
+            preview_base_font: "lora",
+            preview_heading_font: "roboto",
+            preview_component_ids: "12,13",
+          }
+
+      expect(response.status).to eq(301)
+      expect(response).to redirect_to(
+        "#{topic.relative_url}?preview_theme_id=9999&preview_base_font=lora&preview_heading_font=roboto&preview_component_ids=12%2C13",
+      )
+    end
+
     it "shows a blank-slug topic without redirecting" do
       topic.update_columns(title: "", slug: nil)
       topic.reload
@@ -3515,6 +3645,215 @@ RSpec.describe TopicsController do
 
         expect(response.status).to eq(200)
         expect(response).not_to redirect_to("/n/#{pm.slug}/#{pm.id}")
+        expect(response.body).to have_tag("script#data-preloaded") do |element|
+          preloaded = JSON.parse(element.current_scope.text)
+          expect(preloaded).to have_key("topic_#{pm.id}")
+          expect(preloaded).not_to have_key("nested_topic_#{pm.id}")
+        end
+      end
+
+      it "returns flat topic JSON for private messages even when nested_view=true" do
+        Fabricate(:post, topic: pm, user: pm.user)
+        sign_in(pm.user)
+
+        get "/t/#{pm.id}.json", params: { nested_view: true }
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["post_stream"]).to be_present
+        expect(json).not_to have_key("roots")
+      end
+    end
+
+    context "with nested replies single-request responses and preloading" do
+      fab!(:nested_topic) { Fabricate(:topic, user: user) }
+      fab!(:op) do
+        Fabricate(:post, topic: nested_topic, user: user, post_number: 1, raw: "Original OP body")
+      end
+      fab!(:root_reply) do
+        Fabricate(:post, topic: nested_topic, user: user, raw: "First root reply")
+      end
+      fab!(:child_reply) do
+        Fabricate(
+          :post,
+          topic: nested_topic,
+          user: user,
+          raw: "Nested child reply",
+          reply_to_post_number: root_reply.post_number,
+        )
+      end
+      fab!(:flat_topic) { Fabricate(:topic, user: user) }
+      fab!(:flat_op) { Fabricate(:post, topic: flat_topic, user: user, post_number: 1) }
+
+      before do
+        SiteSetting.nested_replies_enabled = true
+        Fabricate(:nested_topic, topic: nested_topic)
+      end
+
+      it "keeps /t/:id.json backwards-compatible when nested_view param is absent" do
+        get "/t/#{nested_topic.id}.json"
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["is_nested_view"]).to eq(true)
+        expect(json["post_stream"]).to be_present
+        expect(json).not_to have_key("roots")
+      end
+
+      it "returns the nested root payload in a single request when nested_view=true" do
+        get "/t/#{nested_topic.id}.json", params: { nested_view: true, sort: "old" }
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json).not_to have_key("post_stream")
+        expect(json.dig("topic", "id")).to eq(nested_topic.id)
+        expect(json.dig("op_post", "post_number")).to eq(1)
+        expect(json["roots"].map { |r| r["post_number"] }).to eq([root_reply.post_number])
+        expect(json["sort"]).to eq("old")
+      end
+
+      it "returns the nested context payload for /t/:id/:post_number.json when nested_view=true" do
+        get "/t/#{nested_topic.id}/#{child_reply.post_number}.json",
+            params: {
+              nested_view: true,
+              sort: "new",
+              context: 0,
+            }
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json).not_to have_key("post_stream")
+        expect(json.dig("target_post", "post_number")).to eq(child_reply.post_number)
+        expect(json["ancestor_chain"]).to eq([])
+        expect(json["effective_sort"]).to eq("new")
+      end
+
+      it "returns roots when /t/:id/1.json is requested with nested_view=true" do
+        get "/t/#{nested_topic.id}/1.json", params: { nested_view: true }
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["roots"]).to be_present
+        expect(json).not_to have_key("target_post")
+      end
+
+      it "returns flat topic JSON for non-nested topics even when nested_view=true" do
+        get "/t/#{flat_topic.id}.json", params: { nested_view: true }
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["post_stream"]).to be_present
+        expect(json).not_to have_key("roots")
+      end
+
+      it "marks the nested topic caught up on tracked nested_view=true JSON requests" do
+        reader = Fabricate(:user)
+        sign_in(reader)
+
+        get "/t/#{nested_topic.id}.json", params: { nested_view: true, track_visit: true }
+
+        expect(response.status).to eq(200)
+        Scheduler::Defer.do_all_work
+
+        topic_user = TopicUser.find_by(user: reader, topic: nested_topic)
+        expect(topic_user.last_read_post_number).to eq(child_reply.post_number)
+      end
+
+      it "preserves TopicsController error handling for missing and restricted topics with nested_view=true" do
+        get "/t/999999.json", params: { nested_view: true }
+
+        expect(response.status).to eq(404)
+        expect(response.parsed_body.dig("extras", "html")).to be_present
+
+        group = Fabricate(:group, public_admission: true)
+        private_category = Fabricate(:private_category, group: group)
+        private_topic = Fabricate(:topic, category: private_category)
+        Fabricate(:post, topic: private_topic, post_number: 1)
+        Fabricate(:nested_topic, topic: private_topic)
+        SiteSetting.detailed_404 = true
+        sign_in(Fabricate(:user))
+
+        get "/t/#{private_topic.id}.json", params: { nested_view: true }
+
+        expect(response.status).to eq(403)
+        expect(CGI.unescapeHTML(response.parsed_body.dig("extras", "html"))).to include(
+          I18n.t("not_in_group.title_topic", group: group.name),
+        )
+      end
+
+      it "preloads nested_topic_ instead of flat topic_ on HTML application loads and keeps meta tags" do
+        reader = Fabricate(:user)
+        sign_in(reader)
+
+        get nested_topic.relative_url
+
+        expect(response.status).to eq(200)
+        expect(response.body).to include("Original OP body")
+        expect(response.body).to have_tag("script#data-preloaded") do |element|
+          preloaded = JSON.parse(element.current_scope.text)
+          expect(preloaded).not_to have_key("topic_#{nested_topic.id}")
+          nested_data = JSON.parse(preloaded["nested_topic_#{nested_topic.id}"])
+          expect(nested_data.dig("topic", "id")).to eq(nested_topic.id)
+          expect(nested_data["roots"].map { |r| r["post_number"] }).to eq([root_reply.post_number])
+        end
+
+        Scheduler::Defer.do_all_work
+
+        topic_user = TopicUser.find_by(user: reader, topic: nested_topic)
+        expect(topic_user.last_read_post_number).to eq(child_reply.post_number)
+      end
+
+      it "preloads nested context on HTML loads targeting a specific reply" do
+        sign_in(Fabricate(:user))
+        get "#{nested_topic.relative_url}/#{child_reply.post_number}",
+            params: {
+              context: 0,
+              u: user.username,
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.body).to have_tag("script#data-preloaded") do |element|
+          preloaded = JSON.parse(element.current_scope.text)
+          expect(preloaded).not_to have_key("topic_#{nested_topic.id}")
+          nested_data = JSON.parse(preloaded["nested_topic_#{nested_topic.id}"])
+          expect(nested_data.dig("target_post", "post_number")).to eq(child_reply.post_number)
+          expect(nested_data["ancestor_chain"]).to eq([])
+        end
+        Scheduler::Defer.do_all_work
+        expect(IncomingLink.where(user: user, post: child_reply)).to exist
+      end
+
+      it "limits nested HTML metadata to posts visible to the reader" do
+        sign_in(Fabricate(:user))
+        child_reply.trash!
+
+        get "#{nested_topic.relative_url}/#{child_reply.post_number}"
+
+        expect(response.status).to eq(200)
+        expect(response.body).not_to include(child_reply.raw)
+      end
+
+      it "preloads flat topic_ for non-nested topics on HTML loads" do
+        get flat_topic.relative_url
+
+        expect(response.status).to eq(200)
+        expect(response.body).to have_tag("script#data-preloaded") do |element|
+          preloaded = JSON.parse(element.current_scope.text)
+          expect(preloaded).to have_key("topic_#{flat_topic.id}")
+          expect(preloaded).not_to have_key("nested_topic_#{flat_topic.id}")
+        end
+      end
+
+      it "handles post-less nested topics without error" do
+        empty_nested = Fabricate(:topic, user: user)
+        Fabricate(:nested_topic, topic: empty_nested)
+
+        get "/t/#{empty_nested.id}.json", params: { nested_view: true }
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["op_post"]).to be_nil
+        expect(json["roots"]).to eq([])
       end
     end
 
@@ -3676,7 +4015,7 @@ RSpec.describe TopicsController do
         end
 
         before do
-          SiteSetting.allow_user_locale = true
+          SiteSetting.allowed_user_locales = "all"
           SiteSetting.content_localization_supported_locales = "en|ja"
         end
 
@@ -4438,6 +4777,15 @@ RSpec.describe TopicsController do
 
     it "is included for unlisted topics" do
       get "/t/#{invisible_topic.slug}/#{invisible_topic.id}.json"
+
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex")
+    end
+
+    it "is included for single post URLs" do
+      Fabricate(:post, topic: topic)
+      Fabricate(:post, topic: topic)
+
+      get "/t/#{topic.slug}/#{topic.id}/2", headers: { "HTTP_USER_AGENT" => "Googlebot" }
 
       expect(response.headers["X-Robots-Tag"]).to eq("noindex")
     end
@@ -7807,7 +8155,7 @@ RSpec.describe TopicsController do
 
         before do
           SiteSetting.content_localization_enabled = true
-          SiteSetting.allow_user_locale = true
+          SiteSetting.allowed_user_locales = "all"
           SiteSetting.set_locale_from_param = true
         end
 

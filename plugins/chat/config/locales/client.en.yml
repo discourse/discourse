@@ -4,6 +4,24 @@ en:
       site_settings:
         categories:
           chat: Chat
+        sections:
+          chat_general: "General"
+          chat_access: "Access and permissions"
+          chat_messages: "Messages and editing"
+          chat_moderation: "Moderation and rate limits"
+          chat_retention: "Retention and archiving"
+        units:
+          messages:
+            one: "message"
+            other: "messages"
+        chat_preferred_index:
+          channels: "Channels"
+          direct_messages: "Direct messages"
+          my_threads: "My threads"
+        chat_archive_destination_topic_status:
+          archived: "Archived"
+          open: "Open"
+          closed: "Closed"
   js:
     admin:
       site_settings:
@@ -82,6 +100,10 @@ en:
       no_pinned_messages: "No pinned messages in this channel."
       pin_message: "Pin message"
       unpin_message: "Unpin message"
+      broadcast_to_channel: "Send to #%{channelName}"
+      remove_broadcast_from_channel: "Remove from #%{channelName}"
+      broadcast_to_dm: "Also send in main DM"
+      remove_broadcast_from_dm: "Remove from main DM"
       pinned: "Pinned"
       browse_all_channels: "Browse all channels"
       see_in: "See in"
@@ -368,6 +390,7 @@ en:
         ethereal: "Ethereal glass"
       title: "chat"
       title_capitalized: "Chat"
+      chat_with_user: "Chat with %{username}"
       disabled:
         title: "You have disabled chat"
         body: "Turn it back on to view channels and messages."
@@ -581,11 +604,16 @@ en:
           other: "<span>%{commaSeparatedUsernames} and %{count} others reacted with </span>:%{emoji}:"
 
       composer:
+        formatting: "Formatting"
         toggle_toolbar: "Toggle toolbar"
+        formatting_bar: "Formatting bar"
+        rich_text: "Rich text"
         italic_text: "emphasized text"
         bold_text: "strong text"
         code_text: "code text"
         send: "Send"
+        broadcast_label: "Also send to #%{channelName}"
+        broadcast_label_dm: "Also send in main DM"
 
       quote:
         original_channel: 'Originally sent in <a href="%{channelLink}">%{channel}</a>'
@@ -635,9 +663,6 @@ en:
         members_label: "Members"
 
       admin:
-        bot_discoverability:
-          label: "Show in chat"
-          description: "Let people find this bot when starting a chat direct message"
         title: "Chat"
         export_messages:
           title: "Export chat messages"
@@ -794,6 +819,8 @@ en:
           one: "%{count} reply"
           other: "%{count} replies"
         label: Thread
+        broadcast_also_sent_to: "Sent to"
+        broadcast_sent_from_thread: "Sent from thread"
         close: "Close Thread"
         original_message:
           started_by: "Started by"
@@ -901,6 +928,7 @@ en:
           composer_bold: "%{shortcut} Bold (composer only)"
           composer_italic: "%{shortcut} Italic (composer only)"
           composer_code: "%{shortcut} Code (composer only)"
+          composer_formatting_bar: "%{shortcut} Toggle formatting bar (composer only)"
           drawer_toggle: "%{shortcut} Toggle chat drawer"
           drawer_close: "%{shortcut} Close chat drawer"
           mark_all_channels_read: "%{shortcut} Mark all channels read"

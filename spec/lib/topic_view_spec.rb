@@ -111,6 +111,19 @@ RSpec.describe TopicView do
       tv.reset_post_collection(posts: [post1, post2])
       expect(tv.posts).to eq([post1, post2])
     end
+
+    it "skips post loading for skip_post_loading_if_nested only when topic is nested" do
+      SiteSetting.nested_replies_enabled = true
+
+      flat_tv = TopicView.new(topic.id, evil_trout, skip_post_loading_if_nested: true)
+      expect(flat_tv.skip_post_loading).to be_falsey
+      expect(flat_tv.posts).to eq([post1, post2, post3])
+
+      Fabricate(:nested_topic, topic: topic)
+      nested_tv = TopicView.new(topic.id, evil_trout, skip_post_loading_if_nested: true)
+      expect(nested_tv.skip_post_loading).to eq(true)
+      expect(nested_tv.posts).to eq([])
+    end
   end
 
   describe "#reset_post_collection (memoize_for_posts)" do
@@ -1620,6 +1633,62 @@ RSpec.describe TopicView do
       link_to(linked_first_post, reflection: true)
 
       expect(localized_oneboxes_for(source_post)).to be_blank
+    end
+  end
+
+  describe "#find_topic" do
+    it "loads the topic and its singular associations in one query" do
+      SiteSetting.tagging_enabled = false
+      SiteSetting.content_localization_enabled = false
+      reply_user = Fabricate(:user)
+      nested_record = Fabricate(:topic, user: first_poster, last_post_user_id: reply_user.id)
+      nested = Fabricate(:nested_topic, topic: nested_record)
+      shared_draft = Fabricate(:shared_draft, topic: nested_record)
+
+      tv = TopicView.allocate
+      queries =
+        track_sql_queries do
+          found = tv.send(:find_topic, nested_record.id.to_s)
+          expect(found).to eq(nested_record)
+          expect(found.category).to eq(nested_record.category)
+          expect(found.shared_draft).to eq(shared_draft)
+          expect(found.user).to eq(first_poster)
+          expect(found.last_poster).to eq(reply_user)
+          expect(found.nested_topic).to eq(nested)
+        end
+
+      expect(queries.size).to eq(1)
+    end
+
+    it "casts topic IDs like find_by and handles invalid ones without database errors" do
+      tv = TopicView.allocate
+      expect(tv.send(:find_topic, "#{topic.id}-some-slug")).to eq(topic)
+      expect(tv.send(:find_topic, nil)).to be_nil
+      expect(tv.send(:find_topic, "")).to be_nil
+      expect(tv.send(:find_topic, "not-an-id")).to be_nil
+      expect(
+        track_sql_queries { expect(tv.send(:find_topic, "999999999999999999999")).to be_nil },
+      ).to be_empty
+    end
+  end
+
+  describe "#has_deleted?" do
+    fab!(:admin)
+
+    it "memoizes false and true results across repeated calls" do
+      topic_with_reply = Fabricate(:topic)
+      Fabricate(:post, topic: topic_with_reply)
+      reply = Fabricate(:post, topic: topic_with_reply)
+
+      tv_without_deleted = TopicView.new(topic_with_reply.id, admin)
+      queries = track_sql_queries { expect(tv_without_deleted.has_deleted?).to eq(false) }
+      expect(queries).to be_empty
+
+      reply.trash!(admin)
+
+      tv_with_deleted = TopicView.new(topic_with_reply.id, admin)
+      queries = track_sql_queries { expect(tv_with_deleted.has_deleted?).to eq(true) }
+      expect(queries).to be_empty
     end
   end
 end

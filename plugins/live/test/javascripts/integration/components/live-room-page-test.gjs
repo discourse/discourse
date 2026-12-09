@@ -2,9 +2,12 @@ import { tracked } from "@glimmer/tracking";
 import Service from "@ember/service";
 import { click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
+import DMenus from "discourse/float-kit/components/d-menus";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 import LiveRoomPage from "discourse/plugins/live/discourse/components/live/room-page";
 
 class LiveRoomsStub extends Service {
@@ -26,7 +29,12 @@ class LiveWebrtcStub extends Service {
   @tracked localVideoKind = null;
   @tracked pttEnabled = false;
 
+  inputDeviceId = "system_default";
+  noiseSuppressionMode = "none";
+  noiseSuppressionState = "off";
+  outputDeviceId = "system_default";
   screenShareSupported = true;
+  videoInputDeviceId = "system_default";
   watchingCalls = [];
 
   get activeRoom() {
@@ -76,6 +84,27 @@ class LiveWebrtcStub extends Service {
 
   join() {}
   leave() {}
+  acceptSpeakInvitation() {
+    this.acceptedInviteRoomIds = [
+      ...(this.acceptedInviteRoomIds || []),
+      ...arguments,
+    ];
+  }
+
+  declineSpeakInvitation() {
+    this.declinedInviteRoomIds = [
+      ...(this.declinedInviteRoomIds || []),
+      ...arguments,
+    ];
+  }
+
+  stepDownFromStage() {
+    this.steppedDownRoomIds = [
+      ...(this.steppedDownRoomIds || []),
+      ...arguments,
+    ];
+  }
+
   toggleMute() {}
   toggleDeafen() {}
   toggleCamera() {}
@@ -581,5 +610,324 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
       .dom(".live-room-page")
       .hasClass("--chat-open", "the chat panel is open by default");
     assert.dom(".live-chat").exists("mounts the chat panel");
+  });
+
+  test("stage rooms separate speakers on stage from listeners in the audience with raised hands first", async function (assert) {
+    this.room.room_type = "stage";
+    this.room.chat_available = false;
+    this.room.active_participants = [
+      {
+        id: this.currentUser.id,
+        username: this.currentUser.username,
+        avatar_template: "/letter_avatar_proxy/v4/letter/a/{size}.png",
+        role: "participant",
+      },
+      {
+        id: 2,
+        username: "host",
+        avatar_template: "/letter_avatar_proxy/v4/letter/h/{size}.png",
+        role: "moderator",
+      },
+      {
+        id: 3,
+        username: "panelist",
+        avatar_template: "/letter_avatar_proxy/v4/letter/p/{size}.png",
+        role: "speaker",
+      },
+      {
+        id: 4,
+        username: "zoe",
+        avatar_template: "/letter_avatar_proxy/v4/letter/z/{size}.png",
+        role: "participant",
+        hand_raised_at: 100,
+      },
+    ];
+    this.liveRooms.rooms = [this.room];
+
+    await render(<template><LiveRoomPage @room={{this.room}} /></template>);
+
+    assert
+      .dom(".live-room-page__presentation .live-video-tile")
+      .exists(
+        { count: 2 },
+        "only moderators and speakers render as stage tiles"
+      );
+    assert
+      .dom(
+        ".live-video-tile[data-user-id='2'] .live-video-tile__role.--moderator"
+      )
+      .exists("renders moderator role badge on stage tile");
+    assert
+      .dom(
+        ".live-video-tile[data-user-id='3'] .live-video-tile__role.--speaker"
+      )
+      .exists("renders speaker role badge on stage tile");
+
+    assert
+      .dom(".live-room-page__audience-member")
+      .exists({ count: 2 }, "renders listeners in the audience section");
+    assert
+      .dom(".live-room-page__audience-member:first-child")
+      .hasAttribute(
+        "data-user-id",
+        "4",
+        "pins raised-hand listener to the front of the audience"
+      );
+
+    assert
+      .dom(".live-call-controls__mic-combo")
+      .doesNotExist("hides the microphone toggle for stage listeners");
+    assert
+      .dom(".live-call-controls__raise-hand")
+      .exists("shows raise hand for stage listeners");
+  });
+
+  test("stage invitation banner lets an invited listener join the stage or decline", async function (assert) {
+    this.room.room_type = "stage";
+    this.room.chat_available = false;
+    this.room.active_participants = [
+      {
+        id: this.currentUser.id,
+        username: this.currentUser.username,
+        avatar_template: "/letter_avatar_proxy/v4/letter/a/{size}.png",
+        role: "participant",
+        speak_invited_at: 123,
+        speak_invited_by: "host",
+      },
+      {
+        id: 2,
+        username: "host",
+        avatar_template: "/letter_avatar_proxy/v4/letter/h/{size}.png",
+        role: "moderator",
+      },
+    ];
+    this.liveRooms.rooms = [this.room];
+
+    await render(<template><LiveRoomPage @room={{this.room}} /></template>);
+
+    assert
+      .dom(".live-room-page__stage-invite")
+      .exists("renders the invitation banner for the invited listener");
+
+    await click(".live-room-page__stage-invite-accept");
+    assert.deepEqual(this.liveWebrtc.acceptedInviteRoomIds, [1]);
+
+    await click(".live-room-page__stage-invite-decline");
+    assert.deepEqual(this.liveWebrtc.declinedInviteRoomIds, [1]);
+  });
+
+  test("stage speakers see the step-down control and can move back to audience", async function (assert) {
+    this.currentUser.set("admin", false);
+    this.room.room_type = "stage";
+    this.room.chat_available = false;
+    this.room.creator_id = 2;
+    this.room.active_participants = [
+      {
+        id: this.currentUser.id,
+        username: this.currentUser.username,
+        avatar_template: "/letter_avatar_proxy/v4/letter/a/{size}.png",
+        role: "speaker",
+      },
+      {
+        id: 2,
+        username: "host",
+        avatar_template: "/letter_avatar_proxy/v4/letter/h/{size}.png",
+        role: "moderator",
+      },
+    ];
+    this.liveRooms.rooms = [this.room];
+
+    await render(<template><LiveRoomPage @room={{this.room}} /></template>);
+
+    assert
+      .dom(".live-call-controls__step-down")
+      .exists("renders Move to audience control for stage speakers");
+    await click(".live-call-controls__step-down");
+    assert.deepEqual(this.liveWebrtc.steppedDownRoomIds, [1]);
+  });
+
+  test("the open device submenu follows devices plugged in after it opened", async function (assert) {
+    let devices = [
+      { kind: "audioinput", deviceId: "desk-mic", label: "Desk mic" },
+    ];
+    sinon
+      .stub(navigator.mediaDevices, "enumerateDevices")
+      .callsFake(async () => devices);
+    const submenuRows = () =>
+      [
+        ...document.querySelectorAll(
+          "[data-content][data-identifier='live-call-submenu'] .btn"
+        ),
+      ].map((row) => row.textContent.trim());
+    const systemDefault = i18n("live.devices.system_default");
+    // On a desktop viewport the submenu floats beside the menu; a mobile one
+    // would draw it as a modal.
+    this.owner.lookup("service:capabilities").viewport = { sm: true, md: true };
+
+    await render(
+      <template>
+        <DMenus />
+        <LiveRoomPage @room={{this.room}} />
+      </template>
+    );
+    await click(
+      ".live-call-controls__mic-combo .live-call-controls__combo-caret"
+    );
+    await click(".live-call-menu__device-row");
+
+    assert.deepEqual(
+      submenuRows(),
+      [systemDefault, "Desk mic"],
+      "the submenu lists the microphones known when it opened"
+    );
+
+    devices = [
+      ...devices,
+      { kind: "audioinput", deviceId: "headset", label: "Headset" },
+    ];
+    navigator.mediaDevices.dispatchEvent(new Event("devicechange"));
+    await settled();
+
+    assert.deepEqual(
+      submenuRows(),
+      [systemDefault, "Desk mic", "Headset"],
+      "a microphone plugged in while it is open joins the list"
+    );
+  });
+
+  test("presentation layout omits the rail modifier for a lone participant", async function (assert) {
+    this.room.room_type = "stage";
+    this.room.chat_available = false;
+    this.room.active_participants = [
+      {
+        id: this.currentUser.id,
+        username: this.currentUser.username,
+        avatar_template: "/letter_avatar_proxy/v4/letter/a/{size}.png",
+        role: "moderator",
+      },
+    ];
+    this.liveRooms.rooms = [this.room];
+
+    await render(<template><LiveRoomPage @room={{this.room}} /></template>);
+
+    assert
+      .dom(".live-room-page__presentation-layout")
+      .doesNotHaveClass(
+        "--has-rail",
+        "a lone presenter takes the full presentation stage"
+      );
+    assert
+      .dom(".live-room-page__presentation-rail")
+      .doesNotExist("does not render an empty rail");
+  });
+
+  test("presentation layout adapts rail placement to the stage aspect ratio", async function (assert) {
+    this.room.chat_available = false;
+    this.room.active_participants[1].is_screen_sharing = true;
+    this.room.active_participants.push(
+      ...[4, 5].map((id) => ({
+        id,
+        username: `user${id}`,
+        avatar_template: "/letter_avatar_proxy/v4/letter/u/{size}.png",
+      }))
+    );
+    this.liveRooms.rooms = [this.room];
+
+    await render(<template><LiveRoomPage @room={{this.room}} /></template>);
+
+    const presentation = document.querySelector(
+      ".live-room-page__presentation"
+    );
+    const main = document.querySelector(".live-room-page__presentation-main");
+    const rail = document.querySelector(".live-room-page__presentation-rail");
+
+    assert
+      .dom(".live-room-page__presentation-layout")
+      .hasClass("--has-rail", "marks the presentation layout as having a rail");
+
+    const setStageSize = (width, height) => {
+      presentation.style.flex = "none";
+      presentation.style.width = `${width}px`;
+      presentation.style.height = `${height}px`;
+      // Force layout reflow so container queries recompute synchronously.
+      presentation.getBoundingClientRect();
+    };
+
+    // Wide landscape (>= 16:10): rail stays on the right side.
+    setStageSize(1000, 500);
+    let mainRect = main.getBoundingClientRect();
+    let railRect = rail.getBoundingClientRect();
+    assert.true(
+      railRect.left >= mainRect.right - 1,
+      "places the rail to the right on wide landscape stages"
+    );
+
+    // Near-square / moderate (< 16:10, >= 0.85): rail moves below as one row.
+    setStageSize(640, 560);
+    mainRect = main.getBoundingClientRect();
+    railRect = rail.getBoundingClientRect();
+    let tileRects = [...rail.querySelectorAll(".live-video-tile")].map((tile) =>
+      tile.getBoundingClientRect()
+    );
+    assert.true(
+      railRect.top >= mainRect.bottom - 1,
+      "moves the rail below the spotlight when stage aspect drops below 16:10"
+    );
+    assert.true(
+      tileRects.every((rect) => Math.abs(rect.top - tileRects[0].top) < 2),
+      "keeps rail participants in a single horizontal row on near-square stages"
+    );
+    assert.true(
+      tileRects.every((rect) => rect.width / rect.height <= 16 / 9 + 0.05),
+      "caps bottom-row tile aspect at 16:9 to avoid cropping faces"
+    );
+
+    // Tall portrait (< 0.85): spotlight hugs its aspect and rail wraps 2x2.
+    setStageSize(440, 760);
+    let presRect = presentation.getBoundingClientRect();
+    mainRect = main.getBoundingClientRect();
+    railRect = rail.getBoundingClientRect();
+    tileRects = [...rail.querySelectorAll(".live-video-tile")].map((tile) =>
+      tile.getBoundingClientRect()
+    );
+    assert.true(
+      railRect.top >= mainRect.bottom - 1,
+      "keeps the rail below the spotlight on tall portrait stages"
+    );
+    assert.true(
+      mainRect.height / presRect.width <= 9 / 16 + 0.05,
+      "hugs the 16:9 spotlight height instead of filling the stage with letterbox void"
+    );
+    assert.true(
+      Math.abs(tileRects[0].top - tileRects[1].top) < 2,
+      "places the first two rail participants on the first portrait row"
+    );
+    assert.true(
+      tileRects[2].top >= tileRects[0].bottom - 1,
+      "wraps the third rail participant onto a second portrait row"
+    );
+    assert.true(
+      Math.abs(tileRects[2].top - tileRects[3].top) < 2,
+      "places the third and fourth rail participants on the second portrait row"
+    );
+    assert.true(
+      rail.scrollWidth <= rail.clientWidth + 1,
+      "fits the 2x2 portrait grid without horizontal scrolling"
+    );
+
+    // A portrait spotlight feed (9:16) is capped so the rail stays visible.
+    const mainTile = main.querySelector(".live-video-tile");
+    mainTile.style.aspectRatio = "9 / 16";
+    presRect = presentation.getBoundingClientRect();
+    mainRect = main.getBoundingClientRect();
+    railRect = rail.getBoundingClientRect();
+    assert.true(
+      mainRect.height / presRect.height <= 0.63,
+      "caps a portrait spotlight feed at 62% of the stage height"
+    );
+    assert.true(
+      railRect.height / presRect.height >= 0.35,
+      "preserves usable height for the participant rail below a portrait feed"
+    );
   });
 });

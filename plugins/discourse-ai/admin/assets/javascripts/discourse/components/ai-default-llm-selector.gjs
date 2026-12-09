@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
@@ -53,7 +52,7 @@ export default class AiDefaultLlmSelector extends Component {
       }
 
       this.toasts.success({
-        duration: 3000,
+        duration: "short",
         data: {
           message: i18n("discourse_ai.llm_selector.saved"),
         },

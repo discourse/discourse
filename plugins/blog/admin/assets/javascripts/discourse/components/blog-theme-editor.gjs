@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { array, fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { trackedObject } from "@ember/reactive/collections";
 import { schedule } from "@ember/runloop";
@@ -40,12 +38,53 @@ const PAGE_FOR_TEMPLATE = {
   template_not_found: "not_found",
 };
 
+// Interpolated labels need arguments a template cannot pass.
+function hiddenVariable(prefix, value) {
+  return (
+    prefix === "labels" && typeof value === "string" && value.includes("%{")
+  );
+}
+
+function describeVariable(path, value) {
+  if (Array.isArray(value)) {
+    return {
+      type: i18n("blog.admin.array_value"),
+      example: JSON.stringify(value).slice(0, 350),
+    };
+  }
+
+  if (value && typeof value === "object") {
+    return {};
+  }
+
+  return {
+    type: path.endsWith("_html")
+      ? i18n("blog.admin.trusted_html")
+      : i18n("blog.admin.escaped_text"),
+    example: String(value ?? "").slice(0, 350),
+  };
+}
+
+function describeCompletion(path, value, { variable }) {
+  if (!variable && hiddenVariable(path.slice(0, -1).join("."), value)) {
+    return null;
+  }
+
+  const { example } = describeVariable(path.join("."), value);
+  return {
+    detail: Array.isArray(value) ? i18n("blog.admin.array_value") : undefined,
+    info: example || undefined,
+  };
+}
+
 export default class BlogThemeEditor extends Component {
   @service router;
   @service dialog;
   @service modal;
   @service toasts;
   @service blogThemeActions;
+  @service site;
+  @service siteSettings;
 
   @tracked busy = false;
   @tracked tab = "design";
@@ -63,6 +102,9 @@ export default class BlogThemeEditor extends Component {
   @tracked pendingStartFrom = null;
   #catalogSequence = 0;
   #previewSequence = 0;
+  #templateView = null;
+  // Until the author places it, the cursor sits at the start of the template.
+  #templateFocused = false;
 
   @cached
   get state() {
@@ -100,8 +142,21 @@ export default class BlogThemeEditor extends Component {
     return this.previewPage === "article" && !this.selectedArticle;
   }
 
+  // With several blogs, each blog picks its theme on its Theme tab.
+  get canActivate() {
+    return !(this.site.blogs?.length > 1);
+  }
+
   get actionsDisabled() {
     return this.busy || this.blogThemeActions.busy || this.hasUnsavedChanges;
+  }
+
+  get customLocked() {
+    return !this.siteSettings.blog_custom_themes_enabled;
+  }
+
+  get savingDisabled() {
+    return this.busy || this.customLocked;
   }
 
   get tabs() {
@@ -157,19 +212,14 @@ export default class BlogThemeEditor extends Component {
     const rows = [];
     const visit = (object, prefix = "") => {
       for (const [key, value] of Object.entries(object || {})) {
-        if (
-          prefix === "labels" &&
-          typeof value === "string" &&
-          value.includes("%{")
-        ) {
+        if (hiddenVariable(prefix, value)) {
           continue;
         }
         const path = prefix ? `${prefix}.${key}` : key;
         if (Array.isArray(value)) {
           rows.push({
             path,
-            type: i18n("blog.admin.array_value"),
-            example: JSON.stringify(value).slice(0, 350),
+            ...describeVariable(path, value),
             snippet: `{% for item in ${path} %}{{ item.${key === "tags" ? "name" : "title"} }}{% endfor %}`,
           });
         } else if (value && typeof value === "object") {
@@ -177,23 +227,13 @@ export default class BlogThemeEditor extends Component {
         } else {
           rows.push({
             path,
-            type: path.endsWith("_html")
-              ? i18n("blog.admin.trusted_html")
-              : i18n("blog.admin.escaped_text"),
-            example: String(value ?? "").slice(0, 350),
+            ...describeVariable(path, value),
             snippet: `{{ ${path} }}`,
           });
         }
       }
     };
-    const sample = this.catalog?.variables || {};
-    visit({
-      site: sample.site,
-      article: sample.article,
-      articles: sample.articles,
-      page: sample.page,
-      labels: sample.labels,
-    });
+    visit(this.#sampleVariables);
     rows.unshift({
       path: "content_html",
       type: i18n("blog.admin.trusted_html"),
@@ -203,6 +243,33 @@ export default class BlogThemeEditor extends Component {
     return rows.filter((row) =>
       row.path.toLowerCase().includes(this.variableQuery.toLowerCase())
     );
+  }
+
+  // The editor watches this by identity, so it only changes with the catalog.
+  @cached
+  get liquidOptions() {
+    const scope = {
+      ...this.#sampleVariables,
+      content_html: i18n("blog.admin.layout_content"),
+    };
+    return {
+      scope,
+      // Standard Liquid would offer tags the strict renderer rejects.
+      tags: this.catalog?.tags ?? [],
+      filters: this.catalog?.filters ?? [],
+      describe: describeCompletion,
+    };
+  }
+
+  get #sampleVariables() {
+    const sample = this.catalog?.variables || {};
+    return {
+      site: sample.site,
+      article: sample.article,
+      articles: sample.articles,
+      page: sample.page,
+      labels: sample.labels,
+    };
   }
 
   @action
@@ -328,8 +395,50 @@ export default class BlogThemeEditor extends Component {
   }
 
   @action
+  templateFocused() {
+    this.#templateFocused = true;
+  }
+
+  @action
+  templateExtensions({ cmView }) {
+    return cmView.ViewPlugin.define((view) => {
+      this.#templateView = view;
+      this.#templateFocused = false;
+      return {
+        update: (update) => {
+          // Placing the cursor counts even when the window does not have focus.
+          if (update.transactions.some((tr) => tr.isUserEvent("select"))) {
+            this.#templateFocused = true;
+          }
+        },
+        destroy: () => {
+          this.#templateView = null;
+        },
+      };
+    });
+  }
+
+  @action
   insertVariable(variable) {
     if (!this.currentTemplate) {
+      return;
+    }
+
+    const view = this.#templateView;
+    if (view?.dom.isConnected) {
+      let edit;
+      if (this.#templateFocused) {
+        edit = view.state.replaceSelection(variable.snippet);
+      } else {
+        const end = view.state.doc.length;
+        const newline = end && view.state.sliceDoc(end - 1) !== "\n";
+        const insert = `${newline ? "\n" : ""}${variable.snippet}`;
+        edit = {
+          changes: { from: end, insert },
+          selection: { anchor: end + insert.length },
+        };
+      }
+      view.dispatch(edit, { scrollIntoView: true, userEvent: "input" });
       return;
     }
 
@@ -620,10 +729,13 @@ export default class BlogThemeEditor extends Component {
                       name={{field.name}}
                       @describedBy={{field.describedBy}}
                       @disabled={{field.disabled}}
+                      @extensions={{this.templateExtensions}}
                       @inputId={{field.id}}
                       @invalid={{if field.error true}}
-                      @language="html"
+                      @language="liquid"
+                      @languageOptions={{this.liquidOptions}}
                       @onChange={{field.set}}
+                      @onFocusIn={{this.templateFocused}}
                       @resizable={{true}}
                       @value={{field.value}}
                     />
@@ -642,21 +754,21 @@ export default class BlogThemeEditor extends Component {
 
           <form.Actions>
             <form.Submit
-              @disabled={{this.busy}}
+              @disabled={{this.savingDisabled}}
               @label="blog.admin.save_draft"
             />
             <form.Button
               class="blog-theme-editor__preview-draft"
               @action={{this.openPreview}}
-              @disabled={{this.busy}}
+              @disabled={{this.savingDisabled}}
               @icon="eye"
               @label="blog.admin.preview_short"
             />
-            {{#if draft.id}}
+            {{#if (and draft.id this.canActivate)}}
               <form.Button
                 class="blog-theme-editor__activate"
                 @action={{this.activate}}
-                @disabled={{this.actionsDisabled}}
+                @disabled={{or this.actionsDisabled this.customLocked}}
                 @label="blog.admin.activate_theme"
               />
               <form.Button
@@ -688,7 +800,7 @@ export default class BlogThemeEditor extends Component {
               />{{/if}}
             <DButton
               @action={{this.pull}}
-              @disabled={{this.actionsDisabled}}
+              @disabled={{or this.actionsDisabled this.customLocked}}
               @label="blog.admin.pull_git"
             />
           </details>

@@ -722,7 +722,7 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
 
       it "appends the rule to an existing translation when there is no appeal address" do
         SiteSetting.dsa_moderation_appeal_email = ""
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "fr"
         post.user.update!(locale: "fr")
         reviewable = PostActionCreator.inappropriate(user, post).reviewable
         Jobs::SendSystemMessage.clear
@@ -902,7 +902,7 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
       end
 
       it "keeps the rule outside quoted code in a translated reply notice" do
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "zh_CN"
         SiteSetting.notify_users_after_responses_deleted_on_flagged_post = true
         original_code = "```ruby\nputs :hello"
         post.update!(raw: original_code)

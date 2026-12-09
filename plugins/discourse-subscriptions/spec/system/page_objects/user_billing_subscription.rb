@@ -20,8 +20,7 @@ module PageObjects
       end
 
       def has_number_of_subscriptions?(count)
-        has_css?("#{SUBSCRIPTIONS_TABLE_SELECTOR} tr", count:)
-        self
+        has_css?("#{SUBSCRIPTIONS_TABLE_SELECTOR} tbody tr", count:)
       end
 
       def click_cancel_nth_row(row)

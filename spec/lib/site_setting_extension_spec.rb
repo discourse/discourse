@@ -336,12 +336,12 @@ RSpec.describe SiteSettingExtension do
 
   describe "string setting" do
     before do
-      settings.setting(:test_str, "str")
+      settings.setting(:test_str, +"str")
       settings.refresh!
     end
 
     it "returns the string default" do
-      expect(settings.test_str).to eq("str")
+      expect(settings.test_str).to eq("str").and be_frozen
     end
 
     context "when overridden" do
@@ -938,6 +938,31 @@ RSpec.describe SiteSettingExtension do
       other_setting = result.find { |s| s[:setting] == :other_setting }
 
       expect(other_setting[:custom_attribute]).to eq("test_value")
+    ensure
+      DiscoursePluginRegistry.unregister_modifier(plugin, :site_setting_result, &modifier)
+    end
+
+    it "lists only search metadata for visible settings in basic mode" do
+      plugin = Plugin::Instance.new
+      modifier = ->(setting) { setting.merge(disabled: true) }
+      plugin.register_modifier(:site_setting_result, &modifier)
+
+      expect(
+        settings.all_settings(
+          basic_attributes: true,
+          include_locale_setting: false,
+          filter_names: %w[other_setting superman_identity],
+        ),
+      ).to contain_exactly(
+        {
+          setting: :other_setting,
+          humanized_name: "Other setting",
+          description: "",
+          keywords: [],
+          category: :uncategorized,
+          primary_area: nil,
+        },
+      )
     ensure
       DiscoursePluginRegistry.unregister_modifier(plugin, :site_setting_result, &modifier)
     end
@@ -1876,6 +1901,11 @@ RSpec.describe SiteSettingExtension do
       expect(SiteSetting.content_localization_supported_locales_map).to eq(%w[ja pt_BR])
     end
 
+    it "handles splitting color list settings" do
+      SiteSetting.category_colors = "FF0000|00FF00"
+      expect(SiteSetting.category_colors_map).to eq(%w[FF0000 00FF00])
+    end
+
     it "handles splitting list settings with no type" do
       SiteSetting.post_menu = "read|like"
       expect(SiteSetting.post_menu_map).to eq(%w[read like])
@@ -1889,6 +1919,17 @@ RSpec.describe SiteSettingExtension do
     it "handles splitting emoji_list settings" do
       SiteSetting.emoji_deny_list = "smile|frown"
       expect(SiteSetting.emoji_deny_list_map).to eq(%w[smile frown])
+    end
+
+    it "returns independent mutable copies from cached _map getters and updates when changed" do
+      SiteSetting.emoji_deny_list = "smile|frown"
+      first = SiteSetting.emoji_deny_list_map
+      expect(first).to all(be_frozen)
+      first << "mutated"
+      expect(SiteSetting.emoji_deny_list_map).to eq(%w[smile frown])
+
+      SiteSetting.emoji_deny_list = "wink"
+      expect(SiteSetting.emoji_deny_list_map).to eq(%w[wink])
     end
 
     it "handles splitting tag_list settings" do
@@ -1957,6 +1998,16 @@ RSpec.describe SiteSettingExtension do
 
     it "handles mixed case in setting names" do
       expect(SiteSetting.humanized_name(:opengraph_image)).to eq("OpenGraph image")
+    end
+
+    it "removes the configured unit when it matches the end of the label" do
+      settings.setting(:dm_retention_days, 90, unit: "days")
+      settings.setting(:dm_retention_weekdays, 90, unit: "days")
+      settings.setting(:dm_retention_days_minimum, 90, unit: "days")
+
+      expect(settings.humanized_name(:dm_retention_days)).to eq("DM retention")
+      expect(settings.humanized_name(:dm_retention_weekdays)).to eq("DM retention weekdays")
+      expect(settings.humanized_name(:dm_retention_days_minimum)).to eq("DM retention days minimum")
     end
   end
 
