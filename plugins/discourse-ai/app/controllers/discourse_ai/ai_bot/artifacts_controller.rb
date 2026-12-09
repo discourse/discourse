@@ -263,8 +263,7 @@ module DiscourseAi
               }
             });
 
-            // Key presses inside an iframe never reach the forum page, so pass Escape
-            // up for it to close the expanded view
+            // Key presses inside an iframe never reach the forum page
             window.addEventListener('keydown', function(event) {
               if (event.defaultPrevented) return;
               if (event.key === 'Escape' || event.key === 'Esc') {
@@ -323,7 +322,6 @@ module DiscourseAi
               }
             });
 
-            // Pass Escape on to the forum page, from the artifact or from this page
             function notifyEscape() {
               if (window.parent === window) return;
               window.parent.postMessage({ type: 'discourse-artifact-escape' }, window.location.origin);

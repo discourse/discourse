@@ -134,7 +134,6 @@ export default class AiArtifactComponent extends Component {
     }
   }
 
-  // Escape pressed inside the artifact's iframe, passed up by the artifact page
   @action
   handleMessage(event) {
     if (
