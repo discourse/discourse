@@ -396,6 +396,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
       <ul
         aria-label={{@engine.text "chipsLabel"}}
         class="d-select__chip-list"
+        role="list"
         {{(if
           @triggerChipsInteractive
           (modifier

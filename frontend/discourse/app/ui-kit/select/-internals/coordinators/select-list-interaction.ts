@@ -204,7 +204,12 @@ export default class SelectListInteraction {
   /** Takes ownership before a press; preventing default alone cannot move sibling focus. */
   @action
   preventPointerBlur(event: MouseEvent): void {
-    if (event.button !== 0 || this.#presenter.isDisabled) {
+    // A screen reader moving real focus keeps it where its own cursor is.
+    if (
+      event.button !== 0 ||
+      this.#presenter.isDisabled ||
+      this.usesDirectFocus
+    ) {
       return;
     }
     event.preventDefault();

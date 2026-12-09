@@ -208,6 +208,7 @@ export default class SelectionStrip extends Component<SelectionStripSignature> {
         <ul
           aria-label={{@engine.text "stripLabel"}}
           class="d-select__strip"
+          role="list"
           tabindex="-1"
           {{dOnResize @onResize}}
           {{didInsert @onResize}}
@@ -225,6 +226,7 @@ export default class SelectionStrip extends Component<SelectionStripSignature> {
         <ul
           aria-label={{@engine.text "stripLabel"}}
           class="d-select__strip"
+          role="list"
           tabindex="-1"
           {{dOnResize @onResize}}
           {{didInsert @onResize}}

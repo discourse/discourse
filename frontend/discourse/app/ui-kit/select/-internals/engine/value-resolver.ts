@@ -795,7 +795,10 @@ export default class ValueResolver {
       return isThenable(result)
         ? result.then(
             (records) => this.#toResolvedMap(records),
-            () => new Map<string, SelectOptionLike>()
+            (error) => {
+              logResolverFailure(error);
+              return new Map<string, SelectOptionLike>();
+            }
           )
         : this.#toResolvedMap(result);
     }
@@ -804,7 +807,10 @@ export default class ValueResolver {
         this.#args.fixed.resolveValue?.(v, request)
       );
       return isThenable(result)
-        ? result.then(undefined, () => undefined)
+        ? result.then(undefined, (error) => {
+            logResolverFailure(error);
+            return undefined;
+          })
         : result;
     });
     // Keyed by each answer's own id, as a batch is.
@@ -823,7 +829,8 @@ export default class ValueResolver {
   #attempt<T>(fn: () => T): T | undefined {
     try {
       return fn();
-    } catch {
+    } catch (error) {
+      logResolverFailure(error);
       return undefined;
     }
   }
@@ -922,6 +929,17 @@ export default class ValueResolver {
       record[this.#args.fixed.labelField] = String(value ?? "");
     }
     return record;
+  }
+}
+
+/**
+ * Logs a resolver's failure in development. The value still shows its fallback, and nothing
+ * reaches the admin banner: a forbidden or failed request is not a fault of the site.
+ */
+function logResolverFailure(error: unknown): void {
+  if (DEBUG && (error as Error | undefined)?.name !== "AbortError") {
+    // eslint-disable-next-line no-console
+    console.error(error);
   }
 }
 

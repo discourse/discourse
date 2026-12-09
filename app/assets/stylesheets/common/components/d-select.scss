@@ -257,7 +257,8 @@
   &__content {
     min-width: var(--d-select-menu-min-width, 12em);
 
-    &.fk-d-menu {
+    // Only a modal's panel needs to clear the dialog layer; elsewhere it stays under the header.
+    html.modal-open &.fk-d-menu {
       z-index: z("modal", "dialog") + 1;
     }
 
@@ -694,8 +695,7 @@
     color: var(--tertiary);
     font-size: var(--font-down-1);
 
-    &:hover,
-    &:focus {
+    .discourse-no-touch &:hover {
       color: var(--tertiary-hover);
       background: none;
     }
@@ -862,7 +862,8 @@
     // collection, but they must also flow inline with the query input, which is a sibling of
     // the list (an <input> cannot be a child of a <ul>). display:contents drops the <ul>'s own
     // box so its <li> chips participate directly in the parent flex row alongside the input,
-    // keeping the token-input layout while the list role is preserved in the accessibility tree.
+    // keeping the token-input layout. The list role is set explicitly, since some browsers drop
+    // it from an unstyled or display:contents list.
     display: contents;
   }
 
@@ -1033,6 +1034,11 @@
         background: transparent;
         box-shadow: none;
         outline: none;
+      }
+
+      // The field drops its own ring, so the strip's rule shows where typing lands.
+      &:focus-within {
+        border-bottom-color: var(--d-input-focused-color);
       }
 
       &.--with-icon > .d-select__filter {

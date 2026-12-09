@@ -904,6 +904,13 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
       document.activeElement.blur();
       rows()[0].dispatchEvent(
+        new MouseEvent("mousedown", {
+          bubbles: true,
+          cancelable: true,
+          button: 0,
+        })
+      );
+      rows()[0].dispatchEvent(
         new MouseEvent("click", { bubbles: true, cancelable: true, detail: 0 })
       );
       await settled();

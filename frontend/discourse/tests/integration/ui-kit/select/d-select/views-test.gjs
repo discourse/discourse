@@ -1232,6 +1232,10 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
         "Before a",
         "the visible compact chip reads its resolved option"
       );
+    await click(".d-select__input");
+    assert
+      .dom(".d-select__strip")
+      .hasAttribute("role", "list", "the strip says it is a list");
     assert.deepEqual(
       findAll("ul.sr-only li").map((element) => element.textContent.trim()),
       ["Before a", "Before b"],

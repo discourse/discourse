@@ -1553,6 +1553,9 @@ module(
             <div dir="rtl"><MultiHost @value={{array 1 2}} /></div>
           </template>
         );
+        assert
+          .dom(".d-select__chip-list")
+          .hasAttribute("role", "list", "the chips say they are a list");
         const input = find(".d-select__input");
         const hints = input
           .getAttribute("aria-describedby")

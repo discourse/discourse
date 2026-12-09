@@ -906,7 +906,8 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
   });
 
   module("unresolved fallback & batch resolution", function () {
-    test("a rejecting or throwing resolver yields fallbacks, never rejects or throws", async function (assert) {
+    test("a rejecting or throwing resolver yields fallbacks and logs, never rejects or throws", async function (assert) {
+      const logged = sinon.stub(console, "error");
       const throws = (message) => () => {
         throw new Error(message);
       };
@@ -955,6 +956,8 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
           [].concat(value),
           `${name}: each fallback carries its value`
         );
+        assert.true(logged.called, `${name}: development logs the failure`);
+        logged.resetHistory();
       }
     });
 
