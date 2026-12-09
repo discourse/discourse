@@ -12,6 +12,8 @@ import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DReorderableList from "discourse/ui-kit/d-reorderable-list";
 import { i18n } from "discourse-i18n";
 
+const EMPTY_PREVIEW = { completed_ids: [], minimized: false, dismissed: false };
+
 const ItemSummary = <template>
   <div class="admin-member-onboarding__item">
     <strong class="admin-member-onboarding__item-title">{{@item.title}}</strong>
@@ -27,9 +29,7 @@ export default class AdminMemberOnboarding extends Component {
   @tracked editing = null;
   @tracked saved = null;
   @tracked saving = false;
-  @tracked completed = [];
-  @tracked _previewDismissed = false;
-  @tracked _previewMinimized = false;
+  @tracked preview = EMPTY_PREVIEW;
 
   get suggestions() {
     return this.configuration.suggestions;
@@ -49,12 +49,11 @@ export default class AdminMemberOnboarding extends Component {
 
   get previewChecklist() {
     return {
+      ...this.preview,
       items: this.items,
-      completed_ids: this.completed.filter((id) =>
+      completed_ids: this.preview.completed_ids.filter((id) =>
         this.items.some((item) => item.id === id)
       ),
-      dismissed: this._previewDismissed,
-      minimized: this._previewMinimized,
     };
   }
 
@@ -75,7 +74,12 @@ export default class AdminMemberOnboarding extends Component {
   @action
   async addSuggestion(item) {
     if (await this.#save([...this.items, item])) {
-      this.completed = this.completed.filter((id) => id !== item.id);
+      this.preview = {
+        ...this.preview,
+        completed_ids: this.preview.completed_ids.filter(
+          (id) => id !== item.id
+        ),
+      };
     }
   }
 
@@ -104,7 +108,7 @@ export default class AdminMemberOnboarding extends Component {
   @action
   async removeItem(item) {
     const confirmed =
-      this.configuration.unmodified_seed_ids?.includes(item.id) ||
+      this.configuration.unmodified_seed_ids.includes(item.id) ||
       (await this.dialog.yesNoConfirm({
         message: i18n("admin.config.member_onboarding.remove_confirm", {
           title: item.title,
@@ -118,17 +122,23 @@ export default class AdminMemberOnboarding extends Component {
   }
 
   @action
-  updatePreview(checklist) {
-    this.completed = checklist.completed_ids;
-    this._previewDismissed = checklist.dismissed;
-    this._previewMinimized = checklist.minimized;
+  updatePreview({ item_id, completed, ...state }) {
+    const { completed_ids, minimized, dismissed } = this.previewChecklist;
+    const remaining = completed_ids.filter((id) => id !== item_id);
+    const checked = completed ? [...remaining, item_id] : remaining;
+    this.preview = {
+      minimized,
+      dismissed:
+        dismissed || (completed && checked.length === this.items.length),
+      ...state,
+      completed_ids: checked,
+    };
+    return this.previewChecklist;
   }
 
   @action
   resetPreview() {
-    this.completed = [];
-    this._previewDismissed = false;
-    this._previewMinimized = false;
+    this.preview = EMPTY_PREVIEW;
   }
 
   itemLabel(item) {
@@ -253,8 +263,9 @@ export default class AdminMemberOnboarding extends Component {
               @label="admin.config.member_onboarding.reset_preview"
             />
             <MemberOnboardingChecklist
-              @onPreviewChange={{this.updatePreview}}
-              @previewChecklist={{this.previewChecklist}}
+              @checklist={{this.previewChecklist}}
+              @onChange={{this.updatePreview}}
+              @openLinksInNewTab={{true}}
             />
           </:content>
         </AdminConfigAreaCard>

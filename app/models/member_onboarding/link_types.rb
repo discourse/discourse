@@ -29,7 +29,7 @@ module MemberOnboarding
     def self.path_prefixes
       PATH_PREFIXES.merge(
         DiscoursePluginRegistry.member_onboarding_link_types.to_h do |link_type|
-          [link_type[:name].to_s, link_type[:path_prefix]]
+          link_type.values_at(:type, :path_prefix)
         end,
       )
     end

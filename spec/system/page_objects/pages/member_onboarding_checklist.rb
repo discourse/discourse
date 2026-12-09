@@ -121,7 +121,7 @@ module PageObjects
         has_button?("Expand", exact: true) && has_no_css?(".member-onboarding-checklist__items")
       end
 
-      def complete_with_paused_clock(title, preview: false)
+      def complete_with_paused_clock(title)
         prepare_completion_visuals
         pause_completion_clock
         click_button(title, exact: true)
@@ -217,9 +217,8 @@ module PageObjects
       end
 
       def has_compact_dismissal_timer?
-        has_no_css?(".member-onboarding-checklist__auto-dismiss", visible: :all) &&
-          has_css?(".member-onboarding-checklist__completion-actions") do |actions|
-            actions.evaluate_script(<<~JS)
+        has_css?(".member-onboarding-checklist__completion-actions") do |actions|
+          actions.evaluate_script(<<~JS)
               (() => {
                 const button = this.querySelector('.member-onboarding-checklist__close').getBoundingClientRect();
                 const timer = this.querySelector('.member-onboarding-checklist__countdown').getBoundingClientRect();
@@ -227,7 +226,7 @@ module PageObjects
                 return Math.abs(timer.left - button.left) < 1 && Math.abs(timer.right - button.right) < 1 && timer.top > button.bottom && timer.height === 2 && timer.width < checklist.width / 2;
               })()
             JS
-          end
+        end
       end
 
       def use_rtl_layout

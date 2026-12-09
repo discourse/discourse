@@ -2,12 +2,17 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import AdminMemberOnboardingDestination from "discourse/admin/components/admin-member-onboarding-destination";
+import AdminMemberOnboardingCategoryDestination from "discourse/admin/components/admin-member-onboarding-category-destination";
+import AdminMemberOnboardingTopicDestination from "discourse/admin/components/admin-member-onboarding-topic-destination";
 import Form from "discourse/components/form";
 import { memberOnboardingLinkTypes } from "discourse/lib/member-onboarding-link-types";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import { i18n } from "discourse-i18n";
+
+function coreLabel(type) {
+  return i18n(`admin.config.member_onboarding.links.${type}`);
+}
 
 export default class MemberOnboardingItemModal extends Component {
   @service dialog;
@@ -17,37 +22,38 @@ export default class MemberOnboardingItemModal extends Component {
   #form;
 
   get linkTypes() {
-    const coreType = (value, component) => {
-      const label = i18n(`admin.config.member_onboarding.links.${value}`);
-      return { value, label, urlLabel: label, component };
-    };
-    const settingsType = (value) => ({
-      value,
-      label: i18n(`admin.config.member_onboarding.links.${value}`),
-    });
-
     return [
       {
-        ...coreType("custom"),
+        type: "custom",
+        label: coreLabel("custom"),
         urlLabel: i18n("admin.config.member_onboarding.fields.url"),
       },
-      coreType("category", AdminMemberOnboardingDestination),
-      coreType("topic", AdminMemberOnboardingDestination),
+      {
+        type: "category",
+        label: coreLabel("category"),
+        component: AdminMemberOnboardingCategoryDestination,
+      },
+      {
+        type: "topic",
+        label: coreLabel("topic"),
+        component: AdminMemberOnboardingTopicDestination,
+      },
       ...memberOnboardingLinkTypes().map(({ type, label, component }) => ({
-        value: type,
+        type,
         label: i18n(label),
-        urlLabel: i18n(label),
         component,
       })),
-      settingsType("profile"),
-      settingsType("notifications"),
-      settingsType("account"),
+      ...["profile", "notifications", "account"].map((type) => ({
+        type,
+        label: coreLabel(type),
+        fixedUrl: true,
+      })),
     ];
   }
 
   @action
-  linkType(value) {
-    return this.linkTypes.find((linkType) => linkType.value === value);
+  linkType(type) {
+    return this.linkTypes.find((linkType) => linkType.type === type);
   }
 
   @action
@@ -145,18 +151,18 @@ export default class MemberOnboardingItemModal extends Component {
             <field.Control as |control|>
               {{#each this.linkTypes as |linkType|}}
                 <control.Option
-                  @value={{linkType.value}}
+                  @value={{linkType.type}}
                 >{{linkType.label}}</control.Option>
               {{/each}}
             </field.Control>
           </form.Field>
           {{#let (this.linkType data.link_type) as |linkType|}}
-            {{#if linkType.urlLabel}}
+            {{#unless linkType.fixedUrl}}
               <form.Field
                 @disabled={{this.saving}}
                 @format="full"
                 @name="url"
-                @title={{linkType.urlLabel}}
+                @title={{or linkType.urlLabel linkType.label}}
                 @type={{if linkType.component "custom" "input"}}
                 @validation="required"
                 as |field|
@@ -167,7 +173,6 @@ export default class MemberOnboardingItemModal extends Component {
                       @disabled={{field.disabled}}
                       @id={{field.id}}
                       @onChange={{field.set}}
-                      @type={{data.link_type}}
                       @value={{field.value}}
                     />
                   </field.Control>
@@ -175,7 +180,7 @@ export default class MemberOnboardingItemModal extends Component {
                   <field.Control maxlength={{2048}} />
                 {{/if}}
               </form.Field>
-            {{/if}}
+            {{/unless}}
           {{/let}}
           <form.Field
             @disabled={{this.saving}}

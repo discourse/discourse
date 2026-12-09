@@ -740,7 +740,7 @@ RSpec.describe CurrentUserSerializer do
       checklist = serializer.as_json[:member_onboarding_checklist]
 
       expect(checklist[:items].map { |item| item[:id] }).to eq(
-        MemberOnboarding::Item.selected.pluck(:id),
+        MemberOnboarding::Checklist.load.items.map(&:id),
       )
       expect(checklist).to include(completed_ids: [], minimized: false, dismissed: false)
     end

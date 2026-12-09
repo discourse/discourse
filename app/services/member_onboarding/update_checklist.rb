@@ -55,7 +55,7 @@ class MemberOnboarding::UpdateChecklist
   end
 
   lock(:member_onboarding_checklist) do
-    model :current_checklist
+    model :current_checklist, :fetch_checklist
     policy :revision_matches
     policy :items_exist
     transaction { step :save_items }
@@ -72,10 +72,6 @@ class MemberOnboarding::UpdateChecklist
     guardian.is_admin?
   end
 
-  def fetch_current_checklist
-    MemberOnboarding::Checklist.load
-  end
-
   def fetch_checklist
     MemberOnboarding::Checklist.load
   end
@@ -85,12 +81,11 @@ class MemberOnboarding::UpdateChecklist
   end
 
   def items_exist(params:, current_checklist:)
-    existing = current_checklist.items.map(&:id) + current_checklist.suggestions.map(&:id)
-    params.items.filter_map(&:id).all? { |id| existing.include?(id) }
+    params.items.filter_map(&:id).all? { |id| current_checklist.records_by_id.key?(id) }
   end
 
   def save_items(params:, current_checklist:)
-    records = (current_checklist.items + current_checklist.suggestions).index_by(&:id)
+    records = current_checklist.records_by_id
     kept_ids =
       params.items.each_with_index.map do |attrs, position|
         item = records[attrs.id] || MemberOnboarding::Item.new

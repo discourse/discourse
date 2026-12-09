@@ -18,6 +18,10 @@ module MemberOnboarding
       @records.select { |item| item.position.nil? && item.seeded? }.sort_by(&:id)
     end
 
+    def records_by_id
+      @records_by_id ||= @records.index_by(&:id)
+    end
+
     def find_item(id)
       items.find { |item| item.id == id }
     end

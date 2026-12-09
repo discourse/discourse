@@ -73,7 +73,7 @@ module MemberOnboarding
       end
 
       items = Checklist.load.items
-      Item::SEED_LINK_TYPES.each_key do |seed_key|
+      Item::SEEDS.each_key do |seed_key|
         stats["default_#{seed_key}"] = items.any? { |item| item.seed_key == seed_key } ? 1 : 0
       end
       custom = items.reject(&:seeded?)
