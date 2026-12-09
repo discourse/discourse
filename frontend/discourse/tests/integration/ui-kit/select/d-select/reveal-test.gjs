@@ -703,13 +703,9 @@ module(
         assert
           .dom(OPTION_SELECTOR)
           .exists({ count: 50 }, "the already-loaded rows stay mounted");
-        assert
-          .dom("ul[role='listbox'] .d-select__skeleton")
-          .doesNotExist(
-            "a source that answers quickly never flashes a placeholder"
-          );
 
-        // Only a load slow enough to read as stuck earns visible feedback.
+        // Only a load slow enough to read as stuck earns visible feedback. Tests shorten that
+        // wait to a few milliseconds, so its absence before then is pinned in the unit tests.
         await waitUntil(() =>
           document.querySelector("ul[role='listbox'] .d-select__skeleton")
         );
