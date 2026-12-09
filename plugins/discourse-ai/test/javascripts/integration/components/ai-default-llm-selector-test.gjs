@@ -36,6 +36,11 @@ module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
   });
 
   test("asks for the setting and its models once", async function (assert) {
+    pretender.get("/admin/plugins/discourse-ai/ai-llms.json", () => {
+      requests.push("ai-llms.json");
+      return response({ ai_llms: [] });
+    });
+
     await render(<template><AiDefaultLlmSelector /></template>);
 
     assert.deepEqual(requests, [

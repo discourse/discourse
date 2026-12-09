@@ -365,7 +365,7 @@ en:
       pt:
         name: Portuguese
       pt_BR:
-        name: Portuguese (Brazil)
+        name: Brazilian Portuguese
       ro:
         name: Romanian
       ru:
@@ -560,6 +560,7 @@ en:
       toggle_safe_mode: "Toggle safe mode"
       toggle_verbose_localization: "Toggle verbose localization"
       open_styleguide: "Open styleguide"
+      become_admin: "Become Admin"
       disable_dev_tools: "Disable dev tools"
       toggle_upcoming_changes_debug: "Toggle upcoming changes debug"
 
@@ -1841,6 +1842,46 @@ en:
         rate_limit_error: "Account archives can be downloaded once per day, please try again tomorrow."
       new_private_message: "New Message"
       private_message: "Message"
+      profile_badges:
+        favorite: "Favorite"
+        earned_on: "Earned %{date}"
+        earned_times:
+          one: "Earned %{number} time (last in %{date})"
+          other: "Earned %{number} times (last in %{date})"
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+        more_badges_label:
+          one: "more badge"
+          other: "more badges"
+      profile_page:
+        visits: "Visits"
+        visits_per_week:
+          one: "%{formatted_number} day a week"
+          other: "%{formatted_number} days a week"
+        visits_per_month:
+          one: "%{formatted_number} day a month"
+          other: "%{formatted_number} days a month"
+        visits_less_than_monthly: "Less than 1 day a month"
+        visit_days:
+          one: "%{formatted_number} day"
+          other: "%{formatted_number} days"
+        topics_started: "Topics started"
+        replies: "Replies"
+        replies_per_visit: "About %{formatted_number} every visit"
+        visits_per_reply: "About 1 every %{formatted_number} visits"
+        likes_per_post: "Likes per post"
+        likes_total:
+          one: "%{formatted_number} like total"
+          other: "%{formatted_number} likes total"
+        more_groups: "+%{count} more"
+        trust_level: "Trust level"
+        trust_level_of: "Trust level %{level} of %{max}"
+        featured_topic_replies:
+          one: "%{formatted_number} reply"
+          other: "%{formatted_number} replies"
+        featured_topic_likes:
+          one: "%{formatted_number} like"
+          other: "%{formatted_number} likes"
       private_message_user: "Message %{username}"
       private_messages: "Messages"
       filter_posts_in_topic:
@@ -3767,6 +3808,13 @@ en:
       bad_api_key: "Klipy API key is missing or invalid. Please check the gifs API key setting."
       error_rate_limit: "We have reached the GIF API rate limits. Please wait a moment and try again."
       error_search_too_long: "Please shorten your search query to under 50 characters and try again."
+
+    composer_picker:
+      label: "Emoji and GIF picker"
+      tabs:
+        emoji: "Emojis"
+        gifs: "GIFs"
+
     composer:
       autocomplete:
         username_missing: "Selected autocomplete result is missing username."
@@ -3932,6 +3980,8 @@ en:
       blockquote_title: "Blockquote"
       blockquote_text: "Blockquote"
       heading_text: "Heading"
+      strikethrough_title: "Strikethrough"
+      strikethrough_text: "strikethrough text"
       code_title: "Preformatted text"
       code_text: "indent preformatted text by 4 spaces"
       paste_code_text: "type or paste code here"

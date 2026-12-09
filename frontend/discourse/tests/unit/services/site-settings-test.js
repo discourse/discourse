@@ -58,9 +58,9 @@ module("Unit | Service | site-settings", function (hooks) {
       },
       {
         value: "pt_BR",
-        name: "Portuguese (Brazil) (Português (Brasil))",
+        name: "Brazilian Portuguese (Português (Brasil))",
         native_name: "Português (Brasil)",
-        localized_name: "Portuguese (Brazil)",
+        localized_name: "Brazilian Portuguese",
       },
     ]);
   });

@@ -67,7 +67,16 @@ module(
         );
       assert
         .dom(".cm-wf-reference-pill__drill")
-        .hasAria("hidden", "true", "the pointer-only button is not read");
+        .hasAria("hidden", "true", "the pointer-only button is not read")
+        .hasAttribute("tabindex", "-1", "and is not in the tab order");
+      assert.strictEqual(
+        getComputedStyle(
+          pill.querySelector(".cm-wf-reference-pill__path"),
+          "::before"
+        ).content,
+        '"›" / ""',
+        "the path separator is not read"
+      );
 
       const dragged = {};
       await triggerEvent(pill, "dragstart", {

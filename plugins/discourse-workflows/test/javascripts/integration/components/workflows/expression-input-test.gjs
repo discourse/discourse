@@ -174,6 +174,16 @@ module(
         .hasText(i18n("discourse_workflows.reference_pill.editor_hint"));
     });
 
+    test("Escape closes the picker and returns to the selected pill", async function (assert) {
+      await openPicker(this);
+      await waitFor(`${PICKER}__filter:focus`);
+      await triggerKeyEvent(`${PICKER}__filter`, "keydown", "Escape");
+
+      assert.dom(PICKER).doesNotExist();
+      assert.dom(".cm-content").isFocused();
+      assert.dom(".cm-wf-reference-pill").hasClass("--selected");
+    });
+
     module("with new select controls", function (flagHooks) {
       flagHooks.beforeEach(function () {
         this.siteSettings.enable_new_select_controls = true;

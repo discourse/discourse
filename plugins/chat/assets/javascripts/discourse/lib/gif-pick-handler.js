@@ -23,3 +23,27 @@ export function buildGifPickHandler({ api, draft, isThread, currentUser }) {
     draftHolder?.resetDraft?.(currentUser);
   };
 }
+
+export function buildChatPickerSelectHandler({ api, composer, currentUser }) {
+  return (value, tab) => {
+    if (composer.disabled) {
+      return;
+    }
+
+    if (tab.id === "emoji") {
+      composer.onSelectEmoji(value);
+      return;
+    }
+
+    if (composer.sendPickedGif) {
+      return composer.sendPickedGif(value);
+    }
+
+    return buildGifPickHandler({
+      api,
+      draft: composer.draft,
+      isThread: composer.context === "thread",
+      currentUser,
+    })(value);
+  };
+}

@@ -83,6 +83,7 @@ en:
         move_left: "Move left"
         move_right: "Move right"
         column_controls: "Column controls"
+        card_actions: "Card actions"
         board_settings: "Board settings"
         confirm_delete_column: "Are you sure you want to delete this column? All cards in this column will be deleted and cannot be recovered. The underlying topics for topic cards will not be deleted."
         confirm_delete_column_with_cards: "Are you sure you want to delete this column? All %{count} cards in this column will be deleted and cannot be recovered. The underlying topics for topic cards will not be deleted."

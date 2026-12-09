@@ -7,6 +7,7 @@ import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
 import TopicStatus from "discourse/components/topic-status";
 import DMenu from "discourse/float-kit/components/d-menu";
+import dContextMenu from "discourse/float-kit/modifiers/d-context-menu";
 import renderTags from "discourse/lib/render-tags";
 import { emojiUnescape } from "discourse/lib/text";
 import DiscourseURL from "discourse/lib/url";
@@ -33,7 +34,39 @@ export function shouldInsertSourceDropIndicator(root = document) {
   );
 }
 
+const CardActionsMenu = <template>
+  <DDropdownMenu as |dropdown|>
+    {{#unless @data.isTopicCard}}
+      <dropdown.item>
+        <DButton
+          class="btn-transparent"
+          @action={{fn @data.onEdit @close}}
+          @icon="pencil"
+          @label="edit"
+        />
+      </dropdown.item>
+      <dropdown.item>
+        <DButton
+          class="btn-transparent"
+          @action={{fn @data.onPromote @close}}
+          @icon="plus"
+          @label="boards.board.new_topic"
+        />
+      </dropdown.item>
+    {{/unless}}
+    <dropdown.item>
+      <DButton
+        class="btn-transparent btn-danger"
+        @action={{fn @data.onRemove @close}}
+        @icon="trash-can"
+        @label="boards.board.remove_card"
+      />
+    </dropdown.item>
+  </DDropdownMenu>
+</template>;
+
 export default class BoardsCard extends Component {
+  @service capabilities;
   @service currentUser;
   @service modal;
   @service siteSettings;
@@ -200,6 +233,18 @@ export default class BoardsCard extends Component {
     );
   }
 
+  get hasProperties() {
+    return !!this.tagsHtml;
+  }
+
+  get showAssign() {
+    return this.isDetailed && this.showAssignButton;
+  }
+
+  get showFooter() {
+    return this.isDetailed && (!!this.activityDate || this.showAssign);
+  }
+
   get topicStatusModel() {
     if (!this.isTopicCard) {
       return null;
@@ -209,6 +254,20 @@ export default class BoardsCard extends Component {
 
   get canShowActions() {
     return this.args.board.canWrite;
+  }
+
+  // Touch-first devices have no right click, so they get a visible button.
+  get showActionsButton() {
+    return this.canShowActions && this.capabilities.touchFirst;
+  }
+
+  get actionsMenuData() {
+    return {
+      isTopicCard: this.isTopicCard,
+      onEdit: this.editFromMenu,
+      onPromote: this.promoteFromMenu,
+      onRemove: this.removeFromMenu,
+    };
   }
 
   get showAssignButton() {
@@ -288,9 +347,6 @@ export default class BoardsCard extends Component {
       .show(BoardsTopicCardDetailModal, {
         model: {
           card: this.args.card,
-          columnTitle: this.args.columnTitle,
-          columnIcon: this.args.columnIcon,
-          columnColor: this.args.columnColor,
           onNavigateAway: (url) => {
             navigatedAway = true;
             DiscourseURL.routeTo(url);
@@ -387,15 +443,43 @@ export default class BoardsCard extends Component {
   }
 
   @action
-  dragStart({ source }) {
+  beforeCardContextMenu(event) {
+    // Links keep the browser's menu, for "open in new tab" and the like.
+    return this.canShowActions && !event.target.closest?.("a");
+  }
+
+  @action
+  async editFromMenu(close) {
+    await close?.();
+    this.openDetailModal();
+  }
+
+  @action
+  async promoteFromMenu(close) {
+    await close?.();
+    this.args.onPromoteToTopic?.();
+  }
+
+  @action
+  async removeFromMenu(close) {
+    await close?.();
+    this.removeCard();
+  }
+
+  @action
+  dragStart({ source, input }) {
     const cardElement = source.element;
-    const cardHeight = cardElement.getBoundingClientRect().height;
+    const rect = cardElement.getBoundingClientRect();
+    const cardHeight = rect.height;
 
     this.args.onDragStart({
       cardId: this.args.card.id,
       topicId: this.args.card.topic_id,
       fromColumnId: this.args.card.column_id,
       cardHeight,
+      // Where the card was grabbed, so columns can track its edges rather
+      // than the pointer.
+      grabOffset: input ? input.clientY - rect.top : cardHeight / 2,
       hasPlacedIndicator: false,
     });
 
@@ -458,6 +542,7 @@ export default class BoardsCard extends Component {
     <div
       class={{dConcatClass
         "discourse-boards-card"
+        (if this.isDetailed "discourse-boards-card--detailed")
         (if (or this.dragging @isPendingDrop) "discourse-boards-card--dragging")
         (unless this.isTopicCard "discourse-boards-card--floater")
         (if @isDropHighlighted "discourse-boards-card--drop-highlighted")
@@ -475,11 +560,16 @@ export default class BoardsCard extends Component {
         onDragStart=this.dragStart
       }}
       {{this.suppressNestedNativeDrag}}
+      {{dContextMenu
+        beforeContextMenu=this.beforeCardContextMenu
+        component=CardActionsMenu
+        data=this.actionsMenuData
+        identifier="boards-card-actions"
+      }}
       {{on "click" this.onCardClick}}
       {{on "keydown" this.onCardKeydown}}
     >
-      <div class="discourse-boards-card__row discourse-boards-card__title-row">
-
+      <div class="discourse-boards-card__title-row">
         {{#if this.isTopicCard}}
           <span
             class="discourse-boards-card__title discourse-boards-card__title--topic"
@@ -506,44 +596,7 @@ export default class BoardsCard extends Component {
             {{/if}}
           </span>
         {{/if}}
-        {{#if this.canShowActions}}
-          <DMenu
-            @icon="ellipsis"
-            @identifier="boards-card-actions"
-            @triggerClass="btn-flat btn-small discourse-boards-card__actions-trigger"
-          >
-            <:content>
-              <DDropdownMenu as |dropdown|>
-                {{#unless this.isTopicCard}}
-                  <dropdown.item>
-                    <DButton
-                      class="btn-transparent"
-                      @action={{this.openDetailModal}}
-                      @icon="pencil"
-                      @label="edit"
-                    />
-                  </dropdown.item>
-                  <dropdown.item>
-                    <DButton
-                      class="btn-transparent"
-                      @action={{@onPromoteToTopic}}
-                      @icon="plus"
-                      @label="boards.board.new_topic"
-                    />
-                  </dropdown.item>
-                {{/unless}}
-                <dropdown.item>
-                  <DButton
-                    class="btn-transparent btn-danger"
-                    @action={{this.removeCard}}
-                    @icon="trash-can"
-                    @label="boards.board.remove_card"
-                  />
-                </dropdown.item>
-              </DDropdownMenu>
-            </:content>
-          </DMenu>
-        {{/if}}
+
         {{#unless this.isDetailed}}
           {{#if this.activityDate}}
             <span class="discourse-boards-card__date">
@@ -551,121 +604,132 @@ export default class BoardsCard extends Component {
             </span>
           {{/if}}
         {{/unless}}
+        {{#if this.showActionsButton}}
+          <DMenu
+            @icon="ellipsis"
+            @identifier="boards-card-actions"
+            @title={{i18n "boards.board.card_actions"}}
+            @triggerClass="btn-flat btn-small discourse-boards-card__actions-trigger"
+          >
+            <:content as |args|>
+              <CardActionsMenu
+                @close={{args.close}}
+                @data={{this.actionsMenuData}}
+              />
+            </:content>
+          </DMenu>
+        {{/if}}
       </div>
 
-      {{#if this.tagsHtml}}
-        <div class="discourse-boards-card__row discourse-boards-card__tags">
-          {{trustHTML this.tagsHtml}}
-        </div>
-      {{/if}}
-
-      <div class="discourse-boards-card__row discourse-boards-card__meta-data">
-        {{#if this.categoryId}}
+      {{#if this.categoryId}}
+        <div class="discourse-boards-card__category-row">
           <DAsyncContent
             @asyncData={{loadCategory}}
             @context={{this.categoryId}}
           >
             <:content as |category|>
               {{#if category}}
-                <div
-                  class="discourse-boards-card__category discourse-boards-card__row-item"
-                >
+                <span class="discourse-boards-card__category">
                   {{dCategoryBadge category}}
-                </div>
+                </span>
               {{/if}}
             </:content>
           </DAsyncContent>
-        {{/if}}
-        {{#if this.isDetailed}}
-          <div class="discourse-boards-card__row-item">
-            <div class="discourse-boards-card__last-post-by">
-              {{#if this.activityDate}}
-                {{dFormatDate this.activityDate format="tiny" noTitle="true"}}
-              {{/if}}
-              {{#if this.lastPosterUsername}}
-                ({{this.lastPosterUsername}})
-              {{/if}}
-            </div>
-            {{#if this.showAssignButton}}
-              <div class="discourse-boards-card__assign">
-                {{#if this.isAssigned}}
-                  <DMenu
-                    @class="btn-flat"
-                    @identifier="boards-card-assignment"
-                    @triggerClass="discourse-boards-card__assign-trigger"
-                  >
-                    <:trigger>
-                      {{#if this.assignedAvatarHtml}}
-                        {{trustHTML this.assignedAvatarHtml}}
-                      {{else if this.assignedGroup}}
-                        {{dIcon "group"}}
-                      {{/if}}
-                    </:trigger>
-                    <:content as |args|>
-                      <DDropdownMenu as |dropdown|>
-                        {{#if this.isTopicCard}}
-                          {{#each this.topicAssignments as |assignment|}}
-                            <dropdown.item>
-                              <DButton
-                                class="btn-transparent"
-                                @action={{fn
-                                  this.unassignTarget
-                                  assignment
-                                  args.close
-                                }}
-                                @icon="user-xmark"
-                                @translatedLabel={{assignment.unassignLabel}}
-                              />
-                            </dropdown.item>
-                          {{/each}}
-                        {{else}}
-                          <dropdown.item>
-                            <DButton
-                              class="btn-transparent"
-                              @action={{fn this.unassignFromMenu args.close}}
-                              @icon="user-xmark"
-                              @label="boards.board.unassign"
-                            />
-                          </dropdown.item>
-                        {{/if}}
-                        <dropdown.item>
-                          <DButton
-                            class="btn-transparent"
-                            @action={{fn this.editAssignments args.close}}
-                            @icon="pencil"
-                            @label="boards.board.edit_assignments"
-                          />
-                        </dropdown.item>
-                      </DDropdownMenu>
-                    </:content>
-                  </DMenu>
-                {{else}}
-                  <DButton
-                    class="btn-flat discourse-boards-card__assign-btn"
-                    @action={{this.handleAssign}}
-                    @icon="user-plus"
-                    @title="boards.board.assign"
-                  />
-                {{/if}}
-              </div>
-            {{/if}}
-
-          </div>
-        {{/if}}
-
-      </div>
-
-      {{#if this.showImage}}
-        <div
-          class="discourse-boards-card__row discourse-boards-card__thumbnail-row"
-        >
-          <img
-            class="discourse-boards-card__thumbnail"
-            src={{this.topic.image_url}}
-          />
         </div>
       {{/if}}
 
+      {{#if this.hasProperties}}
+        <div class="discourse-boards-card__properties">
+          {{#if this.tagsHtml}}
+            <div class="discourse-boards-card__tags">
+              {{trustHTML this.tagsHtml}}
+            </div>
+          {{/if}}
+        </div>
+      {{/if}}
+
+      {{#if this.showImage}}
+        <img
+          class="discourse-boards-card__thumbnail"
+          src={{this.topic.image_url}}
+        />
+      {{/if}}
+
+      {{#if this.showFooter}}
+        <div class="discourse-boards-card__footer">
+          {{#if this.activityDate}}
+            <span class="discourse-boards-card__last-post-by">
+              {{dFormatDate this.activityDate format="medium-with-ago"}}
+              {{#if this.lastPosterUsername}}
+                <span class="discourse-boards-card__footer-separator">·</span>
+                {{this.lastPosterUsername}}
+              {{/if}}
+            </span>
+          {{/if}}
+          {{#if this.showAssign}}
+            <div class="discourse-boards-card__assign">
+              {{#if this.isAssigned}}
+                <DMenu
+                  @identifier="boards-card-assignment"
+                  @triggerClass="btn-flat btn-small discourse-boards-card__assign-trigger"
+                >
+                  <:trigger>
+                    {{#if this.assignedAvatarHtml}}
+                      {{trustHTML this.assignedAvatarHtml}}
+                    {{else if this.assignedGroup}}
+                      {{dIcon "group"}}
+                    {{/if}}
+                  </:trigger>
+                  <:content as |args|>
+                    <DDropdownMenu as |dropdown|>
+                      {{#if this.isTopicCard}}
+                        {{#each this.topicAssignments as |assignment|}}
+                          <dropdown.item>
+                            <DButton
+                              class="btn-transparent"
+                              @action={{fn
+                                this.unassignTarget
+                                assignment
+                                args.close
+                              }}
+                              @icon="user-xmark"
+                              @translatedLabel={{assignment.unassignLabel}}
+                            />
+                          </dropdown.item>
+                        {{/each}}
+                      {{else}}
+                        <dropdown.item>
+                          <DButton
+                            class="btn-transparent"
+                            @action={{fn this.unassignFromMenu args.close}}
+                            @icon="user-xmark"
+                            @label="boards.board.unassign"
+                          />
+                        </dropdown.item>
+                      {{/if}}
+                      <dropdown.item>
+                        <DButton
+                          class="btn-transparent"
+                          @action={{fn this.editAssignments args.close}}
+                          @icon="pencil"
+                          @label="boards.board.edit_assignments"
+                        />
+                      </dropdown.item>
+                    </DDropdownMenu>
+                  </:content>
+                </DMenu>
+              {{else}}
+                <DButton
+                  class="btn-flat btn-small discourse-boards-card__assign-btn"
+                  @action={{this.handleAssign}}
+                  @icon="user-plus"
+                  @title="boards.board.assign"
+                />
+              {{/if}}
+            </div>
+          {{/if}}
+        </div>
+      {{/if}}
     </div>
   </template>
 }

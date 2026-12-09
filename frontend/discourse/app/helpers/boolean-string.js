@@ -27,7 +27,7 @@ export default function booleanString(value, opts = { omitFalse: true }) {
     'The booleanString helper is deprecated. Use {{if value "true" "false"}} to include false, or {{if value "true"}} to omit it.',
     {
       id: "discourse.boolean-string-helper",
-      since: "2026.10.0",
+      since: "2026.12.0",
     }
   );
 

@@ -36,6 +36,13 @@
       &.d-select {
         width: auto;
       }
+
+      .select-kit-header .select-kit-selected-name .name {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
 
     @include viewport.until(sm) {

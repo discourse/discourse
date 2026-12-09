@@ -45,7 +45,10 @@ export interface CategoryBadgeOptions {
   /** If true, category color will be set as an inline style. */
   previewColor?: boolean;
 
-  /** The ancestors of the category to generate the badge for. */
+  /**
+   * The ancestors of the category to generate the badge for. Only the category itself keeps
+   * `topicCount`, `hasSubcategories` and `readOnly`.
+   */
   ancestors?: CategoryBadgeCategory[];
 
   /** Badge style, either "icon", "emoji" or "square" (default). */

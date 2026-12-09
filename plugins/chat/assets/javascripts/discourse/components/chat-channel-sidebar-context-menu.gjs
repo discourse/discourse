@@ -164,6 +164,7 @@ export default class ChatChannelSidebarContextMenu extends Component {
   openNotificationSettings(_actionParam, event) {
     this.menu.show(event.target, {
       identifier: "chat-channel-menu-notification-submenu",
+      groupIdentifier: SUBMENU_GROUP,
       component: ChatChannelSidebarContextNotificationSubmenu,
       modalForMobile: true,
       placement: "right-start",

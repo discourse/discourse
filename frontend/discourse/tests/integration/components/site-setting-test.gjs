@@ -606,6 +606,52 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert.strictEqual(body.test_types, "jpg|png|mp3|txt|pdf|doc|docx|csv");
   });
 
+  test("a file types list setting only offers the default types it would add", async function (assert) {
+    await renderSetting({
+      setting: "test_types",
+      value: "gif|png|jpeg|jpg|heic|heif|webp|avif|svg|mp4",
+      type: "file_types_list",
+    });
+
+    const images = ".form-kit__field .file-types-list__button.image";
+    const videos = ".form-kit__field .file-types-list__button.video";
+
+    assert
+      .dom(images)
+      .isDisabled("every image type is allowed already")
+      .hasAttribute(
+        "title",
+        i18n("admin.site_settings.file_types_list.already_allowed", {
+          types: "gif, png, jpeg, jpg, heic, heif, webp, avif, svg",
+        }),
+        "and the title says so"
+      );
+    assert
+      .dom(videos)
+      .isEnabled("some video types are missing")
+      .hasAttribute(
+        "title",
+        i18n("admin.site_settings.file_types_list.add_types_title", {
+          types: "mov, webm, m4v, 3gp, ogv, avi, mpeg",
+        }),
+        "and the title lists only those"
+      );
+
+    const list = selectKit(".form-kit__field .file-types-list .select-kit");
+    await list.expand();
+    await list.deselectItemByValue("png");
+
+    assert
+      .dom(images)
+      .isEnabled("removing an image type offers it again")
+      .hasAttribute(
+        "title",
+        i18n("admin.site_settings.file_types_list.add_types_title", {
+          types: "png",
+        })
+      );
+  });
+
   test("a file types list setting only offers the default types it would add with the new select controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
 

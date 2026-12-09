@@ -1,10 +1,10 @@
-import { render, triggerEvent } from "@ember/test-helpers";
+import { click, render, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
+import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
-import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { ITEMS } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import DSelect from "discourse/ui-kit/select/d-select";
 
@@ -41,29 +41,26 @@ module(
         <template>
           <div style="position: relative; width: 1200px">
             <Form as |form|>
-              <form.Field
-                @name="fruit"
-                @title="Fruit"
-                @type="custom"
-                as |field|
-              >
+              <form.Field @name="more" @title="More" @type="custom" as |field|>
                 <field.Control>
-                  <DSelect @options={{ITEMS}} />
+                  <DMenu @content="Hi" @icon="ellipsis" />
                 </field.Control>
               </form.Field>
             </Form>
           </div>
         </template>
       );
-      await dSelect().open();
+      await click(".fk-d-menu__trigger");
 
-      const trigger = dSelect().element().getBoundingClientRect().width;
+      const control = document
+        .querySelector(".form-kit__control-custom")
+        .getBoundingClientRect().width;
       const menu = document
-        .querySelector(".d-select__content")
+        .querySelector(".fk-d-menu")
         .getBoundingClientRect().width;
       assert.true(
-        Math.abs(menu - trigger) < 1,
-        `the menu matches its trigger (${menu} vs ${trigger}), not the whole container`
+        menu < control,
+        `the menu fits its content (${menu}), not the control (${control})`
       );
     });
 

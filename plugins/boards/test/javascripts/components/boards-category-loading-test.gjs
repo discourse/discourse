@@ -1,12 +1,19 @@
 import Service from "@ember/service";
-import { click, getRootElement, render } from "@ember/test-helpers";
+import {
+  click,
+  getRootElement,
+  render,
+  triggerEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import DMenus from "discourse/float-kit/components/d-menus";
 import PermissionType from "discourse/models/permission-type";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { centerOf } from "discourse/tests/helpers/ui-kit/drag-and-drop-helper";
 import BoardsBoardViewer from "discourse/plugins/boards/discourse/components/boards-board-viewer";
 import BoardsCard from "discourse/plugins/boards/discourse/components/boards-card";
 import BoardsPage from "discourse/plugins/boards/discourse/components/boards-page";
@@ -295,9 +302,14 @@ module("Integration | Component | Boards category loading", function (hooks) {
           }
         );
         await render(
-          <template><BoardsBoardViewer @model={{this.model}} /></template>
+          <template>
+            <BoardsBoardViewer @model={{this.model}} />
+            <DMenus />
+          </template>
         );
-        await click(".discourse-boards-card__actions-trigger");
+        await triggerEvent(".discourse-boards-card", "contextmenu", {
+          ...centerOf(".discourse-boards-card"),
+        });
         await click(".fk-d-menu button:has(.d-icon-plus)");
 
         assert.deepEqual(

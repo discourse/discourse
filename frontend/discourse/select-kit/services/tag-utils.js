@@ -3,7 +3,7 @@ import { isEmpty } from "@ember/utils";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { makeArray } from "discourse/lib/helpers";
-import { cleanTagName, sortTagRows } from "discourse/lib/tag-source";
+import { cleanTagName, sortTagRows } from "discourse/lib/tag-name";
 import { i18n } from "discourse-i18n";
 
 export default class TagUtils extends Service {

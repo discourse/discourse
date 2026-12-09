@@ -2728,7 +2728,6 @@ uk:
     composer_media_optimization_image_resize_dimensions_threshold: "Мінімальна ширина зображення для зміни розміру на стороні клієнта"
     composer_media_optimization_image_resize_width_target: "Зображення шириною більше {{setting:composer_media_optimization_image_resize_dimensions_threshold}} буде змінено на цю ширину. Має бути >= ніж {{setting:composer_media_optimization_image_resize_dimensions_threshold}}."
     composer_media_optimization_image_encode_quality: "Якість кодування JPG, що використовується в процесі перекодування."
-    composer_media_optimization_image_convert_enabled: "Дозволяє конвертувати зображення JXL, HEIC та анімовані GIF на стороні клієнта перед завантаженням. JXL та HEIC конвертуються в JPEG, анімовані GIF, розмір яких перевищує поріг, конвертуються в анімовані WEBP."
     composer_media_optimization_gif_conversion_threshold: "Мінімальний розмір GIF-файлу в байтах для запуску перетворення на стороні клієнта в анімований WEBP."
     video_conversion_enabled: "Увімкнути конвертацію відео для завантажених відеофайлів. Це дозволяє конвертувати відео у веб-сумісні формати."
     video_conversion_service: "Сервіс конвертації відео, який використовується для обробки завантажених відео."

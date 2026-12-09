@@ -9,8 +9,6 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import { MODES } from "discourse/plugins/chat/discourse/components/chat/message-creator/constants";
-import ChatModalCreateChannel from "discourse/plugins/chat/discourse/components/chat/modal/create-channel";
-import ChatModalNewMessage from "discourse/plugins/chat/discourse/components/chat/modal/new-message";
 import {
   CHAT_CHANNEL_LIST_ACTIVE_DAYS,
   CHAT_CHANNEL_LIST_FILTERS,
@@ -176,21 +174,31 @@ export default class ChatChannelListSidebarMenu extends Component {
   @action
   async openCreateChannel() {
     await this.args.close?.();
-    this.modal.show(ChatModalCreateChannel);
+    this.modal.show(
+      () =>
+        import("discourse/plugins/chat/discourse/components/chat/modal/create-channel")
+    );
   }
 
   @action
   async openNewGroupChat() {
     await this.args.close?.();
-    this.modal.show(ChatModalNewMessage, {
-      model: { initialMode: MODES.new_group },
-    });
+    this.modal.show(
+      () =>
+        import("discourse/plugins/chat/discourse/components/chat/modal/new-message"),
+      {
+        model: { initialMode: MODES.new_group },
+      }
+    );
   }
 
   @action
   async openNewMessage() {
     await this.args.close?.();
-    this.modal.show(ChatModalNewMessage);
+    this.modal.show(
+      () =>
+        import("discourse/plugins/chat/discourse/components/chat/modal/new-message")
+    );
   }
 
   @action
