@@ -262,6 +262,15 @@ module DiscourseAi
                 window._resolveArtifactData(window.discourseArtifactData);
               }
             });
+
+            // Key presses inside an iframe never reach the forum page, so pass Escape
+            // up for it to close the expanded view
+            window.addEventListener('keydown', function(event) {
+              if (event.defaultPrevented) return;
+              if (event.key === 'Escape' || event.key === 'Esc') {
+                window.parent.postMessage({ type: 'discourse-artifact-escape' }, '*');
+              }
+            });
           </script>
         JAVASCRIPT
       end
@@ -311,6 +320,25 @@ module DiscourseAi
                     error: error.message
                   }, '*');
                 }
+              }
+            });
+
+            // Pass Escape on to the forum page, from the artifact or from this page
+            function notifyEscape() {
+              if (window.parent === window) return;
+              window.parent.postMessage({ type: 'discourse-artifact-escape' }, window.location.origin);
+            }
+
+            window.addEventListener('message', function(event) {
+              if (event.data && event.data.type === 'discourse-artifact-escape') {
+                if (event.source !== iframe.contentWindow) return;
+                notifyEscape();
+              }
+            });
+
+            window.addEventListener('keydown', function(event) {
+              if (event.key === 'Escape' || event.key === 'Esc') {
+                notifyEscape();
               }
             });
 

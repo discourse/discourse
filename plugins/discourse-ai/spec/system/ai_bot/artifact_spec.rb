@@ -72,4 +72,40 @@ RSpec.describe "AI Artifact with Data Attributes" do
       end
     end
   end
+
+  it "closes the expanded view when Escape is pressed inside the artifact" do
+    ai_artifact =
+      Fabricate(
+        :ai_artifact,
+        user: author,
+        name: "Escape Test Artifact",
+        html: "<button id='inside-artifact'>Inside</button>",
+        metadata: {
+          public: true,
+        },
+      )
+    Fabricate(
+      :post,
+      topic: topic,
+      user: author,
+      raw: "<div class='ai-artifact' data-ai-artifact-id='#{ai_artifact.id}'></div>",
+    )
+
+    sign_in(user)
+    visit "/t/#{topic.slug}/#{topic.id}"
+
+    find(".ai-artifact__click-to-run button").click
+    find(".ai-artifact__expand-button").click
+    expect(page).to have_css(".ai-artifact__expanded")
+
+    within_frame(find(".ai-artifact__expanded iframe")) do
+      within_frame(find("iframe")) do
+        find("#inside-artifact").click
+        find("#inside-artifact").send_keys(:escape)
+      end
+    end
+
+    expect(page).to have_no_css(".ai-artifact__expanded")
+    expect(page).to have_no_current_path(/#artifact-fullscreen/, url: true)
+  end
 end
