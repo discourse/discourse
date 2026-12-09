@@ -5,12 +5,12 @@ import SelectEngine from "discourse/ui-kit/select/select-engine";
 
 /**
  * Registers one `d-select-extensions` transformer for the rest of the test. The callback
- * receives the customizations registry, so a test writes only its own setup:
- * `customizeSelects((selects) => selects.forAll((spec) => spec.config(() => ({ texts: { … } }))))`.
+ * receives the extensions registry, so a test writes only its own setup:
+ * `extendSelects((selects) => selects.forAll((spec) => spec.config(() => ({ texts: { … } }))))`.
  *
  * @param {(selects: object) => unknown} register - Receives the registry and adds setups to it.
  */
-export function customizeSelects(register) {
+export function extendSelects(register) {
   withPluginApi((api) =>
     api.registerValueTransformer("d-select-extensions", ({ value }) => {
       register(value);

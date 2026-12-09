@@ -7,8 +7,8 @@ import sinon from "sinon";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import {
   controlledEngine,
-  customizeSelects,
-} from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+  extendSelects,
+} from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import LoadFeedbackTracker, {
   LOADING_FEEDBACK_DELAY,
 } from "discourse/ui-kit/select/-internals/coordinators/load-feedback";
@@ -416,7 +416,7 @@ module(
     });
 
     test("an update's vetoed writes emit nothing", async function (assert) {
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) => spec.change(() => {}))
       );
 
@@ -681,7 +681,7 @@ module(
 
     test("change middleware that calls next() after returning vetoes the change", function (assert) {
       const queued = [];
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) => spec.change((next) => queued.push(next)))
       );
       const warn = sinon.stub(console, "warn");
@@ -880,13 +880,13 @@ module(
   }
 );
 module(
-  "Unit | ui-kit | select | SelectEngine | load customizations",
+  "Unit | ui-kit | select | SelectEngine | load extensions",
   function (hooks) {
     setupTest(hooks);
 
-    test("a load customization is never consulted for a client source", async function (assert) {
+    test("a load extension is never consulted for a client source", async function (assert) {
       const spy = sinon.spy((load) => load);
-      customizeSelects((selects) => selects.forAll((spec) => spec.load(spy)));
+      extendSelects((selects) => selects.forAll((spec) => spec.load(spy)));
       const engine = new SelectEngine({
         options: [
           { id: 1, name: "Apple" },
@@ -900,12 +900,12 @@ module(
       engine.reload();
       engine.buildRows(await engine.loadOptions(engine.loadContext));
 
-      assert.false(spy.called, "the customization never ran");
+      assert.false(spy.called, "the extension never ran");
     });
 
-    test("a load customization runs once per query, never for a reveal", async function (assert) {
+    test("a load extension runs once per query, never for a reveal", async function (assert) {
       const contexts = [];
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.load((load, context) => {
             contexts.push(context);
@@ -974,7 +974,7 @@ module(
 
     test("an abandoned first request does not resolve or claim a loader", async function (assert) {
       let resolutions = 0;
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.load((load) => {
             resolutions++;
@@ -1010,7 +1010,7 @@ module(
       let resolutions = 0;
       let release;
       const offsets = [];
-      customizeSelects((selects) =>
+      extendSelects((selects) =>
         selects.forAll((spec) =>
           spec.load(() => {
             resolutions++;
@@ -1111,14 +1111,14 @@ module(
       );
     });
 
-    test("a load customization must return a function", async function (assert) {
-      customizeSelects((selects) =>
+    test("a load extension must return a function", async function (assert) {
+      extendSelects((selects) =>
         selects.forAll((spec) => spec.load(() => null))
       );
       const engine = new SelectEngine({ load: () => [] });
       await assert.rejects(
         engine.loadOptions(engine.loadContext),
-        /load customization must return a function/i,
+        /load extension must return a function/i,
         "invalid results have a development assertion"
       );
     });

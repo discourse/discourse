@@ -3,7 +3,7 @@ import { destroy } from "@ember/destroyable";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
@@ -37,9 +37,7 @@ module(
     }
 
     function appendContent(callback) {
-      customizeSelects((value) =>
-        value.forAll((spec) => spec.content(callback))
-      );
+      extendSelects((value) => value.forAll((spec) => spec.content(callback)));
     }
 
     async function build(engine) {
@@ -884,7 +882,7 @@ module("Unit | ui-kit | select | SelectEngine | sticky rows", function (hooks) {
   }
 
   test("sticky rows are hoisted ahead of the none row and the specials, in order", async function (assert) {
-    customizeSelects((selects) =>
+    extendSelects((selects) =>
       selects.forAll((spec) =>
         spec.content((items) => [
           ...items,
@@ -942,7 +940,7 @@ module("Unit | ui-kit | select | SelectEngine | sticky rows", function (hooks) {
   });
 
   test("sticky rows are never grouped and headers never stick", async function (assert) {
-    customizeSelects((selects) =>
+    extendSelects((selects) =>
       selects.forAll((spec) =>
         spec.content((options) => [
           selectOption(
@@ -976,7 +974,7 @@ module("Unit | ui-kit | select | SelectEngine | sticky rows", function (hooks) {
 
   test("sticky rows number from 1 and leave the set size unchanged", async function (assert) {
     let makeSticky = true;
-    customizeSelects((selects) =>
+    extendSelects((selects) =>
       selects.forAll((spec) =>
         spec.content((items) => [
           ...items,

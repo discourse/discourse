@@ -19,14 +19,14 @@ import {
   EngineProbe,
   probedEngine,
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
-import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { recordOf, selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
 /** Registers a `forAll` setup for every select rendered in the rest of the test. */
 function customize(setup) {
-  customizeSelects((selects) => selects.forAll(setup));
+  extendSelects((selects) => selects.forAll(setup));
 }
 
 /** Replaces a `SelectHost` method with a spy, to count re-runs a cached source spy can't see. */
@@ -339,12 +339,12 @@ module("Integration | ui-kit | select | DSelect | list view", function (hooks) {
     assert.strictEqual(
       initial,
       2,
-      "each rendered row invokes the customization once"
+      "each rendered row invokes the extension once"
     );
     assert.strictEqual(
       attributes.firstCall.args[1].record,
       record,
-      "the customization receives the canonical record"
+      "the extension receives the canonical record"
     );
     assert
       .dom('[role="option"][data-value="a"]')
@@ -870,7 +870,7 @@ module(
         .hasAttribute(
           "title",
           "Alpha A",
-          "the customization draws the initial record"
+          "the extension draws the initial record"
         );
       const original = attributes.firstCall.args[1].record;
 

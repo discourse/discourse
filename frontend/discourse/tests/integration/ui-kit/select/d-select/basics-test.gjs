@@ -28,8 +28,8 @@ import {
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import {
   controlledEngine,
-  customizeSelects,
-} from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+  extendSelects,
+} from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import SelectOptionContent from "discourse/ui-kit/select/-internals/parts/select-option-content";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
@@ -1136,7 +1136,7 @@ module(
 
     test("a builder receives the resolved config, so a held label follows a customized text", async function (assert) {
       const label = tracked("No fruit");
-      customizeSelects((value) =>
+      extendSelects((value) =>
         value.forIdentifier("held-builder", (spec) =>
           spec.config(() => ({ texts: { heldName: label.value } }))
         )

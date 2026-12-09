@@ -3,18 +3,18 @@ import { trackedArray, trackedObject } from "@ember/reactive/collections";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import { mergeArgs } from "discourse/tests/helpers/ui-kit/select/select-engine-args";
 import {
   controlledEngine,
-  customizeSelects,
-} from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
-import { mergeArgs } from "discourse/tests/helpers/ui-kit/select/select-engine-args";
+  extendSelects,
+} from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
 
 /** Registers a `forAll` setup for every select created in the rest of the test. */
 function customize(setup) {
-  customizeSelects((selects) => selects.forAll(setup));
+  extendSelects((selects) => selects.forAll(setup));
 }
 function deferred() {
   let resolve;

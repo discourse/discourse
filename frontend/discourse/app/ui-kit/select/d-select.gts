@@ -31,7 +31,7 @@ import SelectHost, {
 import VariantPresenter, {
   type SelectVariant,
 } from "discourse/ui-kit/select/-internals/coordinators/variant-presenter";
-import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/customizations";
+import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/extensions";
 import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
 import MultiChips from "discourse/ui-kit/select/-internals/parts/multi-chips";
@@ -80,8 +80,8 @@ export interface DSelectSignature {
     /** The select's recipe or family, fixed at construction. */
     kind?: string;
     /**
-     * Temporary select-kit names, used only by the `modifySelectKit` deprecation; not a
-     * customization key.
+     * Temporary select-kit names, used only by the `modifySelectKit` deprecation; not an
+     * extension key.
      */
     legacyKind?: string | string[];
     /**
@@ -106,12 +106,12 @@ export interface DSelectSignature {
      * keys are fixed at construction, and texts that name a control can't be wrapped.
      */
     kindTextWrappers?: Readonly<Record<string, SelectTextWrapper | undefined>>;
-    /** The call-site name used for customization and menu identity. */
+    /** The call-site name used for extension and menu identity. */
     identifier?: string;
-    /** A recipe's own data, passed to customizations as `context.kindContext`. */
+    /** A recipe's own data, passed to extensions as `context.kindContext`. */
     kindContext?: object;
     /**
-     * The call site's data, passed to customizations as `context.instanceContext`. A recipe
+     * The call site's data, passed to extensions as `context.instanceContext`. A recipe
      * forwards the one it was given.
      */
     instanceContext?: object;

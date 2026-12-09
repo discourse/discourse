@@ -193,7 +193,7 @@ export const REQUIRED_SELECT_TEXTS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Text keys reserved for the recipes. A `forAll` customization may set them for every select,
+ * Text keys reserved for the recipes. A `forAll` extension may set them for every select,
  * so selects whose kind lacks one of them don't warn about it.
  */
 export const RECIPE_TEXT_KEYS: ReadonlySet<string> = new Set<string>();
@@ -226,10 +226,10 @@ export class SelectTextNotices {
   }
 }
 
-/** `forAll` customizations apply to every select, so their unknown keys warn once overall. */
+/** `forAll` extensions apply to every select, so their unknown keys warn once overall. */
 let forAllNotices = new SelectTextNotices();
 
-/** The notices shared by every select's `forAll` customizations. */
+/** The notices shared by every select's `forAll` extensions. */
 export function forAllTextNotices(): SelectTextNotices {
   return forAllNotices;
 }
@@ -567,7 +567,7 @@ let defaultResolver: SelectTextResolver | undefined;
 
 /**
  * Renders a text against a resolved config snapshot, as recipes receive it in `extraOptions`,
- * group builders, blocks and customization callbacks. Returns `""` when the text is "no text".
+ * group builders, blocks and extension callbacks. Returns `""` when the text is "no text".
  */
 export function renderSelectText(
   options: object,
