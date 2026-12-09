@@ -28,16 +28,18 @@ import { i18n } from "discourse-i18n";
 function customize(setup) {
   customizeSelects((selects) => selects.forAll(setup));
 }
+
+/** Replaces a `SelectHost` method with a spy, to count re-runs a cached source spy can't see. */
+function spyOnHostCallback(host, name) {
+  const spy = sinon.spy(host[name]);
+  Object.defineProperty(host, name, { configurable: true, value: spy });
+  return spy;
+}
+
 module("Integration | ui-kit | select | DSelect | list view", function (hooks) {
   setupRenderingTest(hooks);
 
   /** Action accessors need a standalone spy on their bound callback. */
-  function spyOnHostCallback(host, name) {
-    const spy = sinon.spy(host[name]);
-    Object.defineProperty(host, name, { configurable: true, value: spy });
-    return spy;
-  }
-
   test("renders explicit, derived and empty resolved option presentation on value rows", async function (assert) {
     const records = [
       {
@@ -938,12 +940,6 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
   setupRenderingTest(hooks);
 
   /** Wrap the bound action callback; action accessors cannot be spied on as methods. */
-  function spyOnHeldData(host, name) {
-    const spy = sinon.spy(host[name]);
-    Object.defineProperty(host, name, { configurable: true, value: spy });
-    return spy;
-  }
-
   function deferred() {
     let resolve;
     const promise = new Promise((res) => (resolve = res));
@@ -971,7 +967,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
       class Probe extends EngineProbe {
         constructor() {
           super(...arguments);
-          resolveSingle = spyOnHeldData(this.host, "resolveSingle");
+          resolveSingle = spyOnHostCallback(this.host, "resolveSingle");
         }
       }
       await render(
@@ -1118,7 +1114,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
     class Probe extends EngineProbe {
       constructor() {
         super(...arguments);
-        resolveMulti = spyOnHeldData(this.host, "resolveMulti");
+        resolveMulti = spyOnHostCallback(this.host, "resolveMulti");
       }
     }
     await render(
@@ -1209,7 +1205,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
     class Probe extends EngineProbe {
       constructor() {
         super(...arguments);
-        resolveMulti = spyOnHeldData(this.host, "resolveMulti");
+        resolveMulti = spyOnHostCallback(this.host, "resolveMulti");
       }
     }
     await render(
@@ -1631,7 +1627,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
       class Probe extends EngineProbe {
         constructor() {
           super(...arguments);
-          heldData = spyOnHeldData(
+          heldData = spyOnHostCallback(
             this.host,
             multiple ? "resolveMulti" : "resolveSingle"
           );
@@ -1655,12 +1651,11 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
       if (multiple) {
         await dSelect().open();
       }
-      const selector =
-        surface === "trigger"
-          ? ".d-select__value"
-          : surface === "chips"
-            ? '.d-select__chip[data-value="missing"]'
-            : '.d-select__strip-item[data-value="missing"]';
+      const selector = {
+        trigger: ".d-select__value",
+        chips: '.d-select__chip[data-value="missing"]',
+        strip: '.d-select__strip-item[data-value="missing"]',
+      }[surface];
       assert
         .dom(`${selector} .d-select__unresolved`)
         .hasText(
@@ -1777,12 +1772,11 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
       if (surface === "strip") {
         await dSelect().open();
       }
-      const selector =
-        surface === "trigger"
-          ? ".d-select__value"
-          : surface === "chips"
-            ? '.d-select .d-select__chip[data-value="missing"]'
-            : '.d-select__strip-item[data-value="missing"]';
+      const selector = {
+        trigger: ".d-select__value",
+        chips: '.d-select .d-select__chip[data-value="missing"]',
+        strip: '.d-select__strip-item[data-value="missing"]',
+      }[surface];
       const nameSelector = surface === "trigger" ? ".d-select" : selector;
       assert
         .dom(`${selector} .held-block__unresolved`)

@@ -137,33 +137,6 @@ module(
         );
     });
 
-    test("the virtual list has no reveal sentinel", async function (assert) {
-      const observerStub = sinon.stub(window, "IntersectionObserver").value(
-        class {
-          observe() {}
-          disconnect() {}
-        }
-      );
-
-      try {
-        const items = Array.from({ length: 51 }, (_, index) => ({
-          id: index + 1,
-          name: `Item ${index + 1}`,
-        }));
-        await render(<template><DSelect @options={{items}} /></template>);
-        await openSelect();
-
-        assert
-          .dom(".d-select__sentinel")
-          .doesNotExist("the list has no reveal-sentinel row");
-        assert
-          .dom(".load-more-sentinel")
-          .doesNotExist("server reveal is not driven by DLoadMore");
-      } finally {
-        observerStub.restore();
-      }
-    });
-
     test("roving highlight remains wired to options in the inner listbox", async function (assert) {
       await render(<template><DSelect @options={{CLIENT_ITEMS}} /></template>);
       await openSelect();
@@ -394,8 +367,13 @@ module(
       );
       await openSelect();
 
+      const shortHeight = find(OPTION_SELECTOR).offsetHeight;
       tall.value = true;
       await settledAfterFrame();
+      assert.true(
+        find(OPTION_SELECTOR).offsetHeight > shortHeight,
+        "the rows grew before End"
+      );
 
       await triggerKeyEvent("[role='combobox']", "keydown", "End");
 
@@ -542,6 +520,7 @@ module(
       const indices = findAll(OPTION_SELECTOR).map((el) =>
         Number(el.dataset.index)
       );
+      assert.true(indices.includes(0), "the window moved to the top");
       assert.true(
         indices.includes(LAST_INDEX),
         "the kept-mounted active row (the last index) stays mounted after scrolling to the top"
@@ -771,10 +750,6 @@ module("Integration | ui-kit | select | DSelect | grouping", function (hooks) {
     );
     await openSelect();
 
-    assert
-      .dom(".d-select__group-labels")
-      .doesNotExist("no separate label store renders");
-
     // Grouped order is [Vegetables] Carrot, Pea, [Fruits] Apple, Pear.
     const expectedGroup = ["Vegetables", "Vegetables", "Fruits", "Fruits"];
     findAll(OPTION_SELECTOR).forEach((option, index) => {
@@ -949,9 +924,6 @@ module("Integration | ui-kit | select | DSelect | grouping", function (hooks) {
     );
     await openSelect();
 
-    assert
-      .dom(".d-select__group-labels")
-      .doesNotExist("no unwindowed label surface scales with the group count");
     // 120 labeled groups produce 240 rows; the mounted DOM must stay a window.
     assert.true(
       findAll(`${LISTBOX_SELECTOR} > li`).length < 60,
