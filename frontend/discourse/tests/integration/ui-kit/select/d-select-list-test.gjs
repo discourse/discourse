@@ -395,7 +395,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       );
     });
 
-    test("DSelectList keeps Enter on a disabled row from submitting a form", async function (assert) {
+    test("DSelectList keeps Enter on a disabled row, or with no results, from submitting a form", async function (assert) {
       const options = [selectOption(FRUIT[1], { disabled: true }), FRUIT[0]];
       const onChange = sinon.spy();
       await render(
@@ -422,6 +422,19 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
       assert.true(enter.defaultPrevented, "Enter submits no form");
       assert.false(onChange.called, "the disabled row is not picked");
+
+      await type("zzz");
+      assert.dom("[role='listbox']").doesNotExist("nothing matches");
+      const noResults = new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      });
+      input().dispatchEvent(noResults);
+      assert.true(
+        noResults.defaultPrevented,
+        "Enter with no results submits no form"
+      );
     });
 
     test("DSelectList accepts mixed options and emits records", async function (assert) {

@@ -227,7 +227,7 @@ export default class ListComposer {
         : undefined;
     const extending = runs ? this.#trackExtension(filter, rawCount) : false;
 
-    const createCandidate = this.#createOption(options, filter);
+    const createCandidate = this.#createOption(options, filter, callerExtra);
     const hideSelected = this.#args.hideSelected;
     const include = (option: SelectOption) =>
       !hideSelected ||
@@ -857,7 +857,11 @@ export default class ListComposer {
     return [option];
   }
 
-  #createOption(options: SelectOption[], filter: string): SelectOption | null {
+  #createOption(
+    options: SelectOption[],
+    filter: string,
+    extras: readonly SelectOption[]
+  ): SelectOption | null {
     // At the cap nothing can be added, so a create row would only be a disabled suggestion.
     if (!filter || !this.#args.fixed.createOption || this.#getAtMaximum()) {
       return null;
@@ -884,11 +888,11 @@ export default class ListComposer {
     const built = this.#args.wrapEntry(
       this.#args.fixed.createOption(filter, this.#args.config)
     );
-    const key = this.#args.valueKey(this.#args.recordValue(built.record));
+    // A key already held or listed, by an extra too, can't be created again.
+    const key = this.#keyOf(built);
     if (
-      records.some(
-        (record) => this.#args.valueKey(this.#args.recordValue(record)) === key
-      )
+      this.#isSelected(built) ||
+      [...options, ...extras].some((option) => this.#keyOf(option) === key)
     ) {
       return null;
     }

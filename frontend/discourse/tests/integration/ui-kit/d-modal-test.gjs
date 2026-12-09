@@ -1204,17 +1204,34 @@ module("Integration | ui-kit | DModal", function (hooks) {
       this.onChange = () => {};
     });
 
-    test("Escape with a query clears it and keeps the modal open", async function (assert) {
+    test("a query, even one matching nothing, keeps Enter and Escape from the modal", async function (assert) {
+      let submitted = false;
+      const submit = () => (submitted = true);
       await render(
         <template>
           <DModal @closeModal={{this.closeModal}} @inline={{true}}>
             <:body>
               <DSelectList @onChange={{this.onChange}} @options={{FRUITS}} />
             </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{submit}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
           </DModal>
         </template>
       );
       const search = ".d-select.--list input[type='search']";
+
+      await fillIn(search, "zzz");
+      await triggerKeyEvent(search, "keydown", "Enter");
+      assert.false(submitted, "Enter with no results does not submit");
+
+      await triggerKeyEvent(search, "keydown", "Escape");
+      assert.dom(search).hasValue("", "Escape clears a query with no results");
+      assert.strictEqual(this.closed, 0, "and the modal stays open");
 
       await fillIn(search, "app");
       await triggerKeyEvent(search, "keydown", "Escape");

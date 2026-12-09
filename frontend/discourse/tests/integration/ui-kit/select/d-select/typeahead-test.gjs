@@ -869,13 +869,13 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
     );
   });
 
-  test("the empty state names the query, says only that nothing was found without one, and passes the query to a noResults function", async function (assert) {
+  test("the empty state names the query, even one that looks like a placeholder, says only that nothing was found without one, and passes the query to a noResults function", async function (assert) {
     const announce = spyAnnounce(this);
 
     await render(<template><Host /></template>);
-    await fillIn("[role='combobox']", "zzzz");
+    await fillIn("[role='combobox']", "zz%{z");
 
-    const message = i18n("d_select.no_results_for", { query: "zzzz" });
+    const message = i18n("d_select.no_results_for", { query: "zz%{z" });
     assert
       .dom(".d-select__empty")
       .hasText(message, "the drawn text names the query");

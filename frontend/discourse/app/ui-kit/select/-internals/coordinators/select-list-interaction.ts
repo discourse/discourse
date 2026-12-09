@@ -241,11 +241,8 @@ export default class SelectListInteraction {
       event.preventDefault();
       event.stopImmediatePropagation();
       this.#announcer.announceStillLoading();
-    } else if (
-      event.key === "Enter" &&
-      input.hasAttribute("aria-activedescendant")
-    ) {
-      // The active row owns Enter, even one it cannot pick, so it never submits a form.
+    } else if (event.key === "Enter") {
+      // Enter belongs to the list, even with no row to pick, so it never submits a form.
       event.preventDefault();
     }
   }

@@ -588,7 +588,7 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
       assert.strictEqual(items[0].record.name, "new-tag");
     });
 
-    test("does not offer create when an option's shown label already matches", function (assert) {
+    test("does not offer create when an option's label, a held value or an extra option already matches", function (assert) {
       const engine = new SelectEngine({
         allowCreate: true,
         createOption: (filter) => ({ id: filter, __create: true }),
@@ -607,6 +607,24 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
       assert.false(
         labelled.some((d) => d.flags.create),
         "no create item when the term matches the label the option shows"
+      );
+
+      const held = new SelectEngine({
+        multiple: true,
+        value: ["foo"],
+        allowCreate: true,
+        createOption: (filter) => ({ id: filter, name: filter }),
+        extraOptions: () => [{ id: "bar", name: "Everything" }],
+      });
+      held.setFilter("foo");
+      assert.false(
+        held.buildRows([]).some((d) => d.flags.create),
+        "no create item for a value already held"
+      );
+      held.setFilter("bar");
+      assert.false(
+        held.buildRows([]).some((d) => d.flags.create),
+        "no create item whose key an extra option already uses"
       );
     });
 

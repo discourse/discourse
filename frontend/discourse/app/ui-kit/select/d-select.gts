@@ -1184,6 +1184,8 @@ export default class DSelect extends Component<DSelectSignature> {
     {{#if this.presenter.describeHeldLabels}}
       {{#if this.engine.hasValue}}
         <DAsyncContent @asyncData={{this.heldSelection}}>
+          <:loading></:loading>
+          <:error></:error>
           <:content as |chips|>
             <ul class="sr-only" id={{this.heldLabelsId}}>
               {{#each chips key="key" as |chip|}}

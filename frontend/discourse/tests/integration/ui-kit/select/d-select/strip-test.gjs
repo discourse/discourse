@@ -736,7 +736,7 @@ module(
       assert.strictEqual(resolver.calls.length, 1, "one call");
     });
 
-    test("held-label resolution: opening the panel while chips resolve adds no request", async function (assert) {
+    test("held-label resolution: opening the panel while chips resolve adds no request and draws no spinner", async function (assert) {
       const resolver = delayedResolver(200);
 
       const rendering = render(
@@ -749,6 +749,9 @@ module(
         </template>
       );
       await waitFor(TRIGGER);
+      assert
+        .dom(".spinner")
+        .doesNotExist("the hidden held-labels list draws no loading spinner");
       const opening = click(TRIGGER);
       await waitFor(".d-select__panel .d-select__chips");
       await Promise.all([rendering, opening]);

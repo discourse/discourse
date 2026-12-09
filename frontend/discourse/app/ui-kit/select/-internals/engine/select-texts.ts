@@ -516,10 +516,11 @@ export class SelectTextResolver {
       );
       return undefined;
     }
-    if (result.includes("%{")) {
+    // Only i18n's marker for a missing value counts: the user's own query may contain "%{".
+    if (MISSING_VALUE.test(result)) {
       this.#invalid(
         key,
-        `DSelect: ${description} returned an unexpanded "%{" placeholder`
+        `DSelect: ${description} returned a text with a missing placeholder value`
       );
       return undefined;
     }
