@@ -218,5 +218,202 @@ module(
         .dom(postSelector(post2, { cloaked: true }))
         .exists("post 2 is still cloaked");
     });
+
+    test("cloaks off-screen posts between uncloaked post numbers when monotonic is false", async function (assert) {
+      const tracker = new PostStreamViewportTracker({ monotonic: false });
+      const posts = [50, 10, 20, 30, 5].map((number) => ({
+        id: 200 + number,
+        post_number: number,
+      }));
+
+      await render(
+        <template>
+          <div class="non-monotonic-posts">
+            {{#each posts key="id" as |post|}}
+              {{#let (tracker.getCloakingData post) as |cloakingData|}}
+                <div
+                  class={{if cloakingData.active "post-stream--cloaked"}}
+                  data-post-number={{post.post_number}}
+                  style={{cloakingData.style}}
+                  {{tracker.registerPost post}}
+                >
+                  {{#unless cloakingData.active}}
+                    <div style="height: 50px"></div>
+                  {{/unless}}
+                </div>
+              {{/let}}
+            {{/each}}
+          </div>
+        </template>
+      );
+
+      const move = (post, isIntersecting) => {
+        tracker.trackCloakedPosts({
+          target: this.element.querySelector(
+            `.non-monotonic-posts [data-post-number="${post.post_number}"]`
+          ),
+          isIntersecting,
+          intersectionRatio: isIntersecting ? 1 : 0,
+          intersectionRect: { height: isIntersecting ? 50 : 0 },
+        });
+      };
+
+      try {
+        // Post 50 and Post 5 are visible; posts 10, 20, 30 have post_numbers between
+        // 5 and 50 but are off-screen and must still be cloaked.
+        move(posts[0], true);
+        move(posts[1], false);
+        move(posts[2], false);
+        move(posts[3], false);
+        move(posts[4], true);
+
+        await waitFor(
+          `.non-monotonic-posts ${postSelector(posts[2], { cloaked: true })}`
+        );
+        await settled();
+
+        assert
+          .dom(
+            `.non-monotonic-posts ${postSelector(posts[0], { cloaked: false })}`
+          )
+          .exists("visible post 50 stays uncloaked");
+        assert
+          .dom(
+            `.non-monotonic-posts ${postSelector(posts[1], { cloaked: true })}`
+          )
+          .exists("off-screen post 10 is cloaked despite 5 < 10 < 50");
+        assert
+          .dom(
+            `.non-monotonic-posts ${postSelector(posts[2], { cloaked: true })}`
+          )
+          .exists("off-screen post 20 is cloaked despite 5 < 20 < 50");
+        assert
+          .dom(
+            `.non-monotonic-posts ${postSelector(posts[3], { cloaked: true })}`
+          )
+          .exists("off-screen post 30 is cloaked despite 5 < 30 < 50");
+        assert
+          .dom(
+            `.non-monotonic-posts ${postSelector(posts[4], { cloaked: false })}`
+          )
+          .exists("visible post 5 stays uncloaked");
+      } finally {
+        tracker.destroy();
+      }
+    });
+
+    test("precloakPost starts off-screen posts cloaked and uncloaks them on intersection", async function (assert) {
+      const tracker = new PostStreamViewportTracker({ monotonic: false });
+      const posts = [1, 2].map((number) => ({
+        id: 300 + number,
+        post_number: number,
+      }));
+
+      tracker.precloakPost(posts[1], 420);
+
+      await render(
+        <template>
+          <div class="precloaked-posts">
+            {{#each posts key="id" as |post|}}
+              {{#let (tracker.getCloakingData post) as |cloakingData|}}
+                <div
+                  class={{if cloakingData.active "post-stream--cloaked"}}
+                  data-post-number={{post.post_number}}
+                  style={{cloakingData.style}}
+                  {{tracker.registerPost post}}
+                >
+                  {{#unless cloakingData.active}}
+                    <div class="post-body" style="height: 50px"></div>
+                  {{/unless}}
+                </div>
+              {{/let}}
+            {{/each}}
+          </div>
+        </template>
+      );
+
+      try {
+        assert
+          .dom('.precloaked-posts [data-post-number="1"] .post-body')
+          .exists("non-precloaked post mounts its body");
+        assert
+          .dom('.precloaked-posts [data-post-number="2"].post-stream--cloaked')
+          .hasAttribute(
+            "style",
+            /height:420px/,
+            "pre-cloaked post starts cloaked with estimated height"
+          );
+        assert
+          .dom('.precloaked-posts [data-post-number="2"] .post-body')
+          .doesNotExist("pre-cloaked post does not mount its body initially");
+
+        tracker.trackCloakedPosts({
+          target: this.element.querySelector(
+            '.precloaked-posts [data-post-number="2"]'
+          ),
+          isIntersecting: true,
+          intersectionRatio: 1,
+          intersectionRect: { height: 50 },
+        });
+
+        await waitFor(
+          `.precloaked-posts ${postSelector(posts[1], { cloaked: false })}`
+        );
+        assert
+          .dom('.precloaked-posts [data-post-number="2"] .post-body')
+          .exists("pre-cloaked post mounts its body once intersecting");
+      } finally {
+        tracker.destroy();
+      }
+    });
+
+    test("does not cloak 0-height CSS-hidden posts", async function (assert) {
+      const tracker = new PostStreamViewportTracker({ monotonic: false });
+      const post = { id: 401, post_number: 1 };
+
+      await render(
+        <template>
+          <div class="hidden-container" style="display: none">
+            {{#let (tracker.getCloakingData post) as |cloakingData|}}
+              <div
+                class={{if cloakingData.active "post-stream--cloaked"}}
+                data-post-number={{post.post_number}}
+                style={{cloakingData.style}}
+                {{tracker.registerPost post}}
+              >
+                {{#unless cloakingData.active}}
+                  <div class="post-body" style="height: 50px"></div>
+                {{/unless}}
+              </div>
+            {{/let}}
+          </div>
+        </template>
+      );
+
+      try {
+        const el = this.element.querySelector(
+          '.hidden-container [data-post-number="1"]'
+        );
+        tracker.trackCloakedPosts({
+          target: el,
+          isIntersecting: false,
+          intersectionRatio: 0,
+          intersectionRect: { height: 0 },
+        });
+        await settled();
+
+        assert
+          .dom('.hidden-container [data-post-number="1"]')
+          .doesNotHaveClass(
+            "post-stream--cloaked",
+            "does not cloak a 0-height CSS-hidden post"
+          );
+        assert
+          .dom('.hidden-container [data-post-number="1"] .post-body')
+          .exists("keeps body mounted inside CSS-hidden container");
+      } finally {
+        tracker.destroy();
+      }
+    });
   }
 );
