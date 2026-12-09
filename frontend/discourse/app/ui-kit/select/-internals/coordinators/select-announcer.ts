@@ -507,6 +507,10 @@ export default class SelectAnnouncer {
     this.#resetSuppressionNextRunloop();
   }
 
+  /**
+   * Announces a selection change. Runs before the parent applies the value, and may call
+   * `onAddedWithQuery` when an add happened under a query.
+   */
   valueChanged(
     oldValues: SelectValue,
     nextValues: SelectValue,

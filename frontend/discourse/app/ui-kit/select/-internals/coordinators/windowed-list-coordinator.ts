@@ -321,6 +321,7 @@ export default class WindowedListCoordinator {
     return focused;
   }
 
+  /** Moves the cursor to a logical option index, translated to the row's raw index. */
   @action
   handleJump(target: number, direction: "forward" | "backward"): void {
     cancel(this.#jumpTimer);
@@ -365,6 +366,7 @@ export default class WindowedListCoordinator {
     this.#listboxApi?.remeasureViewport();
   }
 
+  /** Receives the list's roving API and replays the type-ahead keys held until it mounted. */
   @action
   registerListboxRoving(api: DRovingFocusApi | null): void {
     this.#listboxRoving = api;

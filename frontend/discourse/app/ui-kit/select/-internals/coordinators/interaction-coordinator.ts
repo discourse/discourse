@@ -329,11 +329,12 @@ export default class InteractionCoordinator {
     this.filterInput = element;
   }
 
+  /**
+   * DMenu's close hook. It can fire without a state change, so `@onClose` runs only on a real
+   * open-to-closed transition.
+   */
   @action
   handleClose(): void {
-    // DMenu can invoke its close hook without a real state change (closing an already-closed
-    // instance, teardown), so gate the consumer callback on an actual open→closed transition —
-    // consumers can then treat `@onClose` as exactly one notification per close.
     const wasExpanded = this.isExpanded;
     this.isExpanded = false;
     this.#closeRequested = false;
@@ -352,11 +353,12 @@ export default class InteractionCoordinator {
     }
   }
 
+  /**
+   * DMenu's show hook. It can fire without a state change, so `@onShow` runs only on a real
+   * closed-to-open transition; the input still refocuses on every click.
+   */
   @action
   handleShow(): void {
-    // DMenu can invoke its show hook without a real state change (clicking an already-open
-    // trigger re-enters `show`), so gate the consumer callback on an actual closed→open
-    // transition. The input still re-focuses on every click, which is the desired behavior.
     const wasExpanded = this.isExpanded;
     this.isExpanded = true;
     this.#closeRequested = false;
@@ -404,6 +406,7 @@ export default class InteractionCoordinator {
     }
   }
 
+  /** A focusable root opens on Enter, Space or an arrow, and clears on Backspace or Delete. */
   @action
   handleTriggerRootKeydown(event: KeyboardEvent): void {
     if (
@@ -627,6 +630,7 @@ export default class InteractionCoordinator {
     }
   }
 
+  /** The query input's keys: the controller's first, then the field's editing keys. */
   @action
   handleInputKeydown(event: KeyboardEvent): void {
     this.handleControllerKeydown(event);
@@ -642,6 +646,7 @@ export default class InteractionCoordinator {
     });
   }
 
+  /** Asks DMenu to close, marking the close as requested by the select. */
   closeMenu(): void {
     this.#closeRequested = true;
     this.#menu?.close();

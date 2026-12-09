@@ -201,6 +201,7 @@ export default class VariantPresenter
     );
   }
 
+  /** The listbox id for a focusable root's `aria-controls`, only while it is expanded. */
   get triggerRootControls(): string | undefined {
     return this.triggerTakesFocus && this.#isExpanded()
       ? this.#activeListboxId()
@@ -414,6 +415,7 @@ export default class VariantPresenter
     return this.ariaLabelledBy === this.captionId;
   }
 
+  /** The held value's label; a compact multi-select gives its count label instead. */
   get selectionLabel(): string | undefined {
     if (this.#getArgs().multiple && this.maxVisibleChips !== undefined) {
       const value = this.#engine.value;
@@ -488,6 +490,7 @@ export default class VariantPresenter
     return this.shouldAutoActivateFirst ? "first" : "none";
   }
 
+  /** The single held value's label, or the none option's label when it holds nothing. */
   get fallbackSelectionLabel(): string {
     return (
       this.heldNoneLabel ??

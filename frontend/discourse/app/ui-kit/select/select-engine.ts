@@ -127,6 +127,7 @@ interface PasteCandidate {
   record: SelectRecord;
 }
 
+/** A record's label field as a string, or `""` when it has none. */
 function selectRecordLabel(
   record: SelectRecord | null | undefined,
   labelField = "name"
@@ -167,23 +168,14 @@ const NO_LOCKED_KEYS: LockedKeys = Object.freeze({
 });
 
 /**
- * Headless, DOM-free controller for the ui-kit select family. It is **controlled**:
- * the parent owns the value (`@value`), which the engine reads live from its arguments
- * and never stores. The engine owns only internal UI state — the filter, a
- * reload nonce, and a resolved-item cache — plus the selection *logic*: it derives
- * `isSelected`/display from the value, builds the rendered record list (content
- * customizations + create-on-the-fly + special records), resolves a value id to its
- * display record(s), and emits `onChange(nextValue, record|records)` for the parent to apply.
- *
- * It renders nothing: `DSelect` and its internal parts drive the DOM from this public
- * API. Consumers and tests never touch the engine directly — they use `DSelect`'s args
- * and observe `onChange`/DOM. Internal parts receive the engine but only call its
- * public methods and read its frozen getters; there is no public mutable field.
+ * Headless controller for the select family. The parent owns `@value`; the engine reads it live
+ * and never stores it. It owns the filter, the reload nonce and the record ledger, builds the
+ * rows, and reports each change through `onChange`, `onDeselect` and `onSelect`.
  */
 export default class SelectEngine {
   #state = new SelectState();
 
-  // Fires the `@options`+`@load` misconfiguration warning at most once per engine.
+  /** Whether the `@options` plus `@load` warning has fired; it fires once per engine. */
   #dualSourceWarned = false;
 
   #args: SelectArgsView;
@@ -636,7 +628,7 @@ export default class SelectEngine {
     return this.#args.fixed.identifier;
   }
 
-  /** The live handle for action rows and content, options, load, and change customizations. */
+  /** The live handle for action rows and content, config, load, and change customizations. */
   get control(): SelectControl {
     return this.#control;
   }
@@ -655,15 +647,9 @@ export default class SelectEngine {
   }
 
   /**
-   * A stable-until-invalidated context object for the list `DAsyncContent`. Its identity
-   * changes when the filter, reload nonce, reveal cursor, or the effective local records
-   * change, which is what makes the list re-fetch.
-   *
-   * `options` is read synchronously here on purpose: a client source that changes must restart
-   * the list even on the debounced path, where the async function runs outside the cached
-   * computation and so cannot autotrack the source itself. Reading it in this `@cached` getter
-   * folds the options dependency into the context identity. Empty (and cheap) for a server
-   * source.
+   * The list `DAsyncContent`'s context. Its identity changes with the filter, reload nonce,
+   * reveal cursor or local options, which makes the list re-fetch. `options` is read here so a
+   * changed client source restarts the list even on the debounced path.
    */
   @cached
   get loadContext(): {
@@ -687,9 +673,7 @@ export default class SelectEngine {
    */
   @cached
   get filteredOptions(): readonly SelectOption[] {
-    // Copied AND frozen: `@cached` hands the same array to every reader in the render, so
-    // mutating it would corrupt what the engine itself reads next. Matches `buildRows`, which
-    // also yields a frozen projection.
+    // Copied and frozen: `@cached` hands the same array to every reader in the render.
     return Object.freeze([
       ...filterLocal(
         this.#args,
@@ -711,23 +695,16 @@ export default class SelectEngine {
   }
 
   /**
-   * The true result count when the source makes it knowable.
-   *
-   * A reported `total` outranks the count of rows actually navigable, deliberately: the engine
-   * cannot tell an honest total whose tail it has not fetched from an inflated one, so it
-   * trusts the source. A source that declares 500 and holds 90 therefore reports 500.
-   * Unavailable after consecutive reveals fail to add visible rows for the query.
+   * The result count when knowable: the reported `total` while more can load, the loaded count
+   * once the source is complete. Unavailable after consecutive reveals add no visible rows.
    */
   get total(): number | undefined {
     return this.#paged ? this.#paged.total() : this.filteredOptions.length;
   }
 
   /**
-   * How many SOURCE options are currently loaded — excludes specials and the create row, so it
-   * shares `total`'s population and a footer's `total - loadedCount` is a valid "how many more".
-   * Reads the live source count (a client source has them all; a paginating source has its
-   * accumulated page count), so it stays correct even while the list is unmounted (min-chars /
-   * error), unlike a render-time count of navigable rows.
+   * How many source options are loaded, excluding extra options and the create row, so
+   * `total - loadedCount` is how many more. Correct even while the list is unmounted.
    */
   get loadedCount(): number {
     return this.#args.fixed.isAsync
@@ -741,10 +718,7 @@ export default class SelectEngine {
    * The *initial* load is deliberately not pending: the listbox does not exist yet then,
    * its loading block does.
    *
-   * Derived from tracked state rather than an imperative flag, because the flag would have
-   * to be raised synchronously inside `loadOptions`, which runs during render, and so could
-   * never invalidate a consumer that had already read it — `aria-busy` would switch off
-   * but never on.
+   * Derived from tracked state, so a reader that already read it still sees it turn on.
    */
   get serverPending(): boolean {
     return this.#paged?.pending() ?? false;
@@ -877,6 +851,7 @@ export default class SelectEngine {
    * `maxLoaded` when configured.
    *
    * @param _context - Reactivity trigger only; unused.
+   * @param opts - The page request.
    * @returns Options, or a promise of options.
    */
   @bind
@@ -961,18 +936,13 @@ export default class SelectEngine {
   }
 
   /**
-   * Resolves a value to its display record(s) for the trigger `DAsyncContent`. Returns
-   * synchronously (no skeleton) when every id is covered by `valueRecords`,
-   * the resolve cache, or the client list; otherwise returns a promise. A held id that
-   * cannot resolve maps to a synthetic unresolved fallback (never `undefined`, never a
-   * rejection, whether the resolver throws or rejects); only an empty value (null single /
-   * empty multi) yields `undefined`, so the trigger shows its placeholder.
-   *
-   * Both arities share one path: single is a batch of one, narrowed back to a bare record so
-   * the trigger never sees a one-element array. Whatever the sync ladder doesn't already
-   * know resolves in a single call.
+   * Resolves a value to its display record(s) for the trigger `DAsyncContent`: synchronously when
+   * every id is known, otherwise a promise. An id that can't resolve maps to a fallback; only an
+   * empty value gives `undefined`. While an update other than a paste is pending, returns its
+   * `done` promise.
    *
    * @param value - The value (an id, or an array of ids).
+   * @param opts - The load request, with its abort signal.
    */
   @bind
   resolveSelection(
@@ -1059,6 +1029,7 @@ export default class SelectEngine {
     this.#listComposer.listHidden();
   }
 
+  /** The record's raw label field. */
   getRecordLabel(record: SelectRecord | null | undefined): string {
     return selectRecordLabel(record, this.#args.fixed.labelField);
   }
@@ -1077,6 +1048,7 @@ export default class SelectEngine {
     return record ? this.heldOption(record).label : "";
   }
 
+  /** The resolved label of a single held id, or `""` for none. Never starts a request. */
   getSingleSelectionLabel(value: SelectValue): string {
     if (value == null || Array.isArray(value)) {
       return "";
@@ -1187,9 +1159,7 @@ export default class SelectEngine {
         [this.#args.recordValue(record)],
         () => held
       );
-      // Re-picking the current value is a confirmation, not a change: emit nothing, but still
-      // close. Since the list restores the cursor to the selected option, this is the first
-      // keystroke after opening, and leaving it inert would read as a broken control.
+      // A re-pick emits nothing but still closes, so Enter on the restored cursor is not inert.
       if (!this.#args.multiple) {
         this.#args.hooks.requestClose?.();
       }
@@ -1199,10 +1169,7 @@ export default class SelectEngine {
     if (this.#isDisabledPick(entry)) {
       return;
     }
-    // The record is known to be unselected here, so this rejects genuine additions only. It is
-    // the single chokepoint every add reaches (pointer, keyboard and create-on-the-fly), so the
-    // cap cannot be walked around. Rejecting before the resolve cache leaves no trace of a
-    // selection that never happened.
+    // Rejects additions only. `selectMany` applies the same cap through `remaining`.
     if (this.atMaximum) {
       return;
     }
@@ -1623,7 +1590,6 @@ export default class SelectEngine {
       ...this.#changeContext(),
     };
 
-    // Change middleware wraps the controlled `onChange` and may veto it by not calling `next()`.
     this.#customizations.runChange(() => {
       // Programmatic writes reach this without a removal action, so locks are checked here.
       if (
@@ -1701,7 +1667,7 @@ export default class SelectEngine {
     if (this.#args.multiple) {
       if (values.length > 0) {
         const next = this.#coerceValue(values, lookUp) as SelectId[];
-        // Looked up even with no callback, as when the host always passed one.
+        // Looked up even with no callback: the lookup also accepts picks the parent applied.
         const records = this.#recordsFor(next, lookUp);
         callback?.(next, records, change);
       }
@@ -1713,8 +1679,7 @@ export default class SelectEngine {
     }
   }
 
-  // Best-effort synchronous resolution of a value to its record(s), from the escape
-  // hatch / cache / client list — never async (this feeds the `onChange` payload).
+  /** The records known now for a value. Never async. */
   #recordsFor(
     value: SelectValue,
     lookUp: (value: SelectId) => SelectRecord | undefined

@@ -35,7 +35,6 @@ import type {
 /** Live state yielded to the list's `:listHeader` and `:footer` blocks. */
 export type SelectListState = SelectPanelState;
 
-/** Public API for a persistent select with an optional static list body. */
 /** The arguments `DSelectList` shares with `DSelect`, documented there. */
 type SharedArgs =
   | "value"
@@ -216,6 +215,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
     return `${this.listboxId}-limit`;
   }
 
+  /** The listbox id for `aria-controls`, or `undefined` while no listbox renders. */
   get activeListboxId(): string | undefined {
     return this.interaction.listboxElement ? this.listboxId : undefined;
   }
