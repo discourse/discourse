@@ -3,7 +3,7 @@ import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
-import measurePlaceholder from "discourse/ui-kit/select/-internals/parts/measure-placeholder";
+import measurePlaceholder from "discourse/ui-kit/select/-internals/modifiers/measure-placeholder";
 import type SelectEngine from "discourse/ui-kit/select/select-engine";
 
 interface ComboboxQueryInputSignature {
@@ -112,7 +112,7 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
    * once `aria-describedby` is set.
    */
   get placeholderDescriptionId(): string | undefined {
-    return this.args.placeholder && this.args.describedBy
+    return this.args.placeholder && this.#describedByIds.length
       ? `${guidFor(this)}-placeholder`
       : undefined;
   }
@@ -127,10 +127,15 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
   }
 
   get describedBy(): string | undefined {
-    const ids = [this.placeholderDescriptionId, this.args.describedBy].filter(
+    const ids = [this.placeholderDescriptionId, ...this.#describedByIds].filter(
       Boolean
     );
     return ids.length ? ids.join(" ") : undefined;
+  }
+
+  /** The `@describedBy` ids, without the empty tokens a `concat` leaves. */
+  get #describedByIds(): string[] {
+    return (this.args.describedBy ?? "").split(" ").filter(Boolean);
   }
 
   /** No typing, no open when disabled. */

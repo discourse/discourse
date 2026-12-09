@@ -30,10 +30,9 @@ import SelectHost, {
   type SelectHostArgs,
 } from "discourse/ui-kit/select/-internals/coordinators/select-host";
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/types";
+import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
 import SingleTriggerDisplay from "discourse/ui-kit/select/-internals/parts/d-select/single-trigger-display";
-import describedBy from "discourse/ui-kit/select/-internals/parts/described-by";
-import keepAboveKeyboard from "discourse/ui-kit/select/-internals/parts/keep-above-keyboard";
 import MultiChips from "discourse/ui-kit/select/-internals/parts/multi-chips";
 import SelectPanel, {
   type SelectPanelState,
@@ -650,11 +649,15 @@ export default class DSelect extends Component<DSelectSignature> {
 
   /** Description for every display-only trigger, merged with consumer help. */
   get triggerDescribedBy(): string | undefined {
-    return describedBy(
-      this.presenter.describeHeldLabels && this.engine.hasValue
-        ? this.heldLabelsId
-        : undefined,
-      this.args.describedBy
+    return (
+      [
+        this.presenter.describeHeldLabels && this.engine.hasValue
+          ? this.heldLabelsId
+          : undefined,
+        this.args.describedBy,
+      ]
+        .filter(Boolean)
+        .join(" ") || undefined
     );
   }
 

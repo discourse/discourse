@@ -518,9 +518,9 @@ all belongs in the engine.
 
 ### Layout
 
-`-internals/` has one folder per layer: `engine/`, `coordinators/` and `parts/`. A file directly in
-a layer folder is shared by both components. A `d-select/` or `d-select-list/` subfolder holds
-what only that component uses.
+`-internals/` has one folder per layer: `engine/`, `coordinators/` and `parts/`, plus `modifiers/`.
+`parts/` holds only components. A file directly in a layer folder is shared by both components. A
+`d-select/` or `d-select-list/` subfolder holds what only that component uses.
 
 ```
 -internals/
@@ -530,6 +530,7 @@ what only that component uses.
     d-select-list/
   parts/
     d-select/
+  modifiers/
 ```
 
 Tests follow the same layout: `tests/unit/ui-kit/select/{engine,coordinators}/` and
@@ -576,10 +577,10 @@ Tests follow the same layout: `tests/unit/ui-kit/select/{engine,coordinators}/` 
   - `selection-strip.gts`: the held values listed inside the panel.
   - `multi-chips.gts`, `combobox-query-input.gts`, `held-value.gts` and `trigger-frame.gts`: the
     field pieces.
+  - `d-select/single-trigger-display.gts`: what a single `DSelect`'s trigger shows.
+- `modifiers/`: element modifiers the parts apply.
   - `keep-above-keyboard.ts`: the iOS keyboard correction.
   - `measure-placeholder.ts`: keeps a long placeholder whole beside chips.
-  - `described-by.ts`: joins description ids into one `aria-describedby` value.
-  - `d-select/single-trigger-display.gts`: what a single `DSelect`'s trigger shows.
 
 ### Why the panel is portaled
 

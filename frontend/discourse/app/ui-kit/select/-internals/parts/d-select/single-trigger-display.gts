@@ -1,11 +1,11 @@
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
+import { concat } from "@ember/helper";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DSkeleton from "discourse/ui-kit/d-skeleton";
 import type DSelectPresenter from "discourse/ui-kit/select/-internals/coordinators/d-select/presenter";
+import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
-import describedBy from "discourse/ui-kit/select/-internals/parts/described-by";
 import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
-import keepAboveKeyboard from "discourse/ui-kit/select/-internals/parts/keep-above-keyboard";
 import SelectEngine, {
   type SelectLoadRequest,
   type SelectRecord,
@@ -237,55 +237,51 @@ const SingleTriggerDisplay: TemplateOnlyComponent<SingleTriggerDisplaySignature>
         </DAsyncContent>
       {{/if}}
       {{#if @presenter.isDesktopTypeahead}}
-        <ComboboxQueryInput
-          aria-busy={{if @pending "true"}}
-          aria-invalid={{if @invalid "true"}}
-          aria-required={{if @engine.ariaRequired "true"}}
-          id={{@id}}
-          @ariaOwns={{true}}
-          {{! Only the resting held value needs a description. Pending feedback can also
-            render while focused, when the input must not describe that sibling. }}
-          @describedBy={{describedBy
-            (if
-              (and @hasSelectionBlock @engine.hasValue (not @triggerFocused))
-              @selectionId
-            )
-            @describedBy
-          }}
-          @disabled={{@presenter.isDisabled}}
-          @displayValue={{if
-            (or
-              @pending
-              (and @hasSelectionBlock @engine.hasValue (not @triggerFocused))
-            )
-            ""
-            @presenter.fallbackSelectionLabel
-          }}
-          @editing={{@editing}}
-          @engine={{@engine}}
-          @expanded={{@expanded}}
-          @label={{@presenter.ariaLabelText}}
-          @labelledBy={{@presenter.ariaLabelledBy}}
-          @listboxId={{@listboxId}}
-          @onBlur={{@onBlur}}
-          @onEdit={{@onEdit}}
-          @onOpen={{@showMenu}}
-          @onRequestClose={{@closeMenu}}
-          {{! No placeholder once a value is chosen: the value is shown either in this input
-            (default) or in the sibling selection presentation (with a :selection block),
-            so a placeholder would otherwise sit next to it. }}
-          @placeholder={{unless
-            (or @pending @presenter.showsValue)
-            @placeholder
-          }}
-          @registerInput={{@registerInput}}
-          @selectLabelOnAppear={{@hasSelectionBlock}}
-          @shouldSelectOnFocus={{@shouldSelectOnFocus}}
-          {{on "paste" @onPaste}}
-          {{keepAboveKeyboard @shouldCorrectKeyboardOcclusion}}
-          {{on "keydown" @onInputKeydown}}
-          {{on "focus" @onFocus}}
-        />
+        {{#let
+          (and @hasSelectionBlock @engine.hasValue (not @triggerFocused))
+          as |showsHeld|
+        }}
+          <ComboboxQueryInput
+            aria-busy={{if @pending "true"}}
+            aria-invalid={{if @invalid "true"}}
+            aria-required={{if @engine.ariaRequired "true"}}
+            id={{@id}}
+            @ariaOwns={{true}}
+            {{! Only the resting held value needs a description. Pending feedback can also
+              render while focused, when the input must not describe that sibling. }}
+            @describedBy={{concat (if showsHeld @selectionId) " " @describedBy}}
+            @disabled={{@presenter.isDisabled}}
+            @displayValue={{if
+              (or @pending showsHeld)
+              ""
+              @presenter.fallbackSelectionLabel
+            }}
+            @editing={{@editing}}
+            @engine={{@engine}}
+            @expanded={{@expanded}}
+            @label={{@presenter.ariaLabelText}}
+            @labelledBy={{@presenter.ariaLabelledBy}}
+            @listboxId={{@listboxId}}
+            @onBlur={{@onBlur}}
+            @onEdit={{@onEdit}}
+            @onOpen={{@showMenu}}
+            @onRequestClose={{@closeMenu}}
+            {{! No placeholder once a value is chosen: the value is shown either in this input
+              (default) or in the sibling selection presentation (with a :selection block),
+              so a placeholder would otherwise sit next to it. }}
+            @placeholder={{unless
+              (or @pending @presenter.showsValue)
+              @placeholder
+            }}
+            @registerInput={{@registerInput}}
+            @selectLabelOnAppear={{@hasSelectionBlock}}
+            @shouldSelectOnFocus={{@shouldSelectOnFocus}}
+            {{on "paste" @onPaste}}
+            {{keepAboveKeyboard @shouldCorrectKeyboardOcclusion}}
+            {{on "keydown" @onInputKeydown}}
+            {{on "focus" @onFocus}}
+          />
+        {{/let}}
       {{/if}}
     {{else if @presenter.iconOnly}}
       {{! Icon-only trigger: the leading icon and caret (from TriggerFrame) are the whole
