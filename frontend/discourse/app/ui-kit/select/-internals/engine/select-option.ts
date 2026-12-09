@@ -153,6 +153,7 @@ class Option<T extends object> {
    * The same record with settings merged.
    *
    * @param settings - `undefined` keeps a setting and `null` clears it.
+   * @returns A new option for the same record; this one is unchanged.
    */
   with(settings: SelectOptionSettings<T> = {}): Option<T> {
     return new Option(
@@ -265,6 +266,7 @@ function build<T extends object>(
  *
  * @param entry - The record, or an option to give more settings.
  * @param settings - What the option does; `undefined` keeps a setting and `null` clears it.
+ * @returns The option.
  */
 export function selectOption(
   entry: SelectResolvedOption,
@@ -296,7 +298,11 @@ export function isSelectOption(value: unknown): value is SelectOption<object> {
   return Option.is(value);
 }
 
-/** The record behind a list entry, wrapped or not. A resolved option stands for its record. */
+/**
+ * The record behind a list entry, wrapped or not. A resolved option stands for its record.
+ *
+ * @returns The record.
+ */
 export function recordOf(entry: SelectResolvedOption): SelectRecord;
 export function recordOf<T extends object>(entry: SelectOptionLike<T>): T;
 export function recordOf<T extends object>(entry: SelectOptionLike<T>): T {
@@ -340,10 +346,7 @@ export function engineOption<T extends object>(
   return build(record, settings, kind);
 }
 
-/**
- * Whether two options were given the same settings, compared entry by entry, so an option
- * rebuilt with equal settings reads as unchanged.
- */
+/** Whether two settings objects hold the same values. */
 export function sameSettings(
   a: Readonly<SelectOptionSettings<object>>,
   b: Readonly<SelectOptionSettings<object>>

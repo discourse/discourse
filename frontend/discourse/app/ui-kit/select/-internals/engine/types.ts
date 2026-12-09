@@ -5,14 +5,14 @@ import type { SelectKindTexts, SelectTextWrapper } from "./select-texts.ts";
 import type { SelectionOrigin } from "./selection-updates.ts";
 
 /**
- * A single record's value id. Items carry arbitrary, dynamically-keyed fields, so the
+ * A single record's value id. Records carry arbitrary, dynamically-keyed fields, so the
  * value read out of a record is `unknown` rather than a fixed scalar type.
  */
 export type SelectId = unknown;
 
 /**
  * The controlled value: a single id (or `null`) for single-select, or a (frozen) id
- * array for multi-select.
+ * array for multi-select. `SelectId` is `unknown`, so the type doesn't check the array shape.
  */
 export type SelectValue = SelectId | readonly SelectId[] | null;
 
@@ -193,7 +193,7 @@ export interface SelectReloadRequest {
 }
 
 /**
- * The live handle for action rows and content, options, load, and change customizations.
+ * The live handle for action rows and content, config, load, and change customizations.
  * The object stays frozen for the select's life. Its methods are for event time,
  * never for render-time callbacks, and do nothing once the select is destroyed.
  */
@@ -222,7 +222,10 @@ export interface SelectControl {
   ): Promise<void>;
 }
 
-/** The write authority and cancellation signal of one update, without overlay or update controls. */
+/**
+ * The write authority and cancellation signal of one update, without overlay or update
+ * controls.
+ */
 export interface SelectUpdateScope {
   /**
    * Cancels work with an `AbortError` when superseded or destroyed.
@@ -251,19 +254,6 @@ export type SelectGroupBoundaryBuilder = (
   config: SelectConfig
 ) => string | SelectOption | null | undefined;
 
-/**
- * What a {@link SelectEngine} is constructed with.
- *
- * Function-valued options are invoked with an unspecified receiver — read the provided
- * arguments, never `this`. Where a callback acts on the select, it is handed a
- * {@link SelectControl} (see {@link SelectOptionSettings#onSelect}).
- *
- * The `get*` reader options are the live counterparts of the plain option beside each:
- * they reflect runtime changes to the underlying `@arg`, while the plain static option
- * is a construction-time snapshot for direct,
- * non-reactive consumers. A component wires these to its live args; the engine re-applies
- * each default on read.
- */
 /** Builds the held records from the resolved config. */
 export type SelectValueRecordsBuilder = (
   config: SelectConfig
@@ -271,7 +261,7 @@ export type SelectValueRecordsBuilder = (
 
 /** What `onChange`, `onSelect` and `onDeselect` receive besides the values and records. */
 export interface SelectChange {
-  /** Marks a clear, which keeps any locked values, from removing a record. */
+  /** `"clear"` when the selection was cleared (locked values stay); absent when records were removed one by one. */
   reason?: "clear";
   /** The config snapshot shared with the change middleware. */
   config: SelectConfig;
@@ -289,9 +279,9 @@ export type SelectChangeHandler = (
 
 /**
  * The call site's arguments, as a select passes them to its engine: the component's own
- * argument object, read on every access, so a changed `@arg` reaches every reader. The keys the
- * engine reads once, at construction, say so. The presentation arguments are read from the same
- * object.
+ * argument object, read on every access, so a changed `@arg` reaches every reader. Sources,
+ * field names, grouping and the builders are read once, at construction (`FIXED_KEYS` in
+ * select-args.ts); the rest is read live. Function arguments are called with no receiver.
  */
 export interface SelectEngineInit extends SelectPresentationArgs {
   /** Multi-select when true (drives value shape, chips, and close-on-select). */
@@ -395,21 +385,11 @@ export interface SelectEngineInit extends SelectPresentationArgs {
   /**
    * Hard cap on a multi-select's selection count. Ignored when not `multiple`; `false` means
    * no cap. Numbers below `1` and NaN also mean no cap but warn once per engine in development.
-   * At the cap every add is refused: pointer, keyboard and create-on-the-fly all reach the
-   * same guard. Every unselected ordinary option reports itself disabled, and no create row is
+   * At the cap every unselected ordinary option reports itself disabled, and no create row is
    * offered. See {@link SelectEngine#atMaximum}.
    *
-   * The cap is measured against the value read at activation time, so it holds for a consumer
-   * that applies the emitted value synchronously and by replacement (the contract this
-   * controlled component already assumes). One that applies it asynchronously, or merges
-   * additively, can still land over the cap: two activations racing a pending update both read
-   * the pre-update value. The engine deliberately keeps no selection state of its own, so it
-   * cannot reserve a pending slot. Count validation at submit time belongs to the consuming
-   * form, not here.
-   *
-   * It never trims an existing value: a caller that arrives already over the cap keeps every
-   * held id and can still remove them, because silently dropping data on mount is worse than
-   * showing an over-cap selection.
+   * The cap is checked against the value at activation, so a parent that applies changes late
+   * can exceed it. It never trims a value that arrives over the cap.
    */
   maximum?: number | false;
 
@@ -462,12 +442,12 @@ export interface SelectEngineInit extends SelectPresentationArgs {
    * Unlike a resolver, it is read reactively, so records may arrive after mount — a consumer
    * loading them itself can hand them over when they land and every selection surface
    * refreshes. Pass a new list or record rather than changing one in place, unless it is
-   * tracked; a record's id must never change in place. A resolver cannot do that: its outcome is cached, including the failure, and
-   * only `reload()` retries it.
+   * tracked; a record's id must never change in place. A resolver cannot do that: its outcome
+   * is cached, including the failure, and only `reload()` retries it.
    *
    * A function receives the resolved config and returns the records, so a held record's name can
-   * come from a text (`renderSelectText(options, key)`). It is rebuilt when the options or what
-   * it reads change.
+   * come from a text (`renderSelectText(config, key)`). It is rebuilt when the config or what it
+   * reads changes.
    */
   valueRecords?:
     | SelectOptionLike
@@ -527,7 +507,8 @@ export interface SelectEngineInit extends SelectPresentationArgs {
 
   /**
    * `(snapshot, config) => options` the select adds beside its source (e.g. an "uncategorized"
-   * option or an action). They lead the list, and no query filters them.
+   * option or an action). They lead the list, or end it with `position: "end"`, and no query
+   * filters them.
    */
   extraOptions?: (
     snapshot: SelectSnapshot,

@@ -49,7 +49,10 @@ export function isThenable<T>(value: T | Promise<T>): value is Promise<T> {
   );
 }
 
-/** A loader's answer with its entries as options; any other shape is left for the source to judge. */
+/**
+ * A loader's answer with its entries as options; any other shape is left for the source to
+ * judge.
+ */
 function wrapAnswer<T>(answer: T, wrap: Wrap): T {
   if (Array.isArray(answer)) {
     return answer.map(wrap) as T;
@@ -172,7 +175,7 @@ const CORE_CONFIG_KEYS = new Set<keyof SelectPresentationConfig>([
   "disabled",
 ]);
 
-/** Texts a wrapper can never change: the required texts, and the none row's and loading status's. */
+/** Texts a recipe may not wrap; checked in development. */
 const UNWRAPPABLE_TEXTS = new Set([
   ...REQUIRED_SELECT_TEXTS,
   "noneLabel",
@@ -292,7 +295,7 @@ export interface SelectCustomizationSpec {
 /** A setup has per-select closure state and may only register synchronous declarations. */
 type Setup = (spec: SelectCustomizationSpec, names: SelectNames) => unknown;
 
-/** The mutable value passed to the single select transformer. */
+/** The registry the `select-customizations` value transformer receives. */
 export interface SelectCustomizationRegistry {
   /** Registers a setup for every select. */
   forAll(setup: Setup): void;
@@ -304,22 +307,17 @@ export interface SelectCustomizationRegistry {
 
 /** Isolated declarations from one setup; committed only when the setup succeeds. */
 class Declarations {
-  /** Content steps, in declaration order. */
   content: Content[] = [];
 
-  /** Option attributes steps, in declaration order. */
   optionAttributes: OptionAttributes[] = [];
 
-  /** Config steps, in declaration order. */
   config: Config[] = [];
 
   /** The tier of each config step: 0 for `forAll`, 1 for `forKind`, 2 for `forIdentifier`. */
   configTiers: number[] = [];
 
-  /** Loader steps, in declaration order. */
   load: Load[] = [];
 
-  /** Change middleware, in declaration order. */
   change: Change[] = [];
 }
 
@@ -356,7 +354,7 @@ export default class SelectCustomizations {
 
   #names: SelectNames;
 
-  /** each text notice is given once per select, however often its config resolves again. */
+  /** Each text notice is given once per select, however often its config resolves again. */
   #notices = new SelectTextNotices();
 
   /** Collects all registrations before running matching setups in tier order. */
@@ -758,9 +756,9 @@ export default class SelectCustomizations {
   }
 
   /**
-   * One layer of texts, frozen, with unknown keys left out. They assert in development for a
-   * call site or a customization, except in `forAll`, where a key may belong to a kind this
-   * select isn't, so it warns once. A recipe's own layer (`source` null) never warns.
+   * One layer of texts, frozen, without unknown keys. In development an unknown key asserts. In
+   * `forAll` it warns once instead, except a reserved recipe key (skipped) and a known key in
+   * another case (asserts). A recipe's own layer never reports.
    */
   #textLayer(
     texts: unknown,

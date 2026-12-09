@@ -1,12 +1,12 @@
 import { assert } from "@ember/debug";
 
 /**
- * Starts every key the engine builds for a row of its own (group rows, the none row, loading
- * skeletons). A record key that already starts with it is escaped, so the two never collide.
+ * Starts every key the engine builds for a row with no value key of its own. A record key that
+ * starts with it is escaped, so the two never collide.
  */
 export const ENGINE_KEY_PREFIX = "__ds:";
 
-/** A key for a row the engine builds. `tag` never starts with {@link ENGINE_KEY_PREFIX}. */
+/** Prefixes a row key with the reserved namespace. */
 export function engineKey(tag: string): string {
   return `${ENGINE_KEY_PREFIX}${tag}`;
 }

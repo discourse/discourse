@@ -19,7 +19,10 @@ export interface ResolvedOptionFields {
   descriptionField?: string;
 }
 
-/** Which surface asks for a resolved option. Each keeps its own memo; the record is the same in both. */
+/**
+ * Which surface asks for a resolved option. Each keeps its own memo; both share the record
+ * whenever the ledger knows the key.
+ */
 export type ResolvedOptionView =
   | { kind: "list"; input: SelectOptionLike }
   | { kind: "held"; input?: SelectOptionLike };
@@ -35,7 +38,7 @@ export interface ResolvedOptionContributions {
   answer?: SelectOptionLike;
 }
 
-/** What the engine provides an {@link ResolvedOptions}. */
+/** What the engine gives a {@link ResolvedOptions}. */
 export interface ResolvedOptionSources {
   fields(): ResolvedOptionFields;
   valueOf(record: SelectRecord): SelectId;
@@ -65,12 +68,11 @@ const NO_PROPERTIES: Readonly<SelectOptionSettings> = Object.freeze({});
 type ResolvedOptionAction = (control: SelectControl) => void;
 
 /**
- * One option as every surface shows it: one per value key, owned by the engine. Its explicit
+ * One option as every surface shows it, owned by the engine. Its explicit
  * properties are merged from every source that knows the key; what no source set is derived
  * from the record, and only when read, so building a resolved option never reads presentation.
  */
 export class SelectResolvedOption {
-  /** Whether a value is a resolved option the engine built, as opposed to a look-alike object. */
   #key: string | null;
   #record: SelectRecord;
   #unresolved: boolean;
@@ -163,6 +165,7 @@ export class SelectResolvedOption {
       : this.#derived(this.#sources.fields().descriptionField);
   }
 
+  /** Whether the merged settings disable the option. */
   get disabled(): boolean {
     return !!this.#properties.disabled;
   }
@@ -184,9 +187,9 @@ export class SelectResolvedOption {
 }
 
 /**
- * Builds and memoises the resolved options for one engine. Every lookup re-reads the record and each
- * source's contribution, and returns the memoised resolved option only while both are unchanged, so a
- * resolved option's identity changes exactly when what it shows can.
+ * Builds and memoises the resolved options, one memo for the list and one for held values. A
+ * memoised option is reused while its record, unresolved state and settings are unchanged; what it
+ * derives from the record is read live.
  */
 export class ResolvedOptions {
   #sources: ResolvedOptionSources;

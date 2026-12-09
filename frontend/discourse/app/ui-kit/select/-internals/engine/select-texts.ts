@@ -15,8 +15,8 @@ export interface SelectTextContext {
   /** Whether the select holds several values. */
   readonly multiple: boolean;
   /**
-   * Renders another text. For the text being evaluated, it returns the layer below; inside a
-   * wrapper it returns the merged result the wrapper received.
+   * Renders another text from its layers, without its wrapper. For the text being evaluated, it
+   * returns the layer below; inside a wrapper it returns what the wrapper received.
    */
   text(key: string, values?: object): string;
 }
@@ -52,13 +52,9 @@ export type SelectTexts<K extends string = string> = Readonly<
 /**
  * A recipe's texts: one layer, or a list of layers, lowest first.
  *
- * A list keeps each layer separate, so a function in a higher layer can build on the layer before
- * it: `context.text(ownKey)` reads that layer's entry for the same key, and returning `null` or
- * `undefined` hands the key back to it. Spreading the layers into one object loses both, because
- * the higher entry replaces the lower one, so they reach the engine's default instead. Pass a list
- * when a recipe built on another decorates or defers to the inner recipe's texts; when every
- * higher entry simply replaces the lower one, a spread object is simpler and renders the same.
- * Every layer's non-engine keys are declared.
+ * A list keeps each layer separate. In a higher layer, `context.text(ownKey)` and a `null` result
+ * reach the layer below. A spread object loses both. Each layer's non-engine keys become the
+ * kind's text keys.
  */
 export type SelectKindTexts = SelectTexts | readonly SelectTexts[];
 
@@ -138,7 +134,7 @@ export type SelectCoreTextKey =
 /** The texts a call site can set on a select: the engine's own. */
 export type SelectCoreTexts = SelectTexts<SelectCoreTextKey>;
 
-/** Every engine text's default; each points at an existing translation. */
+/** Every engine text's default. */
 export const DEFAULT_SELECT_TEXTS: Readonly<
   Record<SelectCoreTextKey, SelectText>
 > = Object.freeze({
@@ -177,7 +173,7 @@ export const DEFAULT_SELECT_TEXTS: Readonly<
   ) as Record<(typeof TRANSLATED_TEXTS)[number], SelectText>),
 });
 
-/** The texts that name a control or a group, so they can never be empty. */
+/** The texts a select can't work without, so they can never be empty. */
 export const REQUIRED_SELECT_TEXTS: ReadonlySet<string> = new Set([
   "ariaLabel",
   "clear",
@@ -533,7 +529,7 @@ export class SelectTextResolver {
   }
 
   #emptyMessage(key: string): string {
-    return `DSelect: the "${key}" text can't be empty, because it names a control or a group`;
+    return `DSelect: the "${key}" text can't be empty`;
   }
 
   /**

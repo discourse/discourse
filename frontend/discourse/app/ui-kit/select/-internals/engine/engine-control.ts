@@ -53,7 +53,6 @@ export default class EngineControl implements SelectControl {
     }
   }
 
-  /** Starts a new query while the select is alive, preserving update authority. */
   reload(request?: SelectReloadRequest): void {
     if (!isDestroying(this.#engine)) {
       this.#engine.reload(request);
@@ -66,7 +65,6 @@ export default class EngineControl implements SelectControl {
     }
   }
 
-  /** Adds a batch while the select is alive. */
   selectMany(entries: readonly SelectOptionLike[]): void {
     if (!isDestroying(this.#engine)) {
       this.#engine.selectMany(entries, { programmatic: true });

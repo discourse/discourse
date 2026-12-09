@@ -25,7 +25,10 @@ export type SelectionOrigin = (
   };
 };
 
-/** One update: its scope, the `done` barrier the trigger waits on, and the value keys it still owns. */
+/**
+ * One update: its scope, the `done` barrier the trigger waits on, and the value keys it still
+ * owns.
+ */
 export class UpdateRecord {
   readonly done: Promise<void>;
   readonly scope: SelectUpdateScope;
@@ -57,6 +60,7 @@ export class UpdateRecord {
     this.#controller.abort();
   }
 
+  /** Ends the work and releases the barrier; a queued commit stays valid. */
   end(): void {
     this.ended = true;
     this.#resolve();
@@ -80,6 +84,7 @@ export default class SelectionUpdates {
     this.#state = opts.state;
   }
 
+  /** The current async update's barrier, or `undefined` once it is no longer current. */
   get done(): Promise<void> | undefined {
     const update = this.#state.update;
     return update && update === this.#current ? update.done : undefined;
@@ -94,6 +99,7 @@ export default class SelectionUpdates {
     return this.pending && !!this.#state.update?.paste;
   }
 
+  /** Revokes the current update unless the write comes from it. */
   handleIntent(origin?: SelectionOrigin): void {
     if (!origin?.record || origin.record !== this.#current) {
       this.supersede();
@@ -119,6 +125,7 @@ export default class SelectionUpdates {
     return true;
   }
 
+  /** Revokes, ends and aborts the current update. */
   supersede(): void {
     const record = this.#current;
     if (record) {

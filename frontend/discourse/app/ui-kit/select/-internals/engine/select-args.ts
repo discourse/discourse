@@ -23,7 +23,10 @@ import { renderSelectText } from "./select-texts.ts";
 /** The default `kindContext` and `instanceContext` data when none was provided. */
 const EMPTY_CONTEXT: object = Object.freeze({});
 
-/** The arguments read once, at construction. A later change to one of them has no effect. */
+/**
+ * The arguments copied as given at construction. `fixed` adds the defaulted ones; none of them
+ * reacts to a later change.
+ */
 const FIXED_KEYS = [
   "kind",
   "identifier",
@@ -140,11 +143,11 @@ export default class SelectArgsView {
     });
   }
 
-  /** Whether composed options omit the held selection. */
   get hideSelected(): boolean {
     return this.live.hideSelected ?? false;
   }
 
+  /** Whether the select holds several values; a host override wins over `@multiple`. */
   get multiple(): boolean {
     return this.hooks.multiple?.() ?? this.live.multiple ?? false;
   }
@@ -153,6 +156,7 @@ export default class SelectArgsView {
     return this.hooks.locked?.() ?? false;
   }
 
+  /** The query length a search needs: `0` when omitted. Asserts below 2. */
   get minChars(): number {
     const minChars = this.live.minChars;
     assert(
@@ -330,7 +334,10 @@ export default class SelectArgsView {
     return index.get(key);
   }
 
-  /** Connects engine-owned resolution without making raw option reads depend on it. */
+  /**
+   * Gives the view its config reader. Call it once, before `config`, `noneLabel` or a
+   * `valueRecords` builder is read.
+   */
   attachResolvedOptions(read: () => SelectConfig): void {
     this.#readResolvedOptions = read;
   }
