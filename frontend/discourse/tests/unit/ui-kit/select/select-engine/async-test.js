@@ -1,3 +1,4 @@
+import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import { destroy } from "@ember/destroyable";
 import { isSettled, settled } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
@@ -200,16 +201,14 @@ module(
         load: (filter) => [{ id: filter || "row", name: "Row" }],
       });
       await engine.loadOptions(engine.loadContext);
+      const reader = createCache(() => engine.immediateLoadFeedback);
 
-      assert.false(
-        engine.immediateLoadFeedback,
-        "a settled list is not flagged"
-      );
+      assert.false(getValue(reader), "a settled list is not flagged");
 
       engine.control.reload({ immediate: true });
       assert.true(
-        engine.immediateLoadFeedback,
-        "an immediate reload flags its query"
+        getValue(reader),
+        "an immediate reload flags its query, also for a reader that saw it unflagged"
       );
 
       engine.control.reload();

@@ -281,7 +281,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
         }}
         @filterInput={{this.interaction.filterInput}}
         @hideEmptyQuery={{true}}
-        @hintRole={{if this.interaction.focused "status"}}
         @host={{this.host}}
         @label={{this.presenter.ariaLabelText}}
         @limitId={{this.limitId}}

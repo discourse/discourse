@@ -1042,10 +1042,9 @@ module(
 
         assert
           .dom(limit)
-          .hasAttribute(
+          .doesNotHaveAttribute(
             "role",
-            "status",
-            `${name}: the limit message is a status region`
+            `${name}: the announcer alone speaks the limit, so no live region repeats it`
           )
           .hasText(
             message,

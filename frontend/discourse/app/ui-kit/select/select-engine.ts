@@ -403,10 +403,9 @@ export default class SelectEngine {
    * shows without the usual delay. Any later query, typed or reloaded, clears it.
    */
   get immediateLoadFeedback(): boolean {
-    return (
-      this.#immediateQueryKey !== null &&
-      this.#immediateQueryKey === this.queryKey
-    );
+    // The tracked key is read first, so every reader re-runs when a reload marks it.
+    const key = this.queryKey;
+    return this.#immediateQueryKey !== null && this.#immediateQueryKey === key;
   }
 
   /**
@@ -1657,7 +1656,8 @@ export default class SelectEngine {
     const key = this.#args.valueKey(this.#args.recordValue(record))!;
     return {
       key,
-      record: this.#valueResolver.authorityRecord(key) ?? record,
+      record:
+        (key != null && this.#valueResolver.authorityRecord(key)) || record,
       input: this.#listComposer.pickInput(entry),
     };
   }

@@ -996,7 +996,6 @@ export default class DSelect extends Component<DSelectSignature> {
               footer=(and (has-block "footer") (not @suppressFooter))
             }}
             @filterInput={{this.interaction.filterInput}}
-            @hintRole="status"
             @host={{this.host}}
             @label={{this.presenter.ariaLabelText}}
             @labelledBy={{this.presenter.ariaLabelledBy}}

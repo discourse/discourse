@@ -172,8 +172,6 @@ interface SelectPanelSignature<State> {
     limitMessage?: string;
     /** Stable id for the selection-limit hint. */
     limitId: string;
-    /** Live-region role for the selection-limit hint; omitted while it should stay quiet. */
-    hintRole?: "status";
     /** The held items' strip above the results, drawn while `show` is true. */
     strip?: {
       show: boolean;
@@ -292,12 +290,11 @@ export default class SelectPanel<State> extends Component<
     {{yield to="field"}}
     {{#if @limitMessage}}
       {{! A pinned top zone (sibling of the list, above it), so the cap/floor hint never
-        stacks with the footer or an error body. Announced through the a11y service (a mounted
-        live region speaks unreliably); the node stays a status region for sighted users. }}
+        stacks with the footer or an error body. Only the announcer speaks it: a live region
+        here would read it a second time. }}
       <div
         class="d-select__limit"
         id={{@limitId}}
-        role={{@hintRole}}
         {{didInsert @host.announcer.announceLimitOnEntry @limitMessage}}
         {{didUpdate @host.announcer.announceLimit @limitMessage @reportsActive}}
       >
