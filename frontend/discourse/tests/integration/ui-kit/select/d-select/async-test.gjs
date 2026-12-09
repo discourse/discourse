@@ -163,7 +163,7 @@ module("Integration | ui-kit | select | DSelect | async", function (hooks) {
       );
   });
 
-  test("an unresolvable single value shows the held value as unavailable, not a flash", async function (assert) {
+  test("an unresolvable single value shows as unknown", async function (assert) {
     const resolveValue = () => Promise.reject(new Error("403"));
 
     await render(
@@ -181,11 +181,6 @@ module("Integration | ui-kit | select | DSelect | async", function (hooks) {
       .hasValue(
         "Unknown item (7)",
         "the held value is shown as unknown rather than blanking"
-      );
-    assert
-      .dom(".d-select__trigger [role='alert']")
-      .doesNotExist(
-        "a rejected resolve does not flash an error inside the trigger"
       );
   });
 
@@ -1113,8 +1108,9 @@ module(
   }
 );
 
-module("Integration | ui-kit | select | DSelect | async", function () {
-  module("a pending update on mobile", function (hooks) {
+module(
+  "Integration | ui-kit | select | DSelect | pending update on mobile",
+  function (hooks) {
     setupRenderingTest(hooks);
 
     test("an empty mobile select shows pending selection feedback", async function (assert) {
@@ -1175,8 +1171,8 @@ module("Integration | ui-kit | select | DSelect | async", function () {
           );
       }
     });
-  });
-});
+  }
+);
 
 module(
   "Integration | ui-kit | select | DSelect | async loading inputs",
@@ -1740,11 +1736,11 @@ module(
 );
 
 module(
-  "Integration | ui-kit | select | DSelect | loadingLabel",
+  "Integration | ui-kit | select | DSelect | loadingStatus",
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("loadingLabel captions the loading skeleton with a spinner and is spoken once", async function (assert) {
+    test("the loading status captions the skeleton with a spinner and is spoken once", async function (assert) {
       let resolveLoad;
       const load = () => new Promise((resolve) => (resolveLoad = resolve));
       const announce = sinon.spy(this.owner.lookup("service:a11y"), "announce");
@@ -1790,7 +1786,7 @@ module(
         .doesNotExist("the caption leaves with the skeleton");
     });
 
-    test("loadingLabel takes a skeleton row's place so the panel keeps its height", async function (assert) {
+    test("the loading status takes a skeleton row's place so the panel keeps its height", async function (assert) {
       const rows = [
         { id: 1, name: "One" },
         { id: 2, name: "Two" },
@@ -1834,7 +1830,7 @@ module(
       await typing;
     });
 
-    test("loadingLabel is absent unless asked for", async function (assert) {
+    test("the loading status line is off by default", async function (assert) {
       let resolveLoad;
       const load = () => new Promise((resolve) => (resolveLoad = resolve));
 

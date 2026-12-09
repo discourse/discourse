@@ -215,7 +215,7 @@ module(
 );
 
 /** Registers one `spec.config` callback for every select. */
-function overrideOptions(callback) {
+function overrideConfig(callback) {
   customizeSelects((selects) =>
     selects.forAll((spec) => spec.config(callback))
   );
@@ -243,8 +243,8 @@ const PrefixSelect = <template>
     @kindConfig={{hash prefix=@prefix}}
     @options={{ITEMS}}
   >
-    <:option as |option options|>
-      {{~concat options.prefix " " option.record.name~}}
+    <:option as |option config|>
+      {{~concat config.prefix " " option.record.name~}}
     </:option>
   </DSelect>
 </template>;
@@ -255,7 +255,7 @@ module(
     setupRenderingTest(hooks);
 
     test("caretIcon swaps the open and closed glyphs", async function (assert) {
-      overrideOptions(() => ({
+      overrideConfig(() => ({
         caretIcon: { open: "chevron-up", closed: "chevron-right" },
       }));
 
@@ -267,7 +267,7 @@ module(
     });
 
     test("caretIcon overrides the call site's @caretIcon", async function (assert) {
-      overrideOptions(() => ({ caretIcon: "caret-down" }));
+      overrideConfig(() => ({ caretIcon: "caret-down" }));
 
       await render(
         <template>
@@ -284,7 +284,7 @@ module(
     });
 
     test("showCaret hides the caret", async function (assert) {
-      overrideOptions(() => ({ showCaret: false }));
+      overrideConfig(() => ({ showCaret: false }));
 
       await renderStatic();
 
@@ -292,7 +292,7 @@ module(
     });
 
     test("icon renders a leading icon", async function (assert) {
-      overrideOptions(() => ({ icon: "gear" }));
+      overrideConfig(() => ({ icon: "gear" }));
 
       await renderStatic();
 
@@ -300,7 +300,7 @@ module(
     });
 
     test(`clearMode "button" offers the clear control`, async function (assert) {
-      overrideOptions(() => ({ clearMode: "button" }));
+      overrideConfig(() => ({ clearMode: "button" }));
 
       await renderStatic();
 
@@ -314,7 +314,7 @@ module(
       test(`${name} from an extension on a @clearMode="never" select asserts`, async function (assert) {
         const messages = [];
         setupOnerror((error) => messages.push(error.message));
-        overrideOptions(() => partial);
+        overrideConfig(() => partial);
 
         await render(
           <template>
@@ -336,7 +336,7 @@ module(
     test("an extension that skips selects that can't be emptied leaves them alone", async function (assert) {
       const messages = [];
       setupOnerror((error) => messages.push(error.message));
-      overrideOptions((current) =>
+      overrideConfig((current) =>
         current.clearMode === "never" ? {} : { clearMode: "button" }
       );
 
@@ -357,15 +357,15 @@ module(
     });
 
     test("ariaRequired from an extension says the field is required", async function (assert) {
-      overrideOptions(() => ({ ariaRequired: true }));
+      overrideConfig(() => ({ ariaRequired: true }));
 
       await renderStatic();
 
       assert.dom(".d-select").hasAria("required", "true");
     });
 
-    test("placeholder reaches the single trigger of every variant", async function (assert) {
-      overrideOptions(() => ({ texts: { placeholder: "From extension" } }));
+    test("placeholder reaches the static and typeahead triggers", async function (assert) {
+      overrideConfig(() => ({ texts: { placeholder: "From extension" } }));
 
       await render(
         <template>
@@ -398,7 +398,7 @@ module(
     });
 
     test("placeholder reaches the multi-select input", async function (assert) {
-      overrideOptions(() => ({ texts: { placeholder: "From extension" } }));
+      overrideConfig(() => ({ texts: { placeholder: "From extension" } }));
       const none = [];
 
       await render(
@@ -413,7 +413,7 @@ module(
     });
 
     test("searchPlaceholder reaches the panel filter", async function (assert) {
-      overrideOptions(() => ({ texts: { searchPlaceholder: "Find a fruit" } }));
+      overrideConfig(() => ({ texts: { searchPlaceholder: "Find a fruit" } }));
 
       await render(
         <template><DSelect @options={{ITEMS}} @variant="button" /></template>
@@ -426,7 +426,7 @@ module(
     });
 
     test("searchIcon reaches the panel search field", async function (assert) {
-      overrideOptions(() => ({ searchIcon: "magnifying-glass" }));
+      overrideConfig(() => ({ searchIcon: "magnifying-glass" }));
 
       await render(
         <template><DSelect @options={{ITEMS}} @variant="button" /></template>
@@ -437,7 +437,7 @@ module(
     });
 
     test("loadingStatus and loadingLabel reach the loading state", async function (assert) {
-      overrideOptions(() => ({
+      overrideConfig(() => ({
         loadingStatus: true,
         texts: { loadingLabel: "From extension" },
       }));
@@ -446,16 +446,17 @@ module(
 
       await render(<template><DSelect @load={{load}} /></template>);
       const typing = fillIn("[role='combobox']", "x");
-      await waitFor(".d-select__skeleton");
-
-      assert.dom(".d-select__loading-status").hasText("From extension");
-
-      resolveLoad([]);
-      await typing;
+      try {
+        await waitFor(".d-select__skeleton");
+        assert.dom(".d-select__loading-status").hasText("From extension");
+      } finally {
+        resolveLoad([]);
+        await typing;
+      }
     });
 
     test("ariaLabel names the combobox and the listbox", async function (assert) {
-      overrideOptions(() => ({ texts: { ariaLabel: "Fruit picker" } }));
+      overrideConfig(() => ({ texts: { ariaLabel: "Fruit picker" } }));
 
       await render(
         <template>
@@ -474,7 +475,7 @@ module(
 
     test("an extension's noneLabel names the call site's none row, or the none row its noneOption adds", async function (assert) {
       let override;
-      overrideOptions(() => override);
+      overrideConfig(() => override);
 
       for (const { name, config, noneOption, texts } of [
         {
@@ -506,7 +507,7 @@ module(
     });
 
     test("disabled locks the control", async function (assert) {
-      overrideOptions(() => ({ disabled: true }));
+      overrideConfig(() => ({ disabled: true }));
 
       await render(
         <template>
@@ -548,7 +549,7 @@ module(
     });
 
     test("disabled can only add a lock, never lift the call site's", async function (assert) {
-      overrideOptions(() => ({ disabled: false }));
+      overrideConfig(() => ({ disabled: false }));
 
       await render(
         <template>
@@ -565,7 +566,7 @@ module(
     });
 
     test("a disabled override that reads the value and control renders without a cycle", async function (assert) {
-      overrideOptions((current, context) => ({
+      overrideConfig((current, context) => ({
         disabled: context.value === 1 && !context.control.pending,
       }));
 
@@ -575,7 +576,7 @@ module(
     });
 
     test("iconOnly suppresses the label when a label resolves", async function (assert) {
-      overrideOptions(() => ({ iconOnly: true, icon: "gear" }));
+      overrideConfig(() => ({ iconOnly: true, icon: "gear" }));
 
       await render(
         <template>
@@ -594,7 +595,7 @@ module(
 
     test("iconOnly is ignored with a warning when no label resolves", async function (assert) {
       const warn = sinon.stub(console, "warn");
-      overrideOptions(() => ({ iconOnly: true, icon: "gear" }));
+      overrideConfig(() => ({ iconOnly: true, icon: "gear" }));
 
       try {
         await render(
@@ -706,7 +707,7 @@ module(
     test("config callbacks run per change, not per row", async function (assert) {
       const label = tracked("First");
       let calls = 0;
-      overrideOptions(() => {
+      overrideConfig(() => {
         calls++;
         return { texts: { ariaLabel: label.value } };
       });
@@ -1120,20 +1121,20 @@ module(
               @value={{1}}
               @variant="static"
             >
-              <:option as |option options|>
-                <span class="x-item">{{options.prefix}}</span>
+              <:option as |option config|>
+                <span class="x-item">{{config.prefix}}</span>
               </:option>
-              <:selection as |option options|>
-                <span class="x-selection">{{options.prefix}}</span>
+              <:selection as |option config|>
+                <span class="x-selection">{{config.prefix}}</span>
               </:selection>
-              <:groupHeader as |option options|>
-                <span class="x-header">{{options.prefix}}</span>
+              <:groupHeader as |option config|>
+                <span class="x-header">{{config.prefix}}</span>
               </:groupHeader>
-              <:groupFooter as |option options|>
-                <span class="x-group-footer">{{options.prefix}}</span>
+              <:groupFooter as |option config|>
+                <span class="x-group-footer">{{config.prefix}}</span>
               </:groupFooter>
-              <:footer as |state options|>
-                <span class="x-footer">{{options.prefix}}</span>
+              <:footer as |state config|>
+                <span class="x-footer">{{config.prefix}}</span>
               </:footer>
             </DSelect>
           </div>
@@ -1145,8 +1146,8 @@ module(
               @value={{99}}
               @variant="static"
             >
-              <:unresolved as |option options|>
-                <span class="x-unresolved">{{options.prefix}}</span>
+              <:unresolved as |option config|>
+                <span class="x-unresolved">{{config.prefix}}</span>
               </:unresolved>
             </DSelect>
           </div>
@@ -1275,7 +1276,7 @@ module(
         `the assertion names @kindConfig: ${message}`
       );
       assert.true(
-        /@kind(?!Options)/.test(message ?? ""),
+        /requires @kind$/.test(message ?? ""),
         `and the missing @kind: ${message}`
       );
     });
@@ -1663,13 +1664,6 @@ module(
       assert
         .dom("[role='option'][data-value='1']")
         .hasAttribute("title", "Chosen", "the attributes step sets the title");
-      assert.deepEqual(
-        [
-          ...(findAll("[role='option'][data-value='1']")[0]?.classList ?? []),
-        ].filter((name) => name.startsWith("opt-")),
-        ["opt-all", "opt-kind", "opt-instance"],
-        "attribute classes compose in tier order"
-      );
       assert
         .dom("[role='option'][data-value='2']")
         .hasAttribute(

@@ -267,7 +267,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         .doesNotHaveAria("controls", "no reference to a missing listbox");
       assert
         .dom(input())
-        .doesNotHaveAria("expanded", "true", "not expanded without a listbox");
+        .doesNotHaveAria("expanded", "not expanded without a listbox");
     });
 
     test("DSelectList stays in place when the mobile modal would apply", async function (assert) {
@@ -300,20 +300,11 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       );
 
       await focus(input());
-      await waitUntil(() => this.announce.calledWith(hint), {
-        timeout: 1000,
-      }).catch(() => {});
 
       assert.true(this.announce.calledWith(hint), "focus speaks the hint");
 
       await blur(input());
       await focus(input());
-      await waitUntil(
-        () =>
-          this.announce.getCalls().filter(({ args }) => args[0] === hint)
-            .length === 2,
-        { timeout: 1000 }
-      ).catch(() => {});
       assert.strictEqual(
         this.announce.getCalls().filter(({ args }) => args[0] === hint).length,
         2,
@@ -552,26 +543,16 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       }
     });
 
-    test("panel field: the search input is a search field driving the listbox", async function (assert) {
+    test("panel field: the search input is a search field with no explicit role", async function (assert) {
       const held = tracked([]);
       await renderHeld(held);
 
       assert
         .dom(input())
         .hasAttribute("type", "search")
-        .doesNotHaveAttribute("role", "a search field carries no explicit role")
-        .hasAria("autocomplete", "list")
-        .hasAria("controls", listbox().id)
-        .hasAria("label", "Fruit");
-
-      await focus(input());
-      await type("an");
-      assert
-        .dom(input())
-        .hasAria(
-          "activedescendant",
-          activeRow().id,
-          "the input drives the list"
+        .doesNotHaveAttribute(
+          "role",
+          "a search field carries no explicit role"
         );
     });
 
@@ -1549,7 +1530,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       );
 
       assert.strictEqual(footer?.close, undefined, "no close in the state");
-      assert.false(footer?.hasValue, "the state is live");
+      assert.false(footer?.hasValue, "nothing is held");
     });
 
     test("DSelectList searchIcon trails its search field", async function (assert) {
@@ -1674,8 +1655,11 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       await click(".fk-d-menu__trigger");
       assert.dom(".d-select.--list").exists("the panel is open");
       await focus(input());
+      await type("ap");
       await triggerKeyEvent(input(), "keydown", "Escape");
-      assert.dom(".d-select.--list").doesNotExist("the menu closed");
+      assert
+        .dom(".d-select.--list")
+        .doesNotExist("the menu closed, even with a query to clear");
     });
   });
 

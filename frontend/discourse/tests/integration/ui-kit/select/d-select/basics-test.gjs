@@ -799,7 +799,7 @@ module(
         .doesNotExist("reopening does not restore the stale highlight");
     });
 
-    test("the static and button control roots carry the accessible name from @label", async function (assert) {
+    test("the static and button control roots carry the accessible name from texts.ariaLabel", async function (assert) {
       await render(
         <template>
           <DSelect
