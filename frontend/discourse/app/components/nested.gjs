@@ -691,7 +691,10 @@ export default class Nested extends Component {
     const rootNodes = this.args.rootNodes;
     const topicId = this.args.topic?.id;
 
+    // The topic can already be gone while the previous tree is torn down.
     if (
+      this.isDestroying ||
+      !this.args.topic ||
       !rootNodes?.length ||
       this.args.contextMode ||
       this.args.targetPostNumber ||

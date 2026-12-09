@@ -107,6 +107,9 @@ export default class NestedPost extends Component {
     this.#element = element;
     return () => {
       this.#element = null;
+      if (this.isDestroying) {
+        return;
+      }
       if (this.cloakingData.active) {
         this.#wasCloaked = true;
       }
