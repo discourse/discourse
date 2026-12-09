@@ -442,6 +442,7 @@ ja:
           other: "<span>%{commaSeparatedUsernames} と他 %{count} 人が :%{emoji}: でリアクションしました</span>"
       composer:
         toggle_toolbar: "ツールバーの切り替え"
+        rich_text: "リッチテキスト"
         italic_text: "強調文字"
         bold_text: "太字"
         code_text: "コードテキスト"

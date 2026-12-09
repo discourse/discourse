@@ -497,6 +497,7 @@ es:
           other: "<span>%{commaSeparatedUsernames} y %{count} otros reaccionaron con </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Alternar barra de herramientas"
+        rich_text: "Texto enriquecido"
         italic_text: "texto enfatizado"
         bold_text: "texto fuerte"
         code_text: "texto del código"

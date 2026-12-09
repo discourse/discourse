@@ -587,7 +587,10 @@ de:
           one: "<span>%{commaSeparatedUsernames} und %{count} andere Person reagierten mit </span>:%{emoji}:"
           other: "<span>%{commaSeparatedUsernames} und %{count} andere Personen reagierten mit </span>:%{emoji}:"
       composer:
+        formatting: "Formatierung"
         toggle_toolbar: "Symbolleiste umschalten"
+        formatting_bar: "Formatierungsleiste"
+        rich_text: "Rich Text"
         italic_text: "hervorgehobener Text"
         bold_text: "fett gedruckter Text"
         code_text: "Code-Text"
@@ -887,6 +890,7 @@ de:
           composer_bold: "%{shortcut} Fett (nur Composer)"
           composer_italic: "%{shortcut} Kursiv (nur Composer)"
           composer_code: "%{shortcut} Code (nur Composer)"
+          composer_formatting_bar: "%{shortcut} Formatierungsleiste umschalten (nur Editor)"
           drawer_toggle: "%{shortcut} Chat-Bereich öffnen/schließen"
           drawer_close: "%{shortcut} Chat-Bereich schließen"
           mark_all_channels_read: "%{shortcut} Alle Kanäle als gelesen markieren"
