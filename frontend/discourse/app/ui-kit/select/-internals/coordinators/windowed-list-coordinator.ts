@@ -19,6 +19,7 @@ const ROW_HEIGHT_ESTIMATE = 38;
 
 /** An engine row with the DOM ids needed to render it. */
 interface OptionRow extends SelectRow {
+  /** Marks the row as an option rather than a placeholder. */
   isSkeleton: false;
   /**
    * Ties an option to its group's text boundaries for `aria-describedby`: a text header or
@@ -27,6 +28,7 @@ interface OptionRow extends SelectRow {
    * convey by structure alone.
    */
   boundaryId?: string;
+  /** The ids of the group's text header and footer, header first, for `aria-describedby`. */
   groupDescribedBy?: string;
 }
 
@@ -35,6 +37,7 @@ export type ListRow = OptionRow | SkeletonRow;
 
 /** The rows of one rendered list, with the facts the list reads about them. */
 export interface ListView {
+  /** The rows, in list order. */
   rows: readonly ListRow[];
   /** The option set size the first option reports, or 0 without options. */
   setSize: number;
@@ -49,10 +52,15 @@ export interface ListView {
 }
 
 interface WindowedListCoordinatorInit {
+  /** The select's engine. */
   engine: SelectEngine;
+  /** Decides when loading feedback shows. */
   feedback: LoadFeedbackTracker;
+  /** The listbox's id. */
   getListboxId: () => string;
+  /** Whether entering the list must move real focus into a modal. */
   isStaticModal: () => boolean;
+  /** Called when the user picks while the query's results are still loading. */
   onStillLoading: () => void;
 }
 
@@ -168,6 +176,11 @@ export default class WindowedListCoordinator {
   /** Estimated row height for the windowing engine before a row is measured. */
   estimateRowSize = (): number => ROW_HEIGHT_ESTIMATE;
 
+  /**
+   * The row as an option row, or `undefined` for a placeholder.
+   *
+   * @param row - A rendered row.
+   */
   optionRow = (row: ListRow): OptionRow | undefined =>
     row.isSkeleton === true ? undefined : row;
 
@@ -256,6 +269,7 @@ export default class WindowedListCoordinator {
    */
   #activeMountedIndex = tracked<number | undefined>(undefined);
 
+  /** @param init - The engine, the loading feedback, and the list facts the coordinator reads. */
   constructor({
     engine,
     feedback,
@@ -344,6 +358,11 @@ export default class WindowedListCoordinator {
     );
   }
 
+  /**
+   * Records the windowed list's controller.
+   *
+   * @param api - The controller.
+   */
   @action
   registerListboxApi(api: DVirtualListApi): void {
     this.#listboxApi = api;
@@ -393,6 +412,11 @@ export default class WindowedListCoordinator {
     this.#heldKeys = [];
   }
 
+  /**
+   * Reads the active option again.
+   *
+   * @returns Whether there was one to read.
+   */
   reannounceActive(): boolean {
     return this.#listboxRoving?.reannounceActive() ?? false;
   }
@@ -426,6 +450,7 @@ export default class WindowedListCoordinator {
     this.#activeMountedIndex.value = undefined;
   }
 
+  /** Scrolls the list back to the top. */
   @action
   resetListScroll(): void {
     cancel(this.#jumpTimer);

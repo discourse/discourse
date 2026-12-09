@@ -78,10 +78,21 @@ const RESOLVED_RECORDS = new WeakMap<object, object>();
 
 /** One entry the select lists: the record it stands for and the settings it was given. */
 class Option<T extends object> {
+  /**
+   * Whether a value is an option. The check reads a private field, so a lookalike object never
+   * passes.
+   *
+   * @param value - The value to check.
+   */
   static is(value: unknown): value is Option<object> {
     return typeof value === "object" && value !== null && #record in value;
   }
 
+  /**
+   * The option's kind, which only the engine reads.
+   *
+   * @param option - The option.
+   */
   static kindOf(option: Option<object>): SelectOptionKind {
     return option.#kind;
   }
@@ -90,6 +101,11 @@ class Option<T extends object> {
   #settings: Readonly<SelectOptionSettings<T>>;
   #kind: SelectOptionKind;
 
+  /**
+   * @param record - The record it stands for.
+   * @param settings - Its settings, already merged and frozen.
+   * @param kind - Whether it is a caller's option or a row only the engine builds.
+   */
   constructor(
     record: T,
     settings: Readonly<SelectOptionSettings<T>>,
@@ -111,26 +127,32 @@ class Option<T extends object> {
     return this.#settings;
   }
 
+  /** Whether the option is listed but can't be picked. */
   get disabled(): boolean {
     return !!this.#settings.disabled;
   }
 
+  /** The text drawn under the option's name, if set. */
   get description(): string | undefined {
     return this.#settings.description ?? undefined;
   }
 
+  /** The name shown in place of the record's, if set. `""` shows none. */
   get label(): string | undefined {
     return this.#settings.label ?? undefined;
   }
 
+  /** The icon drawn in place of the record's, if set. `""` draws none. */
   get icon(): string | undefined {
     return this.#settings.icon ?? undefined;
   }
 
+  /** Whether the option is pinned at the top or held after every other option, if set. */
   get position(): SelectOptionPosition | undefined {
     return this.#settings.position ?? undefined;
   }
 
+  /** The side a rule is drawn on, if set. */
   get divider(): SelectOptionDivider | undefined {
     return this.#settings.divider ?? undefined;
   }
@@ -273,6 +295,13 @@ export function selectOption(
   entry: SelectResolvedOption,
   settings?: SelectOptionSettings<SelectRecord>
 ): SelectOption<SelectRecord>;
+/**
+ * Lists a record with settings, or gives an option more settings.
+ *
+ * @param entry - The record, or an option to give more settings.
+ * @param settings - What the option does; `undefined` keeps a setting and `null` clears it.
+ * @returns The option.
+ */
 export function selectOption<T extends object>(
   entry: SelectOptionLike<T>,
   settings?: SelectOptionSettings<T>
@@ -302,9 +331,16 @@ export function isSelectOption(value: unknown): value is SelectOption<object> {
 /**
  * The record behind a list entry, wrapped or not. A resolved option stands for its record.
  *
+ * @param entry - A resolved option.
  * @returns The record.
  */
 export function recordOf(entry: SelectResolvedOption): SelectRecord;
+/**
+ * The record behind a list entry, wrapped or not.
+ *
+ * @param entry - A record or an option.
+ * @returns The record.
+ */
 export function recordOf<T extends object>(entry: SelectOptionLike<T>): T;
 export function recordOf<T extends object>(entry: SelectOptionLike<T>): T {
   if (Option.is(entry)) {

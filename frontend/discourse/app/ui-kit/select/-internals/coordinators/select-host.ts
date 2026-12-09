@@ -28,6 +28,7 @@ import SelectEngine, {
 
 /** A loaded list: its options, with the filter and the query they answer. */
 export interface SelectListContent {
+  /** The options the list shows. */
   options: SelectOption[];
   /** The filter that produced these rows, retained with them for create checks during a reload. */
   readonly filter: string;
@@ -114,8 +115,14 @@ export default class SelectHost {
 
   /** Stable engine identity shared with parts and compatibility callbacks. */
   engine: SelectEngine;
+
+  /** Decides what a screen reader hears about the select. */
   announcer: SelectAnnouncer;
+
+  /** Decides when loading feedback shows. */
   feedback: LoadFeedbackTracker;
+
+  /** Feeds the windowed listbox. */
   listbox: WindowedListCoordinator;
 
   /**
@@ -162,6 +169,7 @@ export default class SelectHost {
 
   #init: SelectHostInit;
 
+  /** @param init - The component's arguments, and the readers and callbacks the host calls back. */
   constructor(init: SelectHostInit) {
     this.#init = init;
     this.engine = new SelectEngine(init.args, {
@@ -251,6 +259,14 @@ export default class SelectHost {
     return content;
   }
 
+  /**
+   * Announces a value change, then forwards it to `@onChange`. It clears the query when a value was
+   * added under one.
+   *
+   * @param nextValue - The whole next value.
+   * @param payload - The record or records the value stands for.
+   * @param change - Why the value changed, with the config snapshot.
+   */
   @action
   handleChange(
     nextValue: SelectValue,

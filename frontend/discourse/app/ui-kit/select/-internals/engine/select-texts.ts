@@ -246,10 +246,15 @@ export interface SelectTextResolverInit {
    * list, so a caller may keep adding layers for later snapshots.
    */
   layers: readonly SelectTexts[];
+  /** Each text's wrapper, applied once to the merged result of every layer. */
   wrappers?: Readonly<Record<string, SelectTextWrapper | undefined>>;
+  /** The select's kind, passed to function texts. */
   kind: string | undefined;
+  /** The call site's identifier, passed to function texts. */
   identifier: string | undefined;
+  /** Whether the select holds several values, passed to function texts. */
   multiple: boolean;
+  /** The notices already given for this select, so each is given once. */
   notices: SelectTextNotices;
   /** Texts that can't be empty; defaults to {@link REQUIRED_SELECT_TEXTS}. */
   required?: ReadonlySet<string>;
@@ -272,6 +277,7 @@ export class SelectTextResolver {
   /** The engine defaults, then the select's layers, lowest first. */
   #layers: readonly SelectTexts[];
 
+  /** @param init - What the resolver needs about its select. */
   constructor(init: SelectTextResolverInit) {
     this.#init = init;
     this.#layers = [DEFAULT_SELECT_TEXTS, ...init.layers];

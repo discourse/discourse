@@ -13,8 +13,13 @@ import type SelectEngine from "discourse/ui-kit/select/select-engine";
 
 /** Owns focus and cursor authority for a list that stays mounted while unfocused. */
 export default class DSelectListInteraction {
+  /** The filter field, once it is in the page. */
   @tracked filterInput: HTMLInputElement | null = null;
+
+  /** Whether focus is inside the list. */
   @tracked focused = false;
+
+  /** The listbox element, once it is in the page. */
   @tracked listboxElement: HTMLElement | null = null;
 
   /**
@@ -23,6 +28,7 @@ export default class DSelectListInteraction {
    */
   @tracked usesDirectFocus = false;
 
+  /** Counts the focus sessions. It goes up each time focus leaves the list. */
   session = 0;
 
   /** Registers the persistent root and its delegated focus and chip-press handlers. */
@@ -113,8 +119,13 @@ export default class DSelectListInteraction {
     }
   };
 
+  /** Whether the filter field has focus. */
   @tracked _inputFocused = false;
 
+  /**
+   * @param options - The select's announcer, engine, listbox and presenter, and the device
+   *   capabilities.
+   */
   constructor(options: {
     /** The shared announcement owner. */
     announcer: SelectAnnouncer;
@@ -139,6 +150,10 @@ export default class DSelectListInteraction {
     });
   }
 
+  /**
+   * Whether the list may give an option the cursor by itself. The filter field must have focus,
+   * there must be a query or a selected option to activate, and the select can't be full or locked.
+   */
   get canSeed(): boolean {
     return (
       this._inputFocused &&
@@ -154,16 +169,32 @@ export default class DSelectListInteraction {
     return this.focused && !!this.#root?.contains(document.activeElement);
   }
 
+  /**
+   * Records the filter field.
+   *
+   * @param element - The filter field.
+   */
   @action
   registerFilter(element: HTMLInputElement): void {
     this.filterInput = element;
   }
 
+  /**
+   * Records the listbox element.
+   *
+   * @param element - The listbox, or `null` when it goes away.
+   */
   @action
   registerListbox(element: HTMLElement | null): void {
     this.listboxElement = element;
   }
 
+  /**
+   * Records the listbox's roving focus controller, and clears the cursor when the list may not seed
+   * it.
+   *
+   * @param api - The controller, or `null` when it goes away.
+   */
   @action
   registerRoving(api: DRovingFocusApi | null): void {
     this.#roving = api;
@@ -173,21 +204,38 @@ export default class DSelectListInteraction {
     }
   }
 
+  /**
+   * Records the chips' roving focus controller.
+   *
+   * @param api - The controller, or `null` when it goes away.
+   */
   @action
   registerChipRoving(api: DRovingFocusApi | null): void {
     this.#chipRoving = api;
   }
 
+  /**
+   * Moves focus to a chip.
+   *
+   * @param index - The chip's position.
+   * @returns Whether a chip took focus.
+   */
   @action
   focusChip(index: number): boolean {
     return this.#chipRoving?.focusIndex(index) ?? false;
   }
 
+  /** Clears the list's active option. */
   @action
   clearActive(): void {
     this.#clearCursor();
   }
 
+  /**
+   * Clears the query on Escape. With no query, the key goes on to the page.
+   *
+   * @param event - The Escape keydown.
+   */
   @action
   handleEscape(event: KeyboardEvent): void {
     if (this.#engine.filter !== "") {
@@ -196,6 +244,7 @@ export default class DSelectListInteraction {
     }
   }
 
+  /** Focuses the filter field without scrolling the page. */
   @action
   focusInput(): void {
     this.filterInput?.focus({ preventScroll: true });
@@ -216,6 +265,13 @@ export default class DSelectListInteraction {
     this.focusInput();
   }
 
+  /**
+   * Handles a key in the filter field. With an empty query, Backspace removes the last value and
+   * the previous arrow moves to the chips. Enter never submits a form, and while results are
+   * still loading it says so. Ignored while composing or when the select is locked.
+   *
+   * @param event - The keydown.
+   */
   @action
   handleInputKeydown(event: KeyboardEvent): void {
     if (event.isComposing || this.#presenter.isLocked) {

@@ -57,11 +57,18 @@ function groupOf(row: SelectRow): SelectGroupInfo {
 }
 
 interface LoadingListSignature {
+  /** The component's arguments. */
   Args: {
+    /** The host whose list is loading. */
     host: SelectHost;
+    /** Whether the call site supplied a `:skeleton` block. */
     hasSkeletonBlock: boolean;
   };
-  Blocks: { skeleton: [] };
+  /** The component's blocks. */
+  Blocks: {
+    /** Draws the call site's own loading rows. */
+    skeleton: [];
+  };
 }
 
 /** The list while rows are loading, or while a paste resolves. */
@@ -137,19 +144,30 @@ export interface SelectPanelState {
 
 /** Which of a select's blocks the call site supplied. */
 export interface SelectBlocks {
+  /** Whether the call site supplied an `:option` block. */
   option: boolean;
+  /** Whether the call site supplied a `:selection` block. */
   selection: boolean;
+  /** Whether the call site supplied an `:unresolved` block. */
   unresolved: boolean;
+  /** Whether the call site supplied a `:groupHeader` block. */
   groupHeader: boolean;
+  /** Whether the call site supplied a `:groupFooter` block. */
   groupFooter: boolean;
+  /** Whether the call site supplied a `:skeleton` block. */
   skeleton: boolean;
+  /** Whether the call site supplied an `:empty` block. */
   empty: boolean;
+  /** Whether the call site supplied an `:error` block. */
   error: boolean;
+  /** Whether the call site supplied a `:listHeader` block. */
   listHeader: boolean;
+  /** Whether the call site supplied a `:footer` block. */
   footer: boolean;
 }
 
 interface SelectPanelSignature<State> {
+  /** The component's arguments. */
   Args: {
     /** The host's engine, its helpers and its list loader. */
     host: SelectHost;
@@ -163,6 +181,7 @@ interface SelectPanelSignature<State> {
     limitId: string;
     /** The held items' strip above the results, drawn while `show` is true. */
     strip?: {
+      /** Whether the strip shows. */
       show: boolean;
       /** Focuses the host when the final held chip is removed. */
       focusFallback: () => void;
@@ -215,6 +234,7 @@ interface SelectPanelSignature<State> {
     /** Host-built live state for the pinned header, the footer and the empty state. */
     state: State;
   };
+  /** The call site's blocks, passed through. */
   Blocks: {
     /** Optional search field sharing this panel with its results. */
     field?: [];

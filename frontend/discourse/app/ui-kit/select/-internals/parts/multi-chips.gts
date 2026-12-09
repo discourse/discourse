@@ -28,6 +28,7 @@ import SelectEngine, {
 } from "discourse/ui-kit/select/select-engine";
 
 interface MultiChipsSignature {
+  /** The component's arguments. */
   Args: {
     /** Whether asynchronous selection work is pending. */
     pending: boolean;
@@ -115,6 +116,7 @@ interface MultiChipsSignature {
     /** Whether the keyboard-occlusion correction should run. */
     shouldCorrectKeyboardOcclusion?: () => boolean;
   };
+  /** The call site's blocks, passed through. */
   Blocks: {
     /** Custom markup for a selected record. */
     selection?: [
@@ -133,6 +135,7 @@ interface MultiChipsSignature {
 
 /** A multi-select's held values as removable chips, followed by the query input. */
 export default class MultiChips extends Component<MultiChipsSignature> {
+  /** The device capabilities service. */
   @service declare capabilities: CapabilitiesService;
 
   /**

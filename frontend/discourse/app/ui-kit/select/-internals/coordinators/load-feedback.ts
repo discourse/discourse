@@ -20,15 +20,23 @@ const MIN_RELOAD_SKELETON_COUNT = 1;
 
 /** A pending-fetch placeholder row mixed into the windowed list at the loading frontier. */
 export interface SkeletonRow {
+  /** The row's key, distinct from every option's. */
   key: string;
+  /** Marks the row as a placeholder. */
   isSkeleton: true;
   /** The label of the row a static placeholder stands in for, kept invisible to hold its size. */
   label?: string;
 }
 
 interface LoadFeedbackTrackerInit {
+  /** The select's engine. */
   engine: SelectEngine;
+  /**
+   * The filter's debounce delay. A new query's placeholder waits this long on top of the usual
+   * delay.
+   */
   getFilterDebounceDelay: () => number;
+  /** The `@skeletonCount` argument, if given. */
   getSkeletonCountArg: () => number | undefined;
 }
 
@@ -55,6 +63,7 @@ export default class LoadFeedbackTracker {
    */
   #lastRenderedRowCount = tracked<number | null>(null);
 
+  /** @param init - The engine, and readers for the debounce delay and `@skeletonCount`. */
   constructor({
     engine,
     getFilterDebounceDelay,
@@ -66,6 +75,7 @@ export default class LoadFeedbackTracker {
     registerDestructor(this, () => cancel(this.#loadFeedbackTimer));
   }
 
+  /** The placeholder rows shown below the loaded options while the next page loads. */
   get frontierSkeletons(): readonly SkeletonRow[] {
     return this.#frontierSkeletons;
   }

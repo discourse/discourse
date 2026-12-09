@@ -14,8 +14,11 @@ import {
 
 /** The record fields a resolved option derives its presentation from. */
 export interface ResolvedOptionFields {
+  /** The field holding the label. */
   labelField: string;
+  /** The field holding the icon name, if any. */
   iconField?: string;
+  /** The field holding the description, if any. */
   descriptionField?: string;
 }
 
@@ -31,6 +34,7 @@ export type ResolvedOptionView =
 export interface ResolvedOptionContributions {
   /** The requesting view's own input: the row's option, or the at-rest input. */
   view?: SelectOptionLike;
+  /** The key's entry in `valueRecords`, if it has one. */
   valueRecords?: SelectOptionLike;
   /** The pick that put the key in the held value, while it is held. */
   pick?: SelectOptionLike;
@@ -40,13 +44,20 @@ export interface ResolvedOptionContributions {
 
 /** What the engine gives a {@link ResolvedOptions}. */
 export interface ResolvedOptionSources {
+  /** Returns the fields the presentation is read from. */
   fields(): ResolvedOptionFields;
+  /** Reads a record's value through `valueField`. */
   valueOf(record: SelectRecord): SelectId;
   /** The key-scope record, and whether it is the unresolved fallback. */
   recordFor(
     key: string,
     view: ResolvedOptionView
-  ): { record: SelectRecord; unresolved: boolean };
+  ): {
+    /** The record the key stands for. */
+    record: SelectRecord;
+    /** Whether it is the unresolved fallback. */
+    unresolved: boolean;
+  };
   /** What each source knows about the key, given the record the key stands for. */
   contributions(
     key: string,
@@ -80,6 +91,11 @@ export class SelectResolvedOption {
   #properties: Readonly<SelectOptionSettings>;
   #sources: ResolvedOptionSources;
 
+  /**
+   * @param init - The key (`null` for a row with no value key), the record, whether it is the
+   *   unresolved fallback, whether it is the create row, the merged explicit settings, and the
+   *   engine's sources.
+   */
   constructor(init: {
     key: string | null;
     record: SelectRecord;
@@ -202,6 +218,7 @@ export class ResolvedOptions {
   /** The input each listed key was last built from, kept as long as its listed resolved option. */
   #listInputs = new Map<string, SelectOptionLike>();
 
+  /** @param sources - What the engine knows about each key. */
   constructor(sources: ResolvedOptionSources) {
     this.#sources = sources;
   }

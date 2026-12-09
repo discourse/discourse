@@ -7,7 +7,9 @@ import measurePlaceholder from "discourse/ui-kit/select/-internals/modifiers/mea
 import type SelectEngine from "discourse/ui-kit/select/select-engine";
 
 interface ComboboxQueryInputSignature {
+  /** The query input. */
   Element: HTMLInputElement;
+  /** The input's arguments. */
   Args: {
     /** Search fields omit disclosure semantics while their list stays visible. */
     roleMode?: "combobox" | "search";
@@ -83,10 +85,12 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
   /** Whether a pointer press focused the input, so its click selects the label. */
   #selectOnClick = false;
 
+  /** Whether the input is a combobox. A search field leaves out the disclosure semantics. */
   get isCombobox(): boolean {
     return this.args.roleMode !== "search";
   }
 
+  /** The text in the input: the query while it is edited, otherwise `@displayValue` when given. */
   get value(): string {
     return this.args.queryDisplay === "always" || this.args.editing
       ? this.args.engine.filter
@@ -122,10 +126,12 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
     return this.args.labelledBy ? undefined : this.args.label || undefined;
   }
 
+  /** The `placeholder` attribute, left out when empty. */
   get placeholderAttribute(): string | undefined {
     return this.args.placeholder || undefined;
   }
 
+  /** The `aria-describedby` ids: the repeated placeholder first, then `@describedBy`. */
   get describedBy(): string | undefined {
     const ids = [this.placeholderDescriptionId, ...this.#describedByIds].filter(
       Boolean
@@ -143,6 +149,11 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
     return !!this.args.disabled;
   }
 
+  /**
+   * Commits the typed query, except while a composition is in progress.
+   *
+   * @param event - The input event.
+   */
   @action
   handleInput(event: Event): void {
     // Wait for `compositionend` before searching so a half-composed CJK string
@@ -153,16 +164,27 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
     this.#commitQuery((event.target as HTMLInputElement).value);
   }
 
+  /**
+   * Commits the composed query once the composition ends.
+   *
+   * @param event - The composition end.
+   */
   @action
   handleCompositionEnd(event: CompositionEvent): void {
     this.#commitQuery((event.target as HTMLInputElement).value);
   }
 
+  /** Notes that the coming focus is a pointer press's. */
   @action
   handlePointerDown(): void {
     this.#pointerFocus = true;
   }
 
+  /**
+   * Selects the shown label on the click that focused the input.
+   *
+   * @param event - The click.
+   */
   @action
   handleClick(event: MouseEvent): void {
     // The focusing press selects on click: selecting on focus is undone when the caret is placed.
@@ -175,6 +197,11 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
     }
   }
 
+  /**
+   * Selects the shown label on keyboard focus. A pointer focus waits for its click.
+   *
+   * @param event - The focus event.
+   */
   @action
   handleFocus(event: FocusEvent): void {
     const pointerFocus = this.#pointerFocus;
@@ -189,6 +216,12 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
     }
   }
 
+  /**
+   * Opens the list on ArrowDown or ArrowUp, and handles Escape. Every other key goes on to the
+   * list's keyboard handling.
+   *
+   * @param event - The keydown.
+   */
   @action
   handleKeydown(event: KeyboardEvent): void {
     if (event.key === "Tab") {
@@ -225,6 +258,11 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
     // Enter and the arrows (while open) fall through to `dRovingFocus`.
   }
 
+  /**
+   * Forgets a pending pointer focus, then calls `@onBlur`.
+   *
+   * @param event - The focusout.
+   */
   @action
   handleFocusout(event: FocusEvent): void {
     // Clear a pointerdown that never produced a focus (e.g. clicking an already-focused
@@ -235,6 +273,11 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
     this.args.onBlur?.(event);
   }
 
+  /**
+   * Selects the shown label when it appears, if `@selectLabelOnAppear` asks for it.
+   *
+   * @param element - The input.
+   */
   @action
   selectOnDisplayValue(element: HTMLInputElement): void {
     // Any `@displayValue` change; `#selectDisplayValue` holds the focus and editing guards.

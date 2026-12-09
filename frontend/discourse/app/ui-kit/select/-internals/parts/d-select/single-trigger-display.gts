@@ -14,6 +14,7 @@ import SelectEngine, {
 } from "discourse/ui-kit/select/select-engine";
 
 interface SingleTriggerDisplaySignature {
+  /** The component's arguments. */
   Args: {
     /** Whether asynchronous selection work is pending. */
     pending: boolean;
@@ -73,6 +74,7 @@ interface SingleTriggerDisplaySignature {
     /** Whether the keyboard-occlusion correction should run. */
     shouldCorrectKeyboardOcclusion: () => boolean;
   };
+  /** The call site's blocks, passed through. */
   Blocks: {
     /** Custom markup for the selected record. */
     selection?: [

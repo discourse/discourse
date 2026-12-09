@@ -14,8 +14,11 @@ import SelectEngine, {
 } from "discourse/ui-kit/select/select-engine";
 
 interface SelectOptionContentSignature {
+  /** The component's arguments. */
   Args: {
+    /** The select's engine. */
     engine: SelectEngine;
+    /** The row to draw. */
     descriptor: SelectRow;
     /**
      * The resolved option's icon, drawn before its content; omitted when a group block draws the
@@ -42,8 +45,11 @@ interface SelectOptionContentSignature {
      */
     locked?: boolean;
   };
+  /** The option's `<li>`. */
   Element: HTMLLIElement;
+  /** The component's blocks. */
   Blocks: {
+    /** Draws the option's label, given its record. */
     default: [SelectRecordModel];
   };
 }
@@ -61,8 +67,13 @@ export default class SelectOptionContent extends Component<SelectOptionContentSi
     support_mixed_text_direction: boolean;
   };
 
+  /** The id of the option's description. */
   descriptionId = `d-select-option-description-${guidFor(this)}`;
+
+  /** The id of the option's label. */
   labelId = `d-select-option-label-${guidFor(this)}`;
+
+  /** The id of the hint read for a locked value. */
   lockedHintId = `d-select-option-locked-${guidFor(this)}`;
 
   /**
@@ -74,6 +85,7 @@ export default class SelectOptionContent extends Component<SelectOptionContentSi
     cache: ReturnType<typeof createCache<SelectOptionAttributes>>;
   };
 
+  /** The classes and title the `optionAttributes` steps give this row. */
   get customAttributes(): SelectOptionAttributes {
     return this.#resolveAttributes(this.args.engine, this.args.descriptor);
   }
@@ -90,6 +102,10 @@ export default class SelectOptionContent extends Component<SelectOptionContentSi
     return resolved ? resolved.description : option.description;
   }
 
+  /**
+   * The option's `aria-describedby` ids: `@describedBy`, its description, the limit message when
+   * the cap disables it, and the hint when its value is locked.
+   */
   get describedBy(): string | undefined {
     return (
       [

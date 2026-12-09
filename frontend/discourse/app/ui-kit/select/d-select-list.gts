@@ -74,6 +74,7 @@ type SharedArgs =
   | "selectedIcon";
 
 interface DSelectListSignature {
+  /** The list's arguments. */
   Args: Pick<DSelectSignature["Args"], SharedArgs> & {
     /**
      * Whether the list holds several values (the default) or one. With `false` a pick replaces
@@ -87,7 +88,9 @@ interface DSelectListSignature {
     /** Marks the search input invalid. */
     invalid?: boolean;
   };
+  /** The list's root `<div>`, which carries the `d-select --list` classes. */
   Element: HTMLDivElement;
+  /** The list's blocks. */
   Blocks: {
     /** Custom option content. */
     option?: [
@@ -137,11 +140,19 @@ interface DSelectListSignature {
 
 /** Always-open searchable select; focus and dismissal belong to its containing panel. */
 export default class DSelectList extends Component<DSelectListSignature> {
+  /** The service that speaks announcements. */
   @service declare a11y: A11yService;
+
+  /** The device capabilities service. */
   @service declare capabilities: CapabilitiesService;
 
+  /** Owns focus and the cursor while the list stays mounted. */
   interaction: DSelectListInteraction;
 
+  /**
+   * What `DSelect` and `DSelectList` share: the engine, the announcer, the loading feedback and the
+   * listbox.
+   */
   host: SelectHost = new SelectHost({
     getA11y: () => this.a11y,
     args: this.args,
@@ -158,10 +169,16 @@ export default class DSelectList extends Component<DSelectListSignature> {
     speaksSinglePick: () => true,
   });
 
+  /** The list's engine. */
   engine = this.host.engine;
+
+  /** Decides when loading feedback shows. */
   feedback = this.host.feedback;
+
+  /** Feeds the windowed listbox. */
   listbox = this.host.listbox;
 
+  /** The list's search field prompt and cursor policy. */
   presenter: DSelectListPresenter = new DSelectListPresenter({
     engine: this.engine,
     getArgs: () => this.args,
@@ -171,6 +188,10 @@ export default class DSelectList extends Component<DSelectListSignature> {
 
   #listboxId = `d-select-listbox-${guidFor(this)}`;
 
+  /**
+   * @param owner - The owner.
+   * @param args - The list's arguments.
+   */
   constructor(owner: Owner, args: DSelectListSignature["Args"]) {
     super(owner, args);
     this.interaction = new DSelectListInteraction({
@@ -184,10 +205,12 @@ export default class DSelectList extends Component<DSelectListSignature> {
     associateDestroyableChild(this, this.interaction);
   }
 
+  /** Whether the list holds several values: `@multiple`, or true. */
   get multiple(): boolean {
     return this.args.multiple ?? true;
   }
 
+  /** The listbox's id, unique to this list. */
   get listboxId(): string {
     return this.#listboxId;
   }
@@ -197,6 +220,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
     return `${this.listboxId}-held`;
   }
 
+  /** The id of the selection-limit hint. */
   get limitId(): string {
     return `${this.listboxId}-limit`;
   }

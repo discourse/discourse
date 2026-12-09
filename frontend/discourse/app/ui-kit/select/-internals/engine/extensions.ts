@@ -248,27 +248,39 @@ export interface SelectExtensionRegistry {
 
 /** Isolated declarations from one setup; committed only when the setup succeeds. */
 class Declarations {
+  /** The `content` steps, in registration order. */
   content: Content[] = [];
 
+  /** The `optionAttributes` steps, in registration order. */
   optionAttributes: OptionAttributes[] = [];
 
+  /** The `config` steps, in registration order. */
   config: Config[] = [];
 
   /** The tier of each config step: 0 for `forAll`, 1 for `forKind`, 2 for `forIdentifier`. */
   configTiers: number[] = [];
 
+  /** The `load` steps, in registration order. */
   load: Load[] = [];
 
+  /** The `change` middleware, in registration order. */
   change: Change[] = [];
 }
 
 /** The text layers of one config resolution, lowest first, and every set entry merged. */
 class SelectTextLayers {
+  /** Each text layer as it was pushed, lowest first. */
   readonly layers: SelectTexts[] = [];
 
   /** Without a prototype, so a text of any name is an ordinary entry. */
   readonly merged: Record<string, unknown> = Object.create(null);
 
+  /**
+   * Adds a layer on top. Its set entries override the merged ones; `null` and `undefined` entries
+   * don't.
+   *
+   * @param layer - The texts one config step returned.
+   */
   push(layer: SelectTexts): void {
     this.layers.push(layer);
     for (const [key, entry] of Object.entries(layer)) {

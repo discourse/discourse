@@ -30,17 +30,31 @@ export type SelectionOrigin = (
  * owns.
  */
 export class UpdateRecord {
+  /** Settles when the update ends. The trigger waits on it. */
   readonly done: Promise<void>;
+
+  /** The write authority handed to the update's work. */
   readonly scope: SelectUpdateScope;
 
   /** Adds pasted options, so the open list holds its rows back until it ends. */
   readonly paste: boolean;
+
+  /** The value keys the update still owns. */
   keys: Set<string>;
+
+  /** Whether the work returned a promise, so the update shows as pending. */
   asynchronous = false;
+
+  /** Whether the work has ended. */
   ended = false;
   #controller = new AbortController();
   #resolve!: () => void;
 
+  /**
+   * @param key - The held value's key when the update starts.
+   * @param scope - Builds the update's scope.
+   * @param paste - Whether the update adds pasted options.
+   */
   constructor(
     key: string,
     scope: (record: UpdateRecord) => SelectUpdateScope,
@@ -52,10 +66,12 @@ export class UpdateRecord {
     this.scope = scope(this);
   }
 
+  /** Aborts when the update is superseded. */
   get signal(): AbortSignal {
     return this.#controller.signal;
   }
 
+  /** Aborts the update's signal. */
   abort(): void {
     this.#controller.abort();
   }
@@ -74,6 +90,7 @@ export default class SelectionUpdates {
   #state: SelectState;
   #current: UpdateRecord | null = null;
 
+  /** @param opts - The engine, its arguments view and its tracked state. */
   constructor(opts: {
     engine: SelectEngine;
     args: SelectArgsView;
@@ -90,6 +107,7 @@ export default class SelectionUpdates {
     return update && update === this.#current ? update.done : undefined;
   }
 
+  /** Whether an asynchronous update is in flight. False once the select is being destroyed. */
   get pending(): boolean {
     return !isDestroying(this.#engine) && this.#state.update !== null;
   }
@@ -134,6 +152,13 @@ export default class SelectionUpdates {
     }
   }
 
+  /**
+   * Runs event-time work with write authority, superseding the current update first.
+   *
+   * @param work - The work, given its update scope.
+   * @param options - `paste` marks an update that adds pasted options.
+   * @returns A promise that settles when the work ends.
+   */
   update(
     work: (scope: SelectUpdateScope) => void | Promise<void>,
     { paste = false }: { paste?: boolean } = {}
