@@ -115,6 +115,40 @@ module("Integration | Component | SimpleList", function (hooks) {
     );
   });
 
+  test("adds a named choice by its id, with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const changes = [];
+    const onChange = (collection) => changes.push([...collection]);
+    const namedChoices = [
+      { id: "home", name: "Home" },
+      { id: "chat", name: "Chat" },
+      { id: "search", name: "Search" },
+    ];
+
+    await render(
+      <template>
+        <SimpleList
+          @namedChoices={{namedChoices}}
+          @onChange={{onChange}}
+          @values="home"
+        />
+      </template>
+    );
+
+    const picker = ".simple-list-input .d-select";
+    await dSelect(picker).open();
+    assert.deepEqual(
+      [...document.querySelectorAll("[role='option']")].map((row) =>
+        row.textContent.trim()
+      ),
+      ["Chat", "Search"],
+      "lists the names of the choices the list doesn't hold"
+    );
+
+    await dSelect(picker).select("search");
+    assert.deepEqual(changes, [["home", "search"]], "adds the choice's id");
+  });
+
   test("says when a typed value isn't a choice, with the new select controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
     const choices = ["latest", "new"];

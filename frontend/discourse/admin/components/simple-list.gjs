@@ -60,7 +60,10 @@ export default class SimpleList extends Component {
   }
 
   get addOptions() {
-    return this.validValues.map(choiceRecord);
+    // Named choices are records already; plain choices are strings.
+    return this.args.namedChoices
+      ? this.validValues
+      : this.validValues.map(choiceRecord);
   }
 
   get addTexts() {
