@@ -76,27 +76,31 @@ The wrapper passes its arguments and attributes through to the loaded component,
 
 The path must be a literal, so that the build can find it. To pull in a group of modules with one import, re-export them from a single module and import that.
 
-### Modals and menus
+### Modals
 
-Show a modal or menu straight away, and load its contents lazily. Do not wait for the code before you call `modal.show`, because then nothing happens until the code arrives. Keep the modal component small: it renders `DModal` with its title and footer, and puts a `lazyComponent` body inside.
+Pass `modal.show` a function that imports the modal, in place of the modal itself. The modal service loads the code, then shows the modal. If the code takes more than a moment to load, it shows a loading modal first.
 
-```gjs
-const ReportBody = lazyComponent(() => import("./report-modal-body"));
-
-export default class ReportModal extends Component {
-  <template>
-    <DModal @title={{i18n "report.title"}} @closeModal={{@closeModal}}>
-      <ReportBody @model={{@model}} @closeModal={{@closeModal}} />
-    </DModal>
-  </template>
-}
+```js
+this.modal.show(() => import("../components/modal/report-modal"), {
+  model: this.report,
+});
 ```
 
-`DModal` focuses its first input when it opens, before a lazy body renders. Add the `dAutoFocus` modifier to an input in the body that needs focus.
+Write the modal as one component, as usual.
+
+### Menus
+
+Show the menu straight away, and make its component lazy:
+
+```js
+const ReportMenu = lazyComponent(() => import("../components/report-menu"));
+
+this.menu.show(trigger, { identifier: "report-menu", component: ReportMenu });
+```
 
 ### Tests
 
-`lazyComponent` and `DAsyncContent` register test waiters, so test helpers such as `render` and `click` wait for the code to load. If you call `import()` yourself, wrap the promise in `waitForPromise`:
+`lazyComponent`, `DAsyncContent` and `modal.show` with an import function register test waiters, so test helpers such as `render` and `click` wait for the code to load. If you call `import()` yourself, wrap the promise in `waitForPromise`:
 
 ```js
 import { waitForPromise } from "@ember/test-waiters";
