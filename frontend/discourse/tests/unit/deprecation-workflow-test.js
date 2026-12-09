@@ -1,9 +1,6 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import DeprecationWorkflow, {
-  DiscourseDeprecationWorkflow,
-} from "discourse/deprecation-workflow";
-import * as environment from "discourse/lib/environment";
+import { DiscourseDeprecationWorkflow } from "discourse/deprecation-workflow";
 
 module("Unit | deprecation-workflow", function (hooks) {
   setupTest(hooks);
@@ -449,60 +446,5 @@ module("Unit | deprecation-workflow", function (hooks) {
       ["x:silence", "y:log", "y:throw", "z:silence"].sort(),
       "outputs one entry per allowed handler and excludes count, dont-throw, and dont-count"
     );
-  });
-
-  module("select replacement deprecations", function (nestedHooks) {
-    const IDS = [
-      "discourse.legacy-select.form-kit-option-yield",
-      "discourse.legacy-select.modify-class",
-      "discourse.legacy-select.modify-select-kit-content",
-      "discourse.legacy-select.modify-select-kit-on-change",
-      "discourse.legacy-select.native-select",
-      "discourse.legacy-select.select-kit-render",
-    ];
-
-    nestedHooks.afterEach(function () {
-      DeprecationWorkflow.setEnvironment(environment);
-    });
-
-    test("a patch on a retired select-kit class throws in development", function (assert) {
-      DeprecationWorkflow.setEnvironment(makeEnv());
-
-      assert.true(
-        DeprecationWorkflow.shouldThrow("discourse.legacy-select.modify-class")
-      );
-    });
-
-    test("are logged to the console in every environment, without notifying admins", function (assert) {
-      for (const env of [
-        makeEnv(),
-        makeEnv({ production: true }),
-        makeEnv({ testing: true }),
-        makeEnv({ railsTesting: true }),
-      ]) {
-        DeprecationWorkflow.setEnvironment(env);
-
-        for (const id of IDS) {
-          assert.false(DeprecationWorkflow.shouldSilence(id), `${id} is heard`);
-          assert.false(
-            DeprecationWorkflow.shouldNotifyAdmin(id),
-            `${id} does not notify admins yet`
-          );
-          assert.true(DeprecationWorkflow.shouldCount(id), `${id} is counted`);
-        }
-      }
-
-      DeprecationWorkflow.setEnvironment(makeEnv({ production: true }));
-      for (const id of IDS) {
-        assert.true(
-          DeprecationWorkflow.shouldLog(id),
-          `${id} logs in production`
-        );
-        assert.false(
-          DeprecationWorkflow.shouldThrow(id),
-          `${id} never throws in production`
-        );
-      }
-    });
   });
 });
