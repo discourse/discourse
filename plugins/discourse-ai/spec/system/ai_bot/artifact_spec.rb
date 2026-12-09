@@ -154,7 +154,7 @@ RSpec.describe "AI Artifact with Data Attributes" do
         window.addEventListener('keydown', (event) => {
           if (event.key === 'Escape') {
             event.preventDefault();
-            document.body.dataset.escapeHandled = 'true';
+            setTimeout(() => (document.body.dataset.escapeHandled = 'true'), 250);
           }
         });
       JS
