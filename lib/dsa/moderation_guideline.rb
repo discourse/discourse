@@ -26,7 +26,7 @@ module Dsa
     end
 
     def self.email_disclosure?(post)
-      post.cooked&.include?(OPENING_TAG) && post.topic.subtype == TopicSubtype.system_message
+      post.cooked&.include?(OPENING_TAG) && post.system_message?
     end
 
     def self.email_html(html, post:)

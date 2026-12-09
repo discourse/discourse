@@ -1626,6 +1626,39 @@ RSpec.describe UserNotifications do
     let(:user) { Fabricate(:user) }
     let(:notification) { Fabricate(:private_message_notification, user: user, post: response) }
 
+    it "excerpts ordinary replies in system message topics" do
+      SiteSetting.dsa_reporting_enabled = false
+      SiteSetting.post_excerpts_in_emails = true
+      SiteSetting.post_excerpt_maxlength = 100
+      system_topic = Fabricate(:system_message_topic, user:, recipient: response_by_user)
+      Fabricate(:post, topic: system_topic, user: Discourse.system_user)
+      lead = "The rules are helpful."
+      ending = "Thanks for discussing the rules with me."
+      raw = <<~MD
+        #{lead} #{"I have a few thoughts about the guidelines. " * 5}
+
+        <details class="moderation-guideline"><summary>Example</summary><p>A formatting example.</p></details>
+
+        #{ending}
+      MD
+      reply = PostCreator.create!(response_by_user, topic_id: system_topic.id, raw:)
+      reply_notification = Fabricate(:private_message_notification, user:, post: reply)
+
+      mail =
+        UserNotifications.user_private_message(
+          user,
+          post: reply,
+          notification_type: reply_notification.notification_type,
+          notification_data_hash: reply_notification.data_hash,
+        )
+      Email::Sender.new(mail, :user_private_message, user).send
+
+      delivered = ActionMailer::Base.deliveries.sole
+      excerpt = Nokogiri::HTML5.fragment(delivered.html_part.decoded).at_css(".post-wrapper").text
+      expect(excerpt).to include(lead)
+      expect(excerpt).not_to include(ending)
+    end
+
     context "when the dsa_reporting_enabled site setting is enabled" do
       before do
         enable_dsa_reporting
