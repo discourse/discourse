@@ -2,8 +2,6 @@
 
 RSpec.describe MemberOnboarding::UpdateProgress do
   describe described_class::Contract, type: :model do
-    it { is_expected.to allow_values(true, false, nil).for(:seen) }
-
     it "requires completed to be a boolean when an item is given" do
       expect(described_class.new(item_id: 1, completed: nil)).to be_invalid
       expect(described_class.new(item_id: 1, completed: true)).to be_valid
@@ -29,7 +27,12 @@ RSpec.describe MemberOnboarding::UpdateProgress do
     let(:default_items) { [profile_picture, profile, guidelines] }
 
     def update(for_user = user, **params)
-      described_class.call(params:, guardian: for_user.guardian)
+      result = described_class.call(params:, guardian: for_user.guardian)
+      MemberOnboarding::MemberChecklistSerializer.new(
+        result.checklist,
+        scope: for_user.guardian,
+        root: false,
+      ).as_json
     end
 
     before { SiteSetting.enable_member_onboarding = true }
@@ -57,7 +60,7 @@ RSpec.describe MemberOnboarding::UpdateProgress do
     end
 
     context "when the clicked item is not part of the checklist" do
-      let(:params) { { seen: true, clicked_item_id: 0 } }
+      let(:params) { { clicked_item_id: 0 } }
 
       it { is_expected.to fail_a_policy(:items_exist) }
 
@@ -74,44 +77,42 @@ RSpec.describe MemberOnboarding::UpdateProgress do
 
     it "returns the checklist with no progress for a new member" do
       expect(result).to run_successfully
-      expect(result.progress).to eq(
-        items: default_items.map(&:as_checklist_json),
+      expect(update).to eq(
+        items:
+          default_items.map do |item|
+            MemberOnboarding::ItemSerializer.new(item, root: false).as_json
+          end,
         completed_ids: [],
         minimized: false,
         dismissed: false,
+        seen: true,
       )
     end
 
     it "saves completion and reverses it" do
-      expect(update(item_id: profile.id, completed: true).progress[:completed_ids]).to eq(
-        [profile.id],
-      )
-      expect(update(item_id: profile.id, completed: false).progress[:completed_ids]).to eq([])
+      expect(update(item_id: profile.id, completed: true)[:completed_ids]).to eq([profile.id])
+      expect(update(item_id: profile.id, completed: false)[:completed_ids]).to eq([])
     end
 
     it "saves minimization and dismissal, and lets a dismissal be undone" do
       update(minimized: true)
-      expect(update(dismissed: true).progress).to include(minimized: true, dismissed: true)
-      expect(update(dismissed: false).progress).to include(dismissed: false)
+      expect(update(dismissed: true)).to include(minimized: true, dismissed: true)
+      expect(update(dismissed: false)).to include(dismissed: false)
     end
 
     it "keeps each member's progress separate" do
       update(item_id: profile.id, completed: true, minimized: true, dismissed: true)
 
-      expect(update(other_user, seen: true).progress).to include(
-        completed_ids: [],
-        minimized: false,
-        dismissed: false,
-      )
+      expect(update(other_user)).to include(completed_ids: [], minimized: false, dismissed: false)
     end
 
     it "dismisses the checklist together with the final completion" do
       [profile_picture, profile].each do |item|
-        progress = update(item_id: item.id, completed: true, seen: true).progress
+        progress = update(item_id: item.id, completed: true)
         expect(progress[:dismissed]).to eq(false)
       end
 
-      progress = update(item_id: guidelines.id, completed: true, seen: true).progress
+      progress = update(item_id: guidelines.id, completed: true)
 
       expect(progress).to include(completed_ids: default_items.map(&:id), dismissed: true)
       expect(MemberOnboarding::Reporting.summary).to include(
@@ -125,7 +126,7 @@ RSpec.describe MemberOnboarding::UpdateProgress do
       default_items.each { |item| update(item_id: item.id, completed: true) }
       update(dismissed: false)
 
-      progress = update(item_id: profile.id, completed: false).progress
+      progress = update(item_id: profile.id, completed: false)
 
       expect(progress).to include(
         dismissed: false,
@@ -134,20 +135,20 @@ RSpec.describe MemberOnboarding::UpdateProgress do
     end
 
     it "records the first impression once and ignores it after dismissal" do
-      freeze_time(Time.utc(2026, 1, 1)) { update(seen: true) }
-      freeze_time(Time.utc(2026, 2, 1)) { update(seen: true) }
+      freeze_time(Time.utc(2026, 1, 1)) { update }
+      freeze_time(Time.utc(2026, 2, 1)) { update }
 
       expect(user.reload.member_onboarding_user_state.seen_at).to eq_time(Time.utc(2026, 1, 1))
 
-      update(other_user, dismissed: true)
-      update(other_user, seen: true)
+      other_user.create_member_onboarding_user_state!(dismissed_at: Time.zone.now)
+      update(other_user)
       expect(other_user.reload.member_onboarding_user_state.seen_at).to eq(nil)
     end
 
     it "does not record an impression when the checklist is empty" do
       MemberOnboarding::Item.update_all(position: nil)
 
-      update(seen: true)
+      update
 
       expect(user.reload.member_onboarding_user_state&.seen_at).to eq(nil)
     end
@@ -174,10 +175,10 @@ RSpec.describe MemberOnboarding::UpdateProgress do
       update(item_id: profile.id, completed: true)
 
       profile.update!(title: "Updated profile title")
-      expect(update.progress[:completed_ids]).to eq([profile.id])
+      expect(update[:completed_ids]).to eq([profile.id])
 
       profile.update!(position: nil)
-      expect(update.progress).to include(completed_ids: [])
+      expect(update).to include(completed_ids: [])
     end
 
     it "starts new items incomplete" do
@@ -192,7 +193,7 @@ RSpec.describe MemberOnboarding::UpdateProgress do
           button_text: "Go",
         )
 
-      progress = update.progress
+      progress = update
 
       expect(progress[:items].map { |item| item[:id] }).to include(added.id)
       expect(progress[:completed_ids]).to eq([profile.id])

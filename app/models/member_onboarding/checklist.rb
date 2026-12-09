@@ -2,6 +2,8 @@
 
 module MemberOnboarding
   class Checklist
+    include ActiveModel::SerializerSupport
+
     def self.load
       new(Item.all.to_a)
     end
@@ -37,24 +39,8 @@ module MemberOnboarding
       )
     end
 
-    def as_admin_json
-      {
-        items: items.map(&:as_checklist_json),
-        suggestions: suggestions.map(&:as_checklist_json),
-        revision:,
-        unmodified_seed_ids: @records.select(&:unmodified_seed?).map(&:id),
-      }
-    end
-
-    def as_member_json(user)
-      state = user.member_onboarding_user_state
-      completed_ids = user.member_onboarding_user_items.completed.pluck(:item_id)
-      {
-        items: items.map(&:as_checklist_json),
-        completed_ids: items.map(&:id) & completed_ids,
-        minimized: state&.minimized || false,
-        dismissed: state&.dismissed_at.present?,
-      }
+    def unmodified_seed_ids
+      @records.select(&:unmodified_seed?).map(&:id)
     end
   end
 end

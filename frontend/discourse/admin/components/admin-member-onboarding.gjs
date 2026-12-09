@@ -26,7 +26,6 @@ export default class AdminMemberOnboarding extends Component {
   @service modal;
   @service toasts;
 
-  @tracked editing = null;
   @tracked saved = null;
   @tracked saving = false;
   @tracked preview = EMPTY_PREVIEW;
@@ -41,10 +40,6 @@ export default class AdminMemberOnboarding extends Component {
 
   get items() {
     return this.configuration.items;
-  }
-
-  get locked() {
-    return this.saving || Boolean(this.editing);
   }
 
   get previewChecklist() {
@@ -145,12 +140,10 @@ export default class AdminMemberOnboarding extends Component {
     return item.title;
   }
 
-  async #openEditor(item, title) {
-    this.editing = item;
-    await this.modal.show(MemberOnboardingItemModal, {
+  #openEditor(item, title) {
+    this.modal.show(MemberOnboardingItemModal, {
       model: { item, title, onSave: this.saveItem },
     });
-    this.editing = null;
   }
 
   async #save(items, previous = this.configuration) {
@@ -185,7 +178,7 @@ export default class AdminMemberOnboarding extends Component {
         <:actions as |actions|>
           <actions.Primary
             @action={{this.addItem}}
-            @disabled={{this.locked}}
+            @disabled={{this.saving}}
             @label="admin.config.member_onboarding.add_item"
           />
         </:actions>
@@ -199,7 +192,7 @@ export default class AdminMemberOnboarding extends Component {
             <:content>
               {{#if this.items.length}}
                 <DReorderableList
-                  @disabled={{this.locked}}
+                  @disabled={{this.saving}}
                   @items={{this.items}}
                   @key="id"
                   @label={{this.itemLabel}}
@@ -212,7 +205,7 @@ export default class AdminMemberOnboarding extends Component {
                     <DButton
                       class="btn-default"
                       @action={{fn this.editItem item}}
-                      @disabled={{this.locked}}
+                      @disabled={{this.saving}}
                       @label="edit"
                     />
                   </:row>
@@ -239,7 +232,7 @@ export default class AdminMemberOnboarding extends Component {
                     <DButton
                       class="btn-default"
                       @action={{fn this.addSuggestion item}}
-                      @disabled={{this.locked}}
+                      @disabled={{this.saving}}
                       @label="admin.config.member_onboarding.add"
                     />
                   </li>

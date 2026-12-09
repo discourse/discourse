@@ -59,6 +59,7 @@ let signups = {
   prev_end_date: "2018-06-17T00:00:00Z",
   prev30Days: null,
   dates_filtering: true,
+  totals_for_sample: true,
   report_key: `reports:signups:start:end:[:prev_period]:${SCHEMA_VERSION}`,
   available_filters: [
     {
@@ -154,6 +155,7 @@ const page_view_total_reqs = {
   prev_end_date: "2018-07-23T00:00:00Z",
   prev30Days: 58110,
   dates_filtering: true,
+  totals_for_sample: true,
   report_key: `reports:page_view_total_reqs:start:end:[:prev_period]:${SCHEMA_VERSION}`,
   labels: [
     { type: "date", property: "x", title: "Day" },

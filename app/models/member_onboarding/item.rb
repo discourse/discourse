@@ -54,10 +54,6 @@ module MemberOnboarding
       end
     end
 
-    def as_checklist_json
-      { id:, **EDITABLE_FIELDS.to_h { |field| [field.to_sym, resolved(field)] } }
-    end
-
     private
 
     def seed_default(field)

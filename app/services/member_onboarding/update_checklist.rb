@@ -27,6 +27,7 @@ class MemberOnboarding::UpdateChecklist
       validates :title, presence: true, length: { maximum: 120 }
       validates :description, length: { maximum: 1000 }
       validates :button_text, presence: true, length: { maximum: 80 }
+      validates :link_type, length: { maximum: 20 }
       validates :url, length: { maximum: 2048 }
       validate :url_matches_link_type
 

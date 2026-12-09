@@ -5,7 +5,9 @@ class MemberOnboardingController < ApplicationController
 
   def update
     MemberOnboarding::UpdateProgress.call(service_params) do
-      on_success { |progress:| render json: progress }
+      on_success do |checklist:|
+        render_serialized(checklist, MemberOnboarding::MemberChecklistSerializer, root: false)
+      end
       on_failed_policy(:member_onboarding_enabled) { raise Discourse::NotFound }
       on_failed_policy(:items_exist) { raise Discourse::InvalidParameters.new(:item_id) }
       on_failed_contract do |contract|

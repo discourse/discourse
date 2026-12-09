@@ -207,6 +207,7 @@ class Report
     @modes = [MODES[:chart], MODES[:table]]
     @prev_data = nil
     @dates_filtering = true
+    @totals_for_sample = true
     @available_filters = {}
     @filters = {}
 
@@ -300,6 +301,7 @@ class Report
       prev_end_date: prev_end_date&.iso8601,
       prev30Days: prev30Days,
       dates_filtering: dates_filtering,
+      totals_for_sample: totals_for_sample,
       report_key: Report.cache_key(self),
       primary_color: primary_color,
       secondary_color: secondary_color,
@@ -314,7 +316,6 @@ class Report
       json[:icon] = icon if icon
       json[:error] = error if error
       json[:total] = total if total
-      json[:totals_for_sample] = totals_for_sample if !totals_for_sample.nil?
       json[:prev_period] = prev_period if prev_period
       json[:prev30Days] = prev30Days if prev30Days
       json[:limit] = limit if limit

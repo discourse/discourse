@@ -246,7 +246,11 @@ class CurrentUserSerializer < BasicUserSerializer
   end
 
   def member_onboarding_checklist
-    MemberOnboarding::Checklist.load.as_member_json(object)
+    MemberOnboarding::MemberChecklistSerializer.new(
+      MemberOnboarding::Checklist.load,
+      scope:,
+      root: false,
+    ).as_json
   end
 
   def include_has_unseen_features?

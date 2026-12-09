@@ -227,6 +227,7 @@ export interface MemberOnboardingChecklist {
   completed_ids: number[];
   minimized: boolean;
   dismissed: boolean;
+  seen: boolean;
 }
 
 type WrappedUserApiKey = EmberObject &

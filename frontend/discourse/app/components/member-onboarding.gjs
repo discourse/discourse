@@ -1,10 +1,10 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
-import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
 import MemberOnboardingChecklist from "discourse/components/member-onboarding-checklist";
 import { ajax, updateCsrfToken } from "discourse/lib/ajax";
 import getURL from "discourse/lib/get-url";
+import dObserveIntersection from "discourse/ui-kit/modifiers/d-observe-intersection";
 
 const CHECKLIST_URL = "/member-onboarding/checklist.json";
 
@@ -14,15 +14,22 @@ export default class MemberOnboarding extends Component {
 
   @action
   async update(data) {
-    const checklist = await this.#put(data);
+    const checklist = await ajax(CHECKLIST_URL, {
+      type: "PUT",
+      contentType: "application/json",
+      data: JSON.stringify(data),
+    });
     this.currentUser.set("member_onboarding_checklist", checklist);
     return checklist;
   }
 
   @action
-  async recordSeen() {
+  async recordSeen({ isIntersecting }) {
+    if (!isIntersecting || this.currentUser.member_onboarding_checklist.seen) {
+      return;
+    }
     try {
-      await this.#put({});
+      await this.update({});
     } catch {
       // A failed impression must not interrupt checklist interactions.
     }
@@ -45,19 +52,11 @@ export default class MemberOnboarding extends Component {
           "Content-Type": "application/json",
           "X-CSRF-Token": this.session.csrfToken,
         },
-        body: JSON.stringify({ clicked_item_id: item.id, seen: true }),
+        body: JSON.stringify({ clicked_item_id: item.id }),
       });
     } catch {
       // Reporting failures must not interfere with following a link.
     }
-  }
-
-  #put(data) {
-    return ajax(CHECKLIST_URL, {
-      type: "PUT",
-      contentType: "application/json",
-      data: JSON.stringify({ ...data, seen: true }),
-    });
   }
 
   <template>
@@ -65,7 +64,7 @@ export default class MemberOnboarding extends Component {
       @checklist={{this.currentUser.member_onboarding_checklist}}
       @onChange={{this.update}}
       @onLinkClick={{this.recordLinkClick}}
-      {{didInsert this.recordSeen}}
+      {{dObserveIntersection this.recordSeen threshold=0}}
     />
   </template>
 }
