@@ -20,7 +20,7 @@ class SessionController < ApplicationController
                      :check_xhr,
                      only: %i[sso sso_login sso_provider destroy one_time_password]
 
-  skip_before_action :check_xhr, only: %i[second_factor_auth_show]
+  skip_before_action :check_xhr, only: %i[become_admin second_factor_auth_show]
 
   allow_in_readonly_mode :email_login
   allow_in_staff_writes_only_mode :create,
@@ -164,13 +164,7 @@ class SessionController < ApplicationController
       raise Discourse::InvalidAccess if Rails.env.production?
 
       if ENV["DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE"] != "1"
-        return render plain: <<~TEXT, status: :forbidden
-          To enable impersonating any user without typing passwords set the following ENV var
-
-          export DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE=1
-
-          You can do that in your bashrc of bash profile file or the script you use to launch the web server
-        TEXT
+        return render_dev_impersonation_disabled
       end
 
       user = User.find_by_username(params[:session_id])
@@ -189,6 +183,17 @@ class SessionController < ApplicationController
         redirect_to path("/")
       end
     end
+  end
+
+  def become_admin
+    if ENV["DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE"] != "1"
+      return render_dev_impersonation_disabled
+    end
+
+    admin = User.real.admins.first
+    raise Discourse::NotFound if !admin
+
+    redirect_to session_become_path(admin.username)
   end
 
   if Rails.env.test?
@@ -914,6 +919,16 @@ class SessionController < ApplicationController
   end
 
   private
+
+  def render_dev_impersonation_disabled
+    render plain: <<~TEXT, status: :forbidden
+      To enable impersonating any user without typing passwords set the following ENV var
+
+      export DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE=1
+
+      You can do that in your bashrc of bash profile file or the script you use to launch the web server
+    TEXT
+  end
 
   def one_time_password_user
     payload = JSON.parse(Discourse.redis.get("otp_#{params[:token]}").to_s)

@@ -556,6 +556,7 @@ en:
       toggle_safe_mode: "Toggle safe mode"
       toggle_verbose_localization: "Toggle verbose localization"
       open_styleguide: "Open styleguide"
+      become_admin: "Become Admin"
       disable_dev_tools: "Disable dev tools"
       toggle_upcoming_changes_debug: "Toggle upcoming changes debug"
 
