@@ -1081,6 +1081,8 @@ en:
         category_id: "Category"
       post:
         raw: "Body"
+      post_localization:
+        raw: "Body"
       user_profile:
         bio_raw: "About Me"
       user:
