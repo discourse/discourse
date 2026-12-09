@@ -93,7 +93,7 @@ export default class DSelectPermission extends Component<DSelectPermissionSignat
           position: "end",
           divider: "before",
           description: renderSelectText(config, "removeDescription"),
-          onSelect: (control) => {
+          onSelect: (_record, control) => {
             control.close();
             onRemove();
           },

@@ -203,7 +203,7 @@ function initInlineTagSuggester(api) {
                 {
                   icon: "xmark",
                   position: "sticky",
-                  onSelect(control) {
+                  onSelect(_record, control) {
                     stopSuggesting();
                     control.reload({ immediate: true });
                   },
@@ -224,7 +224,7 @@ function initInlineTagSuggester(api) {
               {
                 icon: "discourse-sparkles",
                 position: "sticky",
-                onSelect(control) {
+                onSelect(_record, control) {
                   state.suggesting = true;
                   control.reload({ immediate: true });
                 },

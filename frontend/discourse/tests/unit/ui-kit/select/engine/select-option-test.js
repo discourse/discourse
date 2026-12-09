@@ -250,23 +250,23 @@ module("Unit | ui-kit | select | selectOption", function (hooks) {
     const calls = [];
     const { engine, changes } = createEngine();
     const original = selectOption(fruit, {
-      onSelect: (control, record) => calls.push([control, record]),
+      onSelect: (record, control) => calls.push([record, control]),
     });
     const carried = selectOption(projected).with(original.settings);
     const carriedAgain = selectOption({ ...projected }).with(carried.settings);
 
-    carriedAgain.settings.onSelect(engine.control, carriedAgain.record);
+    carriedAgain.settings.onSelect(carriedAgain.record, engine.control);
 
     assert.strictEqual(calls.length, 1, "the carried callback runs once");
     assert.strictEqual(
       calls[0][0],
-      engine.control,
-      "the control is passed through"
+      fruit,
+      "repeated carrying cannot rebind the original record"
     );
     assert.strictEqual(
       calls[0][1],
-      fruit,
-      "repeated carrying cannot rebind the original record"
+      engine.control,
+      "the control is passed through"
     );
     assert.deepEqual(changes, [], "calling the action does not select a value");
   });

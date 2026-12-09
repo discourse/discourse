@@ -23,7 +23,7 @@ export default class GroupFooterSelectExample extends Component {
           team: this.teamLabel(key),
         }),
       },
-      { onSelect: (control) => control.selectMany(options) }
+      { onSelect: (_record, control) => control.selectMany(options) }
     );
   }
 

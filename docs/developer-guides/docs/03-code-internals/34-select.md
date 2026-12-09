@@ -67,8 +67,8 @@ An option's settings are what it does beyond standing for its record:
   is never part of the name. `""` draws none.
 - `position`: `"sticky"` or `"end"` (see [Position](#position)).
 - `divider`: `"before"` or `"after"` (see [Dividers](#dividers)).
-- `onSelect(control, record)`: makes the option an action. Picking it runs the callback with the
-  select's [control](#the-control) and the record, and selects nothing. The list stays open unless
+- `onSelect(record, control)`: makes the option an action. Picking it runs the callback with the
+  record and the select's [control](#the-control), and selects nothing. The list stays open unless
   the callback calls `control.close()`.
 
 `option.with(settings)` returns an option for the same record with the settings merged. In it,
@@ -131,7 +131,7 @@ extraOptions(snapshot, config) {
       {
         position: "end",
         divider: "before",
-        onSelect: (control) => {
+        onSelect: (_record, control) => {
           control.close();
           this.args.onRemove();
         },
@@ -608,7 +608,7 @@ api.registerValueTransformer("d-select-extensions", ({ value: selects }) => {
         },
         {
           position: "sticky",
-          onSelect(control) {
+          onSelect(_record, control) {
             state.seasonal = !state.seasonal;
             control.reload({ immediate: true });
           },
@@ -707,7 +707,7 @@ skipped, `content` and `load` keep the previous value, `config` skips that resul
 
 ### The control
 
-`control` is the select's handle. Action options receive it as `onSelect(control, record)`, and
+`control` is the select's handle. Action options receive it as `onSelect(record, control)`, and
 the `content`, `config`, `load` and `change` contexts carry it. It exposes:
 
 - `value`, `filter`, and tracked `pending` (whether update work is running).
@@ -729,7 +729,7 @@ any other way, opening the list again, or the select going away supersedes the s
 its signal. Scope writes then do nothing.
 
 ```js
-onSelect: (control) => {
+onSelect: (_record, control) => {
   const filter = control.filter;
   control.update(async (scope) => {
     control.close();

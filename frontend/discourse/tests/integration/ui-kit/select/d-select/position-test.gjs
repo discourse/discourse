@@ -193,7 +193,7 @@ module(
         selectOption(end, {
           position: "end",
           divider: "before",
-          onSelect: (_control, record) => actions.push(record),
+          onSelect: (record) => actions.push(record),
         }),
       ];
       const onChange = (...args) => changes.push(args);

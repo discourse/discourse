@@ -677,7 +677,7 @@ module(
         selectOption(
           { id: "act", name: "Act later" },
           {
-            onSelect(control) {
+            onSelect(_record, control) {
               control.update(async (scope) => {
                 await gate.promise;
                 scope.select({ id: "late", name: "Late" });

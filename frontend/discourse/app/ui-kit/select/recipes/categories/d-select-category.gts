@@ -272,7 +272,9 @@ export default class DSelectCategory extends Component<DSelectCategorySignature>
         }),
         category,
       },
-      { onSelect: (control) => this.#selectFamily(control, category) }
+      {
+        onSelect: (_record, control) => this.#selectFamily(control, category),
+      }
     );
   }
 

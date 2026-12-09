@@ -353,7 +353,7 @@ module(
         0,
         "running the action emits no value change"
       );
-      const [control] = onSelect.firstCall.args;
+      const [, control] = onSelect.firstCall.args;
       control.select(ITEMS[2]);
       assert.strictEqual(
         onChange.callCount,

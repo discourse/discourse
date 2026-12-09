@@ -458,7 +458,7 @@ module("Integration | ui-kit | select | DSelect | list view", function (hooks) {
       "clicking the row runs the action from valueRecords"
     );
     assert.strictEqual(
-      onSelect.firstCall?.args[1],
+      onSelect.firstCall?.args[0],
       record,
       "the action receives the canonical record"
     );

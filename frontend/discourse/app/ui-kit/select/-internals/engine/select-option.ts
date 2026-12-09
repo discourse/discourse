@@ -14,7 +14,7 @@ export type SelectOptionDivider = "before" | "after";
 
 /** Bivariant in its record, so an option over a narrower record still fits a wider list. */
 type SelectOptionAction<T> = {
-  bivarianceHack(control: SelectControl, record: T): void;
+  bivarianceHack(record: T, control: SelectControl): void;
 }["bivarianceHack"];
 
 /**
@@ -35,8 +35,8 @@ export interface SelectOptionSettings<T extends object = SelectRecord> {
   /** Draws a rule between this option and its neighbour. */
   divider?: SelectOptionDivider | null;
   /**
-   * Makes the option an action: picking it runs this with the select's control and the record
-   * it was written for, and selects nothing.
+   * Makes the option an action: picking it runs this with the record it was written for and the
+   * select's control, and selects nothing.
    */
   onSelect?: SelectOptionAction<T> | null;
 }
@@ -241,7 +241,7 @@ function bindAction<T extends object>(
   if (BOUND_ACTIONS.has(action)) {
     return action;
   }
-  const bound = (control: SelectControl) => action(control, record);
+  const bound = (_record: T, control: SelectControl) => action(record, control);
   BOUND_ACTIONS.add(bound);
   return bound;
 }

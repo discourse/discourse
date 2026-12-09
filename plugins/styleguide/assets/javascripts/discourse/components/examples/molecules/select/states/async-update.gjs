@@ -45,7 +45,7 @@ export default class AsyncUpdateSelectExample extends Component {
   }
 
   @action
-  clearIfInvalid(control) {
+  clearIfInvalid(_record, control) {
     this.#update(control, (scope) => scope.clear());
   }
 
@@ -60,12 +60,12 @@ export default class AsyncUpdateSelectExample extends Component {
   }
 
   @action
-  suggest(control) {
+  suggest(_record, control) {
     this.#update(control, (scope) => scope.select(LOCALES[1]));
   }
 
   @action
-  suggestTags(control) {
+  suggestTags(_record, control) {
     this.#update(control, (scope) => {
       scope.select(TAGS[0]);
       scope.select(TAGS[1]);

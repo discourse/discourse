@@ -954,7 +954,7 @@ module(
             groups: [
               selectOption(team, {
                 description: "Everyone on call",
-                onSelect: (control, record) => removed.push(record),
+                onSelect: (record) => removed.push(record),
               }),
             ],
           });

@@ -609,7 +609,7 @@ module("Integration | ui-kit | select | DSelect | options", function (hooks) {
     const fruit = { id: "browse", name: "Browse fruit" };
     const calls = [];
     const original = selectOption(fruit, {
-      onSelect: (control, record) => calls.push([control, record]),
+      onSelect: (record, control) => calls.push([control, record]),
     });
     const projected = { id: fruit.id, name: fruit.name.toUpperCase() };
     const action = selectOption(projected).with(original.settings);
@@ -949,7 +949,7 @@ module("Integration | ui-kit | select | DSelect | options", function (hooks) {
       apple,
       selectOption(pear, { disabled: true, description: "Not ripe" }),
       selectOption(plum, {
-        onSelect: (control, record) => actions.push(record),
+        onSelect: (record) => actions.push(record),
       }),
     ];
     const load = async () => ({ options });
@@ -1094,7 +1094,7 @@ module("Integration | ui-kit | select | DSelect | options", function (hooks) {
     const before = { ...footer };
     const actions = [];
     const footerOption = selectOption(footer, {
-      onSelect: (control, record) => actions.push([control, record]),
+      onSelect: (record, control) => actions.push([control, record]),
     });
     const headers = [];
     const footers = [];

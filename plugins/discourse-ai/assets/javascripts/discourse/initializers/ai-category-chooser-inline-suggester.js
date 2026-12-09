@@ -175,7 +175,7 @@ function initInlineCategorySuggester(api) {
                 icon: "discourse-sparkles",
                 position: "sticky",
                 // Looked up on use: resolving them at boot would pin them before tests can stub them.
-                onSelect: (select) =>
+                onSelect: (_record, select) =>
                   applyNewSuggestion(select, context, {
                     toasts: api.container.lookup("service:toasts"),
                     a11y: api.container.lookup("service:a11y"),

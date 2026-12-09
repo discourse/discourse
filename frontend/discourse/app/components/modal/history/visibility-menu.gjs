@@ -51,7 +51,7 @@ export default class VisibilityMenu extends Component {
         {
           position: "end",
           divider: "before",
-          onSelect: (control) => {
+          onSelect: (_record, control) => {
             control.close();
             this.args.onPermanentlyDelete();
           },

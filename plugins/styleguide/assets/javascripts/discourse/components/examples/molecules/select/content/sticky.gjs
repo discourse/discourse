@@ -30,7 +30,7 @@ export default class StickySelectExample extends Component {
   }
 
   @action
-  suggest(control) {
+  suggest(_record, control) {
     this.value = this.items[0].id;
     control.close();
   }
