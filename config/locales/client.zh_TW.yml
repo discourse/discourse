@@ -3027,6 +3027,9 @@ zh_TW:
       bad_api_key: "Klipy API 金鑰遺失或無效。請檢查 GIF API 金鑰設定。"
       error_rate_limit: "我們已達到 GIF API 的速率限制。請稍候再試。"
       error_search_too_long: "請將搜尋查詢縮短至 50 個字元以下，然後再試一次。"
+    composer_picker:
+      tabs:
+        gifs: "GIF"
     composer:
       autocomplete:
         username_missing: "所選自動完成結果缺少使用者名稱。"

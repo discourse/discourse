@@ -4,7 +4,7 @@ import Component from "@ember/component";
 import EmberObject, { action, computed } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
-import { schedule, throttle } from "@ember/runloop";
+import { cancel, schedule, throttle } from "@ember/runloop";
 import { service } from "@ember/service";
 import { classNameBindings } from "@ember-decorators/component";
 import { observes, on } from "@ember-decorators/object";
@@ -356,7 +356,9 @@ export default class ComposerEditor extends Component {
 
     input.addEventListener("scroll", this._throttledSyncEditorAndPreviewScroll);
 
-    this.composer.set("allowPreview", this.textManipulation.allowPreview);
+    const previewUpdate = schedule("afterRender", () => {
+      this.composer.set("allowPreview", textManipulation.allowPreview);
+    });
 
     if (
       // Focus on the editor unless we have a title
@@ -372,6 +374,7 @@ export default class ComposerEditor extends Component {
     });
 
     return () => {
+      cancel(previewUpdate);
       destroyComposerPosition();
 
       input.removeEventListener(
@@ -425,6 +428,15 @@ export default class ComposerEditor extends Component {
     );
 
     this.resetImageControls(buttonWrapper);
+  }
+
+  @action
+  showMentionWarning(body) {
+    this.appEvents.trigger("composer-messages:create", {
+      extraClass: "custom-body",
+      templateName: "education",
+      body,
+    });
   }
 
   @action
@@ -1108,6 +1120,7 @@ export default class ComposerEditor extends Component {
         @forcePreview={{this.forcePreview}}
         @loading={{this.composer.loading}}
         @markdownOptions={{this.markdownOptions}}
+        @onMentionWarning={{this.showMentionWarning}}
         @onPopupMenuAction={{this.composer.onPopupMenuAction}}
         @onSetup={{this.setupEditor}}
         @outletArgs={{lazyHash

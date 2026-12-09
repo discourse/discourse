@@ -1,8 +1,10 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
+import { modifier } from "ember-modifier";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { prioritizeNameFallback } from "discourse/lib/settings";
@@ -15,6 +17,9 @@ import DAccessControlGranteeChooser, {
   granteeValue,
   groupGranteeResult,
 } from "./d-access-control/-internals/grantee-chooser.gjs";
+
+/** The add box's keyboard control. */
+const CHOOSER_CONTROL = ".d-access-control__chooser .select-kit-header";
 
 const EDIT_PERMISSION = "edit";
 const OWNER_PERMISSION = "owner";
@@ -76,6 +81,13 @@ function rowTypeSortOrder(type) {
 export default class DAccessControl extends Component {
   @service a11y;
   @service site;
+
+  registerRoot = modifier((element) => {
+    this.#root = element;
+    return () => (this.#root = null);
+  });
+
+  #root = null;
 
   constructor() {
     super(...arguments);
@@ -169,7 +181,7 @@ export default class DAccessControl extends Component {
       const hydratedEntry = this.#hydrateDisplayName({ ...entry });
 
       return {
-        key: `${granteeValue(hydratedEntry.type, hydratedEntry.id)}:${hydratedEntry.permission}`,
+        key: granteeValue(hydratedEntry.type, hydratedEntry.id),
         id: hydratedEntry.id,
         permission: hydratedEntry.permission,
         display_name: hydratedEntry.display_name,
@@ -351,10 +363,11 @@ export default class DAccessControl extends Component {
 
   @action
   onRowPermissionChange(granteeType, granteeId, permission) {
-    const row = this.rows.find(
-      (candidate) =>
-        candidate.type === granteeType && candidate.id === granteeId
+    const rows = this.rows;
+    const index = rows.findIndex(
+      (row) => row.type === granteeType && row.id === granteeId
     );
+    const row = rows[index];
 
     if (permission === REMOVE_ACTION.id) {
       this.args.onChange(
@@ -369,6 +382,14 @@ export default class DAccessControl extends Component {
           })
         );
       }
+      // The removed row's button had focus; the nearest row keeps the reader in the list.
+      const neighbour = [
+        ...rows.slice(index + 1),
+        ...rows.slice(0, Math.max(index, 0)).reverse(),
+      ].find((candidate) => !candidate.permission_menu_disabled);
+      this.#focusAfterRender(
+        neighbour ? this.#rowButtonSelector(neighbour) : CHOOSER_CONTROL
+      );
       return;
     }
 
@@ -386,6 +407,8 @@ export default class DAccessControl extends Component {
           permission: this.#permissionName(permission),
         })
       );
+      // A new permission can move the row, and moving a node drops its focus.
+      this.#focusAfterRender(this.#rowButtonSelector(row));
     }
   }
 
@@ -447,6 +470,13 @@ export default class DAccessControl extends Component {
     );
   }
 
+  /** Focuses the first match inside this control once the change has rendered. */
+  #focusAfterRender(selector) {
+    schedule("afterRender", () => {
+      this.#root?.querySelector(selector)?.focus();
+    });
+  }
+
   #hydrateDisplayName(entry) {
     if (!isEmpty(entry.display_name)) {
       return entry;
@@ -468,8 +498,12 @@ export default class DAccessControl extends Component {
     return options.find(({ id }) => id === permission)?.name ?? permission;
   }
 
+  #rowButtonSelector(row) {
+    return `.d-access-control__row[data-row-type="${row.type}"][data-row-id="${row.id}"] .d-access-control__permission`;
+  }
+
   <template>
-    <div class="d-access-control">
+    <div class="d-access-control" {{this.registerRoot}}>
       <DAccessControlGranteeChooser
         class="d-access-control__chooser"
         @filterPlaceholder="access_control.manage.add_group"

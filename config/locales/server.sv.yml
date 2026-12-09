@@ -2564,7 +2564,6 @@ sv:
     composer_media_optimization_image_resize_dimensions_threshold: "Minsta bildbredd för att utlösa storleksändring på klientsidan"
     composer_media_optimization_image_resize_width_target: "Bilder som är bredare än {{setting:composer_media_optimization_image_resize_dimensions_threshold}} ändras till den här bredden. Värdet måste vara större än eller lika med {{setting:composer_media_optimization_image_resize_dimensions_threshold}}."
     composer_media_optimization_image_encode_quality: "JPG-kodningskvalitet som används i omkodningsprocessen."
-    composer_media_optimization_image_convert_enabled: "Aktiverar konvertering i webbläsaren av JXL-, HEIC- och animerade GIF-bilder före uppladdning. JXL och HEIC konverteras till JPEG, och animerade GIF-bilder som är större än gränsvärdet konverteras till animerade WEBP-bilder."
     composer_media_optimization_gif_conversion_threshold: "Minsta GIF-filstorlek i byte för att utlösa konvertering i webbläsaren till animerad WEBP."
     video_conversion_enabled: "Aktivera videokonvertering för uppladdade videofiler. Då kan videor konverteras till format som fungerar på webben."
     video_conversion_service: "Videokonverteringstjänst som ska användas."

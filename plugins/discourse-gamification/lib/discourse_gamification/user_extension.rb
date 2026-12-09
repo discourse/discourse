@@ -13,21 +13,30 @@ module DiscourseGamification
     DEFAULT_SCORE = 0
 
     def gamification_score
-      return DEFAULT_SCORE if !default_leaderboard
+      default_leaderboard_position&.total_score || DEFAULT_SCORE
+    end
+
+    def gamification_position
+      default_leaderboard_position&.position
+    end
+
+    def default_leaderboard
+      @default_leaderboard ||=
+        DiscourseGamification::GamificationLeaderboard.select(:id, :visible_to_groups_ids).first
+    end
+
+    def default_leaderboard_position
+      return if !default_leaderboard
 
       DiscourseGamification::GamificationLeaderboard.find_position_by(
         leaderboard_id: default_leaderboard.id,
         period: "all_time",
         for_user_id: id,
-      )&.total_score || DEFAULT_SCORE
+      )
     rescue DiscourseGamification::LeaderboardCachedView::NotReadyError
       Jobs.enqueue(Jobs::GenerateLeaderboardPositions, leaderboard_id: default_leaderboard.id)
 
-      DEFAULT_SCORE
-    end
-
-    def default_leaderboard
-      @default_leaderboard ||= DiscourseGamification::GamificationLeaderboard.select(:id).first
+      nil
     end
   end
 end

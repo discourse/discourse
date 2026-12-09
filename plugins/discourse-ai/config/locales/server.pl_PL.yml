@@ -1044,6 +1044,7 @@ pl_PL:
         load_admin_tools: "Narzędzia do administrowania obciążeniem"
         tool_discovery: "Znajdź i załaduj narzędzia"
         theme_app_handoff: "Sprawdzanie, jak tworzyć motywy za pomocą aplikacji AI"
+        connect_ai_app: "Sprawdzanie sposobu podłączenia aplikacji AI"
         install_popular_theme: "Zainstaluj motyw"
         enable_mcp_theme_access: "Pozwól aplikacjom AI tworzyć motywy"
         load_discourse_website_page: "Załaduj stronę internetową Discourse"
@@ -1120,6 +1121,7 @@ pl_PL:
         load_admin_tools: "Załaduj narzędzia administracyjne potrzebne do realizacji żądania."
         tool_discovery: "Znajdź i załaduj wybrane narzędzia dla bieżącej odpowiedzi."
         theme_app_handoff: "Wyjaśnij, jak tworzyć motywy za pomocą aplikacji AI za pośrednictwem serwera MCP"
+        connect_ai_app: "Wyjaśnij, jak połączyć własną aplikację AI z tą witryną za pośrednictwem serwera MCP"
         install_popular_theme: "Zainstaluj gotowy motyw obsługiwany przez Discourse bez jego udostępniania"
         enable_mcp_theme_access: "Pozwól aplikacjom AI tworzyć motywy za pośrednictwem serwera MCP"
         load_discourse_website_page: "Załaduj nazwaną stronę z oficjalnej witryny Discourse"
@@ -1682,6 +1684,13 @@ pl_PL:
         theme_components: "Gotowe elementy motywu, takie jak niestandardowe linki w nagłówku: %{base_url}/admin/config/customize/components"
     mcp_app_setup:
       none: "żadne"
+      not_allowed: "Tylko administratorzy mogą tutaj podłączać własne aplikacje AI."
+      unavailable: "Podłączenie własnej aplikacji AI nie jest tutaj możliwe."
+      private_only: "Funkcja ta działa tylko w prywatnej rozmowie z asystentem, ponieważ wyświetla listę podłączonych aplikacji."
+      server_locked: "Globalne ustawienie wyłącza serwer MCP, więc nie można go tu włączyć."
+      starter_messages:
+        site_setup: "Pomóż mi skonfigurować moją witrynę Discourse pod adresem %{site_url}. Wywołaj discourse_get_setup_guide, a następnie pokaż mi plan, zanim cokolwiek zmienisz."
+        general: "Jestem administratorem witryny Discourse %{site_url}i jesteś z nią połączony. Zapytaj mnie, co chcę zrobić, a następnie pokaż mi plan, zanim cokolwiek zmienisz."
       notes:
         approved_domains: "Aplikacje mogą logować się tylko z zatwierdzonych domen (%{domains}). Jeśli strona logowania aplikacji wskazuje, że jest prywatna, dodaj jej domenę, na przykład claude.ai lub chatgpt.com, w ustawieniach MCP: %{settings_url}"
         pre_registered_only: "Aplikacje mogą się logować dopiero po zarejestrowaniu ich przez administratora w klientach MCP: %{clients_url}"

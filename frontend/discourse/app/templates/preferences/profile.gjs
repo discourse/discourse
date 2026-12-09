@@ -115,7 +115,12 @@ export default <template>
 
   {{#unless @controller.showEnforcedRequiredFieldsNotice}}
     {{#if @controller.siteSettings.allow_profile_backgrounds}}
-      {{#if @controller.canUploadProfileHeader}}
+      {{#if
+        (and
+          @controller.canUploadProfileHeader
+          (not @controller.siteSettings.user_profile_redesign)
+        )
+      }}
         <div
           class="control-group pref-profile-bg"
           data-setting-name="user-profile-bg"

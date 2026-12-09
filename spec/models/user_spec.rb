@@ -2184,6 +2184,17 @@ RSpec.describe User do
     end
   end
 
+  describe "#post_count" do
+    it "uses the stats row created after the association was loaded as missing" do
+      user.user_stat.delete
+      expect(user.reload.user_stat).to be_nil
+      stats = UserStat.create!(user_id: user.id, new_since: Time.current, post_count: 5)
+
+      expect(user.post_count).to eq(5)
+      expect(user.user_stat).to eq(stats)
+    end
+  end
+
   describe "#new_user_posting_on_first_day?" do
     it "is true for a user who has never posted" do
       expect(Fabricate(:user, created_at: Time.zone.now).new_user_posting_on_first_day?).to eq(true)

@@ -1,3 +1,4 @@
+import EmberObject, { computed } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
@@ -659,5 +660,104 @@ module("Unit | Model | category", function (hooks) {
     });
 
     await category.save();
+  });
+});
+
+module("Unit | Model | category | site lookups", function (hooks) {
+  setupTest(hooks);
+
+  test("cached lookups resolve parents after several appends", function (assert) {
+    const site = Site.current();
+    const parent = site.updateCategory({ id: 8675301, slug: "parent" });
+    const child = site.updateCategory({
+      id: 8675302,
+      slug: "child",
+      parent_category_id: parent.id,
+    });
+    const sibling = site.updateCategory({
+      id: 8675303,
+      slug: "sibling",
+      parent_category_id: parent.id,
+    });
+
+    assert.deepEqual(
+      parent.subcategories,
+      [child, sibling],
+      "the collection includes both children"
+    );
+    assert.strictEqual(
+      Category.findById(parent.id),
+      parent,
+      "direct lookup finds the appended parent"
+    );
+    assert.strictEqual(
+      child.parentCategory,
+      parent,
+      "the first child resolves its parent"
+    );
+    assert.strictEqual(
+      sibling.parentCategory,
+      parent,
+      "the second child resolves its parent"
+    );
+  });
+
+  test("id map stays cached across record updates and invalidates classic consumers", function (assert) {
+    const store = this.owner.lookup("service:store");
+    const site = store.createRecord("site", {
+      categories: [{ id: 1, name: "One" }],
+    });
+    class Consumer extends EmberObject {
+      @computed("site.categoriesById.[]")
+      get category() {
+        return this.site.categoriesById.get(1);
+      }
+    }
+    const consumer = Consumer.create({ site });
+    const first = site.categoriesById;
+    const existing = consumer.category;
+
+    site.updateCategory({ id: 1, name: "Renamed" });
+
+    assert.strictEqual(
+      site.categoriesById,
+      first,
+      "field updates reuse the map"
+    );
+    assert.strictEqual(
+      first.get(1).name,
+      "Renamed",
+      "the map holds live records"
+    );
+
+    site.removeCategory(1);
+
+    const removed = site.categoriesById;
+    assert.notStrictEqual(removed, first, "removal invalidates the map");
+    assert.false(removed.has(1), "the removed category is absent");
+    assert.strictEqual(
+      consumer.category,
+      undefined,
+      "classic consumers see removal"
+    );
+    assert.strictEqual(
+      site.categoriesById,
+      removed,
+      "reads reuse the rebuilt map"
+    );
+
+    site.categories = [existing];
+
+    assert.notStrictEqual(
+      site.categoriesById,
+      removed,
+      "replacement invalidates the map"
+    );
+    assert.strictEqual(
+      consumer.category,
+      existing,
+      "classic consumers see replacement"
+    );
+    consumer.destroy();
   });
 });

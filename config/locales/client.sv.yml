@@ -612,19 +612,6 @@ sv:
       expand: "Visa konfigurationsstegen"
       collapse: "Dölj konfigurationsstegen"
       dismiss: "Stäng introduktionen"
-      tabs_label: "Så konfigurerar du din gemenskap"
-      step_by_step: "Steg för steg"
-      agent:
-        tab: "Med en AI-agent"
-        intro: "Klistra in den här instruktionen i din AI-agent. Den ansluter till webbplatsen, frågar vad du vill göra och visar en plan innan den ändrar något."
-        restart_note: "Vissa agenter läser bara in en ny anslutning efter en omstart. Om din agent inte hittar webbplatsens verktyg när du har loggat in kan du starta om den eller öppna en ny chatt och klistra in instruktionen igen."
-        prompt: "Hjälp mig att konfigurera min Discourse-webbplats på %{site_url}. Anslut till dess MCP-server på %{mcp_url} (instruktioner: %{instructions_url}) och anropa discourse_get_setup_guide. Visa mig sedan en plan innan du ändrar något."
-        copy_prompt: "Kopiera instruktionen"
-        prompt_copied: "Instruktionen har kopierats"
-        safety_note: "Klistra aldrig in ett lösenord eller en token i chatten. Du kan när som helst koppla från agenter under MCP-appar i <a href='%{preferences_url}'>säkerhetsinställningarna</a>."
-        connected: "Din AI-agent är ansluten. Fortsätt chatta med den."
-        show_prompt: "Visa instruktionen"
-        hide_prompt: "Dölj instruktionen"
       select_theme:
         title: "Anpassa webbplatsen"
         description: "Ge webbplatsen en egen prägel med logotyp, färger och layout."
@@ -3383,6 +3370,9 @@ sv:
       bad_api_key: "Åtkomstnyckeln för Klipy saknas eller är ogiltig. Kontrollera inställningen för GIF-tjänstens nyckel."
       error_rate_limit: "Webbplatsen har nått gränsen för GIF-sökningar via API:t. Vänta en stund och försök igen."
       error_search_too_long: "Korta sökningen till färre än 50 tecken och försök igen."
+    composer_picker:
+      tabs:
+        gifs: "GIF-bilder"
     composer:
       autocomplete:
         username_missing: "Det valda förslaget saknar användarnamn."
