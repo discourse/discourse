@@ -7,16 +7,27 @@ module JsonApiKit
 
       delegate :readable_by?, :readable_for?, to: :readable
 
-      def initialize(name, type = nil, readable: Readable::ALWAYS, writable: false, &value)
+      def initialize(
+        name,
+        type = nil,
+        readable: Readable::ALWAYS,
+        writable: false,
+        nullable: false,
+        **type_options,
+        &value
+      )
         @name = name.to_s
-        @type = type.try { ActiveModel::Type.lookup(it) }
+        @type = resolve_type(type, **type_options)
         @writable = writable
+        @nullable = nullable
         @readable = Readable.for(readable)
         @value = value
         verify!
       end
 
       def writable? = @writable
+
+      def nullable? = @nullable
 
       def value_for(record)
         return value.call(record) if value
@@ -29,9 +40,18 @@ module JsonApiKit
 
       attr_reader :readable, :value
 
+      def resolve_type(type, **type_options)
+        ActiveSupportTypeExtensions.type(type, **type_options)
+      rescue ArgumentError => error
+        raise ArgumentError, "#{name}: #{error.message}"
+      end
+
       def verify!
         if [true, false].exclude?(@writable)
           raise ArgumentError, "#{name}: writable must be true or false."
+        end
+        if [true, false].exclude?(@nullable)
+          raise ArgumentError, "#{name}: nullable must be true or false."
         end
         if writable? && type.nil?
           raise ArgumentError, "#{name}: a writable attribute requires a type."

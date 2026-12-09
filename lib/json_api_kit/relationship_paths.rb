@@ -32,6 +32,17 @@ module JsonApiKit
       translate(path_names(path)) { |position, name| position.advance_to_member(declared: name) }
     end
 
+    def resources_along(path)
+      names = path_names(path)
+      return [] if names.empty?
+
+      steps(names.each) { |position, name| position.advance(declared: name) }.map do |step|
+        step.next_position.resource
+      end
+    rescue UnknownPath
+      raise UnknownPath.new(path.to_s)
+    end
+
     private
 
     attr_reader :resource, :glossary

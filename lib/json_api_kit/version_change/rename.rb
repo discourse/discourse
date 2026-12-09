@@ -4,6 +4,8 @@ module JsonApiKit
   class VersionChange
     Rename =
       Data.define(:from, :to, :up, :down) do
+        def converts? = up.converts? || down.converts?
+
         def current_names = [to]
 
         def current_pairs(attributes, **) = [[to, up.call(attributes[from])]]

@@ -26,8 +26,6 @@ module JsonApiKit
       end
 
       class_methods do
-        include Ordering
-
         delegate :order, to: :adapter_definition
 
         def sort(name, **options)
@@ -36,6 +34,14 @@ module JsonApiKit
 
         def default_sort(ordering)
           self.declared_default_sort = default_ordering(ordering)
+        end
+
+        def default_ordering(ordering = declared_default_sort) = resolve_ordering(ordering)
+
+        def resolve_ordering(ordering, sort_names: self.sort_names)
+          verify_sorts(ordering.keys, sort_names:)
+          ordering.each_value { Declarations::Sort.verify_direction!(it) }
+          ordering.transform_keys(&:to_s).freeze
         end
 
         def unique_by(*columns)
@@ -52,19 +58,24 @@ module JsonApiKit
 
         private
 
-        def current_default_ordering = declared_default_sort
+        def verify_sorts(names, sort_names:)
+          missing = names.map(&:to_s) - sort_names
+          raise UndeclaredDefault, no_such_sort(missing) unless missing.empty?
+        end
+
+        def no_such_sort(names)
+          "#{self}: default sort uses undeclared sorts: #{names.join(", ")}. " \
+            "Add the missing `sort` declarations."
+        end
       end
 
-      include Ordering
-
       delegate :unique_key, to: :class
+      delegate :order, to: :adapter
       delegate :names, to: :sorts, prefix: :sort
 
-      def sorts = @sorts ||= self.class.sorts.with(edition.removed_sorts.for(type))
+      def sorts = @sorts ||= edition.sorts_for(self.class)
 
-      private
-
-      def current_default_ordering = self.class.default_ordering
+      def sortable_by?(ordering:) = (ordering.keys - sort_names).empty?
     end
   end
 end

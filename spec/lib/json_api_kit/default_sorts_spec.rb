@@ -12,9 +12,6 @@ RSpec.describe JsonApiKit::DefaultSorts do
         .new(__FILE__),
     ]
   end
-  let(:resource) { resource_class.new(guardian:, edition:) }
-  let(:guardian) { Guardian.new }
-  let(:edition) { JsonApiKit::Edition.new(changes) }
   let(:resource_class) do
     Class.new(JsonApiKit::Resource) do
       model Topic
@@ -25,47 +22,35 @@ RSpec.describe JsonApiKit::DefaultSorts do
   end
 
   describe "#for" do
-    subject(:ordering) { defaults.for(resource) }
+    subject(:ordering) { defaults.for(resource_class) }
 
     it "returns the ordering from the resource's history" do
       expect(ordering).to eq("created_at" => :desc)
     end
 
-    it "reuses the resolved ordering for the resource" do
-      expect(defaults.for(resource)).to equal(ordering)
+    it "reuses the resolved ordering for the resource class" do
+      expect(defaults.for(resource_class)).to equal(ordering)
     end
 
-    context "when another instance uses the same resource class" do
-      let(:other_resource) { resource_class.new(guardian:, edition:) }
-
-      before { ordering }
-
-      it "reuses the resolved ordering" do
-        expect(defaults.for(other_resource)).to equal(ordering)
-      end
-    end
-
-    context "when another request uses the current edition" do
+    context "when another edition uses the current defaults" do
+      let(:edition) { JsonApiKit::Edition.new(changes) }
       let(:current_edition) { JsonApiKit::Edition.current }
-      let(:current_resource) { resource_class.new(guardian:, edition: current_edition) }
 
-      before { edition.default_sorts.for(resource) }
+      before { edition.default_sorts.for(resource_class) }
 
       it "resolves that edition's default" do
-        expect(current_edition.default_sorts.for(current_resource)).to eq("created_at" => :asc)
+        expect(current_edition.default_sorts.for(resource_class)).to eq("created_at" => :asc)
       end
     end
 
     context "when two resource classes share a type" do
       let(:changes) { [] }
-      let(:other_resource) do
-        Class.new(resource_class) { default_sort created_at: :desc }.new(guardian:, edition:)
-      end
+      let(:other_resource_class) { Class.new(resource_class) { default_sort created_at: :desc } }
 
       before { ordering }
 
-      it "resolves each resource's own default" do
-        expect(defaults.for(other_resource)).to eq("created_at" => :desc)
+      it "resolves each resource class's own default" do
+        expect(defaults.for(other_resource_class)).to eq("created_at" => :desc)
       end
     end
   end
