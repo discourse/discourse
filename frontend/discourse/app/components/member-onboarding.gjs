@@ -1,16 +1,26 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
+import { cancel } from "@ember/runloop";
 import { service } from "@ember/service";
 import MemberOnboardingChecklist from "discourse/components/member-onboarding-checklist";
 import { ajax, updateCsrfToken } from "discourse/lib/ajax";
 import getURL from "discourse/lib/get-url";
+import discourseLater from "discourse/lib/later";
 import dObserveIntersection from "discourse/ui-kit/modifiers/d-observe-intersection";
 
 const CHECKLIST_URL = "/member-onboarding/checklist.json";
+const SEEN_DWELL_MS = 1000;
 
 export default class MemberOnboarding extends Component {
   @service currentUser;
   @service session;
+
+  #seenTimer;
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    cancel(this.#seenTimer);
+  }
 
   @action
   async update(data) {
@@ -24,10 +34,15 @@ export default class MemberOnboarding extends Component {
   }
 
   @action
-  async recordSeen({ isIntersecting }) {
-    if (!isIntersecting || this.currentUser.member_onboarding_checklist.seen) {
-      return;
+  trackVisibility({ isIntersecting }) {
+    cancel(this.#seenTimer);
+    if (isIntersecting && !this.currentUser.member_onboarding_checklist.seen) {
+      this.#seenTimer = discourseLater(this.recordSeen, SEEN_DWELL_MS);
     }
+  }
+
+  @action
+  async recordSeen() {
     try {
       await this.update({});
     } catch {
@@ -64,7 +79,7 @@ export default class MemberOnboarding extends Component {
       @checklist={{this.currentUser.member_onboarding_checklist}}
       @onChange={{this.update}}
       @onLinkClick={{this.recordLinkClick}}
-      {{dObserveIntersection this.recordSeen threshold=0}}
+      {{dObserveIntersection this.trackVisibility threshold=0}}
     />
   </template>
 }
