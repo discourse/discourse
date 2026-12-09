@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { destroy } from "@ember/destroyable";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";

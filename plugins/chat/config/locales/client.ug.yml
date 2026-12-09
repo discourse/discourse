@@ -10,6 +10,18 @@ ug:
       site_settings:
         categories:
           chat: سۆھبەت
+        sections:
+          chat_general: "ئادەتتىكى"
+        units:
+          messages:
+            one: "ئۇچۇر"
+            other: "ئۇچۇر"
+        chat_preferred_index:
+          channels: "قانال"
+        chat_archive_destination_topic_status:
+          archived: "ئارخىپلاشتۇرۇلغان"
+          open: "ئاچ"
+          closed: "تاقالدى"
   js:
     admin:
       site_settings:
@@ -288,6 +300,7 @@ ug:
         none: "يوق"
       title: "سۆھبەت"
       title_capitalized: "سۆھبەت"
+      chat_with_user: "%{username} بىلەن سۆھبەت"
       upload: "ھۆججەت يۈكلە"
       upload_to_channel: "%{title} غا يۈكلە"
       upload_to_thread: "تېمىغا يۈكلە"
@@ -445,6 +458,7 @@ ug:
           other: "<span>سىز، %{commaSeparatedUsernames} ۋە باشقا %{count} </span>:%{emoji}بىلەن ئىنكاس قايتۇردى:"
       composer:
         toggle_toolbar: "قورال بالداقنى ئالماشتۇر"
+        rich_text: "مول تېكىست"
         italic_text: "يانتۇ تېكىست"
         bold_text: "توم تېكىست"
         code_text: "كود تېكىستى"

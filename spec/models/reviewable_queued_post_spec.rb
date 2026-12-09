@@ -31,6 +31,32 @@ RSpec.describe ReviewableQueuedPost, type: :model do
         %w[approve_post reviewables.actions.approve_post.action_title],
       )
     end
+
+    it "names both actions for a new topic" do
+      SiteSetting.review_queue_consistent_answers = true
+      reviewable = Fabricate(:reviewable_queued_post_topic)
+
+      actions = reviewable.actions_for(moderator.guardian)
+
+      expect(actions.bundles.first.label).to eq("reviewables.actions.deny_topic.title")
+      expect(actions.to_a.find { |action| action.server_action == "approve_post" }.label).to eq(
+        "reviewables.actions.approve_topic.title",
+      )
+    end
+
+    it "keeps the closed-topic confirmation on Approve post" do
+      SiteSetting.review_queue_consistent_answers = true
+      reviewable = Fabricate(:reviewable_queued_post, topic: Fabricate(:topic, closed: true))
+
+      action =
+        reviewable
+          .actions_for(moderator.guardian)
+          .to_a
+          .find { |candidate| candidate.server_action == "approve_post_closed" }
+
+      expect(action.label).to eq("reviewables.actions.approve_post.action_title")
+      expect(action.confirm_message).to eq("reviewables.actions.approve_post_closed.confirm")
+    end
   end
 
   describe "creating a post" do
@@ -249,7 +275,7 @@ RSpec.describe ReviewableQueuedPost, type: :model do
 
       context "with revise_and_reject_post" do
         fab!(:contact_group, :group)
-        fab!(:contact_user, :user)
+        fab!(:contact_user, :moderator)
 
         before do
           SiteSetting.site_contact_group_name = contact_group.id.to_s
@@ -415,6 +441,17 @@ RSpec.describe ReviewableQueuedPost, type: :model do
           expect(result.remove_reviewable_ids).not_to include(shared.id)
           expect(shared.reload).to be_pending
         end
+      end
+
+      it "includes a retained profile report closed by Delete and block in the queue update" do
+        report = Fabricate(:reviewable_flagged_profile, created_by: reviewable.target_created_by)
+        Fabricate(:dsa_statement_of_record, reviewable_id: report.id)
+
+        result = reviewable.perform(moderator, :delete_and_block_user)
+
+        expect(report.reload).to be_ignored
+        expect(result.remove_reviewable_ids).to include(report.id)
+        expect(result.affected_reviewable_ids).to include(report.id)
       end
     end
   end

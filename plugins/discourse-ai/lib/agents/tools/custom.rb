@@ -39,7 +39,7 @@ module DiscourseAi
 
           @has_custom_context = false
           ai_tool = AiTool.find_by(id: tool_id)
-          if ai_tool.script.include?("customContext")
+          if ai_tool&.script&.include?(AiTool::CUSTOM_CONTEXT_HOOK)
             runner = ai_tool.runner({}, llm: nil, bot_user: nil, context: nil)
             @has_custom_context = runner.has_custom_context?
           end
@@ -53,7 +53,7 @@ module DiscourseAi
 
           @has_custom_system_message = false
           ai_tool = AiTool.find_by(id: tool_id)
-          if ai_tool&.script&.include?("customSystemMessage")
+          if ai_tool&.script&.include?(AiTool::CUSTOM_SYSTEM_MESSAGE_HOOK)
             runner = ai_tool.runner({}, llm: nil, bot_user: nil, context: nil)
             @has_custom_system_message = runner.has_custom_system_message?
           end

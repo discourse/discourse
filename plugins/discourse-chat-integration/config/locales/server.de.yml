@@ -64,6 +64,7 @@ de:
   dashboard:
     problem:
       channel_errors: "Einige Chat-Integration-Kanäle weisen Fehler auf. Besuche <a href='%{base_path}/admin/plugins/discourse-chat-integration'>den Bereich zur Chat-Integration</a>, um mehr darüber herauszufinden."
+      telegram_webhook_secret_missing: "Die Telegram-Slash-Befehle funktionieren nicht mehr, weil sich das Telegram-Zugriffstoken geändert hat oder die Chat-Integration deaktiviert wurde. Deaktiviere den Telegram-Anbieter und richte ihn erneut im <a href='%{base_path}/admin/plugins/discourse-chat-integration'>Bereich für die Chat-Integration</a> ein."
   discourse_automation:
     scriptables:
       send_slack_message:

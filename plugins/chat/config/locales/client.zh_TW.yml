@@ -10,6 +10,17 @@ zh_TW:
       site_settings:
         categories:
           chat: 聊天
+        sections:
+          chat_general: "常規"
+        units:
+          messages:
+            other: "訊息"
+        chat_preferred_index:
+          channels: "頻道"
+        chat_archive_destination_topic_status:
+          archived: "已歸檔"
+          open: "開放"
+          closed: "已關閉"
   js:
     admin:
       site_settings:
@@ -336,6 +347,7 @@ zh_TW:
         ethereal: "空靈的玻璃"
       title: "聊天"
       title_capitalized: "聊天"
+      chat_with_user: "與 %{username} 聊天"
       disabled:
         title: "您已禁用聊天"
         body: "重新打開它，即可查看頻道和消息。"
@@ -523,6 +535,7 @@ zh_TW:
           other: "<span>%{commaSeparatedUsernames} 與其他 %{count} 人使用了 </span>:%{emoji}: 回應"
       composer:
         toggle_toolbar: "切換工具欄"
+        rich_text: "豐富文字"
         italic_text: "強調文字"
         bold_text: "粗體文字"
         code_text: "代碼文本"

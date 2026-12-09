@@ -18,7 +18,12 @@ import { applyBehaviorTransformer } from "discourse/lib/transformer";
 import DiscourseURL from "discourse/lib/url";
 import type { default as Post, PostCreateAttrs } from "discourse/models/post";
 import RestModel, { type RestPayload } from "discourse/models/rest";
-import { type default as Topic, loadTopicView } from "discourse/models/topic";
+import {
+  type default as Topic,
+  isNestedTopicResponse,
+  loadTopicView,
+  type TopicResponse,
+} from "discourse/models/topic";
 import type User from "discourse/models/user";
 import type AppEventsService from "discourse/services/app-events";
 import type StoreService from "discourse/services/store";
@@ -508,7 +513,14 @@ export default class PostStream extends RestModel {
     Loads a new set of posts into the stream. If you provide a `nearPost` option and the post
     is already loaded, it will simply scroll there and load nothing.
   **/
-  refresh(opts?: PostStreamRefreshOptions): globalThis.Promise<void> {
+  refresh(
+    opts: PostStreamRefreshOptions & { nested_view: true }
+  ): globalThis.Promise<TopicResponse | void>;
+
+  refresh(opts?: PostStreamRefreshOptions): globalThis.Promise<void>;
+  refresh(
+    opts?: PostStreamRefreshOptions
+  ): globalThis.Promise<TopicResponse | void> {
     opts ||= {};
     // parseInt retains number/string coercion; the assignment makes loadingNearPost numeric.
     if (opts.nearPost) {
@@ -545,6 +557,18 @@ export default class PostStream extends RestModel {
     // Request a topicView
     return loadTopicView(this.topic, opts!)
       .then((json) => {
+        if (isNestedTopicResponse(json)) {
+          this.set("loadingFilter", false);
+          this.topic.setProperties({
+            errorLoading: false,
+            errorTitle: null,
+            errorHtml: null,
+            errorMessage: null,
+            noRetry: false,
+          });
+          return json;
+        }
+
         // TODO(typescript-pending): TopicResponse leaves post_stream unknown; remove when its payload contract is typed.
         this.updateFromJson(json.post_stream as PostStreamData | undefined);
         this.setProperties({

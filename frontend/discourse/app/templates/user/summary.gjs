@@ -1,6 +1,9 @@
+import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
+import UserProfileAbout from "discourse/components/user-profile-about";
+import UserProfileStats from "discourse/components/user-profile-stats";
 import UserSummaryCategorySearch from "discourse/components/user-summary-category-search";
 import UserSummarySection from "discourse/components/user-summary-section";
 import UserSummaryTopic from "discourse/components/user-summary-topic";
@@ -10,20 +13,161 @@ import UserSummaryUsersList from "discourse/components/user-summary-users-list";
 import bodyClass from "discourse/helpers/body-class";
 import lazyHash from "discourse/helpers/lazy-hash";
 import shortenUrl from "discourse/helpers/shorten-url";
+import { sanitize } from "discourse/lib/text";
 import DBadgeCard from "discourse/ui-kit/d-badge-card";
 import DUserStat from "discourse/ui-kit/d-user-stat";
 import dCategoryLink from "discourse/ui-kit/helpers/d-category-link";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
+import dIconOrImage from "discourse/ui-kit/helpers/d-icon-or-image";
 import { i18n } from "discourse-i18n";
+
+const badgeTypeModifier = (badge) => {
+  const type = badge.badge_type?.name?.toLowerCase();
+  return type ? `--${type}` : "";
+};
 
 export default <template>
   {{bodyClass "user-summary-page"}}
 
   <div class="user-content" id="user-content">
+    {{#if @controller.siteSettings.user_profile_redesign}}
+      <UserProfileAbout
+        @publicUserFields={{@controller.userController.publicUserFields}}
+        @removeNoFollow={{@controller.userController.removeNoFollow}}
+        @user={{@controller.user}}
+      />
+      <UserProfileStats
+        @summary={{@controller.model}}
+        @user={{@controller.user}}
+      />
+    {{/if}}
+
+    {{#if
+      (and
+        @controller.siteSettings.enable_badges
+        @controller.siteSettings.user_profile_redesign
+      )
+    }}
+      <section class="user-profile-badges">
+        <div class="user-profile-badges__header">
+          <h2>{{i18n "badges.title"}}</h2>
+        </div>
+
+        {{#if @controller.model.badges}}
+          {{#if @controller.favoriteBadges}}
+            <ul class="user-profile-badges__favorites">
+              {{#each @controller.favoriteBadges as |favorite|}}
+                <li>
+                  <a
+                    class="user-profile-badges__badge --favorite
+                      {{badgeTypeModifier favorite.badge}}"
+                    href={{concat
+                      favorite.badge.url
+                      "?username="
+                      @controller.user.username_lower
+                    }}
+                  >
+                    <div class="user-profile-badges__icon">
+                      {{dIconOrImage favorite.badge}}
+                    </div>
+                    <div class="user-profile-badges__title">
+                      <div class="user-profile-badges__name">
+                        {{favorite.badge.name}}
+                      </div>
+                      <div class="user-profile-badges__favorite">
+                        {{dIcon
+                          "star"
+                          aria-label=(i18n "user.profile_badges.favorite")
+                        }}
+                      </div>
+                    </div>
+                    <div class="user-profile-badges__description">
+                      {{trustHTML (sanitize favorite.badge.description)}}
+                    </div>
+                    {{#if favorite.earned}}
+                      <div class="user-profile-badges__earned">
+                        {{favorite.earned}}
+                      </div>
+                    {{/if}}
+                  </a>
+                </li>
+              {{/each}}
+            </ul>
+          {{/if}}
+
+          <ul
+            class="user-profile-badges__list
+              {{if @controller.favoriteBadges '--with-favorites'}}"
+          >
+            {{#each @controller.otherBadges as |badge|}}
+              <li>
+                <a
+                  class="user-profile-badges__badge {{badgeTypeModifier badge}}"
+                  href={{concat
+                    badge.url
+                    "?username="
+                    @controller.user.username_lower
+                  }}
+                >
+                  {{#if (gt badge.count 1)}}
+                    <div class="user-profile-badges__times">
+                      {{i18n "user.profile_badges.times" number=badge.count}}
+                    </div>
+                  {{/if}}
+                  <div class="user-profile-badges__icon">
+                    {{dIconOrImage badge}}
+                  </div>
+                  <div class="user-profile-badges__name">{{badge.name}}</div>
+                </a>
+              </li>
+            {{/each}}
+            {{#if @controller.moreBadgesCount}}
+              <li>
+                <LinkTo
+                  class="user-profile-badges__more"
+                  @model={{@controller.user}}
+                  @route="user.badges"
+                >
+                  <div class="user-profile-badges__more-count">
+                    {{i18n
+                      "user.profile_badges.more_badges_count"
+                      number=@controller.moreBadgesCount
+                    }}
+                  </div>
+                  <div class="user-profile-badges__more-label">
+                    {{i18n
+                      "user.profile_badges.more_badges_label"
+                      count=@controller.moreBadgesCount
+                    }}
+                  </div>
+                </LinkTo>
+              </li>
+            {{/if}}
+            <PluginOutlet
+              @connectorTagName="li"
+              @name="after-user-summary-badges"
+              @outletArgs={{lazyHash
+                model=@controller.model
+                user=@controller.user
+              }}
+            />
+          </ul>
+        {{else}}
+          <div>{{i18n "user.summary.no_badges"}}</div>
+        {{/if}}
+      </section>
+    {{/if}}
+
     <PluginOutlet
       @name="above-user-summary-stats"
       @outletArgs={{lazyHash model=@controller.model user=@controller.user}}
     />
-    {{#if @controller.model.can_see_summary_stats}}
+    {{#if
+      (and
+        @controller.model.can_see_summary_stats
+        (not @controller.siteSettings.user_profile_redesign)
+      )
+    }}
       <div class="top-section stats-section">
         <h3 class="stats-title">{{i18n "user.summary.stats"}}</h3>
         <ul>
@@ -333,7 +477,12 @@ export default <template>
       </div>
     {{/if}}
 
-    {{#if @controller.siteSettings.enable_badges}}
+    {{#if
+      (and
+        @controller.siteSettings.enable_badges
+        (not @controller.siteSettings.user_profile_redesign)
+      )
+    }}
       <div class="top-section badges-section">
         <h3 class="stats-title">{{i18n "user.summary.top_badges"}}</h3>
 

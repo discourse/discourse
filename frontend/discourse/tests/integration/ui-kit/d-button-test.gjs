@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import {
   click,
   render,
@@ -43,6 +42,23 @@ module("Integration | ui-kit | DButton", function (hooks) {
     assert.dom("button.btn.btn-icon-text").exists("has all the classes");
     assert.dom("button .d-icon.d-icon-plus").exists("has the icon");
     assert.dom("button span.d-button-label").exists("has the label");
+  });
+
+  test("updates icon spacing when the template toggles the label", async function (assert) {
+    const label = tracked("topic.create");
+    await render(
+      <template><DButton @icon="plus" @label={{label.value}} /></template>
+    );
+
+    label.value = undefined;
+    await rerender();
+    assert.dom(".d-button-label").doesNotExist();
+    assert.dom("button").hasClass("no-text");
+
+    label.value = "topic.create";
+    await rerender();
+    assert.dom(".d-button-label").hasText(i18n("topic.create"));
+    assert.dom("button").doesNotHaveClass("no-text");
   });
 
   test("form attribute", async function (assert) {

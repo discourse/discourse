@@ -11,7 +11,11 @@ import {
   isWhiteSpace,
 } from "discourse/static/prosemirror/lib/markdown-it";
 import { i18n } from "discourse-i18n";
-import { isTopLevel, ONEBOX_HREF } from "discourse-markdown-it/features/onebox";
+import {
+  hasLeadingSpace,
+  isTopLevel,
+  ONEBOX_HREF,
+} from "discourse-markdown-it/features/onebox";
 
 export const oneboxPluginKey = new PluginKey("onebox");
 
@@ -117,6 +121,7 @@ export function isPastOneboxLimit(doc, pos, maxOneboxes) {
 
 /** @type {RichEditorExtension} */
 const extension = {
+  markdownFeatures: ["onebox"],
   nodeSpec: {
     onebox: {
       attrs: { url: {}, html: {} },
@@ -148,6 +153,7 @@ const extension = {
     onebox_inline: {
       attrs: { url: {}, title: {} },
       inline: true,
+      leafText: (node) => node.attrs.url,
       group: "inline",
       selectable: true,
       draggable: true,
@@ -171,6 +177,19 @@ const extension = {
           node.attrs.title,
         ];
       },
+    },
+  },
+  parse: {
+    // Keep the space that makes the cooked onebox rule render the link inline.
+    inline(state, token) {
+      const children = token.children.flatMap((child, index) =>
+        isLinkifyOpen(child) && hasLeadingSpace(token, index)
+          ? [{ type: "text", content: " " }, child]
+          : [child]
+      );
+
+      state.parseTokens(children);
+      return true;
     },
   },
   serializeNode: {
@@ -574,6 +593,15 @@ const extension = {
         const inspected = new Set();
         const pastLimit = oneboxesPastLimit(state.doc, maxOneboxes());
 
+        // a marked-up url no longer oneboxes, and the preview can't show it
+        if (docChanged) {
+          state.doc.descendants((node, nodePos) => {
+            if (node.type.name === "onebox_inline" && node.marks.length) {
+              tr.setNodeMarkup(nodePos, null, node.attrs, []);
+            }
+          });
+        }
+
         for (const position of [state.selection.from, leftPos]) {
           const { from, to } = topBlockRange(state.doc, position);
           if (inspected.has(from)) {
@@ -638,6 +666,14 @@ const extension = {
     return plugin;
   },
 };
+
+function isLinkifyOpen(token) {
+  return (
+    token.type === "link_open" &&
+    token.markup === "linkify" &&
+    token.info === "auto"
+  );
+}
 
 // True when the link at `pos` is followed only by a single whitespace-only text
 // node (a trailing space the markdown parser trims, so it still cooks to full).

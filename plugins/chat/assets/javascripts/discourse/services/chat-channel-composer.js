@@ -1,39 +1,15 @@
-import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import Service, { service } from "@ember/service";
+import { service } from "@ember/service";
+import ChatComposerService from "discourse/plugins/chat/discourse/lib/chat-composer-service";
 
-export default class ChatChannelComposer extends Service {
+export default class ChatChannelComposer extends ChatComposerService {
   @service chat;
   @service chatApi;
   @service currentUser;
   @service router;
   @service("chat-thread-composer") threadComposer;
   @service loadingSlider;
-  @service appEvents;
   @service site;
-
-  @tracked textarea;
-  @tracked scroller;
-
-  init() {
-    super.init(...arguments);
-    this.appEvents.on("discourse:focus-changed", this, this.blur);
-  }
-
-  willDestroy() {
-    super.willDestroy(...arguments);
-    this.appEvents.off("discourse:focus-changed", this, this.blur);
-  }
-
-  @action
-  focus(options = {}) {
-    this.textarea?.focus(options);
-  }
-
-  @action
-  blur() {
-    this.textarea?.blur();
-  }
 
   @action
   edit(message) {
@@ -42,7 +18,7 @@ export default class ChatChannelComposer extends Service {
     message.channel.draft = message;
 
     if (this.site.desktopView) {
-      this.focus({ refreshHeight: true, ensureAtEnd: true });
+      this.focus({ ensureAtEnd: true });
     }
   }
 
@@ -51,17 +27,10 @@ export default class ChatChannelComposer extends Service {
     this.chat.activeMessage = null;
 
     if (message.channel.threadingEnabled) {
-      if (!message.thread?.id) {
+      if (!message.thread) {
         try {
           this.loadingSlider.transitionStarted();
-          const threadObject = await this.chatApi.createThread(
-            message.channel.id,
-            message.id
-          );
-          message.thread = message.channel.threadsManager.add(
-            message.channel,
-            threadObject
-          );
+          message.thread = await this.#resolveThread(message);
         } finally {
           this.loadingSlider.transitionEnded();
         }
@@ -80,10 +49,25 @@ export default class ChatChannelComposer extends Service {
         }
       }
 
-      this.threadComposer.focus({ ensureAtEnd: true, refreshHeight: true });
+      this.threadComposer.focus({ ensureAtEnd: true });
     } else {
       message.channel.draft.inReplyTo = message;
-      this.focus({ ensureAtEnd: true, refreshHeight: true });
+      this.focus({ ensureAtEnd: true });
     }
+  }
+
+  async #resolveThread(message) {
+    if (message.threadId) {
+      return message.channel.threadsManager.find(
+        message.channel.id,
+        message.threadId
+      );
+    }
+
+    const threadObject = await this.chatApi.createThread(
+      message.channel.id,
+      message.id
+    );
+    return message.channel.threadsManager.add(message.channel, threadObject);
   }
 }

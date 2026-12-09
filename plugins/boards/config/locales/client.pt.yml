@@ -37,6 +37,7 @@ pt:
           other: "Proprietários"
       manage:
         name: "Nome"
+        board_description: "Descrição"
         slug: "Slug"
         constraint_categories: "Categorias"
         constraint_tags: "Etiquetas"
@@ -45,6 +46,7 @@ pt:
           column_title: "Título"
           icon: "Ícone"
           color: "Cor"
+          icon_search_placeholder: "Pesquisar…"
           tag: "Etiqueta"
           move_to_assigned_unassign: "Cancelar atribuição"
           move_to_status_open: "Abrir"

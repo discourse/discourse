@@ -35,7 +35,7 @@ RSpec.describe "AI Bot - Header Toggle" do
     sign_in(user)
   end
 
-  it "remembers the last forum URL and returns to it when toggling" do
+  it "returns to the last forum page when leaving AI conversations" do
     visit "/hot"
 
     header.click_bot_button
@@ -45,19 +45,8 @@ RSpec.describe "AI Bot - Header Toggle" do
     header.click_bot_button
     expect(header).to have_icon_in_bot_button(icon: "far-discobot")
     expect(page).to have_current_path("/hot")
-  end
 
-  it "updates stored forum URL when navigating between forum pages" do
-    visit "/hot"
-
-    header.click_bot_button
-    expect(ai_pm_homepage).to have_homepage
-
-    header.click_bot_button
-    expect(header).to have_icon_in_bot_button(icon: "far-discobot")
-    expect(page).to have_current_path("/hot")
-
-    visit "/categories"
+    PageObjects::Components::CategoryList.new.click_category_navigation
     expect(page).to have_current_path("/categories")
 
     header.click_bot_button

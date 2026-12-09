@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 import TagChooser from "discourse/select-kit/components/tag-chooser";

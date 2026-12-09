@@ -1,13 +1,12 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { cancel, later, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { isRailsTesting } from "discourse/lib/environment";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DModal from "discourse/ui-kit/d-modal";
@@ -272,13 +271,21 @@ export default class NodeConfigurator extends Component {
     const configurationDirty =
       JSON.stringify(this.persistedConfiguration) !==
       JSON.stringify(
-        pruneModeHiddenFields(this.propertySchema, this.initialConfiguration)
+        pruneModeHiddenFields(
+          this.propertySchema,
+          this.initialConfiguration,
+          this.resolvedNodeType?.metadata
+        )
       );
     return nameDirty || configurationDirty;
   }
 
   get persistedConfiguration() {
-    return pruneModeHiddenFields(this.propertySchema, this.configuration);
+    return pruneModeHiddenFields(
+      this.propertySchema,
+      this.configuration,
+      this.resolvedNodeType?.metadata
+    );
   }
 
   get showSaveStatus() {
@@ -398,12 +405,15 @@ export default class NodeConfigurator extends Component {
 
     this.args.model.session?.scheduleOutputSchemas(...this.#draftGraph());
     cancel(this.autosaveTimer);
-    this.autosaveTimer = later(() => {
-      this.#saveConfiguration({ throwOnError: true }).catch(() => {
-        this.saveStatus = null;
-        this.isSaveStatusFading = false;
-      });
-    }, AUTOSAVE_DELAY_MS);
+    this.autosaveTimer = later(
+      () => {
+        this.#saveConfiguration({ throwOnError: true }).catch(() => {
+          this.saveStatus = null;
+          this.isSaveStatusFading = false;
+        });
+      },
+      isRailsTesting() ? 100 : AUTOSAVE_DELAY_MS
+    );
   }
 
   @action

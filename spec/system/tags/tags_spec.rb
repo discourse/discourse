@@ -100,19 +100,6 @@ describe "Tags" do
       expect(page).to have_current_path("/tag/#{tag_one.slug}/#{tag_one.id}")
       expect(discovery.topic_list).to have_topic(topic_with_one_tag)
 
-      # /c/category
-      category_page.visit(category)
-      expect(discovery.topic_list).to have_topic_tag(topic_in_category_with_tag, "tag-three")
-
-      # /c/category -> /tags/c/category-slug/category-id/tag-slug/tag-id
-      discovery.tag_drop.select_row_by_name("tag-three")
-      expect(page).to have_current_path(
-        "/tags/c/#{category.slug}/#{category.id}/#{tag_three.slug}/#{tag_three.id}",
-      )
-      expect(discovery.tag_drop).to have_selected_name("tag-three")
-      expect(discovery.topic_list).to have_topic(topic_in_category_with_tag)
-
-      tag_page.visit_tag(tag_one)
       # /tag/tag-one topic list filters correctly
       expect(discovery.topic_list).to have_topic(topic_with_one_tag)
       expect(discovery.topic_list).to have_topic(topic_with_two_tags)
@@ -124,6 +111,23 @@ describe "Tags" do
       expect(page).to have_current_path("/tag/#{tag_two.slug}/#{tag_two.id}")
       expect(discovery.topic_list).to have_topic(topic_with_two_tags)
       expect(discovery.topic_list).to have_no_topic(topic_with_one_tag)
+
+      discovery.tag_drop.select_row_by_value("all-tags")
+      expect(page).to have_current_path("/")
+      expect(discovery.topic_list).to have_topic(topic_with_no_tags)
+
+      discovery.category_drop.select_row_by_value(category.id)
+      expect(page).to have_current_path("/c/#{category.slug}/#{category.id}")
+      expect(discovery.category_drop).to have_selected_name(category.name)
+      expect(discovery.topic_list).to have_topics(count: 1)
+      expect(discovery.topic_list).to have_topic_tag(topic_in_category_with_tag, "tag-three")
+
+      discovery.tag_drop.select_row_by_name("tag-three")
+      expect(page).to have_current_path(
+        "/tags/c/#{category.slug}/#{category.id}/#{tag_three.slug}/#{tag_three.id}",
+      )
+      expect(discovery.tag_drop).to have_selected_name("tag-three")
+      expect(discovery.topic_list).to have_topic(topic_in_category_with_tag)
 
       ## PMs with tags
 
@@ -332,7 +336,6 @@ describe "Tags" do
     it "saves draft correctly when editing topic with tags" do
       topic = Fabricate(:topic, user: admin, tags: [tag_one, tag_two])
       Fabricate(:post, topic: topic, user: admin)
-      toasts = PageObjects::Components::Toasts.new
 
       sign_in(admin)
       visit topic.url
@@ -344,6 +347,7 @@ describe "Tags" do
       # this ensures originalTags is set from topic.tags
       expect(page).to have_css(".mini-tag-chooser", text: "tag-one")
 
+      page.execute_script("globalThis.__discourseSystemTestFastDraftAutosave = true")
       composer.fill_content("Updated content for draft test")
 
       draft = nil

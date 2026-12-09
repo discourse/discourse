@@ -1,12 +1,11 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { array } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import ReviewableCreatedBy from "discourse/components/reviewable/created-by";
 import ReviewableTopicLink from "discourse/components/reviewable/topic-link";
 import highlightWatchedWords from "discourse/lib/highlight-watched-words";
 import { i18n } from "discourse-i18n";
-import ChannelTitle from "discourse/plugins/chat/discourse/components/channel-title" with {
+import ChannelTitle from "discourse/plugins/chat/api/channel-title" with {
   discourseImport: "optional",
 };
 import ChatChannel from "discourse/plugins/chat/discourse/models/chat-channel" with {

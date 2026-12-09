@@ -34,6 +34,9 @@ gl:
           title: "Sistema de tipos de letra"
         colors:
           title: "Cores"
+        design_variables:
+          type: "Tipo"
+          default: "Predeterminado"
         icons:
           title: "Iconas"
           full_list: "Vexa a listaxe completa das iconas dos tipos de letra"
@@ -104,6 +107,9 @@ gl:
           title: "Iconas de cabeceira"
         spinners:
           title: "Indicador de carga"
+        pill:
+          neutral: "Mañá"
+          category_name: "Equipo"
         tooltips:
           description: "Descrición"
           header: "Cabeceira"

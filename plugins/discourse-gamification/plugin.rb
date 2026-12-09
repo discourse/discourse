@@ -99,7 +99,7 @@ after_initialize do
   add_to_serializer(
     :admin_plugin,
     :extras,
-    include_condition: -> { name == "discourse-gamification" },
+    include_condition: -> { name == "discourse-gamification" && scope&.is_admin? },
   ) do
     {
       gamification_recalculate_scores_remaining:
@@ -117,7 +117,27 @@ after_initialize do
     }
   end
 
-  add_to_serializer(:user_card, :gamification_score) { object.gamification_score }
+  add_to_class(:user_card_serializer, :default_leaderboard_position) do
+    return @default_leaderboard_position if defined?(@default_leaderboard_position)
+    @default_leaderboard_position = object.default_leaderboard_position
+  end
+
+  add_to_serializer(
+    :user_card,
+    :gamification_score,
+    include_condition: -> do
+      object.default_leaderboard.present? && scope.can_see_leaderboard?(object.default_leaderboard)
+    end,
+  ) do
+    default_leaderboard_position&.total_score || DiscourseGamification::UserExtension::DEFAULT_SCORE
+  end
+  add_to_serializer(
+    :user,
+    :gamification_position,
+    include_condition: -> do
+      object.default_leaderboard.present? && scope.can_see_leaderboard?(object.default_leaderboard)
+    end,
+  ) { default_leaderboard_position&.position }
   add_to_serializer(:site, :default_gamification_leaderboard_id) do
     DiscourseGamification::GamificationLeaderboard.first&.id
   end

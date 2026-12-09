@@ -10,6 +10,19 @@ nl:
       site_settings:
         categories:
           chat: Chat
+        sections:
+          chat_general: "Algemeen"
+        units:
+          messages:
+            one: "bericht"
+            other: "berichten"
+        chat_preferred_index:
+          channels: "Kanalen"
+          my_threads: "Mijn threads"
+        chat_archive_destination_topic_status:
+          archived: "Gearchiveerd"
+          open: "Open"
+          closed: "Gesloten"
   js:
     admin:
       site_settings:
@@ -315,6 +328,7 @@ nl:
         none: "Geen"
       title: "chat"
       title_capitalized: "Chat"
+      chat_with_user: "Chatten met %{username}"
       upload: "Voeg een bestand toe"
       upload_to_channel: "Uploaden naar %{title}"
       upload_to_thread: "Uploaden naar thread"
@@ -483,6 +497,7 @@ nl:
           other: "<span>%{commaSeparatedUsernames} en %{count} anderen hebben gereageerd met </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Werkbalk schakelen"
+        rich_text: "Rich text"
         italic_text: "Cursieve tekst"
         bold_text: "Vetgedrukte tekst"
         code_text: "codetekst"

@@ -1,7 +1,5 @@
 /* eslint-disable ember/no-classic-components */
 import Component, { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { isEmpty } from "@ember/utils";
 import { tagName } from "@ember-decorators/component";
@@ -187,7 +185,6 @@ export default class DFutureDateInput extends Component {
         </div>
 
         <div class="control-group future-date-input-time-picker">
-          {{dIcon "far-clock"}}
           <Input
             class="time-input"
             disabled={{this.timeInputDisabled}}

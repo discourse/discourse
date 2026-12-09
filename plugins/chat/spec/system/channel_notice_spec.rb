@@ -113,9 +113,12 @@ RSpec.describe "Channel notice" do
         find(".sidebar-row.channel-#{private_channel.id}").click
         expect(drawer_page).to have_open_channel(private_channel)
 
-        wait_for_timeout(1000) # we are waiting for message bus to update the notice
+        stream = Chat::Publisher.root_message_bus_channel(private_channel.id)
+        wait_for_browser_condition(<<~JS, stream, MessageBus.last_id(stream))
+          window.MessageBus?.callbacks.some((entry) => entry.channel === arguments[0] && entry.last_id >= arguments[1])
+        JS
 
-        expect(page).to have_no_css(".chat-notices__notice", wait: 0)
+        expect(page).to have_no_css(".chat-notices__notice")
       end
     end
   end

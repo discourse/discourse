@@ -56,7 +56,6 @@ class UserNotifications < ActionMailer::Base
     build_email(
       user.email,
       template: "user_notifications.post_approved",
-      **Dsa::AppealInstructions.message_options,
       locale: locale,
       base_url: Discourse.base_url,
       post_url: post_url,
@@ -66,12 +65,19 @@ class UserNotifications < ActionMailer::Base
 
   def signup_after_reject(user, opts = {})
     locale = user_locale(user)
+    reason = opts[:reject_reason]
+    reason_line =
+      if reason.present?
+        I18n.t("user_notifications.signup_after_reject.reason_line", locale:, reason:)
+      end
+
     build_email(
       user.email,
       template: "user_notifications.signup_after_reject",
       **Dsa::AppealInstructions.message_options,
-      locale: locale,
-      reject_reason: opts[:reject_reason],
+      locale:,
+      reason_line:,
+      reject_reason: reason,
       recipient_user: user,
     )
   end
@@ -82,18 +88,21 @@ class UserNotifications < ActionMailer::Base
     browser = BrowserDetection.browser(opts[:user_agent])
     device = BrowserDetection.device(opts[:user_agent])
     os = BrowserDetection.os(opts[:user_agent])
+    locale = user_locale(user)
 
-    build_email(
-      user.email,
-      template: "user_notifications.suspicious_login",
-      locale: user_locale(user),
-      client_ip: opts[:client_ip],
-      location: location.presence || I18n.t("staff_action_logs.unknown"),
-      browser: I18n.t("browsers.#{browser}"),
-      device: I18n.t("user_auth_tokens.device.#{device}"),
-      os: I18n.t("user_auth_tokens.os.#{os}"),
-      recipient_user: user,
-    )
+    I18n.with_locale(locale) do
+      build_email(
+        user.email,
+        template: "user_notifications.suspicious_login",
+        locale:,
+        client_ip: opts[:client_ip],
+        location: location.presence || I18n.t("staff_action_logs.unknown"),
+        browser: I18n.t("browsers.#{browser}"),
+        device: I18n.t("user_auth_tokens.device.#{device}"),
+        os: I18n.t("user_auth_tokens.os.#{os}"),
+        recipient_user: user,
+      )
+    end
   end
 
   def notify_old_email(user, opts = {})
@@ -655,7 +664,13 @@ class UserNotifications < ActionMailer::Base
       title: topic_title,
       post: post,
       username: original_username,
-      from_alias: I18n.t("email_from", user_name: user_name, site_name: Email.site_title),
+      from_alias:
+        I18n.t(
+          "email_from",
+          locale: user_locale(user),
+          user_name: user_name,
+          site_name: Email.site_title,
+        ),
       allow_reply_by_email: allow_reply_by_email,
       use_site_subject: opts[:use_site_subject],
       add_re_to_subject: opts[:add_re_to_subject],
@@ -780,9 +795,12 @@ class UserNotifications < ActionMailer::Base
       end
     end
 
+    # Keeps the pre-existing default-locale suppression and adds suppression
+    # for the recipient's own locale, so a customized body and the pre-rendered
+    # stock HTML stay consistent for that recipient.
     translation_override_exists =
       TranslationOverride.where(
-        locale: SiteSetting.default_locale,
+        locale: [locale, SiteSetting.default_locale],
         translation_key: "#{template}.text_body_template",
       ).exists?
 

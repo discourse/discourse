@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { cancel, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
@@ -452,7 +451,9 @@ export default class CodeLoginForm extends Component {
         });
       const result =
         this.isSignupDetailsStep && !this.isInvite
-          ? await applyBehaviorTransformer("create-account", verify)
+          ? await applyBehaviorTransformer("create-account", verify, {
+              codeLogin: true,
+            })
           : await verify();
 
       if (this.isDestroying) {
@@ -773,11 +774,14 @@ export default class CodeLoginForm extends Component {
     });
 
     try {
-      const result = await applyBehaviorTransformer("create-account", () =>
-        ajax("/session/login-code/verify", {
-          type: "POST",
-          data,
-        })
+      const result = await applyBehaviorTransformer(
+        "create-account",
+        () =>
+          ajax("/session/login-code/verify", {
+            type: "POST",
+            data,
+          }),
+        { codeLogin: true, data }
       );
 
       if (result?.success === false && result.message) {
@@ -872,21 +876,33 @@ export default class CodeLoginForm extends Component {
         return true;
       }
 
-      const honeypot = await ajax("/session/hp.json");
-      const result = await ajax("/session/login-code", {
-        type: "POST",
-        data: {
-          email: this.email,
-          signup: this.isSignup,
-          invite_key: this.isInvite ? this.args.inviteKey : undefined,
-          signup_context:
-            this.isSignup && this.args.signupContext
-              ? this.args.signupContext
-              : undefined,
-          password_confirmation: honeypot.value,
-          challenge: honeypot.challenge.split("").reverse().join(""),
+      const resend = this.isCodeStep;
+      const result = await applyBehaviorTransformer(
+        "request-login-code",
+        async () => {
+          const honeypot = await ajax("/session/hp.json");
+          return ajax("/session/login-code", {
+            type: "POST",
+            data: {
+              email: this.email,
+              signup: this.isSignup,
+              invite_key: this.isInvite ? this.args.inviteKey : undefined,
+              signup_context:
+                this.isSignup && this.args.signupContext
+                  ? this.args.signupContext
+                  : undefined,
+              password_confirmation: honeypot.value,
+              challenge: honeypot.challenge.split("").reverse().join(""),
+            },
+          });
         },
-      });
+        { context: this.args.context, isInvite: this.isInvite, resend }
+      );
+
+      if (result?.success === false && result.message) {
+        this.codeError = result.message;
+        return false;
+      }
 
       if (result?.error) {
         this.codeError = result.error;
@@ -1151,7 +1167,7 @@ export default class CodeLoginForm extends Component {
         {{else}}
           {{#if this.isSignup}}
             <p class="code-login-form__instructions">
-              {{i18n "code_login.signup_instructions"}}
+              {{i18n "code_login.signup_email_instructions"}}
             </p>
           {{/if}}
 
@@ -1171,7 +1187,11 @@ export default class CodeLoginForm extends Component {
               @validation="required"
               as |field|
             >
-              <field.Control autocomplete="username" autofocus="autofocus" />
+              <field.Control
+                autocomplete="username"
+                autofocus="autofocus"
+                class={{if field.value "value-entered"}}
+              />
             </form.Field>
 
             {{! Lets a signup flow add its own fields to this form — an agreement

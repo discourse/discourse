@@ -50,6 +50,9 @@ es:
           title: "Sistema de fuentes"
         colors:
           title: "Colores"
+        design_variables:
+          type: "Tipo"
+          default: "Por defecto"
         dialog:
           title: "Diálogo"
         drag_and_drop:
@@ -144,6 +147,11 @@ es:
           title: "Indicadores de carga"
         otp:
           title: "OTP"
+        pill:
+          neutral: "Mañana"
+          success: "Entregado"
+          locked: "Solo lectura"
+          category_name: "Personal"
         empty_state:
           title: "Estado vacío"
         tooltips:

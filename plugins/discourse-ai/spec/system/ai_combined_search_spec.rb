@@ -115,7 +115,8 @@ describe "AI combined search" do
       search.fill_query(query)
       search.expect_no_search
       expect(requests).to be_empty
-      ask(query)
+      search.submit
+      wait_for_request(query, after: 0)
 
       search.expect_tab("ask")
       expect_opening(query, tab: "ask", reason: "question")
@@ -299,11 +300,41 @@ describe "AI combined search" do
       fab!(:decision_model)
       before { SiteSetting.ai_ask_ai_search_intent_decision_model = decision_model.id }
 
+      def ask_before_intent_timeout(term)
+        previous_count = requests.size
+        search.fill_query(term)
+        # Hold the intent deadline while the spec sends its verdict. Keep other timers running.
+        page.execute_script(<<~JS)
+          const setTimeout = window.setTimeout;
+          const held = [];
+          window.setTimeout = (callback, delay, ...args) => {
+            if (delay === 1000 && args.length === 1 && args[0] === null) {
+              held.push(() => setTimeout(callback, delay, ...args));
+              return;
+            }
+            return setTimeout(callback, delay, ...args);
+          };
+          window.resumeIntentTimeout = () => {
+            window.setTimeout = setTimeout;
+            delete window.resumeIntentTimeout;
+            held.forEach((schedule) => schedule());
+          };
+        JS
+
+        begin
+          locator("#welcome-banner-search-input").press("Enter")
+          wait_for_request(term, after: previous_count)
+          yield
+        ensure
+          page.execute_script("window.resumeIntentTimeout()")
+        end
+        search.wait_for_intent_reply
+      end
+
       it "lets the reader follow a model's answer, fall back to keywords or stay on an answer they chose" do
         DiscourseAi::Decisions.with_canned_answers(intent: { "answer" => 0.9, "lookup" => 0.1 }) do
           visit "/"
-          ask(query)
-          search.expect_tab("ask")
+          ask_before_intent_timeout(query) { search.expect_tab("ask") }
           search.expect_counts(active: "ask", counts: { topics: 1 })
           expect_opening(
             query,
@@ -320,8 +351,7 @@ describe "AI combined search" do
 
           # A disjoint query avoids searched_again; a new request clears the tab choice.
           term = "account recovery"
-          ask(term)
-          search.expect_tab("ask")
+          ask_before_intent_timeout(term) { search.expect_tab("ask") }
           expect_opening(term, tab: "ask", reason: "intent_answer")
           empty_answer
           search.expect_tab("topics")
@@ -680,7 +710,7 @@ describe "AI combined search" do
       search.expect_recent("account recovery")
     end
 
-    it "lists a search just run once, ahead of older ones" do
+    it "lists both answered and deferred searches once, newest first" do
       visit "/about"
       search.open_header
       ask("login help", header: true)
@@ -688,17 +718,13 @@ describe "AI combined search" do
       search.fill_query("", header: true)
 
       search.expect_recent("login help", "account recovery")
-    end
 
-    it "lists a search whose answer was deferred" do
-      visit "/about"
-      search.open_header
       search.search('"login help"', header: true)
       expect(page).to have_css(".ai-search-tabs")
 
       search.fill_query("", header: true)
 
-      search.expect_recent('"login help"', "account recovery")
+      search.expect_recent('"login help"', "login help", "account recovery")
     end
   end
 end

@@ -3,7 +3,7 @@ export function isValidInput(eventKey) {
   // dispatching the event won't work as the event won't be trusted
   // safest solution is to filter event and prefill filter with it
   const nonInputKeysRegex =
-    /F\d+|Arrow.+|Meta|Alt|Control|Shift|Delete|Enter|Escape|Tab|Space|Insert|Backspace/;
+    /F\d+|Arrow.+|Meta|Alt|Control|Shift|Delete|Enter|Escape|Tab|Space|Insert|Backspace|Home|End|PageUp|PageDown/;
   return !nonInputKeysRegex.test(eventKey);
 }
 

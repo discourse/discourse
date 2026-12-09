@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { trackedArray, trackedMap } from "@ember/reactive/collections";
@@ -155,10 +154,14 @@ export default class Post extends Component {
           })
         : "";
 
-    return i18n("post.accessible_heading", {
-      username: this.args.post.username,
-      date,
-    });
+    const { username, reply_to_post_number: replyTo } = this.args.post;
+    if (
+      replyTo &&
+      (this.isReplyToTabDisplayed || this.isReplyingDirectlyToPostAbove)
+    ) {
+      return i18n("post.accessible_reply_heading", { username, date, replyTo });
+    }
+    return i18n("post.accessible_heading", { username, date });
   }
 
   get repliesShown() {

@@ -10,3 +10,8 @@ sv:
       welcome_post_type:
         new_user_track: "Starta välkomsthandledningen för alla nya användare"
         welcome_message: "Skicka ett välkomstmeddelande med en snabbhandledning till alla nya användare"
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_narrative_bot: "Discourse Narrative Bot"

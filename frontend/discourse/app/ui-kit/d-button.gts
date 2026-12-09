@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import type RouterService from "@ember/routing/router-service";
 import { next } from "@ember/runloop";
@@ -128,8 +127,6 @@ export default class DButton<P = undefined> extends Component<
     return this.args?.display === "link";
   }
 
-  // not @computed: `computedLabel` is a plain getter, so a dependent key on it
-  // would never invalidate when the label changes
   get noText() {
     return isEmpty(this.computedLabel);
   }

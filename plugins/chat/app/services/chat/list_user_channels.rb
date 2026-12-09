@@ -44,6 +44,7 @@ module Chat
       structured[:unread_thread_overview] = ::Chat::TrackingStateReportQuery.call(
         guardian: guardian,
         channel_ids: channel_ids,
+        include_channels: false,
         include_threads: true,
         include_read: false,
         include_last_reply_details: true,

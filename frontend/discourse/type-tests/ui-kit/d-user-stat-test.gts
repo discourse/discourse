@@ -1,7 +1,3 @@
-// Positive type assertions for DUserStat's `@value` typing: every invocation below
-// must compile. Keep this file free of Glint error directives, because one would
-// suppress reporting for the rest of the file. Negatives live in
-// d-user-stat-errors-test.gts.
 import type { TrustedHTML } from "@ember/template";
 import DUserStat from "discourse/ui-kit/d-user-stat";
 

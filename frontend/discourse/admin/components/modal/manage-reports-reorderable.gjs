@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import ManageableRowListItemReorderable from "discourse/admin/components/manageable-row-list-item-reorderable";
 import ToggleableOrderedList from "discourse/admin/lib/toggleable-ordered-list";

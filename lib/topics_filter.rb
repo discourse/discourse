@@ -23,8 +23,11 @@ class TopicsFilter
   QUOTED_VALUE_PATTERN = '"[^"]*"|\'[^\']*\''
   private_constant :QUOTED_VALUE_PATTERN
 
+  FILTER_VALUE_PATTERN = "(?:#{QUOTED_VALUE_PATTERN}|[^\\s\"']+|[\"'])+"
+  private_constant :FILTER_VALUE_PATTERN
+
   FILTER_EXTRACTION_PATTERN =
-    /(?<key_prefix>(?:-|=|-=|=-))?(?<key>[\w-]+):(?<value>#{QUOTED_VALUE_PATTERN}|[^\s]+)/
+    /(?<key_prefix>(?:-|=|-=|=-))?(?<key>[\w-]+):(?<value>#{FILTER_VALUE_PATTERN})/
   private_constant :FILTER_EXTRACTION_PATTERN
 
   CATEGORY_SLUGS_PATTERN =
@@ -36,7 +39,7 @@ class TopicsFilter
   private_constant :TAG_NAMES_PATTERN
 
   TOKENIZER_PATTERN =
-    /[\w-]+:(?:#{QUOTED_VALUE_PATTERN})|[\w-]+:[^\s]+|(?:#{QUOTED_VALUE_PATTERN})|[^\s]+/
+    /(?:-|=|-=|=-)?[\w-]+:#{FILTER_VALUE_PATTERN}|(?:#{QUOTED_VALUE_PATTERN})|[^\s]+/
   private_constant :TOKENIZER_PATTERN
 
   IN_VALUES =
@@ -105,16 +108,10 @@ class TopicsFilter
 
     keywords = query_string.scan(TOKENIZER_PATTERN).reject { |word| word.include?(":") }.join(" ")
 
-    if keywords.present? && keywords.length >= SiteSetting.min_search_term_length
-      ts_query = Search.ts_query(term: keywords)
-      @scope = @scope.where(<<~SQL)
-          topics.id IN (
-            SELECT topic_id
-            FROM post_search_data
-            JOIN posts ON posts.id = post_search_data.post_id
-            WHERE search_data @@ #{ts_query} AND NOT posts.hidden AND posts.deleted_at IS NULL #{whisper_condition("posts")}
-          )
-        SQL
+    if Topic::KeywordSearch.valid_term?(keywords)
+      posts = Post.all
+      posts = posts.where.not(post_type: Post.types[:whisper]) unless @guardian.can_see_whispers?
+      @scope = @scope.with_post_keywords(keywords, posts)
     end
 
     @scope

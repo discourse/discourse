@@ -50,6 +50,9 @@ tr_TR:
           title: "Yazı Tipi Sistemi"
         colors:
           title: "Renkler"
+        design_variables:
+          type: "Tür"
+          default: "Varsayılan"
         dialog:
           title: "Diyalog"
         drag_and_drop:
@@ -146,6 +149,11 @@ tr_TR:
           title: "Değer Değiştiriciler"
         otp:
           title: "OTP"
+        pill:
+          neutral: "Yarın"
+          success: "Teslim edildi"
+          locked: "Salt okunur"
+          category_name: "Personel"
         empty_state:
           title: "Boş Durum"
         tooltips:

@@ -19,6 +19,9 @@ sw:
           table_type: "Aina"
         colors:
           title: "Rangi"
+        design_variables:
+          type: "Aina"
+          default: "Halisi"
         icons:
           title: "Ikoni"
         categories:
@@ -46,6 +49,9 @@ sw:
             weekly: "Kila wiki"
             monthly: "Klla mwezi"
             never: "Kamwe"
+        pill:
+          neutral: "Kesho"
+          category_name: "Wasaidizi"
         tooltips:
           description: "Elezo"
           header: "Kichwa"

@@ -308,18 +308,25 @@ describe "bin/qunit" do
     expect(result.err).to include("--browser-inactivity-timeout must be greater than 0")
   end
 
-  it "asks for Playwright's Chromium to be installed when it is missing" do
+  it "asks for Chromium to be installed when it is missing" do
     Dir.mktmpdir do |dir|
       _out, err, status =
         Open3.capture3(
-          { "PLAYWRIGHT_BROWSERS_PATH" => dir },
+          {
+            "XDG_CACHE_HOME" => dir,
+            "MINI_CAPYBARA_BROWSER_CACHE" => nil,
+            "MINI_CAPYBARA_BROWSER_IMAGE_CACHE" => dir,
+            "CHROMIUM_PATH" => nil,
+            "GITHUB_ACTIONS" => nil,
+            "TESTEM_DEFAULT_BROWSER" => nil,
+          },
           "bin/qunit",
           core_test_file,
           chdir: Rails.root.to_s,
         )
 
       expect(status.exitstatus).to eq(1)
-      expect(err).to include("Run `pnpm playwright-install`")
+      expect(err).to include("Run `mini_capybara_driver install chromium`")
     end
   end
 end

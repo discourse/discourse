@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import EmojiPicker from "discourse/components/emoji-picker";
@@ -83,6 +82,7 @@ export default class Chat extends Component {
 
     const { chat_quick_reactions_custom, ...userOptions } = data;
     const shouldReload =
+      this.args.model.isCurrent &&
       userOptions.chat_enabled !== this.args.model.user_option.chat_enabled;
 
     this.args.model.set(

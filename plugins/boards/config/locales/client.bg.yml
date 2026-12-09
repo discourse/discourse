@@ -28,10 +28,11 @@ bg:
           one: "%{count} отговор"
           other: "%{count} отговора"
         owners:
-          one: "Собественик"
+          one: "Притежател"
           other: "Собственици"
       manage:
         name: "Име"
+        board_description: "Описание"
         slug: "Slug"
         constraint_categories: "Категории"
         constraint_tags: "Етикети"
@@ -40,5 +41,6 @@ bg:
           column_title: "Заглавие"
           icon: "Икона"
           color: "Цвят"
+          color_palette: "Цветова палитра"
           move_to_status_open: "Отвори"
           move_to_status_closed: "Затворена"

@@ -4,6 +4,8 @@ require_relative "../../../script/import_scripts/base"
 
 RSpec.describe ImportScripts::Base do
   before do
+    # Apply any pending I18n reload before adding the in-memory translation.
+    I18n.exists?(:test, :en)
     I18n.backend.store_translations(:en, { test: "Test" })
     STDOUT.stubs(:write)
   end

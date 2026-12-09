@@ -77,6 +77,7 @@ export interface SiteSettingWireRecord extends SettingTypeMetadata {
   themeable?: boolean | null;
   depends_on?: string[];
   depends_on_humanized_names?: string[];
+  depends_on_upcoming_change_values?: Record<string, boolean>;
   depends_behavior?: string | null;
   depends_on_values?: Record<string, SettingValue[]>;
   dependent_setting_display?: string;
@@ -87,6 +88,10 @@ export interface SiteSettingWireRecord extends SettingTypeMetadata {
     change_setting_name: string;
   };
   plugin?: string;
+  has_history?: boolean;
+  section?: string;
+  unit?: string;
+  field_format?: string;
   upload?: {
     original_filename: string;
     human_filesize: string;
@@ -114,8 +119,6 @@ export interface SiteSettingFields extends Omit<
   default: SettingValue;
   key?: string;
   label?: string;
-  valueProperty?: string | null;
-  nameProperty?: string | null;
   disabled?: boolean;
   weight?: number;
   defaultValues?: string;
@@ -129,17 +132,10 @@ export interface SiteSettingFields extends Omit<
 /** TODO(typescript-pending): remove this projection when SettingObjectHelper types its setting and getters. */
 type TypedSettingObjectHelper = Omit<
   SettingObjectHelper,
-  | "settingObj"
-  | "computedValueProperty"
-  | "computedNameProperty"
-  | "validValues"
-  | "anyValue"
+  "settingObj" | "validValues"
 > & {
   settingObj: SiteSetting;
-  computedValueProperty: string | null;
-  computedNameProperty: string | null;
   validValues: SettingChoice[];
-  anyValue: boolean | undefined;
 };
 
 /** TODO(typescript-pending): use BufferedProxy's content generic once it publishes one. */
@@ -266,24 +262,6 @@ export default class SiteSetting extends EmberObject {
     set(this, "settingObjectHelper.overridden", value);
   }
 
-  @computed("settingObjectHelper.computedValueProperty")
-  get computedValueProperty(): string | null {
-    return this.settingObjectHelper?.computedValueProperty;
-  }
-
-  set computedValueProperty(value: string | null) {
-    set(this, "settingObjectHelper.computedValueProperty", value);
-  }
-
-  @computed("settingObjectHelper.computedNameProperty")
-  get computedNameProperty(): string | null {
-    return this.settingObjectHelper?.computedNameProperty;
-  }
-
-  set computedNameProperty(value: string | null) {
-    set(this, "settingObjectHelper.computedNameProperty", value);
-  }
-
   @computed("settingObjectHelper.validValues")
   get validValues(): SettingChoice[] {
     return this.settingObjectHelper?.validValues;
@@ -304,15 +282,6 @@ export default class SiteSetting extends EmberObject {
 
   set allowsNone(value: string | undefined) {
     set(this, "settingObjectHelper.allowsNone", value);
-  }
-
-  @computed("settingObjectHelper.anyValue")
-  get anyValue(): boolean | undefined {
-    return this.settingObjectHelper?.anyValue;
-  }
-
-  set anyValue(value: boolean | undefined) {
-    set(this, "settingObjectHelper.anyValue", value);
   }
 
   @computed("setting")
@@ -363,6 +332,8 @@ export default class SiteSetting extends EmberObject {
       mandatory_values: this.mandatory_values,
       disallowed_groups: this.disallowed_groups,
       currentSavedValue: this.value,
+      unit: this.unit,
+      format: this.field_format,
     };
   }
 
@@ -406,6 +377,9 @@ export default class SiteSetting extends EmberObject {
   }
 
   commit() {
+    if (this.has_history === false && this.hasPendingChanges) {
+      set(this, "has_history", true);
+    }
     this.validationMessage = null;
     this.buffered.applyChanges();
   }

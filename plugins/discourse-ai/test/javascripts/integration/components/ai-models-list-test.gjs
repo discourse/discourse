@@ -218,9 +218,6 @@ module("Integration | Component | AiModelsList", function (hooks) {
   });
 
   test("shows the default LLM setting only when filtered to LLMs", async function (assert) {
-    pretender.get("/admin/plugins/discourse-ai/ai-llms.json", () =>
-      response({ ai_llms: [{ id: 1, display_name: "Test model" }] })
-    );
     pretender.get("/admin/config/site_settings.json", () =>
       response({
         site_settings: [
@@ -229,6 +226,7 @@ module("Integration | Component | AiModelsList", function (hooks) {
             value: "1",
             default: "",
             type: "enum",
+            valid_values: [{ name: "Test model", value: 1 }],
           },
         ],
       })

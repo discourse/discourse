@@ -6,13 +6,15 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
   attr_reader :excerpt
 
   CUSTOM_EXCERPT_REGEX = /<\s*(span|div)[^>]*class\s*=\s*['"]excerpt['"][^>]*>/
+  EMOJI_REGEX = /\A:\w+:\Z/
   IMAGE_MODES = [%i[strip_images strip], %i[markdown_images markdown], %i[keep_images keep]].freeze
+  private_constant :EMOJI_REGEX
 
   def initialize(length, options = nil)
     @length = length
     @excerpt = +""
     @current_length = 0
-    options || {}
+    options ||= {}
     @strip_links = options[:strip_links] == true
     @text_entities = options[:text_entities] == true
     @keep_newlines = options[:keep_newlines] == true
@@ -25,11 +27,13 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
     @start_excerpt = false
     @start_hashtag_icon = false
     @in_details_depth = 0
+    @in_a = false
     @image_mode = normalize_image_mode(options)
   end
 
   def normalize_image_mode(options)
     IMAGE_MODES.each { |key, mode| return mode if options[key] }
+    nil
   end
 
   def self.get_excerpt(html, length, options = {})
@@ -39,6 +43,7 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
     me = new(length, options)
     parser = Nokogiri::HTML4::SAX::Parser.new(me, Encoding::UTF_8)
     catch(:done) { parser.parse(html) }
+    me.close_link
     excerpt = me.excerpt.strip
     excerpt = excerpt.gsub(/\s*\n+\s*/, "\n\n") if options[:keep_onebox_source] ||
       options[:keep_onebox_body]
@@ -74,11 +79,11 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
   def start_element(name, attributes = [])
     case name
     when "img"
-      attributes = Hash[*attributes.flatten]
+      attributes = attributes.to_h
 
       if attributes["class"]&.include?("emoji")
         if @remap_emoji
-          title = (attributes["alt"] || "").gsub(":", "")
+          title = (attributes["alt"] || "").delete(":")
           title = Emoji.lookup_unicode(title) || attributes["alt"]
           return characters(title)
         elsif @keep_emoji_images
@@ -106,37 +111,39 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
     when "a"
       unless @strip_links
         include_tag(name, attributes)
-        @in_a = true
+        @in_a = !suppressed?
       end
     when "aside"
-      attributes = Hash[*attributes.flatten]
-      if !(@keep_onebox_source || @keep_onebox_body) || !attributes["class"]&.include?("onebox")
+      css_class = attribute_value(attributes, "class")
+      if !(@keep_onebox_source || @keep_onebox_body) || !css_class&.include?("onebox")
         @in_quote = true
       end
 
-      if attributes["class"]&.include?("quote")
-        if @keep_quotes || (@keep_onebox_body && attributes["data-topic"].present?)
+      if css_class&.include?("quote")
+        if @keep_quotes || (@keep_onebox_body && attribute_value(attributes, "data-topic").present?)
           @in_quote = false
         end
       end
     when "article"
       @in_quote = !@keep_onebox_body if attributes.include?(%w[class onebox-body])
     when "header"
-      classes = attributes.to_h["class"].to_s.split
-      @in_quote = !@keep_onebox_source if classes.include?("source")
+      css_class = attribute_value(attributes, "class")
+      @in_quote = !@keep_onebox_source if css_class && css_class.split.include?("source")
     when "div", "span"
-      attributes = Hash[*attributes.flatten]
-
-      # Only match "excerpt" class if it does not specifically equal "excerpt
-      # hidden" in order to prevent internal links with GitHub oneboxes from
-      # being empty https://meta.discourse.org/t/269436
-      if attributes["class"]&.include?("excerpt") && !attributes["class"]&.match?("excerpt hidden")
-        @excerpt = +""
-        @current_length = 0
-        @start_excerpt = true
-      elsif attributes["class"]&.include?("hashtag-icon-placeholder")
-        @start_hashtag_icon = true
-        include_tag(name, attributes)
+      css_class = attribute_value(attributes, "class")
+      if css_class
+        # Only match "excerpt" class if it does not specifically equal "excerpt
+        # hidden" in order to prevent internal links with GitHub oneboxes from
+        # being empty https://meta.discourse.org/t/269436
+        if css_class.include?("excerpt") && !css_class.include?("excerpt hidden")
+          @excerpt = +""
+          @current_length = 0
+          @in_a = false
+          @start_excerpt = true
+        elsif css_class.include?("hashtag-icon-placeholder")
+          @start_hashtag_icon = true
+          include_tag(name, attributes)
+        end
       end
     when "details"
       @in_details_depth += 1
@@ -146,8 +153,7 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
         characters("▶ ", truncate: false, count_it: false, encode: false)
       end
     when "svg"
-      attributes = Hash[*attributes.flatten]
-      if attributes["class"]&.include?("d-icon") && @keep_svg
+      if @keep_svg && attribute_value(attributes, "class")&.include?("d-icon")
         include_tag(name, attributes)
         @in_svg = true
       end
@@ -159,10 +165,7 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
   def end_element(name)
     case name
     when "a"
-      unless @strip_links
-        characters("</a>", truncate: false, count_it: false, encode: false)
-        @in_a = false
-      end
+      close_link
     when "p", "br"
       if @keep_newlines
         characters("<br>", truncate: false, count_it: false, encode: false)
@@ -198,29 +201,55 @@ class ExcerptParser < Nokogiri::XML::SAX::Document
     before_string: nil,
     after_string: nil
   )
-    return if @in_quote || @in_details_depth > 1 || (@in_details_depth == 1 && !@in_summary)
+    return if suppressed?
 
     # we call length on this so might as well ensure we have a string
     string = string.to_s
 
     @excerpt << before_string if before_string
 
-    encode = encode ? lambda { |s| ERB::Util.html_escape(s) } : lambda { |s| s }
     if count_it && @current_length + string.length > @length
       length = [0, @length - @current_length - 1].max
-      @excerpt << encode.call(string[0..length]) if truncate && !emoji?(string)
+      if truncate && !emoji?(string)
+        slice = string[0..length]
+        @excerpt << (encode ? ERB::Util.html_escape(slice) : slice)
+      end
       @excerpt << (@text_entities ? "..." : "&hellip;")
-      @excerpt << "</a>" if @in_a
+      close_link
       @excerpt << after_string if after_string
       throw :done
     end
 
-    @excerpt << encode.call(string)
+    @excerpt << (encode ? ERB::Util.html_escape(string) : string)
     @excerpt << after_string if after_string
     @current_length += string.length if count_it
   end
 
+  # Callers embed the excerpt in their own markup, so a dangling `<a>` would wrap it.
+  def close_link
+    return if !@in_a
+    @excerpt << "</a>"
+    @in_a = false
+  end
+
   def emoji?(string)
-    string.match?(/\A:\w+:\Z/)
+    EMOJI_REGEX.match?(string)
+  end
+
+  private
+
+  def suppressed?
+    @in_quote || @in_details_depth > 1 || (@in_details_depth == 1 && !@in_summary)
+  end
+
+  def attribute_value(attributes, target)
+    i = 0
+    len = attributes.length
+    while i < len
+      pair = attributes[i]
+      return pair[1] if pair[0] == target
+      i += 1
+    end
+    nil
   end
 end

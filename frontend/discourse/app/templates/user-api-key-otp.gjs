@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import hideApplicationFooter from "discourse/helpers/hide-application-footer";
 import hideApplicationSidebar from "discourse/helpers/hide-application-sidebar";
 import DButton from "discourse/ui-kit/d-button";

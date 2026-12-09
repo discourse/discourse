@@ -48,6 +48,33 @@ RSpec.describe DiscourseWorkflows::Nodes::Classify::V1 do
     ).to be_empty
   end
 
+  describe ".validate_configuration" do
+    def errors_for(*names)
+      errors = ActiveModel::Errors.new(Object.new)
+      questions = names.map { |name| spam_question.merge("name" => name) }
+      described_class.validate_configuration(configuration(*questions), errors)
+      errors.full_messages
+    end
+
+    it "rejects question names that are not identifiers, suggesting one when possible" do
+      expect(errors_for("is billing?", "???", "is_billing")).to contain_exactly(
+        I18n.t(
+          "discourse_ai.discourse_workflows.classify.errors.invalid_question_name_with_suggestion",
+          name: "is billing?",
+          suggestion: "is_billing",
+        ),
+        I18n.t(
+          "discourse_ai.discourse_workflows.classify.errors.invalid_question_name",
+          name: "???",
+        ),
+      )
+    end
+
+    it "accepts identifiers, blank names and expressions" do
+      expect(errors_for("is_billing", " _spam2 ", "", "={{ 'is_billing' }}")).to be_empty
+    end
+  end
+
   describe ".available?" do
     it "requires the AI plugin and a decision model" do
       expect(described_class.available?).to eq(true)

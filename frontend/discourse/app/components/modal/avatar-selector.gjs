@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat, fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action, get } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -470,7 +469,7 @@ export default class AvatarSelectorModal extends Component {
               <:action>
                 {{#if this.deferSave}}
                   <DPickFilesButton
-                    @acceptedFormatsOverride=".png,.jpg,.jpeg,.gif,.svg,.ico,.heic,.heif,.webp,.avif,.jxl"
+                    @acceptedFormatsOverride=".png,.jpg,.jpeg,.gif,.svg,.ico,.webp,.jxl"
                     @currentUser={{hash staff=false}}
                     @fileInputClass="hidden-upload-field"
                     @fileInputId="deferred-avatar-upload"

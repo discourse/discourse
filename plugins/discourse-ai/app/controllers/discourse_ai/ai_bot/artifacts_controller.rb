@@ -262,6 +262,18 @@ module DiscourseAi
                 window._resolveArtifactData(window.discourseArtifactData);
               }
             });
+
+            // Keydown doesn't cross frames, so pass Escape up for the forum to close fullscreen.
+            // Wait for the artifact's own listeners: preventDefault keeps Escape for the artifact.
+            window.addEventListener('keydown', function(event) {
+              if (event.key !== 'Escape' && event.key !== 'Esc') return;
+              if (event.repeat || event.isComposing) return;
+              setTimeout(function() {
+                if (!event.defaultPrevented) {
+                  window.parent.postMessage({ type: 'discourse-artifact-escape' }, '*');
+                }
+              }, 0);
+            });
           </script>
         JAVASCRIPT
       end
@@ -311,6 +323,24 @@ module DiscourseAi
                     error: error.message
                   }, '*');
                 }
+              }
+            });
+
+            function notifyEscape() {
+              if (window.parent === window) return;
+              window.parent.postMessage({ type: 'discourse-artifact-escape' }, window.location.origin);
+            }
+
+            window.addEventListener('message', function(event) {
+              if (event.data && event.data.type === 'discourse-artifact-escape') {
+                if (event.source !== iframe.contentWindow) return;
+                notifyEscape();
+              }
+            });
+
+            window.addEventListener('keydown', function(event) {
+              if (event.key === 'Escape' || event.key === 'Esc') {
+                notifyEscape();
               }
             });
 
@@ -445,10 +475,7 @@ module DiscourseAi
       end
 
       def require_site_settings!
-        if !SiteSetting.discourse_ai_enabled ||
-             !SiteSetting.ai_artifact_security.in?(%w[lax hybrid strict])
-          raise Discourse::NotFound
-        end
+        raise Discourse::NotFound if !AiArtifact.enabled?
       end
     end
   end

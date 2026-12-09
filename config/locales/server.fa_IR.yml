@@ -20,8 +20,9 @@ fa_IR:
       draft_too_long: "پیش‌نویس خیلی طولانی است"
       topic_not_found: "موضوع پیدا نشد"
     oauth:
-      deny: "رد کردن"
+      scope_ids: "دامنه‌ها"
       approve: "اجازه دادن"
+      cancel: "لغو"
   llms_txt:
     sections:
       optional: "اختیاری"
@@ -354,9 +355,7 @@ fa_IR:
       s3_bucket_reused: "شما نمی توانید از یک مخزن برای \"s3_upload_bucket\" و \"s3_backup_bucket\" استفاده کنید. یک مخزن متفاوت انتخاب کنید یا برای هر مخزن از مسیر متفاوتی استفاده کنید."
       secure_uploads_requirements: "قبل از فعال کردن بارگذاری‌های ایمن، بارگذاری‌های S3 باید فعال شوند."
       share_quote_facebook_requirements: "برای فعال کردن اشتراک‌گذاری نقل قول برای فیس‌بوک، باید یک شناسه برنامه فیسبوک تنظیم کنید."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "اگر ورود به سیستم محلی غیرفعال باشد، نمی توانید 2FA را اعمال کنید."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "اگر DiscourseConnect فعال باشد، نمی توانید 2FA را اعمال کنید."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "اگر 2FA اجرا شود، نمی توانید ورود محلی را غیرفعال کنید. قبل از غیرفعال کردن ورودهای محلی، 2FA اجرا شده را غیرفعال کنید."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "نمی‌توانید آپلودهای S3 را فعال کنید زیرا آپلودهای S3 قبلاً به صورت سراسری فعال شده‌اند و فعال کردن این site-level می‌تواند مشکلات مهمی در بارگذاری‌ها ایجاد کند."
       cors_origins_should_not_have_trailing_slash: "شما نباید اسلش انتهایی (/) را به مبدا CORS اضافه کنید."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "یوزر ایجینت باید حداقل 3 کاراکتر داشته باشند تا از محدود شدن نرخ درخواست کاربران قانونی به صورت تصادفی جلوگیری شود."
@@ -939,6 +938,7 @@ fa_IR:
     admin_confirm:
       title: "تایید حساب کاربری مدیریت"
       grant: "اعطای دسترسی مدیریت"
+      cancel: "لغو"
       complete: "<b>%{target_username}</b> یک مدیر ارشد است."
       back_to: "بازگشت به %{title}"
   reviewable_score_types:
@@ -1076,7 +1076,6 @@ fa_IR:
     otp_confirmation:
       confirm_title: ورود به %{site_name}
       logging_in_as: ورود با %{username}
-      confirm_button: اتمام ورود
     no_trust_level: "با عرض پوزش٬ شما سطح اعتماد مورد نیاز با برای دسترسی به api کاربر ندارید."
     generic_error: "با عرض پوزش، نمی‌توانیم کلید API کاربر را حل کنیم، شاید این ویژگی در قسمت مدیریت غیر‌فعال شده."
     scopes:
@@ -1533,7 +1532,6 @@ fa_IR:
     display_local_time_in_user_card: "زمانی که کارت کاربر باز می شود، زمان محلی را بر اساس منطقه زمانی کاربر نمایش دهید."
     censored_words: "کلماتی که به صورت خودکار جایگزین می شوند با &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "تمام فرسته‌هایی که بیش از ۳۰ روز پنهان باقی می‌مانند پاک شوند."
-    allow_user_locale: "اجازه انتخاب زبان به کاربران داده شود."
     set_locale_from_accept_language_header: "تنظیم زبان رابط برای کاربران ناشناس از سربرگ زبان مرورگر وب آنها"
     support_mixed_text_direction: "پشتیبانی از جهت های متنی ترکیبی از چپ به راست و راست به چپ"
     min_post_length: "حداقل طول پست مجاز بر حسب نویسه (به استثنای پیام های شخصی)"
@@ -1842,7 +1840,6 @@ fa_IR:
       pop3_polling_password_is_empty: "حداقل باید یک 'رمز‌عبور رای‌گیری pop3' قبل از فعالسازی رای‌گیری POP3 تنظیم کرده باشید."
       pop3_polling_authentication_failed: "اعتبار سنجی به POP3 ناموفق بود. لطفا اطلاعا ورود را بررسی نمایید."
       reply_by_email_address_is_empty: "باید یک 'آدرس پاسخ با ایمیل' قبل از فعالسازی پاسخ با ایمیل تنظیم کنید."
-      user_locale_not_enabled: "قبل از فعالسازی این قسمت، ابتدا باید 'اجازه انتخاب زبان' را به کاربر بدهید."
       invalid_regex: "الگوی regex نامعتبر یا غیر‌مجاز است."
       markdown_linkify_tlds: "شما مقدار «*» را نمی‌توانید وارد کنید."
       content_localization_locale_limit: "تعداد زبان‌های پشتیبانی‌شده نمی‌تواند بیش از %{max} باشد."
@@ -2552,10 +2549,6 @@ fa_IR:
     signup_after_reject:
       title: "بعد از رد شدن ثبت‌نام کنید"
       subject_template: "شما در %{site_name} رد شدید"
-      text_body_template: |
-        یکی از کارمندان حساب کاربری شما را در %{site_name} رد کرد.
-
-        %{reject_reason}
     signup:
       title: "ثبت‌نام"
       subject_template: "[%{email_prefix}] حساب کاربری خود را تایید کنید."
@@ -2806,7 +2799,6 @@ fa_IR:
   admin_login:
     email_input: "ایمیل مدیر ارشد"
     submit_button: "ارسال ایمیل"
-    safe_mode: "حالت ایمن: هنگام ورود به سیستم، تمام پوسته‌ها/افزونه‌ها را غیرفعال شود"
   performance_report:
     initial_post_raw: این مطلب شامل گزارش عملکرد روزانه سایت شماست.
     initial_topic_title: گزارش عملکرد وب‌سایت
@@ -2941,6 +2933,8 @@ fa_IR:
       approve_post:
         title: "بله"
         complete: "نوشته تایید شده."
+      deny_and_delete_post:
+        complete: "نوشته حذف شده."
       approve_post_closed:
         title: "بله"
         complete: "نوشته تایید شده."
