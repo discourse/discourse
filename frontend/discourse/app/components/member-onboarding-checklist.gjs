@@ -2,7 +2,6 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import { cancel, later } from "@ember/runloop";
 import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
@@ -14,7 +13,16 @@ import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 import { i18n } from "discourse-i18n";
 
 const COMPLETION_DURATION_MS = 3000;
-const DISMISSAL_TRANSITION_MS = 300;
+const DISMISSAL_DURATION_MS = 300;
+
+async function finished(animation) {
+  try {
+    await animation.finished;
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function isComplete(checklist) {
   return checklist.completed_ids.length === checklist.items.length;
@@ -33,14 +41,15 @@ export default class MemberOnboardingChecklist extends Component {
   @tracked saving = false;
   confetti = Array.from({ length: 18 }, (_, index) => index);
 
-  #completionTimer;
-  #countdownAnimation;
+  #countdown;
+  #fade;
+  #section;
   @tracked _phase = null;
 
   willDestroy() {
     super.willDestroy(...arguments);
-    cancel(this.#completionTimer);
-    this.#countdownAnimation?.cancel();
+    this.#countdown?.cancel();
+    this.#fade?.cancel();
   }
 
   get visible() {
@@ -80,16 +89,45 @@ export default class MemberOnboardingChecklist extends Component {
   }
 
   @action
-  startCountdown(element) {
-    this.#countdownAnimation?.cancel();
-    this.#countdownAnimation = element.animate(
+  registerSection(element) {
+    this.#section = element;
+  }
+
+  @action
+  async startCountdown(element) {
+    this.#countdown?.cancel();
+    const countdown = (this.#countdown = element.animate(
       [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }],
       {
         duration: COMPLETION_DURATION_MS,
         easing: prefersReducedMotion() ? "steps(3, end)" : "linear",
         fill: "forwards",
       }
-    );
+    ));
+    if ((await finished(countdown)) && countdown === this.#countdown) {
+      this.dismissCompletion();
+    }
+  }
+
+  @action
+  async dismissCompletion() {
+    if (this.phase !== "celebrating") {
+      return;
+    }
+    this.#countdown.pause();
+    this._phase = "dismissing";
+    const fade = (this.#fade = this.#section.animate(
+      [{ opacity: 1 }, { opacity: 0 }],
+      {
+        duration: prefersReducedMotion() ? 0 : DISMISSAL_DURATION_MS,
+        easing: "ease",
+        fill: "forwards",
+      }
+    ));
+    if ((await finished(fade)) && fade === this.#fade) {
+      this.#countdown.cancel();
+      this._phase = null;
+    }
   }
 
   @action
@@ -104,34 +142,7 @@ export default class MemberOnboardingChecklist extends Component {
 
   @action
   dismiss() {
-    if (this.completing) {
-      this.#beginDismissal();
-      return;
-    }
     return this.#save({ dismissed: true });
-  }
-
-  #beginDismissal() {
-    if (this.phase !== "celebrating") {
-      return;
-    }
-    cancel(this.#completionTimer);
-    this.#countdownAnimation?.pause();
-    if (prefersReducedMotion()) {
-      this.#finishCompletion();
-      return;
-    }
-    this._phase = "dismissing";
-    this.#completionTimer = later(
-      () => this.#finishCompletion(),
-      DISMISSAL_TRANSITION_MS
-    );
-  }
-
-  #finishCompletion() {
-    cancel(this.#completionTimer);
-    this.#countdownAnimation?.cancel();
-    this._phase = null;
   }
 
   async #save(data) {
@@ -140,14 +151,7 @@ export default class MemberOnboardingChecklist extends Component {
     try {
       const checklist = await this.args.onChange(data);
       const celebrating = !wasComplete && isComplete(checklist);
-      cancel(this.#completionTimer);
       this._phase = celebrating ? "celebrating" : null;
-      if (celebrating) {
-        this.#completionTimer = later(
-          () => this.#beginDismissal(),
-          COMPLETION_DURATION_MS
-        );
-      }
       this.a11y.announce(
         celebrating
           ? i18n("member_onboarding.complete")
@@ -169,6 +173,7 @@ export default class MemberOnboardingChecklist extends Component {
           (if this.dismissing "--dismissing")
         }}
         ...attributes
+        {{didInsert this.registerSection}}
       >
         <header class="member-onboarding-checklist__header">
           <h2 id="member-onboarding-checklist-title">
@@ -194,7 +199,7 @@ export default class MemberOnboardingChecklist extends Component {
           />
           <DButton
             class="btn-transparent member-onboarding-checklist__dismiss"
-            @action={{this.dismiss}}
+            @action={{if this.completing this.dismissCompletion this.dismiss}}
             @disabled={{or this.saving this.dismissing}}
             @icon="xmark"
             @title="member_onboarding.dismiss"
@@ -214,7 +219,7 @@ export default class MemberOnboardingChecklist extends Component {
           <div class="member-onboarding-checklist__completion-actions">
             <DButton
               class="btn-default member-onboarding-checklist__close"
-              @action={{this.dismiss}}
+              @action={{this.dismissCompletion}}
               @disabled={{this.dismissing}}
               @label="member_onboarding.dismiss_completion"
               {{dAutoFocus}}

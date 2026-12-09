@@ -9,10 +9,8 @@
   border-radius: var(--d-border-radius);
   background: var(--secondary);
   overflow: hidden;
-  transition: opacity 0.3s ease;
 
   &.--dismissing {
-    opacity: 0;
     pointer-events: none;
   }
 
@@ -208,10 +206,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .member-onboarding-checklist {
-    transition: none;
-  }
-
   .member-onboarding-checklist__confetti {
     display: none;
   }
