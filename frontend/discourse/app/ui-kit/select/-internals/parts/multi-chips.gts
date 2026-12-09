@@ -135,6 +135,7 @@ interface MultiChipsSignature {
   };
 }
 
+/** A multi-select's held values as removable chips, followed by the query input. */
 export default class MultiChips extends Component<MultiChipsSignature> {
   @service declare capabilities: CapabilitiesService;
 

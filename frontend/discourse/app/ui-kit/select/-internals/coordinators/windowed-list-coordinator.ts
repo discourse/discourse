@@ -56,6 +56,10 @@ interface WindowedListCoordinatorInit {
   onStillLoading: () => void;
 }
 
+/**
+ * Feeds the windowed listbox: its rows, the active option, the rows kept mounted, and jumps.
+ * Keyboard activation clicks the active row, so keys and the pointer share one path.
+ */
 export default class WindowedListCoordinator {
   /**
    * The `key` of the currently roving-highlighted option, tracked so the `--active` class is

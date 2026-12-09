@@ -70,6 +70,10 @@ interface ValueChangedParams {
   onAddedWithQuery: () => void;
 }
 
+/**
+ * Decides what a screen reader hears about a select: changes to the value, result counts and slow
+ * loads. When several reports compete, it picks the one to speak.
+ */
 export default class SelectAnnouncer {
   #a11y: A11y;
   #canReport: () => boolean;

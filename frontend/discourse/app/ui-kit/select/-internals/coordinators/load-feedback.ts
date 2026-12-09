@@ -32,6 +32,10 @@ interface LoadFeedbackTrackerInit {
   getSkeletonCountArg: () => number | undefined;
 }
 
+/**
+ * Decides when loading feedback shows. A fast load shows no placeholder, and a reload's skeleton
+ * is sized from the rows the list last rendered.
+ */
 export default class LoadFeedbackTracker {
   #engine: SelectEngine;
   #frontierSkeletons: readonly SkeletonRow[] = Array.from(

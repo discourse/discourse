@@ -92,6 +92,10 @@ interface SingleTriggerDisplaySignature {
   };
 }
 
+/**
+ * What a single select's trigger shows: the held value, or the query input while a typeahead is
+ * edited. On mobile the input moves into the modal panel.
+ */
 const SingleTriggerDisplay: TemplateOnlyComponent<SingleTriggerDisplaySignature> =
   <template>
     {{#if @presenter.isTypeahead}}
