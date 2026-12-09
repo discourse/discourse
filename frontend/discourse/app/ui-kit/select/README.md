@@ -590,6 +590,7 @@ Tests follow the same layout: `tests/unit/ui-kit/select/{engine,coordinators}/` 
     field pieces.
   - `keep-above-keyboard.ts`: the iOS keyboard correction.
   - `measure-placeholder.ts`: keeps a long placeholder whole beside chips.
+  - `described-by.ts`: joins description ids into one `aria-describedby` value.
   - `d-select/single-trigger-display.gts`: what a single `DSelect`'s trigger shows.
 
 ### Why the panel is portaled

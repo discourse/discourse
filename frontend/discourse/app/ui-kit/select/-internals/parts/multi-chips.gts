@@ -18,6 +18,7 @@ import dRovingFocus, {
 } from "discourse/ui-kit/modifiers/d-roving-focus";
 import type SelectPresenterBase from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
+import describedBy from "discourse/ui-kit/select/-internals/parts/described-by";
 import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
 import keepAboveKeyboard from "discourse/ui-kit/select/-internals/parts/keep-above-keyboard";
 import { LabelSink } from "discourse/ui-kit/select/-internals/parts/trigger-frame";
@@ -90,10 +91,6 @@ interface MultiChipsSignature {
      * The held values' chip descriptors, resolved once by the host and shared with its description.
      */
     selection: TrackedAsyncData<readonly SelectHeldRow[] | undefined>;
-    /** Composes the component and consumer description ids. */
-    composeDescribedBy: (
-      ...ids: Array<string | undefined | false>
-    ) => string | undefined;
     /** Opens the menu. */
     showMenu: () => void;
     /** Closes the menu. */
@@ -536,7 +533,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
           class={{if (eq @roleMode "search") "d-select__filter"}}
           id={{@id}}
           @ariaOwns={{@ariaOwns}}
-          @describedBy={{@composeDescribedBy
+          @describedBy={{describedBy
             (if this.chipHint this.chipHintId)
             @describedBy
           }}

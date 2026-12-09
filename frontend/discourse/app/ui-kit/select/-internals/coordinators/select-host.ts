@@ -1,7 +1,8 @@
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { associateDestroyableChild, isDestroying } from "@ember/destroyable";
 import { action } from "@ember/object";
 import { cancel, schedule } from "@ember/runloop";
+import { TrackedAsyncData } from "ember-async-data";
 import { modifier } from "ember-modifier";
 import { makeArray } from "discourse/lib/helpers";
 import type A11yService from "discourse/services/a11y";
@@ -31,12 +32,13 @@ export interface SelectListContent {
   /** The filter that produced these rows, retained with them for create checks during a reload. */
   readonly filter: string;
   /**
-   * The query these rows answer, captured when the load resolved. `@retainWhileReloading` keeps
-   * the previous rows mounted while a new query is in flight, so `engine.queryKey` is the query
-   * being *asked* while this is the query being *shown*. They differ for the whole debounce
-   * plus fetch. Anything reacting to "the results changed" has to key on this one.
+   * The key of the query these rows answer, captured when the load resolved.
+   * `@retainWhileReloading` keeps the previous rows mounted while a new query is in flight, so
+   * `engine.queryKey` is the query being *asked* while this is the query being *shown*. They
+   * differ for the whole debounce plus fetch. Anything reacting to "the results changed" has to
+   * key on this one.
    */
-  query: string;
+  queryKey: string;
 }
 
 /** Snapshot supplied to a paste parser before its asynchronous work begins. */
@@ -99,7 +101,10 @@ export interface SelectHostInit {
   speaksSinglePick?: () => boolean;
 }
 
-/** Owns source, selection and list wiring shared by select components. */
+/**
+ * The part both components share: it builds the engine and the helpers around it, announces each
+ * change before forwarding it to `@onChange`, and adapts engine calls for the templates.
+ */
 export default class SelectHost {
   /**
    * The search the visible results are for. While a new search loads, the previous results stay
@@ -117,7 +122,7 @@ export default class SelectHost {
    * Writes `data-value` and `data-name` on the root. It reads names from the cache only, so it
    * never starts a lookup and updates when one lands.
    */
-  selectionHooks = modifier((element: HTMLElement) => {
+  dataAttributes = modifier((element: HTMLElement) => {
     const value = this.engine.value;
     const values: unknown[] = makeArray(value);
     element.setAttribute("data-value", values.map(String).join(","));
@@ -202,13 +207,12 @@ export default class SelectHost {
     associateDestroyableChild(this, this.announcer);
   }
 
-  /**
-   * Composes an `aria-describedby` token list from the component's own description ids and the
-   * consumer's `@describedBy`, dropping the empty ones.
-   */
-  describedBy(...ids: Array<string | undefined | false>): string | undefined {
-    const tokens = ids.filter(Boolean);
-    return tokens.length ? tokens.join(" ") : undefined;
+  /** The held values as rows, shared by the chips, the strip and the held-labels description. */
+  @cached
+  get heldSelection(): TrackedAsyncData<readonly SelectHeldRow[] | undefined> {
+    return new TrackedAsyncData(
+      this.engine.resolveHeldRows(this.#init.args.value as SelectValue)
+    );
   }
 
   /** The list source for `DAsyncContent`: loads a page and records the query it answers. */
@@ -232,7 +236,7 @@ export default class SelectHost {
           Object.freeze({
             options: loaded,
             filter: this.engine.filter,
-            query: this.engine.queryKey,
+            queryKey: this.engine.queryKey,
           })
         )
       );
@@ -240,54 +244,11 @@ export default class SelectHost {
     const content = Object.freeze({
       options,
       filter: this.engine.filter,
-      query: this.engine.queryKey,
+      queryKey: this.engine.queryKey,
     });
     // Local sources resolve during render, after the header and footer have read the query.
     schedule("afterRender", () => report(content));
     return content;
-  }
-
-  /**
-   * Resolves the held ids to chip rows, or `undefined` for an empty value. Uncached ids resolve
-   * in one batch; an id that can't resolve becomes a fallback row.
-   */
-  @action
-  resolveMulti(
-    value: unknown,
-    opts?: SelectLoadRequest
-  ):
-    | readonly SelectHeldRow[]
-    | Promise<readonly SelectHeldRow[] | undefined>
-    | undefined {
-    const resolved = this.engine.resolveSelection(value as SelectValue, opts);
-    if (resolved == null) {
-      return undefined;
-    }
-    if (resolved instanceof Promise) {
-      return resolved.then((records) =>
-        records === undefined
-          ? undefined
-          : this.engine.describeRecords(records as SelectRecordModel[])
-      );
-    }
-    return this.engine.describeRecords(resolved as SelectRecordModel[]);
-  }
-
-  /**
-   * Resolves the single bound value to its one display record for the trigger
-   * `DAsyncContent`. Narrows the engine's arity-union return to the single form; a `null`
-   * value returns `undefined` (routed to `:empty`), while a held value that can't resolve
-   * comes back as an unresolved fallback record rather than `undefined`.
-   */
-  @action
-  resolveSingle(
-    value: unknown,
-    opts?: SelectLoadRequest
-  ): SelectRecordModel | Promise<SelectRecordModel | undefined> | undefined {
-    return this.engine.resolveSelection(value as SelectValue, opts) as
-      | SelectRecordModel
-      | Promise<SelectRecordModel | undefined>
-      | undefined;
   }
 
   @action

@@ -1,14 +1,11 @@
 import Component from "@glimmer/component";
-import { cached } from "@glimmer/tracking";
 import { associateDestroyableChild } from "@ember/destroyable";
-import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import Owner from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { service } from "@ember/service";
-import { TrackedAsyncData } from "ember-async-data";
 import type A11yService from "discourse/services/a11y";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
@@ -19,18 +16,13 @@ import DSelectListPresenter from "discourse/ui-kit/select/-internals/coordinator
 import SelectHost from "discourse/ui-kit/select/-internals/coordinators/select-host";
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/types";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
+import describedBy from "discourse/ui-kit/select/-internals/parts/described-by";
 import MultiChips from "discourse/ui-kit/select/-internals/parts/multi-chips";
 import SelectPanel, {
   type SelectPanelState,
 } from "discourse/ui-kit/select/-internals/parts/select-panel";
 import type { DSelectSignature } from "discourse/ui-kit/select/d-select";
-import type {
-  SelectHeldRow,
-  SelectLoadRequest,
-  SelectRecord,
-  SelectResolvedOption,
-  SelectValue,
-} from "discourse/ui-kit/select/select-engine";
+import type { SelectResolvedOption } from "discourse/ui-kit/select/select-engine";
 
 /** Live state yielded to the list's `:listHeader` and `:footer` blocks. */
 export type SelectListState = SelectPanelState;
@@ -193,11 +185,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
     associateDestroyableChild(this, this.interaction);
   }
 
-  @cached
-  get heldSelection(): TrackedAsyncData<readonly SelectHeldRow[] | undefined> {
-    return new TrackedAsyncData(this.resolveHeld(this.args.value));
-  }
-
   get multiple(): boolean {
     return this.args.multiple ?? true;
   }
@@ -220,30 +207,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
     return this.interaction.listboxElement ? this.listboxId : undefined;
   }
 
-  /** Resolves the held value to chip rows, one chip for a single held value. */
-  @action
-  resolveHeld(
-    value: unknown,
-    opts?: SelectLoadRequest
-  ):
-    | readonly SelectHeldRow[]
-    | Promise<readonly SelectHeldRow[] | undefined>
-    | undefined {
-    if (this.multiple) {
-      return this.host.resolveMulti(value, opts);
-    }
-    const held = this.engine.resolveSelection(value as SelectValue, opts) as
-      | SelectRecord
-      | Promise<SelectRecord | undefined>
-      | undefined;
-    if (held instanceof Promise) {
-      return held.then((record) =>
-        record === undefined ? undefined : this.engine.describeRecords([record])
-      );
-    }
-    return held === undefined ? undefined : this.engine.describeRecords([held]);
-  }
-
   <template>
     <div
       class="d-select --list"
@@ -251,7 +214,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
       data-selection-removal={{if this.multiple "panel-chips"}}
       ...attributes
       {{this.interaction.registerRoot}}
-      {{this.host.selectionHooks}}
+      {{this.host.dataAttributes}}
       {{this.host.watchLoadContext}}
       {{this.interaction.watchCursor}}
       {{didInsert
@@ -296,7 +259,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
         @onRegisterRoving={{this.interaction.registerRoving}}
         @presenter={{this.presenter}}
         @reportsActive={{this.interaction.focused}}
-        @resolveSelection={{this.resolveHeld}}
+        @resolveSelection={{this.engine.resolveHeldRows}}
         @state={{hash
           filter=this.engine.filter
           query=this.host.query
@@ -321,7 +284,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
             <MultiChips
               @ariaOwns={{false}}
               @closeMenu={{this.interaction.focusInput}}
-              @composeDescribedBy={{this.host.describedBy}}
               @describedBy={{@describedBy}}
               @editing={{true}}
               @engine={{this.engine}}
@@ -349,7 +311,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
               @registerInput={{this.interaction.registerFilter}}
               @roleMode="search"
               @searchIcon={{this.engine.config.searchIcon}}
-              @selection={{this.heldSelection}}
+              @selection={{this.host.heldSelection}}
               @showMenu={{this.interaction.focusInput}}
               @triggerChipsInteractive={{true}}
               @value={{@value}}
@@ -375,7 +337,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
                 aria-invalid={{if @invalid "true"}}
                 class="d-select__filter"
                 id={{@id}}
-                @describedBy={{this.host.describedBy
+                @describedBy={{describedBy
                   (if this.engine.hasValue this.heldDescriptionId)
                   @describedBy
                 }}
@@ -409,7 +371,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
             {{#if this.engine.hasValue}}
               {{! Resolving here also fills the root's name hooks for a held value no page lists. }}
               <span class="sr-only" id={{this.heldDescriptionId}}>
-                <DAsyncContent @asyncData={{this.heldSelection}}>
+                <DAsyncContent @asyncData={{this.host.heldSelection}}>
                   <:loading></:loading>
                   <:content as |rows|>
                     {{#each rows key="key" as |row|}}
