@@ -6,12 +6,12 @@ import { assert, warn } from "@ember/debug";
 import { isDestroying, registerDestructor } from "@ember/destroyable";
 import { bind } from "discourse/lib/decorators";
 import { makeArray } from "discourse/lib/helpers";
+import { reportLegacySelectKitCallbacks } from "discourse/select-kit/lib/plugin-api";
 import SelectExtensions, {
   SELECT_CLEAR_MODES,
   type SelectChangeContext,
   type SelectResolvedContext,
 } from "discourse/ui-kit/select/-internals/engine/extensions";
-import { reportLegacySelectKitCallbacks } from "discourse/ui-kit/select/-internals/engine/legacy-select-kit-notice";
 import ListComposer from "discourse/ui-kit/select/-internals/engine/list-composer";
 import SelectArgsView from "discourse/ui-kit/select/-internals/engine/select-args";
 import {

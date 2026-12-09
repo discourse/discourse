@@ -137,7 +137,7 @@ Paths are relative to the repository root.
   emits ids. A draft saved in one mode must load in the other.
 - **`modifySelectKit` notice.** The bridge that ran legacy callbacks on the new selects was
   removed on 2026-12-08: about 4,500 lines of facade code and tests served four known callers.
-  `-internals/legacy-select-kit-notice.ts` reports each registering plugin or theme once per
+  `reportLegacySelectKitCallbacks` in `select-kit/lib/plugin-api.js` reports each registering plugin or theme once per
   select, under `discourse.legacy-select.modify-select-kit-content` and `-on-change`.
   Callbacks registered while the flag is off report nothing, so a plugin that customizes the new
   controls skips its `modifySelectKit` calls while the flag is on.
