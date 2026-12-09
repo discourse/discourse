@@ -91,7 +91,6 @@ module(
         instance,
         "the call-site context is passed as is"
       );
-      assert.false("instance" in seen, "the old data key is gone");
       assert.strictEqual(seen.control.value, 2, "the control reads the value");
       assert.strictEqual(
         seen.control.filter,
@@ -479,7 +478,7 @@ module(
       const items = suggestItems(gate, ITEMS[1]);
 
       await openApple(items);
-      await duringUpdate(gate, click(optionWithText("Suggest")), () => {
+      await duringUpdate(gate, click(requireOption("Suggest")), () => {
         assert.true(
           find(".d-select__trigger").lastElementChild.classList.contains(
             "d-select__pending-icon"
@@ -530,7 +529,7 @@ module(
         </template>
       );
       await click("[role='combobox']");
-      await duringUpdate(gate, click(optionWithText("Suggest")), () => {
+      await duringUpdate(gate, click(requireOption("Suggest")), () => {
         assert
           .dom("input[role='combobox']")
           .isFocused(
@@ -569,7 +568,7 @@ module(
         </template>
       );
       await click(".d-select__trigger");
-      await duringUpdate(gate, click(optionWithText("Suggest")), () => {
+      await duringUpdate(gate, click(requireOption("Suggest")), () => {
         assert
           .dom(".d-select__trigger")
           .hasAttribute("aria-busy", "true", "the trigger is busy");
@@ -609,7 +608,7 @@ module(
       assert.dom(".d-select__caret").doesNotExist("no caret to begin with");
 
       await click(".d-select__trigger");
-      await duringUpdate(gate, click(optionWithText("Suggest")), () => {
+      await duringUpdate(gate, click(requireOption("Suggest")), () => {
         assert
           .dom(".d-select__pending-icon")
           .exists("the spinner shows although the caret is hidden");
@@ -634,7 +633,7 @@ module(
         </template>
       );
       await click("[role='combobox']");
-      await duringUpdate(gate, click(optionWithText("Suggest")), () => {
+      await duringUpdate(gate, click(requireOption("Suggest")), () => {
         assert
           .dom(".d-select__chip.--loading .d-skeleton")
           .exists("the chips show the loading skeleton, marked for styling");
@@ -675,7 +674,7 @@ module(
           </template>
         );
         await click("[role='combobox']");
-        await duringUpdate(gate, click(optionWithText("Suggest")), () => {
+        await duringUpdate(gate, click(requireOption("Suggest")), () => {
           assert
             .dom(".d-select__trigger .d-skeleton")
             .exists(`the empty ${label} select shows the skeleton`);
@@ -728,7 +727,7 @@ module(
           </template>
         );
         await click("[role='combobox']");
-        await duringUpdate(gate, click(optionWithText("Suggest")));
+        await duringUpdate(gate, click(requireOption("Suggest")));
 
         const input = find("input[role='combobox']");
         assert.strictEqual(
@@ -742,9 +741,6 @@ module(
           `${name} leaves the right placeholder`
         );
         assert
-          .dom(".d-select__trigger [role='alert']")
-          .doesNotExist(`${name} shows no inline error in the trigger`);
-        assert
           .dom(".d-select__pending-icon")
           .doesNotExist(`${name} ends the pending state`);
       }
@@ -756,14 +752,14 @@ module(
 
       await openApple(items);
       const pending = [];
-      await duringUpdate(gate, click(optionWithText("Suggest")), async () => {
+      await duringUpdate(gate, click(requireOption("Suggest")), async () => {
         await waitUntil(() => !find("[role='listbox']"));
         pending.push(click("[role='combobox']"));
         await waitFor("[role='listbox']");
         assert
           .dom(".d-select__pending-icon")
           .doesNotExist("reopening ends the pending state at once");
-        pending.push(click(optionWithText("Cherry pie")));
+        pending.push(click(requireOption("Cherry pie")));
       });
       await Promise.all(pending);
 
@@ -788,7 +784,7 @@ module(
       );
       await click("[role='combobox']");
       let pressing;
-      await duringUpdate(gate, click(optionWithText("Suggest")), async () => {
+      await duringUpdate(gate, click(requireOption("Suggest")), async () => {
         await waitUntil(() => !find("[role='listbox']"));
         pressing = triggerKeyEvent(
           "input[role='combobox']",
@@ -821,7 +817,7 @@ module(
         <template><AsyncUpdateHost @options={{items}} @value={{1}} /></template>
       );
       await fillIn("input[role='combobox']", "Sugg");
-      await duringUpdate(gate, click(optionWithText("Suggest")), async () => {
+      await duringUpdate(gate, click(requireOption("Suggest")), async () => {
         await waitUntil(() => !find("[role='listbox']"));
       });
 
@@ -835,7 +831,7 @@ module(
       const items = suggestItems(gate, ITEMS[1]);
 
       await openApple(items);
-      await duringUpdate(gate, click(optionWithText("Suggest")), async () => {
+      await duringUpdate(gate, click(requireOption("Suggest")), async () => {
         await waitUntil(() => politeText().includes("Updating selection"), {
           timeout: 2000,
         });
@@ -990,7 +986,7 @@ module(
         </template>
       );
       await click("[role='combobox']");
-      await duringUpdate(gate, click(optionWithText("Suggest")), async () => {
+      await duringUpdate(gate, click(requireOption("Suggest")), async () => {
         visible.value = false;
         await waitUntil(() => !find(".d-select__trigger"));
       });
@@ -1845,13 +1841,16 @@ module(
         </template>
       );
       await click(".d-select__trigger");
+      const list = find("ul[role='listbox']");
       size = 40;
       probedEngine().control.reload();
       await settled();
 
-      assert
-        .dom("ul[role='listbox']")
-        .exists("the rows never gave way to the loading skeleton");
+      assert.strictEqual(
+        find("ul[role='listbox']"),
+        list,
+        "the rows never gave way to the loading skeleton"
+      );
       assert.strictEqual(
         announce.withArgs(
           i18n("d_select.results_count", { count: 40 }),

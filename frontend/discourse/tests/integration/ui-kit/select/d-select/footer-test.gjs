@@ -43,8 +43,7 @@ module("Integration | ui-kit | select | DSelect | :footer", function (hooks) {
     assert.dom(".d-select__footer .test-footer-btn").exists();
   });
 
-  test("the footer's controls are keyboard-reachable focusables inside the popup content", async function (assert) {
-    // Tab from the trigger forwards focus to the first focusable inside the popup content.
+  test("footer controls sit inside the popup content, and focusing one keeps it open", async function (assert) {
     await openWithFooterButton();
 
     const btn = find(".d-select__footer .test-footer-btn");

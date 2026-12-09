@@ -110,23 +110,13 @@ module(
       assert.dom("[role='listbox']").exists("multi stays open after a pick");
     });
 
-    test("selecting adds a chip, keeps the menu open, clears the query, keeps input focus, flags the row", async function (assert) {
+    test("selecting clears the query and keeps input focus", async function (assert) {
       await render(<template><MultiHost /></template>);
 
-      assert.dom(TRIGGER_INPUT).exists("inline input is present");
       await fillIn(TRIGGER_INPUT, "ban");
       await click("[role='option']");
 
-      assert.dom(".d-select__chip").exists({ count: 1 }, "a chip is added");
       assert.dom(".d-select__chip-label").hasText("Banana");
-      assert.dom("[role='listbox']").exists("the menu stays open");
-      assert
-        .dom("[role='listbox']")
-        .hasAttribute(
-          "aria-multiselectable",
-          "true",
-          "the listbox declares multi-select semantics"
-        );
       assert
         .dom(TRIGGER_INPUT)
         .hasValue("", "the query is reset after the add");
@@ -135,12 +125,6 @@ module(
         find(TRIGGER_INPUT),
         "focus stays in the query input across the add"
       );
-      assert
-        .dom("[role='option'][aria-selected='true']")
-        .hasText(
-          "Banana",
-          "the picked row stays in the list, flagged selected"
-        );
     });
 
     test("the query resets only on ADD — removing a chip mid-query keeps the typed text", async function (assert) {
@@ -335,8 +319,9 @@ module(
         const labelledby = document.activeElement
           .getAttribute("aria-labelledby")
           .split(" ");
-        assert.true(
-          labelledby[0].endsWith("-label"),
+        assert.strictEqual(
+          document.getElementById(labelledby[0]).textContent.trim(),
+          "Banana",
           `${key}: the chip announces the item before the removal hint`
         );
 

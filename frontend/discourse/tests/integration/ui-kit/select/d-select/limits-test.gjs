@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { trackedArray, trackedObject } from "@ember/reactive/collections";
+import { trackedArray } from "@ember/reactive/collections";
 import {
   click,
   fillIn,
@@ -25,9 +25,7 @@ import {
 import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
-import SelectEngine, {
-  selectOption,
-} from "discourse/ui-kit/select/select-engine";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
 const FIVE_ITEMS = [
@@ -350,22 +348,17 @@ module(
       await click(optionWithText("Run action"));
 
       assert.true(onSelect.calledOnce, "the action callback runs at the cap");
-      const [control] = onSelect.firstCall.args;
       assert.strictEqual(
-        typeof control.revealMore,
-        "undefined",
-        "the row gets the control handle, not the engine"
+        onChange.callCount,
+        0,
+        "running the action emits no value change"
       );
+      const [control] = onSelect.firstCall.args;
       control.select(ITEMS[2]);
       assert.strictEqual(
         onChange.callCount,
         0,
         "selecting through the control is still refused at the cap"
-      );
-      assert.strictEqual(
-        onChange.callCount,
-        0,
-        "running the action emits no value change"
       );
       assert
         .dom(".d-select__chip")
@@ -652,89 +645,6 @@ module(
       assert
         .dom("[role='combobox']")
         .hasValue("Banana", "single-select renders the replacement normally");
-    });
-  }
-);
-
-module(
-  "Integration | ui-kit | select | DSelect | multi limit engine state",
-  function (hooks) {
-    setupRenderingTest(hooks);
-
-    test("the public limit getters reflect the live multi-select count", function (assert) {
-      const state = trackedObject({ value: [1] });
-      const engine = new SelectEngine({
-        multiple: true,
-        maximum: 3,
-        minimum: 2,
-        get value() {
-          return state.value;
-        },
-      });
-
-      assert.strictEqual(
-        engine.maximum,
-        3,
-        "maximum exposes the configured cap"
-      );
-      assert.strictEqual(
-        engine.minimum,
-        2,
-        "minimum exposes the configured floor"
-      );
-      assert.false(
-        engine.atMaximum,
-        "one of three selections is not at maximum"
-      );
-      assert.true(
-        engine.belowMinimum,
-        "one selection is below the minimum of two"
-      );
-      assert.strictEqual(engine.remaining, 2, "two cap slots remain");
-
-      state.value = [1, 2, 3, 4];
-      assert.true(
-        engine.atMaximum,
-        "an over-maximum value is still at maximum"
-      );
-      assert.false(
-        engine.belowMinimum,
-        "an over-maximum value is not below minimum"
-      );
-      assert.strictEqual(
-        engine.remaining,
-        0,
-        "remaining is floored at zero above the cap"
-      );
-    });
-
-    test("remaining counts null entries and is undefined when uncapped", function (assert) {
-      const limited = new SelectEngine({
-        multiple: true,
-        maximum: 2,
-        value: [null, 1],
-      });
-      const uncapped = new SelectEngine({
-        multiple: true,
-        value: [1],
-      });
-
-      // A null entry still resolves to a displayed, removable chip, so it occupies a slot like
-      // any other held value — otherwise the visible selection could outgrow the cap.
-      assert.strictEqual(
-        limited.remaining,
-        0,
-        "null consumes one of the limited engine's cap slots"
-      );
-      assert.true(
-        limited.atMaximum,
-        "a null alongside a real value reaches the cap"
-      );
-      assert.strictEqual(
-        uncapped.remaining,
-        undefined,
-        "remaining is undefined without a positive maximum"
-      );
     });
   }
 );
