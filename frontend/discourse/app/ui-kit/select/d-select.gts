@@ -160,13 +160,16 @@ export interface DSelectSignature {
      */
     extraOptions?: SelectEngineInit["extraOptions"];
     /**
-     * Groups the options: a field name or `(record, config) => key`. A group with no header of
-     * either kind gets an unlabeled divider, unless `@groupDividers` is false. A `@load` source
+     * Groups the options: a field name or `(record, config) => key`. A group with no header
+     * gets a line above it, unless `@groupDividers` is false. A `@load` source
      * groups consecutive options, so pages only append. Recomputed after filtering, so an empty
      * group draws nothing.
      */
     groupBy?: SelectEngineInit["groupBy"];
-    /** False groups rows without drawing dividers between groups. Read once, like `@groupBy`. */
+    /**
+     * Whether a group without a header gets a line above it. Defaults to true. Pass false when
+     * groups only place footers and the list should read as one. Read once, like `@groupBy`.
+     */
     groupDividers?: SelectEngineInit["groupDividers"];
     /**
      * `(key, options, config) => text | actionOption | null` builds a group's header: text
