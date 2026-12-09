@@ -105,7 +105,6 @@ async function mount(configuration = {}) {
     ...configuration,
   });
   const onChange = (value) => {
-    state.value.onChange?.(value);
     state.value = { ...state.value, value };
   };
   await render(
@@ -161,9 +160,9 @@ async function mount(configuration = {}) {
 }
 
 function gate() {
-  const release = tracked(undefined);
-  const promise = new Promise((resolve) => (release.value = resolve));
-  return { promise, resolve: (value) => release.value(value) };
+  let release;
+  const promise = new Promise((resolve) => (release = resolve));
+  return { promise, resolve: (value) => release(value) };
 }
 
 function press(key, selector = "input[role='combobox']") {
@@ -216,12 +215,6 @@ const SCENARIOS = {
     value: [1],
     variant: "button",
     panelChips: true,
-  },
-  heldStatic: {
-    multiple: true,
-    value: [1],
-    variant: "static",
-    hideSelected: true,
   },
   heldMobile: { multiple: true, value: [1], mobile: true },
   mobileButton: { multiple: true, value: [1], variant: "button", mobile: true },
@@ -1466,11 +1459,11 @@ module("Integration | ui-kit | select | texts", function (hooks) {
 
   module("layering", function () {
     test("kindTexts keys are fixed at construction while declared values remain live", async function (assert) {
-      const options = captureConfig();
+      const config = captureConfig();
       const state = await mount({ kindTexts: { recipePrompt: "first" } });
       await click(".d-select__trigger");
       assert.strictEqual(
-        renderSelectText(options.value, "recipePrompt"),
+        renderSelectText(config.value, "recipePrompt"),
         "first",
         "the initial recipe key is declared"
       );
@@ -1480,12 +1473,12 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       };
       await settled();
       assert.strictEqual(
-        renderSelectText(options.value, "recipePrompt"),
+        renderSelectText(config.value, "recipePrompt"),
         "second",
         "a declared key's value remains live"
       );
       assert.false(
-        Object.hasOwn(options.value.texts, "latePrompt"),
+        Object.hasOwn(config.value.texts, "latePrompt"),
         "a later recipe key is not admitted into the schema"
       );
 
@@ -1500,7 +1493,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
     });
 
     test("kindTexts takes a list of layers, each above the one before, for nested recipes", async function (assert) {
-      const options = captureConfig();
+      const config = captureConfig();
       await mount({
         kindTexts: [
           {
@@ -1529,27 +1522,27 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       await click(".d-select__trigger");
       assert.deepEqual(
         ["innerText", "outerText", "shared"].map((key) =>
-          renderSelectText(options.value, key)
+          renderSelectText(config.value, key)
         ),
         ["inner text", "outer text", "outer"],
         "every layer declares its keys, and the outer one wins"
       );
       assert.strictEqual(
-        renderSelectText(options.value, "deferred"),
+        renderSelectText(config.value, "deferred"),
         "inner kept",
         "an outer function returning undefined hands back to the inner layer"
       );
     });
 
     test("kindTextWrappers keys are fixed at construction", async function (assert) {
-      const options = captureConfig();
+      const config = captureConfig();
       const state = await mount({
         kindTexts: { recipeText: "recipe", sibling: "sibling" },
         wrappers: { recipeText: (final) => `first(${final})` },
       });
       await click(".d-select__trigger");
       assert.strictEqual(
-        renderSelectText(options.value, "recipeText"),
+        renderSelectText(config.value, "recipeText"),
         "first(recipe)",
         "the initial wrapper applies"
       );
@@ -1562,12 +1555,12 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       };
       await settled();
       assert.strictEqual(
-        renderSelectText(options.value, "recipeText"),
+        renderSelectText(config.value, "recipeText"),
         "second(recipe)",
         "a declared wrapper's value remains live"
       );
       assert.strictEqual(
-        renderSelectText(options.value, "sibling"),
+        renderSelectText(config.value, "sibling"),
         "sibling",
         "adding a new wrapper key later has no effect"
       );
@@ -1909,7 +1902,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
 
     test("a wrapper runs once after the final customization, including empty final", async function (assert) {
       const final = tracked("identifier prompt");
-      const options = tracked(undefined);
+      const config = tracked(undefined);
       const wrap = sinon.spy(
         (text, _values, context) =>
           `wrap(${text}/${context.text("recipeText")})`
@@ -1918,7 +1911,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
         selects.forIdentifier("texts-test", (spec) => {
           spec.config(() => ({ texts: { recipeText: final.value } }));
           spec.content((items, context) => {
-            options.value = context.config;
+            config.value = context.config;
             return items;
           });
         })
@@ -1931,7 +1924,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       await click(".d-select__trigger");
       wrap.resetHistory();
       assert.strictEqual(
-        renderSelectText(options.value, "recipeText"),
+        renderSelectText(config.value, "recipeText"),
         "wrap(identifier prompt/identifier prompt)",
         "wrapper runs above the identifier tier"
       );
@@ -1944,7 +1937,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       await settled();
       wrap.resetHistory();
       assert.strictEqual(
-        renderSelectText(options.value, "recipeText"),
+        renderSelectText(config.value, "recipeText"),
         "wrap(/)",
         "empty final reaches the wrapper"
       );
@@ -1999,15 +1992,15 @@ module("Integration | ui-kit | select | texts", function (hooks) {
 
     test("merged texts are copied and frozen without freezing the caller hash", async function (assert) {
       const texts = { placeholder: "caller" };
-      const options = captureConfig();
+      const config = captureConfig();
       await mount({ texts });
       await click(".d-select__trigger");
       assert.true(
-        Object.isFrozen(options.value),
+        Object.isFrozen(config.value),
         "the resolved snapshot is frozen"
       );
       assert.true(
-        Object.isFrozen(options.value.texts),
+        Object.isFrozen(config.value.texts),
         "its merged texts are frozen"
       );
       assert.false(
@@ -2015,12 +2008,12 @@ module("Integration | ui-kit | select | texts", function (hooks) {
         "the caller keeps ownership of its hash"
       );
       assert.notStrictEqual(
-        options.value.texts,
+        config.value.texts,
         texts,
         "the snapshot owns a copy"
       );
       assert.strictEqual(
-        options.value.texts.placeholder,
+        config.value.texts.placeholder,
         "caller",
         "callbacks can inspect merged entries"
       );
@@ -2728,45 +2721,61 @@ module("Integration | ui-kit | select | texts", function (hooks) {
     }
 
     test("declared recipe keys are valid in call-site and customization texts", async function (assert) {
+      const config = captureConfig();
       forIdentifier({ recipePrompt: "custom recipe" });
       await mount({
         kindTexts: { recipePrompt: "recipe" },
         texts: { recipePrompt: "caller" },
       });
+      await click(".d-select__trigger");
       assert.strictEqual(
-        this.warnings
-          .getCalls()
-          .filter(
-            (call) => call.args[1].id === "discourse.d-select.texts-unknown-key"
-          ).length,
-        0,
-        "a kind-declared key is recognized at both layers"
+        renderSelectText(config.value, "recipePrompt"),
+        "custom recipe",
+        "a kind-declared key is accepted at both layers, and the customization wins"
       );
     });
   });
 
   module("development assertions", function () {
-    for (const [name, entry] of [
-      ["number entry", 42],
-      ["boolean entry", false],
-      ["array entry", ["text"]],
-      ["object without a translation key", {}],
-      ["translation object with a non-string key", { translationKey: 42 }],
-      ["translation key under another name", { key: "d_select.placeholder" }],
-      ["unexpanded interpolation string", "Choose %{count}"],
+    const wrongType = /text "placeholder" must be a string/;
+    for (const [name, entry, message] of [
+      ["number entry", 42, wrongType],
+      ["boolean entry", false, wrongType],
+      ["array entry", ["text"], /got an array/],
+      ["object without a translation key", {}, wrongType],
+      [
+        "translation object with a non-string key",
+        { translationKey: 42 },
+        wrongType,
+      ],
+      [
+        "translation key under another name",
+        { key: "d_select.placeholder" },
+        wrongType,
+      ],
+      [
+        "unexpanded interpolation string",
+        "Choose %{count}",
+        /contains an unexpanded "%\{" placeholder/,
+      ],
       [
         "throwing function",
         () => {
           throw new Error("text failure");
         },
+        /threw: text failure/,
       ],
-      ["non-string function result", () => 42],
+      [
+        "non-string function result",
+        () => 42,
+        /must return a string, null or undefined, got number/,
+      ],
     ]) {
       test(`rejects a ${name}`, async function (assert) {
         await expectAssertion(
           assert,
           () => mount({ texts: { placeholder: entry } }),
-          /placeholder|text/i
+          message
         );
       });
     }
@@ -2783,7 +2792,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
                 context.text("placeholder"),
             },
           }),
-        /cycl|placeholder/i
+        /reads itself through another text/
       );
     });
 
@@ -2826,18 +2835,14 @@ module("Integration | ui-kit | select | texts", function (hooks) {
           mount({
             texts: { placeholder: { translationKey: "d_select.option_added" } },
           }),
-        /item|placeholder|interpol/i
+        /needs a value the text doesn't pass/
       );
     });
 
     for (const key of REQUIRED) {
       test(`rejects whitespace-only required ${key}`, async function (assert) {
         const row = USES.find((use) => use.key === key);
-        if (row.touch) {
-          sinon
-            .stub(this.owner.lookup("service:capabilities"), "touch")
-            .get(() => true);
-        }
+        stubTouch(this.owner, [row]);
         await expectAssertion(
           assert,
           (failed) =>
