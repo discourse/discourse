@@ -17,6 +17,7 @@ import {
   waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
@@ -1655,6 +1656,46 @@ module(
         2,
         "a new context is news even with the same count"
       );
+    });
+
+    test("a count waiting to be spoken gives way to a query that started loading", async function (assert) {
+      const loads = [];
+      const load = (filter) =>
+        new Promise((resolve) => loads.push({ filter, resolve }));
+      const latest = (filter) => loads.findLast((l) => l.filter === filter);
+      const announce = sinon.spy(this.owner.lookup("service:a11y"), "announce");
+      const typeNow = (value) => {
+        const input = find(".d-select__filter");
+        input.value = value;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      await render(
+        <template>
+          <DSelect @debounce={{false}} @load={{load}} @variant="button" />
+        </template>
+      );
+      const opening = click(".d-select__trigger");
+      await waitUntil(() => latest(""));
+      latest("").resolve(ITEMS);
+      await opening;
+
+      typeNow("a");
+      await waitUntil(() => latest("a"));
+      latest("a").resolve([ITEMS[0]]);
+      await rerender();
+      announce.resetHistory();
+      typeNow("ab");
+      await waitUntil(() => latest("ab"));
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        assert.false(
+          announce.calledWithMatch(sinon.match(/result/)),
+          "the rows on screen no longer answer the question being asked"
+        );
+      } finally {
+        latest("ab").resolve([]);
+        await settled();
+      }
     });
 
     test("below minChars keeps the typing hint instead of announcing loading", async function (assert) {

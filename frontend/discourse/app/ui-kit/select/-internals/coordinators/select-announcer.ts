@@ -766,6 +766,10 @@ export default class SelectAnnouncer {
     if (!pending || isDestroying(this) || !this.#canReport()) {
       return;
     }
+    // A newer query is loading, so the rows the count describes are already stale.
+    if (this.#engine.serverPending && !this.#engine.serverRevealPending) {
+      return;
+    }
 
     const message = pending.readMessage?.() ?? pending.message;
     this.#lastAnnouncedCount = {
