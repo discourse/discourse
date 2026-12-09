@@ -93,6 +93,12 @@ class User < ActiveRecord::Base
   has_many :topic_users, dependent: :delete_all
   has_many :incoming_emails, dependent: :delete_all
   has_many :user_visits, dependent: :delete_all
+  has_one :member_onboarding_user_state,
+          class_name: "MemberOnboarding::UserState",
+          dependent: :delete
+  has_many :member_onboarding_user_items,
+           class_name: "MemberOnboarding::UserItem",
+           dependent: :delete_all
   has_many :user_auth_token_logs, dependent: :delete_all
   has_many :group_requests, dependent: :delete_all
   has_many :muted_user_records, class_name: "MutedUser", dependent: :delete_all

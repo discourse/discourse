@@ -75,6 +75,7 @@ class Stat
       Stat.new("categories", stat_type: :category_types) do
         Categories::TypeRegistry.configured_counts
       end,
+      Stat.new("member_onboarding") { MemberOnboarding::Reporting.statistics },
     ]
 
     if SiteSetting.display_eu_visitor_stats

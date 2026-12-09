@@ -60,6 +60,7 @@ import { restoreBaseUri } from "discourse/lib/get-url";
 import { cleanUpHashtagTypeClasses } from "discourse/lib/hashtag-type-registry";
 import { reset as resetLinkLookup } from "discourse/lib/link-lookup";
 import { resetMentions } from "discourse/lib/link-mentions";
+import { resetMemberOnboardingLinkTypes } from "discourse/lib/member-onboarding-link-types";
 import { forceMobile, resetMobile } from "discourse/lib/mobile";
 import { resetMobileFooterTabDeclarations } from "discourse/lib/mobile-tab-bar";
 import { resetModelExtensions } from "discourse/lib/model-extensions";
@@ -226,6 +227,7 @@ export function testCleanup(app) {
   resetEscapeLayersForTesting();
   noteKeyboardEvidence();
   resetAdditionalReportModes();
+  resetMemberOnboardingLinkTypes();
   resetAdminReportRelatedItemsRenderers();
   resetAdminDashboardSections();
   resetDeferredClassModifications();

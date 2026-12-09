@@ -58,6 +58,8 @@ en:
           other: "%{formatted_number} chat messages"
 
     chat:
+      member_onboarding:
+        link_type: "Chat channel"
       new_chat: "New chat"
       homepage_option: "Chat channel"
       edit_category:

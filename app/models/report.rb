@@ -50,9 +50,11 @@ class Report
   ]
   ADMIN_ONLY_RELATED_ITEMS_REPORTS = %w[new_contributors signups]
   IP_ADDRESS_REPORTS = %w[suspicious_logins]
+  MEMBER_ONBOARDING_REPORTS = %w[member_onboarding member_onboarding_items]
 
   def self.hidden?(type, guardian:)
     return true if !guardian.is_admin? && ADMIN_ONLY_REPORTS.include?(type)
+    return true if MEMBER_ONBOARDING_REPORTS.include?(type) && !SiteSetting.enable_member_onboarding
 
     hidden_reports =
       SiteSetting.use_legacy_pageviews ? HIDDEN_PAGEVIEW_REPORTS : HIDDEN_LEGACY_PAGEVIEW_REPORTS
@@ -107,6 +109,7 @@ class Report
   include Reports::Flags
   include Reports::FlagsStatus
   include Reports::Likes
+  include Reports::MemberOnboarding
   include Reports::MobileVisits
   include Reports::ModeratorWarningPrivateMessages
   include Reports::ModeratorsActivity
@@ -163,6 +166,7 @@ class Report
                 :average,
                 :percent,
                 :higher_is_better,
+                :totals_for_sample,
                 :icon,
                 :modes,
                 :prev_data,
@@ -310,6 +314,7 @@ class Report
       json[:icon] = icon if icon
       json[:error] = error if error
       json[:total] = total if total
+      json[:totals_for_sample] = totals_for_sample if !totals_for_sample.nil?
       json[:prev_period] = prev_period if prev_period
       json[:prev30Days] = prev30Days if prev30Days
       json[:limit] = limit if limit

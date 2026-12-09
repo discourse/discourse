@@ -260,6 +260,7 @@ expectTypeOf(report.percent).toEqualTypeOf<boolean>();
 expectTypeOf(report.higher_is_better).toEqualTypeOf<boolean>();
 expectTypeOf(report.modes).toEqualTypeOf<string[]>();
 expectTypeOf(report.limit).toEqualTypeOf<number | undefined>();
+expectTypeOf(report.totals_for_sample).toEqualTypeOf<boolean | undefined>();
 expectTypeOf(report.icon).toEqualTypeOf<string | undefined>();
 expectTypeOf(report.default_group_by).toEqualTypeOf<string | undefined>();
 expectTypeOf(report.y_axis_title).toEqualTypeOf<string | undefined>();

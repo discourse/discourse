@@ -14,6 +14,7 @@ import FooterNav from "discourse/components/footer-nav";
 import GlimmerSiteHeader from "discourse/components/glimmer-site-header";
 import GlobalNotice from "discourse/components/global-notice";
 import LoadingSliderFallbackSpinner from "discourse/components/loading-slider-fallback-spinner";
+import MemberOnboardingChecklist from "discourse/components/member-onboarding-checklist";
 import MobileTabBar from "discourse/components/mobile-tab-bar";
 import ModalContainer from "discourse/components/modal-container";
 import NotificationConsentBanner from "discourse/components/notification-consent-banner";
@@ -107,6 +108,10 @@ export default <template>
           {{#if @controller.siteSettings.enable_site_owner_onboarding}}
             <AdminOnboardingBanner @location="above_main_container" />
           {{/if}}
+
+          {{#unless @controller.isCurrentAdminRoute}}
+            <MemberOnboardingChecklist />
+          {{/unless}}
 
           <WelcomeBanner @location="above_topic_content" />
 

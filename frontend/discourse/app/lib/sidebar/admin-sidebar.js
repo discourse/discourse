@@ -461,6 +461,18 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
       ]);
     }
 
+    if (siteSettings.enable_member_onboarding) {
+      this.adminNavManager.amendLinksToSection("community", [
+        {
+          name: "admin_member_onboarding",
+          route: "adminConfig.memberOnboarding",
+          label: "admin.config.member_onboarding.title",
+          description: "admin.config.member_onboarding.header_description",
+          icon: "list-check",
+        },
+      ]);
+    }
+
     if (siteSettings.enable_gifs) {
       this.adminNavManager.amendLinksToSection("appearance", [
         {

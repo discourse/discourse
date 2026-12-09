@@ -36,6 +36,10 @@ html.ios-device.has-full-page-chat body #main-outlet {
   }
 }
 
+.has-full-page-chat .member-onboarding-checklist {
+  display: none;
+}
+
 .uppy-is-drag-over .chat-composer .drop-a-file {
   display: flex;
   position: absolute;

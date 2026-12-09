@@ -148,6 +148,7 @@ export interface ReportFields {
   icon?: string;
   error?: "not_found" | "timeout" | "exception" | null;
   total?: number | string;
+  totals_for_sample?: boolean;
   limit?: number;
   default_group_by?: string;
   y_axis_title?: string;
