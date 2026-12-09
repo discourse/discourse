@@ -28,6 +28,38 @@ RSpec.describe PostsController do
   end
 
   describe "#create" do
+    it "previews and publishes an existing template with an unquoted yes field ID" do
+      form_template.update!(template: <<~YAML)
+        - type: input
+          id: yes
+          attributes:
+            label: Details
+      YAML
+      answers = { "true" => "An answer from an existing template." }
+      payload = { id: form_template.id, answers: }.to_json
+      raw = "### Details\n#{answers.fetch("true")}"
+
+      post "/form-templates/render.json",
+           params: {
+             category_id: category.id,
+             form_template_data: payload,
+           }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.fetch("raw")).to eq(raw)
+
+      post "/posts.json",
+           params: {
+             title: "A topic from an existing template",
+             category: category.id,
+             form_template_data: payload,
+           }
+      expect(response.status).to eq(200)
+      created = Post.find(response.parsed_body.fetch("id"))
+      expect(created.raw).to eq(raw)
+      expect(created.form_data.dig("definition", "fields", 0, "id")).to eq("true")
+      expect(created.form_data.fetch("answers")).to eq(answers)
+    end
+
     it "previews and publishes a multibyte answer within the post length limit" do
       description = "日本語" * 7_500
       answers = { "description" => description }
