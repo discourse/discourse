@@ -502,6 +502,20 @@ The three public modules (`d-select.gts`, `d-select-list.gts` and `select-engine
 over collaborators in `-internals/`. Consumers never import from `-internals/`; unit tests of a
 collaborator may.
 
+The engine holds what a select is and decides: its value and the rules for changing it, its
+options, how held values resolve, its texts and its extensions. It never touches the DOM, focus,
+timers or services, so recipes, extensions and unit tests can drive it without rendering. The
+coordinators turn it into a control on the page: open and close, focus, ARIA roles,
+announcements, which rows are mounted, and loading feedback. Most of what sets the two
+components apart lives there, which is why each has its own presenter and interaction
+coordinator.
+
+`SelectHost` joins the two. It builds the engine and passes it hooks (`onChange`, `requestClose`
+and the announcer's callbacks), so the engine can report a change or ask to close without knowing
+about a menu or a screen reader. Coordinators read engine state and call its methods. A change
+that needs the DOM, focus or timing belongs in a coordinator; a rule that holds with no screen at
+all belongs in the engine.
+
 - `-internals/engine/`: the headless layer behind `SelectEngine`. The engine stays the single
   stable identity, because customizations key on its instance.
   - `select-sources.ts`: reactive state, and the paged source with one `PagedQuery` per query.
