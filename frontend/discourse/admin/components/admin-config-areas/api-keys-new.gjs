@@ -24,10 +24,32 @@ import { i18n } from "discourse-i18n";
  * @typedef {{
  *   description: string,
  *   scopeMode: "global" | "read_only" | "granular",
- *   scopes: SelectedApiKeyScope[] | null
+ *   scopes: SelectedApiKeyScope[] | null,
+ *   expiresAt: string | null
  * }} CreatedApiKeyData
  */
+
+const EXPIRY_PRESETS = {
+  one_month: [1, "months"],
+  three_months: [3, "months"],
+  six_months: [6, "months"],
+  one_year: [1, "years"],
+};
+const EXPIRY_OPTIONS = [...Object.keys(EXPIRY_PRESETS), "custom", "never"];
+
+function expiryDescription(expiry) {
+  const preset = EXPIRY_PRESETS[expiry];
+  if (preset) {
+    return i18n("admin.api.expiry.until", {
+      date: moment()
+        .add(...preset)
+        .format("lll"),
+    });
+  }
+}
+
 export default class AdminConfigAreasApiKeysNew extends Component {
+  @service router;
   @service store;
 
   @tracked loadingScopes = false;
@@ -36,7 +58,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
   @tracked scopes = null;
 
   /** @type {string | null} */
-  @tracked generatedApiKey = null;
+  @tracked generatedApiKey = this.args.generatedApiKey ?? null;
 
   /** @type {CreatedApiKeyData | null} */
   @tracked createdKeyData = null;
@@ -46,14 +68,40 @@ export default class AdminConfigAreasApiKeysNew extends Component {
     { id: "single", name: i18n("admin.api.single_user") },
   ];
 
-  validateGranularScopes = validateGranularScopes;
+  expiryOptions = EXPIRY_OPTIONS.map((id) => ({
+    id,
+    name: i18n(`admin.api.expiry.${id}`),
+  }));
+  timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   /** @type {ApiKeyScopeDefinition[] | null} */
   globalScopes = null;
 
   constructor() {
     super(...arguments);
-    this.#loadScopes();
+    if (!this.generatedApiKey) {
+      this.#loadScopes();
+    }
+  }
+
+  get keyDetails() {
+    const key = this.args.generatedApiKeyDetails;
+    if (!key) {
+      return this.createdKeyData;
+    }
+    return {
+      description: key.description,
+      scopeMode: key.scope_mode,
+      expiresAt: key.expires_at,
+      scopes:
+        key.scope_mode === "granular"
+          ? key.api_key_scopes.map((scope) => ({
+              scope_id: `${scope.resource}:${scope.key}`,
+              params: scope.parameters,
+              ...scope.allowed_parameters,
+            }))
+          : null,
+    };
   }
 
   @cached
@@ -63,7 +111,23 @@ export default class AdminConfigAreasApiKeysNew extends Component {
       user: this.args.user?.username,
       scope_mode: "global",
       scopes: buildScopesFormData(this.scopes),
+      expiry: "six_months",
+      expires_at: null,
     };
+  }
+
+  @action
+  validate(data, { addError, removeError }) {
+    validateGranularScopes(data, { addError, removeError });
+
+    if (data.expiry === "custom" && !(new Date(data.expires_at) > new Date())) {
+      addError("expires_at", {
+        title: i18n("admin.api.expiry.expires_at"),
+        message: i18n("admin.api.expiry.future"),
+      });
+    } else {
+      removeError("expires_at");
+    }
   }
 
   @action
@@ -76,6 +140,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
     const payload = {
       description: data.description,
       scope_mode: data.scope_mode,
+      expires_at: this.#expiresAt(data),
     };
 
     const scopes = scopesPayload(
@@ -99,10 +164,30 @@ export default class AdminConfigAreasApiKeysNew extends Component {
         scopeMode: data.scope_mode,
         scopes:
           data.scope_mode === "granular" ? selectedScopes(data.scopes) : null,
+        expiresAt: payload.expires_at,
       };
     } catch (error) {
-      popupAjaxError(error);
+      const nonce = error.jqXHR?.responseJSON?.second_factor_challenge_nonce;
+      if (nonce) {
+        this.router.transitionTo("second-factor-auth", {
+          queryParams: { nonce },
+        });
+      } else {
+        popupAjaxError(error);
+      }
     }
+  }
+
+  #expiresAt({ expiry, expires_at }) {
+    if (expiry === "custom") {
+      return new Date(expires_at).toISOString();
+    }
+    const preset = EXPIRY_PRESETS[expiry];
+    return preset
+      ? moment()
+          .add(...preset)
+          .toISOString()
+      : null;
   }
 
   async #loadScopes() {
@@ -131,7 +216,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
           {{#if this.generatedApiKey}}
             <GeneratedApiKey
               @apiKey={{this.generatedApiKey}}
-              @details={{this.createdKeyData}}
+              @details={{this.keyDetails}}
             >
               <DButton
                 class="continue btn-default"
@@ -145,7 +230,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
               <Form
                 @data={{this.formData}}
                 @onSubmit={{this.save}}
-                @validate={{this.validateGranularScopes}}
+                @validate={{this.validate}}
                 as |form transientData|
               >
                 <form.Field
@@ -202,6 +287,45 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                   @form={{form}}
                   @transientData={{transientData}}
                 />
+
+                <form.Field
+                  @format="large"
+                  @helpText={{expiryDescription transientData.expiry}}
+                  @name="expiry"
+                  @title={{i18n "admin.api.expiry.title"}}
+                  @type="select"
+                  @validation="required"
+                  as |field|
+                >
+                  <field.Control as |select|>
+                    {{#each this.expiryOptions as |option|}}
+                      <select.Option
+                        @value={{option.id}}
+                      >{{option.name}}</select.Option>
+                    {{/each}}
+                  </field.Control>
+                </form.Field>
+
+                {{#if (eq transientData.expiry "custom")}}
+                  <form.Field
+                    @description={{i18n
+                      "admin.api.expiry.timezone"
+                      zone=this.timeZone
+                    }}
+                    @format="large"
+                    @name="expires_at"
+                    @title={{i18n "admin.api.expiry.expires_at"}}
+                    @type="input"
+                    @validation="required"
+                    as |field|
+                  >
+                    <field.Control @type="datetime-local" />
+                  </form.Field>
+                {{else if (eq transientData.expiry "never")}}
+                  <form.Alert @icon="triangle-exclamation" @type="warning">
+                    {{i18n "admin.api.expiry.never_warning"}}
+                  </form.Alert>
+                {{/if}}
 
                 <form.Actions>
                   <form.Submit class="save" @label="admin.api_keys.save" />

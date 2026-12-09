@@ -36,6 +36,8 @@ class User::CreateBot
     validates :interactive_bot, inclusion: [true, false]
   end
 
+  only_if(:api_key_requested) { policy :can_create_key_for_new_bot }
+
   # Commit the reservation before the creation transaction can hide it from other requests.
   model :bot_id, :reserve_bot_id
 
@@ -104,14 +106,20 @@ class User::CreateBot
     params.api_key.present?
   end
 
+  def can_create_key_for_new_bot(guardian:)
+    guardian.can_create_api_key_for?(nil)
+  end
+
   def create_api_key(params:, user:, guardian:)
-    ApiKey.create(
-      user:,
-      created_by: guardian.user,
-      description: params.api_key.description.presence || user.username,
-      scope_mode: params.api_key.scope_mode,
-      api_key_scopes: ApiKeyScope.build_from_params(params.api_key.scopes),
-    )
+    ApiKey.with_authorized_target!(guardian, user.id) do |target, actor|
+      ApiKey.create(
+        user: target,
+        created_by: actor,
+        description: params.api_key.description.presence || user.username,
+        scope_mode: params.api_key.scope_mode,
+        api_key_scopes: ApiKeyScope.build_from_params(params.api_key.scopes),
+      )
+    end
   end
 
   def log_api_key_creation(api_key:, guardian:)

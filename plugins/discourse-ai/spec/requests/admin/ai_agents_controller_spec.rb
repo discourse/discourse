@@ -96,16 +96,16 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       )
     end
 
-    it "excludes staff bots from onboarding and refuses to connect them" do
+    it "excludes managed admin bots from onboarding and refuses to connect them or issue a key" do
       bot = Fabricate(:bot, interactive_bot: true, admin: true)
+      bot.bot_role_grants.create!(role: :admin, timeframe: "forever", granted_by: admin)
 
       get "/admin/plugins/discourse-ai/ai-agents/bot-candidates.json"
       expect(response.parsed_body["bot_candidates"].pluck("id")).not_to include(bot.id)
 
-      expect do connect_external_bot(create_bot: false, user_id: bot.id) end.not_to change(
-        ApiKey,
-        :count,
-      )
+      expect do
+        connect_external_bot(create_bot: false, user_id: bot.id, generate_api_key: true)
+      end.not_to change(ApiKey, :count)
       expect(response).to have_http_status(:unprocessable_entity)
       expect(AiAgent.exists?(user_id: bot.id)).to eq(false)
     end
@@ -128,6 +128,24 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
         post "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/api-key.json"
       end.not_to change(ApiKey, :count)
       expect(response).to have_http_status(:forbidden)
+    end
+
+    it "keeps an existing connection available and can generate a key after a managed grant" do
+      connect_external_bot(generate_api_key: false)
+      agent = AiAgent.find(response.parsed_body.dig("ai_agent", "id"))
+      bot = agent.user
+      bot.grant_admin!
+      bot.bot_role_grants.create!(role: :admin, timeframe: "forever", granted_by: admin)
+
+      get "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/external.json"
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.dig("ai_agent", "setup", "bot_available")).to eq(true)
+
+      post "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/api-key.json"
+
+      expect(response).to have_http_status(:created)
+      expect(bot.api_keys.sole).to be_global
     end
 
     it "provisions a trusted interactive bot and saves the agent configuration without an API key" do
@@ -278,6 +296,184 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(response).to have_http_status(:forbidden)
     end
 
+    it "resolves the subfolder agent editor only for the bot's own connection" do
+      set_subfolder "/forum"
+      bot = Fabricate(:bot, interactive_bot: true)
+      agent = Fabricate(:ai_agent, external_bot: true, user: bot)
+      other = Fabricate(:bot, interactive_bot: true)
+
+      [
+        [bot, "/forum/admin/plugins/discourse-ai/ai-agents/#{agent.id}/external"],
+        [other, "/forum/admin/users/#{other.id}/#{other.username}"],
+      ].each do |target, path|
+        put "/admin/users/#{target.id}/bot_roles/admin.json",
+            params: {
+              timeframe: "week",
+              return_to: "ai_external_agent",
+              return_id: agent.id,
+            }
+        expect(response).to have_http_status(:ok)
+        token = Jobs::BotAdminConfirmationEmail.jobs.last.fetch("args").first.fetch("token")
+        post "/u/confirm-bot-admin/#{token}.json"
+        expect(response.parsed_body.fetch("redirect_url")).to eq(path)
+      end
+    end
+
+    it "cancels only the disconnected agent's pending admin request by default" do
+      bot = Fabricate(:bot, interactive_bot: true)
+      agent = Fabricate(:ai_agent, external_bot: true, user: bot)
+      put "/admin/users/#{bot.id}/bot_roles/admin.json",
+          params: {
+            timeframe: "week",
+            return_to: "ai_external_agent",
+            return_id: agent.id,
+          }
+      token = Jobs::BotAdminConfirmationEmail.jobs.last.fetch("args").first.fetch("token")
+      get "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/external.json"
+      expect(response.parsed_body.dig("ai_agent", "setup", "pending_admin_confirmation")).to eq(
+        true,
+      )
+
+      delete "/admin/plugins/discourse-ai/ai-agents/#{agent.id}.json"
+      expect(response).to have_http_status(:no_content)
+      post "/u/confirm-bot-admin/#{token}.json"
+      expect(response).to have_http_status(:gone)
+      expect(bot.reload).not_to be_admin
+
+      agent = Fabricate(:ai_agent, external_bot: true, user: bot)
+      put "/admin/users/#{bot.id}/bot_roles/admin.json", params: { timeframe: "week" }
+      token = Jobs::BotAdminConfirmationEmail.jobs.last.fetch("args").first.fetch("token")
+      delete "/admin/plugins/discourse-ai/ai-agents/#{agent.id}.json"
+      expect(response).to have_http_status(:no_content)
+      post "/u/confirm-bot-admin/#{token}.json"
+      expect(response).to have_http_status(:ok)
+      expect(bot.reload).to be_admin
+    end
+
+    it "hides pending email confirmation when the requester is no longer eligible" do
+      bot = Fabricate(:bot, interactive_bot: true)
+      agent = Fabricate(:ai_agent, external_bot: true, user: bot)
+      put "/admin/users/#{bot.id}/bot_roles/admin.json",
+          params: {
+            timeframe: "week",
+            return_to: "ai_external_agent",
+            return_id: agent.id,
+          }
+      admin.update!(admin: false)
+      sign_in(admin_2)
+
+      get "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/external.json"
+
+      setup = response.parsed_body.dig("ai_agent", "setup")
+      expect(setup.dig("bot_roles", "admin", "pending")).to be_nil
+      expect(setup).to include("pending_admin_confirmation" => false)
+    end
+
+    it "hides a pending change when its expected grant has been replaced" do
+      bot = Fabricate(:bot, interactive_bot: true)
+      agent = Fabricate(:ai_agent, external_bot: true, user: bot)
+      bot.grant_admin!
+      previous = bot.bot_role_grants.create!(role: :admin, timeframe: "forever", granted_by: admin)
+      put "/admin/users/#{bot.id}/bot_roles/admin.json",
+          params: {
+            timeframe: "week",
+            return_to: "ai_external_agent",
+            return_id: agent.id,
+          }
+      previous.destroy!
+      bot.bot_role_grants.create!(role: :admin, timeframe: "forever", granted_by: admin)
+
+      get "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/external.json"
+
+      setup = response.parsed_body.dig("ai_agent", "setup")
+      expect(setup.dig("bot_roles", "admin")).to include("state" => "managed", "pending" => nil)
+      expect(setup).to include("pending_admin_confirmation" => false)
+    end
+
+    it "returns a surviving email confirmation to the bot page if the editor no longer exists" do
+      bot = Fabricate(:bot, interactive_bot: true)
+      agent = Fabricate(:ai_agent, external_bot: true, user: bot)
+      put "/admin/users/#{bot.id}/bot_roles/admin.json",
+          params: {
+            timeframe: "week",
+            return_to: "ai_external_agent",
+            return_id: agent.id,
+          }
+      token = Jobs::BotAdminConfirmationEmail.jobs.last.fetch("args").first.fetch("token")
+
+      delete "/admin/plugins/discourse-ai/ai-agents/#{agent.id}.json?cancel_pending_admin=false"
+      expect(response).to have_http_status(:no_content)
+      get "/u/confirm-bot-admin/#{token}.json"
+      expect(response.parsed_body.fetch("redirect_url")).to eq(
+        "/admin/users/#{bot.id}/#{bot.username}",
+      )
+      post "/u/confirm-bot-admin/#{token}.json"
+      expect(response.parsed_body.fetch("redirect_url")).to eq(
+        "/admin/users/#{bot.id}/#{bot.username}",
+      )
+      expect(bot.reload).to be_admin
+    end
+
+    it "returns a surviving 2FA confirmation to the bot page if the editor no longer exists" do
+      require "rotp"
+      factor = Fabricate(:user_second_factor_totp, user: admin)
+      bot = Fabricate(:bot, interactive_bot: true)
+      agent = Fabricate(:ai_agent, external_bot: true, user: bot)
+      grant_path = "/admin/users/#{bot.id}/bot_roles/admin.json"
+      put grant_path,
+          params: {
+            timeframe: "week",
+            return_to: "ai_external_agent",
+            return_id: agent.id,
+          }
+      nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+      get "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/external.json"
+      setup = response.parsed_body.dig("ai_agent", "setup")
+      expect(setup.dig("bot_roles", "admin", "pending")).to be_nil
+      expect(setup).to include(
+        "pending_admin_confirmation" => false,
+        "unfinished_admin_verification" => true,
+      )
+
+      delete "/admin/plugins/discourse-ai/ai-agents/#{agent.id}.json?cancel_pending_admin=false"
+      expect(response).to have_http_status(:no_content)
+      post "/session/2fa.json",
+           params: {
+             nonce:,
+             second_factor_method: UserSecondFactor.methods[:totp],
+             second_factor_token: ROTP::TOTP.new(factor.data).now,
+           }
+      expect(response).to have_http_status(:ok)
+
+      put grant_path, params: { second_factor_nonce: nonce }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch("redirect_url")).to eq(
+        "/admin/users/#{bot.id}/#{bot.username}",
+      )
+    end
+
+    it "includes the managed roles in setup and optionally revokes them without revoking keys" do
+      bot = Fabricate(:bot, interactive_bot: true)
+      agent = Fabricate(:ai_agent, external_bot: true, user: bot)
+      key = Fabricate(:api_key, user: bot, created_by: admin)
+      put "/admin/users/#{bot.id}/bot_roles/moderator.json", params: { timeframe: "forever" }
+
+      get "/admin/plugins/discourse-ai/ai-agents.json"
+      listed = response.parsed_body.fetch("ai_agents").find { |item| item.fetch("id") == agent.id }
+      expect(listed.fetch("setup")).not_to have_key("bot_roles")
+
+      get "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/external.json"
+      expect(response.parsed_body.dig("ai_agent", "setup", "bot_roles", "moderator")).to include(
+        "state" => "managed",
+        "can_revoke" => true,
+      )
+
+      delete "/admin/plugins/discourse-ai/ai-agents/#{agent.id}.json?revoke_roles=true"
+      expect(response).to have_http_status(:no_content)
+      expect(bot.reload).not_to be_moderator
+      expect(key.reload.revoked_at).to be_nil
+    end
+
     it "revokes and logs only keys generated by the disconnected agent" do
       bot = Fabricate(:bot, interactive_bot: true)
       unrelated = Fabricate(:api_key, user: bot, scope_mode: :global)
@@ -345,20 +541,25 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
   end
 
   describe "GET #index" do
-    it "batches external bot key and post status across the page" do
+    it "batches external bot role, key, and post status across the page" do
       agents =
         Array.new(3) do
           bot = Fabricate(:bot, interactive_bot: true)
           Fabricate(:api_key, user: bot, scope_mode: :global)
-          Fabricate(:ai_agent, external_bot: true, user: bot)
+          agent = Fabricate(:ai_agent, external_bot: true, user: bot)
+          bot.grant_admin!
+          bot.bot_role_grants.create!(role: :admin, timeframe: "forever", granted_by: admin)
+          agent
         end
       queries = track_sql_queries { get "/admin/plugins/discourse-ai/ai-agents.json" }
       expect(response).to have_http_status(:ok)
+      expect(queries.grep(/FROM "bot_role_grants"/i).size).to eq(1)
       expect(queries.grep(/FROM "api_keys"/i).size).to eq(1)
       expect(queries.grep(/MAX\("posts"\."created_at"\).*FROM "posts"/i).size).to eq(1)
       expect(queries.grep(/FROM "plugin_store_rows"/i).size).to eq(1)
       external_agents = response.parsed_body["ai_agents"].select { |agent| agent["external_bot"] }
       expect(external_agents.map { |agent| agent["id"] }).to match_array(agents.map(&:id))
+      expect(external_agents.map { |agent| agent.dig("setup", "bot_available") }).to all(eq(true))
       expect(external_agents.map { |agent| agent.dig("setup", "api_keys", "global") }).to eq(
         [1, 1, 1],
       )

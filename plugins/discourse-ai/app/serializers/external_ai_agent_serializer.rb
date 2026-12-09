@@ -17,9 +17,18 @@ class ExternalAiAgentSerializer < ApplicationSerializer
              :user,
              :setup
 
-  def self.setup_for(agents, site_groups:, user:)
+  def self.setup_for(agents, site_groups:, guardian:, include_bot_roles: false)
     return {} if agents.empty?
 
+    grant_associations = include_bot_roles ? { bot_role_grants: :granted_by } : :bot_role_grants
+    ActiveRecord::Associations::Preloader.new(
+      records: agents,
+      associations: {
+        user: grant_associations,
+      },
+    ).call
+
+    user = guardian.user
     user_ids = agents.filter_map(&:user_id)
     store_keys =
       agents.to_h { |agent| [agent.id, DiscourseAi::AiBot::ExternalBotConnection.store_key(agent)] }
@@ -82,6 +91,24 @@ class ExternalAiAgentSerializer < ApplicationSerializer
   end
 
   def setup
-    @options.fetch(:setup)
+    data = @options.fetch(:setup)
+    if @options[:include_bot_roles] && scope.can_view_bot_roles?(object.user)
+      pending = BotAdminConfirmation.pending(object.user)
+      agent_origin = pending&.at_destination?("ai_external_agent", object.id)
+      email_pending = pending&.email_summary
+      data.merge(
+        bot_roles:
+          BotRoleStateSerializer.new(
+            object.user,
+            root: false,
+            scope:,
+            pending_admin: email_pending,
+          ).as_json,
+        pending_admin_confirmation: !!(agent_origin && email_pending),
+        unfinished_admin_verification: !!(agent_origin && pending.two_factor?),
+      )
+    else
+      data
+    end
   end
 end

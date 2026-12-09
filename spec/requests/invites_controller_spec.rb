@@ -839,6 +839,23 @@ RSpec.describe InvitesController do
         expect(invite.max_redemptions_allowed).to eq(1)
       end
 
+      it "refuses staff-role invitations from a bot administrator" do
+        bot = Fabricate(:bot, admin: true)
+        key = Fabricate(:api_key, user: bot)
+
+        expect do
+          post "/invites.json",
+               params: {
+                 email: "test@example.com",
+                 is_moderator: "true",
+               },
+               headers: {
+                 "Api-Key" => key.key,
+               }
+        end.not_to change(Invite, :count)
+        expect(response).to have_http_status(:forbidden)
+      end
+
       it "ignores the max_redemptions_allowed parameter" do
         sign_in(admin)
 

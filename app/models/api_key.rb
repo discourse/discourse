@@ -8,13 +8,15 @@ class ApiKey < ActiveRecord::Base
   belongs_to :user
   belongs_to :created_by, class_name: "User"
 
-  scope :active, -> { where("revoked_at IS NULL") }
+  scope :active,
+        -> { where(revoked_at: nil).where("expires_at IS NULL OR expires_at > ?", Time.current) }
   scope :revoked, -> { where.not(revoked_at: nil) }
   scope :with_key, ->(key) { where(key_hash: ApiKey.hash_key(key)) }
 
   validates :description, length: { maximum: 255 }
   validate :valid_scope_mode_scopes
   validate :all_users_scopes_restricted, on: :create
+  validate :expires_in_future, on: :create
 
   enum :scope_mode, %i[global read_only granular].freeze
 
@@ -37,6 +39,27 @@ class ApiKey < ActiveRecord::Base
 
   def key_available?
     @key.present?
+  end
+
+  def self.with_authorized_target!(guardian, target_id)
+    actor_id = guardian.user.id
+    transaction do
+      # Restore also follows this order: users by ID, then the API key row.
+      users = User.where(id: [actor_id, target_id].compact).order(:id).lock.index_by(&:id)
+      actor = users[actor_id]
+      target = users[target_id]
+      raise Discourse::NotFound if target_id && !target
+      ensure_can_issue!(actor, target)
+      yield target, actor
+    end
+  end
+
+  def self.ensure_can_issue!(actor, target)
+    raise Discourse::InvalidAccess unless actor&.guardian&.can_create_api_key_for?(target)
+    return if actor.human? || actor.is_system_user?
+
+    # Do not allow a request that authenticated before a revoke or deadline to issue a key.
+    raise Discourse::InvalidAccess if actor.bot_role_grants.admin.due.exists?
   end
 
   def self.last_used_epoch
@@ -109,6 +132,10 @@ class ApiKey < ActiveRecord::Base
     api_key_scopes.blank? || api_key_scopes.any? { |s| s.permits?(env) }
   end
 
+  def expired?
+    expires_at.present? && expires_at <= Time.current
+  end
+
   def update_last_used!(now = Time.zone.now)
     return if last_used_at && (last_used_at > 1.minute.ago)
 
@@ -127,6 +154,15 @@ class ApiKey < ActiveRecord::Base
     elsif read_only? && !valid_read_only_scope?
       errors.add(:api_key_scopes, I18n.t("activerecord.errors.models.api_key.base.read_only_scope"))
     end
+  end
+
+  def expires_in_future
+    return if !expired?
+
+    errors.add(
+      :expires_at,
+      I18n.t("activerecord.errors.models.api_key.attributes.expires_at.in_the_past"),
+    )
   end
 
   def all_users_scopes_restricted
@@ -160,6 +196,7 @@ end
 #  id            :integer          not null, primary key
 #  allowed_ips   :inet             is an Array
 #  description   :text
+#  expires_at    :datetime
 #  hidden        :boolean          default(FALSE), not null
 #  key_hash      :string           not null
 #  last_used_at  :datetime

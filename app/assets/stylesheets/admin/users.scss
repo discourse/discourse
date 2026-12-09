@@ -409,3 +409,9 @@
   min-width: auto;
   max-width: 22em;
 }
+
+.admin-bot-role__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}

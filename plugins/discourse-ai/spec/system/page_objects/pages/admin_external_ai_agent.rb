@@ -66,6 +66,11 @@ module PageObjects
         within(SETUP) { click_link("Talk to this bot") }
       end
 
+      def open_admin_grant
+        within(SETUP) { find(".bot-role-actions__grant[data-role='admin']").click }
+        PageObjects::Components::FormKit.new(".grant-bot-role-modal .form-kit")
+      end
+
       def open_disconnect
         within(".ai-external-agent-settings") { click_button("Disconnect bot") }
       end

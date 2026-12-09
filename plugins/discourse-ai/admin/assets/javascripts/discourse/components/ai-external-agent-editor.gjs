@@ -41,7 +41,9 @@ export default class AiExternalAgentEditor extends Component {
 
   constructor() {
     super(...arguments);
-    this.apiKey = this.externalAiAgentKey.take(this.agent.id);
+    this.apiKey =
+      this.args.model.generatedApiKey ??
+      this.externalAiAgentKey.take(this.agent.id);
   }
 
   get agent() {
@@ -98,7 +100,14 @@ export default class AiExternalAgentEditor extends Component {
       this.#updateAgent(ai_agent);
       this.apiKey = generated_api_key;
     } catch (error) {
-      popupAjaxError(error);
+      const nonce = error.jqXHR?.responseJSON?.second_factor_challenge_nonce;
+      if (nonce) {
+        this.router.transitionTo("second-factor-auth", {
+          queryParams: { nonce },
+        });
+      } else {
+        popupAjaxError(error);
+      }
     } finally {
       this.generatingKey = false;
     }
@@ -126,17 +135,30 @@ export default class AiExternalAgentEditor extends Component {
     this.modal.show(AiExternalAgentDisconnect, {
       model: {
         count: this.agent.setup.generated_keys,
+        botRoles: this.agent.setup.bot_roles,
+        pendingAdminConfirmation: this.agent.setup.pending_admin_confirmation,
+        unfinishedAdminVerification:
+          this.agent.setup.unfinished_admin_verification,
+        username: this.agent.user?.username,
         onDisconnect: this.disconnect,
       },
     });
   }
 
   @action
-  async disconnect(revokeKeys) {
+  async disconnect(revokeKeys, revokeRoles, cancelPendingAdmin) {
     const url = `${AGENTS_API}/${this.agent.id}.json`;
-    await ajax(revokeKeys ? `${url}?revoke_api_keys=true` : url, {
-      type: "DELETE",
-    });
+    const query = new URLSearchParams();
+    if (revokeKeys) {
+      query.set("revoke_api_keys", true);
+    }
+    if (revokeRoles) {
+      query.set("revoke_roles", true);
+    }
+    if (cancelPendingAdmin === false) {
+      query.set("cancel_pending_admin", false);
+    }
+    await ajax(query.size ? `${url}?${query}` : url, { type: "DELETE" });
     removeValueFromArray(this.args.model.agents.content, this.#listAgent);
     this.router.transitionTo(AGENTS_ROUTE);
   }
@@ -173,7 +195,9 @@ export default class AiExternalAgentEditor extends Component {
           @generatingKey={{this.generatingKey}}
           @groups={{@model.groups}}
           @onEnable={{this.refreshFeature}}
+          @oneTimeKeyVisible={{this.apiKey}}
           @onGenerateKey={{this.generateKey}}
+          @onUpdateRoles={{this.refreshFeature}}
           @showRefreshNote={{this.updatedFeature}}
         />
         <AiExternalAgentInstructions @agent={{this.agent}} />

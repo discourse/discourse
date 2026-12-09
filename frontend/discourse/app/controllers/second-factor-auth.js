@@ -1,7 +1,9 @@
 import Controller from "@ember/controller";
 import { action, computed } from "@ember/object";
+import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
+import { withoutPrefix } from "discourse/lib/get-url";
 import DiscourseURL from "discourse/lib/url";
 import { getWebauthnCredential } from "discourse/lib/webauthn";
 import { SECOND_FACTOR_METHODS } from "discourse/models/user";
@@ -10,6 +12,8 @@ import { i18n } from "discourse-i18n";
 const { TOTP, BACKUP_CODE, SECURITY_KEY, PASSKEY } = SECOND_FACTOR_METHODS;
 
 export default class SecondFactorAuthController extends Controller {
+  @service router;
+
   TOTP = TOTP;
   BACKUP_CODE = BACKUP_CODE;
   SECURITY_KEY = SECURITY_KEY;
@@ -275,7 +279,13 @@ export default class SecondFactorAuthController extends Controller {
 
       const destination =
         callbackResponse.redirect_url || response.redirect_url;
-      if (callbackResponse.reload) {
+      if (callbackResponse.generated_api_key) {
+        // A generated key is only available in this response. Keep it out of the URL and browser storage.
+        const transition = this.router.transitionTo(withoutPrefix(destination));
+        transition.data.generatedApiKey = callbackResponse.generated_api_key;
+        transition.data.generatedApiKeyDetails = callbackResponse.key;
+        await transition;
+      } else if (callbackResponse.reload) {
         DiscourseURL.redirectTo(destination);
       } else {
         DiscourseURL.routeTo(destination);

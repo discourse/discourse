@@ -175,7 +175,8 @@ Discourse::Application.routes.draw do
 
     get "/ai-agents/bot-candidates" => "discourse_ai/admin/ai_agents#bot_candidates"
     get "/ai-agents/external/new" => "discourse_ai/admin/ai_agents#new"
-    get "/ai-agents/:id/external" => "discourse_ai/admin/ai_agents#external"
+    get "/ai-agents/:id/external" => "discourse_ai/admin/ai_agents#external",
+        :as => :external_ai_agent
     post "/ai-agents/:id/api-key" => "discourse_ai/admin/ai_agents#generate_api_key"
     post "/ai-agents/stream-reply" => "discourse_ai/admin/ai_agents#stream_reply"
     post "/ai-agents/:id/create-user", to: "discourse_ai/admin/ai_agents#create_user"

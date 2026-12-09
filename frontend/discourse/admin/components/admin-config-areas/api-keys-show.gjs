@@ -22,6 +22,13 @@ export default class AdminConfigAreasApiKeysShow extends Component {
   @tracked editingDescription = false;
   newDescription = "";
 
+  get expiresAt() {
+    const expiresAt = this.args.apiKey.expires_at;
+    return expiresAt
+      ? moment(expiresAt).format("lll")
+      : i18n("admin.api.never_expires");
+  }
+
   @action
   async revokeKey(key) {
     try {
@@ -36,7 +43,14 @@ export default class AdminConfigAreasApiKeysShow extends Component {
     try {
       await key.undoRevoke();
     } catch (error) {
-      popupAjaxError(error);
+      const nonce = error.jqXHR?.responseJSON?.second_factor_challenge_nonce;
+      if (nonce) {
+        this.router.transitionTo("second-factor-auth", {
+          queryParams: { nonce },
+        });
+      } else {
+        popupAjaxError(error);
+      }
     }
   }
 
@@ -151,6 +165,13 @@ export default class AdminConfigAreasApiKeysShow extends Component {
           {{dFormatDate @apiKey.last_used_at leaveAgo="true"}}
         {{else}}
           {{i18n "admin.api.never_used"}}
+        {{/if}}
+      </AdminFormRow>
+
+      <AdminFormRow @label="admin.api.expires">
+        {{this.expiresAt}}
+        {{#if @apiKey.expired}}
+          ({{i18n "admin.api.expired"}})
         {{/if}}
       </AdminFormRow>
 

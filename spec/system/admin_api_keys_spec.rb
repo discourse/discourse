@@ -1,4 +1,6 @@
-#frozen_string_literal: true
+# frozen_string_literal: true
+
+require "rotp"
 
 describe "Admin API Keys Page" do
   fab!(:current_user, :admin)
@@ -63,6 +65,91 @@ describe "Admin API Keys Page" do
     )
   end
 
+  it "returns to the new key screen with the one-time key after two-factor verification" do
+    factor = Fabricate(:user_second_factor_totp, user: current_user)
+    description = "Verified integration"
+    api_keys_page.visit_page
+    api_keys_page.add_api_key(description:)
+
+    expect(page).to have_content(I18n.t("second_factor_auth.actions.create_api_key.all_users"))
+    expect(ApiKey.exists?(description:)).to eq(false)
+    PageObjects::Pages::SecondFactorAuth.new.verify_totp(ROTP::TOTP.new(factor.data).now)
+
+    expect(page).to have_current_path("/admin/api/keys/new")
+    expect(api_keys_page).to have_generated_api_key
+    expect(api_keys_page).to have_copy_button
+    expect(ApiKey.where(description:).count).to eq(1)
+
+    page.refresh
+    expect(api_keys_page).to have_no_generated_api_key
+  end
+
+  it "returns to the key's edit screen after restoring it with 2FA without showing a secret" do
+    factor = Fabricate(:user_second_factor_totp, user: current_user)
+    key =
+      Fabricate(
+        :api_key,
+        user: current_user,
+        revoked_at: 1.hour.ago,
+        description: "Retired integration",
+      )
+    api_keys_page.visit_page
+    api_keys_page.click_edit(key.description)
+    api_keys_page.click_unrevoke
+
+    expect(page).to have_content(
+      I18n.t("second_factor_auth.actions.restore_api_key.description", key: key.truncated_key),
+    )
+    PageObjects::Pages::SecondFactorAuth.new.verify_totp(ROTP::TOTP.new(factor.data).now)
+
+    expect(page).to have_current_path("/admin/api/keys/#{key.id}")
+    expect(api_keys_page).to have_no_generated_api_key
+    api_keys_page.click_back
+    expect(api_keys_page).to have_unrevoked_api_key_listed(key.description)
+  end
+
+  it "returns to the filtered key list after restoring a key with 2FA without showing a secret" do
+    factor = Fabricate(:user_second_factor_totp, user: current_user)
+    key =
+      Fabricate(
+        :api_key,
+        user: current_user,
+        created_by: bot,
+        revoked_at: 1.hour.ago,
+        description: "Retired integration",
+      )
+    filters = {
+      username: current_user.username,
+      created_by_id: bot.id,
+      created_from: 1.day.ago.utc.iso8601,
+      created_through: 1.minute.from_now.utc.iso8601,
+    }
+    list_path = "/admin/api/keys?#{filters.to_query}"
+    visit list_path
+    expect(page).to have_css(
+      ".admin-api_keys__filter",
+      text: I18n.t("admin_js.admin.bot_roles.key_filter"),
+    )
+    expect(page).to have_css(
+      ".admin-api_keys__filter",
+      text: I18n.t("admin_js.admin.api_keys.filtered_by_username", username: current_user.username),
+    )
+    api_keys_page.restore_from_list(key.description)
+
+    expect(page).to have_content(
+      I18n.t("second_factor_auth.actions.restore_api_key.description", key: key.truncated_key),
+    )
+    PageObjects::Pages::SecondFactorAuth.new.verify_totp(ROTP::TOTP.new(factor.data).now)
+
+    expect(page).to have_current_path(list_path)
+    expect(api_keys_page).to have_no_generated_api_key
+    expect(api_keys_page).to have_unrevoked_api_key_listed(key.description)
+
+    click_link I18n.t("admin_js.admin.api_keys.show_all")
+    expect(page).to have_current_path("/admin/api/keys")
+    expect(page).to have_no_css(".admin-api_keys__filter")
+  end
+
   it "keeps the username filter when loading more keys and lets the admin clear it" do
     first_key = Fabricate(:api_key, user: bot, description: "First bot key")
     second_key = Fabricate(:api_key, user: bot, description: "Second bot key")
@@ -115,6 +202,52 @@ describe "Admin API Keys Page" do
 
     expect(page).to have_current_path("/admin/api/keys/new?username=#{bot.username}")
     expect(form.field("user_mode")).to have_value("single")
+  end
+
+  it "expires new keys after six months unless the admin picks another expiry" do
+    form = PageObjects::Components::FormKit.new(".form-kit")
+
+    visit "/admin/api/keys/new"
+    expect(form.field("expiry")).to have_value("six_months")
+    form.field("description").fill_in("Default expiry")
+    form.submit
+
+    expect(api_keys_page).to have_generated_api_key
+    expect(ApiKey.find_by!(description: "Default expiry").expires_at).to be_within(1.day).of(
+      6.months.from_now,
+    )
+
+    visit "/admin/api/keys/new"
+    form.field("description").fill_in("Custom expiry")
+    form.field("expiry").select("custom")
+    form.field("expires_at").fill_in(1.hour.ago)
+    form.submit
+    expect(form.field("expires_at")).to have_errors(I18n.t("admin_js.admin.api.expiry.future"))
+
+    expires_at = 2.days.from_now.change(sec: 0)
+    form.field("expires_at").fill_in(expires_at)
+    form.submit
+    expect(api_keys_page).to have_generated_api_key
+    expect(ApiKey.find_by!(description: "Custom expiry").expires_at).to eq_time(expires_at)
+
+    visit "/admin/api/keys/new"
+    form.field("description").fill_in("No expiry")
+    form.field("expiry").select("never")
+    expect(form).to have_an_alert(I18n.t("admin_js.admin.api.expiry.never_warning"))
+    form.submit
+
+    expect(api_keys_page).to have_generated_api_key
+    expect(ApiKey.find_by!(description: "No expiry").expires_at).to be_nil
+  end
+
+  it "marks expired keys in the list" do
+    key = Fabricate(:api_key, description: "Old token")
+    key.update_columns(expires_at: 1.day.ago)
+
+    api_keys_page.visit_page
+
+    expect(api_keys_page).to have_expired_api_key_listed("Old token")
+    expect(api_keys_page).to have_no_expired_api_key_listed("Integration")
   end
 
   it "requires a user when the username from the URL does not exist" do

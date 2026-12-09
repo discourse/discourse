@@ -1,6 +1,15 @@
 import Component from "@glimmer/component";
+import { get } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import BotRoleActions from "discourse/admin/components/bot-role-actions";
+import BotRoleDetails from "discourse/admin/components/bot-role-details";
+import BotRoleKeyAuditLink from "discourse/admin/components/bot-role-key-audit-link";
+import {
+  BOT_ROLES,
+  botRoleText,
+  formatBotRoleDate,
+} from "discourse/admin/lib/bot-roles";
 import formatUsername from "discourse/helpers/format-username";
 import { relativeAge } from "discourse/lib/formatter";
 import getURL from "discourse/lib/get-url";
@@ -35,9 +44,38 @@ function timeAgo(timestamp) {
   });
 }
 
+function roleTitle(role, state) {
+  if (state.state === "absent" && state.pending) {
+    return t("setup.roles.pending");
+  }
+  if (state.expires_at) {
+    return t(`setup.roles.${state.overdue ? "expired" : "until"}.${role}`, {
+      date: formatBotRoleDate(state.expires_at),
+    });
+  }
+  return t(`setup.roles.title.${role}`);
+}
+
 export default class AiExternalAgentSetup extends Component {
   get setup() {
     return this.args.agent.setup;
+  }
+
+  get visibleRoles() {
+    const roles = this.setup.bot_roles;
+    return roles
+      ? BOT_ROLES.filter(
+          (role) => roles[role].state !== "absent" || roles[role].pending
+        )
+      : [];
+  }
+
+  get grantableRoles() {
+    return BOT_ROLES.filter(
+      (role) =>
+        this.setup.bot_roles?.[role].can_grant &&
+        !this.visibleRoles.includes(role)
+    );
   }
 
   get agentGroupNames() {
@@ -118,6 +156,109 @@ export default class AiExternalAgentSetup extends Component {
             </:detail>
           </SetupRow>
 
+          {{#if this.setup.bot_roles}}
+            {{#if this.visibleRoles.length}}
+              {{#each this.visibleRoles as |role|}}
+                {{#let (get this.setup.bot_roles role) as |state|}}
+                  <SetupRow
+                    class="ai-external-agent-setup__role"
+                    @icon="shield-halved"
+                    @state="--idle"
+                    @title={{roleTitle role state}}
+                  >
+                    <:detail>
+                      <BotRoleDetails @state={{state}} />
+                      {{#if
+                        (and
+                          (eq role "admin")
+                          (eq state.state "managed")
+                          (not state.overdue)
+                          this.setup.api_keys.global
+                        )
+                      }}
+                        {{t "setup.roles.global_key"}}
+                      {{/if}}
+                    </:detail>
+                    <:actions>
+                      <BotRoleActions
+                        @activeKeys={{this.setup.api_keys.active}}
+                        @bot={{@agent.user}}
+                        @oneTimeKeyVisible={{@oneTimeKeyVisible}}
+                        @onUpdate={{@onUpdateRoles}}
+                        @returnId={{@agent.id}}
+                        @returnTo="ai_external_agent"
+                        @role={{role}}
+                        @state={{state}}
+                      />
+                      {{#if (eq role (get this.visibleRoles 0))}}
+                        {{#each this.grantableRoles as |availableRole|}}
+                          <BotRoleActions
+                            @activeKeys={{this.setup.api_keys.active}}
+                            @bot={{@agent.user}}
+                            @oneTimeKeyVisible={{@oneTimeKeyVisible}}
+                            @onUpdate={{@onUpdateRoles}}
+                            @returnId={{@agent.id}}
+                            @returnTo="ai_external_agent"
+                            @role={{availableRole}}
+                            @state={{get this.setup.bot_roles availableRole}}
+                          />
+                        {{/each}}
+                      {{/if}}
+                    </:actions>
+                  </SetupRow>
+                {{/let}}
+              {{/each}}
+            {{else}}
+              <SetupRow
+                class="ai-external-agent-setup__role"
+                @icon="circle-info"
+                @state="--idle"
+                @title={{t "setup.roles.none"}}
+              >
+                <:detail>{{t "setup.roles.none_detail"}}</:detail>
+                <:actions>
+                  {{#each this.grantableRoles as |role|}}
+                    <BotRoleActions
+                      @activeKeys={{this.setup.api_keys.active}}
+                      @bot={{@agent.user}}
+                      @oneTimeKeyVisible={{@oneTimeKeyVisible}}
+                      @onUpdate={{@onUpdateRoles}}
+                      @returnId={{@agent.id}}
+                      @returnTo="ai_external_agent"
+                      @role={{role}}
+                      @state={{get this.setup.bot_roles role}}
+                    />
+                  {{/each}}
+                </:actions>
+              </SetupRow>
+            {{/if}}
+          {{/if}}
+
+          {{#let this.setup.bot_roles.admin as |adminRole|}}
+            {{#if
+              (and
+                (eq adminRole.state "absent")
+                (not adminRole.pending)
+                adminRole.key_audit.count
+              )
+            }}
+              <SetupRow
+                @icon="shield-halved"
+                @state="--idle"
+                @title={{t "setup.roles.recent_audit"}}
+              >
+                <:detail>
+                  <BotRoleKeyAuditLink @audit={{adminRole.key_audit}}>
+                    {{botRoleText
+                      "created_keys"
+                      count=adminRole.key_audit.count
+                    }}
+                  </BotRoleKeyAuditLink>
+                </:detail>
+              </SetupRow>
+            {{/if}}
+          {{/let}}
+
           <SetupRow
             @icon={{if
               this.setup.api_keys.global
@@ -169,7 +310,12 @@ export default class AiExternalAgentSetup extends Component {
               {{#if @agent.user}}
                 <LinkTo
                   class="btn btn-default"
-                  @query={{hash username=@agent.user.username}}
+                  @query={{hash
+                    username=@agent.user.username
+                    created_by_id=null
+                    created_from=null
+                    created_through=null
+                  }}
                   @route="adminApiKeys.index"
                 >
                   {{i18n "admin.api.manage_keys"}}
