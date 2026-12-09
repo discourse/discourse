@@ -73,39 +73,100 @@ RSpec.describe "AI Artifact with Data Attributes" do
     end
   end
 
-  it "closes the expanded view when Escape is pressed inside the artifact" do
-    ai_artifact =
+  describe "closing the expanded view with Escape" do
+    let(:topic_path) { "/t/#{topic.slug}/#{topic.id}" }
+
+    def open_expanded_artifact(js: nil)
+      ai_artifact =
+        Fabricate(
+          :ai_artifact,
+          user: author,
+          html: "<button id='inside-artifact'>Inside</button>",
+          js: js,
+          metadata: {
+            public: true,
+          },
+        )
       Fabricate(
-        :ai_artifact,
+        :post,
+        topic: topic,
         user: author,
-        name: "Escape Test Artifact",
-        html: "<button id='inside-artifact'>Inside</button>",
-        metadata: {
-          public: true,
-        },
+        raw: "<div class='ai-artifact' data-ai-artifact-id='#{ai_artifact.id}'></div>",
       )
-    Fabricate(
-      :post,
-      topic: topic,
-      user: author,
-      raw: "<div class='ai-artifact' data-ai-artifact-id='#{ai_artifact.id}'></div>",
-    )
 
-    sign_in(user)
-    visit "/t/#{topic.slug}/#{topic.id}"
+      sign_in(user)
+      visit "/latest"
+      visit topic_path
 
-    find(".ai-artifact__click-to-run button").click
-    find(".ai-artifact__expand-button").click
-    expect(page).to have_css(".ai-artifact__expanded")
+      find(".ai-artifact__click-to-run button").click
+      find(".ai-artifact__expand-button").click
+      expect(page).to have_css(".ai-artifact__expanded")
+    end
 
-    within_frame(find(".ai-artifact__expanded iframe")) do
-      within_frame(find("iframe")) do
+    def within_artifact(&block)
+      within_frame(find(".ai-artifact iframe")) { within_frame(find("iframe"), &block) }
+    end
+
+    def expect_collapsed_on_topic
+      expect(page).to have_no_css(".ai-artifact__expanded")
+      expect(page).to have_current_path(topic_path)
+      expect(page).to have_css(".ai-artifact iframe")
+    end
+
+    it "works after clicking inside the artifact" do
+      open_expanded_artifact
+
+      within_artifact do
         find("#inside-artifact").click
         find("#inside-artifact").send_keys(:escape)
       end
+
+      expect_collapsed_on_topic
     end
 
-    expect(page).to have_no_css(".ai-artifact__expanded")
-    expect(page).to have_no_current_path(/#artifact-fullscreen/, url: true)
+    it "goes back only once when the message arrives several times" do
+      open_expanded_artifact(js: <<~JS)
+        document.getElementById('inside-artifact').addEventListener('click', () => {
+          for (let i = 0; i < 3; i++) {
+            window.parent.postMessage({ type: 'discourse-artifact-escape' }, '*');
+          }
+        });
+      JS
+
+      within_artifact { find("#inside-artifact").click }
+
+      expect_collapsed_on_topic
+    end
+
+    it "works with focus on the artifact's host page" do
+      open_expanded_artifact
+
+      within_frame(find(".ai-artifact iframe")) do
+        page.execute_script("document.body.tabIndex = -1; document.body.focus();")
+        find("body").send_keys(:escape)
+      end
+
+      expect_collapsed_on_topic
+    end
+
+    it "leaves Escape to an artifact that handles it" do
+      open_expanded_artifact(js: <<~JS)
+        window.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            document.body.dataset.escapeHandled = 'true';
+          }
+        });
+      JS
+
+      within_artifact do
+        find("#inside-artifact").click
+        find("#inside-artifact").send_keys(:escape)
+        expect(page).to have_css("body[data-escape-handled='true']")
+      end
+
+      expect(page).to have_css(".ai-artifact__expanded")
+      expect(page).to have_current_path(/#artifact-fullscreen/, url: true)
+    end
   end
 end

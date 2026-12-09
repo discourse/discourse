@@ -15,20 +15,33 @@ export default class AiArtifactComponent extends Component {
   @tracked expanded = false;
   @tracked showingArtifact = false;
 
+  #iframe;
+
+  #handleMessage = (event) => {
+    if (
+      this.expanded &&
+      event.data?.type === "discourse-artifact-escape" &&
+      event.origin === window.location.origin &&
+      event.source &&
+      event.source === this.#iframe?.contentWindow
+    ) {
+      this.toggleView();
+    }
+  };
+
   constructor() {
     super(...arguments);
     this.keydownHandler = this.handleKeydown.bind(this);
     this.popStateHandler = this.handlePopState.bind(this);
-    this.messageHandler = this.handleMessage.bind(this);
     window.addEventListener("popstate", this.popStateHandler);
-    window.addEventListener("message", this.messageHandler);
+    window.addEventListener("message", this.#handleMessage);
   }
 
   willDestroy() {
     super.willDestroy(...arguments);
     window.removeEventListener("keydown", this.keydownHandler);
     window.removeEventListener("popstate", this.popStateHandler);
-    window.removeEventListener("message", this.messageHandler);
+    window.removeEventListener("message", this.#handleMessage);
   }
 
   get requireClickToRun() {
@@ -129,21 +142,8 @@ export default class AiArtifactComponent extends Component {
 
   @action
   handleKeydown(event) {
-    if (event.key === "Escape" || event.key === "Esc") {
-      history.back();
-    }
-  }
-
-  @action
-  handleMessage(event) {
-    if (
-      this.expanded &&
-      event.data?.type === "discourse-artifact-escape" &&
-      event.origin === window.location.origin &&
-      event.source &&
-      event.source === this.iframe?.contentWindow
-    ) {
-      history.back();
+    if ((event.key === "Escape" || event.key === "Esc") && this.expanded) {
+      this.toggleView();
     }
   }
 
@@ -185,7 +185,7 @@ export default class AiArtifactComponent extends Component {
 
   @action
   registerIframe(element) {
-    this.iframe = element;
+    this.#iframe = element;
   }
 
   @action

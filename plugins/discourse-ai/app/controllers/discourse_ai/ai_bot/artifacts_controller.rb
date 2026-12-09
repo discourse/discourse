@@ -263,12 +263,16 @@ module DiscourseAi
               }
             });
 
-            // Key presses inside an iframe never reach the forum page
+            // Keydown doesn't cross frames, so pass Escape up for the forum to close fullscreen.
+            // Wait for the artifact's own listeners: preventDefault keeps Escape for the artifact.
             window.addEventListener('keydown', function(event) {
-              if (event.defaultPrevented) return;
-              if (event.key === 'Escape' || event.key === 'Esc') {
-                window.parent.postMessage({ type: 'discourse-artifact-escape' }, '*');
-              }
+              if (event.key !== 'Escape' && event.key !== 'Esc') return;
+              if (event.repeat || event.isComposing) return;
+              setTimeout(function() {
+                if (!event.defaultPrevented) {
+                  window.parent.postMessage({ type: 'discourse-artifact-escape' }, '*');
+                }
+              }, 0);
             });
           </script>
         JAVASCRIPT
