@@ -125,6 +125,31 @@ describe "discourse_post_event_recurrence" do
 
     before { post_event_1.update!(recurrence: "every_week") }
 
+    it "keeps the series RSVP while editing the first future occurrence" do
+      event = Fabricate(:event, original_starts_at: 1.day.from_now, recurrence: "every_week")
+      invitee =
+        DiscourseEvents::Events::Invitee.create_attendance!(
+          going_recurring_user.id,
+          event.id,
+          :going,
+          recurring: true,
+        )
+      DiscourseEvents::Events::OccurrenceResponse.respond!(
+        event:,
+        guardian: going_recurring_user.guardian,
+        starts_at: event.starts_at,
+        status: "not_going",
+      )
+
+      event.update!(original_ends_at: event.starts_at + 3.hours)
+      expect(invitee.reload).to be_recurring
+      expect(invitee.status).to eq(DiscourseEvents::Events::Invitee.statuses[:not_going])
+
+      event.update!(original_starts_at: event.starts_at + 1.hour)
+      expect(invitee.reload.status).to eq(DiscourseEvents::Events::Invitee.statuses[:not_going])
+      expect(invitee).to be_recurring
+    end
+
     it "clears non-recurring going invitees and keeps recurring ones" do
       DiscourseEvents::Events::Invitee.create_attendance!(
         going_once_user.id,
@@ -147,6 +172,63 @@ describe "discourse_post_event_recurrence" do
       expect(recurring.status).to eq(DiscourseEvents::Events::Invitee.statuses[:going])
       expect(recurring.recurring).to eq(true)
     end
+  end
+
+  it "keeps adjacent daily responses distinct across a date-line timezone change" do
+    first = Time.find_zone!("Pacific/Kiritimati").local(2020, 9, 16, 19)
+    event =
+      Fabricate(
+        :event,
+        recurrence: "every_day",
+        timezone: "Pacific/Kiritimati",
+        original_starts_at: first,
+      )
+    guest = Fabricate(:user)
+    responses = DiscourseEvents::Events::OccurrenceResponse
+    responses.respond!(event:, guardian: guest.guardian, starts_at: first + 1.day, status: "going")
+    responses.respond!(
+      event:,
+      guardian: guest.guardian,
+      starts_at: first + 2.days,
+      status: "interested",
+    )
+    keys = [first + 1.day, first + 2.days].map { |start| event.occurrence_key(start) }
+
+    event.update!(timezone: "Pacific/Honolulu", original_starts_at: first + 1.day)
+
+    answers =
+      keys.map do |key|
+        start = event.resolve_occurrence(key:).fetch(:starts_at)
+        [start, responses.attendance(event, start).pick("effective.status")]
+      end
+    statuses = DiscourseEvents::Events::Invitee.statuses
+    expect(answers).to eq(
+      [[first + 2.days, statuses[:going]], [first + 3.days, statuses[:interested]]],
+    )
+    expect(event.resolve_occurrence(starts_at: first + 2.days)).to be_nil
+  end
+
+  it "uses the nominal UTC date for all-day links and the latest schedule for rollover" do
+    start = Time.utc(2021, 3, 8)
+    event =
+      Fabricate(
+        :event,
+        recurrence: "every_week",
+        all_day: true,
+        timezone: "America/New_York",
+        original_starts_at: start,
+      )
+    stale_event = DiscourseEvents::Events::Event.find(event.id)
+    key = event.occurrence_key(start)
+    expect(key).to end_with("2021-03-08")
+    next_start =
+      event.recurring_occurrences(after: start + 1.second, limit: 1).first.fetch(:starts_at)
+    expect(next_start).to eq_time(start + 1.week)
+
+    event.update!(original_starts_at: start + 1.day)
+    stale_event.set_next_recurrent_event_date
+    expect(stale_event.reload.starts_at).to eq_time(start + 1.day)
+    expect(stale_event.resolve_occurrence(key:)).to be_nil
   end
 
   context "when the recurring event is closed" do

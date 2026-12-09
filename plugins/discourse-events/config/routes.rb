@@ -12,11 +12,15 @@ DiscourseEvents::Engine.routes.draw do
       }
   get "/discourse-post-event/events/agenda" => "events#agenda", :defaults => { format: :json }
   get "/discourse-post-event/events/:id" => "events#show"
+  get "/discourse-post-event/events/:event_id/occurrences/participants" =>
+        "occurrence_participants#index"
   delete "/discourse-post-event/events/:id" => "events#destroy"
   post "/discourse-post-event/events/:id/csv-bulk-invite" => "events#csv_bulk_invite"
   post "/discourse-post-event/events/:id/bulk-invite" => "events#bulk_invite", :format => :json
   post "/discourse-post-event/events/:id/invite" => "events#invite"
   put "/discourse-post-event/events/:event_id/invitees/:invitee_id" => "invitees#update"
+  get "/discourse-post-event/events/:event_id/occurrences" => "occurrences#index"
+  put "/discourse-post-event/events/:event_id/occurrences" => "occurrences#update"
   post "/discourse-post-event/events/:event_id/invitees" => "invitees#create"
   get "/discourse-post-event/events/:post_id/invitees" => "invitees#index"
   delete "/discourse-post-event/events/:post_id/invitees/:id" => "invitees#destroy"

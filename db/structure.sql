@@ -175,6 +175,24 @@ END;
 $$;
 
 
+--
+-- Name: discourse_event_advance_post_generation(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.discourse_event_advance_post_generation() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  DELETE FROM discourse_post_event_invitees WHERE post_id = OLD.id;
+  INSERT INTO discourse_event_post_generations (post_id, generation)
+  SELECT id, 1 FROM posts WHERE id = OLD.id
+  ON CONFLICT (post_id) DO UPDATE
+  SET generation = discourse_event_post_generations.generation + 1;
+  RETURN NULL;
+END;
+$$;
+
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
@@ -5140,6 +5158,47 @@ ALTER SEQUENCE public.discourse_calendar_post_event_dates_id_seq OWNED BY public
 
 
 --
+-- Name: discourse_event_occurrence_responses; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.discourse_event_occurrence_responses (
+    id bigint NOT NULL,
+    invitee_id bigint NOT NULL,
+    starts_at timestamp(6) without time zone NOT NULL,
+    status integer NOT NULL
+);
+
+
+--
+-- Name: discourse_event_occurrence_responses_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.discourse_event_occurrence_responses_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: discourse_event_occurrence_responses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.discourse_event_occurrence_responses_id_seq OWNED BY public.discourse_event_occurrence_responses.id;
+
+
+--
+-- Name: discourse_event_post_generations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.discourse_event_post_generations (
+    post_id integer NOT NULL,
+    generation bigint NOT NULL
+);
+
+
+--
 -- Name: discourse_kanban_board_histories; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -5375,7 +5434,8 @@ CREATE TABLE public.discourse_post_event_events (
     image_upload_id bigint,
     livestream boolean DEFAULT false NOT NULL,
     recording_url character varying(1000),
-    allow_anonymous_livestream boolean DEFAULT false NOT NULL
+    allow_anonymous_livestream boolean DEFAULT false NOT NULL,
+    schedule_history jsonb DEFAULT '[]'::jsonb NOT NULL
 );
 
 
@@ -15400,6 +15460,13 @@ ALTER TABLE ONLY public.discourse_calendar_post_event_dates ALTER COLUMN id SET 
 
 
 --
+-- Name: discourse_event_occurrence_responses id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_event_occurrence_responses ALTER COLUMN id SET DEFAULT nextval('public.discourse_event_occurrence_responses_id_seq'::regclass);
+
+
+--
 -- Name: discourse_kanban_board_histories id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -18158,6 +18225,22 @@ ALTER TABLE ONLY public.discourse_calendar_disabled_holidays
 
 ALTER TABLE ONLY public.discourse_calendar_post_event_dates
     ADD CONSTRAINT discourse_calendar_post_event_dates_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: discourse_event_occurrence_responses discourse_event_occurrence_responses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_event_occurrence_responses
+    ADD CONSTRAINT discourse_event_occurrence_responses_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: discourse_event_post_generations discourse_event_post_generations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_event_post_generations
+    ADD CONSTRAINT discourse_event_post_generations_pkey PRIMARY KEY (post_id);
 
 
 --
@@ -21116,6 +21199,13 @@ CREATE INDEX idx_notifications_speedup_unread_count ON public.notifications USIN
 --
 
 CREATE UNIQUE INDEX idx_on_decision_model_id_usage_date_85aaac4721 ON public.decision_model_credit_daily_usages USING btree (decision_model_id, usage_date);
+
+
+--
+-- Name: idx_on_invitee_id_starts_at_1dafbe63d5; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_on_invitee_id_starts_at_1dafbe63d5 ON public.discourse_event_occurrence_responses USING btree (invitee_id, starts_at);
 
 
 --
@@ -26747,6 +26837,13 @@ CREATE TRIGGER category_settings_require_topic_approval_readonly BEFORE INSERT O
 
 
 --
+-- Name: discourse_post_event_events discourse_event_advance_post_generation; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER discourse_event_advance_post_generation AFTER DELETE ON public.discourse_post_event_events FOR EACH ROW EXECUTE FUNCTION public.discourse_event_advance_post_generation();
+
+
+--
 -- Name: discourse_rss_polling_rss_feeds discourse_rss_polling_rss_feeds_author_readonly; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -26881,6 +26978,14 @@ ALTER TABLE ONLY public.ask_ai_report_subject_asks
 
 
 --
+-- Name: discourse_event_post_generations fk_rails_9cb9a3d082; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_event_post_generations
+    ADD CONSTRAINT fk_rails_9cb9a3d082 FOREIGN KEY (post_id) REFERENCES public.posts(id) ON DELETE CASCADE;
+
+
+--
 -- Name: reviewable_notes fk_rails_9ea278a8aa; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -27009,6 +27114,14 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_categories
 
 
 --
+-- Name: discourse_event_occurrence_responses fk_rails_ebe616be96; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_event_occurrence_responses
+    ADD CONSTRAINT fk_rails_ebe616be96 FOREIGN KEY (invitee_id) REFERENCES public.discourse_post_event_invitees(id) ON DELETE CASCADE;
+
+
+--
 -- Name: javascript_caches fk_rails_ed33506dbd; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -27049,6 +27162,9 @@ SET search_path TO "$user", public;
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261207185209'),
 ('20261207180000'),
+('20261207000841'),
+('20261206130838'),
+('20261205183509'),
 ('20261203171737'),
 ('20261203073329'),
 ('20261203035243'),

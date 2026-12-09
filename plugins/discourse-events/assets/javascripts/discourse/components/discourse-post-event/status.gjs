@@ -34,6 +34,7 @@ const GoingDropdown = <template>
       <DButton
         class="btn-transparent"
         @action={{@status.goingThisEvent}}
+        @disabled={{@status.goingButtonDisabled}}
         @icon="check"
         @label="discourse_post_event.models.invitee.this_event"
       />
@@ -47,18 +48,19 @@ const GoingDropdown = <template>
       <DButton
         class="btn-transparent"
         @action={{@status.goingAllFollowing}}
+        @disabled={{@status.goingButtonDisabled}}
         @icon="arrows-rotate"
         @label="discourse_post_event.models.invitee.this_and_following"
       />
     </dropdown.item>
-    {{#if @status.isGoing}}
+    {{#if (or @status.isGoing @status.isGoingAllFollowing)}}
       <dropdown.divider />
       <dropdown.item class="going-leave">
         <DButton
           class="btn-transparent --danger"
           @action={{@status.leaveFromGoingMenu}}
           @icon="xmark"
-          @label="discourse_post_event.models.invitee.leave_event"
+          @label={{@status.leaveLabel}}
         />
       </dropdown.item>
     {{/if}}
@@ -97,7 +99,9 @@ export default class DiscoursePostEventStatus extends Component {
   }
 
   get watchingInviteeStatus() {
-    return this.args.event.watchingInvitee?.status;
+    return this.args.occurrence
+      ? this.args.occurrence.status
+      : this.args.event.watchingInvitee?.status;
   }
 
   get isGoing() {
@@ -117,23 +121,45 @@ export default class DiscoursePostEventStatus extends Component {
   }
 
   get isGoingAllFollowing() {
-    return this.isGoing && this.args.event.watchingInvitee?.recurring;
+    return this.args.event.watchingInvitee?.recurring && this.hasSeriesMenu;
   }
 
   get goingButtonDisabled() {
-    return this.args.event.atCapacity && !this.isGoing;
+    return this.args.saving || (this.atCapacity && !this.isGoing);
+  }
+
+  get goingMenuDisabled() {
+    return (
+      this.args.saving ||
+      (this.goingButtonDisabled && !this.isGoingAllFollowing)
+    );
+  }
+
+  get atCapacity() {
+    return this.args.occurrence?.at_capacity ?? this.args.event.atCapacity;
+  }
+
+  get hasSeriesMenu() {
+    return (
+      this.args.event.recurrence &&
+      (!this.args.occurrence || this.args.occurrence.current)
+    );
+  }
+
+  get leaveLabel() {
+    return this.args.occurrence && this.args.event.watchingInvitee?.recurring
+      ? "discourse_post_event.occurrences.leave_series"
+      : "discourse_post_event.models.invitee.leave_event";
   }
 
   get goingTriggerIcon() {
     return this.isGoingAllFollowing ? "arrows-rotate" : "check";
   }
 
-  get goingTriggerLabel() {
-    return i18n(
-      this.args.event.atCapacity
-        ? "discourse_post_event.models.event.full"
-        : "discourse_post_event.models.invitee.status.going"
-    );
+  get goingLabelKey() {
+    return this.atCapacity && (!this.args.occurrence || !this.isGoing)
+      ? "discourse_post_event.models.event.full"
+      : "discourse_post_event.models.invitee.status.going";
   }
 
   @action
@@ -147,7 +173,12 @@ export default class DiscoursePostEventStatus extends Component {
       const invitee = this.args.event.watchingInvitee;
       this.calendarPrompt = null;
 
+      if (this.args.occurrence && !invitee?.recurring) {
+        await this.#respondToOccurrence(null);
+        return;
+      }
       await this.discoursePostEventApi.leaveEvent(this.args.event, invitee);
+      await this.args.onSeriesChange?.();
 
       this.appEvents.trigger("calendar:invitee-left-event", {
         invitee,
@@ -178,6 +209,12 @@ export default class DiscoursePostEventStatus extends Component {
 
   @action
   async changeWatchingInviteeStatus(status) {
+    if (this.args.occurrence) {
+      await this.#setAttendance({
+        status: this.watchingInviteeStatus === status ? null : status,
+      });
+      return;
+    }
     const watching = this.args.event.watchingInvitee;
 
     if (!watching) {
@@ -197,9 +234,8 @@ export default class DiscoursePostEventStatus extends Component {
 
   #changingToPositiveRSVP(previousStatus) {
     return (
-      ["going", "interested"].includes(
-        this.args.event.watchingInvitee?.status
-      ) && !["going", "interested"].includes(previousStatus)
+      ["going", "interested"].includes(this.watchingInviteeStatus) &&
+      !["going", "interested"].includes(previousStatus)
     );
   }
 
@@ -212,7 +248,24 @@ export default class DiscoursePostEventStatus extends Component {
     );
   }
 
+  async #respondToOccurrence(status) {
+    const saved = await this.args.onRespond(status);
+    if (saved?.current) {
+      this.appEvents.trigger("calendar:update-invitee-status", {
+        postId: this.args.event.id,
+        status: saved.status,
+      });
+    }
+  }
+
   async #setAttendance(payload) {
+    if (payload.recurring !== undefined && this.args.occurrence) {
+      payload = {
+        ...payload,
+        current_occurrence_key: this.args.occurrence.occurrence_key,
+      };
+    }
+
     if (!this.currentUser) {
       if (!payload.status) {
         return;
@@ -222,8 +275,13 @@ export default class DiscoursePostEventStatus extends Component {
       const register = () =>
         deferAnonymousAction(this, "rsvp_event", {
           event_id: event.id,
-          status: payload.status,
+          ...payload,
           recurring: payload.recurring ?? false,
+          ...(payload.recurring === undefined &&
+            this.args.occurrence && {
+              occurrence_key: this.args.occurrence.occurrence_key,
+              occurrence_starts_at: this.args.occurrence.starts_at,
+            }),
         });
       const topic = event.post?.topic;
       if (event.isZoomLivestream && event.allowAnonymousLivestream && topic) {
@@ -234,18 +292,24 @@ export default class DiscoursePostEventStatus extends Component {
     }
 
     const event = this.args.event;
-    const previousStatus = event.watchingInvitee?.status;
+    const previousStatus = this.watchingInviteeStatus;
     let rsvpSuccess = false;
     try {
       const data = { status: payload.status, postId: event.id };
       this.calendarPrompt = null;
 
-      if (event.watchingInvitee) {
+      if (this.args.occurrence && payload.recurring === undefined) {
+        await this.#respondToOccurrence(payload.status);
+      } else if (event.watchingInvitee) {
         await this.discoursePostEventApi.updateEventAttendance(event, payload);
         this.appEvents.trigger("calendar:update-invitee-status", data);
       } else {
         await this.discoursePostEventApi.joinEvent(event, payload);
         this.appEvents.trigger("calendar:create-invitee-status", data);
+      }
+
+      if (payload.recurring !== undefined) {
+        await this.args.onSeriesChange?.();
       }
 
       rsvpSuccess = true;
@@ -259,9 +323,12 @@ export default class DiscoursePostEventStatus extends Component {
           const hasSubscription = await this.#hasCalendarSubscription();
           if (
             !this.isDestroying &&
-            this.args.event.watchingInvitee?.status === payload.status
+            this.watchingInviteeStatus === payload.status
           ) {
-            this.calendarPrompt = { hasSubscription };
+            this.calendarPrompt = {
+              hasSubscription,
+              occurrence: payload.recurring ? null : this.args.occurrence,
+            };
           }
         } catch {
           // Don't worry about showing the prompt if the subscription check fails, it's nonessential.
@@ -280,6 +347,11 @@ export default class DiscoursePostEventStatus extends Component {
         )
       }}
     >
+      {{#if @attendanceLabel}}
+        <span
+          class="event-occurrences__rsvp-label sr-only"
+        >{{@attendanceLabel}}</span>
+      {{/if}}
       <PluginOutlet
         @name="discourse-post-event-status-buttons"
         @outletArgs={{lazyHash event=@event}}
@@ -293,17 +365,17 @@ export default class DiscoursePostEventStatus extends Component {
                 markAsGoing=(fn this.changeWatchingInviteeStatus "going")
               }}
             >
-              {{#if @event.recurrence}}
+              {{#if this.hasSeriesMenu}}
                 {{#if this.site.mobileView}}
                   <DMenu
                     class={{dConcatClass
                       "going-button"
                       (goingButtonClass this.isGoing)
                     }}
-                    @disabled={{this.goingButtonDisabled}}
+                    @disabled={{this.goingMenuDisabled}}
                     @icon={{this.goingTriggerIcon}}
                     @identifier="discourse-post-event-going-menu"
-                    @label={{this.goingTriggerLabel}}
+                    @label={{i18n this.goingLabelKey}}
                     @modalForMobile={{true}}
                     @onRegisterApi={{this.registerGoingMenu}}
                   >
@@ -323,14 +395,10 @@ export default class DiscoursePostEventStatus extends Component {
                       @ariaPressed={{this.isGoing}}
                       @disabled={{this.goingButtonDisabled}}
                       @icon={{this.goingTriggerIcon}}
-                      @label={{if
-                        @event.atCapacity
-                        "discourse_post_event.models.event.full"
-                        "discourse_post_event.models.invitee.status.going"
-                      }}
+                      @label={{this.goingLabelKey}}
                     />
                     <combo.Menu
-                      @disabled={{this.goingButtonDisabled}}
+                      @disabled={{this.goingMenuDisabled}}
                       @identifier="discourse-post-event-going-menu"
                       @onRegisterApi={{this.registerGoingMenu}}
                     >
@@ -348,11 +416,7 @@ export default class DiscoursePostEventStatus extends Component {
                   @ariaPressed={{this.isGoing}}
                   @disabled={{this.goingButtonDisabled}}
                   @icon="check"
-                  @label={{if
-                    @event.atCapacity
-                    "discourse_post_event.models.event.full"
-                    "discourse_post_event.models.invitee.status.going"
-                  }}
+                  @label={{this.goingLabelKey}}
                 />
               {{/if}}
             </PluginOutlet>
@@ -376,6 +440,7 @@ export default class DiscoursePostEventStatus extends Component {
               }}
               @action={{fn this.changeWatchingInviteeStatus "interested"}}
               @ariaPressed={{this.isInterested}}
+              @disabled={{@saving}}
               @icon="star"
               @label="discourse_post_event.models.invitee.status.interested"
             />
@@ -398,6 +463,7 @@ export default class DiscoursePostEventStatus extends Component {
                 }}
                 @action={{fn this.changeWatchingInviteeStatus "not_going"}}
                 @ariaPressed={{this.isNotGoing}}
+                @disabled={{@saving}}
                 @icon="xmark"
                 @label="discourse_post_event.models.invitee.status.not_going"
               />
@@ -410,6 +476,7 @@ export default class DiscoursePostEventStatus extends Component {
       <CalendarPrompt
         @event={{@event}}
         @hasSubscription={{this.calendarPrompt.hasSubscription}}
+        @occurrence={{this.calendarPrompt.occurrence}}
       />
     {{/if}}
   </template>

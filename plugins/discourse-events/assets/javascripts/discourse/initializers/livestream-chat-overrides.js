@@ -44,12 +44,14 @@ function updateEventStyles(container) {
     .forEach((cooked) => showCustomBBCode(cooked, status === GOING));
 }
 
-function onAttendanceChange(container, { status }) {
+function onAttendanceChange(container, { postId, status }) {
+  const topic = container.lookup("controller:topic").model;
+  if (!topic || topic.postStream.findPostIdForPostNumber(1) !== postId) {
+    return;
+  }
   // the topic is serialized once per visit, so the answer is kept in sync to
   // survive later navigation within the topic
-  container
-    .lookup("controller:topic")
-    .model?.set("event_watching_invitee_status", status ?? null);
+  topic.set("event_watching_invitee_status", status ?? null);
 
   updateEventStyles(container);
 }

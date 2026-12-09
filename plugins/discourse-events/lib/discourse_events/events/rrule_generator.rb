@@ -45,6 +45,7 @@ module DiscourseEvents
           generate_hash(
             DiscourseEvents::Events::RRuleConfigurator.rule(
               recurrence_until:,
+              floating: show_local_time,
               recurrence:,
               starts_at:,
             ),

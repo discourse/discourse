@@ -16,6 +16,7 @@ module DiscourseEvents
                  :post,
                  :duration,
                  :occurrences,
+                 :occurrence_key,
                  :all_day,
                  :custom_fields
 
@@ -47,6 +48,14 @@ module DiscourseEvents
         }
       end
 
+      def include_occurrence_key?
+        object.recurring? && object.starts_at.present?
+      end
+
+      def occurrence_key
+        object.occurrence_key(object.starts_at)
+      end
+
       def include_rrule?
         object.recurring?
       end
@@ -54,8 +63,8 @@ module DiscourseEvents
       def rrule
         return nil unless include_rrule?
 
-        timezone_starts_at = object.original_starts_at.in_time_zone(object.timezone)
-        timezone_recurrence_until = object.recurrence_until&.in_time_zone(object.timezone)
+        timezone_starts_at = object.original_starts_at.in_time_zone(object.rrule_timezone)
+        timezone_recurrence_until = object.recurrence_until&.in_time_zone(object.rrule_timezone)
 
         DiscourseEvents::Events::RRuleGenerator.generate_string(
           starts_at: timezone_starts_at,

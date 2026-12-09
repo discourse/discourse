@@ -5,6 +5,7 @@ const ToggleInvitees = <template>
   <ul class="nav nav-pills invitees-type-filter">
     <li>
       <button
+        aria-pressed={{if (eq @viewType "going") "true" "false"}}
         class={{dConcatClass
           "toggle-going"
           (if (eq @viewType "going") "active")
@@ -17,6 +18,7 @@ const ToggleInvitees = <template>
     </li>
     <li>
       <button
+        aria-pressed={{if (eq @viewType "interested") "true" "false"}}
         class={{dConcatClass
           "toggle-interested"
           (if (eq @viewType "interested") "active")
@@ -29,6 +31,7 @@ const ToggleInvitees = <template>
     </li>
     <li>
       <button
+        aria-pressed={{if (eq @viewType "not_going") "true" "false"}}
         class={{dConcatClass
           "toggle-not-going"
           (if (eq @viewType "not_going") "active")

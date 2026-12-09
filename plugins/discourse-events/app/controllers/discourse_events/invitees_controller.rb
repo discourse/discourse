@@ -2,6 +2,12 @@
 
 module DiscourseEvents
   class InviteesController < BaseController
+    rescue_from Events::OccurrenceResponse::AtCapacity do
+      render_json_error(
+        I18n.t("discourse_post_event.errors.models.event.max_attendees_reached"),
+        422,
+      )
+    end
     requires_login except: %i[index]
 
     def index
@@ -10,6 +16,7 @@ module DiscourseEvents
           post_id: params[:post_id],
           filter: params[:filter],
           type: params[:type],
+          occurrence_key: params[:occurrence_key],
           occurrence_starts_at: params[:occurrence_starts_at],
           recurrence_scope: params[:recurrence_scope] || "this_event",
         },
@@ -20,6 +27,7 @@ module DiscourseEvents
         end
         on_failed_policy(:can_see_event) { raise Discourse::InvalidAccess }
         on_model_not_found(:event) { raise Discourse::NotFound }
+        on_model_not_found(:occurrence) { raise Discourse::NotFound }
         on_failed_contract { raise Discourse::InvalidParameters }
       end
     end
@@ -28,6 +36,7 @@ module DiscourseEvents
       DiscourseEvents::Events::UpdateInvitee.call(
         params: {
           status: params.dig(:invitee, :status),
+          current_occurrence_key: params.dig(:invitee, :current_occurrence_key),
           recurring: params.dig(:invitee, :recurring) || false,
           event_id: params[:event_id],
           invitee_id: params[:invitee_id],
@@ -55,6 +64,7 @@ module DiscourseEvents
       DiscourseEvents::Events::CreateInvitee.call(
         params: {
           status: params[:invitee][:status],
+          current_occurrence_key: params[:invitee][:current_occurrence_key],
           recurring: params[:invitee][:recurring] || false,
           user_id: params[:invitee][:user_id],
           event_id: params[:event_id],
@@ -73,6 +83,10 @@ module DiscourseEvents
         end
         on_model_not_found(:event) { raise Discourse::NotFound }
         on_model_not_found(:user) { raise Discourse::NotFound }
+        on_model_not_found(:invitee) do |result|
+          raise result.exception if result.exception.is_a?(Discourse::InvalidParameters)
+          render(json: failed_json, status: :unprocessable_entity)
+        end
         on_failed_contract { raise Discourse::InvalidParameters }
         on_failure { render(json: failed_json, status: :unprocessable_entity) }
       end

@@ -1,6 +1,5 @@
 import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
-import getURL from "discourse/lib/get-url";
 import lightbox from "discourse/lib/lightbox";
 
 const setupLightbox = modifier((element, _positional, { post }) => {
@@ -51,7 +50,11 @@ export default <template>
       }}
     >
       {{#if @linkToPost}}
-        <a href={{getURL @postUrl}} rel="noopener noreferrer">
+        <a
+          class={{if @recurring "raw-link"}}
+          href={{@postUrl}}
+          rel="noopener noreferrer"
+        >
           <img alt={{@alt}} src={{@imageUpload.url}} />
         </a>
       {{else}}

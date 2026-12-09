@@ -267,6 +267,37 @@ describe "Post event" do
     expect(event.invitees.count).to eq(2)
   end
 
+  it "lets organizers browse a date’s participants without editing them" do
+    post =
+      PostCreator.create!(
+        admin,
+        title: "Weekly meetup",
+        raw: "[event start='2222-02-22 19:00' status='public' recurrence='every_week']\n[/event]",
+      )
+    [admin, user].each do |attendee|
+      Fabricate(
+        :post_event_invitee,
+        event: post.event,
+        user: attendee,
+        status: DiscourseEvents::Events::Invitee.statuses[:going],
+      )
+    end
+
+    stub_const(DiscourseEvents::OccurrenceParticipantsController, :PAGE_SIZE, 1) do
+      visit(post.topic.url)
+      find(".event-occurrences__attendance button").click
+      within(".occurrence-participants") do
+        expect(page).to have_css(".invitee", count: 1)
+        click_button(I18n.t("js.discourse_post_event.occurrence_participants.load_more"))
+        expect(page).to have_css(".invitee", count: 2)
+        expect(page).to have_no_css(".remove-invitee")
+        find("input").fill_in(with: user.username)
+        expect(page).to have_css(".invitee", count: 1)
+        expect(page).to have_css("[data-user-card='#{user.username}']")
+      end
+    end
+  end
+
   it "does not show participants button when event is standalone" do
     title = "My standalone event"
     raw = "[event name='standalone-event' status='standalone' start='2222-02-22 00:00']\n[/event]"
@@ -322,6 +353,59 @@ describe "Post event" do
       )
     end
 
+    it "switches a series RSVP back to the current meeting" do
+      post =
+        PostCreator.create!(
+          admin,
+          title: "Weekly game night",
+          raw: "[event status='public' start='2222-02-22 19:00' recurrence='every_week']\n[/event]",
+        )
+      visit(post.topic.url)
+      post_event_page.going_all_following
+      expect(post_event_page).to have_pressed_status(:going)
+      post_event_page.going_this_event
+      post_event_page.select_occurrence(2)
+      expect(post_event_page).to have_pressed_status(:going, pressed: false)
+      post_event_page.select_occurrence(1)
+      expect(post_event_page).to have_pressed_status(:going)
+    end
+
+    it "keeps a single-date exception to a recurring RSVP after reload" do
+      post =
+        PostCreator.create!(
+          admin,
+          title: "Weekly board game night",
+          raw: "[event status='public' start='2222-02-22 19:00' recurrence='every_week']\n[/event]",
+        )
+
+      visit(post.topic.url)
+      post_event_page.going_all_following
+      expect(post_event_page).to have_pressed_status(:going)
+
+      post_event_page.select_occurrence(2)
+      expect(post_event_page).to have_pressed_status(:going)
+      post_event_page.not_going
+      expect(post_event_page).to have_pressed_status(:not_going)
+
+      clipboard = PageObjects::CDP.new
+      clipboard.allow_clipboard
+      post_event_page.open_more_menu
+      find(".event-occurrences__copy").click
+      expect(page).to have_css(".event-occurrences__copy.ok")
+      invite_url = URI(clipboard.read_clipboard)
+
+      visit(post.topic.url)
+      expect(post_event_page).to have_pressed_status(:going)
+      visit(invite_url.request_uri)
+      expect(post_event_page).to have_pressed_status(:not_going)
+
+      visit(post.topic.url)
+      post_event_page.select_occurrence(3)
+      expect(post_event_page).to have_pressed_status(:going)
+      find(".event-occurrences__attendance button").click
+      expect(page).to have_css(".occurrence-participants [data-user-card='#{rsvp_user.username}']")
+    end
+
     it "offers RSVP buttons without a dropdown and marks only the chosen status on a one-off event" do
       raw = "[event status='public' start='2222-02-22 14:22']\n[/event]"
       post = PostCreator.create!(admin, title: "My test meetup event", raw:)
@@ -358,6 +442,27 @@ describe "Post event" do
     end
   end
 
+  it "opens only the replacement event’s own links after the post is edited" do
+    freeze_time Time.utc(2026, 8, 31)
+    raw = "[event start='2026-09-01 10:00' status='public' recurrence='every_week']\n[/event]"
+    post = PostCreator.create!(admin, title: "A recurring event in this topic", raw:)
+    second = Time.utc(2026, 9, 8, 10)
+    link = -> do
+      "#{post.url}?event_occurrence=#{post.id}_#{post.reload.event.occurrence_key(second)}"
+    end
+    original_link = link.call
+
+    PostRevisor.new(post).revise!(admin, raw: "The original series has ended.")
+    PostRevisor.new(post.reload).revise!(admin, raw:)
+    visit(original_link)
+    expect(page).to have_link(I18n.t("js.discourse_post_event.occurrences.view_event"))
+    expect(page).to have_no_css(".going-button")
+
+    visit(link.call)
+    expect(page).to have_css(".event-dates time[datetime]:not([hidden])", text: "September 8")
+    expect(post_event_page).to have_going_button
+  end
+
   it "keeps showing the last occurrence of an expired recurring event" do
     freeze_time Time.utc(2026, 8, 31)
     raw = <<~MD
@@ -366,6 +471,13 @@ describe "Post event" do
     MD
     post = PostCreator.create!(admin, title: "An expired recurring event", raw:)
     PostCreator.create!(admin, topic_id: post.topic_id, raw: "Minutes of the last meeting")
+
+    first_date_link = "#{post.topic.url}?event_occurrence=#{post.id}_2026-09-01T10:00:00.000Z"
+    freeze_time Time.utc(2026, 9, 1, 11)
+    visit(first_date_link)
+    expect(page).to have_css(".event-dates time[datetime]:not([hidden])", text: "September 1")
+    expect(page).to have_css(".status.expired")
+    expect(page).to have_no_css(".event-status .going-button")
 
     [1, 8, 15, 22].each do |day|
       freeze_time Time.utc(2026, 9, day, 11, 1)
@@ -379,6 +491,12 @@ describe "Post event" do
     expect(page).to have_css(".event-date .day", text: "22")
     expect(page).to have_css(".event-dates .discourse-local-date")
     expect(page).to have_css("#post_2", text: "Minutes of the last meeting")
+
+    visit(first_date_link)
+    expect(page).to have_css(".event-dates time", text: "September 1, 2026")
+    expect(page).to have_no_css(".event-occurrences__date")
+    expect(page).to have_css(".status.expired")
+    expect(page).to have_no_css(".event-status .going-button")
   end
 
   context "with DST handling for recurring events" do
@@ -416,8 +534,12 @@ describe "Post event" do
 
         visit(post.topic.url)
 
-        expect(page).to have_css(".event-date .month", text: expected_month) if expected_month
-        expect(page).to have_css(".event-date .day", text: expected_day) if expected_day
+        if expected_month && expected_day
+          expect(page).to have_css(
+            ".event-dates time[datetime]:not([hidden])",
+            text: /#{expected_month}[a-z]* #{expected_day}\b/i,
+          )
+        end
         expect(page).to have_css(".discourse-local-date", text: expected_time)
       end
     end
@@ -639,7 +761,7 @@ describe "Post event" do
   end
 
   context "with add to calendar from more menu" do
-    it "includes rrule for recurring events" do
+    it "exports either the recurring series or only the selected date" do
       admin.user_option.update!(default_calendar: "ics")
 
       title = "Weekly standup"
@@ -659,6 +781,16 @@ describe "Post event" do
 
       expect(ics_content).to include("RRULE:")
       expect(ics_content).to include("FREQ=WEEKLY")
+
+      post_event_page.select_occurrence(2)
+      page.driver.with_browser_page do |browser_page|
+        download =
+          browser_page.expect_download { post_event_page.add_to_calendar(occurrence: true) }
+        ics_content = File.read(download.path)
+      end
+
+      expect(ics_content).to match(/^DTSTART[^:]*:22220301/)
+      expect(ics_content).not_to include("RRULE:")
     end
   end
 

@@ -82,33 +82,24 @@ module Jobs
         return
       end
 
-      post_id = @event.post.id
-
       users.each do |user_id|
-        event_invitee =
-          DiscourseEvents::Events::Invitee.find_or_initialize_by(user_id: user_id, post_id: post_id)
-
-        if attendance_status_name == "going" && @event.at_capacity? && !event_invitee.going?
-          save_log "Skipping '#{invitee["identifier"]}' due to max attendees reached"
-          @failed += 1
-          next
-        end
-
-        create_attendance(event_invitee, status)
+        record =
+          @event.with_lock do
+            participant = @event.invitees.find_or_initialize_by(user_id:)
+            participant.notified = false
+            participant.persist_attendance!(attendance_status_name.to_sym, recurring: @recurring)
+            participant
+          end
+        record.publish_status_changed!(acting_user: @current_user) if record.saved_change_to_status?
+      rescue DiscourseEvents::Events::OccurrenceResponse::AtCapacity
+        save_log "Skipping '#{invitee["identifier"]}' due to max attendees reached"
+        @failed += 1
       end
 
       @processed += 1
     rescue Exception => e
       save_log "Bulk Invite Process Failed -- '#{e.message}'"
       @failed += 1
-    end
-
-    def create_attendance(invitee, status)
-      invitee.notified = false
-      invitee.status = status
-      invitee.recurring = @recurring && invitee.going?
-      invitee.save!
-      invitee.publish_status_changed!(acting_user: @current_user) if invitee.saved_change_to_status?
     end
 
     def save_log(message)

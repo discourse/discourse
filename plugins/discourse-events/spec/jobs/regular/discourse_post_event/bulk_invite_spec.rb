@@ -172,6 +172,49 @@ describe Jobs::DiscoursePostEventBulkInvite do
         context "when the event is public" do
           before { post_event_1.update_with_params!(status: 1) }
 
+          it "checks future reservations and ignores dates removed from the series" do
+            post_event_1.update!(recurrence: "every_week", max_attendees: 1)
+            start = post_event_1.starts_at
+            DiscourseEvents::Events::OccurrenceResponse.respond!(
+              event: post_event_1,
+              guardian: invitee_1.guardian,
+              starts_at: start + 1.week,
+              status: "going",
+            )
+            args = {
+              event_id: post_event_1.id,
+              current_user_id: user_1.id,
+              invitees: [{ identifier: invitee_2.username }],
+              recurring: true,
+            }
+            described_class.new.execute(args)
+            expect(post_event_1.invitees.find_by(user: invitee_2)).to be_nil
+
+            post_event_1.update!(original_starts_at: start + 1.day)
+            described_class.new.execute(args)
+            expect(post_event_1.invitees.find_by!(user: invitee_2)).to be_recurring
+          end
+
+          it "replaces the current exception when the organizer changes attendance" do
+            post_event_1.update!(recurrence: "every_week")
+            response_model = DiscourseEvents::Events::OccurrenceResponse
+            response_model.respond!(
+              event: post_event_1,
+              guardian: invitee_1.guardian,
+              starts_at: post_event_1.starts_at,
+              status: "not_going",
+            )
+            described_class.new.execute(
+              event_id: post_event_1.id,
+              current_user_id: user_1.id,
+              invitees: [{ identifier: invitee_1.username, attendance: "interested" }],
+            )
+            date = post_event_1.occurrence_at(post_event_1.starts_at)
+            summary =
+              DiscourseEvents::Events::OccurrenceSummary.new(post_event_1, invitee_1.guardian)
+            expect(summary.as_json([date]).sole).to include(status: :interested)
+          end
+
           it "creates the invitees" do
             SystemMessage
               .expects(:create_from_system_user)

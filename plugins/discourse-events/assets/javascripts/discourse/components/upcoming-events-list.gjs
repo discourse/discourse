@@ -11,6 +11,7 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import { isNotFullDayEvent } from "../lib/guess-best-date-format.js";
+import { eventLink } from "../lib/occurrence-link.js";
 
 export const DEFAULT_TIME_FORMAT = "LT";
 const DEFAULT_UPCOMING_DAYS = 180;
@@ -271,8 +272,14 @@ export default class UpcomingEventsList extends Component {
               {{#each-in monthData as |day events|}}
                 {{#each events as |event|}}
                   <a
-                    class="upcoming-events-list__event"
-                    href={{event.post.url}}
+                    class="upcoming-events-list__event
+                      {{if event.recurrence 'raw-link'}}"
+                    href={{eventLink
+                      event
+                      event.starts_at
+                      event.all_day
+                      event.occurrence_key
+                    }}
                   >
                     <div class="upcoming-events-list__event-date">
                       <div class="month">{{this.startsAtMonth month day}}</div>

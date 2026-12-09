@@ -13,44 +13,48 @@ module DiscourseEvents
         search_params["order"] ||= "asc"
       end
 
-      @events =
+      events =
         DiscourseEvents::Events::Finder.search(current_user, search_params).includes(
           :event_dates,
           :image_upload,
+          :post_generation,
           post: {
             topic: %i[tags category],
           },
         )
 
+      after_time = Events::Finder.time_param(filtered_events_params[:after], :after) || Time.current
+      before_time = Events::Finder.time_param(filtered_events_params[:before], :before)
+      before_time ||= 1.year.from_now if ics_request?
+      occurrence_limit = ics_request? ? 52 : event_limit
+      events_with_dates = events_with_occurrences(events, after_time, before_time, occurrence_limit)
+
       respond_to do |format|
         format.ics do
           @calendar_name = calendar_name_for_ics
 
-          after_time =
-            Events::Finder.time_param(filtered_events_params[:after], :after) || Time.current
-          before_time =
-            Events::Finder.time_param(filtered_events_params[:before], :before) || 1.year.from_now
-
           @ics_events =
-            @events.flat_map do |event|
-              if event.recurring?
-                expanded =
-                  DiscourseEvents::Events::Action::ExpandOccurrences.call(
-                    event: event,
-                    after: after_time,
-                    before: before_time,
-                    limit: 52,
-                    current_occurrence_only: current_occurrence_only_event_ids.include?(event.id),
-                  )
-                expanded[:occurrences].map { |occ| { event: event, **occ } }
-              else
-                [{ event: event, starts_at: event.starts_at, ends_at: event.ends_at }]
+            events_with_dates.flat_map do |event, dates|
+              dates = [
+                { starts_at: event.starts_at, ends_at: event.ends_at },
+              ] unless event.recurring?
+              dates.map do |date|
+                start = date[:starts_at]
+                uid = start&.to_i
+                if event.recurring? && start
+                  key, original_start = event.occurrence_identity(start)
+                  uid = key.start_with?("0:") ? original_start.to_i : key
+                elsif start && event.occurrence_namespace
+                  uid = "#{event.occurrence_namespace}.#{uid}"
+                end
+                { event:, **date, uid: }
               end
             end
 
           @ics_events = @ics_events.sort_by { |e| e[:starts_at] || Time.current }.first(500)
 
-          filename = "events-#{Digest::SHA1.hexdigest(@events.map(&:id).sort.join("-"))}.ics"
+          filename =
+            "events-#{Digest::SHA1.hexdigest(events_with_dates.keys.map(&:id).sort.join("-"))}.ics"
           response.headers["Content-Disposition"] = "attachment; filename=\"#{filename}\""
         end
 
@@ -67,30 +71,22 @@ module DiscourseEvents
             )
 
           sample_invitees_by_event =
-            Events::EventCardSerializer.sample_invitees_by_event(@events) if serializer ==
-            Events::EventCardSerializer
-
-          after_time =
-            Events::Finder.time_param(filtered_events_params[:after], :after) || Time.current
-          before_time = Events::Finder.time_param(filtered_events_params[:before], :before)
+            Events::EventCardSerializer.sample_invitees_by_event(
+              events_with_dates.keys,
+            ) if serializer == Events::EventCardSerializer
 
           serialized_events =
-            @events.map do |event|
-              expanded =
-                DiscourseEvents::Events::Action::ExpandOccurrences.call(
-                  event: event,
-                  after: after_time,
-                  before: before_time,
-                  limit: event_limit,
-                  current_occurrence_only: current_occurrence_only_event_ids.include?(event.id),
-                )
-
+            events_with_dates.map do |event, occurrences|
               formatted_occurrences =
-                expanded[:occurrences].map do |occurrence|
-                  {
+                occurrences.map do |occurrence|
+                  date = {
                     starts_at: format_time(event, occurrence[:starts_at]),
                     ends_at: format_time(event, occurrence[:ends_at]),
                   }
+                  date[:occurrence_key] = event.occurrence_key(
+                    occurrence[:starts_at],
+                  ) if event.recurring?
+                  date
                 end
 
               serializer.new(
@@ -241,23 +237,34 @@ module DiscourseEvents
       Events::Finder.limit_param(filtered_events_params[:limit]) || 50
     end
 
-    def current_occurrence_only_event_ids
-      @current_occurrence_only_event_ids ||= single_occurrence_rsvp_event_ids
-    end
+    def events_with_occurrences(events, after_time, before_time, occurrence_limit)
+      username = filtered_events_params[:attending_user]
+      if username.present?
+        user = User.find_by(username_lower: username.downcase)
+        return {} unless user
 
-    def single_occurrence_rsvp_event_ids
-      attending_username = filtered_events_params[:attending_user]
-      return Set.new if attending_username.blank?
+        return(
+          Events::AttendanceCalendar.page(
+            events,
+            user,
+            Events::Finder.attendance_statuses(user, guardian, filtered_events_params),
+            after: after_time,
+            before: before_time,
+            occurrence_limit:,
+          )
+        )
+      end
 
-      attending_user = User.find_by(username_lower: attending_username.downcase)
-      return Set.new if attending_user.blank?
-
-      DiscourseEvents::Events::Invitee
-        .unscoped
-        .with_status(:going)
-        .where(post_id: @events.map(&:id), user_id: attending_user.id, recurring: false)
-        .pluck(:post_id)
-        .to_set
+      events.index_with do |event|
+        Events::Action::ExpandOccurrences.call(
+          event:,
+          after: after_time,
+          before: before_time,
+          limit: occurrence_limit,
+        )[
+          :occurrences
+        ]
+      end
     end
 
     def format_time(event, time)
