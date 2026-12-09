@@ -65,6 +65,16 @@ module PageObjects
         page.has_css?("#{FEATURES_PAGE} .ai-features-module-row", count: count)
       end
 
+      def has_module_model?(module_name, name)
+        module_row(module_name).has_css?(".ai-features-module-row__llms", text: name)
+      end
+
+      def has_table_within_viewport?
+        page.find("#{FEATURES_PAGE} .ai-features-list").evaluate_script(<<~JS)
+          this.getBoundingClientRect().right <= document.documentElement.clientWidth
+        JS
+      end
+
       def has_feature_agent?(feature_name, name)
         page.has_css?(
           "#{feature_row_selector(feature_name)} .ai-features-feature-row__agent-link",
