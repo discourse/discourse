@@ -49,8 +49,11 @@ export type SelectFixedArgs = Pick<
   SelectEngineInit,
   (typeof FIXED_KEYS)[number]
 > & {
+  /** The field holding a record's value: `@valueField`, or `"id"`. */
   valueField: string;
+  /** The field holding a record's label: `@labelField`, or `"name"`. */
   labelField: string;
+  /** Whether a group without a header gets a divider before it: `@groupDividers`, or true. */
   groupDividers: boolean;
   /** Whether the select pages a server source rather than filtering a client list. */
   isAsync: boolean;
@@ -63,15 +66,19 @@ export type SelectFixedArgs = Pick<
 };
 
 /**
- * The engine's view of its inputs. `live` is the call site's argument object, read on every
- * access so a changed `@arg` reaches every reader; `fixed` holds what is read once; `hooks` are
- * the host's own callbacks. Getters remain only where a read defaults, normalizes or asserts.
- * Also hosts the pure field-driven helpers (`valueKey`, `recordValue`, `recordLabel`,
- * `dedupeValues`) so every collaborator applies `valueField`/`labelField` identically.
+ * The engine's view of its inputs. Getters exist only where a read defaults, normalizes or
+ * asserts. It also holds the helpers that read `valueField` and `labelField` (`valueKey`,
+ * `recordValue`, `recordLabel`, `dedupeValues`), so every part of the engine reads them the
+ * same way.
  */
 export default class SelectArgsView {
+  /** The call site's arguments, read on every access so a changed `@arg` reaches every reader. */
   readonly live: Readonly<SelectEngineInit>;
+
+  /** The host's callbacks. */
   readonly hooks: SelectEngineHooks;
+
+  /** The arguments read once, at construction, with their defaults applied. */
   readonly fixed: Readonly<SelectFixedArgs>;
   #hasWarnedMaximum = false;
 
@@ -89,6 +96,8 @@ export default class SelectArgsView {
 
   /** Records that looked like options which were never wrapped, warned about once per engine. */
   #warnedUnwrapped = false;
+
+  /** Each `valueRecords` builder's result, cached per config snapshot. */
   #builtValueRecords = new WeakMap<
     SelectValueRecordsBuilder,
     WeakMap<
@@ -142,6 +151,7 @@ export default class SelectArgsView {
     });
   }
 
+  /** Whether held options are left out of the list: `@hideSelected`, or false. */
   get hideSelected(): boolean {
     return this.live.hideSelected ?? false;
   }
@@ -151,6 +161,7 @@ export default class SelectArgsView {
     return this.hooks.multiple?.() ?? this.live.multiple ?? false;
   }
 
+  /** Whether selection writes are locked, as the host decides. False when it doesn't say. */
   get locked(): boolean {
     return this.hooks.locked?.() ?? false;
   }
@@ -180,7 +191,10 @@ export default class SelectArgsView {
     return this.#readResolvedOptions!();
   }
 
-  /** Multi-only; false, numbers below one, and NaN normalize to no cap. */
+  /**
+   * The most values a multi-select can hold, or `null` for no cap. `false`, numbers below one
+   * and `NaN` mean no cap. A single select has none.
+   */
   get maximum(): number | null {
     const raw = this.live.maximum;
     if (
@@ -202,6 +216,7 @@ export default class SelectArgsView {
     return typeof raw === "number" && raw >= 1 ? Math.floor(raw) : null;
   }
 
+  /** A multi-select's advisory minimum, rounded down. 0 below one and for a single select. */
   get minimum(): number {
     if (!this.multiple) {
       return 0;
@@ -210,6 +225,10 @@ export default class SelectArgsView {
     return raw != null && raw >= 1 ? Math.floor(raw) : 0;
   }
 
+  /**
+   * The `@valueRecords` argument. A builder is called with the resolved config, and its result
+   * is reused until the config or what the builder reads changes.
+   */
   get valueRecords(): SelectOptionLike | SelectOptionLike[] | undefined {
     const live = this.live.valueRecords;
     if (typeof live !== "function") {
@@ -233,10 +252,12 @@ export default class SelectArgsView {
     return getValue(cache);
   }
 
+  /** The `@kindContext` data passed to extensions, or an empty object. */
   get kindContext(): object {
     return this.live.kindContext ?? EMPTY_CONTEXT;
   }
 
+  /** The `@instanceContext` data passed to extensions, or an empty object. */
   get instanceContext(): object {
     return this.live.instanceContext ?? EMPTY_CONTEXT;
   }
@@ -336,14 +357,20 @@ export default class SelectArgsView {
   /**
    * Gives the view its config reader. Call it once, before `config`, `noneLabel` or a
    * `valueRecords` builder is read.
+   *
+   * @param read - Returns the current resolved config.
    */
   attachResolvedOptions(read: () => SelectConfig): void {
     this.#readResolvedOptions = read;
   }
 
   /**
-   * Two ids denote the same option iff their string forms match after `normalizeKey`, so a
-   * bound "5" selects record id 5 (and vice-versa). Nullish never matches an id.
+   * The key that identifies a value: its string form, passed through `@normalizeKey` when given.
+   * Two ids name the same option when their keys match, so a bound `"5"` selects the record
+   * with id `5`.
+   *
+   * @param value - The id.
+   * @returns The key, or `null` for a nullish id, which matches no option.
    */
   valueKey(value: SelectId): string | null {
     if (value == null) {
@@ -354,7 +381,11 @@ export default class SelectArgsView {
     return normalize ? normalize(key) : key;
   }
 
-  /** Removes duplicate normalized ids while preserving first-occurrence order. */
+  /**
+   * Removes the ids whose key repeats an earlier one, keeping the order.
+   *
+   * @param values - The ids.
+   */
   dedupeValues(values: SelectId[]): SelectId[] {
     const seen = new Set<string | null>();
     return values.filter((value) => {
@@ -387,10 +418,20 @@ export default class SelectArgsView {
     return raw[0] ?? null;
   }
 
+  /**
+   * A record's value, read through `valueField`.
+   *
+   * @param record - The record, if any.
+   */
   recordValue(record: SelectRecord | null | undefined): SelectId {
     return record?.[this.fixed.valueField];
   }
 
+  /**
+   * A record's label as stored, read through `labelField`. Callers turn it into text.
+   *
+   * @param record - The record, if any.
+   */
   recordLabel(record: SelectRecord | null | undefined): unknown {
     return record?.[this.fixed.labelField];
   }
@@ -551,6 +592,11 @@ function indexByKey<T>(
   return index;
 }
 
+/**
+ * Asserts in development that `@options` is a list, or a function returning one.
+ *
+ * @param options - The `@options` argument.
+ */
 export function assertOptionsList(options: unknown): void {
   if (
     options == null ||
