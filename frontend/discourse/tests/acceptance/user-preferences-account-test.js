@@ -517,6 +517,22 @@ acceptance("User Preferences - Account", function (needs) {
     );
   });
 
+  test("shows a title with special characters as written", async function (assert) {
+    customUserProps = {
+      title: null,
+      groups: [
+        { id: 44, name: "ubuntu", automatic: false, title: "Ubuntu & friends" },
+      ],
+    };
+
+    await visit("/u/eviltrout/preferences/account");
+    await selectKit(".pref-title .combo-box").expand();
+
+    assert
+      .dom(".pref-title .select-kit-row[data-value='Ubuntu & friends']")
+      .hasText("Ubuntu & friends");
+  });
+
   test("picks a title and a primary group with the new select controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
     this.siteSettings.user_selected_primary_groups = true;
@@ -524,7 +540,7 @@ acceptance("User Preferences - Account", function (needs) {
       title: null,
       primary_group_id: null,
       groups: [
-        { id: 44, name: "ubuntu", automatic: false, title: "Ubuntu fan" },
+        { id: 44, name: "ubuntu", automatic: false, title: "Ubuntu & friends" },
         { id: 47, name: "discourse", automatic: false },
       ],
     };
@@ -553,7 +569,11 @@ acceptance("User Preferences - Account", function (needs) {
       .dom(`${PRIMARY_GROUP} [role='combobox']`)
       .hasAttribute("placeholder", i18n("user.primary_group.none"));
 
-    await dSelect(TITLE).select("Ubuntu fan");
+    await dSelect(TITLE).open();
+    assert
+      .dom("[role='option'][data-value='Ubuntu & friends']")
+      .hasText("Ubuntu & friends", "shows the title as written");
+    await dSelect(TITLE).select("Ubuntu & friends");
     await dSelect(PRIMARY_GROUP).open();
     assert
       .dom("[role='option'][data-value='47'] .d-group-option__name")
@@ -561,7 +581,11 @@ acceptance("User Preferences - Account", function (needs) {
     await dSelect(PRIMARY_GROUP).select(47);
     await click(".save-changes");
 
-    assert.strictEqual(savedUserData.title, "Ubuntu fan", "saves the title");
+    assert.strictEqual(
+      savedUserData.title,
+      "Ubuntu & friends",
+      "saves the title as written"
+    );
     assert.strictEqual(
       savedUserData.primary_group_id,
       "47",
