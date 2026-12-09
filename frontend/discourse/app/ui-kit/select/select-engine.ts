@@ -120,9 +120,13 @@ export {
 
 /** An option a paste can match, with the key and label it matches by. */
 interface PasteCandidate {
+  /** The option as the list shows it. */
   option: SelectOption;
+  /** Its normalized value key, or `null` when it has none. */
   key: string | null;
+  /** Its label as text. A pasted line can match it too. */
   label: string;
+  /** The record it stands for. */
   record: SelectRecord;
 }
 
@@ -158,7 +162,9 @@ function isPickable(option: SelectOption | undefined): boolean {
 
 /** The held locked keys, and why the input breaks the contract when it does. */
 type LockedKeys = {
+  /** The normalized keys of the held locked values. */
   keys: ReadonlySet<string | null>;
+  /** Why `@lockedValues` breaks its contract, when it does. Development builds assert with it. */
   problem?: string;
 };
 

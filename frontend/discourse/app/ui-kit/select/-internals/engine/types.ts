@@ -104,8 +104,13 @@ export interface SelectGroupInfo {
  * record it stands for. Its presentation is read from {@link SelectEngine#heldOption}.
  */
 export interface SelectHeldRow {
+  /** The row's key, built from the value's normalized key, so it stays the same across renders. */
   readonly key: string;
+  /** The value, read from the record through `valueField`. */
   readonly value: SelectId;
+  /**
+   * The record shown for the value. It is the fallback record when the value couldn't be resolved.
+   */
   readonly record: SelectRecord;
 }
 
@@ -179,7 +184,12 @@ export interface SelectRow {
    */
   groupOrdinal?: number;
   /** Which text boundaries the row's group has, so its rows can be described by them. */
-  groupText?: { header: boolean; footer: boolean };
+  groupText?: {
+    /** Whether the group has a header text. */
+    header: boolean;
+    /** Whether the group has a footer text. */
+    footer: boolean;
+  };
   /**
    * 1-based position in the whole result set, independent of how many rows are mounted.
    * Stamped by {@link SelectEngine#buildRows} only; the trigger/chip path leaves it
@@ -246,8 +256,11 @@ export type SelectLoadResult = SelectOptionLike[] | SelectLoadResponse;
 
 /** A frozen read-only view of the engine state passed to an `extraOptions` builder. */
 export interface SelectSnapshot {
+  /** The current filter text. */
   filter: string;
+  /** The held value. */
   value: SelectValue;
+  /** Whether anything is held. */
   hasValue: boolean;
 }
 

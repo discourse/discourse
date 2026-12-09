@@ -23,42 +23,65 @@ import {
 
 /** One group of options: a merged key for a client source, a consecutive run for a paged one. */
 interface GroupRun {
+  /** The key `groupBy` returned for the group. */
   key: SelectId;
+  /** The key as a string, for matching groups and keying their rows. */
   identity: string;
   /** How many earlier runs share this key; 0 for the first and for every client group. */
   occurrence: number;
+  /** The group's options, in list order. */
   options: SelectOption[];
 }
 
 /** What every row of one emitted group carries into its row. */
 interface GroupStamp {
+  /** The group's zero-based position among the groups shown. */
   ordinal: number;
-  text: { header: boolean; footer: boolean };
+  /** Which boundaries of the group are text. An action boundary doesn't count. */
+  text: {
+    /** Whether the group has a text header. */
+    header: boolean;
+    /** Whether the group has a text footer. */
+    footer: boolean;
+  };
 }
 
 /** A group's header or footer, and the group it belongs to. */
 interface Boundary {
+  /** Whether it is the group's header or its footer. */
   side: "header" | "footer";
+  /** The group it belongs to. */
   group: GroupRun;
+  /** Whether it is an action option rather than text. */
   action: boolean;
 }
 
 /** One line of the list before it is described: an option and where grouping placed it. */
 interface PlacedRow {
+  /** The option the row shows. */
   option: SelectOption;
+  /** What the row carries from its group, when the list is grouped. */
   stamp?: GroupStamp;
+  /** Set when the row is a group's header or footer. */
   boundary?: Boundary;
   /** The group whose rule this first member draws before it, the group having no header. */
   splitter?: GroupRun;
   /** A rule: its key follows the row it belongs to, and it pins with sticky options. */
-  divider?: { key: string; sticky: boolean };
+  divider?: {
+    /** The rule's row key. */
+    key: string;
+    /** Whether the rule pins with sticky options. */
+    sticky: boolean;
+  };
   /** Where the row sat before rules were drawn, so a rule coming or going never rekeys it. */
   at?: number;
 }
 
 /** Grouped rows, and the number of action boundaries among them. */
 interface GroupedRows {
+  /** The rows, in list order. */
   rows: PlacedRow[];
+  /** How many of the rows are action boundaries. They count toward the set size. */
   actions: number;
 }
 
@@ -72,7 +95,9 @@ type ResolvedLookup = (
 
 /** An option paste can match, and the resolved option it is listed as. */
 export interface PasteOption {
+  /** The option as the list shows it. */
   option: SelectOption;
+  /** The resolved option it is listed as. */
   resolved: SelectResolvedOption;
 }
 
@@ -139,6 +164,7 @@ export default class ListComposer {
    */
   #sourceOptions = new WeakMap<object, SelectOption>();
 
+  /** @param opts - The arguments view, and the engine state and steps the composer reads. */
   constructor(opts: {
     args: SelectArgsView;
     getFilter: () => string;

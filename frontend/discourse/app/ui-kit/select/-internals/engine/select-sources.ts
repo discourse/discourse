@@ -13,9 +13,13 @@ import type { UpdateRecord } from "./selection-updates.ts";
 
 /** A page as the source holds it: options, with the paging facts the loader declared. */
 interface SelectLoadedPage {
+  /** The page's options, wrapped. */
   options: readonly SelectOption[];
+  /** The size of the whole set, when the loader declared one. */
   total?: number;
+  /** Whether the loader declared more pages. */
   hasMore?: boolean;
+  /** The cursor to send with the next request. */
   cursor?: unknown;
 }
 
@@ -122,11 +126,23 @@ export class PagedQuery {
 
   /** The deduped options received so far. */
   options: SelectOption[] = [];
+
+  /** The normalized keys of `options`, so a value repeated on a later page is dropped. */
   keys = new Set<string>();
+
+  /** The raw offset for the next request: every row received so far, repeats included. */
   offset = 0;
+
+  /** The cursor the last page returned, sent with the next request. */
   cursor?: unknown;
+
+  /** The 1-based number of the next page to request. */
   page = 1;
+
+  /** The page length to request, taken from the first page that returned rows. */
   pageSize?: number;
+
+  /** Consecutive pages that added no new option. The second one stops paging. */
   barrenPages = 0;
 
   /** Consecutive measured reveals that added no visible options. */
@@ -158,7 +174,9 @@ export class PagedQuery {
 interface CompletedLoad {
   /** A filter change or reload starts a new query, so a reverted filter is still new. */
   query: PagedQuery;
+  /** The filter the load answered. */
   filter: string;
+  /** The reveal the load answered. */
   reveal: number;
 }
 
@@ -167,6 +185,7 @@ export class SelectState {
   /** Mirrors only asynchronous updates so synchronous work never invalidates a render. */
   @tracked update: UpdateRecord | null = null;
 
+  /** The current filter text. */
   @tracked filter = "";
 
   /** Bumped by {@link SelectEngine#reload} to refetch the current filter. */
@@ -200,6 +219,10 @@ export class PagedSource {
    */
   #answeredSynchronously = false;
 
+  /**
+   * @param opts - How to find the query's loader, the engine state, and how to key and wrap
+   *   options.
+   */
   constructor(opts: {
     /** Resolves a query's loader outside render, when its first request starts. */
     resolveLoad: (filter: string) => NonNullable<SelectEngineInit["load"]>;
@@ -223,10 +246,17 @@ export class PagedSource {
     this.#onAccept = opts.onAccept ?? (() => {});
   }
 
+  /**
+   * The query's options so far. Starts a request when the current reveal hasn't loaded yet.
+   *
+   * @param opts - The load request, with its abort signal.
+   * @returns The options, or a promise of them while a page loads.
+   */
   rows(opts: SelectLoadRequest): SelectOption[] | Promise<SelectOption[]> {
     return this.#loadServerOptions(this.#state.filter, opts);
   }
 
+  /** Whether the loader's latest call returned its answer rather than a promise. */
   answersSynchronously(): boolean {
     return this.#answeredSynchronously;
   }
@@ -244,6 +274,7 @@ export class PagedSource {
     return complete && !truncated ? loadedCount : total;
   }
 
+  /** Whether a reveal can start now: no load is in flight and more options can load. */
   canRevealMore(): boolean {
     return !this.pending() && this.mayGrow();
   }
@@ -259,6 +290,7 @@ export class PagedSource {
     );
   }
 
+  /** Whether `@maxLoaded` stopped loading while the source still has more. */
   atCapWithMore(): boolean {
     const maxLoaded = this.#getMaxLoaded();
     const { exhausted, loadedCount, total, truncated, visiblyExhausted } =
@@ -303,6 +335,12 @@ export class PagedSource {
     );
   }
 
+  /**
+   * Starts revealing the next page. It doesn't when a request is in flight, nothing more can load,
+   * or two reveals in a row showed nothing new.
+   *
+   * @returns Whether a reveal started.
+   */
   revealMore(): boolean {
     const query = this.#state.query;
     // `request` is the authoritative in-flight check and is read directly because this runs
@@ -330,6 +368,7 @@ export class PagedSource {
     return true;
   }
 
+  /** The options the query has loaded so far. */
   knownOptions(): readonly SelectOption[] {
     return this.#state.query.options;
   }
@@ -352,6 +391,7 @@ export class PagedSource {
     this.#state.query = new PagedQuery();
   }
 
+  /** The current query's reveal count, which changes with each reveal. */
   revealToken(): number {
     return this.#state.query.reveal;
   }

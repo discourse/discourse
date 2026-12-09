@@ -19,6 +19,7 @@ import {
 } from "./select-option.ts";
 
 interface ValueResolverInit {
+  /** The engine's arguments view. */
   args: SelectArgsView;
   /** The local source's record for a key; `undefined` for a server source. */
   localRecord: (key: string) => SelectRecord | undefined;
@@ -30,6 +31,7 @@ interface ValueResolverInit {
 
 /** A pick an emit carried, waiting for the held value to take its key. */
 export interface StagedPick {
+  /** The picked value's normalized key. */
   key: string;
   /** The record the pick stands for: the authoritative one when known, else its own. */
   record: SelectRecord;
@@ -39,13 +41,17 @@ export interface StagedPick {
 
 /** A tracked counter readers consume and writers advance. */
 class LedgerRevision {
+  /** The revision. Reading it subscribes, and advancing it invalidates the readers. */
   @tracked value = 0;
 }
 
 /** A batch stays alive while any joined caller still needs its values. */
 type PendingResolution = {
+  /** Aborts the batch's request. */
   controller: AbortController;
+  /** The signals of the callers that joined. The request aborts once all of them have. */
   callers: Set<AbortSignal | undefined>;
+  /** The batch's answer: a record or option for each id it resolved. */
   promise: Promise<Map<string, SelectOptionLike>>;
 };
 
@@ -124,6 +130,7 @@ export default class ValueResolver {
   #extraRecord: (key: string) => SelectRecord | undefined;
   #heldKeys: () => ReadonlySet<string | null>;
 
+  /** @param opts - The arguments view and the lookups the ledger reads. */
   constructor(opts: ValueResolverInit) {
     this.#args = opts.args;
     this.#localRecord = opts.localRecord;
