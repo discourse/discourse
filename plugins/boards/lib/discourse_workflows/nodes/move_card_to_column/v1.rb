@@ -25,10 +25,36 @@ if defined?(DiscourseWorkflows)
               board_id: {
                 type: :integer,
                 required: true,
+                type_options: {
+                  load_options_method: "boards",
+                },
+                ui: {
+                  control: :combo_box,
+                },
+                control_options: {
+                  filterable: true,
+                  resets: ["column_id"],
+                },
               },
               column_id: {
                 type: :integer,
                 required: true,
+                type_options: {
+                  load_options_method: "columns",
+                  load_options_depends_on: ["board_id"],
+                },
+                display_options: {
+                  show: {
+                    board_id: [{ condition: { exists: true } }],
+                  },
+                },
+                ui: {
+                  control: :combo_box,
+                },
+                control_options: {
+                  filterable: true,
+                  load_selected_option: true,
+                },
               },
               topic_id: {
                 type: :integer,
@@ -43,6 +69,38 @@ if defined?(DiscourseWorkflows)
               **actor_property(allow_anonymous: false),
             },
           )
+
+          def self.load_options_context(context)
+            guardian = context.guardian || context.user&.guardian
+            return [] unless guardian&.authenticated?
+
+            boards = Boards::Board.open.with_any_acl_permissions(guardian, %w[edit manage])
+            case context.method_name
+            when "boards"
+              boards
+                .order(:name, :id)
+                .select(:id, :name)
+                .filter_map do |board|
+                  name = board.unicode_name
+                  { id: board.id, name: } if context.matches_filter?(name)
+                end
+            when "columns"
+              board_id =
+                Integer(context.get_current_node_parameter("board_id").to_s, 10, exception: false)
+              return [] unless board_id&.positive?
+
+              board = boards.find_by(id: board_id)
+              return [] unless board
+
+              board
+                .columns
+                .select(:id, :title)
+                .filter_map do |column|
+                  name = column.unicode_title
+                  { id: column.id, name: } if context.matches_filter?(name)
+                end
+            end
+          end
 
           def execute(exec_ctx)
             items =

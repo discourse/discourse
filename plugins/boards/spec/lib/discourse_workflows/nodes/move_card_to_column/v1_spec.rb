@@ -57,6 +57,60 @@ RSpec.describe DiscourseWorkflows::Nodes::MoveCardToColumn::V1 do
     expect(described_class).not_to be_available
   end
 
+  describe ".load_options_context" do
+    def load_options(method, guardian: admin.guardian, board_id: nil, filter: nil)
+      described_class.load_options_context(
+        DiscourseWorkflows::LoadOptionsContext.new(
+          method_name: method,
+          guardian:,
+          parameters: {
+            board_id:,
+          },
+          filter:,
+        ),
+      )
+    end
+
+    it "lists open boards the configuring user can write to" do
+      writer = Fabricate(:user)
+      Fabricate(:access_control_list_with_users, target: board, permission: "edit", users: [writer])
+      Fabricate(:boards_board, created_by: writer, slug: "archived-project", archived: true)
+      Fabricate(:boards_board)
+
+      expect(load_options("boards", guardian: writer.guardian)).to eq(
+        [{ id: board.id, name: board.unicode_name }],
+      )
+    end
+
+    it "filters columns within the selected board" do
+      destination.update!(title: "In progress")
+      Fabricate(:boards_column, title: destination.title)
+
+      expect(load_options("columns", board_id: board.id.to_s, filter: "PROGRESS")).to eq(
+        [{ id: destination.id, name: destination.unicode_title }],
+      )
+    end
+
+    it "returns no columns for an unset, dynamic, or inaccessible board" do
+      expect(load_options("columns")).to be_empty
+      expect(load_options("columns", board_id: "={{ $json.board_id }}")).to be_empty
+      expect(
+        load_options("columns", board_id: board.id, guardian: Fabricate(:user).guardian),
+      ).to be_empty
+    end
+  end
+
+  it "resolves dynamic board and column IDs when it runs" do
+    output =
+      execute_node(
+        topic_id: topic.id,
+        board_id: "={{ #{board.id} }}",
+        column_id: "={{ #{destination.id} }}",
+      )
+
+    expect(output).to include("board_id" => board.id, "column_id" => destination.id)
+  end
+
   it "adds a topic to the board and applies the destination tag" do
     output = execute_node(topic_id: topic.id)
 

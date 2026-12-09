@@ -1,12 +1,16 @@
 import Component from "@glimmer/component";
-import { action } from "@ember/object";
+import { tracked } from "@glimmer/tracking";
+import { action, get } from "@ember/object";
 import { service } from "@ember/service";
+import { modifier } from "ember-modifier";
+import { makeArray } from "discourse/lib/helpers";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 import {
   fieldType,
   formatOptionValue,
+  isExpression,
   normalizeOptions,
   propertyOptionLabel,
   propertySelectNoneKey,
@@ -42,6 +46,32 @@ function usesFieldValue(model) {
 export default class ComboBoxField extends Component {
   @service router;
   @service workflowsNodeTypes;
+
+  hydrateSelectedOption = modifier((_element, [value, scope]) => {
+    if (
+      !this.controlOptions.load_selected_option ||
+      !this.usesRemoteOptions ||
+      scope === null ||
+      !hasValue(value) ||
+      this.contentOptions.some((option) => String(option.id) === String(value))
+    ) {
+      return;
+    }
+
+    let active = true;
+    this.loadRemoteOptions().then((options) => {
+      const option = options?.find((item) => String(item.id) === String(value));
+      if (active && option) {
+        this.#selectedOption.value = { scope, option };
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  });
+
+  #selectedOption = tracked(null);
 
   get methodName() {
     return this.args.schema?.type_options?.load_options_method;
@@ -197,6 +227,29 @@ export default class ComboBoxField extends Component {
     }));
   }
 
+  get selectedOptionScope() {
+    const parameters =
+      this.args.nodeParameters || this.args.configuration || {};
+    const values = makeArray(
+      this.args.schema?.type_options?.load_options_depends_on
+    ).map((name) => get(parameters, name));
+    return values.some(isExpression) ? null : JSON.stringify(values);
+  }
+
+  get contentOptions() {
+    const options = this.options;
+    const selected = this.#selectedOption.value;
+    if (
+      selected &&
+      selected.scope === this.selectedOptionScope &&
+      String(selected.option.id) === String(this.args.field.value) &&
+      !options.some((option) => option.id === selected.option.id)
+    ) {
+      return [...options, selected.option];
+    }
+    return options;
+  }
+
   formatOptions(options) {
     return options.map((option) => ({
       id: optionValue(option, this.valueProperty),
@@ -238,6 +291,12 @@ export default class ComboBoxField extends Component {
 
   @action
   handleChange(value, selectedItem = null) {
+    if (selectedItem && this.controlOptions.load_selected_option) {
+      this.#selectedOption.value = {
+        scope: this.selectedOptionScope,
+        option: selectedItem,
+      };
+    }
     this.args.field.set(value);
 
     const selectedOption =
@@ -289,7 +348,7 @@ export default class ComboBoxField extends Component {
       {{#if this.showActionButton}}
         <div class="workflows-property-engine__select-with-action">
           <DynamicOptionsComboBox
-            @content={{this.options}}
+            @content={{this.contentOptions}}
             @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
             @nameProperty="name"
             @onChange={{this.handleChange}}
@@ -301,6 +360,7 @@ export default class ComboBoxField extends Component {
             }}
             @value={{@field.value}}
             @valueProperty="id"
+            {{this.hydrateSelectedOption @field.value this.selectedOptionScope}}
           />
           <DButton
             class="btn-default"
@@ -312,7 +372,7 @@ export default class ComboBoxField extends Component {
         </div>
       {{else}}
         <DynamicOptionsComboBox
-          @content={{this.options}}
+          @content={{this.contentOptions}}
           @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
           @nameProperty="name"
           @onChange={{this.handleChange}}
@@ -324,6 +384,7 @@ export default class ComboBoxField extends Component {
           }}
           @value={{@field.value}}
           @valueProperty="id"
+          {{this.hydrateSelectedOption @field.value this.selectedOptionScope}}
         />
       {{/if}}
     </ExpressionWrapper>

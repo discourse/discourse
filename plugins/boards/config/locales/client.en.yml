@@ -35,8 +35,9 @@ en:
         acl: "Board access"
         acl_description: "Choose who can view, edit, and manage the board."
       move_card_to_column:
-        board_id: "Board ID"
-        column_id: "Column ID"
+        board_id: "Board"
+        column_id: "Column"
+        column_id_description: "Use a dynamic column ID when the board is set dynamically."
         topic_id: "Topic ID"
         topic_id_description: "Provide a topic ID to add or move its card. Leave the card ID blank."
         card_id: "Card ID"
