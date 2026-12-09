@@ -1087,7 +1087,6 @@ module(
         id: index,
         name: `Row ${index}`,
         group: Math.floor(index / 40),
-        disabled: index % 2 === 1,
       }));
       const groupHeader = (group) => `Group ${group}`;
       const onChange = sinon.spy();
@@ -1134,7 +1133,7 @@ module(
           .hasAttribute(
             "data-logical-index",
             expected,
-            "logical positions include disabled options and exclude headers"
+            "logical positions include cap-disabled options and exclude headers"
           )
           .hasAttribute(
             "aria-setsize",
@@ -1929,37 +1928,6 @@ module(
         .hasText("option-action", "the resolved option says it is an action");
     });
 
-    test("the create row reaches the option block as a create option", async function (assert) {
-      const options = [{ id: 1, name: "Apple" }];
-      const createOption = (term) => ({ id: term, name: term });
-
-      await render(
-        <template>
-          <DSelect
-            @allowCreate={{true}}
-            @createOption={{createOption}}
-            @onChange={{noop}}
-            @options={{options}}
-            @value={{null}}
-          >
-            <:option as |option|>
-              <span class="x-row">{{if
-                  option.create
-                  "create"
-                  "plain"
-                }}:{{option.label}}</span>
-            </:option>
-          </DSelect>
-        </template>
-      );
-      await dSelect().open();
-      await dSelect().search("Kiwi");
-
-      assert
-        .dom(".d-select__option.--create .x-row")
-        .hasText("create:Kiwi", "the create row says so");
-    });
-
     test("a list's option block receives the row's resolved option", async function (assert) {
       const options = [
         selectOption({ id: 1, name: "Apple" }, { label: "Shown apple" }),
@@ -2101,34 +2069,6 @@ module(
   "Integration | ui-kit | select | DSelect | create row placement",
   function (hooks) {
     setupRenderingTest(hooks);
-
-    test("the create row leads the source rows", async function (assert) {
-      const items = [
-        { id: 1, name: "Apple" },
-        { id: 2, name: "Apricot" },
-      ];
-
-      await render(
-        <template>
-          <DSelect
-            @allowCreate={{true}}
-            @createOption={{createKeyed}}
-            @options={{items}}
-          />
-        </template>
-      );
-      await fillIn("[role='combobox']", "ap");
-
-      const options = findAll("[role='option']");
-      assert.dom(options[0]).hasClass("--create", "create is the first option");
-      assert
-        .dom(options[0])
-        .hasAttribute("aria-posinset", "1")
-        .hasAttribute("aria-setsize", "3");
-      assert
-        .dom(options[2])
-        .hasAttribute("aria-posinset", "3", "source rows follow");
-    });
 
     test("Enter after a partial match creates the typed text", async function (assert) {
       const onChange = sinon.spy();

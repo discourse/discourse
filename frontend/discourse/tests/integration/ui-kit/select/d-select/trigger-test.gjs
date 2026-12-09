@@ -11,7 +11,6 @@ import {
   findAll,
   focus,
   render,
-  resetOnerror,
   settled,
   setupOnerror,
   triggerKeyEvent,
@@ -888,10 +887,6 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    hooks.afterEach(function () {
-      resetOnerror();
-    });
-
     // Form integration hangs on these landing where `role="combobox"` actually is, which differs
     // by variant. Passed as plain attributes they would settle on the wrapper instead, where a
     // `<label for>` resolves to nothing and a description is never announced.
@@ -1036,7 +1031,7 @@ module(
       });
     }
 
-    test("the icon-only trigger's accessible name comes from @label", async function (assert) {
+    test("the icon-only trigger's accessible name comes from the ariaLabel text", async function (assert) {
       await render(
         <template>
           <DSelect
@@ -1054,7 +1049,7 @@ module(
         .hasAttribute(
           "aria-label",
           "Settings",
-          "the label-less trigger is named by @label for assistive tech"
+          "the label-less trigger is named by the ariaLabel text for assistive tech"
         );
     });
 
@@ -1100,6 +1095,9 @@ module(
       assert
         .dom(".d-select__trigger.--icon-only")
         .doesNotExist("an editable typeahead cannot be icon-only");
+      assert
+        .dom(".d-select__trigger.--control")
+        .doesNotExist("nor is its root drawn as a control");
       assert
         .dom("[role='combobox']")
         .hasValue("Banana", "the selected value still shows in the input");
@@ -1148,7 +1146,7 @@ module(
         .hasText("Banana", "the label still renders when not icon-only");
     });
 
-    test("@iconOnly without @label is ignored with a warning", async function (assert) {
+    test("@iconOnly without an ariaLabel text is ignored with a warning", async function (assert) {
       const warn = sinon.stub(console, "warn");
 
       try {
@@ -1620,7 +1618,6 @@ for (const drawn of [false, true]) {
               />
             </template>
           );
-          resetOnerror();
 
           assert.true(
             errors.some(
@@ -1645,7 +1642,6 @@ for (const drawn of [false, true]) {
               />
             </template>
           );
-          resetOnerror();
 
           assert.true(
             errors.some(
@@ -2122,6 +2118,27 @@ module("Integration | ui-kit | select | DSelect | menu item", function (hooks) {
         "data-placement",
         "right-start",
         "the list opens beside the row"
+      );
+
+    await render(
+      <template>
+        <DSelect
+          @menuItem={{true}}
+          @onChange={{noop}}
+          @options={{ITEMS}}
+          @placement="bottom-start"
+          @value={{1}}
+          @variant="static"
+        />
+      </template>
+    );
+    await click(TRIGGER);
+    assert
+      .dom("[data-placement]")
+      .hasAttribute(
+        "data-placement",
+        "bottom-start",
+        "an explicit @placement wins"
       );
   });
 

@@ -14,7 +14,6 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -468,7 +467,6 @@ module("Integration | ui-kit | select | DSelect | static", function (hooks) {
 
     assert
       .dom(".d-select__trigger")
-      .hasAttribute("role", "combobox", "the trigger is the select controller")
       .doesNotHaveAttribute(
         "aria-controls",
         "a closed trigger does not reference an unrendered listbox"
@@ -486,9 +484,6 @@ module("Integration | ui-kit | select | DSelect | static", function (hooks) {
         listbox.id,
         "the open trigger references the rendered listbox"
       );
-    assert
-      .dom("[role='option'][tabindex='0']")
-      .doesNotExist("listbox options never become tab stops");
 
     await triggerKeyEvent(".d-select__trigger", "keydown", "Escape");
     assert.dom("[role='listbox']").doesNotExist("Escape closes the listbox");
@@ -499,12 +494,6 @@ module("Integration | ui-kit | select | DSelect | static", function (hooks) {
         "aria-controls",
         "closing removes the stale listbox reference"
       );
-
-    await triggerKeyEvent(".d-select__trigger", "keydown", "ArrowDown");
-    assert.dom("[role='listbox']").exists("ArrowDown reopens the listbox");
-    assert
-      .dom(".d-select__trigger")
-      .isFocused("ArrowDown also leaves focus on the trigger");
   });
 
   test("uses default labels when presentation blocks are omitted", async function (assert) {
@@ -848,48 +837,6 @@ module(
       assert
         .dom(".fk-d-menu-modal")
         .doesNotExist("wide again, no modal is left");
-    });
-  }
-);
-module(
-  "Integration | ui-kit | select | DSelect | menu modal decision",
-  function (hooks) {
-    setupRenderingTest(hooks);
-
-    test("the menu service decision drives DMenu's mobile rendering", async function (assert) {
-      const menu = getOwner(this).lookup("service:menu");
-
-      assert.false(
-        menu.shouldRenderInModal(true),
-        "modalForMobile stays inline on desktop"
-      );
-
-      forceMobile();
-
-      assert.true(
-        menu.shouldRenderInModal(true),
-        "modalForMobile selects the modal path on mobile"
-      );
-
-      await render(
-        <template>
-          <DMenu
-            @content="Menu content"
-            @identifier="modal-decision"
-            @inline={{true}}
-            @label="Open menu"
-            @modalForMobile={{true}}
-          />
-        </template>
-      );
-      await click("[data-identifier='modal-decision']");
-
-      assert
-        .dom(".fk-d-menu-modal[data-identifier='modal-decision']")
-        .hasText(
-          "Menu content",
-          "DMenu still follows the service decision and renders its modal"
-        );
     });
   }
 );

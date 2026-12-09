@@ -940,6 +940,35 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
       .exists({ count: 1 }, "committing the composition filters");
     assert.dom("[role='option']").hasText("Banana");
   });
+
+  test("a chosen typeahead value hides the input placeholder", async function (assert) {
+    await render(
+      <template>
+        <DSelect
+          @identifier="test-select"
+          @options={{ITEMS}}
+          @texts={{hash placeholder="Choose an option"}}
+          @value={{1}}
+        >
+          <:selection as |option|>
+            {{~option.record.name~}}
+          </:selection>
+          <:option as |option|>
+            {{~option.record.name~}}
+          </:option>
+        </DSelect>
+      </template>
+    );
+
+    assert
+      .dom(".d-select__presentation")
+      .hasText("Apple", "the selection presentation shows the chosen value");
+    assert.strictEqual(
+      find("[role='combobox']").placeholder,
+      "",
+      "the input shows no placeholder next to an already-chosen value"
+    );
+  });
 });
 module(
   "Integration | ui-kit | select | DSelect | typeahead, mobile",
@@ -1271,24 +1300,6 @@ module(
         .dom(".kt [role='combobox']")
         .hasAttribute("id", "fruit-field", "the input keeps the field id");
     });
-
-    test("icon-only stays off a desktop typeahead", async function (assert) {
-      await render(
-        <template>
-          <DSelect
-            class="kt"
-            @icon="gear"
-            @iconOnly={{true}}
-            @options={{ITEMS}}
-            @texts={{hash ariaLabel="Settings"}}
-            @value={{2}}
-          />
-        </template>
-      );
-
-      assert.dom(".kt").doesNotHaveClass("--icon-only");
-      assert.dom(".kt").doesNotHaveClass("--control");
-    });
   }
 );
 module(
@@ -1493,35 +1504,6 @@ module(
         filters.length,
         0,
         "the source is not called for a below-minimum empty query"
-      );
-    });
-
-    test("a chosen typeahead value hides the input placeholder", async function (assert) {
-      await render(
-        <template>
-          <DSelect
-            @identifier="test-select"
-            @options={{ITEMS}}
-            @texts={{hash placeholder="Choose an option"}}
-            @value={{1}}
-          >
-            <:selection as |option|>
-              {{~option.record.name~}}
-            </:selection>
-            <:option as |option|>
-              {{~option.record.name~}}
-            </:option>
-          </DSelect>
-        </template>
-      );
-
-      assert
-        .dom(".d-select__presentation")
-        .hasText("Apple", "the selection presentation shows the chosen value");
-      assert.strictEqual(
-        find("[role='combobox']").placeholder,
-        "",
-        "the input shows no placeholder next to an already-chosen value"
       );
     });
 
