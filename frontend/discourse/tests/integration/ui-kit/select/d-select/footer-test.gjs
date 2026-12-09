@@ -235,7 +235,7 @@ module(
   }
 );
 
-/** A recipe that forwards its caller's footer, the way the tag recipes do. */
+/** A wrapper that forwards its caller's footer and drops the slot when none is passed. */
 const ForwardingSelect = <template>
   <DSelect @options={{ITEMS}} @suppressFooter={{not (has-block "footer")}}>
     <:footer>

@@ -933,5 +933,5 @@ module(
     });
   }
 );
-/** A create item named only by the typed text; the engine supplies the "Create" wording. */
+/** A create record whose id and name are the typed text. */
 const createTyped = (filter) => ({ id: filter, name: filter });

@@ -7,9 +7,7 @@ import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
 
-// The cap a consumer opts into with `maxLoaded`. A server source has no row ceiling by
-// default, and a client source renders its whole filtered list while `DVirtualList` owns
-// the render window.
+/** The cap these tests opt into with `maxLoaded`. */
 const MAX_RENDERED = 200;
 
 /** `length` rows named after their ids, which start after `offset`. */
@@ -28,7 +26,7 @@ function clientItems(count) {
  * A fake server source that records every call's offset/limit so the tests can assert the
  * raw cursor advances independently of the deduped accumulator.
  *
- * @param page - `(offset, limit) => items | { items, total?, hasMore? }` for one page.
+ * @param page - `(offset, limit) => records | { options, total?, hasMore? }` for one page.
  */
 function recordingLoad(page) {
   const calls = [];
@@ -118,7 +116,7 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
       assert.strictEqual(engine.total, 5000, "the whole client list");
 
       // Narrowing to a single match must re-derive from the live filter. An implementation
-      // that stashed the count in an untracked field during loadItems would still say 5000.
+      // that stashed the count in an untracked field during loadOptions would still say 5000.
       engine.setFilter("Item 4242");
 
       assert.strictEqual(
@@ -168,7 +166,7 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
       );
     });
 
-    test("loadItems and loadContext follow the live items thunk, never a buffered copy", function (assert) {
+    test("loadOptions and loadContext follow the live items thunk, never a buffered copy", function (assert) {
       // A tracked source, so replacing the array actually invalidates the @cached reads — a
       // plain variable reassignment would not, which is the point of the reactivity net.
       const source = trackedObject({ options: clientItems(3) });
@@ -191,7 +189,7 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
       assert.strictEqual(
         engine.loadOptions(engine.loadContext).length,
         7,
-        "loadItems reflects the live thunk — a buffered copy of the options would still report 3"
+        "loadOptions reflects the live thunk — a buffered copy of the options would still report 3"
       );
     });
   });
@@ -217,7 +215,7 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
       );
     });
 
-    test("unwraps the { items, total } shape before returning", async function (assert) {
+    test("unwraps the { options, total } shape before returning", async function (assert) {
       const { load } = recordingLoad(() => ({
         options: clientItems(10),
         total: 900,
@@ -232,8 +230,7 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
     });
 
     test("still accepts a bare array response", async function (assert) {
-      // Existing callers invoke loadItems(loadContext) with no second argument; reading
-      // opts.signal unguarded would throw here.
+      // A caller may pass no request; reading opts.signal unguarded would throw.
       const { load } = recordingLoad(() => clientItems(10));
       const engine = new SelectEngine({ load });
 
@@ -359,7 +356,7 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
       assert.true(engine.revealMore(), "the reveal is accepted");
       assert.true(
         getValue(pending),
-        "pending flips on from the reveal alone, before loadItems is called"
+        "pending flips on from the reveal alone, before loadOptions is called"
       );
 
       await engine.loadOptions(engine.loadContext);
@@ -373,8 +370,7 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
     });
 
     test("paging stops the moment a page stops declaring more", async function (assert) {
-      // Page shape says nothing: the second page here is the same length as the first, which
-      // under the old contract left the source revealable. Only the declaration ends it.
+      // The second page is as long as the first, so only the declaration ends paging.
       const { load } = recordingLoad((offset) => ({
         options: pageOf(offset, 10),
         hasMore: offset === 0,
@@ -658,12 +654,8 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
 
   module("hasMore vs total", function () {
     test("a source that declares completeness is fetched once and sized by its rows", async function (assert) {
-      // A source that cannot say whether more exists is not a paginated source, so the engine
-      // takes it at its word rather than probing, and its count is a truthful
-      // `aria-setsize` rather than the -1 unknown encoding. An explicit hasMore:false is
-      // deliberately still legal, so a cursor API can forward its own flag straight through.
-      // A single row never fills the listbox, so the reveal sentinel fires the moment
-      // anything lets it; only the declaration keeps that from becoming a second fetch.
+      // A source that declares no more pages, by silence or `hasMore: false`, is fetched once and
+      // sized by its rows.
       for (const [name, response, size] of [
         ["silence", () => clientItems(10), 10],
         [
@@ -727,13 +719,8 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
     });
 
     test("the barren-page brake stops a source that claims more forever and never sizes the set", async function (assert) {
-      // The termination proof. `hasMore` is a claim from the source, and a source that
-      // ignores `offset` while hardcoding `hasMore: true` would otherwise re-fetch
-      // identical rows forever: the accumulator stays flat, so the cap guard never arms,
-      // and every reveal mints a fresh load key past the per-key guard. Sizing the set from
-      // where the brake happened to stop would announce "20 results", a paging stop
-      // condition promoted into a factual claim to assistive tech, from the one source
-      // already proven untrustworthy.
+      // A source that ignores offset and always claims hasMore must stop, and must not size the set
+      // from where it stopped.
       const { load, calls } = recordingLoad(() => ({
         options: clientItems(20),
         hasMore: true,
@@ -1256,7 +1243,7 @@ module(
       assert.strictEqual(
         result.length,
         360,
-        "six 60-row pages accumulate past the former 200-row ceiling"
+        "six 60-row pages accumulate with no ceiling"
       );
       assert.true(
         engine.canRevealMore,

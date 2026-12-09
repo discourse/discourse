@@ -461,8 +461,8 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
       .doesNotExist("focus moving to an outside control closes the menu");
   });
 
-  // The typeahead keeps focus in its input while an option is pressed, so the input does not
-  // blur-close the menu before the click lands. Other variants have no input to protect.
+  // Pressing an option must not blur the input that holds focus (the typeahead's field or the
+  // button panel's filter), or the menu closes before the click lands.
   test("pressing an option keeps focus on the input that holds it", async function (assert) {
     const pressOption = () => {
       const event = new MouseEvent("mousedown", {
@@ -543,8 +543,7 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
       // Focus moving to a focusable element outside the widget closes it. (A bare blur with
       // no outside focus target does not.)
       ["Tab-out", () => focus(".outside-field")],
-      // close-on-click-outside listens for a document `pointerdown` (not `click`), matching
-      // float-kit's own dismiss tests; our `untriggers=[]` config must not break it.
+      // Click-outside listens for a document pointerdown, not click.
       ["click-outside", () => triggerEvent(".outside-text", "pointerdown")],
     ]) {
       await render(
@@ -698,11 +697,8 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
     );
   });
 
-  // Between the two cases above sits the one that needs neither answer. Narrowing three matches
-  // to two keeps the cursor on the same row, so no row announces itself — but that row now
-  // reports "1 of 2" where it reported "1 of 3", and nothing re-reads it. A count would say the
-  // size and not the match. Asking for the row again says both, so the cursor is dropped and
-  // restored a tick later; re-asserting the same value is a no-op no reader can observe.
+  // Narrowing that keeps the cursor on the same row re-reads nothing, though its position changed.
+  // Dropping and restoring aria-activedescendant makes the reader announce it again.
   test("narrowing that leaves the cursor put asks for the row again", async function (assert) {
     const announce = spyAnnounce(this);
 
@@ -1929,5 +1925,5 @@ module("Integration | ui-kit | select | DSelect | refilter", function (hooks) {
     );
   });
 });
-/** A create item named only by the typed text; the engine supplies the "Create" wording. */
+/** A create record whose id and name are the typed text. */
 const createTyped = (filter) => ({ id: filter, name: filter });

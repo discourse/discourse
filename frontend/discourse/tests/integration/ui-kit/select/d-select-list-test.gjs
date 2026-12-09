@@ -1097,8 +1097,6 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
             "the header stays while the shown rows still answer the empty query"
           );
       } finally {
-        // A held request keeps a test waiter open; releasing it in finally stops one failure
-        // from stalling every later test.
         gate.release();
       }
       await settled();
@@ -1147,8 +1145,6 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
           "a search is pending at once with the previous results still answering the empty search; the skeleton replaces them later, and query keeps naming the last search that finished"
         );
       } finally {
-        // A held request keeps a test waiter open; releasing it in finally stops one failure
-        // from stalling every later test.
         gate.release();
       }
       await settled();

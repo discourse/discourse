@@ -21,19 +21,19 @@ module(
     setupTest(hooks);
 
     module("client source", function () {
-      test("loadItems remains synchronous without a pending phase", function (assert) {
+      test("loadOptions remains synchronous without a pending phase", function (assert) {
         const engine = new SelectEngine({ options: items(2) });
 
         const result = engine.loadOptions(engine.loadContext);
 
         assert.true(
           Array.isArray(result),
-          "loadItems returns an array immediately"
+          "loadOptions returns an array immediately"
         );
         assert.strictEqual(
           typeof result?.then,
           "undefined",
-          "loadItems does not return a thenable"
+          "loadOptions does not return a thenable"
         );
         assert.false(engine.isAsync, "a client source is not asynchronous");
         assert.false(engine.serverPending, "a client source is never pending");
@@ -224,13 +224,12 @@ module(
     });
 
     module("grouping", function () {
-      // Descriptors for the current filtered list, the way the component builds them.
+      /** Descriptors for the engine's current list, as the component builds them. */
       function descriptors(engine) {
         return engine.buildRows(engine.loadOptions(engine.loadContext));
       }
 
-      // Header tests opt into labels explicitly: `groupBy` alone means splitter
-      // boundaries, so a labeled group always names its label source.
+      /** Opts a group into a labeled header; `groupBy` alone only draws splitters. */
       const identityLabel = (key) => key;
 
       /** An engine over `options` grouped by their `group` field, each header naming its key. */

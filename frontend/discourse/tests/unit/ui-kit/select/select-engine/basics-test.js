@@ -691,11 +691,7 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
       assert.true(engine.isAsync, "a load source is async");
     });
 
-    // Closing the panel tears down `DAsyncContent`, which aborts the signal it handed to the
-    // source. Reopening before that request settles used to hit the in-flight short-circuit and
-    // hand back the accumulator — empty, on a first page — as if it were the answer. The consumer
-    // resolves on it synchronously and nothing re-asks, so the query is stuck reading "no results"
-    // for rows that exist. An abandoned request must not be observable as a settled empty one.
+    // Closing the panel aborts its request. Reopening before that settles must ask again.
     test("reopening after an aborted in-flight load asks again instead of answering empty", async function (assert) {
       const releases = [];
       const engine = new SelectEngine({
@@ -749,11 +745,7 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
       );
     });
 
-    // The second route to the same dead end, and the one an abort listener cannot reach. `reset()`
-    // empties the accumulator but deliberately keeps both keys, so coming BACK to a filter that
-    // already settled makes the settled key match the live one again — over rows that were just
-    // discarded. The reuse short-circuit then answers `[]` synchronously and nothing re-asks.
-    // Reachable by the ordinary typeahead close, which restores the empty filter.
+    // Returning to a filter that already settled must re-fetch, because the reset emptied its rows.
     test("returning to an already-settled filter fetches again instead of answering empty", async function (assert) {
       let calls = 0;
       const engine = new SelectEngine({
@@ -1105,8 +1097,8 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
         "development warns about the hook's record"
       );
 
-      // The default fallback carries the held value, so its descriptor keys on the value
-      // (not a positional __row key) and deselect can find it.
+      // The engine stamps the held value onto the fallback, so it keys on the value rather than its
+      // position.
       const [descriptor] = engine.describeRecords([chip]);
       assert.strictEqual(
         descriptor.value,
@@ -1489,11 +1481,7 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
     });
   });
 });
-// aria-setsize describes the complete set, never the mounted window, and never the -1
-// sentinel (no two engines interpret it alike, and its own AAM tells user agents to
-// substitute 1). A source that declares a total is sized by it while its tail loads; a
-// source with no total is sized by the rows loaded so far — the ones a reader can reach —
-// and "more exists" is carried by the announcements able to say so.
+// aria-setsize counts the whole set: the declared total, or the rows loaded so far.
 module("Unit | ui-kit | select | SelectEngine | setSize", function (hooks) {
   setupTest(hooks);
 
@@ -1570,10 +1558,6 @@ const rowsFor = (filter) =>
 module("Unit | ui-kit | select | SelectEngine | refiltering", function (hooks) {
   setupTest(hooks);
 
-  // Typing forward only ever produces filters the engine has not seen. Deleting walks back
-  // through filters it HAS seen, which is what made this reachable: the load key is
-  // [filter, nonce, reveal], and resetting for a new query empties the accumulator while
-  // leaving the settled-key pointing at a query that key can equal again.
   test("re-fetches each already-loaded filter across several deletions in a row", async function (assert) {
     const { load, filters } = recordingLoad(rowsFor);
     const engine = new SelectEngine({ load });

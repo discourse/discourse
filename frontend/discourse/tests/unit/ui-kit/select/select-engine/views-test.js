@@ -1611,6 +1611,7 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
       first,
       "an unchanged held value keeps its option"
     );
+    // A read while Sam is gone, as a render would do, lets Sam's option go.
     state.value = ["alex"];
     engine.heldOption(alex);
     state.value = ["alex", "sam"];

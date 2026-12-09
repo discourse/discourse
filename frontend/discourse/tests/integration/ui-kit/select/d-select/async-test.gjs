@@ -184,11 +184,8 @@ module("Integration | ui-kit | select | DSelect | async", function (hooks) {
       );
   });
 
-  // `@load` answers queries; it is never asked "what is id 2". A select that can mount holding a
-  // value therefore needs an identity mechanism, and with none the value can never resolve — the
-  // trigger reads "(unavailable)" for the life of the page. It fails only after a reload, long
-  // after the session that picked the value looked correct, which is why it asserts rather than
-  // degrading quietly.
+  // With only @load a held value never resolves. It would read "Unknown item (N)" after a reload,
+  // so this asserts.
   test("asserts when an async source has no way to resolve a held value", async function (assert) {
     let fired = false;
     setupOnerror((error) => {
@@ -757,9 +754,7 @@ module(
         .exists({ count: 1 }, "the yielded retry action reloads the source");
     });
 
-    // The guarantee the block shape exists for. `:error` used to replace the whole container,
-    // so supplying one silently dropped the alert role and the failure stopped being announced
-    // — invisible to anyone not listening to it.
+    // The block fills the alert container and never replaces it, so the failure is still announced.
     test("an :error block cannot drop the alert role", async function (assert) {
       const load = () => Promise.reject(new Error("boom"));
 
@@ -914,7 +909,6 @@ module(
         .doesNotExist(`${name}: the block goes once the value resolves`);
     }
 
-    // `forceMobile()` cannot be undone mid-test, so the mobile surface gets its own test.
     test("a :selectionLoading block replaces the placeholder on desktop surfaces", async function (assert) {
       for (const surface of cases.filter(({ mobile }) => !mobile)) {
         await assertSelectionLoading(assert, surface);
@@ -1058,8 +1052,6 @@ module(
       },
     ];
 
-    // `forceMobile()` cannot be undone mid-test, so each check runs once over the desktop
-    // surfaces and once over the mobile one.
     for (const mobile of [false, true]) {
       const host = mobile ? "the mobile surface" : "desktop surfaces";
       const group = surfaces.filter((surface) => !!surface.mobile === mobile);

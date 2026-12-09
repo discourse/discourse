@@ -96,7 +96,7 @@ function forIdentifier(texts) {
   );
 }
 
-/** All mutable arguments belong to a controlled consumer, rather than a probe component. */
+/** Renders one select whose arguments the returned state holds, so a test can change them. */
 async function mount(configuration = {}) {
   if (configuration.mobile) {
     forceMobile();
@@ -859,17 +859,10 @@ const USES = [
   ),
 ];
 
-/**
- * Drives one public use, including held requests whose assertions must run before settledness.
- * `failed` stops a wait for loading feedback that an expected assertion keeps from rendering.
- */
-/**
- * Rows that mount, open and act on the select the same way, so one render can check them all.
- * A reveal row is observed at a moment its key decides, so it keeps a render of its own, and so
- * does a row in a scenario whose texts replace or compose one another.
- */
+/** Scenarios whose rows each need their own render. */
 const SEPARATE_ROWS = new Set(["bulk", "button", "filteredOpen", "reveal"]);
 
+/** Rows driven the same way, so one render checks them all. */
 const USE_GROUPS = (() => {
   const groups = new Map();
   for (const row of USES) {
@@ -913,6 +906,10 @@ function stubTouch(owner, rows) {
   }
 }
 
+/**
+ * Drives one public use, including held requests whose assertions must run before settledness.
+ * `failed` stops a wait for loading feedback that an expected assertion keeps from rendering.
+ */
 async function drive(row, configuration, observe, failed = () => false) {
   const loadingShown = () =>
     waitUntil(() => failed() || find(".d-select__skeleton"));

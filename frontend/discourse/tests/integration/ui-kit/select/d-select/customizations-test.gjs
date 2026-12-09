@@ -866,7 +866,10 @@ module(
   }
 );
 
-/** Every tier appends to the recipe's `prefix`, so a delivered value proves it was resolved. */
+/**
+ * Appends "+kind" to the recipe's prefix, so a delivered "base+kind" proves the config was
+ * resolved.
+ */
 function customizeRecipe() {
   customizeSelects((selects) =>
     selects.forKind("recipe", (spec) =>

@@ -16,9 +16,6 @@ import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import DSelect from "discourse/ui-kit/select/d-select";
 
-// A multi-select renders chips inline with a typeahead input. These tests assert observable
-// behaviour, since the failures they guard against are silent.
-
 const ITEMS = [
   { id: 1, name: "Apple" },
   { id: 2, name: "Banana" },
@@ -457,7 +454,7 @@ module(
       await render(<template><MultiHost @value={{array 1 2}} /></template>);
       input = find(TRIGGER_INPUT);
       input.focus();
-      // The internal handler does not shield a composing ArrowLeft, so the entry guard must.
+      // A composing ArrowLeft belongs to the IME, so it must not enter the chips.
       input.dispatchEvent(
         new KeyboardEvent("keydown", {
           key: "ArrowLeft",

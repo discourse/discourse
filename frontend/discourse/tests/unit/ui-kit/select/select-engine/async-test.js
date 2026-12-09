@@ -1132,7 +1132,9 @@ module(
     const A = { id: 1, name: "A" };
     const B = { id: 2, name: "B" };
 
-    /** Starts a blocked update and returns its signal and release. */
+    /**
+     * Starts a blocked update. Returns its signal, a release function, and the update's promise.
+     */
     function blockedUpdate(engine, work = () => {}) {
       const gate = deferred();
       let signal;

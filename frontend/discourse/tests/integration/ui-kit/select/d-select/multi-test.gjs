@@ -765,7 +765,7 @@ const FRUIT = [
   selectOption({ id: 4, name: "Damson" }, { disabled: true }),
 ];
 
-/** Renders a multi-select over FRUIT; `args` names the other arguments it passes. */
+/** Renders a multi-select over FRUIT with the given arguments. */
 function renderFruit({
   extraOptions,
   onChange,

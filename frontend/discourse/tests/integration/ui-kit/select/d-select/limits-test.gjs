@@ -893,11 +893,8 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    // The case that justifies the service composing same-type announcements in one flush.
-    // Adding the item that reaches the cap produces two messages at once, and they are different
-    // facts: what was added, and why nothing more can be. Without composition one clobbers the
-    // other and the reader hears only half of it. Asserted on the region text rather than on
-    // `announce` call counts, because the spy records calls that a single slot may never deliver.
+    // Reaching the cap announces two facts at once: the addition and the cap. Asserts the region
+    // text, not announce() calls: the spy also records calls that never reach the region.
     test("adding the item that reaches the cap announces both the addition and the cap", async function (assert) {
       disableClearA11yAnnouncementsInTests();
 

@@ -178,7 +178,7 @@ function deferredLoad() {
   const promise = new Promise((done) => (resolve = done));
   return { promise, resolve };
 }
-/** A create item named only by the typed text; the engine supplies the "Create" wording. */
+/** A create record whose id and name are the typed text. */
 const createTyped = (filter) => ({ id: filter, name: filter });
 const EMPTY = [];
 /** A create item whose id can never collide with a source row's id. */
@@ -382,9 +382,7 @@ module("Integration | ui-kit | select | DSelect | none row", function (hooks) {
       0,
       "Enter with no match does not clear or otherwise change the value"
     );
-    // A desktop typeahead restores the selected label into the input on close (see the "closing
-    // restores the selected label" test); the presentation node is not this variant's display
-    // surface. Value preservation itself is pinned by the callCount assertion above.
+    // A desktop typeahead shows the held label in its input once closed.
     await triggerKeyEvent("[role='combobox']", "keydown", "Escape");
     assert
       .dom("[role='combobox']")
@@ -435,10 +433,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    // Clicking a row rebuilds the item list, which re-runs the cursor reconcile; with no cursor
-    // established it fell through to "highlight the first row", so a pointer user saw an
-    // unrelated row marked. `aria-activedescendant` pointed there too, so a screen reader was
-    // told the cursor was somewhere the reader had never been.
+    // A pointer pick must not highlight another row or move aria-activedescendant to one.
     test("a pointer selection moves the cursor without showing it", async function (assert) {
       await render(
         <template>
@@ -468,14 +463,8 @@ module(
         );
     });
 
-    // Auto-highlighting the first row is right for "type, then Enter takes the top match". But in
-    // a multi-select, activating a held row REMOVES it, so when the first row happened to be one
-    // of the held ones a reflexive Enter dropped a value the reader never navigated to. The cursor
-    // starts at the first row Enter cannot remove instead, which keeps the affordance pointing at
-    // an add rather than trading it away for an inert list.
-    //
-    // Two rows are held deliberately: with only one, an implementation that stepped to `items[1]`
-    // rather than scanning would pass and the bug would come back on the second held row.
+    // Enter on a held multi row removes it, so the cursor starts on the first row Enter would add.
+    // Two rows are held so a fixed step to the second row cannot pass.
     test("opening a multi scans past every held row", async function (assert) {
       const onChange = sinon.spy();
       await render(
@@ -545,11 +534,7 @@ module(
       assert.strictEqual(onChange.callCount, 0, "Enter drops nothing");
     });
 
-    // The counterweight: skipping held rows is a MULTI rule, keyed on activation being
-    // destructive — not on the cursor merely preferring the top match. A filtering single-select
-    // also declines to restore the selection, but activating its held row just re-confirms it, so
-    // the top match keeps the cursor even when the top match IS the held value. Deriving the skip
-    // from that preference instead silently retargeted Enter onto the second-best match.
+    // A single-select keeps the cursor on a held top match, because Enter on it only confirms it.
     test("filtering a single-select keeps the cursor on a held top match", async function (assert) {
       await render(
         <template><DSelect @options={{ITEMS}} @value={{1}} /></template>
@@ -566,10 +551,7 @@ module(
         .hasText("Apple", "it keeps the cursor rather than being skipped");
     });
 
-    // An action row runs a callback; it never becomes a value. Marking it selected because its id
-    // happens to match a held one is wrong on every surface it reaches — it draws the chosen-value
-    // fill and check, announces itself as selected, and gets scrolled to on open as though it were
-    // the selection. It also made the multi cursor step over a row that removes nothing.
+    // An action row runs a callback and is never a value, so it is never marked selected.
     test("an action row is never flagged selected, even when its id matches a held value", async function (assert) {
       const onChange = sinon.spy();
       const onManage = sinon.spy();
@@ -1920,7 +1902,7 @@ module(
       assert.dom(".x-header-config").hasText("config");
       assert
         .dom(".x-header-action")
-        .hasText("none", "the group no longer says whether it is an action");
+        .hasText("none", "the group carries no action flag");
       assert.dom(".x-footer").hasText("More fruit");
       assert.dom(".x-footer-key").hasText("fruit");
       assert
@@ -2090,7 +2072,7 @@ module(
       assert.strictEqual(
         onChange.lastCall?.args[0],
         "new:ap",
-        "as legacy does"
+        "Enter picks the create row, not the partial match"
       );
     });
 

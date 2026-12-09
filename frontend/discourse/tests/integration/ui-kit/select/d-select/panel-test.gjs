@@ -90,10 +90,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    // The button variant's trigger is a disclosure, so the in-panel filter is the first thing a
-    // reader lands on after opening. Without a name it announces as a bare edit field and the
-    // reader is never told what it filters — the placeholder is a last-resort name source that
-    // screen readers treat inconsistently.
+    // A placeholder is an unreliable name, so the filter needs its own.
     test("the in-panel filter input carries the field's accessible name", async function (assert) {
       await render(
         <template>

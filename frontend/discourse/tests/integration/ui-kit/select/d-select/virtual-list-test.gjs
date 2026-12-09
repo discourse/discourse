@@ -323,13 +323,8 @@ module(
   }
 );
 
-// Oracle for U-D change B1: DSelect committed-window keyboard reconcile under real
-// windowing. A `static` DSelect (a select-only combobox: the non-editable trigger
-// controls the listbox, so Home/End/Page navigate options) over 500 items in a bounded
-// viewport mounts only a slice. A logical jump (End → the last option) must scroll the
-// target in, then land the cursor on it AFTER the new window commits — with
-// `aria-activedescendant` referencing a mounted option at every step, and the kept-mounted
-// active row kept mounted so DOM order stays monotonic.
+// A static DSelect in a bounded viewport mounts only a slice of its rows. A jump (End, Home, Page
+// keys) must mount the target before the cursor lands on it.
 module(
   "Integration | ui-kit | select | DSelect | logical nav",
   function (hooks) {
@@ -697,15 +692,8 @@ module("Integration | ui-kit | select | DSelect | grouping", function (hooks) {
     );
   });
 
-  // The scroll element is measured synchronously when the engine mounts, at which point the
-  // menu has not been positioned and so has no height — the first window computes empty. Every
-  // later measurement arrives through a ResizeObserver, on the browser's own schedule, which
-  // nothing awaits: under load the delivery lands after a test has already read the listbox,
-  // which is how these grouping tests fail on CI while passing on an idle machine.
-  //
-  // Neutralising the observer pins the contract that removes the race rather than reproducing
-  // it: the first window must not depend on a resize delivery at all, because whatever changes
-  // the menu's size re-measures the list directly.
+  // The observer is stubbed out: the first window must not wait for a resize delivery, which
+  // nothing awaits.
   test("the first window does not depend on a resize delivery", async function (assert) {
     const observerStub = sinon.stub(window, "ResizeObserver").value(
       class {
@@ -1466,11 +1454,8 @@ module(
   }
 );
 
-// The roving seed only sees MOUNTED rows, and the reveal scroll that would mount an off-window
-// selection is deferred a tick — so a selection past the window loses the seed to row zero, which
-// then gets kept mounted, and surviving every later reconcile. The visible outcome
-// is worse than a misplaced highlight: Enter activates the kept-mounted row, silently replacing the
-// held value with the first item.
+// The open-time cursor seed reads mounted rows only. A selection outside the first window must
+// still get the cursor, or Enter replaces the held value with row zero.
 module(
   "Integration | ui-kit | select | DSelect | windowed selection seed",
   function (hooks) {
@@ -1537,13 +1522,8 @@ module(
   }
 );
 
-// Opening a windowed list with nothing selected. A virtualizer mounts no rows until it has
-// measured its viewport, which lands a tick after the listbox installs, and the open-time cursor
-// seed reads mounted rows — so on a real windowed list it finds nothing to activate and the list
-// opens with no cursor at all. The reader is told the list expanded but never which option it is
-// on, and the first arrow press is spent landing on row one instead of moving off it. Every
-// existing seed test passes because virtualization is disabled suite-wide, which mounts the whole
-// list at install and hides the race.
+// A windowed list mounts no rows until it measures its viewport. Opening must still seed the cursor
+// on the first option.
 module(
   "Integration | ui-kit | select | DSelect | windowed open seed",
   function (hooks) {

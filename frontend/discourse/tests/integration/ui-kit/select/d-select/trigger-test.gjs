@@ -234,10 +234,8 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    // The same hazard as a chip's remove button, one control over: on the button and static
-    // variants the yielded value is a span, so the clear button becomes the first LABELABLE
-    // descendant and an enclosing label forwards its clicks straight to it. Clicking a field's
-    // caption would then wipe the selection.
+    // On the button and static variants the clear button is the first labelable descendant, so an
+    // enclosing label would forward its clicks to it.
     test("a surrounding label does not clear the value", async function (assert) {
       await render(
         <template>
@@ -1206,9 +1204,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    // An author-supplied name REPLACES name-from-contents on `role="button"`, so labelling the
-    // trigger with the field name alone made the chosen value unspeakable: a category picker
-    // holding "Banana" announced only "Category, button".
+    // aria-label replaces a button's name from its contents, so the name must carry the value too.
     test("a button control trigger announces the field and its current value", async function (assert) {
       await render(
         <template>
@@ -1259,12 +1255,8 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    // select-kit clears on Backspace-with-an-empty-filter unconditionally
-    // (select-kit-filter.gjs), and DSelect's own multi path already matches it. Gating only the
-    // single path behind the clear control left a picker a reader could reach a value in but not leave.
-    // The typeahead merges the value display and the query into ONE field, so unlike select-kit
-    // (whose filter is a separate, always-empty input) the query is not empty while a value is
-    // shown. Clearing is therefore a two-step gesture: empty the field, then Backspace.
+    // The typeahead's input holds the held label, so clearing takes two steps: empty the field,
+    // then press Backspace.
     test("Backspace only clears a single selection once the query is empty", async function (assert) {
       await render(<template><Host @value={{2}} /></template>);
       await click("[role='combobox']");
@@ -1305,11 +1297,8 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    // The control variants have no text input, so the closed trigger IS the empty-query state.
-    // Gating their Backspace behind the clear control left a static select with no way out at all —
-    // not even the two-step gesture the typeahead offers.
-    // Clearing a single select has no other signal: the row leaves the list's selected state and
-    // the trigger's accessible name changes, neither of which a reader is reliably told about.
+    // A control variant has no query, so Backspace or Delete on the closed trigger clears it.
+    // Nothing else tells a screen reader that the value is gone.
     test("Backspace or Delete on a closed control trigger clears the value in the default clear mode, and says so", async function (assert) {
       const announce = sinon.spy(
         getOwner(this).lookup("service:a11y"),
@@ -1698,7 +1687,7 @@ module(
     const selectionIcons = () =>
       findAll(".d-select__trigger .d-select__selection-icon");
 
-    /** Whether `first` comes before the element whose text includes `text`. */
+    /** Whether `first` appears before `text` in the container's HTML. */
     const precedes = (container, first, text) =>
       container.innerHTML.indexOf(first) >= 0 &&
       container.innerHTML.indexOf(first) < container.innerHTML.indexOf(text);
@@ -2143,7 +2132,8 @@ module("Integration | ui-kit | select | DSelect | menu item", function (hooks) {
   });
 
   test("a right-to-left menu item opens its list to the left", async function (assert) {
-    // The page's direction: the keys read the trigger's own, the placement the root's class.
+    // Arrow keys follow the trigger's dir, and placement follows the rtl class on <html>, so set
+    // both.
     const root = document.documentElement;
     root.classList.add("rtl");
 

@@ -104,8 +104,7 @@ module(
     setupRenderingTest(hooks);
 
     test("a client list renders every row with its true set metadata", async function (assert) {
-      // 210 exceeds the retired 200-row client cap, so a rendered count of 210 proves the
-      // engine no longer bounds the client list (DVirtualList windows the DOM elsewhere).
+      // 210 rows: a client list has no cap.
       for (const size of [210, 3]) {
         const name = `${size} rows`;
         const items = buildItems(size);
@@ -117,7 +116,7 @@ module(
         assert.strictEqual(
           options.length,
           size,
-          `${name}: every client row renders, past the retired cap`
+          `${name}: every client row renders`
         );
         assert
           .dom(".d-select__narrow")
@@ -151,11 +150,8 @@ module(
       }
     });
 
-    // A server source caps only when it opts in with `@maxLoaded`: its accumulator stops there
-    // while the source still holds more, which is the one path that raises the narrow hint.
-    // `#narrowAnnouncedFor` is keyed on the query so the hint does not re-read as the window
-    // grows within one session. Closing resets the query to "", so without a reset on close the
-    // key still matches on the next open and the hint is silent for the rest of the page's life.
+    // A server source caps only when it opts in with `@maxLoaded`. Closing must reset the
+    // once-per-query guard, or a reopen with the empty query stays silent.
     test("a capped server list shows and announces the keep-filtering hint on every open", async function (assert) {
       const announce = sinon.spy(
         getOwner(this).lookup("service:a11y"),
@@ -219,9 +215,7 @@ module(
       );
     });
 
-    // `#revealAnnounced` records that a "loading more" still owes its completion. Closing the
-    // panel abandons that reveal, so without a reset on close the debt survives and the next
-    // open's first pending→settled transition pays it — a completion for a load nobody started.
+    // A close abandons the reveal, so its completion must not be announced on the next open.
     test("closing during a reveal does not pay its completion on the next open", async function (assert) {
       const announce = sinon.spy(
         getOwner(this).lookup("service:a11y"),

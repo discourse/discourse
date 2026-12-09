@@ -6,7 +6,7 @@ import SelectEngine from "discourse/ui-kit/select/select-engine";
 /**
  * Registers one `select-customizations` transformer for the rest of the test. The callback
  * receives the customizations registry, so a test writes only its own setup:
- * `customizeSelects((selects) => selects.forAll((spec) => spec.texts({ … })))`.
+ * `customizeSelects((selects) => selects.forAll((spec) => spec.config(() => ({ texts: { … } }))))`.
  *
  * @param {(selects: object) => unknown} register - Receives the registry and adds setups to it.
  */
@@ -27,7 +27,7 @@ export function customizeSelects(register) {
  * @param {object} [opts] - Engine arguments; `value` is the starting value. `locked` and
  *   `requestClose` are passed as host callbacks, and `afterChange` runs after each change.
  * @returns {{ engine: SelectEngine, changes: Array<[unknown, unknown, object]>, setValue: (value: unknown) => void }}
- *   Each entry of `changes` is the emitted value, the selected options and the change details.
+ *   Each entry of `changes` is the emitted value, the selected records and the change details.
  *   `setValue` writes the value without going through the engine.
  */
 export function controlledEngine(opts = {}) {
