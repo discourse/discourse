@@ -722,11 +722,13 @@ module("Unit | Utilities | strings and numbers", function (hooks) {
   });
 
   test("optionalRequire", function (assert) {
-    assert.strictEqual(
-      optionalRequire("discourse/lib/utilities", "splitString"),
-      splitString
-    );
-    assert.false(optionalRequire("discourse/lib/gadget-that-does-not-exist"));
+    withSilencedDeprecations("discourse.optional-require", () => {
+      assert.strictEqual(
+        optionalRequire("discourse/lib/utilities", "splitString"),
+        splitString
+      );
+      assert.false(optionalRequire("discourse/lib/gadget-that-does-not-exist"));
+    });
   });
 });
 
