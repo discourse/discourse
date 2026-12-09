@@ -1,48 +1,31 @@
 import { json, jsonParseLinter } from "@codemirror/lang-json";
-import {
-  forceParsing,
-  syntaxTree,
-  syntaxTreeAvailable,
-} from "@codemirror/language";
+import { forceParsing, syntaxTree } from "@codemirror/language";
 import { type Diagnostic, linter } from "@codemirror/lint";
 import type { Extension } from "@codemirror/state";
-import { type EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import { type EditorView, ViewPlugin } from "@codemirror/view";
 import { i18n } from "discourse-i18n";
 
 const parseJson = jsonParseLinter();
 
-// CodeMirror can stop parsing beyond the viewport. Finish in short slices
-// so offscreen duplicate keys are checked without blocking a large paste.
-const parseWholeDocument = ViewPlugin.fromClass(
-  class {
-    timer?: number;
-
-    constructor(view: EditorView) {
-      this.schedule(view);
-    }
-
-    update({ docChanged, view }: ViewUpdate) {
-      if (docChanged) {
-        this.schedule(view);
-      }
-    }
-
-    schedule(view: EditorView) {
-      window.clearTimeout(this.timer);
-      if (!syntaxTreeAvailable(view.state)) {
-        this.timer = window.setTimeout(() => {
-          if (!forceParsing(view, view.state.doc.length, 8)) {
-            this.schedule(view);
-          }
-        }, 50);
-      }
-    }
-
-    destroy() {
-      window.clearTimeout(this.timer);
-    }
+// CodeMirror may stop parsing beyond the viewport. Resume in short slices
+// only when linting needs the rest of the document.
+const backgroundParse = ViewPlugin.define((view) => {
+  let timer: number | undefined;
+  function stop() {
+    window.clearInterval(timer);
+    timer = undefined;
   }
-);
+  return {
+    resume() {
+      timer ??= window.setInterval(() => {
+        if (forceParsing(view, view.state.doc.length, 8)) {
+          stop();
+        }
+      }, 50);
+    },
+    destroy: stop,
+  };
+});
 
 function jsonDiagnostics(view: EditorView): Diagnostic[] {
   const { state } = view;
@@ -55,6 +38,7 @@ function jsonDiagnostics(view: EditorView): Diagnostic[] {
 
   const [syntaxError] = parseJson(view);
   if (tree.length < text.length) {
+    view.plugin(backgroundParse)?.resume();
     return syntaxError ? [syntaxError] : [];
   }
   if (syntaxError) {
@@ -105,7 +89,7 @@ function jsonDiagnostics(view: EditorView): Diagnostic[] {
 export default function jsonSupport(): Extension {
   return [
     json(),
-    parseWholeDocument,
+    backgroundParse,
     linter(jsonDiagnostics, {
       needsRefresh: ({ startState, state }) =>
         syntaxTree(startState) !== syntaxTree(state) &&
