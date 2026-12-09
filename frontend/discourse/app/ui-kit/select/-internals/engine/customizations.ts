@@ -571,7 +571,7 @@ export default class SelectCustomizations {
           }
           continue;
         }
-        const keepsNever =
+        const keepsNever: boolean =
           key !== "clearMode" ||
           current.clearMode !== "never" ||
           partial.clearMode === "never" ||
@@ -683,7 +683,7 @@ export default class SelectCustomizations {
       }
       let called = false;
       let returned = false;
-      let downstreamError: { error: unknown } | null = null;
+      let downstreamError = null as { error: unknown } | null;
       const next: Next = () => {
         if (returned) {
           if (DEBUG) {
