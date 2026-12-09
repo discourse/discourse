@@ -11,28 +11,31 @@ module Documentation
 
       validates :category_id, presence: true
 
-      def sections_error
+      def sections_error(auto_index_section_id:, hidden_links:)
         return if sections.nil?
         return invalid_sections unless sections.is_a?(Array)
 
-        validate_sections(sections, 1, { sections: 0 })
+        validate_sections(
+          sections,
+          1,
+          { sections: 0, ids: Set.new },
+          auto_index_section_id,
+          hidden_links,
+        )
       end
 
-      def built_sections(auto_index_section_id: nil)
+      def built_sections(auto_index_section_id:, hidden_links:)
         roots = (sections || []).map(&:symbolize_keys)
-        # The existing section ID is the only way to retain the stored designation.
         auto_index_position =
           if auto_index_section_id
-            roots.index do |section|
-              section[:id].to_s == auto_index_section_id.to_s &&
-                section_items(section).none? { |item| item.symbolize_keys[:type] == "section" }
-            end
+            roots.index { |section| section[:id].to_s == auto_index_section_id.to_s }
           end
 
         roots.filter_map.with_index do |section, position|
           build_section(
             section,
             allow_untitled: position.zero?,
+            hidden_links:,
             auto_index: position == auto_index_position,
           )
         end
@@ -66,7 +69,7 @@ module Documentation
         links.map { |link| link.symbolize_keys.merge(type: "link") }
       end
 
-      def validate_sections(sections, depth, counts)
+      def validate_sections(sections, depth, counts, auto_index_section_id, hidden_links)
         if depth > Documentation::Index::MAX_SECTION_DEPTH
           return(
             I18n.t(
@@ -88,6 +91,10 @@ module Documentation
           end
 
           section = raw_section.symbolize_keys
+          id = section[:id]
+          if !id.nil? && (!hidden_links.key?(id.to_s) || !counts[:ids].add?(id.to_s))
+            return invalid_sections
+          end
           items = section_items(section)
           return invalid_sections unless items.is_a?(Array) && items.all?(Hash)
           items = items.map(&:symbolize_keys)
@@ -96,7 +103,15 @@ module Documentation
           end
 
           children, links = items.partition { |item| item[:type] == "section" }
-          if links.size > Documentation::Index::MAX_LINKS_PER_SECTION
+          if auto_index_section_id && section[:id].to_s == auto_index_section_id.to_s
+            return I18n.t("documentation.errors.auto_index_section_must_be_at_root") if depth > 1
+            if children.present?
+              return I18n.t("documentation.errors.auto_index_section_cannot_have_subsections")
+            end
+          end
+
+          if links.size + Array(hidden_links[id.to_s]).size >
+               Documentation::Index::MAX_LINKS_PER_SECTION
             return(
               I18n.t(
                 "documentation.errors.too_many_links",
@@ -109,26 +124,39 @@ module Documentation
             return invalid_sections
           end
 
-          if children.present? && (error = validate_sections(children, depth + 1, counts))
+          if children.present? &&
+               (
+                 error =
+                   validate_sections(
+                     children,
+                     depth + 1,
+                     counts,
+                     auto_index_section_id,
+                     hidden_links,
+                   )
+               )
             return error
           end
         end
         nil
       end
 
-      def build_section(section, allow_untitled: false, auto_index: false)
+      def build_section(section, hidden_links:, allow_untitled: false, auto_index: false)
         title = section[:title].to_s.strip.first(SidebarSection::MAX_TITLE_LENGTH)
         return if title.blank? && !allow_untitled
 
         items =
           section_items(section).filter_map do |raw_item|
             item = raw_item.symbolize_keys
-            item[:type] == "section" ? build_section(item) : build_link(item)
+            item[:type] == "section" ? build_section(item, hidden_links:) : build_link(item)
           end
 
-        return if items.blank? && !auto_index
+        if items.blank? && !auto_index && hidden_links[section[:id].to_s].blank? &&
+             !(title.present? && section_items(section).empty?)
+          return
+        end
 
-        { title:, items:, auto_index: }
+        { id: section[:id]&.to_i, title:, items:, auto_index: }
       end
 
       def build_link(link)
@@ -147,6 +175,8 @@ module Documentation
       model :category
       model :index, optional: true
       policy :not_topic_managed
+      model :auto_index_section, optional: true
+      model :hidden_links, optional: true
       step :parse_and_validate_sections
       model :built_sections, :build_sections, optional: true
       step :validate_topic_visibility
@@ -175,14 +205,21 @@ module Documentation
       index.nil? || !index.mode_topic? || params.force_direct
     end
 
-    def parse_and_validate_sections(params:)
-      error = params.sections_error
+    def fetch_auto_index_section(index:)
+      index.auto_index_section if index&.mode_direct?
+    end
+
+    def fetch_hidden_links(index:)
+      index&.hidden_links_by_section || {}
+    end
+
+    def parse_and_validate_sections(params:, auto_index_section:, hidden_links:)
+      error = params.sections_error(auto_index_section_id: auto_index_section&.id, hidden_links:)
       fail!(error) if error
     end
 
-    def build_sections(params:, index:)
-      auto_index_section_id = index.auto_index_section&.id if index&.mode_direct?
-      params.built_sections(auto_index_section_id:)
+    def build_sections(params:, auto_index_section:, hidden_links:)
+      params.built_sections(auto_index_section_id: auto_index_section&.id, hidden_links:)
     end
 
     def validate_topic_visibility(params:, built_sections:, category:)
@@ -217,8 +254,8 @@ module Documentation
       index
     end
 
-    def replace_sections(built_sections:, saved_index:)
-      saved_index.replace_sidebar_sections!(built_sections)
+    def replace_sections(built_sections:, saved_index:, hidden_links:)
+      Action::WriteSidebarSections.call(index: saved_index, sections: built_sections, hidden_links:)
     end
 
     def index_changed(built_sections:, index:)
@@ -231,7 +268,11 @@ module Documentation
 
     def build_response(category:)
       index = Documentation::Index.find_by(category:)
-      Documentation::IndexSerializer.new(index, root: false).as_json&.dig(:sections)&.as_json
+      Documentation::IndexSerializer
+        .new(index, root: false, include_empty: true)
+        .as_json
+        &.dig(:sections)
+        &.as_json
     end
   end
 end

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
+import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
@@ -8,17 +7,46 @@ import { trustHTML } from "@ember/template";
 import TopicChooser from "discourse/select-kit/components/topic-chooser";
 import { i18n } from "discourse-i18n";
 import DocIndexModeState from "../lib/doc-index-mode-state.js";
+import { hasSidebarLinks } from "../lib/doc-index-tree.js";
+import validateDocIndexSections from "../lib/doc-index-validation.js";
 import DocCategoryIndexEditor from "./doc-category-index-editor/index.gjs";
 import DocIndexModeSelector from "./doc-index-mode-selector.gjs";
 
 const INDEX_FIELDS = [
   "doc_index_topic_id",
   "doc_index_sections",
+  "doc_index_revision",
   "_docIndexEditorState",
 ];
 
+const initialIndexValidators = new WeakSet();
+
+function reportIndexErrors(errors, addError) {
+  if (errors.length) {
+    addError?.("doc_index_sections", {
+      title: i18n(
+        "documentation.category_settings.sidebar_structure_editor.mode_direct"
+      ),
+      message: errors.join(" "),
+    });
+    return true;
+  }
+}
+
+function validateInitialIndex(data, { addError, removeError } = {}) {
+  const sections = data?._docIndexEditorState;
+  if (!sections || !data.category_type_settings?.doc_initial_index) {
+    return;
+  }
+  removeError("doc_index_sections");
+  if (data.category_type_ids.includes("documentation")) {
+    return reportIndexErrors(validateDocIndexSections(sections), addError);
+  }
+}
+
 export default class DocCategoryIndexTab extends Component {
   @service dialog;
+  @service docCategorySidebar;
   @service router;
   @service siteSettings;
 
@@ -30,7 +58,7 @@ export default class DocCategoryIndexTab extends Component {
     dialog: this.dialog,
     owner: this,
   });
-  #editorInstance = null;
+  #editorInstance = tracked(null);
   #savedFormValues;
   #removeIndexError;
   #discarding = false;
@@ -38,10 +66,15 @@ export default class DocCategoryIndexTab extends Component {
 
   constructor() {
     super(...arguments);
-    if (this.isPreview) {
+    if (this.args.category.isNew) {
+      // The category form can submit the draft after this tab unmounts.
+      const register = this.args.registerValidator;
+      if (!initialIndexValidators.has(register)) {
+        register(validateInitialIndex);
+        initialIndexValidators.add(register);
+      }
       return;
     }
-
     this.#savedFormValues = Object.fromEntries(
       INDEX_FIELDS.map((name) => [name, this.args.transientData?.[name]])
     );
@@ -53,21 +86,14 @@ export default class DocCategoryIndexTab extends Component {
       this.#removeIndexError = () => removeError?.("doc_index_sections");
       this.#removeIndexError();
 
-      if (!this.modeState.isDirectMode || !this.#editorInstance) {
+      if (!this.modeState.isDirectMode || !this.#editorInstance.value) {
         return;
       }
 
-      const errors = this.#editorInstance.validationErrors;
-      if (errors.length > 0 && addError) {
-        addError("doc_index_sections", {
-          title: i18n(
-            "documentation.category_settings.sidebar_structure_editor.mode_direct"
-          ),
-          message: errors.join(" "),
-        });
-      }
-
-      return errors.length > 0;
+      return reportIndexErrors(
+        this.#editorInstance.value.validationErrors,
+        addError
+      );
     });
     this.args.registerAfterReset(() => {
       if (!this.isDestroying) {
@@ -78,28 +104,41 @@ export default class DocCategoryIndexTab extends Component {
 
   willDestroy() {
     super.willDestroy();
-    if (!this.isPreview) {
-      this.router.off("routeWillChange", this.checkUnsavedIndex);
-    }
-  }
-
-  get isPreview() {
-    return !this.args.category.id;
-  }
-
-  get currentModeLabel() {
-    if (this.isPreview) {
-      return i18n(
-        "documentation.category_settings.sidebar_structure_editor.mode_direct"
-      );
-    }
-    return this.modeState.currentModeLabel;
+    this.router.off("routeWillChange", this.checkUnsavedIndex);
   }
 
   get showEditorOption() {
     return (
       this.siteSettings.documentation_index_editor ||
       this.modeState.isDirectMode
+    );
+  }
+
+  @cached
+  get previewSections() {
+    if (this.modeState.isNoneMode) {
+      return this.modeState.inheritedIndexCategory?.doc_category_index;
+    }
+    if (this.modeState.isTopicMode) {
+      return this.modeState.indexTopicId ===
+        this.args.category.doc_index_topic_id &&
+        hasSidebarLinks(this.modeState.indexData)
+        ? this.modeState.indexData
+        : null;
+    }
+    return (
+      this.#editorInstance.value?.previewSections ??
+      this.modeState.indexData ??
+      []
+    );
+  }
+
+  @action
+  registerSidebarPreview() {
+    this.docCategorySidebar.previewWhileEditing(
+      this,
+      this.args.category,
+      () => this.previewSections
     );
   }
 
@@ -128,7 +167,7 @@ export default class DocCategoryIndexTab extends Component {
         JSON.stringify(this.args.transientData?.[name]) !==
         JSON.stringify(this.#savedFormValues[name])
     );
-    if (!changed && !this.#editorInstance?.editingCount) {
+    if (!changed) {
       return;
     }
 
@@ -162,7 +201,7 @@ export default class DocCategoryIndexTab extends Component {
 
   @action
   registerEditor(editor) {
-    this.#editorInstance = editor;
+    this.#editorInstance.value = editor;
   }
 
   @action
@@ -173,27 +212,28 @@ export default class DocCategoryIndexTab extends Component {
   <template>
     <fieldset
       class="doc-category-index-tab"
-      disabled={{this.isPreview}}
       {{didInsert this.modeState.loadIndexTopic}}
+      {{didInsert this.registerSidebarPreview}}
     >
       <div class="doc-category-index-tab__header">
-        <div class="doc-category-index-tab__mode-selector">
-          <DocIndexModeSelector
-            @currentModeLabel={{this.currentModeLabel}}
-            @disabled={{this.isPreview}}
-            @onSwitchToDirect={{this.modeState.switchToDirectMode}}
-            @onSwitchToNone={{this.modeState.switchToNoneMode}}
-            @onSwitchToTopic={{this.modeState.switchToTopicMode}}
-            @showEditorOption={{this.showEditorOption}}
-          />
-        </div>
+        {{#if @category.id}}
+          <div class="doc-category-index-tab__mode-selector">
+            <DocIndexModeSelector
+              @currentModeLabel={{this.modeState.currentModeLabel}}
+              @onSwitchToDirect={{this.modeState.switchToDirectMode}}
+              @onSwitchToNone={{this.modeState.switchToNoneMode}}
+              @onSwitchToTopic={{this.modeState.switchToTopicMode}}
+              @showEditorOption={{this.showEditorOption}}
+            />
+          </div>
+        {{/if}}
         <div
           class="doc-category-index-tab__toolbar"
           {{didInsert this.registerToolbarElement}}
         ></div>
       </div>
 
-      {{#if (and (not this.isPreview) this.modeState.isNoneMode)}}
+      {{#if this.modeState.isNoneMode}}
         <p class="doc-category-index-tab__none-help">
           {{#if this.modeState.inheritedIndexCategory}}
             {{i18n
@@ -229,15 +269,15 @@ export default class DocCategoryIndexTab extends Component {
         </div>
       {{/if}}
 
-      {{#if (or this.isPreview this.modeState.isDirectMode)}}
+      {{#if this.modeState.isDirectMode}}
         <DocCategoryIndexEditor
+          @captureRevision={{this.modeState.captureRevision}}
           @category={{this.modeState.category}}
           @categoryId={{this.modeState.category.id}}
           @form={{@form}}
           @indexData={{this.modeState.indexData}}
-          @isPreview={{this.isPreview}}
           @onRegisterEditor={{this.registerEditor}}
-          @registerAfterReset={{unless this.isPreview @registerAfterReset}}
+          @registerAfterReset={{@registerAfterReset}}
           @toolbarElement={{this.toolbarElement}}
           @transientData={{@transientData}}
         />

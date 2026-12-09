@@ -51,6 +51,15 @@ module Documentation
         )
     end
 
+    def free_section_slots
+      [MAX_SECTIONS - sidebar_sections.count, 0].max
+    end
+
+    def append_root_section!(title)
+      roots = sidebar_sections.where(parent_section_id: nil)
+      roots.create!(title:, position: (roots.maximum(:position) || -1) + 1)
+    end
+
     def sidebar_structure(include_empty: false)
       sections = sidebar_sections.includes(sidebar_links: { topic: %i[category shared_draft] }).to_a
       sections_by_parent = sections.group_by(&:parent_section_id)
@@ -71,7 +80,6 @@ module Documentation
       mode_direct? && auto_index_section.present?
     end
 
-    # Returns an array of category IDs to source topics from for auto-indexing.
     def matching_category_ids
       ids =
         auto_index_include_subcategories ? ::Category.subcategory_ids(category_id) : [category_id]
@@ -100,26 +108,19 @@ module Documentation
       topic_ids | href_only_topic_ids
     end
 
-    def replace_sidebar_sections!(sections)
-      topic_ids = section_topic_ids(sections).uniq
-      topic_titles = ::Topic.where(id: topic_ids).pluck(:id, :title).to_h
-      auto_indexed_topic_ids = Set.new
-      if sections.any? { |section| section[:auto_index] }
-        auto_indexed_topic_ids =
-          Documentation::SidebarLink
-            .auto_indexed
-            .joins(:sidebar_section)
-            .where(sidebar_section: { index_id: id })
-            .pluck(:topic_id)
-            .to_set
+    def hidden_links_by_section
+      sections = sidebar_sections.includes(sidebar_links: { topic: %i[category shared_draft] }).to_a
+      topics_by_href = href_topics(sections.flat_map(&:sidebar_links))
+      sections.to_h do |section|
+        [
+          section.id.to_s,
+          section.sidebar_links.select { |link| hidden_link?(link, topics_by_href) },
+        ]
       end
+    end
 
-      sidebar_sections.destroy_all
-      sections.each_with_index do |section, position|
-        create_section!(section, nil, position, topic_titles, auto_indexed_topic_ids)
-      end
-
-      touch
+    def links_targeting(topic)
+      sidebar_links_scope.targeting_topics([topic.id]).order(:position)
     end
 
     def sidebar_visible_topic(topic)
@@ -175,7 +176,13 @@ module Documentation
             data = serialize_link(link, topics_by_href, nested: children.present?)
             [link.position, data] if data
           end
-        next if children.empty? && links.empty? && !section.auto_index? && !include_empty
+        planned_section =
+          mode_direct? && section.title.present? && section.sidebar_links.empty? &&
+            sections.fetch(section.id, []).empty?
+        if children.empty? && links.empty? && !section.auto_index? && !include_empty &&
+             !planned_section
+          next
+        end
 
         data =
           SidebarSectionSerializer.new(section, root: false, links:, children:, nested:).as_json
@@ -184,46 +191,14 @@ module Documentation
     end
 
     def serialize_link(link, topics_by_href, nested:)
+      return if hidden_link?(link, topics_by_href)
       topic = link.topic
-      if [topic, topics_by_href[link.href]].compact.any? { |target| !sidebar_visible_topic(target) }
-        return
-      end
-
       data = SidebarLinkSerializer.new(link, root: false, topic:, nested:).as_json
       data if data[:text].present? && data[:href].present?
     end
 
-    def section_topic_ids(sections)
-      sections.flat_map do |section|
-        section[:items].flat_map do |item|
-          item.key?(:items) ? section_topic_ids([item]) : Array(item[:topic_id])
-        end
-      end
-    end
-
-    def create_section!(section, parent, position, topic_titles, auto_indexed_topic_ids)
-      record =
-        sidebar_sections.create!(
-          title: section[:title],
-          parent_section: parent,
-          position:,
-          auto_index: section[:auto_index],
-        )
-      section[:items].each_with_index do |item, item_position|
-        if item.key?(:items)
-          create_section!(item, record, item_position, topic_titles, auto_indexed_topic_ids)
-        else
-          title = item[:title]
-          title = nil if item[:topic_id] && title == topic_titles[item[:topic_id]]
-          record.sidebar_links.create!(
-            **item.slice(:href, :topic_id),
-            title:,
-            position: item_position,
-            auto_indexed:
-              item[:topic_id].present? && auto_indexed_topic_ids.include?(item[:topic_id]),
-          )
-        end
-      end
+    def hidden_link?(link, topics_by_href)
+      [link.topic, topics_by_href[link.href]].compact.any? { |topic| !sidebar_visible_topic(topic) }
     end
 
     def topic_category_visible?(topic)

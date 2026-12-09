@@ -594,7 +594,6 @@ RSpec.describe ::Documentation::IndexesController do
     it "clears the index when doc_index_sections is empty via category save" do
       sign_in(admin)
 
-      # First create an index via the indexes endpoint
       put "/doc-categories/indexes/#{category.id}.json",
           params: {
             sections: [{ title: "Section 1", links: [{ title: "Link 1", href: "/t/test/1" }] }],
@@ -605,7 +604,6 @@ RSpec.describe ::Documentation::IndexesController do
 
       expect(Documentation::Index.find_by(category_id: category.id)).to be_present
 
-      # Now save the category with empty doc_index_sections (simulates disabled mode)
       put "/categories/#{category.id}.json",
           params: {
             name: category.name,
@@ -684,6 +682,148 @@ RSpec.describe ::Documentation::IndexesController do
       expect(index.auto_index_include_subcategories).to eq(false)
     end
 
+    it "includes hidden slot counts when previewing a topic index for conversion to a visual index" do
+      sign_in(admin)
+      index = Fabricate(:doc_categories_index, category:, index_topic: Fabricate(:topic, category:))
+      section = Fabricate(:doc_categories_sidebar_section, index:)
+      Fabricate(
+        :doc_categories_sidebar_link,
+        sidebar_section: section,
+        title: "Start",
+        href: "/start",
+      )
+      topic = Fabricate(:topic, category:, visible: false)
+      Fabricate(
+        :doc_categories_sidebar_link,
+        sidebar_section: section,
+        topic:,
+        href: topic.relative_url,
+      )
+
+      get "/c/#{category.id}/show.json"
+      data = response.parsed_body.fetch("category")
+      expect(data.fetch("doc_category_index").sole.fetch("links").pluck("href")).to eq(["/start"])
+      expect(data.fetch("doc_index_hidden_link_counts")).to eq(section.id.to_s => 1)
+      sign_in(user)
+      get "/c/#{category.id}/show.json"
+      expect(response.parsed_body.fetch("category")).not_to have_key("doc_index_hidden_link_counts")
+    end
+
+    it "preserves temporarily hidden placements when the editor saves its visible links" do
+      sign_in(admin)
+      index = Fabricate(:doc_categories_index, category:, index_topic_id: -1)
+      untitled = Fabricate(:doc_categories_sidebar_section, index:, title: "", position: 0)
+      guides = Fabricate(:doc_categories_sidebar_section, index:, title: "Guides", position: 1)
+      topic = Fabricate(:topic, category:, visible: false)
+      Fabricate(
+        :doc_categories_sidebar_link,
+        sidebar_section: untitled,
+        topic:,
+        href: topic.relative_url,
+      )
+      Fabricate(
+        :doc_categories_sidebar_link,
+        sidebar_section: guides,
+        title: "Start",
+        href: "/start",
+        position: 0,
+      )
+      Fabricate(
+        :doc_categories_sidebar_link,
+        sidebar_section: guides,
+        title: "Guide",
+        href: topic.relative_url,
+        position: 1,
+      )
+      Fabricate(
+        :doc_categories_sidebar_link,
+        sidebar_section: guides,
+        title: "Finish",
+        href: "/finish",
+        position: 2,
+      )
+
+      get "/c/#{category.id}/show.json"
+      editor = response.parsed_body.fetch("category")
+      expect(editor.fetch("doc_category_index").pluck("id")).to eq([guides.id])
+      sections = editor.fetch("doc_index_editor_sections")
+      expect(sections.pluck("id")).to eq([untitled.id, guides.id])
+      expect(editor.fetch("doc_index_hidden_link_counts")).to eq(
+        untitled.id.to_s => 1,
+        guides.id.to_s => 1,
+      )
+      expect(sections.pluck("links").map { |links| links.pluck("href") }).to eq(
+        [[], %w[/start /finish]],
+      )
+
+      messages = MessageBus.track_publish("/categories") { category.publish_category }
+      broadcast = messages.sole.data.fetch(:categories).sole
+      expect(broadcast.fetch(:doc_category_index)).to eq(editor.fetch("doc_category_index"))
+      expect(broadcast).not_to have_key(:doc_index_editor_sections)
+      expect(broadcast).not_to have_key(:doc_index_hidden_link_counts)
+
+      changes =
+        sections.map do |section|
+          {
+            id: section.fetch("id"),
+            title: section.fetch("text"),
+            links:
+              section
+                .fetch("links")
+                .map { |link| { title: link.fetch("text"), href: link.fetch("href") } },
+          }
+        end
+      changes.last[:title] = "Reference"
+      put "/categories/#{category.id}.json",
+          params: {
+            doc_index_topic_id: -1,
+            doc_index_revision: editor.fetch("doc_index_revision"),
+            doc_index_sections: { sections: changes }.to_json,
+          }
+      expect(response).to have_http_status(:ok)
+      saved = response.parsed_body.fetch("category").fetch("doc_category_index")
+      expect(saved.pluck("links").flatten.pluck("href")).to eq(%w[/start /finish])
+
+      topic.update!(visible: true)
+      get "/c/#{category.id}/show.json"
+      category_data = response.parsed_body.fetch("category")
+      expect(category_data.fetch("doc_index_editor_sections")).to be_nil
+      expect(category_data.fetch("doc_index_hidden_link_counts")).to be_empty
+      restored = category_data.fetch("doc_category_index")
+      expect(restored.pluck("text")).to eq(["", "Reference"])
+      expect(restored.pluck("links").map { |links| links.pluck("href") }).to eq(
+        [[topic.relative_url], ["/start", topic.relative_url, "/finish"]],
+      )
+    end
+
+    it "keeps a composer selection valid across a category sidebar save" do
+      sign_in(admin)
+      index = Fabricate(:doc_categories_index, category:, index_topic_id: -1)
+      section = Fabricate(:doc_categories_sidebar_section, index:)
+      get "/c/#{category.id}/show.json"
+      editor = response.parsed_body.fetch("category")
+      selected_id = editor.fetch("doc_category_index").sole.fetch("id")
+      put "/categories/#{category.id}.json",
+          params: {
+            doc_index_topic_id: -1,
+            doc_index_revision: editor.fetch("doc_index_revision"),
+            doc_index_sections: {
+              sections: [{ id: selected_id, title: "Renamed", links: [] }],
+            }.to_json,
+          }
+      expect(response).to have_http_status(:ok)
+
+      post "/posts.json",
+           params: {
+             title: "Installing the example tools",
+             raw: "Follow these steps to install the example tools.",
+             category: category.id,
+             doc_sidebar_section_id: selected_id,
+           }
+      expect(response).to be_successful
+      expect(section.sidebar_links.pluck(:topic_id)).to eq([response.parsed_body.fetch("topic_id")])
+    end
+
     it "preserves an existing automatic section on category save without triggering a sync" do
       sign_in(admin)
       topic = Fabricate(:topic, category: category)
@@ -729,6 +869,7 @@ RSpec.describe ::Documentation::IndexesController do
       )
       category_data = response.parsed_body.fetch("category")
       expect(category_data).not_to have_key("doc_category_auto_index_include_subcategories")
+      expect(category_data.fetch("doc_index_auto_section_id")).to eq(index.auto_index_section.id)
       section_data = category_data.fetch("doc_category_index").first
       expect(section_data).not_to have_key("auto_index")
       expect(section_data.fetch("links").first).not_to have_key("auto_indexed")

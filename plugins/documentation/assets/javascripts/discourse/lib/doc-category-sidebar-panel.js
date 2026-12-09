@@ -30,7 +30,7 @@ const sidebarPanelClassBuilder = (BaseCustomSidebarPanel) =>
         "items" in BaseCustomSidebarSection.prototype
           ? sections
           : sections.flatMap(flattenDocsSection);
-      const names = new Map();
+      const names = new SectionNames(configs);
 
       return configs.map((config) =>
         prepareDocsSection({ config, router, names })
@@ -41,11 +41,20 @@ const sidebarPanelClassBuilder = (BaseCustomSidebarPanel) =>
       return !this.docCategorySidebar.loading;
     }
 
+    get emptyState() {
+      return { title: i18n("documentation.sidebar.empty") };
+    }
+
     filterNoResultsDescription(filter) {
-      const active = this.docCategorySidebar.activeCategory;
+      const active =
+        this.docCategorySidebar.editorPreview?.category ??
+        this.docCategorySidebar.activeCategory;
+      if (active?.isNew) {
+        return null;
+      }
       let categoryFilter = "";
 
-      if (this.docCategorySidebar.activeCategory) {
+      if (active) {
         categoryFilter =
           " " +
           (assembleCategoryFilter("", active, 1) ?? `category:${active.id}`);
@@ -85,16 +94,36 @@ function uniqueName(name, names) {
   return count === 1 ? name : `${name}--${count}`;
 }
 
-function prepareDocsSection({ config, router, names }) {
-  const name = uniqueName(
-    config.text
-      ? `${SIDEBAR_DOCS_PANEL}__${unicodeSlugify(config.text)}`
-      : `${SIDEBAR_DOCS_PANEL}::root`,
-    names
-  );
+class SectionNames {
+  #configs;
 
+  constructor(configs) {
+    this.#configs = configs;
+  }
+
+  // Defer reading titles so a preview rename can reuse the other section instances.
+  @cached
+  get byConfig() {
+    const seen = new Map();
+    return new Map(
+      this.#configs.map((config) => [
+        config,
+        uniqueName(
+          config.text
+            ? `${SIDEBAR_DOCS_PANEL}__${unicodeSlugify(config.text)}`
+            : `${SIDEBAR_DOCS_PANEL}::root`,
+          seen
+        ),
+      ])
+    );
+  }
+}
+
+function prepareDocsSection({ config, router, names }) {
   return class extends BaseCustomSidebarSection {
-    name = name;
+    get name() {
+      return names.byConfig.get(config);
+    }
 
     get title() {
       return config.text;
@@ -105,17 +134,23 @@ function prepareDocsSection({ config, router, names }) {
     }
 
     get items() {
-      const sectionNames = new Map();
+      const items = config.items;
+      if (!items) {
+        return;
+      }
+      const childNames = new SectionNames(
+        items.filter((item) => item.type === "section")
+      );
       const linkNames = new Map();
 
-      return config.items?.map((item) => {
+      return items.map((item) => {
         if (item.type === "section") {
           return {
             type: "section",
             section: prepareDocsSection({
               config: item,
               router,
-              names: sectionNames,
+              names: childNames,
             }),
           };
         }
@@ -172,15 +207,15 @@ class DocCategorySidebarSectionLink extends BaseCustomSidebarSectionLink {
   }
 
   get currentWhen() {
-    if (!DiscourseURL.isInternal(this.href) || !samePrefix(this.href)) {
-      return false;
-    }
-
     const currentTopicRouteInfo = this.#router.currentRoute?.find(
       (route) => route.name === "topic"
     );
 
-    if (!currentTopicRouteInfo) {
+    if (
+      !currentTopicRouteInfo ||
+      !DiscourseURL.isInternal(this.href) ||
+      !samePrefix(this.href)
+    ) {
       return false;
     }
 

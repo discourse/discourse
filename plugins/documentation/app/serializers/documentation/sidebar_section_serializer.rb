@@ -2,7 +2,15 @@
 
 module Documentation
   class SidebarSectionSerializer < ApplicationSerializer
-    attributes :id, :text, :type, :links, :items
+    attributes :id, :text, :type, :links, :items, :full
+
+    def full
+      true
+    end
+
+    def include_full?
+      object.sidebar_links.size >= Index::MAX_LINKS_PER_SECTION
+    end
 
     def text
       object.title.to_s

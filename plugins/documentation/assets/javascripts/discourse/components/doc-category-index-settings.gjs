@@ -1,4 +1,6 @@
 import Component from "@glimmer/component";
+import { service } from "@ember/service";
+import { i18n } from "discourse-i18n";
 import DocCategoryIndexTab from "./doc-category-index-tab.gjs";
 
 export default class DocCategoryIndexSettings extends Component {
@@ -7,17 +9,23 @@ export default class DocCategoryIndexSettings extends Component {
       categoryType === "documentation" &&
       category?.categoryTypes?.documentation &&
       siteSettings.documentation_index_editor &&
-      (!category.id || siteSettings.documentation_enabled)
+      siteSettings.documentation_enabled
     );
   }
 
+  @service currentUser;
+
   <template>
-    <DocCategoryIndexTab
-      @category={{@outletArgs.category}}
-      @form={{@outletArgs.form}}
-      @registerAfterReset={{@outletArgs.registerAfterReset}}
-      @registerValidator={{@outletArgs.registerValidator}}
-      @transientData={{@outletArgs.transientData}}
-    />
+    {{#if this.currentUser.admin}}
+      <DocCategoryIndexTab
+        @category={{@outletArgs.category}}
+        @form={{@outletArgs.form}}
+        @registerAfterReset={{@outletArgs.registerAfterReset}}
+        @registerValidator={{@outletArgs.registerValidator}}
+        @transientData={{@outletArgs.transientData}}
+      />
+    {{else}}
+      <p>{{i18n "documentation.setup.admin_only"}}</p>
+    {{/if}}
   </template>
 }

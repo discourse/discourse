@@ -90,11 +90,9 @@ module("Unit | Lib | doc-index-validation", function () {
     assert.deepEqual(errors, []);
   });
 
-  test("returns error for sections with no links", function (assert) {
+  test("accepts named sections with no links", function (assert) {
     const sections = [{ title: "Empty", links: [] }];
-
-    const errors = validateDocIndexSections(sections);
-    assert.strictEqual(errors.length, 1);
+    assert.deepEqual(validateDocIndexSections(sections), []);
   });
 
   test("allows an empty section already present in the saved index", function (assert) {
@@ -154,8 +152,8 @@ module("Unit | Lib | doc-index-validation", function () {
 
   test("deduplicates identical errors across multiple sections", function (assert) {
     const sections = [
-      { title: "First", links: [] },
-      { title: "Second", links: [] },
+      { title: "First", links: [{ title: "A", href: "" }] },
+      { title: "Second", links: [{ title: "B", href: "" }] },
     ];
 
     const errors = validateDocIndexSections(sections);

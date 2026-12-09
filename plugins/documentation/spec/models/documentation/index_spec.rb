@@ -133,7 +133,7 @@ describe Documentation::Index do
 
         category_updates = messages.flat_map { |message| message.data[:categories] }
         expect(category_updates.map { |update| update.slice(:id, :doc_category_index) }).to eq(
-          [{ id: category.id, doc_category_index: nil }],
+          [{ id: category.id, doc_category_index: [] }],
         )
         expect(direct_index.sidebar_structure).to be_empty
       end

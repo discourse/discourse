@@ -163,6 +163,24 @@ describe "Doc Category Sidebar" do
   end
 
   context "when browsing a documentation category" do
+    it "fades the edge of overflowing sidebar link labels" do
+      long_title =
+        "Getting started with the documentation index and organizing topics into sections"
+      links = documentation_index.sidebar_sections.first.sidebar_links
+      links.first.update!(title: long_title)
+      links.last.update!(title: "Overview")
+
+      visit(documentation_category.url)
+
+      within(".discourse-docs-sidebar-panel") do
+        label = ".sidebar-section-link-content-text"
+        expect(find(label, exact_text: long_title)).to match_style(
+          "mask-image" => /linear-gradient/,
+        )
+        expect(find(label, exact_text: "Overview")).to match_style("mask-image" => "none")
+      end
+    end
+
     it "displays the docs sidebar correctly" do
       visit("/c/#{documentation_category.slug}/#{documentation_category.id}")
 
@@ -175,6 +193,36 @@ describe "Doc Category Sidebar" do
 
       expect(sidebar).to be_visible
       expect_docs_sidebar_to_be_correct
+    end
+
+    it "shows the main sidebar until the subcategory's own index has a visible link" do
+      index =
+        Fabricate(:doc_categories_index, category: documentation_subcategory, index_topic_id: -1)
+      parent = Fabricate(:doc_categories_sidebar_section, index:)
+      section = Fabricate(:doc_categories_sidebar_section, index:, parent_section: parent)
+      Site.clear_cache
+      visit(documentation_subcategory.url)
+      expect(sidebar).to have_section("categories")
+      # The first poll skips messages published before the subscription is ready.
+      try_until_success do
+        expect(
+          page.evaluate_script(
+            "window.MessageBus.callbacks.find((c) => c.channel === '/categories')?.last_id ?? -1",
+          ),
+        ).to be >= 0
+      end
+
+      link = section.sidebar_links.create!(title: "Nested guide", href: "/about", position: 0)
+      documentation_subcategory.reload.publish_category
+      expect(sidebar).to have_section_link("Nested guide", href: "/about")
+
+      category.publish_category
+      wait_for_message_bus_catch_up
+      expect(sidebar).to have_section_link("Nested guide", href: "/about")
+
+      link.destroy!
+      documentation_subcategory.reload.publish_category
+      expect(sidebar).to have_section("categories")
     end
 
     it "displays correctly the subcategory index when different from the parent category" do
@@ -369,7 +417,6 @@ describe "Doc Category Sidebar" do
       site_wide_search = page.find(".docs-sidebar-suggested-site-search")
       expect(site_wide_search[:href]).to end_with("/search?q=missing")
 
-      # for subcategories
       create_doc_categories_index(
         category: documentation_subcategory,
         index_topic: Fabricate(:topic, category: documentation_subcategory),
@@ -385,7 +432,6 @@ describe "Doc Category Sidebar" do
         "/search?q=missing%20%23#{documentation_category.slug}%3A#{documentation_subcategory.slug}",
       )
 
-      # for 3 levels deep
       visit("/c/#{documentation_subsubcategory.id}")
       create_doc_categories_index(
         category: documentation_subsubcategory,

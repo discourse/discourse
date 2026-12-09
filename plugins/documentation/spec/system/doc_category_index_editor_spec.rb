@@ -118,15 +118,321 @@ describe "Doc Category Index Editor" do
   end
 
   context "with editor mode" do
-    it "offers only Clear sidebar in the index options menu" do
-      editor.visit_doc_index_tab(category).switch_to_mode("mode_direct")
-      find(".doc-category-index-editor__options-trigger").click
+    def inline_edges(element)
+      element.evaluate_script(
+        "[this.getBoundingClientRect().left, this.getBoundingClientRect().right]",
+      )
+    end
 
-      within(".index-options-menu-content") do
-        expect(page).to have_button("Clear sidebar", count: 1)
-        expect(page).to have_css("button", count: 1)
-        expect(page).to have_no_css("input[type='checkbox']")
+    it "resets a custom title in its field and follows the topic title after saving" do
+      index = Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
+      section = Fabricate(:doc_categories_sidebar_section, index: index, title: "Guides")
+      section.sidebar_links.create!(
+        topic: topic_1,
+        href: topic_1.relative_url,
+        title: "Quick start",
+        position: 0,
+      )
+      section.sidebar_links.create!(href: "/reference", title: "Reference", position: 1)
+      editor.visit_doc_index_tab(category)
+
+      editor.edit_link("Reference")
+      expect(page).to have_no_button("Reset title")
+      click_button("Remove Reference")
+      expect(page).to have_no_button("Remove Reference")
+
+      editor.edit_link("Quick start")
+      click_button("Reset title")
+      expect(page).to have_field(with: topic_1.title)
+      expect(page).to have_css(".doc-category-index-editor__link-title:focus")
+      expect(page).to have_no_css(".doc-category-index-editor__item-badge")
+      expect(editor).to have_pending_changes
+      editor.within_saved_index(category) do
+        expect(editor).to have_link_order(["Quick start", "Reference"])
       end
+      topic_1.update!(title: "Updated installation guide")
+      editor.save_category
+      expect(editor).to have_no_pending_changes
+      page.refresh
+
+      expect(page).to have_no_button("Remove Reference")
+      editor.edit_link("Updated installation guide")
+      expect(page).to have_button("Remove Updated installation guide")
+      expect(page).to have_no_button("Reset title")
+    end
+
+    it "aligns topic rows and their controls with the section title on desktop and mobile" do
+      index = Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
+      section = Fabricate(:doc_categories_sidebar_section, index: index, title: "Guides")
+      Fabricate(
+        :doc_categories_sidebar_link,
+        sidebar_section: section,
+        topic: topic_1,
+        href: topic_1.relative_url,
+        title: "Quick start",
+      )
+      editor.visit_doc_index_tab(category)
+
+      row = find(".doc-category-index-editor__link")
+      title = find(".doc-category-index-editor__section-title")
+      expect(row).to have_css(".doc-category-index-editor__item-badge", text: "Custom title")
+
+      [1280, 375, 320].each do |width|
+        resize_window(width:) do
+          card = row.find(".doc-category-index-editor__link-card")
+          panel = row.find(".doc-category-index-editor__link-content")
+          panel_width = panel.evaluate_script("this.getBoundingClientRect().width")
+          expect(panel).to match_style(
+            "border-top-width" => "1px",
+            "border-top-color" => "rgba(0, 0, 0, 0)",
+          )
+          title_edges = inline_edges(title)
+          expect(page.evaluate_script("document.documentElement.scrollWidth")).to be <= width
+          height = title.style("height")
+          grip_edges = inline_edges(find(".doc-category-index-editor__move-section"))
+          grip = row.find(".doc-category-index-editor__drag-handle")
+          expect(row).to match_style(height)
+          expect(card).to match_style(height)
+          expect(grip).to match_style(height)
+          expect(inline_edges(grip)).to eq(grip_edges)
+          remove = card.find_button("Remove Quick start")
+          card_edges = inline_edges(card)
+          remove_edges = inline_edges(remove)
+          expect(card_edges).to eq(title_edges)
+          expect(remove_edges).to eq(inline_edges(find_button("Remove Guides")))
+          expect(remove_edges.first).to be > card_edges.first
+          expect(remove_edges.last).to be < card_edges.last
+
+          editor.edit_link("Quick start")
+          field = row.find(".doc-category-index-editor__link-title")
+          expect(panel.evaluate_script("this.getBoundingClientRect().width")).to eq(panel_width)
+          expect(panel).to match_style("border-top-style" => "solid", "border-top-width" => "1px")
+          expect(panel).to match_style(title.style("background-color"))
+          expect(panel.style("padding-top")["padding-top"].to_f).to be_positive
+          expect(inline_edges(field)).to eq(card_edges)
+          expect(inline_edges(row.find_button("Remove Quick start"))).to eq(remove_edges)
+          expect(inline_edges(row.find_button("Reset title")).last).to be <= remove_edges.first
+          expect(inline_edges(grip)).to eq(grip_edges)
+          picker = row.find(".topic-chooser .select-kit-header")
+          expect(inline_edges(picker)).to eq(card_edges)
+          field.send_keys(:escape)
+          expect(row).to have_css(".doc-category-index-editor__edit-link:focus")
+
+          %i[enter space].each do |key|
+            row.find_button("Edit Quick start").send_keys(key)
+            expect(row).to have_css(".doc-category-index-editor__link-title:focus")
+            row.find(".doc-category-index-editor__link-title").send_keys(:escape)
+          end
+
+          click_button("Add…", exact: true)
+          within(".section-add-menu-content") { click_button("Topic", exact: true) }
+          chooser = find(".doc-category-index-editor__inline-topic-chooser")
+          picker = chooser.find(".select-kit-header")
+          expect(inline_edges(picker)).to eq(title_edges)
+          chooser.find(".filter-input:focus").send_keys(:escape)
+          chooser.find_button("Cancel").click
+        end
+      end
+    end
+
+    it "collapses on an outside click and lets the same click open the next link" do
+      editor.visit_doc_index_tab(category).switch_to_mode("mode_direct")
+      editor.add_section(title: "Guides")
+      editor.add_manual_link(title: "Install", url: "/install")
+      editor.add_manual_link(title: "Configure", url: "/configure")
+
+      editor.edit_link("Install")
+      field = find(".doc-category-index-editor__link-title")
+      field.fill_in(with: "Installation")
+      panel = find(".doc-category-index-editor__link-content.--editing")
+      panel.click(x: 2, y: 2)
+      expect(panel).to have_css(".doc-category-index-editor__link-title")
+      expect(field.value).to eq("Installation")
+      panel.find(".doc-category-index-editor__link-url").click
+      expect(panel).to have_css(".doc-category-index-editor__link-url:focus")
+
+      editor.edit_link("Configure")
+      expect(find(".doc-category-index-editor__link-title").value).to eq("Configure")
+      expect(page).to have_button("Edit Installation")
+
+      find(".doc-category-index-editor__section").click(x: 2, y: 2)
+      expect(page).to have_no_css(".doc-category-index-editor__link-title")
+      expect(page).to have_button("Edit Configure")
+      expect(editor).to have_pending_changes
+    end
+
+    it "aligns subsection borders, title fields, remove buttons, and grips at every depth" do
+      editor.visit_doc_index_tab(category).switch_to_mode("mode_direct")
+      editor.add_section(title: "Guides")
+      parent = find(".doc-category-index-editor__section")
+      border = parent.style("border-top-color", "border-top-style", "border-top-width")
+
+      parent.click_button("Add…", exact: true)
+      within(".section-add-menu-content") { click_button("Subsection") }
+      within(parent) { find_field("Section title", with: "").fill_in(with: "Setup") }
+
+      child = parent.find(".doc-category-index-editor__section")
+      child.click_button("Add…", exact: true)
+      within(".section-add-menu-content") { click_button("Subsection") }
+      within(child) { find_field("Section title", with: "").fill_in(with: "Linux") }
+      grandchild = child.find(".doc-category-index-editor__section")
+      expect(border["border-top-style"]).to eq("solid")
+      expect(border["border-top-color"]).not_to eq("rgba(0, 0, 0, 0)")
+      expect(parent).to match_style(border)
+      expect([child, grandchild]).to all(match_style(border))
+      expect([child, grandchild]).to all(match_style(parent.style("background-color")))
+
+      [1280, 375, 320].each do |width|
+        resize_window(width:) do
+          sections = [parent, child, grandchild]
+          section_end = inline_edges(parent).last
+          title_end = inline_edges(parent.find_field("Section title", with: "Guides")).last
+          parent_header = parent.find(":scope > .doc-category-index-editor__section-header")
+          grip_edges = inline_edges(parent_header.find_button("Reorder Guides"))
+          remove_edges = inline_edges(parent_header.find_button("Remove Guides"))
+          sections.each_with_index do |section, level|
+            header = section.find(":scope > .doc-category-index-editor__section-header")
+            input = header.find_field("Section title")
+            expect(header.all(":scope > button")).to all(match_style(input.style("height")))
+            expect(inline_edges(header.find_button("Remove #{input.value}"))).to eq(remove_edges)
+            expect(remove_edges.last).to be < title_end
+            expect(inline_edges(section).last).to eq(section_end)
+            expect(inline_edges(input).last).to eq(title_end)
+            expect(inline_edges(header.find_button("Reorder #{input.value}"))).to eq(grip_edges)
+
+            body = section.find(":scope > .doc-category-index-editor__section-body")
+            actions = body.find(":scope > .doc-category-index-editor__section-actions")
+            add = actions.find_button("Add…", exact: true)
+            leading_edge = inline_edges(input).first
+            expect(inline_edges(add).first).to eq(leading_edge)
+            if (subsection = sections[level + 1])
+              expect(inline_edges(subsection).first).to eq(leading_edge)
+            else
+              drop_target = body.find(".doc-category-index-editor__link-list.--empty-drop-target")
+              gap =
+                add.evaluate_script("this.getBoundingClientRect().top") -
+                  input.evaluate_script("this.getBoundingClientRect().bottom")
+              expect(gap).to eq(drop_target.evaluate_script("this.getBoundingClientRect().height"))
+            end
+          end
+        end
+      end
+    end
+
+    it "confirms removal of a subsection and its contents before staging the change" do
+      index = Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
+      guides = index.sidebar_sections.create!(title: "Guides", position: 0)
+      setup = index.sidebar_sections.create!(title: "Setup", parent_section: guides, position: 0)
+      linux = index.sidebar_sections.create!(title: "Linux", parent_section: setup, position: 0)
+      linux.sidebar_links.create!(topic: topic_1, href: topic_1.relative_url, position: 0)
+      editor.visit_doc_index_tab(category)
+      dialog = PageObjects::Components::Dialog.new
+
+      click_button("Remove Setup")
+      expect(dialog).to have_content("Remove this section and all its content?")
+      dialog.click_no
+      expect(editor).to have_link_in_section(topic_1.title, "Linux")
+      expect(editor).to have_no_pending_changes
+
+      click_button("Remove Setup")
+      dialog.click_danger
+      expect(editor).to have_no_section_title("Setup")
+      expect(editor).to have_no_section_title("Linux")
+      expect(editor).to have_section_title("Guides")
+      expect(editor).to have_pending_changes
+      editor.within_saved_index(category) do
+        expect(editor).to have_section_order(%w[Guides Setup Linux])
+        expect(editor).to have_link_in_section(topic_1.title, "Linux")
+      end
+      editor.save_category
+      expect(editor).to have_no_pending_changes
+      page.refresh
+      expect(editor).to have_section_order(["Guides"])
+      expect(editor).to have_links_in_section("Guides", count: 0)
+      PageObjects::Pages::Category.new.visit(category)
+      expect(PageObjects::Components::TopicList.new).to have_topic(topic_1)
+    end
+
+    it "keeps batch actions and topic rows aligned in narrow subsections" do
+      index = Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
+      guides = index.sidebar_sections.create!(title: "Guides", position: 0)
+      setup = index.sidebar_sections.create!(title: "Setup", parent_section: guides, position: 0)
+      setup.sidebar_links.create!(topic: topic_1, href: topic_1.relative_url, position: 0)
+      editor.visit_doc_index_tab(category)
+
+      [1280, 420, 320].each do |width|
+        resize_window(width:) do
+          root_grip = find_button("Reorder Guides")
+          grip_edges = inline_edges(root_grip)
+          section = find(".doc-category-index-editor__section[aria-label='Setup']")
+          expect(inline_edges(section.find(".doc-category-index-editor__drag-handle"))).to eq(
+            grip_edges,
+          )
+          editor.toggle_batch_mode
+          editor.select_link(topic_1.title)
+          batch_grip = find(editor.batch_drag_handle)
+          count = find(".doc-category-index-editor__batch-count")
+          count_start, count_end = inline_edges(count)
+          gap = count_start - inline_edges(batch_grip).last
+          expect(gap).to be_positive
+          expect(inline_edges(find_button("Delete selected")).first - count_end).to eq(gap)
+          expect(batch_grip.evaluate_script("this.getBoundingClientRect().top")).to be <=
+            count.evaluate_script("this.getBoundingClientRect().top")
+          expect(batch_grip.evaluate_script("this.getBoundingClientRect().bottom")).to be >=
+            count.evaluate_script("this.getBoundingClientRect().bottom")
+          title = section.find_field("Section title")
+          card = section.find(".doc-category-index-editor__link-card")
+          expect(inline_edges(card)).to eq(inline_edges(title))
+          expect(inline_edges(title).last).to eq(
+            inline_edges(find_field("Section title", with: "Guides")).last,
+          )
+          expect(page.evaluate_script("document.documentElement.scrollWidth")).to be <= width
+
+          action =
+            section.find(".doc-category-index-editor__batch-section-actions button", match: :first)
+          if width < 1280
+            expect(inline_edges(action).first).to eq(inline_edges(title).first)
+            expect(action.evaluate_script("this.getBoundingClientRect().top")).to be >=
+              title.evaluate_script("this.getBoundingClientRect().bottom")
+          else
+            expect(action.evaluate_script("this.getBoundingClientRect().top")).to eq(
+              title.evaluate_script("this.getBoundingClientRect().top"),
+            )
+          end
+          editor.select_section("Guides")
+          parent = find(:css, "[role='group'][aria-label='Guides'].--selected")
+          border_width =
+            parent.style("border-inline-end-width").fetch("border-inline-end-width").to_f
+          expect(border_width).to be_positive
+          expect(section).to match_style("border-inline-end-width" => "0px")
+          expect(inline_edges(section).last).to eq(inline_edges(parent).last - border_width)
+          click_button("Exit bulk selection")
+        end
+      end
+    end
+
+    it "saves the current title and URL directly from the floating save bar" do
+      sidebar = PageObjects::Components::NavigationMenu::Sidebar.new
+      editor.visit_doc_index_tab(category).switch_to_mode("mode_direct")
+      editor.add_section(title: "Guides").add_manual_link(title: "Old link", url: "/old")
+      expect(sidebar).to have_section_link("Old link", href: "/old")
+      editor.save_category
+      expect(editor).to have_no_pending_changes
+
+      editor.rename_section("Guides", to: "Reference")
+      editor.edit_link("Old link")
+      find(".doc-category-index-editor__link-title").fill_in(with: "API")
+      find(".doc-category-index-editor__link-url").fill_in(with: "/api")
+      expect(sidebar).to have_section_link("API", href: "/api")
+      editor.save_category
+      expect(editor).to have_no_pending_changes
+      page.refresh
+
+      expect(editor).to have_section_title("Reference")
+      expect(editor).to have_link_in_section("API", "Reference")
+      expect(sidebar).to have_section_link("API", href: "/api")
+      editor.edit_link("API")
+      expect(page).to have_field(with: "/api")
     end
 
     it "saves doc-index sections atomically with the category via Save Category" do
@@ -170,33 +476,13 @@ describe "Doc Category Index Editor" do
   end
 
   context "with first section empty title" do
-    it "does not auto-enter edit mode for the first section" do
+    it "focuses the optional title field when adding the first section" do
       editor.visit_doc_index_tab(category).switch_to_mode("mode_direct")
-      expect(editor).to have_editor
-
       editor.add_section_without_title
-
-      expect(editor).to have_no_section_title_editing
-      expect(editor).to have_first_section_placeholder
-    end
-
-    it "does not delete the first section when canceling title edit" do
-      editor.visit_doc_index_tab(category).switch_to_mode("mode_direct")
-      expect(editor).to have_editor
-
-      editor.add_section_without_title
-      expect(editor.section_count).to eq(1)
-
-      within all(".doc-category-index-editor__section").first do
-        find(".doc-category-index-editor__edit-btn").click
-      end
-      expect(editor).to have_section_title_editing
-
-      editor.click_cancel_title_edit
-
-      expect(editor).to have_no_section_title_editing
-      expect(editor.section_count).to eq(1)
-      expect(editor).to have_first_section_placeholder
+      expect(page).to have_css(
+        "input.doc-category-index-editor__section-title:focus:placeholder-shown",
+      )
+      expect(editor).to have_no_section_validation_error
     end
 
     it "saves a first section with empty title via Save Category" do
@@ -216,26 +502,14 @@ describe "Doc Category Index Editor" do
       expect(index.sidebar_sections.first.sidebar_links.first.title).to eq("My Link")
     end
 
-    it "blocks saving an empty section until a link is added" do
+    it "saves a named section before any topics are added" do
       editor.visit_doc_index_tab(category).switch_to_mode("mode_direct")
-      expect(editor).to have_editor
-
-      # A section without links triggers "must contain at least one item"
-      editor.add_section(title: "Empty Section")
-      editor.save_category
-      expect(page).to have_content(
-        I18n.t(
-          "js.documentation.category_settings.sidebar_structure_editor.validation_empty_section",
-        ),
-      )
-      expect(category.reload.doc_categories_index).to be_nil
-
-      editor.add_manual_link(title: "Link", url: "https://example.com")
+      editor.add_section(title: "Getting started")
       editor.save_category
       expect(editor).to have_no_pending_changes
-      expect(category.reload.doc_categories_index.sidebar_sections.first.title).to eq(
-        "Empty Section",
-      )
+      page.refresh
+      expect(editor).to have_section_order(["Getting started"])
+      expect(editor).to have_links_in_section("Getting started", count: 0)
     end
   end
 

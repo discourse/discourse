@@ -1,47 +1,71 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { uniqueId } from "@ember/helper";
 import { action } from "@ember/object";
-import { next } from "@ember/runloop";
+import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import dElement from "discourse/ui-kit/helpers/d-element";
 import icon from "discourse/ui-kit/helpers/d-icon";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
+import dCloseOnClickOutside from "discourse/ui-kit/modifiers/d-close-on-click-outside";
 import dDragAndDropTarget from "discourse/ui-kit/modifiers/d-drag-and-drop-target";
 import { i18n } from "discourse-i18n";
+import { topicLinkAttributes } from "../../lib/doc-index-tree.js";
 import DocCategoryTopicChooser from "../doc-category-topic-chooser.js";
 
-/** What a dragged batch selection of links publishes. */
 export const LINK_DRAG_TYPE = "doc-index-link";
 
-// Selectors for floating/overlay elements that steal focus from the card.
-// When one of these is open, focusout should not auto-confirm the edit.
-const FLOATING_ELEMENT_SELECTOR =
-  ".fk-d-menu__content, .select-kit-body, .d-modal";
+const LinkStatus = <template>
+  {{#if @duplicate}}
+    {{#let
+      (i18n
+        "documentation.category_settings.sidebar_structure_editor.duplicate_warning"
+      )
+      as |warning|
+    }}
+      <DTooltip
+        aria-label={{warning}}
+        class="doc-category-index-editor__duplicate-icon"
+        tabindex="0"
+        @content={{warning}}
+      >
+        <:trigger>{{icon "triangle-exclamation"}}</:trigger>
+      </DTooltip>
+    {{/let}}
+  {{/if}}
+  {{#if @hasCustomTitle}}
+    {{#let (dElement (if @editButtonId "label" "span")) as |Badge|}}
+      <Badge
+        class="doc-category-index-editor__item-badge"
+        for={{@editButtonId}}
+        title={{@topicTitle}}
+      >
+        {{i18n
+          "documentation.category_settings.sidebar_structure_editor.custom_title"
+        }}
+      </Badge>
+    {{/let}}
+  {{/if}}
+</template>;
+
+const LinkCardLabel = <template>
+  <span
+    class={{dConcatClass
+      "doc-category-index-editor__link-label"
+      (unless @link.title "--placeholder")
+    }}
+  >
+    {{@title}}
+  </span>
+</template>;
 
 export class IndexEditorLink extends Component {
-  @tracked swapping = false;
-  @tracked swapTopicContent = [];
+  @tracked choosingTopic = false;
   @tracked validationError = null;
 
-  #isNew = false;
-
-  @tracked _editTitle;
-  @tracked _editHref;
-  @tracked _editType;
-  @tracked _editTopicId;
-  @tracked _topicOriginalTitle = null;
-
-  constructor() {
-    super(...arguments);
-    // New empty links auto-enter edit mode
-    if (this.editing) {
-      this.#isNew = true;
-      this.#snapshotLink();
-    }
-  }
+  #returnFocusToTitle = false;
 
   get editing() {
     return !!this.args.link.isEditing;
@@ -52,10 +76,15 @@ export class IndexEditorLink extends Component {
   }
 
   get isTopicLink() {
-    if (this.editing) {
-      return this._editType === "topic";
-    }
     return this.args.link.type === "topic";
+  }
+
+  get hasCustomTitle() {
+    return this.isTopicLink && this.args.link.autoTitle === false;
+  }
+
+  get showsTopicChooser() {
+    return this.isTopicLink || this.choosingTopic;
   }
 
   get isDuplicate() {
@@ -71,105 +100,58 @@ export class IndexEditorLink extends Component {
     );
   }
 
-  get canConfirm() {
-    return !!this._editHref;
+  get editLabel() {
+    return i18n(
+      "documentation.category_settings.sidebar_structure_editor.edit_link_title",
+      {
+        title: this.displayTitle,
+      }
+    );
   }
 
   @action
   switchToManualLink() {
-    this._editType = "manual";
-    this._editHref = "";
-    this.swapping = false;
-    this.swapTopicContent = [];
-  }
-
-  @action
-  switchToTopicLink() {
-    this._editType = "topic";
-    this._editHref = "";
-    this.swapping = true;
+    this.choosingTopic = false;
+    if (!this.isTopicLink) {
+      return;
+    }
+    Object.assign(this.args.link, {
+      type: "manual",
+      href: "",
+      topic_id: null,
+      topicTitle: null,
+      autoTitle: false,
+    });
+    this.args.onChange?.();
   }
 
   @action
   enterEdit() {
-    if (this.args.batchMode) {
-      return;
-    }
-    this.#snapshotLink();
     this.editing = true;
   }
 
   @action
-  confirmEdit() {
-    const error = this.#validateLink();
-    if (error) {
-      this.validationError = error;
-      return;
+  focusTitleAfterEdit(button) {
+    if (this.#returnFocusToTitle) {
+      this.#returnFocusToTitle = false;
+      button.focus({ preventScroll: true });
     }
-    this.validationError = null;
-    this.#applyEdit();
-    this.#isNew = false;
-    this.editing = false;
-    this.swapping = false;
-    this.swapTopicContent = [];
   }
 
   @action
-  cancelEdit() {
-    this.validationError = null;
-    if (this.#isNew) {
-      this.editing = false;
-      const idx = this.args.section.items.indexOf(this.args.link);
-      if (idx !== -1) {
-        this.args.section.items.splice(idx, 1);
-      }
-      this.args.onChange?.();
-      return;
-    }
-    this.editing = false;
-    this.swapping = false;
-    this.swapTopicContent = [];
+  resetTitle(titleInputId) {
+    const link = this.args.link;
+    link.title = link.topicTitle;
+    link.autoTitle = true;
+    this.args.onChange?.();
+    document.getElementById(titleInputId)?.focus();
   }
 
   @action
-  onCardFocusOut(event) {
-    const card = event.currentTarget;
-
-    next(() => {
-      if (this.isDestroying) {
-        return;
-      }
-
-      if (
-        card.contains(document.activeElement) ||
-        document.querySelector(FLOATING_ELEMENT_SELECTOR)
-      ) {
-        return;
-      }
-
-      if (!this.canConfirm) {
-        return;
-      }
-
-      const error = this.#validateLink();
-      if (error) {
-        this.validationError = error;
-        return;
-      }
-
-      this.validationError = null;
-      this.#applyEdit();
-      this.#isNew = false;
-      this.editing = false;
-      this.swapping = false;
-      this.swapTopicContent = [];
-    });
+  onOutsideClick() {
+    this.#closeEditor();
   }
 
-  /**
-   * Where a batch selection landed. Only the batch path asks: an ordinary
-   * reorder is the list's, and this row never sees it.
-   */
   @action
   onBatchRowDrop({ position }) {
     this.args.onBatchItemDrop(
@@ -179,7 +161,6 @@ export class IndexEditorLink extends Component {
     );
   }
 
-  /** Whether a batch selection of links may land on this row. */
   @action
   canDropBatchLinks() {
     return !!this.args.isBatchDraggingItems;
@@ -187,85 +168,91 @@ export class IndexEditorLink extends Component {
 
   @action
   updateTitle(event) {
-    this._editTitle = event.target.value;
+    const link = this.args.link;
+    link.title = event.target.value;
+    if (this.isTopicLink) {
+      const title = link.title.trim();
+      link.autoTitle = !title || title === link.topicTitle;
+    }
+    this.validationError = null;
+    this.args.onChange?.();
+  }
+
+  @action
+  finishTitle() {
+    const link = this.args.link;
+    const title =
+      (this.isTopicLink && link.autoTitle
+        ? link.topicTitle
+        : link.title
+      )?.trim() || "";
+    if (link.title !== title) {
+      link.title = title;
+      this.args.onChange?.();
+    }
   }
 
   @action
   updateHref(event) {
-    this._editHref = event.target.value;
+    this.args.link.href = event.target.value;
+    this.validationError = null;
+    this.args.onChange?.();
   }
 
   @action
-  startSwap() {
-    this.swapping = true;
+  showTopicChooser() {
+    this.choosingTopic = true;
   }
 
   @action
-  onSwapTopic(topicId, topic) {
-    if (topic) {
-      this._topicOriginalTitle = topic.title || topic.fancy_title;
-      this._editTitle = this._topicOriginalTitle;
-      this._editHref = `/t/${topic.slug}/${topic.id}`;
-      this._editTopicId = topic.id;
+  selectTopic(topicId, topic) {
+    if (!topic) {
+      return;
     }
-    this.swapping = false;
-    this.swapTopicContent = [];
-  }
-
-  @action
-  cancelSwap() {
-    this.swapping = false;
-    this.swapTopicContent = [];
+    Object.assign(this.args.link, topicLinkAttributes(topic));
+    this.choosingTopic = false;
+    this.validationError = null;
+    this.args.onChange?.();
   }
 
   @action
   onKeydown(event) {
-    if (event.key === "Enter" && this.canConfirm) {
+    if (event.isComposing) {
+      return;
+    }
+    if (
+      event.key === "Escape" ||
+      (event.key === "Enter" &&
+        event.target.matches(
+          ".doc-category-index-editor__link-title, .doc-category-index-editor__link-url"
+        ))
+    ) {
       event.preventDefault();
-      this.confirmEdit();
-    } else if (event.key === "Escape") {
-      if (this.swapping) {
-        this.cancelSwap();
-      } else {
-        this.cancelEdit();
-      }
       event.stopPropagation();
+      this.#closeEditor({
+        returnFocus: true,
+        requireValid: event.key === "Enter",
+      });
     }
   }
 
-  #snapshotLink() {
-    this._editTitle = this.args.link.title;
-    this._editHref = this.args.link.href;
-    this._editType = this.args.link.type;
-    this._editTopicId = this.args.link.topic_id;
-    this._topicOriginalTitle = this.args.link.topicTitle;
-  }
-
-  #applyEdit() {
-    const isTopicLink = this._editType === "topic";
-    const titleMatchesTopic =
-      isTopicLink &&
-      (!this._editTitle?.trim() ||
-        this._editTitle === this._topicOriginalTitle);
-
-    this.args.link.title = titleMatchesTopic
-      ? this._topicOriginalTitle
-      : this._editTitle;
-    this.args.link.href = this._editHref;
-    this.args.link.type = this._editType;
-    this.args.link.topic_id = this._editTopicId;
-    this.args.link.topicTitle = this._topicOriginalTitle;
-    this.args.link.autoTitle = titleMatchesTopic;
-    this.args.onChange?.();
+  #closeEditor({ returnFocus = false, requireValid = false } = {}) {
+    this.finishTitle();
+    this.validationError = this.#validateLink();
+    if (!requireValid || !this.validationError) {
+      this.#returnFocusToTitle = returnFocus;
+      this.choosingTopic = false;
+      this.editing = false;
+    }
   }
 
   #validateLink() {
-    if (!this._editHref?.trim()) {
+    if (!this.args.link.href?.trim()) {
       return i18n(
         "documentation.category_settings.sidebar_structure_editor.validation_empty_link_url"
       );
     }
-    if (!this._editTitle?.trim() && this._editType !== "topic") {
+    if (!this.args.link.title?.trim() && !this.isTopicLink) {
       return i18n(
         "documentation.category_settings.sidebar_structure_editor.validation_empty_link_title"
       );
@@ -274,205 +261,185 @@ export class IndexEditorLink extends Component {
   }
 
   <template>
-    {{! The row element belongs to the list: it carries the drag registration,
-        the class and the keyed identity, and this fills it. }}
-    {{#if @batchMode}}
-      <label class="doc-category-index-editor__batch-checkbox">
-        <input
-          checked={{@isSelected}}
-          type="checkbox"
-          {{on "click" @onToggleSelection}}
-        />
-      </label>
-    {{else if @controls.handle}}
-      {{! On every viewport, unlike the grip it replaces: it is the menu
-          trigger and the keyboard path as well as the drag. }}
-      <@controls.handle class="doc-category-index-editor__drag-handle" />
-    {{/if}}
-
-    {{#if this.isDuplicate}}
-      <DTooltip
-        class="doc-category-index-editor__duplicate-icon"
-        @content={{i18n
-          "documentation.category_settings.sidebar_structure_editor.duplicate_warning"
-        }}
-      >
-        <:trigger>
-          {{icon "triangle-exclamation"}}
-        </:trigger>
-      </DTooltip>
-    {{/if}}
-
-    {{#if this.editing}}
-      {{! eslint-disable ember/template-no-invalid-interactive }}
-      {{! Edit mode: expanded card with all fields. The card is not itself a
-          control. It catches keydown and focusout on their way up from the
-          fields inside it, so Escape and leaving the card are handled in one
-          place rather than on every field. }}
-      <div
-        class={{dConcatClass
-          "doc-category-index-editor__link-card --editing"
-          (if this.validationError "--error")
-        }}
-        {{on "focusout" this.onCardFocusOut}}
-        {{on "keydown" this.onKeydown}}
-      >
-        <div class="doc-category-index-editor__link-edit-row">
+    <div
+      class={{dConcatClass
+        "doc-category-index-editor__link-content"
+        (if this.editing "--editing")
+        (if this.validationError "--error")
+      }}
+      {{(if this.editing dCloseOnClickOutside)
+        this.onOutsideClick
+        (hash event="click")
+      }}
+    >
+      {{#if @batchMode}}
+        <label class="doc-category-index-editor__batch-checkbox">
           <input
-            class="doc-category-index-editor__link-title"
-            placeholder={{or
-              this._topicOriginalTitle
-              (i18n
-                "documentation.category_settings.sidebar_structure_editor.link_title_placeholder"
-              )
+            aria-label={{i18n
+              "documentation.category_settings.sidebar_structure_editor.select_link"
+              title=this.displayTitle
             }}
-            type="text"
-            value={{this._editTitle}}
-            {{dAutoFocus selectText=true}}
-            {{on "input" this.updateTitle}}
+            checked={{@isSelected}}
+            type="checkbox"
+            {{on "click" @onToggleSelection}}
           />
-        </div>
+        </label>
+      {{/if}}
 
-        {{#if this.validationError}}
-          <div class="doc-category-index-editor__validation-error">
-            {{icon "triangle-exclamation"}}
-            {{this.validationError}}
+      {{#if this.editing}}
+        {{! eslint-disable ember/template-no-invalid-interactive }}
+        <div
+          class="doc-category-index-editor__link-card --editing"
+          {{on "keydown" this.onKeydown}}
+        >
+          <div class="doc-category-index-editor__link-edit-row">
+            {{#let (uniqueId) as |titleInputId|}}
+              <input
+                aria-label={{i18n
+                  "documentation.category_settings.sidebar_structure_editor.link_title_placeholder"
+                }}
+                class="doc-category-index-editor__link-title"
+                id={{titleInputId}}
+                placeholder={{or
+                  @link.topicTitle
+                  (i18n
+                    "documentation.category_settings.sidebar_structure_editor.link_title_placeholder"
+                  )
+                }}
+                type="text"
+                value={{@link.title}}
+                {{dAutoFocus selectText=true}}
+                {{on "blur" this.finishTitle}}
+                {{on "input" this.updateTitle}}
+              />
+              {{#if @controls.remove}}
+                <div class="doc-category-index-editor__field-actions">
+                  {{#if this.hasCustomTitle}}
+                    <DButton
+                      class="btn-flat btn-small"
+                      @action={{fn this.resetTitle titleInputId}}
+                      @icon="arrow-rotate-left"
+                      @title="documentation.category_settings.sidebar_structure_editor.reset_title"
+                    />
+                  {{/if}}
+                  <@controls.remove />
+                </div>
+              {{/if}}
+            {{/let}}
           </div>
-        {{/if}}
 
-        <div class="doc-category-index-editor__link-edit-row">
-          {{#if this.isTopicLink}}
-            {{#if this.swapping}}
-              <div class="doc-category-index-editor__swap-chooser">
-                <DocCategoryTopicChooser
-                  @content={{this.swapTopicContent}}
-                  @onChange={{this.onSwapTopic}}
-                  @options={{hash
-                    additionalFilters=@searchFilters
-                    docCategoryId=@categoryId
-                    none="documentation.category_settings.sidebar_structure_editor.select_topic"
-                  }}
-                  @value={{null}}
-                />
-                <DButton
-                  class="btn-flat btn-small"
-                  @action={{this.cancelSwap}}
-                  @icon="xmark"
-                />
-              </div>
+          {{#if this.validationError}}
+            <div class="doc-category-index-editor__validation-error">
+              {{icon "triangle-exclamation"}}
+              {{this.validationError}}
+            </div>
+          {{/if}}
+
+          <div class="doc-category-index-editor__link-edit-row">
+            {{#if this.showsTopicChooser}}
+              <DocCategoryTopicChooser
+                @content={{array (hash id=@link.topic_id title=@link.href)}}
+                @nameProperty="title"
+                @onChange={{this.selectTopic}}
+                @options={{hash
+                  additionalFilters=@searchFilters
+                  autoInsertNoneItem=false
+                  clearable=false
+                  docCategoryId=@categoryId
+                  none="documentation.category_settings.sidebar_structure_editor.select_topic"
+                }}
+                @value={{@link.topic_id}}
+              />
             {{else}}
-              <span
-                class="doc-category-index-editor__link-topic-href --readonly"
-              >
-                {{this._editHref}}
-              </span>
-              <DButton
-                class="btn-flat btn-small"
-                @action={{this.startSwap}}
-                @icon="arrows-rotate"
-                @label="documentation.category_settings.sidebar_structure_editor.replace_topic"
+              <input
+                aria-label={{i18n
+                  "documentation.category_settings.sidebar_structure_editor.link_url_placeholder"
+                }}
+                class="doc-category-index-editor__link-url"
+                placeholder={{i18n
+                  "documentation.category_settings.sidebar_structure_editor.link_url_placeholder"
+                }}
+                type="text"
+                value={{@link.href}}
+                {{on "input" this.updateHref}}
               />
             {{/if}}
-          {{else}}
-            <input
-              class="doc-category-index-editor__link-url"
-              placeholder={{i18n
-                "documentation.category_settings.sidebar_structure_editor.link_url_placeholder"
-              }}
-              type="text"
-              value={{this._editHref}}
-              {{on "input" this.updateHref}}
-            />
-          {{/if}}
-        </div>
+          </div>
 
-        <div class="doc-category-index-editor__link-edit-actions">
-          {{#if this.isTopicLink}}
-            <DButton
-              class="btn-flat btn-small"
-              @action={{this.switchToManualLink}}
-              @icon="link"
-              @label="documentation.category_settings.sidebar_structure_editor.switch_to_url"
-            />
-          {{else}}
-            <DButton
-              class="btn-flat btn-small"
-              @action={{this.switchToTopicLink}}
-              @icon="file"
-              @label="documentation.category_settings.sidebar_structure_editor.switch_to_topic"
-            />
-          {{/if}}
-          <DButton
-            class="btn-flat btn-small doc-category-index-editor__confirm-edit-btn"
-            @action={{this.confirmEdit}}
-            @disabled={{not this.canConfirm}}
-            @icon="check"
-            @title="documentation.category_settings.sidebar_structure_editor.confirm_edit"
-          />
-          <DButton
-            class="btn-flat btn-small doc-category-index-editor__cancel-edit-btn"
-            @action={{this.cancelEdit}}
-            @icon="xmark"
-            @title="cancel"
-          />
-        </div>
-      </div>
-      {{! eslint-enable ember/template-no-invalid-interactive }}
-    {{else}}
-      {{! View mode: card/pill with text labels }}
-      {{! eslint-disable ember/template-no-invalid-interactive }}
-      {{! Batch mode switches the list off, so its row registers no drop target
-          and this carries one instead. Gated rather than conditional, since a
-          re-curried modifier would re-register mid-drag. }}
-      <div
-        class={{dConcatClass
-          "doc-category-index-editor__link-card"
-          (if @isSelected "--selected")
-        }}
-        {{dDragAndDropTarget
-          accepts=LINK_DRAG_TYPE
-          acceptsSelf=false
-          canDrop=this.canDropBatchLinks
-          onDrop=this.onBatchRowDrop
-        }}
-        {{on "dblclick" this.enterEdit}}
-      >
-        <div class="doc-category-index-editor__link-card-header">
-          <span
-            class={{dConcatClass
-              "doc-category-index-editor__link-label"
-              (unless @link.title "--placeholder")
-            }}
-          >
-            {{this.displayTitle}}
-          </span>
-          {{#if @link.autoTitle}}
-            <DTooltip
-              class="doc-category-index-editor__item-badge"
-              @content={{i18n
-                "documentation.category_settings.sidebar_structure_editor.auto_title_tooltip"
-              }}
-            >
-              <:trigger>
-                {{icon "discourse-text"}}
-              </:trigger>
-            </DTooltip>
-          {{/if}}
-          {{#unless @batchMode}}
-            <DButton
-              class="btn-flat btn-small doc-category-index-editor__edit-btn"
-              @action={{this.enterEdit}}
-              @icon="pencil"
-              @title="documentation.category_settings.sidebar_structure_editor.edit_link"
-            />
-            {{#if @controls.remove}}
-              <@controls.remove
-                class="btn-flat btn-small doc-category-index-editor__remove-btn"
+          <div class="doc-category-index-editor__link-edit-actions">
+            {{#if this.showsTopicChooser}}
+              <DButton
+                class="btn-default btn-small"
+                @action={{this.switchToManualLink}}
+                @icon="link"
+                @label="documentation.category_settings.sidebar_structure_editor.switch_to_url"
+              />
+            {{else if @categoryId}}
+              <DButton
+                class="btn-default btn-small"
+                @action={{this.showTopicChooser}}
+                @icon="file"
+                @label="documentation.category_settings.sidebar_structure_editor.switch_to_topic"
               />
             {{/if}}
-          {{/unless}}
+            <LinkStatus
+              @duplicate={{this.isDuplicate}}
+              @hasCustomTitle={{this.hasCustomTitle}}
+              @topicTitle={{@link.topicTitle}}
+            />
+          </div>
         </div>
-      </div>
-    {{/if}}
+        {{! eslint-enable ember/template-no-invalid-interactive }}
+      {{else}}
+        <div
+          class={{dConcatClass
+            "doc-category-index-editor__link-card"
+            (if @isSelected "--selected")
+            (if this.validationError "--error")
+          }}
+          {{(if @batchMode dDragAndDropTarget)
+            accepts=LINK_DRAG_TYPE
+            acceptsSelf=false
+            canDrop=this.canDropBatchLinks
+            onDrop=this.onBatchRowDrop
+          }}
+        >
+          {{#let (uniqueId) as |editButtonId|}}
+            {{#if @batchMode}}
+              <LinkCardLabel @link={{@link}} @title={{this.displayTitle}} />
+            {{else}}
+              <DButton
+                aria-description={{this.validationError}}
+                aria-invalid={{if this.validationError "true"}}
+                class="btn-transparent doc-category-index-editor__edit-link"
+                id={{editButtonId}}
+                @action={{this.enterEdit}}
+                @translatedAriaLabel={{this.editLabel}}
+                @translatedTitle={{this.editLabel}}
+                {{didInsert this.focusTitleAfterEdit}}
+              >
+                {{#if this.validationError}}
+                  {{icon "triangle-exclamation"}}
+                {{/if}}
+                <LinkCardLabel @link={{@link}} @title={{this.displayTitle}} />
+              </DButton>
+            {{/if}}
+            <LinkStatus
+              @duplicate={{this.isDuplicate}}
+              @editButtonId={{unless @batchMode editButtonId}}
+              @hasCustomTitle={{this.hasCustomTitle}}
+              @topicTitle={{@link.topicTitle}}
+            />
+          {{/let}}
+          {{#if @controls.remove}}
+            <@controls.remove class="doc-category-index-editor__remove" />
+          {{/if}}
+        </div>
+      {{/if}}
+
+      {{#if @controls.handle}}
+        <@controls.handle class="doc-category-index-editor__drag-handle" />
+      {{/if}}
+    </div>
   </template>
 }

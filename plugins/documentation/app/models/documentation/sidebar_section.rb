@@ -26,6 +26,24 @@ module Documentation
     validate :parent_belongs_to_index, if: :parent_section_id?
     validate :only_one_auto_index_section_per_index, if: :auto_index?
 
+    def append_topics!(topics, position:)
+      topics.each_with_index do |topic, offset|
+        sidebar_links.create!(topic:, href: topic.relative_url, position: position + offset)
+      end
+    end
+
+    # Moves an existing link here, or adds a new one, at the end of the section.
+    def place_topic!(topic, link: nil)
+      link ||= SidebarLink.new(topic:, href: topic.relative_url)
+      link.update!(sidebar_section: self, position: next_item_position, auto_indexed: false)
+    end
+
+    def next_item_position
+      last_link = sidebar_links.maximum(:position)
+      last_section = index.sidebar_sections.where(parent_section: self).maximum(:position)
+      ([last_link, last_section].compact.max || -1) + 1
+    end
+
     private
 
     def parent_belongs_to_index

@@ -36,6 +36,69 @@ RSpec.describe "Review unindexed documentation topics" do
     sign_in(admin)
   end
 
+  it "updates the topic URL and title together and saves the selection" do
+    with_search_indexer_enabled do
+      SearchIndexer.index(missing_topic, force: true)
+      SearchIndexer.index(missing_topic.first_post, force: true)
+    end
+    editor.visit_doc_index_tab(category)
+    editor.edit_link(indexed_topic.title)
+    title = find(".doc-category-index-editor__link-title")
+    title.fill_in(with: "Custom sidebar title")
+    topic_field = ".doc-category-index-editor__link-edit-row .topic-chooser"
+    picker = PageObjects::Components::SelectKit.new(topic_field)
+    expect(page).to have_css("#{topic_field} .selected-name", text: indexed_topic.relative_url)
+    picker.expand
+    picker.search(missing_topic.title)
+    picker.select_row_by_value(missing_topic.id)
+
+    expect(title.value).to eq(missing_topic.title)
+    expect(page).to have_css("#{topic_field} .selected-name", text: missing_topic.relative_url)
+    editor.save_category
+    expect(editor).to have_no_pending_changes
+    page.refresh
+    editor.edit_link(missing_topic.title)
+    expect(page).to have_css("#{topic_field} .selected-name", text: missing_topic.relative_url)
+    expect(page).to have_field(with: missing_topic.title)
+  end
+
+  it "adds all missing topics to the chosen section when the category is saved" do
+    editor.visit_doc_index_tab(category)
+    click_button("Add all topics")
+    within(".d-modal") do
+      select("Reference", from: "Add to section")
+      expect(page).to have_no_css(".d-modal__body h3")
+      expect(page).to have_css("ul > li", exact_text: missing_topic.title)
+      expect(page).to have_no_content(indexed_topic.title)
+      click_button("Apply to editor")
+    end
+    expect(editor).to have_link_in_section(missing_topic.title, "Reference")
+    editor.within_saved_index(category) do
+      expect(editor).to have_link_order([indexed_topic.title, "External reference"])
+    end
+    editor.save_category
+    expect(editor).to have_no_pending_changes
+    page.refresh
+    expect(editor).to have_link_order(
+      [indexed_topic.title, "External reference", missing_topic.title],
+    )
+    expect(editor).to have_link_in_section(missing_topic.title, "Reference")
+    expect(editor).to have_no_section_title("All topics")
+  end
+
+  it "suggests All topics when the sidebar has no sections" do
+    category.doc_categories_index.sidebar_sections.destroy_all
+    editor.visit_doc_index_tab(category)
+    click_button("Add all topics")
+    within(".d-modal") do
+      expect(page).to have_css("h3", exact_text: "All topics (new section)")
+      expect(page).to have_no_select("Add to section")
+      click_button("Apply to editor")
+    end
+    expect(editor).to have_link_in_section(indexed_topic.title, "All topics")
+    expect(editor).to have_link_in_section(missing_topic.title, "All topics")
+  end
+
   context "when a private subcategory contains documentation topics" do
     fab!(:group)
     fab!(:private_subcategory) do
@@ -61,39 +124,54 @@ RSpec.describe "Review unindexed documentation topics" do
 
     it "blocks private topic IDs when adding and private topic URLs when replacing" do
       editor.visit_doc_index_tab(category)
-      first(
-        ".doc-category-index-editor__section-actions button",
-        text: "Add topic",
-        exact_text: true,
-      ).click
+      editor.toggle_section_add_menu("Start here")
+      within(".section-add-menu-content") { click_button("Topic", exact: true) }
       chooser =
         PageObjects::Components::SelectKit.new(
           ".doc-category-index-editor__inline-topic-chooser .topic-chooser",
         )
-      chooser.expand
       chooser.search(private_topic.id.to_s)
       expect(page).to have_css(".doc-category-index-editor__inline-topic-chooser .no-content")
 
       chooser.search(missing_topic.id.to_s)
       chooser.select_row_by_value(missing_topic.id)
-      expect(page).to have_css(".doc-category-index-editor__link-label", text: missing_topic.title)
+      topic_field = ".doc-category-index-editor__link-edit-row .topic-chooser"
+      replacement = PageObjects::Components::SelectKit.new(topic_field)
+      expect(page).to have_css("#{topic_field} .selected-name", text: missing_topic.relative_url)
+      expect(page).to have_field(with: missing_topic.title)
 
-      within find(".doc-category-index-editor__link-card", text: indexed_topic.title) do
-        find(".doc-category-index-editor__edit-btn").click
-      end
-      find("button", text: "Replace topic", exact_text: true).click
-      replacement =
-        PageObjects::Components::SelectKit.new(
-          ".doc-category-index-editor__swap-chooser .topic-chooser",
-        )
+      editor.edit_link(indexed_topic.title)
+      expect(page).to have_css("#{topic_field} .selected-name", text: indexed_topic.relative_url)
       replacement.expand
       replacement.search(private_topic.relative_url)
-      expect(page).to have_css(".doc-category-index-editor__swap-chooser .no-content")
+      expect(page).to have_css("#{topic_field} .no-content")
       expect(page).to have_no_css(
         ".doc-category-index-editor__link-label",
         text: private_topic.title,
       )
     end
+  end
+
+  it "opens the subcategory scope when only a child has missing topics" do
+    category.doc_categories_index.sidebar_sections.first.sidebar_links.create!(
+      topic: missing_topic,
+      position: 1,
+    )
+    editor.visit_doc_index_tab(category)
+    expect(page).to have_button("Review subcategory topics")
+    expect(page).to have_no_button("Add all topics")
+    editor.toggle_section_add_menu("Start here")
+    find(".doc-category-index-editor__review-section-topics").click
+    form = PageObjects::Components::FormKit.new(".doc-category-unindexed-topics .form-kit")
+    expect(form.field("include_subcategories").value).to eq(true)
+    expect(page).to have_css(
+      ".doc-category-unindexed-topics [data-topic-id='#{subcategory_topic.id}']",
+    )
+    find(".doc-category-unindexed-topics .d-modal-cancel").click
+    click_button("Review subcategory topics")
+    expect(page).to have_css(
+      ".doc-category-unindexed-topics [data-topic-id='#{subcategory_topic.id}']",
+    )
   end
 
   it "reviews truly missing topics without changing the draft on cancel" do
@@ -124,34 +202,55 @@ RSpec.describe "Review unindexed documentation topics" do
     )
   end
 
-  it "adds reviewed topics to the draft, updates the count, and supports undo" do
-    editor.visit_doc_index_tab(category)
-    find(".doc-category-index-editor__review-topics").click
-    PageObjects::Components::FormKit
-      .new(".doc-category-unindexed-topics .form-kit")
-      .field("topic_#{missing_topic.id}")
-      .check
-    find(".doc-category-unindexed-topics__add").click
+  it "keeps the sections in place when adding and removing a reviewed topic" do
+    resize_window(width: 768) do
+      editor.visit_doc_index_tab(category)
+      review = find(".doc-category-index-editor__review-topics")
+      sections = find(".doc-category-index-editor__sections")
+      start = sections.evaluate_script("this.offsetTop")
+      review.click
+      PageObjects::Components::FormKit
+        .new(".doc-category-unindexed-topics .form-kit")
+        .field("topic_#{missing_topic.id}")
+        .check
+      find(".doc-category-unindexed-topics__add").click
 
-    expect(page).to have_no_css(".doc-category-unindexed-topics")
-    expect(page).to have_css(
-      ".doc-category-index-editor__link-label",
-      text: missing_topic.title,
-      count: 1,
-    )
-    expect(page).to have_no_css(".doc-category-index-editor__link.--duplicate")
-    expect(page).to have_no_css(".doc-category-index-editor__missing-topics", text: "1 topic")
+      expect(page).to have_no_css(".doc-category-unindexed-topics")
+      expect(page).to have_css(
+        ".doc-category-index-editor__link-label",
+        text: missing_topic.title,
+        count: 1,
+      )
+      expect(page).to have_no_css(".doc-category-index-editor__link.--duplicate")
+      expect(page).to have_no_button("Review topics")
+      expect(sections.evaluate_script("this.offsetTop")).to eq(start)
 
-    find(".doc-category-index-editor__undo-add").click
+      expect(page).to have_css(
+        ".fk-d-default-toast__message",
+        text:
+          I18n.t(
+            "js.documentation.category_settings.sidebar_structure_editor.unindexed_topics.added",
+            count: 1,
+            section: "Reference",
+          ),
+      )
+      expect(page).to have_no_css(".fk-d-default-toast__actions")
 
-    expect(page).to have_no_css(".doc-category-index-editor__link-label", text: missing_topic.title)
-    expect(page).to have_css(".doc-category-index-editor__missing-topics", text: "1 topic")
+      click_button(I18n.t("js.reorder.remove", label: missing_topic.title), exact: true)
+
+      expect(page).to have_no_css(
+        ".doc-category-index-editor__link-label",
+        text: missing_topic.title,
+      )
+      expect(page).to have_css(".doc-category-index-editor__missing-topics", text: "1 topic")
+      expect(sections.evaluate_script("this.offsetTop")).to eq(start)
+    end
   end
 
   it "reviews missing topics from a section without duplicating other sections" do
     editor.visit_doc_index_tab(category)
     within all(".doc-category-index-editor__section").last do
-      find(".d-combo-button-menu").click
+      find(".section-add-menu-trigger").click
     end
     find(
       "button",
@@ -164,9 +263,7 @@ RSpec.describe "Review unindexed documentation topics" do
     expect(page).to have_no_css(
       ".doc-category-unindexed-topics [data-topic-id='#{indexed_topic.id}']",
     )
-    expect(
-      find(".doc-category-unindexed-topics select").find("option", text: "Reference"),
-    ).to be_selected
+    expect(find(".doc-category-unindexed-topics")).to have_button("Reference", exact: true)
     PageObjects::Components::FormKit
       .new(".doc-category-unindexed-topics .form-kit")
       .field("topic_#{missing_topic.id}")

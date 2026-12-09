@@ -247,6 +247,107 @@ RSpec.describe Documentation::IndexSaver do
       end
     end
 
+    context "when moving retained sections out of a deleted parent" do
+      fab!(:index) { Fabricate(:doc_categories_index, category:, index_topic_id: -1) }
+      fab!(:old_parent) { Fabricate(:doc_categories_sidebar_section, index:, position: 0) }
+      fab!(:second) { Fabricate(:doc_categories_sidebar_section, index:, position: 1) }
+      fab!(:child) do
+        Fabricate(:doc_categories_sidebar_section, index:, parent_section: old_parent, position: 0)
+      end
+      let(:sections_data) do
+        [
+          {
+            id: child.id,
+            title: "Promoted",
+            items: [{ type: "section", id: second.id, title: second.title, links: [] }],
+          },
+        ]
+      end
+
+      it "updates the retained rows' parents and positions and removes the old parent" do
+        expect(result).to run_successfully
+        expect(index.sidebar_sections.pluck(:id)).to contain_exactly(child.id, second.id)
+        expect(child.reload).to have_attributes(
+          title: "Promoted",
+          parent_section_id: nil,
+          position: 0,
+        )
+        expect(second.reload).to have_attributes(parent_section_id: child.id, position: 0)
+      end
+    end
+
+    context "when an existing section is submitted twice" do
+      fab!(:index) { Fabricate(:doc_categories_index, category:, index_topic_id: -1) }
+      fab!(:section) { Fabricate(:doc_categories_sidebar_section, index:) }
+      let(:sections_data) do
+        [
+          {
+            id: section.id,
+            title: "First",
+            items: [{ type: "section", id: section.id, title: "Repeated", links: [] }],
+          },
+        ]
+      end
+
+      it "rejects the duplicate across nesting levels and leaves the original section intact" do
+        expect(result).to fail_a_step(:parse_and_validate_sections)
+        expect(index.sidebar_sections.pluck(:id, :title)).to eq([[section.id, section.title]])
+      end
+    end
+
+    context "when an ID references a section from another category" do
+      fab!(:other_section, :doc_categories_sidebar_section)
+      let(:sections_data) { [{ id: other_section.id, title: "Replacement", links: [] }] }
+
+      it "rejects the ID and leaves both categories intact" do
+        original_title = other_section.title
+        expect(result).to fail_a_step(:parse_and_validate_sections)
+        expect(category.doc_categories_index).to be_nil
+        expect(other_section.reload.title).to eq(original_title)
+      end
+    end
+
+    context "when a retained hidden topic fills a section" do
+      fab!(:index) { Fabricate(:doc_categories_index, category:, index_topic_id: -1) }
+      fab!(:section) { Fabricate(:doc_categories_sidebar_section, index:) }
+      fab!(:hidden_topic) { Fabricate(:topic, category:, visible: false) }
+      fab!(:hidden_link) do
+        Fabricate(
+          :doc_categories_sidebar_link,
+          sidebar_section: section,
+          topic: hidden_topic,
+          href: hidden_topic.relative_url,
+        )
+      end
+      let(:sections_data) do
+        [
+          {
+            id: section.id,
+            title: section.title,
+            links: [{ title: "Getting started", href: "/start" }],
+          },
+        ]
+      end
+
+      it "rejects the added link and preserves the stored topic" do
+        stub_const(Documentation::Index, :MAX_LINKS_PER_SECTION, 1) do
+          expect(result).to fail_a_step(:parse_and_validate_sections)
+        end
+        expect(section.sidebar_links.pluck(:id)).to eq([hidden_link.id])
+      end
+
+      context "when the section itself is removed" do
+        let(:sections_data) { [{ title: "New section", links: [] }] }
+
+        it "removes its retained hidden link" do
+          removed_link_id = hidden_link.id
+          expect(result).to run_successfully
+          expect(index.sidebar_sections.pluck(:title)).to eq(["New section"])
+          expect(Documentation::SidebarLink.exists?(removed_link_id)).to be(false)
+        end
+      end
+    end
+
     context "when sections_data is blank" do
       let(:sections_data) { [] }
 
@@ -269,7 +370,6 @@ RSpec.describe Documentation::IndexSaver do
         topic = Fabricate(:topic, category: category)
         Fabricate(:doc_categories_index, category: category, index_topic: topic)
 
-        # Topic mode blocks the policy, so this fails — index untouched
         result = described_class.call(params: { category_id: category.id, sections: [] })
         expect(Documentation::Index.find_by(category_id: category.id)).to be_present
       end
@@ -520,7 +620,7 @@ RSpec.describe Documentation::IndexSaver do
       ).to eq([{ text: "L", href: "/a" }])
     end
 
-    it "makes generated links manual when their automatic section gains a child" do
+    it "rejects adding a child to the automatic section and retains its generated links" do
       topic = Fabricate(:topic, category: category)
       index = Fabricate(:doc_categories_index, category:, index_topic_id: -1)
       section = index.sidebar_sections.create!(title: "Topics", position: 0, auto_index: true)
@@ -548,15 +648,36 @@ RSpec.describe Documentation::IndexSaver do
           },
         )
 
-      expect(result).to run_successfully
-      expect(index.reload.auto_index_section).to be_nil
-      expect(
-        index
-          .sidebar_sections
-          .find_by!(title: "Topics")
-          .sidebar_links
-          .pluck(:topic_id, :auto_indexed),
-      ).to eq([[topic.id, false]])
+      expect(result).to fail_a_step(:parse_and_validate_sections)
+      expect(result["result.step.parse_and_validate_sections"].error).to eq(
+        I18n.t("documentation.errors.auto_index_section_cannot_have_subsections"),
+      )
+      expect(index.reload.auto_index_section).to eq(section)
+      expect(section.sidebar_links.pluck(:topic_id, :auto_indexed)).to eq([[topic.id, true]])
+    end
+
+    it "rejects moving the automatic section below another section" do
+      index = Fabricate(:doc_categories_index, category:, index_topic_id: -1)
+      section = Fabricate(:doc_categories_sidebar_section, index:, auto_index: true)
+      result =
+        described_class.call(
+          params: {
+            category_id: category.id,
+            sections: [
+              {
+                title: "Parent",
+                items: [{ type: "section", id: section.id, title: section.title, links: [] }],
+              },
+            ],
+          },
+        )
+
+      expect(result).to fail_a_step(:parse_and_validate_sections)
+      expect(result["result.step.parse_and_validate_sections"].error).to eq(
+        I18n.t("documentation.errors.auto_index_section_must_be_at_root"),
+      )
+      expect(index.reload.auto_index_section).to eq(section)
+      expect(index.sidebar_sections.count).to eq(1)
     end
   end
 end

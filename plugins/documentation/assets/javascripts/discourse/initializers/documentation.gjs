@@ -1,10 +1,13 @@
 import { schedule } from "@ember/runloop";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import DiscourseURL from "discourse/lib/url";
+import { i18n } from "discourse-i18n";
+import ComposerSidebarPlacement from "../components/composer-sidebar-placement.gjs";
 import DocCategoryIndexSettings from "../components/doc-category-index-settings.gjs";
 import DocCategorySettingsForm from "../components/doc-category-settings-form.gjs";
 import DocSimpleModeToggle from "../components/doc-simple-mode-toggle.gjs";
 import DocUpdatedHeaderCell from "../components/doc-updated-header-cell.gjs";
+import { preparePlacement } from "../lib/composer-placement.js";
 import DocCategorySidebarPanel from "../lib/doc-category-sidebar-panel.js";
 import {
   attachNewPostInterceptor,
@@ -12,15 +15,73 @@ import {
   getState,
   inDocSimpleMode,
 } from "../lib/simple-mode.js";
+import { SIDEBAR_DOCS_PANEL } from "../services/doc-category-sidebar.js";
 
 export default {
-  name: "doc-categories",
+  name: "documentation",
   initialize(container) {
-    container.lookup("service:doc-category-sidebar");
+    const docSidebar = container.lookup("service:doc-category-sidebar");
     const siteSettings = container.lookup("service:site-settings");
 
     withPluginApi((api) => {
+      const currentUser = api.getCurrentUser();
+      if (currentUser?.admin) {
+        api.setAdminPluginIcon("documentation", "folder");
+        api.renderInOutlet(
+          "after-title-and-category",
+          ComposerSidebarPlacement
+        );
+        api.addModelField("composer", "docSidebarChoice");
+        api.serializeToDraft("docSidebarChoice");
+        api.serializeOnUpdate(
+          "doc_sidebar_placement",
+          "docSidebarEditPlacement"
+        );
+        api.serializeOnCreate("doc_sidebar_section_id", "docSidebarSectionId");
+        api.serializeOnCreate(
+          "doc_sidebar_new_section",
+          "docSidebarNewSection"
+        );
+        api.composerBeforeSave(function () {
+          return this._super(...arguments).then(() =>
+            preparePlacement(this, container)
+          );
+        });
+        api.onAppEvent("topic:created", (_post, composer) =>
+          composer.set("docSidebarChoice", null)
+        );
+      }
+      api.registerOnBeforeCategoryTypesChange(
+        async ({ nextTypes, previousTypes, category, form }) => {
+          if (
+            !api.getCurrentUser()?.admin ||
+            !category.id ||
+            category.categoryTypes?.documentation ||
+            category.doc_index_topic_id > 0 ||
+            !category.topic_count
+          ) {
+            return true;
+          }
+          const includesDocs = (types) =>
+            types.some((type) => type.id === "documentation");
+          if (includesDocs(nextTypes) !== includesDocs(previousTypes)) {
+            const addTopics =
+              includesDocs(nextTypes) &&
+              (await container.lookup("service:dialog").confirm({
+                message: i18n("documentation.setup.include_topics"),
+                confirmButtonLabel: "documentation.setup.add_all",
+                cancelButtonLabel: "documentation.setup.later",
+              }));
+            await form.set(
+              "category_type_settings.doc_include_topics",
+              !!addTopics
+            );
+          }
+          return true;
+        }
+      );
       api.registerCategorySaveProperty("doc_index_topic_id");
+      api.registerCategorySaveProperty("doc_index_revision");
       api.registerCategorySaveProperty("doc_index_sections");
       api.renderInOutlet(
         "edit-category-type-settings",
@@ -28,6 +89,9 @@ export default {
       );
       api.renderInOutlet("category-custom-settings", DocCategorySettingsForm);
       api.addSidebarPanel(DocCategorySidebarPanel);
+      api.registerValueTransformer("sidebar-panel", ({ value }) =>
+        docSidebar.editorPreview?.sections ? SIDEBAR_DOCS_PANEL : value
+      );
 
       api.registerBehaviorTransformer(
         "post-stream-update-from-json",
@@ -43,9 +107,6 @@ export default {
           const state = getState(postStream);
 
           if (state.expanded === undefined) {
-            // First load for this postStream. When the user navigated directly
-            // to a reply URL (e.g., /t/slug/id/4), start expanded so they see
-            // the full thread.
             const enteredOnReply =
               postStream.loadingNearPost != null &&
               postStream.loadingNearPost > 1;
@@ -93,12 +154,7 @@ export default {
         }
       );
 
-      // Own replies should be visible immediately rather than flashing and
-      // then getting swallowed back behind "Show xx comments". While
-      // collapsed, the stream only has the OP loaded, so committing a reply
-      // several posts ahead (post_number-wise) leaves a gap of un-fetched
-      // posts between the OP and the new reply. Force an authoritative
-      // reload of that window instead of trying to reconstruct it locally.
+      // A new reply can be several posts beyond the collapsed stream's last loaded post.
       api.onAppEvent("post:created", async (post) => {
         const postStream =
           post.topic?.postStream ??

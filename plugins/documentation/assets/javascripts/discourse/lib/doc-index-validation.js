@@ -7,6 +7,7 @@ import {
 import {
   isIndexSection,
   sectionEntries,
+  sectionLinkCount,
   sectionLinks,
 } from "./doc-index-tree.js";
 
@@ -38,7 +39,7 @@ export default function validateDocIndexSections(sections, emptySectionIds) {
         )
       );
     }
-    if (links.length > MAX_LINKS_PER_SECTION) {
+    if (sectionLinkCount(section) > MAX_LINKS_PER_SECTION) {
       errors.add(
         i18n(
           "documentation.category_settings.sidebar_structure_editor.link_limit",
@@ -48,7 +49,6 @@ export default function validateDocIndexSections(sections, emptySectionIds) {
         )
       );
     }
-    // First section is allowed to have an empty title (not collapsible in sidebar)
     if ((section !== sections[0] || hasChildren) && !section.title?.trim()) {
       errors.add(
         i18n(
@@ -57,6 +57,7 @@ export default function validateDocIndexSections(sections, emptySectionIds) {
       );
     }
     if (
+      !section.title?.trim() &&
       links.length === 0 &&
       !hasChildren &&
       !emptySectionIds?.has(section.id)

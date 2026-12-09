@@ -1,8 +1,10 @@
 import { tracked } from "@glimmer/tracking";
+import { registerDestructor } from "@ember/destroyable";
 import Service, { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
 import { deepEqual } from "discourse/lib/object";
 import { ADMIN_PANEL, MAIN_PANEL } from "discourse/lib/sidebar/panels";
+import { hasSidebarLinks } from "../lib/doc-index-tree.js";
 
 export const SIDEBAR_DOCS_PANEL = "discourse-docs-sidebar";
 
@@ -11,6 +13,7 @@ export default class DocCategorySidebarService extends Service {
   @service messageBus;
   @service sidebarState;
 
+  @tracked editorPreview = null;
   @tracked _indexCategoryId = null;
   @tracked _indexConfig = null;
 
@@ -52,7 +55,22 @@ export default class DocCategorySidebarService extends Service {
   }
 
   get sectionsConfig() {
-    return this._indexConfig || [];
+    return this.editorPreview?.sections ?? this._indexConfig ?? [];
+  }
+
+  previewWhileEditing(owner, category, getSections) {
+    const preview = {
+      category,
+      get sections() {
+        return getSections();
+      },
+    };
+    this.editorPreview = preview;
+    registerDestructor(owner, () => {
+      if (this.editorPreview === preview) {
+        this.editorPreview = null;
+      }
+    });
   }
 
   hideDocsSidebar() {
@@ -77,28 +95,7 @@ export default class DocCategorySidebarService extends Service {
 
   @bind
   maybeUpdateIndexContent(data) {
-    // if the docs sidebar is not displayed, tries to display it
-    if (!this.isVisible) {
-      this.#maybeForceDocsSidebar();
-      return;
-    }
-
-    // if the docs sidebar is displayed, checks if the index needs to be updated for the current category
-    const updatedCategory = data.categories?.find(
-      (c) => c.id === this._indexCategoryId
-    );
-
-    if (updatedCategory) {
-      this.#setSidebarContent(
-        this._indexCategoryId,
-        updatedCategory.doc_category_index
-      );
-    }
-
-    // if the category no longer exists hides the docs sidebar
-    if (data.deleted_categories?.find((id) => id === this._indexCategoryId)) {
-      this.disableDocsSidebar();
-    }
+    this.#maybeForceDocsSidebar(data);
   }
 
   @bind
@@ -110,13 +107,23 @@ export default class DocCategorySidebarService extends Service {
     this.#maybeForceDocsSidebar();
   }
 
-  #findIndexForActiveCategory() {
+  #resolveActiveIndex(updates) {
     let category = this.activeCategory;
 
     while (category != null) {
       const categoryId = category.id;
-      const indexConfig = category.doc_category_index;
+      if (updates?.deleted_categories?.includes(categoryId)) {
+        return {};
+      }
+      const update = updates?.categories?.find(
+        (entry) => entry.id === categoryId
+      );
+      if (update?.doc_category_index !== undefined) {
+        // Anonymous sessions don't merge category broadcasts into the site model.
+        category.set("doc_category_index", update.doc_category_index);
+      }
 
+      const indexConfig = category.doc_category_index;
       if (indexConfig) {
         return { categoryId, indexConfig };
       }
@@ -127,11 +134,11 @@ export default class DocCategorySidebarService extends Service {
     return {};
   }
 
-  #maybeForceDocsSidebar() {
+  #maybeForceDocsSidebar(updates) {
     const { categoryId, indexConfig: newIndexConfig } =
-      this.#findIndexForActiveCategory();
+      this.#resolveActiveIndex(updates);
 
-    if (!newIndexConfig) {
+    if (!hasSidebarLinks(newIndexConfig)) {
       this.disableDocsSidebar();
       return;
     }
@@ -140,18 +147,9 @@ export default class DocCategorySidebarService extends Service {
       this._indexCategoryId !== categoryId ||
       !deepEqual(this._indexConfig, newIndexConfig)
     ) {
-      this.#setSidebarContent(categoryId, newIndexConfig);
+      this._indexCategoryId = categoryId;
+      this._indexConfig = newIndexConfig;
+      this.showDocsSidebar();
     }
-  }
-
-  #setSidebarContent(categoryId, indexConfig) {
-    if (!indexConfig) {
-      this.disableDocsSidebar();
-      return;
-    }
-
-    this._indexCategoryId = categoryId;
-    this._indexConfig = indexConfig;
-    this.showDocsSidebar();
   }
 }

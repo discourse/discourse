@@ -28,9 +28,7 @@ RSpec.describe "Doc index unsaved navigation" do
 
   def edit_title(title)
     within ".doc-category-index-editor__section" do
-      find(".doc-category-index-editor__section-header .doc-category-index-editor__edit-btn").click
       find(".doc-category-index-editor__section-title").fill_in(with: title)
-      find(".doc-category-index-editor__confirm-title-btn").click
     end
   end
 
@@ -57,14 +55,14 @@ RSpec.describe "Doc index unsaved navigation" do
     switch_tab("general")
     click_button "Stay"
     expect(page).to have_current_path("/c/#{category.slug}/edit/documentation")
-    expect(page).to have_content("Unsaved index title")
+    expect(editor).to have_section_title("Unsaved index title")
     switch_tab("general")
     click_button "Discard and leave"
     expect(page).to have_current_path("/c/#{category.slug}/edit/general")
     expect(page).to have_field("name", with: "Unrelated category edit")
     switch_tab("documentation")
-    expect(page).to have_content("Original section")
-    expect(page).to have_no_content("Unsaved index title")
+    expect(editor).to have_section_title("Original section")
+    expect(editor).to have_no_section_title("Unsaved index title")
     editor.save_category
     expect(editor).to have_no_pending_changes
     expect(category.reload.name).to eq("Unrelated category edit")
@@ -73,8 +71,10 @@ RSpec.describe "Doc index unsaved navigation" do
 
   it "warns about unfinished links and discards their validation state" do
     editor.visit_doc_index_tab(category)
-    find(".doc-category-index-editor__section-actions .d-combo-button-menu").click
-    click_button I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_link"),
+    find(".doc-category-index-editor__section-actions .section-add-menu-trigger").click
+    click_button I18n.t(
+                   "js.documentation.category_settings.sidebar_structure_editor.add_menu.link",
+                 ),
                  exact: true
     switch_tab("general")
     click_button "Discard and leave"
@@ -87,16 +87,38 @@ RSpec.describe "Doc index unsaved navigation" do
     expect(index.reload.sidebar_sections.first.title).to eq("Valid later change")
   end
 
+  it "preserves a published topic when an open editor saves an older sidebar" do
+    editor.visit_doc_index_tab(category)
+    edit_title("Draft section")
+    post =
+      PostCreator.create!(
+        admin,
+        title: "A newly published guide",
+        raw: "Instructions for configuring your new workspace.",
+        category: category.id,
+        doc_sidebar_section_id: section.id,
+      )
+    editor.save_category
+
+    expect(page).to have_text(I18n.t("documentation.errors.sidebar_changed"))
+    expect(section.reload.title).to eq("Original section")
+    expect(index.reload.indexed_topic_ids).to include(post.topic_id)
+  end
+
   it "uses the last saved index as the discard baseline" do
     editor.visit_doc_index_tab(category)
     edit_title("Saved title")
+    editor.save_category
+    expect(editor).to have_no_pending_changes
+    edit_title("Saved again")
     editor.save_category
     expect(editor).to have_no_pending_changes
     edit_title("Later unsaved title")
     switch_tab("general")
     click_button "Discard and leave"
     switch_tab("documentation")
-    expect(page).to have_content("Saved title")
-    expect(page).to have_no_content("Later unsaved title")
+    expect(editor).to have_section_title("Saved again")
+    expect(editor).to have_no_section_title("Later unsaved title")
+    expect(index.reload.sidebar_sections.first.title).to eq("Saved again")
   end
 end

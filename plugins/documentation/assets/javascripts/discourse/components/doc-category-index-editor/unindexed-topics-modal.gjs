@@ -1,9 +1,9 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { trackedMap } from "@ember/reactive/collections";
 import { cancel } from "@ember/runloop";
+import { trustHTML } from "@ember/template";
 import Form from "discourse/components/form";
 import { extractError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
@@ -19,10 +19,14 @@ import { i18n } from "discourse-i18n";
 import { MAX_LINKS_PER_SECTION } from "../../lib/constants.js";
 import { fetchUnindexedTopics } from "../../lib/doc-index-unindexed-topics.js";
 
+const MIN_TOPICS_FOR_SEARCH = 10;
 const MAX_SEARCH_LENGTH = 200;
 const SEARCH_DELAY = 300;
 
-/** Nothing reaches the draft until Add, and then only through `@model.addTopics`. */
+function indentStyle(depth = 0) {
+  return trustHTML(`--section-depth: ${depth}`);
+}
+
 export default class UnindexedTopicsModal extends Component {
   @tracked flash = null;
   @tracked isLoading = false;
@@ -31,6 +35,7 @@ export default class UnindexedTopicsModal extends Component {
   @tracked topics = [];
   @tracked totalCount = 0;
   @tracked hasMore = false;
+  @tracked showSearch = false;
   @tracked destination;
   formData = {
     include_subcategories: !!this.args.model.includeSubcategories,
@@ -38,7 +43,6 @@ export default class UnindexedTopicsModal extends Component {
     section_id: this.args.model.initialDestination,
   };
 
-  /** By id, so a choice survives loading more and searching. */
   selected = trackedMap();
   #formApi = null;
   #includeSubcategories = !!this.args.model.includeSubcategories;
@@ -70,6 +74,26 @@ export default class UnindexedTopicsModal extends Component {
     return this.topics.length > 0 || this.selected.size > 0;
   }
 
+  get allShownSelected() {
+    return this.topics.every((topic) => this.selected.has(topic.id));
+  }
+
+  get selectionSummary() {
+    if (this.selected.size) {
+      return i18n(
+        "documentation.category_settings.sidebar_structure_editor.unindexed_topics.selected",
+        { count: this.selected.size }
+      );
+    }
+    if (this.hasMore) {
+      return i18n(
+        "documentation.category_settings.sidebar_structure_editor.unindexed_topics.shown",
+        { shown: this.topics.length, total: this.totalCount }
+      );
+    }
+    return i18n("categories.topic_sentence", { count: this.topics.length });
+  }
+
   get destinationOption() {
     return this.args.model.destinations.find(
       (option) => option.value === this.destination
@@ -87,7 +111,8 @@ export default class UnindexedTopicsModal extends Component {
     if (this.selected.size <= this.availableSlots) {
       return null;
     }
-    const section = this.destinationOption?.label;
+    const section =
+      this.destinationOption?.path ?? this.destinationOption?.label;
     if (this.availableSlots === 0) {
       return i18n(
         "documentation.category_settings.sidebar_structure_editor.unindexed_topics.section_full",
@@ -251,7 +276,6 @@ export default class UnindexedTopicsModal extends Component {
     return `topic_${id}`;
   }
 
-  /** Drops everything the previous query produced before its replacement runs. */
   #invalidateQuery() {
     this.#sequence++;
     cancel(this.#searchTimer);
@@ -301,6 +325,9 @@ export default class UnindexedTopicsModal extends Component {
       } else {
         this.topics = result.topics;
       }
+      if (!this._search) {
+        this.showSearch = result.totalCount >= MIN_TOPICS_FOR_SEARCH;
+      }
       this.totalCount = result.totalCount;
       this.hasMore = result.hasMore;
       this.flash = null;
@@ -338,42 +365,58 @@ export default class UnindexedTopicsModal extends Component {
           as |form|
         >
           <form.Field
+            class="doc-category-unindexed-topics__destination"
             @format="full"
             @name="section_id"
             @onSet={{this.updateDestination}}
             @title={{i18n
               "documentation.category_settings.sidebar_structure_editor.unindexed_topics.section_field"
             }}
-            @type="select"
+            @type="menu"
             @validation="required"
             as |field|
           >
-            <field.Control @includeNone={{false}} as |select|>
+            <field.Control
+              @fallbackPlacements={{array "top-start"}}
+              @modalForMobile={{false}}
+              @selection={{this.destinationOption.label}}
+              as |menu|
+            >
               {{#each @model.destinations as |option|}}
-                <select.Option @value={{option.value}}>
-                  {{option.label}}
-                </select.Option>
+                <menu.Item
+                  aria-current={{if (eq field.value option.value) "true"}}
+                  aria-label={{option.path}}
+                  class={{if (eq field.value option.value) "-selected"}}
+                  @value={{option.value}}
+                >
+                  <span
+                    class="doc-category-unindexed-topics__destination-label"
+                    style={{indentStyle option.depth}}
+                  >{{option.label}}</span>
+                </menu.Item>
               {{/each}}
             </field.Control>
           </form.Field>
 
-          <form.Field
-            @format="full"
-            @name="search"
-            @onSet={{this.updateSearch}}
-            @title={{i18n
-              "documentation.category_settings.sidebar_structure_editor.unindexed_topics.search_field"
-            }}
-            @type="input"
-            as |field|
-          >
-            <field.Control
-              maxlength={{MAX_SEARCH_LENGTH}}
-              placeholder={{i18n
-                "documentation.category_settings.sidebar_structure_editor.unindexed_topics.search_placeholder"
+          {{#if this.showSearch}}
+            <form.Field
+              @format="full"
+              @name="search"
+              @onSet={{this.updateSearch}}
+              @title={{i18n
+                "documentation.category_settings.sidebar_structure_editor.unindexed_topics.search_field"
               }}
-            />
-          </form.Field>
+              @type="input"
+              as |field|
+            >
+              <field.Control
+                maxlength={{MAX_SEARCH_LENGTH}}
+                placeholder={{i18n
+                  "documentation.category_settings.sidebar_structure_editor.unindexed_topics.search_placeholder"
+                }}
+              />
+            </form.Field>
+          {{/if}}
 
           {{#if @model.canIncludeSubcategories}}
             <form.Field
@@ -395,6 +438,35 @@ export default class UnindexedTopicsModal extends Component {
             }}
             as |group|
           >
+            {{#if this.hasListActions}}
+              <div class="doc-category-unindexed-topics__list-actions">
+                <span
+                  class="doc-category-unindexed-topics__counts"
+                  role="status"
+                >
+                  {{this.selectionSummary}}
+                </span>
+                <div class="doc-category-unindexed-topics__selection-actions">
+                  <DButton
+                    class="btn-link doc-category-unindexed-topics__clear-selection"
+                    @action={{this.clearSelection}}
+                    @ariaLabel="documentation.category_settings.sidebar_structure_editor.unindexed_topics.clear_selection"
+                    @disabled={{not this.selected.size}}
+                    @label="documentation.category_settings.sidebar_structure_editor.unindexed_topics.clear"
+                  />
+                  <DButton
+                    class="btn-link doc-category-unindexed-topics__select-shown"
+                    @action={{this.selectShown}}
+                    @disabled={{this.allShownSelected}}
+                    @label={{if
+                      this.hasMore
+                      "documentation.category_settings.sidebar_structure_editor.unindexed_topics.select_shown"
+                      "documentation.category_settings.sidebar_structure_editor.batch_select_all"
+                    }}
+                  />
+                </div>
+              </div>
+            {{/if}}
             {{#each this.topics key="id" as |topic|}}
               <group.Field
                 class="doc-category-unindexed-topics__topic"
@@ -442,43 +514,6 @@ export default class UnindexedTopicsModal extends Component {
               {{/if}}
             {{/each}}
           </form.CheckboxGroup>
-
-          {{#if this.hasListActions}}
-            <div class="doc-category-unindexed-topics__list-actions">
-              <span class="doc-category-unindexed-topics__counts">
-                {{#if this.topics.length}}
-                  {{i18n
-                    "documentation.category_settings.sidebar_structure_editor.unindexed_topics.shown"
-                    shown=this.topics.length
-                    total=this.totalCount
-                  }}
-                {{/if}}
-                {{#if this.selected.size}}
-                  {{#if this.topics.length}}
-                    ·
-                  {{/if}}
-                  {{i18n
-                    "documentation.category_settings.sidebar_structure_editor.unindexed_topics.selected"
-                    count=this.selected.size
-                  }}
-                {{/if}}
-              </span>
-              {{#if this.topics.length}}
-                <DButton
-                  class="btn-flat btn-small doc-category-unindexed-topics__select-shown"
-                  @action={{this.selectShown}}
-                  @label="documentation.category_settings.sidebar_structure_editor.unindexed_topics.select_shown"
-                />
-              {{/if}}
-              {{#if this.selected.size}}
-                <DButton
-                  class="btn-flat btn-small doc-category-unindexed-topics__clear-selection"
-                  @action={{this.clearSelection}}
-                  @label="documentation.category_settings.sidebar_structure_editor.unindexed_topics.clear_selection"
-                />
-              {{/if}}
-            </div>
-          {{/if}}
 
           {{#if this.retryRequest}}
             <DButton

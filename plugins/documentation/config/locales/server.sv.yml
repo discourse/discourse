@@ -45,7 +45,7 @@ sv:
       index_patch_failed: "Det gick inte att uppdatera dokumentationsindexet."
       unindexed_topics_unavailable: "Det gick inte att lista ämnen som saknas i sidofältet."
   site_settings:
-    documentation_enabled: "Aktivera insticksmodulen Discourse Doc Categories"
+    documentation_enabled: "Aktivera insticksmodulen Documentation"
     documentation_simple_mode: "Aktivera enkelt läge för dokumentationskategorier. Det förenklar ämneslistorna och döljer svar bakom en knapp på ämnessidor."
     documentation_index_editor: "Aktivera den visuella indexredigeraren för dokumentationskategorier. Då kan du bygga sidofältsindex direkt i stället för att använda ett ämne."
     documentation_docs_legacy_enabled: "Aktivera omdirigeringar från äldre URL:er för insticksmodulen Docs. Den här inställningen gäller inte om insticksmodulen Docs är installerad och aktiverad"

@@ -42,14 +42,7 @@ module Documentation
       end
 
       def append_topic_links(section)
-        position = next_position(patch.section_items(section))
-        patch.topics.each_with_index do |topic, offset|
-          section.sidebar_links.create!(
-            topic:,
-            href: topic.relative_url,
-            position: position + offset,
-          )
-        end
+        section.append_topics!(patch.topics, position: next_position(patch.section_items(section)))
       end
 
       def remove_section(section)

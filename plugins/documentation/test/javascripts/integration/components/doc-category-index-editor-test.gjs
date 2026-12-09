@@ -1,16 +1,22 @@
-import { click, fillIn, render, settled } from "@ember/test-helpers";
+import {
+  blur,
+  click,
+  fillIn,
+  find,
+  findAll,
+  render,
+  settled,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import ModalContainer from "discourse/components/modal-container";
+import DMenus from "discourse/float-kit/components/d-menus";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 import { i18n } from "discourse-i18n";
 import DocCategoryIndexEditor from "discourse/plugins/documentation/discourse/components/doc-category-index-editor";
 
-/**
- * The editor's own serialized shape: sections carry `text` and `links`, links
- * carry `text` and `href`. This is what the category serializer sends, not the
- * internal tracked shape the component builds from it.
- */
 function indexData() {
   return [
     {
@@ -27,19 +33,15 @@ function indexData() {
   ];
 }
 
-/**
- * Renders the editor and hands back the component instance, which it publishes
- * through `@onRegisterEditor`. Driving the batch actions through the instance
- * keeps these tests about the selection algebra rather than about which button
- * carries which icon.
- */
-async function renderEditor(data = indexData(), form) {
+async function renderEditor(data = indexData(), form, category) {
   let editor;
   const capture = (instance) => (editor = instance);
 
   await render(
     <template>
+      <DMenus />
       <DocCategoryIndexEditor
+        @category={{category}}
         @categoryId={{1}}
         @form={{form}}
         @indexData={{data}}
@@ -51,21 +53,16 @@ async function renderEditor(data = indexData(), form) {
   return editor;
 }
 
-/** Every link across every section, in order. */
 function allLinks(editor) {
   return editor.sections.flatMap((section) => section.items);
 }
 
-/**
- * Answers the unindexed-topics count the editor asks for on mount, and
- * records each request body so a test can see what was asked.
- */
-function stubUnindexedTopics(count = 0) {
+function stubUnindexedTopics(count = 0, topics = []) {
   const requests = [];
   pretender.post("/doc-categories/indexes/1/unindexed_topics", (request) => {
     requests.push(JSON.parse(request.requestBody));
     return response({
-      topics: [],
+      topics,
       total_count: count,
       page: 0,
       per_page: 50,
@@ -80,19 +77,29 @@ module(
     setupRenderingTest(hooks);
     hooks.beforeEach(() => stubUnindexedTopics());
 
-    test("empty sections are removed without confirmation and show the shared empty state", async function (assert) {
-      const editor = await renderEditor([{ text: "", links: [] }]);
+    test("removes empty subsections and sections without confirmation", async function (assert) {
+      const editor = await renderEditor([
+        {
+          text: "Guides",
+          items: [{ type: "section", text: "Setup", links: [] }],
+        },
+      ]);
       const confirm = sinon.stub(
         this.owner.lookup("service:dialog"),
-        "yesNoConfirm"
+        "deleteConfirm"
       );
 
-      editor.removeSection(editor.sections[0]);
-      await settled();
+      await click('button[aria-label="Remove Setup"]');
+      assert
+        .dom('button[aria-label="Remove Setup"]')
+        .doesNotExist("the empty subsection is removed");
+      await click('button[aria-label="Remove Guides"]');
 
-      assert.false(confirm.called);
-      assert.strictEqual(editor.sections.length, 0);
-      assert.true(editor.hasPendingChanges);
+      assert.false(confirm.called, "neither empty section prompts");
+      assert.true(
+        editor.hasPendingChanges,
+        "the removals are staged in the draft"
+      );
       assert
         .dom(".empty-state__body")
         .hasText(
@@ -102,17 +109,74 @@ module(
         );
     });
 
-    test("populated sections still require confirmation", async function (assert) {
+    test("requesting removal of a populated section keeps the draft intact", async function (assert) {
       const editor = await renderEditor();
       const confirm = sinon.stub(
         this.owner.lookup("service:dialog"),
-        "yesNoConfirm"
+        "deleteConfirm"
       );
 
-      editor.removeSection(editor.sections[0]);
+      await click('button[aria-label="Remove Getting started"]');
 
       assert.strictEqual(confirm.callCount, 1);
       assert.strictEqual(editor.sections.length, 2);
+    });
+
+    test("names multiselect and disclosure controls and identifies the controlled body", async function (assert) {
+      const editor = await renderEditor([
+        {
+          text: "Guides",
+          items: [
+            {
+              type: "section",
+              text: "Setup",
+              links: [{ text: "Install", href: "/install" }],
+            },
+          ],
+        },
+      ]);
+      editor.toggleBatchMode();
+      await settled();
+      for (const name of [
+        "Select section Guides",
+        "Select section Setup",
+        "Select link Install",
+      ]) {
+        assert.dom(`input[type=checkbox][aria-label="${name}"]`).exists();
+      }
+
+      const button = find('button[aria-label="Collapse Setup"]');
+      const body = document.getElementById(
+        button.getAttribute("aria-controls")
+      );
+      assert.dom(body).hasClass("doc-category-index-editor__section-body");
+      assert.dom(button).hasAttribute("aria-expanded", "true");
+      await click(button);
+      assert.dom(button).hasAttribute("aria-label", "Expand Setup");
+      assert.dom(button).hasAttribute("aria-expanded", "false");
+      assert.dom(body).hasAttribute("aria-hidden", "true");
+    });
+
+    test("keeps automatic sections at the root and still accepts link moves into them", async function (assert) {
+      const data = indexData();
+      data[0].id = 21;
+      const editor = await renderEditor(data, undefined, {
+        doc_index_auto_section_id: 21,
+      });
+      const [automatic, manual] = editor.sections;
+      const [autoId, manualId] = findAll("[data-doc-index-section]").map(
+        (element) => element.dataset.docIndexSection
+      );
+      assert.false(editor.canAddChild(automatic));
+      assert.true(editor.canAddChild(manual));
+      assert.false(editor.canMoveTo(automatic, manualId));
+      assert.false(editor.canMoveTo(manual, autoId));
+      assert.true(editor.canMoveTo(manual.items[0], autoId));
+      editor.toggleBatchMode();
+      editor.toggleSectionSelection(automatic);
+      assert.false(editor.canNestSelectedSections(manual));
+      editor.batchMoveSectionsInside(manual);
+      assert.deepEqual(editor.sections, [automatic, manual]);
     });
 
     test("it starts closed with nothing selected", async function (assert) {
@@ -229,15 +293,19 @@ module(
       );
     });
 
-    test("invertSelection flips the links it has not got", async function (assert) {
+    test("invert selection appears once in the batch toolbar and flips links across sections", async function (assert) {
       const editor = await renderEditor();
       const links = allLinks(editor);
 
       editor.toggleBatchMode();
       await settled();
       editor.selectedItems.add(links[0]);
-      editor.invertSelection();
-      await settled();
+      const label = i18n(
+        "documentation.category_settings.sidebar_structure_editor.batch_invert"
+      );
+      const invert = `button[title="${label}"]`;
+      assert.dom(invert).exists({ count: 1 });
+      await click(`.doc-category-index-editor__batch-bar ${invert}`);
 
       assert.false(
         editor.selectedItems.has(links[0]),
@@ -391,6 +459,65 @@ module(
 );
 
 module(
+  "Integration | Component | doc-category-index-editor | topic titles",
+  function (hooks) {
+    setupRenderingTest(hooks);
+    hooks.beforeEach(() => stubUnindexedTopics());
+
+    test("only a topic with a custom sidebar title gets a badge", async function (assert) {
+      const topicTitle = "Installing Discourse";
+      const prefix = ".doc-category-index-editor__";
+      await renderEditor([
+        {
+          text: "Guides",
+          links: [
+            {
+              text: topicTitle,
+              topic_title: topicTitle,
+              topic_id: 1,
+              href: "/t/1",
+            },
+            { text: "Reference", href: "/reference" },
+            {
+              text: "Setup",
+              topic_title: "Setup guide",
+              topic_id: 2,
+              href: "/t/2",
+              custom_title: true,
+            },
+          ],
+        },
+      ]);
+
+      assert.dom(prefix + "item-badge").exists({ count: 1 });
+      assert.dom(prefix + "item-badge").hasAttribute("title", "Setup guide");
+
+      const row = prefix + "link:first-child ";
+      await click(row + prefix + "link-label");
+      await fillIn(row + prefix + "link-title", "Install");
+      await blur(row + prefix + "link-title");
+      assert.dom(row + prefix + "link-title").exists();
+      await click(prefix + "section-title");
+      assert
+        .dom(row + prefix + "item-badge")
+        .hasText(
+          i18n(
+            "documentation.category_settings.sidebar_structure_editor.custom_title"
+          )
+        );
+
+      await click(row + prefix + "link-label");
+      await fillIn(row + prefix + "link-title", " " + topicTitle + " ");
+      await blur(row + prefix + "link-title");
+      assert.dom(row + prefix + "link-title").exists();
+      await click(prefix + "section-title");
+      assert.dom(row + prefix + "link-label").hasText(topicTitle);
+      assert.dom(row + prefix + "item-badge").doesNotExist();
+    });
+  }
+);
+
+module(
   "Integration | Component | doc-category-index-editor | validation",
   function (hooks) {
     setupRenderingTest(hooks);
@@ -453,53 +580,124 @@ module(
       );
     });
 
-    test("a row left open counts as a validation error", async function (assert) {
-      const editor = await renderEditor();
-
-      assert.deepEqual(editor.validationErrors, [], "nothing is wrong yet");
-
-      editor.sections[0].items[0].isEditing = true;
-      await settled();
-
-      assert.strictEqual(
-        editor.validationErrors.length,
-        1,
-        "an unfinished row blocks the save rather than being silently dropped"
-      );
-    });
-
-    test("an untitled section past the first opens for naming", async function (assert) {
-      await renderEditor([
-        { text: "", links: [{ text: "A", href: "/a" }] },
-        { text: "", links: [{ text: "B", href: "/b" }] },
-      ]);
-
-      assert
-        .dom(".doc-category-index-editor__section-title")
-        .exists(
-          { count: 1 },
-          "only the second opens: the first is allowed to stay untitled"
-        );
-      assert
-        .dom(".doc-category-index-editor__validation-error")
-        .doesNotExist("and a section still being named is not yet an error");
-    });
-
-    test("an untitled section becomes an error once naming is dismissed", async function (assert) {
+    test("the duplicate warning appears immediately before the custom title badge in each editing mode", async function (assert) {
+      const setupTopic = {
+        topic_id: 1,
+        topic_title: "Setup guide",
+        href: "/t/setup/1",
+      };
       const editor = await renderEditor([
-        { text: "", links: [{ text: "A", href: "/a" }] },
-        { text: "", links: [{ text: "B", href: "/b" }] },
+        {
+          text: "Guides",
+          links: [
+            { ...setupTopic, text: "Quick start", custom_title: true },
+            { ...setupTopic, text: setupTopic.topic_title },
+          ],
+        },
       ]);
-
-      editor.sections[1].isEditingTitle = false;
-      await settled();
-
-      assert
-        .dom(".doc-category-index-editor__validation-error")
-        .exists(
-          { count: 1 },
-          "leaving it blank is what makes it wrong, not opening it"
+      const prefix = ".doc-category-index-editor__";
+      const row = prefix + "link:first-child ";
+      const badge = row + prefix + "item-badge";
+      const warning = row + prefix + "duplicate-icon";
+      const assertAdjacent = () => {
+        assert.dom(badge).hasStyle({ "font-weight": "400" });
+        const badgeRect = findAll(badge)[0].getBoundingClientRect();
+        const warningRect = findAll(warning)[0].getBoundingClientRect();
+        const gap = badgeRect.left - warningRect.right;
+        assert.true(gap >= 0, "the warning precedes the badge");
+        assert.true(gap <= 8, "the warning is next to the badge");
+        assert.true(
+          Math.abs(
+            warningRect.top +
+              warningRect.bottom -
+              (badgeRect.top + badgeRect.bottom)
+          ) < 2,
+          "their centers align"
         );
+      };
+
+      assert.dom(prefix + "item-badge").exists({ count: 1 });
+      assert.dom(prefix + "duplicate-icon").exists({ count: 2 });
+      assertAdjacent();
+      await click(badge);
+      assert.dom(row + prefix + "link-title").isFocused();
+      assertAdjacent();
+      await click(prefix + "section-title");
+      editor.toggleBatchMode();
+      await settled();
+      assertAdjacent();
+    });
+
+    test("an expanded link validates its draft values", async function (assert) {
+      const editor = await renderEditor();
+      const row = ".doc-category-index-editor__link:first-child ";
+      await click(row + ".doc-category-index-editor__link-label");
+
+      assert.deepEqual(editor.validationErrors, []);
+      await fillIn(row + ".doc-category-index-editor__link-url", "");
+      assert.deepEqual(editor.validationErrors, [
+        i18n(
+          "documentation.category_settings.sidebar_structure_editor.validation_empty_link_url"
+        ),
+      ]);
+      await fillIn(row + ".doc-category-index-editor__link-url", "/new");
+      assert.deepEqual(editor.validationErrors, []);
+    });
+
+    test("leaving an incomplete link collapses it and preserves its validation error", async function (assert) {
+      const editor = await renderEditor();
+      const row = ".doc-category-index-editor__link:first-child ";
+      const title = row + ".doc-category-index-editor__link-title";
+      const url = row + ".doc-category-index-editor__link-url";
+      await click(row + ".doc-category-index-editor__link-label");
+      await fillIn(url, "");
+      await click(".doc-category-index-editor__section-title");
+
+      assert.dom(title).doesNotExist();
+      assert
+        .dom(row + ".doc-category-index-editor__edit-link")
+        .hasAttribute("aria-invalid", "true");
+      assert.strictEqual(editor.validationErrors.length, 1);
+      await click(row + ".doc-category-index-editor__link-label");
+      assert.dom(url).hasValue("");
+      assert
+        .dom(row + ".doc-category-index-editor__validation-error")
+        .hasText(editor.validationErrors[0]);
+    });
+
+    test("removing a link inline focuses the next remove button", async function (assert) {
+      const editor = await renderEditor();
+      const removeButton = (label) =>
+        `button[aria-label="${i18n("reorder.remove", { label })}"]`;
+
+      await click(removeButton("Install"));
+
+      assert.dom(removeButton("Install")).doesNotExist();
+      assert.dom(removeButton("Configure")).isFocused();
+      assert.true(editor.hasPendingChanges);
+    });
+
+    test("required titles are editable and blank titles are marked in place", async function (assert) {
+      const form = { set: sinon.spy() };
+      const editor = await renderEditor(
+        [
+          { text: "", links: [{ text: "A", href: "/a" }] },
+          { text: "", links: [{ text: "B", href: "/b" }] },
+        ],
+        form
+      );
+      const title = ".doc-category-index-editor__section-title";
+      assert.dom(title).exists({ count: 2 });
+      assert.dom(title + '[aria-invalid="true"]').exists({ count: 1 });
+
+      await fillIn(title + '[aria-invalid="true"]', "Resources");
+      assert.dom(title + '[aria-invalid="true"]').doesNotExist();
+      assert.deepEqual(editor.validationErrors, []);
+      assert.strictEqual(
+        JSON.parse(form.set.withArgs("doc_index_sections").lastCall.args[1])
+          .sections[1].title,
+        "Resources"
+      );
     });
 
     test("the first section stays untitled without complaint", async function (assert) {
@@ -507,14 +705,8 @@ module(
         { text: "", links: [{ text: "A", href: "/a" }] },
       ]);
 
-      assert
-        .dom(".doc-category-index-editor__section-title")
-        .doesNotExist("it does not open for naming");
-      assert
-        .dom(".doc-category-index-editor__validation-error")
-        .doesNotExist(
-          "and never complains: a leading section needs no heading"
-        );
+      assert.dom(".doc-category-index-editor__section-title").hasValue("");
+      assert.dom(".doc-category-index-editor__validation-error").doesNotExist();
       assert.deepEqual(
         editor.validationErrors,
         [],
@@ -527,7 +719,6 @@ module(
 const UNINDEXED =
   "documentation.category_settings.sidebar_structure_editor.unindexed_topics";
 
-/** Saved sections with topic links, a manual topic URL and an external URL. */
 function topicIndexData() {
   return [
     {
@@ -552,6 +743,7 @@ async function renderTopicEditor(data = topicIndexData()) {
 
   await render(
     <template>
+      <ModalContainer />
       <DocCategoryIndexEditor
         @categoryId={{1}}
         @indexData={{data}}
@@ -598,13 +790,51 @@ module(
         .includesText(i18n(`${UNINDEXED}.count`, { count: 3 }));
     });
 
-    test("shows nothing when every topic is in the index", async function (assert) {
+    test("reserves the notice space when every topic is in the index", async function (assert) {
       stubUnindexedTopics(0);
       await renderTopicEditor();
 
       assert
         .dom(".doc-category-index-editor__missing-topics")
-        .doesNotExist("there is nothing to advise about");
+        .hasAttribute("inert", "", "the reserved notice offers no actions");
+    });
+
+    test("the section Add menu follows the draft's missing topics", async function (assert) {
+      pretender.post(
+        "/doc-categories/indexes/1/unindexed_topics",
+        (request) => {
+          const { exclude_topic_ids } = JSON.parse(request.requestBody);
+          return response({
+            total_count: exclude_topic_ids.includes(7) ? 0 : 1,
+          });
+        }
+      );
+      const editor = await renderEditor(topicIndexData());
+      const menu = ".section-add-menu-trigger";
+      const review = ".doc-category-index-editor__review-section-topics";
+      await click(menu);
+      assert.dom(review).exists("the missing topic can be added");
+      await click(menu);
+
+      editor.addUnindexedTopics({ topics: [topic(7)], destination: "11" });
+      await settled();
+      await click(menu);
+      assert
+        .dom(".doc-category-index-editor__add-topic")
+        .exists("the menu is open");
+      assert
+        .dom(review)
+        .doesNotExist("another section now contains the last missing topic");
+      assert
+        .dom(".section-add-menu-content hr")
+        .doesNotExist("the divider is hidden too");
+      await click(menu);
+
+      await click('button[aria-label="Remove Topic 7"]');
+      await click(menu);
+      assert
+        .dom(review)
+        .exists("removing the link makes the topic available again");
     });
 
     test("recounts only when the draft's topics change", async function (assert) {
@@ -638,6 +868,84 @@ module(
         [],
         "neither the removed topic nor the external link is excluded"
       );
+    });
+
+    test("Add to section indents only the open menu and distinguishes same-named destinations", async function (assert) {
+      stubUnindexedTopics(1, [topic(8)]);
+      const basics = { type: "section", text: "Basics", links: [] };
+      await renderTopicEditor([
+        { id: 1, text: "Start / here", items: [{ ...basics, id: 2 }] },
+        {
+          id: 3,
+          text: "Guides",
+          items: [
+            {
+              type: "section",
+              id: 4,
+              text: "Setup",
+              items: [{ ...basics, id: 5 }],
+            },
+          ],
+        },
+      ]);
+      await click(".doc-category-index-editor__review-topics");
+
+      const trigger = find(
+        ".doc-category-unindexed-topics .form-kit__control-menu-trigger"
+      );
+      assert.dom(trigger).hasText("Basics").hasAttribute("data-value", "5");
+      const selectedLabel = trigger.querySelector(".d-button-label");
+      const subsectionOffset = selectedLabel.offsetLeft;
+      await click(trigger);
+
+      const labels = findAll(
+        ".doc-category-unindexed-topics__destination-label"
+      );
+      assert.deepEqual(
+        labels.map((label) => label.textContent.trim()),
+        [
+          "Start / here",
+          "Basics",
+          "Guides",
+          "Setup",
+          "Basics",
+          i18n(`${UNINDEXED}.new_section`, {
+            title: i18n(
+              "documentation.category_settings.sidebar_structure_editor.all_topics_section"
+            ),
+          }),
+        ]
+      );
+      assert.deepEqual(
+        labels.map((label) => label.style.getPropertyValue("--section-depth")),
+        ["0", "1", "0", "1", "2", "0"]
+      );
+      assert
+        .dom(labels[1].closest("button"))
+        .hasAria("label", "Start / here / Basics");
+      assert
+        .dom(labels[4].closest("button"))
+        .hasAria("label", "Guides / Setup / Basics")
+        .hasAria("current", "true");
+      await click(labels[0]);
+      assert.dom(trigger).hasText("Start / here");
+      assert.strictEqual(
+        selectedLabel.offsetLeft,
+        subsectionOffset,
+        "a selected subsection starts at the same position as a selected root"
+      );
+      await formKit().field("section_id").select("2");
+      assert
+        .dom(".doc-category-unindexed-topics__destination-label")
+        .doesNotExist();
+      assert.dom(trigger).hasText("Basics").hasAttribute("data-value", "2");
+      await formKit().field("topic_8").toggle();
+      await click(".doc-category-unindexed-topics__add");
+      assert
+        .dom(
+          '[aria-label="Start / here"] [aria-label="Basics"] .doc-category-index-editor__link-label'
+        )
+        .hasText("Topic 8");
     });
 
     test("Review topics preselects the last section", async function (assert) {
@@ -695,34 +1003,6 @@ module(
       assert.strictEqual(
         this.toasts.activeToasts.at(-1).options.data.message,
         i18n(`${UNINDEXED}.added`, { count: 1, section: "Start here" })
-      );
-    });
-
-    test("undo takes back exactly the added links", async function (assert) {
-      stubUnindexedTopics(2);
-      const editor = await renderTopicEditor();
-
-      editor.addUnindexedTopics({
-        topics: [topic(7), topic(8)],
-        destination: "10",
-      });
-      await settled();
-      // Moved after adding: undo follows the objects, not their old place.
-      const moved = editor.sections[0].items.pop();
-      editor.sections[1].items.push(moved);
-      await settled();
-
-      this.toasts.activeToasts.at(-1).options.data.actions[0].action();
-      await settled();
-
-      assert.deepEqual(
-        allLinks(editor).map((link) => link.title),
-        ["Install", "External", "Guide"]
-      );
-      assert.strictEqual(
-        this.toasts.activeToasts.length,
-        0,
-        "dismisses the addition toast"
       );
     });
 
@@ -810,29 +1090,6 @@ module(
       );
     });
 
-    test("undo keeps a created section that gained other links", async function (assert) {
-      stubUnindexedTopics(2);
-      const editor = await renderTopicEditor([]);
-
-      editor.addUnindexedTopics({ topics: [topic(7)], destination: "new" });
-      editor.sections[0].items.push({
-        title: "Manual",
-        href: "/manual",
-        type: "manual",
-      });
-      await settled();
-
-      editor.undoLastAddition();
-      await settled();
-
-      assert.strictEqual(editor.sections.length, 1, "the section stays");
-      assert.deepEqual(
-        editor.sections[0].items.map((link) => link.title),
-        ["Manual"],
-        "holding only what was put there by hand"
-      );
-    });
-
     test("refuses to overfill a section", async function (assert) {
       stubUnindexedTopics(2);
       const links = Array.from({ length: 199 }, (_, i) => ({
@@ -866,34 +1123,105 @@ module(
     hooks.beforeEach(() => stubUnindexedTopics());
 
     test("adds titled subsections up to the three-level limit", async function (assert) {
-      const editor = await renderEditor([{ text: "Guides", links: [] }]);
+      await renderEditor([{ text: "Guides", links: [] }]);
       const add = ".doc-category-index-editor__add-subsection";
-      const title = "input.doc-category-index-editor__section-title";
-      const confirm = ".doc-category-index-editor__confirm-title-btn";
+      const title = "input.doc-category-index-editor__section-title:focus";
 
+      const menu = ".section-add-menu-trigger";
+      await click(menu);
       await click(add);
       assert.dom(title).isFocused();
       await fillIn(title, "Docs");
-      await click(confirm);
-      await click(
-        `.doc-category-index-editor__section .doc-category-index-editor__section ${add}`
-      );
+      await click(`[role="group"][aria-label="Docs"] ${menu}`);
+      await click(add);
       await fillIn(title, "Sidebar");
-      await click(confirm);
 
-      const sidebar = editor.sections[0].items[0].items[0];
-      assert.strictEqual(sidebar.title, "Sidebar");
-      assert.false(editor.canAddChild(sidebar));
+      const sidebar = '[role="group"][aria-label="Sidebar"]';
+      assert.dom(sidebar).exists("the third-level section is visible");
+      await click(`${sidebar} ${menu}`);
+      assert.dom(".section-add-menu-content").exists();
+      assert.dom(add).doesNotExist("the deepest menu omits Subsection");
       assert
-        .dom(
-          ".doc-category-index-editor__section .doc-category-index-editor__section .doc-category-index-editor__section"
-        )
-        .includesText(
+        .dom(sidebar)
+        .doesNotIncludeText(
           i18n(
             "documentation.category_settings.sidebar_structure_editor.section_depth_limit",
             { count: 3 }
-          )
+          ),
+          "reaching the limit does not display a message"
         );
+    });
+
+    test("groups same-named destinations under their respective parents", async function (assert) {
+      const child = () => ({ type: "section", text: "Setup", links: [] });
+      await renderEditor([
+        {
+          text: "Guides / help",
+          items: [
+            { type: "link", text: "Overview", href: "/overview" },
+            child(),
+          ],
+        },
+        { text: "Reference", items: [child()] },
+      ]);
+
+      await click(".doc-category-index-editor__drag-handle");
+      const tree = ".d-reorderable-list__destinations";
+      const source = `${tree}[aria-label="Guides / help"]`;
+      const target = `${tree}[aria-label="Reference"]`;
+      assert
+        .dom(".d-reorderable-list__destination-parent")
+        .hasText("Guides / help", "the current section labels its children");
+      assert
+        .dom(`${source} [role="menuitem"]`)
+        .hasText("Setup", "only the local title appears");
+      assert
+        .dom(`${target} [role="menuitem"]`)
+        .hasText("Setup", "the other branch has its own Setup");
+      await click(`${target} [role="menuitem"]`);
+      assert
+        .dom(
+          '[aria-label="Reference"] [aria-label="Setup"] .doc-category-index-editor__link-label'
+        )
+        .hasText("Overview", "moves to the selected branch");
+    });
+
+    test("offers only parents that can receive the whole subsection", async function (assert) {
+      await renderEditor([
+        { text: "", links: [] },
+        {
+          text: "Guides",
+          items: [
+            {
+              type: "section",
+              text: "Install",
+              items: [{ type: "section", text: "Linux", links: [] }],
+            },
+          ],
+        },
+        {
+          text: "Reference",
+          items: [{ type: "section", text: "API", links: [] }],
+        },
+      ]);
+
+      const section = '[aria-label="Install"]';
+      await click(
+        `${section} > .doc-category-index-editor__section-header .doc-category-index-editor__move-section`
+      );
+      const destinations = findAll(".d-reorderable-list__move-item.--list");
+      assert.deepEqual(
+        destinations.map((button) => button.textContent.trim()),
+        ["Top level", "Reference"],
+        "excludes unnamed sections, the current parent, the subtree and parents that are too deep"
+      );
+      assert
+        .dom(".d-reorderable-list__move-item.--down")
+        .doesNotExist("a step into the subtree is unavailable too");
+      await click(destinations[1]);
+      assert
+        .dom(`[aria-label="Reference"] ${section} [aria-label="Linux"]`)
+        .exists("moves the whole subsection");
     });
 
     test("moves a subsection out and stages the resulting tree", async function (assert) {
@@ -922,9 +1250,20 @@ module(
         form
       );
 
-      await click(
-        ".doc-category-index-editor__section .doc-category-index-editor__section .doc-category-index-editor__section .doc-category-index-editor__move-out"
+      const header =
+        '[aria-label="Sidebar"] > .doc-category-index-editor__section-header';
+      assert
+        .dom(`${header} .doc-category-index-editor__section-title-field button`)
+        .hasAttribute(
+          "aria-label",
+          i18n("reorder.remove", { label: "Sidebar" })
+        );
+      await click(`${header} .doc-category-index-editor__move-section`);
+      assert.dom('[role="menuitem"].--danger').doesNotExist();
+      const parent = findAll(".d-reorderable-list__move-item.--list").find(
+        (item) => item.textContent.trim() === "Guides"
       );
+      await click(parent);
       assert.deepEqual(
         editor.sections[0].items.map((item) => item.title),
         ["Pages", "Docs", "Sidebar"]

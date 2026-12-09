@@ -8,9 +8,48 @@ module ::Documentation
 
         def self.prepended(controller)
           controller.before_action :authorize_documentation_index_params, only: :update
+          controller.around_action :with_sidebar_transaction,
+                                   only: :update,
+                                   if: :sidebar_transaction?
         end
 
         private
+
+        def including_topics_on_conversion?
+          settings = params[:category_type_settings]
+          Array(params[:category_types]).include?("documentation") &&
+            settings.is_a?(ActionController::Parameters) &&
+            ActiveModel::Type::Boolean.new.cast(settings[:doc_include_topics])
+        end
+
+        def sidebar_transaction?
+          including_topics_on_conversion? ||
+            (
+              SiteSetting.documentation_enabled && guardian.is_admin? &&
+                params.key?(:doc_index_revision) && INDEX_PARAMS.any? { |key| params.key?(key) }
+            )
+        end
+
+        def with_sidebar_transaction
+          @category.with_lock do
+            if params.key?(:doc_index_revision) &&
+                 (
+                   params[:doc_index_sections].present? ||
+                     (
+                       params.key?(:doc_index_topic_id) &&
+                         params[:doc_index_topic_id].to_s != @category.doc_index_topic_id.to_s
+                     )
+                 )
+              revision = ::CategorySerializer.new(@category, scope: guardian).doc_index_revision
+              if revision != params[:doc_index_revision]
+                render_json_error(I18n.t("documentation.errors.sidebar_changed"), status: :conflict)
+                next
+              end
+            end
+            yield
+            raise ActiveRecord::Rollback unless response.successful?
+          end
+        end
 
         def authorize_documentation_index_params
           if !SiteSetting.documentation_enabled || INDEX_PARAMS.none? { |key| params.key?(key) }
@@ -19,6 +58,11 @@ module ::Documentation
 
           if guardian.is_admin?
             raise Discourse::NotFound if !guardian.can_see_category?(@category)
+            # Conversion requests can echo the old empty mode, including on retry.
+            if params[:doc_index_topic_id].blank? && params[:doc_index_sections].blank? &&
+                 (@category.doc_index_topic_id.nil? || including_topics_on_conversion?)
+              params.delete(:doc_index_topic_id)
+            end
             return
           end
 
@@ -70,17 +114,12 @@ module ::Documentation
             raise Discourse::InvalidParameters.new(:doc_index_sections)
           end
 
-          # When the value is blank, there's nothing to save or clear. This
-          # happens in topic mode where the frontend sends a null value for
-          # doc_index_sections. Calling IndexSaver here would fail with the
-          # not_topic_managed policy since the index was just switched to topic
-          # mode by the doc_index_topic_id callback.
+          # Topic mode submits null here after the index topic has been assigned.
           next if data.nil?
 
           sections = data.is_a?(::Hash) ? data["sections"] : data
           raise Discourse::InvalidParameters.new(:doc_index_sections) if !sections.is_a?(::Array)
 
-          # Gate: require the index editor setting unless the category is already in direct mode
           if !SiteSetting.documentation_index_editor && sections.present?
             index = Documentation::Index.find_by(category_id: category.id)
             raise Discourse::InvalidAccess if index.nil? || !index.mode_direct?
@@ -92,8 +131,8 @@ module ::Documentation
           if result.failure?
             if result["result.policy.not_topic_managed"]&.failure?
               raise Discourse::InvalidAccess
-            elsif result["result.step.parse_and_validate_sections"]&.failure?
-              raise Discourse::InvalidParameters.new(:doc_index_sections)
+            elsif (step = result["result.step.parse_and_validate_sections"])&.failure?
+              raise Discourse::InvalidParameters.new(step.error)
             elsif result["result.step.validate_topic_visibility"]&.failure?
               raise Discourse::InvalidParameters.new(I18n.t("documentation.errors.private_topic"))
             end

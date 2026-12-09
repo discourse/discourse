@@ -22,7 +22,6 @@ module ::Documentation
   PLUGIN_NAME = "documentation"
 
   def self.legacy_mode?
-    # disable the compatibility mode if the docs plugin is enabled
     return false if defined?(::Docs) && SiteSetting.docs_enabled
     SiteSetting.documentation_docs_legacy_enabled
   end
@@ -35,7 +34,6 @@ module ::Documentation
     end
 
     def apply
-      # this method should be overridden by subclasses
       raise NotImplementedError
     end
   end
@@ -55,7 +53,6 @@ end
 require_relative "lib/documentation/engine"
 
 after_initialize do
-  # legacy docs
   add_to_serializer(
     :site,
     :docs_legacy_path,
@@ -67,29 +64,12 @@ after_initialize do
   register_preloaded_category_custom_fields(documentation_field)
 
   reloadable_patch do
+    Topic.prepend ::Documentation::Initializers::PlaceNewTopic::TopicPlacement
+    PostsController.prepend ::Documentation::EditTopicPlacement
     Category.prepend ::Documentation::Initializers::CategoryExtension
     CategoriesController.prepend ::Documentation::Initializers::AddCategoryExtensions::CategoryUpdatePermissions
     register_category_type(Documentation::Categories::Types::Documentation)
   end
 
   Documentation::Initializers.apply(self)
-
-  # this plugin uses a plugin initializer pattern to (hopefully) better organize plugin API calls
-  # instead of having them all in one file.
-  #
-  # PLEASE add the plugin code into a separate file in the lib/documentation/initializers folder, where
-  # they can be organized by theme or feature.
-  #
-  # To create the plugin initializer file, you should follow the pattern below:
-  #
-  # module ::Documentation
-  #   module Initializers
-  #     class SampleInitializer < Initializer
-  #       def apply
-  #         # use plugin.add_to_class, plugin.add_to_serializer, etc. here
-  #         # eg. plugin.add_to_serializer(...)
-  #       end
-  #     end
-  #   end
-  # end
 end

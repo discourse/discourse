@@ -34,7 +34,7 @@ module("Unit | Lib | doc-index-unindexed-topics", function (hooks) {
     assert.strictEqual(topicIdFromHref(""), null);
   });
 
-  test("draftTopicReferences sorts, dedupes and leaves unsettled links out", function (assert) {
+  test("draftTopicReferences includes edited URLs and deduplicates references", function (assert) {
     const references = draftTopicReferences(
       sections(
         { href: "/t/b/9", topic_id: 9 },
@@ -42,14 +42,14 @@ module("Unit | Lib | doc-index-unindexed-topics", function (hooks) {
         { href: "/t/a/3", topic_id: 3 },
         { href: "/t/manual/4" },
         { href: "https://example.com" },
-        { href: "/half-typed", isEditing: true },
+        { href: "/t/new/5", isEditing: true },
         { href: " " }
       )
     );
 
     assert.deepEqual(references, {
       topicIds: [3, 9],
-      hrefs: ["/t/manual/4"],
+      hrefs: ["/t/manual/4", "/t/new/5"],
     });
   });
 
