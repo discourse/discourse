@@ -335,12 +335,19 @@ export default class VariantPresenter
     return !!this.#getArgs().multiple && !this.triggerChipsInteractive;
   }
 
-  /** Stable removal model for drivers, including when expected selection markup is missing. */
+  /**
+   * Where test drivers remove a held value, stated even when that markup is missing; a single
+   * select has none.
+   */
   get selectionRemovalSurface():
     | "trigger-chips"
     | "panel-chips"
     | "strip"
-    | "selected-rows" {
+    | "selected-rows"
+    | undefined {
+    if (!this.#getArgs().multiple) {
+      return undefined;
+    }
     if (this.isDesktopTypeahead) {
       return this.triggerChipsInteractive ? "trigger-chips" : "strip";
     }
@@ -350,13 +357,15 @@ export default class VariantPresenter
     return this.isStatic ? "strip" : "panel-chips";
   }
 
-  /** Local control lists already expose held rows with checked states. */
+  /**
+   * Whether the open panel shows the held values as a strip: a compact desktop typeahead, or a
+   * static list whose rows can't show them all.
+   */
   get selectionStripEligible(): boolean {
     return (
       this.describeHeldLabels &&
-      (this.isStatic || this.isDesktopTypeahead) &&
       this.#engine.hasValue &&
-      (this.isDesktopTypeahead || this.panelListsSelection)
+      (this.isDesktopTypeahead || (this.isStatic && this.panelListsSelection))
     );
   }
 

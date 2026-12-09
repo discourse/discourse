@@ -611,6 +611,17 @@ module(
           3,
           "by option index, skipping group headers"
         );
+        assert
+          .dom(".d-select")
+          .doesNotHaveAttribute(
+            "data-selection-removal",
+            "a single select has no chip to remove"
+          );
+        await assert.rejects(
+          select.remove(3),
+          /unknown selection removal model/,
+          "removal by value has nothing to press"
+        );
       });
 
       test("search replaces a typeahead's held label instead of appending to it", async function (assert) {
