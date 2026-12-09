@@ -199,7 +199,7 @@
     color: var(--primary-medium);
     cursor: pointer;
 
-    &:hover {
+    .discourse-no-touch &:hover {
       color: var(--primary);
     }
   }
@@ -244,7 +244,7 @@
     display: flex;
     align-items: center;
     gap: 0.5em;
-    padding: 0.5em 0.75em;
+    padding: 0.5em var(--d-select-option-padding-inline);
     color: var(--primary-medium);
     list-style: none;
   }
@@ -279,8 +279,6 @@
       flex-shrink: 0;
     }
 
-    &:has(> .d-select__chips .d-select__chip-list:focus-within)
-      .d-select__option.--active,
     &:has(> .d-select__strip:focus-within) .d-select__option.--active {
       outline: none;
     }
@@ -321,7 +319,7 @@
     overscroll-behavior: contain;
     list-style: none;
     margin: 0;
-    padding: 0.5em 0.75em;
+    padding: 0.5em var(--d-select-option-padding-inline);
     border-bottom: 1px solid var(--primary-low);
   }
 
@@ -398,7 +396,7 @@
   &__listbox.--loading {
     flex: 0 1 auto;
     min-height: 0;
-    max-height: 20em;
+    max-height: var(--d-select-list-max-height, 20em);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -408,6 +406,12 @@
   &__panel,
   &.--list {
     --d-select-option-padding-inline: 0.75em;
+
+    &:has(> .d-select__chips .d-select__chip-list:focus-within)
+      .d-select__option.--active {
+      outline: none;
+    }
+
     --d-select-option-gap: 0.5em;
     --d-select-option-marker-size: 1em;
   }
@@ -575,7 +579,7 @@
   }
 
   &__skeleton {
-    padding: 0.5em 0.75em;
+    padding: 0.5em var(--d-select-option-padding-inline);
   }
 
   // Chips still loading vary in width, as their labels will.
@@ -611,14 +615,15 @@
       );
       background-attachment: fixed;
       background-size: var(--d-select-shimmer-band) 100%;
-      animation: d-select-skeleton-sweep 2.4s linear infinite;
+      animation: d-select-skeleton-sweep var(--d-skeleton-duration, 2.4s) linear
+        infinite;
     }
   }
 
   // A group header: a non-interactive section label. The top rule separates it from the rows
   // above; at the list's top edge it reads as a subtle inset.
   &__group-header {
-    padding: 0.5em 0.75em 0.25em;
+    padding: 0.5em var(--d-select-option-padding-inline) 0.25em;
     border-top: 1px solid var(--primary-low);
     color: var(--primary-medium);
     font-size: var(--font-down-1);
@@ -628,7 +633,7 @@
 
   // A group footer: a non-interactive note closing its group; the next header's rule follows it.
   &__group-footer {
-    padding: 0.25em 0.75em 0.5em;
+    padding: 0.25em var(--d-select-option-padding-inline) 0.5em;
     color: var(--primary-medium);
     font-size: var(--font-down-1);
     cursor: default;
@@ -701,6 +706,15 @@
     }
   }
 
+  &__list-header {
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+
+    .d-select__panel > & {
+      padding-inline: var(--d-select-option-padding-inline);
+    }
+  }
+
   // Pinned below the scrolling option list (a flex:none panel child), separated by a top rule.
   // Status reads from the leading edge and any action sits at the trailing one, which is the
   // shape a footer takes whatever a consumer puts in it; packed together they read as one
@@ -712,7 +726,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5em;
-    padding: var(--space-1) 0.75em;
+    padding: var(--space-1) var(--d-select-option-padding-inline);
     border-top: 1px solid var(--primary-low);
 
     // The footer states something; it is not a call to action competing with the list above it
@@ -736,7 +750,7 @@
       color: var(--primary-high);
       font-size: var(--font-down-1);
 
-      &:hover,
+      .discourse-no-touch &:hover,
       &:focus-visible {
         color: var(--primary);
       }
@@ -754,10 +768,11 @@
     // inline input) with where a single-select value would sit. Adding $hpad here would
     // double the inset.
     --d-select-input-room: 100%;
+    --d-select-chips-gap: 0.25em;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.25em;
+    gap: var(--d-select-chips-gap);
     box-sizing: border-box;
     min-width: 0;
     width: 100%;
@@ -779,7 +794,7 @@
     .d-select__trigger.--typeahead.--disabled.--has-value & > .d-select__input {
       flex-basis: 0;
       min-width: 0;
-      margin-inline-start: -0.25em;
+      margin-inline-start: calc(-1 * var(--d-select-chips-gap));
     }
 
     // While an open panel lists the held items, the trigger shrinks to one line with a count.
@@ -893,7 +908,7 @@
     color: var(--primary);
     border-radius: var(--d-input-border-radius, 0.25em);
 
-    &:hover {
+    .discourse-no-touch &:hover {
       background: var(--primary-low-mid);
     }
 
@@ -910,12 +925,12 @@
       padding: 0;
 
       &,
-      &:hover {
+      .discourse-no-touch &:hover {
         background: none;
       }
     }
 
-    &.--locked:hover {
+    .discourse-no-touch &.--locked:hover {
       background: var(--primary-low);
     }
   }
@@ -929,7 +944,7 @@
     color: var(--primary-medium);
     cursor: pointer;
 
-    &:hover {
+    .discourse-no-touch &:hover {
       color: var(--primary);
     }
 
@@ -947,7 +962,7 @@
     &[aria-disabled="true"] {
       cursor: default;
 
-      &:hover {
+      .discourse-no-touch &:hover {
         color: var(--primary-medium);
       }
     }
@@ -976,14 +991,7 @@
       margin: 0;
     }
 
-    .d-select__list-header {
-      color: var(--primary-medium);
-      font-size: var(--font-down-1);
-    }
-
-    &:not(:focus-within) .d-select__option.--active,
-    &:has(> .d-select__chips .d-select__chip-list:focus-within)
-      .d-select__option.--active {
+    &:not(:focus-within) .d-select__option.--active {
       outline: none;
     }
 
