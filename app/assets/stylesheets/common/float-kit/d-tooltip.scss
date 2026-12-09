@@ -70,13 +70,16 @@
     }
 
     .arrow {
+      // The arrow is drawn in a 1em box, its base 0.6875em from the box's outer edge.
+      // An offset in em keeps that base on the inner edge of the border at any font size.
+      --fk-d-tooltip-arrow-offset: -0.6875em;
       z-index: z("max");
       position: absolute;
     }
 
     &[data-placement^="top"] {
       .arrow {
-        bottom: -11px;
+        bottom: var(--fk-d-tooltip-arrow-offset);
         rotate: 180deg;
       }
     }
@@ -89,21 +92,21 @@
 
     &[data-placement^="bottom"] {
       .arrow {
-        top: -11px;
+        top: var(--fk-d-tooltip-arrow-offset);
       }
     }
 
     &[data-placement^="right"] {
       .arrow {
         rotate: -90deg;
-        left: -11px;
+        left: var(--fk-d-tooltip-arrow-offset);
       }
     }
 
     &[data-placement^="left"] {
       .arrow {
         rotate: 90deg;
-        right: -11px;
+        right: var(--fk-d-tooltip-arrow-offset);
       }
     }
   }
