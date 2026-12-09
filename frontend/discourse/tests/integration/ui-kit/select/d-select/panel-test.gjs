@@ -318,7 +318,7 @@ module(
       });
     }
 
-    test("list header: state separates a pending search from a showing skeleton", async function (assert) {
+    test("list header: state separates a pending search from a showing skeleton, which a slow first load shows too", async function (assert) {
       let release;
       let holding = false;
       const pending = [];
@@ -345,9 +345,21 @@ module(
           />
         </template>
       );
-      await click(TRIGGER);
+      holding = true;
+      try {
+        click(TRIGGER);
+        await waitUntil(
+          () => find(".test-skeleton")?.textContent.trim() === "yes",
+          { timeout: 2000 }
+        );
+        assert.true(true, "a slow first load reports its skeleton");
+      } finally {
+        release();
+      }
+      await settled();
       const search = find(".d-select__panel input[type='search']");
       assert.dom(".test-pending").hasText("no", "nothing is in flight at rest");
+      assert.dom(".test-skeleton").hasText("no", "the first page clears it");
 
       holding = true;
       try {

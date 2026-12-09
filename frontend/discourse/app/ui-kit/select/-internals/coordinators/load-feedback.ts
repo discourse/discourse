@@ -206,7 +206,10 @@ export default class LoadFeedbackTracker {
   ): void {
     cancel(this.#loadFeedbackTimer);
     this._loadFeedbackDue = false;
-    if (!pending) {
+    // The first load isn't `serverPending`, but its wait earns feedback the same way.
+    const firstLoad =
+      this.#engine.serverAwaitingFirstPage && !this.#engine.belowMinChars;
+    if (!pending && !firstLoad) {
       return;
     }
     const debounce = this._loadFeedbackDelay - LOADING_FEEDBACK_DELAY;

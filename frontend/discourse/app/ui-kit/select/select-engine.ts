@@ -1235,6 +1235,8 @@ export default class SelectEngine {
 
     const seen = new Set<string>();
     const additions: StagedPick[] = [];
+    // Held values picked again, staged with their records so the emitted value keeps one type.
+    const repicks: StagedPick[] = [];
     // Every distinct key picked, held ones included, in the order given.
     const picked: SelectId[] = [];
     let held = 0;
@@ -1254,6 +1256,7 @@ export default class SelectEngine {
         if (!seen.has(key)) {
           seen.add(key);
           picked.push(this.#args.recordValue(record));
+          repicks.push(this.#pickOf(entry));
         }
         continue;
       }
@@ -1293,7 +1296,7 @@ export default class SelectEngine {
         bulk: { added: additions.length, held, limit },
       },
       undefined,
-      additions,
+      [...additions, ...repicks],
       picked
     );
   }
@@ -1308,8 +1311,8 @@ export default class SelectEngine {
       return;
     }
     if (!this.#args.multiple) {
-      // Removing a value that isn't held is no change.
-      if (this.isSelected(entry)) {
+      // Removing a value that isn't held is no change, and "never" keeps the held one.
+      if (this.isSelected(entry) && !this.#keepsValue) {
         this.#emitChange(null, origin);
       }
       return;
@@ -1354,7 +1357,9 @@ export default class SelectEngine {
       return;
     }
     if (!this.#args.multiple) {
-      this.#emitChange(null, origin, "clear");
+      if (!this.#keepsValue) {
+        this.#emitChange(null, origin, "clear");
+      }
       return;
     }
     const values = this.#heldValues;

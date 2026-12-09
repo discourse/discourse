@@ -250,8 +250,8 @@ export interface DSelectSignature {
      * - `"button"`: the keyboard, plus a clear control that empties the whole selection. The
      *   control is a pointer affordance only (`tabindex="-1"`).
      * - `"never"`: a single value that must always be held, such as a choice with no empty state.
-     *   Backspace and Delete don't empty it, and `@noneOption` asserts in development. A
-     *   multi-select still removes chips.
+     *   Neither Backspace and Delete nor `clear()` and `deselect()` from code empty it, and
+     *   `@noneOption` asserts in development. A multi-select still removes chips.
      *
      * It never says the field is required; that is `@ariaRequired`.
      */

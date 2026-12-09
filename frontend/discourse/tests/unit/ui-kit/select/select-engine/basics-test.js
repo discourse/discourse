@@ -173,7 +173,7 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
       assert.strictEqual(controlledEngine().engine.value, null);
     });
 
-    test("deselect of the held value and clear emit null; any other deselect nothing", function (assert) {
+    test("deselect of the held value and clear emit null, unless clearMode is never; any other deselect nothing", function (assert) {
       const { engine, changes } = controlledEngine({ value: 5 });
       engine.deselect({ id: 6 });
       assert.strictEqual(changes.length, 0, "a value not held is no change");
@@ -197,6 +197,15 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
         changes.at(-1).slice(0, 2),
         [null, null],
         "clear emits a null value"
+      );
+
+      const kept = controlledEngine({ clearMode: "never", value: 5 });
+      kept.engine.deselect({ id: 5 });
+      kept.engine.clear();
+      assert.strictEqual(
+        kept.changes.length,
+        0,
+        'clearMode "never" keeps the value against code too'
       );
     });
 
@@ -1625,11 +1634,11 @@ module("Unit | ui-kit | select | SelectEngine | selectMany", function (hooks) {
       changes.map(([value, items]) => [value, items]),
       [
         [
-          ["1", 2, 3],
-          [B, C],
+          [1, 2, 3],
+          [A, B, C],
         ],
       ],
-      "one batch with only eligible items"
+      "one batch with only eligible items, the re-picked held value taking its record's type"
     );
     assert.deepEqual(
       onSelect.args.map(([values]) => values),

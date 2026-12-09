@@ -1284,8 +1284,8 @@ Selection (`d-select.gts`, `-internals/engine/list-composer.ts`):
 - `@clearMode` says how the value can be emptied. `"keyboard"`, the default, lets Backspace and
   Delete empty a single selection from an empty query, and Backspace remove the last chip.
   `"button"` adds a clear control. `"never"` is for a single value the field must always hold,
-  such as a sort or a choice with no empty state: the keyboard leaves it alone, and combining it
-  with `@noneOption` asserts in development. Multi-selects remove chips in every mode.
+  such as a sort or a choice with no empty state: neither the keyboard nor `clear()` and
+  `deselect()` from code empty it, and combining it with `@noneOption` asserts in development. Multi-selects remove chips in every mode.
 - `@ariaRequired` says the field is required, for a real form field. It only announces, so a form
   can still let the value be emptied, then validate it. `@clearMode="never"` never implies it.
 - Held options stay listed and marked as selected, which keeps the selection reachable for

@@ -1670,7 +1670,7 @@ module(
       }
     });
 
-    test("batch keeps each eligible input's settings and the B C payload pin", async function (assert) {
+    test("batch keeps each eligible input's settings, and a re-picked held entry's own record joins the payload", async function (assert) {
       const held = { id: "1", name: "Held without a record" };
       const B = { id: 2, name: "B" };
       const C = { id: 3, name: "C" };
@@ -1710,21 +1710,12 @@ module(
         [["1", 2, 3]],
         "the existing held id and eligible native ids are preserved"
       );
-      assert.strictEqual(
-        changes[0][1].length,
-        2,
-        "the unresolved held id adds no fabricated payload record"
+      assert.deepEqual(
+        changes[0][1],
+        [held, B, C],
+        "the payload holds the re-picked entry's record, then B and C themselves"
       );
-      assert.strictEqual(
-        changes[0][1][0],
-        B,
-        "the first payload record is B itself"
-      );
-      assert.strictEqual(
-        changes[0][1][1],
-        C,
-        "the second payload record is C itself"
-      );
+      assert.strictEqual(changes[0][1][1], B, "B by identity");
       assert.true(middleware.calledOnce, "the batch runs middleware once");
       assert.false(action.called, "batch actions do not run");
       for (const record of [B, C]) {
