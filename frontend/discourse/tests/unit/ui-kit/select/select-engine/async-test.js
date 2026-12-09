@@ -9,7 +9,9 @@ import {
   controlledEngine,
   customizeSelects,
 } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
-import LoadFeedbackTracker from "discourse/ui-kit/select/-internals/coordinators/load-feedback";
+import LoadFeedbackTracker, {
+  LOADING_FEEDBACK_DELAY,
+} from "discourse/ui-kit/select/-internals/coordinators/load-feedback";
 import {
   PagedSource,
   SelectState,
@@ -29,6 +31,13 @@ function deferred() {
   });
   return { promise, resolve, reject };
 }
+function clientItems(count) {
+  return Array.from({ length: count }, (_, i) => ({
+    id: i + 1,
+    name: `Item ${i + 1}`,
+  }));
+}
+
 module(
   "Unit | ui-kit | select | SelectEngine | deferred load start",
   function (hooks) {
@@ -45,22 +54,35 @@ module(
       return { source, state };
     }
 
-    test("a new request calls the loader after the current task, not during it", async function (assert) {
-      let calls = 0;
-      const { source } = pagedSource(() => {
-        calls++;
-        return [{ id: 1, name: "One" }];
+    test("the loader is resolved and called only after the current task", async function (assert) {
+      const calls = [];
+      const source = new PagedSource({
+        resolveLoad: (filter) => {
+          calls.push(["resolve", filter]);
+          return (query, { offset }) => {
+            calls.push(["load", query, offset]);
+            return clientItems(2);
+          };
+        },
+        state: new SelectState(),
+        keyOf: (option) => String(option.record.id),
+        wrap: (entries) => entries.map((entry) => selectOption(entry)),
       });
-
-      const rows = source.rows({ signal: new AbortController().signal });
-      assert.strictEqual(calls, 0, "the loader is not called synchronously");
-
+      const rows = source.rows({});
+      assert.deepEqual(calls, [], "neither callback runs synchronously");
       await Promise.resolve();
-      assert.strictEqual(calls, 1, "the loader runs once the task yields");
       assert.deepEqual(
-        recordsOf(await rows).map((item) => item.id),
-        [1],
-        "the deferred request still answers"
+        calls,
+        [
+          ["resolve", ""],
+          ["load", "", 0],
+        ],
+        "both run in order when the task yields"
+      );
+      assert.deepEqual(
+        recordsOf(await rows),
+        clientItems(2),
+        "the deferred source answers normally"
       );
     });
 
@@ -183,28 +205,6 @@ module(
       );
     });
 
-    test("load feedback waits out the filter debounce only for a new query", function (assert) {
-      const engine = { serverQueryPending: false };
-      const feedback = new LoadFeedbackTracker({
-        engine,
-        getFilterDebounceDelay: () => INPUT_DELAY,
-        getSkeletonCountArg: () => undefined,
-      });
-
-      assert.strictEqual(
-        feedback._loadFeedbackDelay,
-        250,
-        "a reveal or reload starts at once, so it is not charged the debounce"
-      );
-
-      engine.serverQueryPending = true;
-      assert.strictEqual(
-        feedback._loadFeedbackDelay,
-        250 + INPUT_DELAY,
-        "a new query is charged the debounce it waited for"
-      );
-    });
-
     test("an immediate reload flags its own query until the next query starts", async function (assert) {
       const engine = new SelectEngine({
         load: (filter) => [{ id: filter || "row", name: "Row" }],
@@ -233,68 +233,94 @@ module(
         "typing starts a new query, which waits as usual"
       );
     });
-
-    test("an immediate reload shows the skeleton without waiting for the delay", function (assert) {
-      const engine = {
-        immediateLoadFeedback: false,
-        serverAwaitingFirstPage: false,
-        serverPending: true,
-        serverQueryPending: false,
-        serverRevealPending: false,
-      };
-      const feedback = new LoadFeedbackTracker({
-        engine,
-        getFilterDebounceDelay: () => INPUT_DELAY,
-        getSkeletonCountArg: () => undefined,
-      });
-
-      assert.false(
-        feedback.showingSkeleton,
-        "a plain reload keeps the rows until the delay passes"
-      );
-
-      engine.immediateLoadFeedback = true;
-      assert.true(
-        feedback.showingSkeleton,
-        "an immediate reload shows it at once"
-      );
-      assert.false(feedback.retainRowsWhileReloading);
-
-      engine.serverPending = false;
-      assert.false(
-        feedback.showingSkeleton,
-        "the skeleton leaves when the load settles"
-      );
-    });
-
-    test("typing during a due reveal waits out the re-query delay before the skeleton", async function (assert) {
-      const engine = {
-        immediateLoadFeedback: false,
-        serverAwaitingFirstPage: false,
-        serverPending: true,
-        serverQueryPending: false,
-        serverRevealPending: true,
-      };
-      const feedback = new LoadFeedbackTracker({
-        engine,
-        getFilterDebounceDelay: () => INPUT_DELAY,
-        getSkeletonCountArg: () => undefined,
-      });
-      const element = document.createElement("div");
-      feedback.trackLoadFeedback(element, [true, false]);
-      await settled();
-
-      engine.serverRevealPending = false;
-      engine.serverQueryPending = true;
-      feedback.trackLoadFeedback(element, [true, true]);
-      assert.false(
-        feedback.showingSkeleton,
-        "the rows stay until the re-query's own delay passes"
-      );
-      feedback.releaseLoadFeedback();
-    });
   }
 );
+module("Unit | ui-kit | select | LoadFeedbackTracker", function (hooks) {
+  setupTest(hooks);
+
+  test("load feedback waits out the filter debounce only for a new query", function (assert) {
+    const engine = { serverQueryPending: false };
+    const feedback = new LoadFeedbackTracker({
+      engine,
+      getFilterDebounceDelay: () => INPUT_DELAY,
+      getSkeletonCountArg: () => undefined,
+    });
+
+    assert.strictEqual(
+      feedback._loadFeedbackDelay,
+      LOADING_FEEDBACK_DELAY,
+      "a reveal or reload starts at once, so it is not charged the debounce"
+    );
+
+    engine.serverQueryPending = true;
+    assert.strictEqual(
+      feedback._loadFeedbackDelay,
+      LOADING_FEEDBACK_DELAY + INPUT_DELAY,
+      "a new query is charged the debounce it waited for"
+    );
+  });
+
+  test("an immediate reload shows the skeleton without waiting for the delay", function (assert) {
+    const engine = {
+      immediateLoadFeedback: false,
+      serverAwaitingFirstPage: false,
+      serverPending: true,
+      serverQueryPending: false,
+      serverRevealPending: false,
+    };
+    const feedback = new LoadFeedbackTracker({
+      engine,
+      getFilterDebounceDelay: () => INPUT_DELAY,
+      getSkeletonCountArg: () => undefined,
+    });
+
+    assert.false(
+      feedback.showingSkeleton,
+      "a plain reload keeps the rows until the delay passes"
+    );
+
+    engine.immediateLoadFeedback = true;
+    assert.true(
+      feedback.showingSkeleton,
+      "an immediate reload shows it at once"
+    );
+    assert.false(feedback.retainRowsWhileReloading);
+
+    engine.serverPending = false;
+    assert.false(
+      feedback.showingSkeleton,
+      "the skeleton leaves when the load settles"
+    );
+  });
+
+  test("typing during a due reveal waits out the re-query delay before the skeleton", async function (assert) {
+    const engine = {
+      immediateLoadFeedback: false,
+      serverAwaitingFirstPage: false,
+      serverPending: true,
+      serverQueryPending: false,
+      serverRevealPending: true,
+    };
+    const feedback = new LoadFeedbackTracker({
+      engine,
+      getFilterDebounceDelay: () => INPUT_DELAY,
+      getSkeletonCountArg: () => undefined,
+    });
+    const element = document.createElement("div");
+    feedback.trackLoadFeedback(element, [true, false]);
+    await settled();
+
+    engine.serverRevealPending = false;
+    engine.serverQueryPending = true;
+    feedback.trackLoadFeedback(element, [true, true]);
+    assert.false(
+      feedback.showingSkeleton,
+      "the rows stay until the re-query's own delay passes"
+    );
+    feedback.releaseLoadFeedback();
+  });
+});
+
 module(
   "Unit | ui-kit | select | SelectEngine | async update",
   function (hooks) {
@@ -858,13 +884,6 @@ module(
   function (hooks) {
     setupTest(hooks);
 
-    function clientItems(count) {
-      return Array.from({ length: count }, (_, i) => ({
-        id: i + 1,
-        name: `Item ${i + 1}`,
-      }));
-    }
-
     test("a load customization is never consulted for a client source", async function (assert) {
       const spy = sinon.spy((load) => load);
       customizeSelects((selects) => selects.forAll((spec) => spec.load(spy)));
@@ -951,38 +970,6 @@ module(
         "instanceContext is passed"
       );
       assert.strictEqual(first.control, engine.control, "control is passed");
-    });
-
-    test("the loader is resolved and called only after the current task", async function (assert) {
-      const calls = [];
-      const source = new PagedSource({
-        resolveLoad: (filter) => {
-          calls.push(["resolve", filter]);
-          return (query, { offset }) => {
-            calls.push(["load", query, offset]);
-            return clientItems(2);
-          };
-        },
-        state: new SelectState(),
-        keyOf: (option) => String(option.record.id),
-        wrap: (entries) => entries.map((entry) => selectOption(entry)),
-      });
-      const rows = source.rows({});
-      assert.deepEqual(calls, [], "neither callback runs synchronously");
-      await Promise.resolve();
-      assert.deepEqual(
-        calls,
-        [
-          ["resolve", ""],
-          ["load", "", 0],
-        ],
-        "both run in order when the task yields"
-      );
-      assert.deepEqual(
-        recordsOf(await rows),
-        clientItems(2),
-        "the deferred source answers normally"
-      );
     });
 
     test("an abandoned first request does not resolve or claim a loader", async function (assert) {

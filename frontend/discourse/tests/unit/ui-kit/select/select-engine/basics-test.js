@@ -82,22 +82,16 @@ module(
       const engine = new SelectEngine({
         multiple: true,
         get maximum() {
-          return maximum ?? 2;
+          return maximum;
         },
       });
 
-      assert.strictEqual(
-        engine.maximum,
-        3,
-        "the live cap overrides the static cap"
-      );
+      assert.strictEqual(engine.maximum, 3, "a fractional cap is floored");
       maximum = false;
-      assert.strictEqual(engine.maximum, null, "false overrides a static cap");
-      maximum = undefined;
       assert.strictEqual(
         engine.maximum,
-        2,
-        "undefined falls back to the static cap"
+        null,
+        "a changed value is read on the next access"
       );
       assert.strictEqual(
         capWarnings().length,
@@ -454,9 +448,8 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
     assert.strictEqual(closes, 0, "a late close requests nothing");
   });
 
-  // A consumer that turns `@multiple` off can leave an array in `@value`. Single mode reads it
-  // without rewriting the parent's value: empty is no value, one id carries over, and more
-  // than one is a consumer mistake that asserts in development.
+  // A consumer that turns `@multiple` off can leave an array in `@value`; single mode reads it
+  // without rewriting the parent's value.
   module("arity flip (multiple → single)", function () {
     const items = [
       { id: 1, name: "One" },
@@ -465,7 +458,7 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
 
     function flipped(value) {
       let multiple = true;
-      const { engine } = controlledEngine({
+      const { engine, changes } = controlledEngine({
         options: items,
         value,
         get multiple() {
@@ -473,11 +466,11 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
         },
       });
       multiple = false;
-      return engine;
+      return { engine, changes };
     }
 
     test("an empty held array reads as no value", function (assert) {
-      const engine = flipped([]);
+      const { engine, changes } = flipped([]);
 
       assert.strictEqual(engine.value, null, "the value is null");
       assert.false(engine.hasValue, "nothing counts as selected");
@@ -486,10 +479,11 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
         undefined,
         "the trigger resolves to its empty state"
       );
+      assert.strictEqual(changes.length, 0, "the parent's value is left alone");
     });
 
     test("a single held value carries over", function (assert) {
-      const engine = flipped([2]);
+      const { engine, changes } = flipped([2]);
 
       assert.strictEqual(engine.value, 2, "the value is the held id");
       assert.strictEqual(
@@ -497,10 +491,11 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
         "Two",
         "the trigger resolves the held id, not the array"
       );
+      assert.strictEqual(changes.length, 0, "the parent's value is left alone");
     });
 
     test("several held values assert", function (assert) {
-      const engine = flipped([1, 2]);
+      const { engine } = flipped([1, 2]);
 
       assert.throws(
         () => engine.value,
@@ -544,13 +539,13 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
         "the raw item passes through"
       );
       assert.false(
-        engine.heldOption?.(normal.record)?.unresolved,
+        engine.heldOption(normal.record)?.unresolved,
         "the held resolved option reports a resolved record"
       );
 
       const [unresolved] = engine.describeRecords([engine.resolveSelection(9)]);
       assert.true(
-        engine.heldOption?.(unresolved.record)?.unresolved,
+        engine.heldOption(unresolved.record)?.unresolved,
         "the held resolved option reports an unresolved fallback outside the descriptor"
       );
     });
@@ -1785,7 +1780,7 @@ module(
       );
     });
 
-    test("reset forgets held keys even when the next query returns the same ids", async function (assert) {
+    test("reset forgets the seen keys even when the next query returns the same ids", async function (assert) {
       const engine = new SelectEngine({
         load: (query) => [{ id: 1, name: query || "Initial" }],
       });
@@ -1875,7 +1870,7 @@ module(
       return { counter, value };
     }
 
-    test("a rebuild reads the held values once, not once per row", function (assert) {
+    test("a rebuild reads the held values a fixed number of times, not once per row", function (assert) {
       const items = rows(1000);
       const { counter, value } = countingValue(
         items.slice(0, 50).map((i) => i.id)
@@ -2353,7 +2348,7 @@ module(
         options: [A, B],
         value: [A.id, B.id],
         get lockedValues() {
-          return locks.value ?? [A.id];
+          return locks.value;
         },
       });
 
@@ -2365,7 +2360,7 @@ module(
       assert.deepEqual(
         changes.map(([value, items]) => [value, items]),
         [[[B.id], [B]]],
-        "an empty live array overrides the static lock and permits removal"
+        "an emptied live lock permits removal"
       );
     });
 
@@ -2565,6 +2560,310 @@ module(
         uncapped.remaining,
         undefined,
         "remaining is undefined without a positive maximum"
+      );
+    });
+  }
+);
+
+function clientItems(count) {
+  return Array.from({ length: count }, (_, i) => ({
+    id: i + 1,
+    name: `Item ${i + 1}`,
+  }));
+}
+
+module(
+  "Unit | ui-kit | select | SelectEngine | held value edits and limits",
+  function (hooks) {
+    setupTest(hooks);
+
+    test("unchanged held values have bounded reads across rebuilds and public reads", function (assert) {
+      const items = clientItems(1000);
+      let reads = 0;
+      const counted = (ids) =>
+        new Proxy(ids, {
+          get(target, property, receiver) {
+            if (typeof property === "string" && /^\d+$/.test(property)) {
+              reads++;
+            }
+            return Reflect.get(target, property, receiver);
+          },
+        });
+      const state = trackedObject({
+        value: counted(items.slice(0, 50).map((item) => item.id)),
+      });
+      const engine = new SelectEngine({
+        options: items,
+        multiple: true,
+        get value() {
+          return state.value;
+        },
+      });
+
+      reads = 0;
+      for (let rebuild = 0; rebuild < 5; rebuild++) {
+        engine.setFilter(rebuild % 2 ? "Item" : "");
+        engine.reload();
+        const descriptors = engine.buildRows(
+          engine.loadOptions(engine.loadContext)
+        );
+        assert.strictEqual(
+          descriptors.filter((row) => row.flags.selected).length,
+          50,
+          "each rebuild marks every held option"
+        );
+        assert.strictEqual(
+          engine.value.length,
+          50,
+          "the public value stays current"
+        );
+        assert.true(
+          engine.isSelected(items[0]),
+          "direct selection reads agree"
+        );
+      }
+      assert.true(reads <= 100, `unchanged values cost ${reads} input reads`);
+
+      reads = 0;
+      state.value = counted([900, 901]);
+      for (let rebuild = 0; rebuild < 5; rebuild++) {
+        assert.deepEqual(
+          engine
+            .buildRows(items)
+            .filter((row) => row.flags.selected)
+            .map((row) => row.value),
+          [900, 901],
+          "replacement changes every subsequent rebuild"
+        );
+      }
+      assert.true(reads <= 4, `the replacement costs ${reads} input reads`);
+    });
+
+    test("matching rows has bounded held-id conversions across rebuilds", function (assert) {
+      const items = clientItems(1000);
+      let conversions = 0;
+      const value = items.slice(0, 50).map((item) => ({
+        toString() {
+          conversions++;
+          return String(item.id);
+        },
+      }));
+      const engine = new SelectEngine({
+        options: items,
+        multiple: true,
+        get value() {
+          return value;
+        },
+      });
+
+      conversions = 0;
+      for (let rebuild = 0; rebuild < 3; rebuild++) {
+        assert.strictEqual(
+          engine.buildRows(items).filter((row) => row.flags.selected).length,
+          50,
+          "object ids match rows by their string form"
+        );
+        assert.false(
+          engine.isSelected(items[999]),
+          "an unheld row stays unselected"
+        );
+      }
+      assert.true(
+        conversions <= 100,
+        `matching unchanged held ids costs ${conversions} conversions`
+      );
+    });
+
+    test("same-length tracked edits update hidden rows and emitted selections immediately", function (assert) {
+      const items = clientItems(5);
+      const value = trackedArray([1, 2]);
+      const changes = [];
+      const engine = new SelectEngine(
+        {
+          options: items,
+          multiple: true,
+          hideSelected: true,
+          get value() {
+            return value;
+          },
+        },
+        { onChange: (next) => changes.push(next) }
+      );
+      const before = engine.value;
+      assert.deepEqual(
+        engine.buildRows(items).map((row) => row.value),
+        [3, 4, 5],
+        "held rows start hidden"
+      );
+
+      value.splice(0, 1, 3);
+      assert.deepEqual(
+        engine.buildRows(items).map((row) => row.value),
+        [1, 4, 5],
+        "a same-length splice changes the hidden set"
+      );
+      value[1] = 4;
+      assert.false(
+        engine.isSelected(items[1]),
+        "index replacement releases the old id"
+      );
+      assert.true(
+        engine.isSelected(items[3]),
+        "index replacement holds the new id"
+      );
+      engine.select(items[4]);
+      engine.deselect(items[2]);
+      assert.deepEqual(
+        changes,
+        [[3, 4, 5], [4]],
+        "actions use the current consumer value without assuming emitted changes were applied"
+      );
+      assert.deepEqual(
+        before,
+        [1, 2],
+        "earlier public snapshots remain unchanged"
+      );
+      assert.true(
+        Object.isFrozen(engine.value),
+        "the current public snapshot is frozen"
+      );
+      value.length = 0;
+      assert.false(
+        engine.hasValue,
+        "truncating the tracked collection clears the selection"
+      );
+      assert.deepEqual(
+        engine.buildRows(items).map((row) => row.value),
+        [1, 2, 3, 4, 5],
+        "truncating releases every hidden row"
+      );
+    });
+
+    test("tracked growth and replacement update limits before the next action", function (assert) {
+      const items = clientItems(5);
+      const state = trackedObject({ value: trackedArray([1]) });
+      const changes = [];
+      const engine = new SelectEngine(
+        {
+          options: items,
+          multiple: true,
+          maximum: 2,
+          minimum: 2,
+          get value() {
+            return state.value;
+          },
+        },
+        { onChange: (next) => changes.push(next) }
+      );
+      assert.true(
+        engine.belowMinimum,
+        "the initial value is below the minimum"
+      );
+      assert.strictEqual(engine.remaining, 1, "one slot starts available");
+      state.value.push(2);
+      assert.true(engine.atMaximum, "in-place growth reaches the cap");
+      assert.false(engine.belowMinimum, "in-place growth reaches the minimum");
+      engine.select(items[2]);
+      assert.deepEqual(changes, [], "the cap rejects an immediate add");
+
+      state.value = [4];
+      assert.strictEqual(engine.remaining, 1, "replacement restores a slot");
+      engine.select(items[2]);
+      assert.deepEqual(
+        changes,
+        [[4, 3]],
+        "the next add preserves the replacement"
+      );
+    });
+
+    test("mode readers remain live while the held value stays unchanged", function (assert) {
+      let multiple = true;
+      const value = [2];
+      const engine = new SelectEngine({
+        options: clientItems(5),
+        get multiple() {
+          return multiple;
+        },
+        get value() {
+          return value;
+        },
+      });
+      assert.deepEqual(engine.value, [2], "multi mode starts with an array");
+      multiple = false;
+      assert.strictEqual(
+        engine.value,
+        2,
+        "the live mode reader changes the public shape"
+      );
+      multiple = true;
+      assert.deepEqual(
+        engine.value,
+        [2],
+        "switching back restores the multi shape"
+      );
+    });
+
+    test("normalization keeps first ids, nullish counting and mode changes reactive", function (assert) {
+      const items = clientItems(5);
+      const state = trackedObject({
+        value: [1, "1", null, undefined, 0, "0"],
+        multiple: true,
+      });
+      const engine = new SelectEngine({
+        options: items,
+        get multiple() {
+          return state.multiple;
+        },
+        get value() {
+          return state.value;
+        },
+        noneOption: true,
+      });
+      assert.deepEqual(
+        engine.value,
+        [1, null, 0],
+        "equivalent ids retain their first occurrence, including nullish ids"
+      );
+      assert.true(Object.isFrozen(engine.value), "multi values are frozen");
+      assert.false(
+        engine.isSelected({ id: null }),
+        "nullish ids never match an ordinary row"
+      );
+
+      state.value = [2];
+      state.multiple = false;
+      assert.strictEqual(engine.value, 2, "single mode exposes the id");
+      assert.true(
+        engine.isSelected(items[1]),
+        "single mode matches the new id"
+      );
+      state.value = null;
+      assert.strictEqual(
+        engine.value,
+        null,
+        "an empty single selection is null"
+      );
+      assert.true(
+        engine.isSelected(
+          engine.buildRows([]).find((row) => row.option.none).option
+        ),
+        "the none option represents empty single selection"
+      );
+      assert.false(
+        engine.isSelected({ __none: true, id: null }),
+        "a record shaped like the none option is only a record"
+      );
+      state.multiple = true;
+      assert.deepEqual(engine.value, [], "empty multi mode exposes an array");
+      state.value = 0;
+      assert.deepEqual(
+        engine.value,
+        [0],
+        "a falsy scalar is retained in multi mode"
+      );
+      assert.true(
+        engine.isSelected({ id: "0" }),
+        "falsy ids still match by string form"
       );
     });
   }

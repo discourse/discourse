@@ -1357,7 +1357,7 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
     );
     await engine.resolveSelection(record.id);
     engine.select(selectOption(record, { label: "Pick" }));
-    const item = () => engine.heldOption?.(record);
+    const item = () => engine.heldOption(record);
     assert.strictEqual(
       item()?.label,
       "Pick",
@@ -1475,7 +1475,7 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
       iconField: "glyph",
       descriptionField: "detail",
     });
-    const item = engine.heldOption?.(stale);
+    const item = engine.heldOption(stale);
     assert.strictEqual(
       item?.label,
       "Content copy",
@@ -1516,7 +1516,7 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
       labelField: "title",
     });
     assert.strictEqual(
-      floorEngine.heldOption?.(floor)?.record,
+      floorEngine.heldOption(floor)?.record,
       floor,
       "the requesting record is the floor when the ledger knows nothing"
     );
@@ -1546,7 +1546,7 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
       extraOptions: extras,
     });
     engine.setFilter("live");
-    const view = createCache(() => engine.heldOption?.(held));
+    const view = createCache(() => engine.heldOption(held));
     const before = getValue(view);
     assert.strictEqual(
       before?.label,
@@ -1587,7 +1587,7 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
     });
     local.setFilter("live");
     assert.strictEqual(
-      local.heldOption?.(held)?.label,
+      local.heldOption(held)?.label,
       "//held",
       "a complete local source also contributes only its held inputs to content"
     );
@@ -1651,7 +1651,7 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
         return record.id;
       },
     });
-    const before = engine.heldOption?.(record);
+    const before = engine.heldOption(record);
     assert.strictEqual(
       before?.label,
       "At rest",
@@ -1666,7 +1666,7 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
         listedLabel,
         "the list sees its own filter"
       );
-      const held = engine.heldOption?.(record);
+      const held = engine.heldOption(record);
       assert.strictEqual(
         held?.label,
         "At rest",
@@ -1758,22 +1758,22 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
       value: ["a", "b"],
     });
     assert.strictEqual(
-      engine.heldOption?.(records[1])?.label,
+      engine.heldOption(records[1])?.label,
       "Held B",
       "dropping a held input preserves its original presentation"
     );
     assert.strictEqual(
-      engine.heldOption?.(records[1])?.icon,
+      engine.heldOption(records[1])?.icon,
       "star",
       "the dropped input keeps its properties"
     );
     assert.strictEqual(
-      engine.heldOption?.(records[1])?.record,
+      engine.heldOption(records[1])?.record,
       records[1],
       "the dropped held record remains intact"
     );
     assert.strictEqual(
-      engine.heldOption?.(records[0])?.label,
+      engine.heldOption(records[0])?.label,
       "Content A",
       "surviving inputs receive content properties"
     );
@@ -1805,7 +1805,7 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
         return record.id;
       },
     });
-    const view = createCache(() => engine.heldOption?.(record));
+    const view = createCache(() => engine.heldOption(record));
     assert.strictEqual(
       getValue(view)?.icon,
       "star",
@@ -1876,7 +1876,7 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
       iconField: "glyph",
       descriptionField: "detail",
     });
-    const empty = engine.heldOption?.(record);
+    const empty = engine.heldOption(record);
     assert.strictEqual(
       empty?.label,
       "",
@@ -1898,7 +1898,7 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
       "an empty description remains explicit"
     );
     state.suppress = false;
-    const derived = engine.heldOption?.(record);
+    const derived = engine.heldOption(record);
     assert.strictEqual(
       derived?.label,
       "Derived",
@@ -1949,7 +1949,7 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
     });
     const before = getValue(data);
     assert.strictEqual(
-      engine.heldOption?.(record)?.label,
+      engine.heldOption(record)?.label,
       "Content Before",
       "presentation is read through the held resolved option outside data"
     );
@@ -1971,12 +1971,12 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
     state.label = "After";
     state.detail = "After detail";
     assert.strictEqual(
-      engine.heldOption?.(record)?.label,
+      engine.heldOption(record)?.label,
       "Content After",
       "held content re-derives presentation"
     );
     assert.strictEqual(
-      engine.heldOption?.(record)?.description,
+      engine.heldOption(record)?.description,
       "After detail",
       "record presentation updates outside data too"
     );
@@ -2016,7 +2016,7 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
       }),
     });
     const fallback = engine.resolveSelection("missing");
-    const item = engine.heldOption?.(fallback);
+    const item = engine.heldOption(fallback);
     assert.true(
       item?.unresolved,
       "the held resolved option reports unresolved state"
@@ -2037,7 +2037,7 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
       "an unresolved option never derives a description"
     );
     state.named = true;
-    const named = engine.heldOption?.(fallback);
+    const named = engine.heldOption(fallback);
     assert.strictEqual(
       named?.label,
       "Unavailable choice",
@@ -2088,12 +2088,12 @@ module("Unit | ui-kit | select | SelectEngine | held view", function (hooks) {
       "the retried data returns the real record"
     );
     assert.strictEqual(
-      engine.heldOption?.(recovered)?.label,
+      engine.heldOption(recovered)?.label,
       "Recovered",
       "the held view follows the retried result"
     );
     assert.false(
-      engine.heldOption?.(recovered)?.unresolved,
+      engine.heldOption(recovered)?.unresolved,
       "the retried resolved option is resolved"
     );
   });

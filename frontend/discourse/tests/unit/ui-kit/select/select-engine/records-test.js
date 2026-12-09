@@ -1069,6 +1069,43 @@ module("Unit | ui-kit | select | SelectEngine | records", function (hooks) {
       );
     });
   });
+
+  test("allowCreate maps displayed membership to key-scope records", function (assert) {
+    const provided = { id: "provided", name: "Caller record" };
+    const local = { id: "local", name: "Local record" };
+    const outside = { id: "outside", name: "Outside displayed membership" };
+    const own = { id: "own", name: "View-only record" };
+    const localCopy = { id: local.id, name: "Local copy" };
+    const providedCopy = { id: provided.id, name: "Caller copy" };
+    const allowCreate = sinon.spy(() => false);
+    const engine = new SelectEngine({
+      options: [outside, local],
+      valueRecords: [provided],
+      allowCreate,
+      createOption: (filter) => ({ id: filter, name: filter }),
+    });
+    engine.setFilter("new value");
+    engine.buildRows([localCopy, providedCopy, own]);
+
+    assert.true(
+      allowCreate.calledOnce,
+      "the displayed snapshot is checked once"
+    );
+    const [filter, records] = allowCreate.firstCall.args;
+    assert.strictEqual(filter, "new value", "the current filter is preserved");
+    assert.strictEqual(
+      records.length,
+      3,
+      "only displayed membership reaches the predicate"
+    );
+    for (const [index, record] of [local, provided, own].entries()) {
+      assert.strictEqual(
+        records[index],
+        record,
+        "membership order stays intact while each record is resolved by key"
+      );
+    }
+  });
 });
 module(
   "Unit | ui-kit | select | SelectEngine | staged picks",
@@ -1453,7 +1490,7 @@ module(
         assert.strictEqual(
           changes[0][1],
           expected,
-          "the payload uses rules 1–3"
+          "the payload is the authoritative record, not the picked copy"
         );
         assert.strictEqual(
           middleware.firstCall.args[1].records,
@@ -1618,7 +1655,7 @@ module(
       assert.strictEqual(
         onReconfirm.firstCall.args[0],
         record,
-        "re-confirm receives the ledger record"
+        "re-confirm receives the record the key stands for"
       );
       assert.strictEqual(
         onReconfirm.firstCall.args[1],
@@ -1627,47 +1664,6 @@ module(
       );
       assert.false(onChange.called, "re-confirm emits no change");
       assertHeldPick(assert, engine, record, undefined);
-    });
-
-    test("allowCreate maps displayed membership to key-scope records", function (assert) {
-      const provided = { id: "provided", name: "Caller record" };
-      const local = { id: "local", name: "Local record" };
-      const outside = { id: "outside", name: "Outside displayed membership" };
-      const own = { id: "own", name: "View-only record" };
-      const localCopy = { id: local.id, name: "Local copy" };
-      const providedCopy = { id: provided.id, name: "Caller copy" };
-      const allowCreate = sinon.spy(() => false);
-      const engine = new SelectEngine({
-        options: [outside, local],
-        valueRecords: [provided],
-        allowCreate,
-        createOption: (filter) => ({ id: filter, name: filter }),
-      });
-      engine.setFilter("new value");
-      engine.buildRows([localCopy, providedCopy, own]);
-
-      assert.true(
-        allowCreate.calledOnce,
-        "the displayed snapshot is checked once"
-      );
-      const [filter, records] = allowCreate.firstCall.args;
-      assert.strictEqual(
-        filter,
-        "new value",
-        "the current filter is preserved"
-      );
-      assert.strictEqual(
-        records.length,
-        3,
-        "only displayed membership reaches the predicate"
-      );
-      for (const [index, record] of [local, provided, own].entries()) {
-        assert.strictEqual(
-          records[index],
-          record,
-          "membership order stays intact while each record is resolved by key"
-        );
-      }
     });
 
     test("batch keeps each eligible input's settings, and a re-picked held entry's own record joins the payload", async function (assert) {

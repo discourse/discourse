@@ -294,26 +294,42 @@ module("Unit | ui-kit | select | selectOption", function (hooks) {
     const fruit = { id: "apple", name: "Apple" };
     const option = selectOption(fruit);
     const merged = [
-      ["the old sticky field is not a settings key", { sticky: true }],
-      ["an unknown position", { position: "middle" }],
-      ["an unknown divider", { divider: "around" }],
+      [
+        "the old sticky field is not a settings key",
+        { sticky: true },
+        /no `sticky` setting/,
+      ],
+      [
+        "an unknown position",
+        { position: "middle" },
+        /`position` is "sticky" or "end"/,
+      ],
+      [
+        "an unknown divider",
+        { divider: "around" },
+        /`divider` is "before" or "after"/,
+      ],
     ];
-    for (const [name, settings] of [
+    for (const [name, settings, message] of [
       ...merged,
-      ["a non-string label", { label: 3 }],
-      ["a non-string icon", { icon: { id: "lemon" } }],
-      ["a non-string description", { description: ["Sweet"] }],
+      ["a non-string label", { label: 3 }, /`label` is a string/],
+      ["a non-string icon", { icon: { id: "lemon" } }, /`icon` is a string/],
+      [
+        "a non-string description",
+        { description: ["Sweet"] },
+        /`description` is a string/,
+      ],
     ]) {
       assert.throws(
         () => selectOption(fruit, settings),
-        /Assertion Failed:/,
+        message,
         `${name}: the factory asserts`
       );
     }
-    for (const [name, settings] of merged) {
+    for (const [name, settings, message] of merged) {
       assert.throws(
         () => option.with(settings),
-        /Assertion Failed:/,
+        message,
         `${name}: merging validates settings too`
       );
     }
@@ -324,7 +340,7 @@ module("Unit | ui-kit | select | selectOption", function (hooks) {
     for (const record of [fruit.id, 7, null, undefined]) {
       assert.throws(
         () => selectOption(record),
-        /Assertion Failed:/,
+        /stands for an object record/,
         `${String(record)} is not an object record`
       );
     }
@@ -417,7 +433,7 @@ module("Unit | ui-kit | select | selectOption", function (hooks) {
           const { engine } = createEngine(init);
           engine.buildRows(engine.loadOptions());
         },
-        /Assertion Failed:/,
+        /listed twice/,
         "record identity is checked before value deduplication"
       );
     }
@@ -436,7 +452,7 @@ module("Unit | ui-kit | select | selectOption", function (hooks) {
           });
           engine.loadOptions();
         },
-        /Assertion Failed:/,
+        /needs its `code` or `label` field/,
         "an option must be unwrapped rather than spread into record data"
       );
     }
@@ -450,7 +466,7 @@ module("Unit | ui-kit | select | selectOption", function (hooks) {
 
     await assert.rejects(
       Promise.resolve().then(() => engine.loadOptions()),
-      /Assertion Failed:/,
+      /`\{ items \}` is the old shape/,
       "the old loader shape is rejected rather than silently emptied"
     );
   });
@@ -497,7 +513,7 @@ module("Unit | ui-kit | select | selectOption", function (hooks) {
 
     assert.throws(
       () => engine.control.select(action),
-      /Assertion Failed:/,
+      /can't be selected as a value/,
       "select is not action activation"
     );
     assert.deepEqual(calls, [], "select does not run the callback");

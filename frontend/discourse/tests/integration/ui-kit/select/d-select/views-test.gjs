@@ -1010,12 +1010,12 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
         );
       const engine = probedEngine();
       assert.strictEqual(
-        engine.heldOption?.(record)?.icon,
+        engine.heldOption(record)?.icon,
         "star",
         "the closed trigger carries the content icon"
       );
       assert.strictEqual(
-        engine.heldOption?.(record)?.description,
+        engine.heldOption(record)?.description,
         "Before detail",
         "the held resolved option carries the content description"
       );
@@ -1045,12 +1045,12 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
         .dom(".d-select")
         .hasAttribute("data-name", "After", "the held hook updates too");
       assert.strictEqual(
-        engine.heldOption?.(record)?.record,
+        engine.heldOption(record)?.record,
         record,
         "the held resolved option retains the canonical record"
       );
       assert.strictEqual(
-        engine.heldOption?.(record)?.description,
+        engine.heldOption(record)?.description,
         "After detail",
         "content re-derives the description"
       );
@@ -1080,12 +1080,12 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
           "list activity never changes the held name"
         );
       assert.strictEqual(
-        engine.heldOption?.(record)?.icon,
+        engine.heldOption(record)?.icon,
         "star",
         "list activity never changes the held icon through control.filter"
       );
       assert.strictEqual(
-        engine.heldOption?.(record)?.description,
+        engine.heldOption(record)?.description,
         "After detail",
         "list activity never changes held detail"
       );
@@ -1147,7 +1147,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
       "the real multi held async-data boundary was exercised"
     );
     assert.strictEqual(
-      probedEngine().heldOption?.(records[0])?.icon,
+      probedEngine().heldOption(records[0])?.icon,
       "star",
       "chips carry the at-rest content icon"
     );
@@ -1174,7 +1174,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
         "the trigger names every at-rest held resolved option"
       );
     assert.strictEqual(
-      probedEngine().heldOption?.(records[0])?.icon,
+      probedEngine().heldOption(records[0])?.icon,
       "star",
       "typing leaves the held icon at rest"
     );
@@ -1370,7 +1370,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
       .hasText("Held", "the trigger reads native content while closed");
     const engine = probedEngine();
     assert.strictEqual(
-      engine.heldOption?.(record)?.icon,
+      engine.heldOption(record)?.icon,
       "star",
       "the closed resolved option starts idle"
     );
@@ -1379,7 +1379,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
     try {
       await waitUntil(() => engine.pending);
       assert.strictEqual(
-        engine.heldOption?.(record)?.icon,
+        engine.heldOption(record)?.icon,
         "spinner",
         "pending invalidates content while closed"
       );
@@ -1391,7 +1391,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
       await settled();
     }
     assert.strictEqual(
-      engine.heldOption?.(record)?.icon,
+      engine.heldOption(record)?.icon,
       "star",
       "settling invalidates the view again"
     );
@@ -1483,7 +1483,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
           "the original answer is resolved"
         );
       assert.strictEqual(
-        probedEngine().heldOption?.(record)?.record,
+        probedEngine().heldOption(record)?.record,
         record,
         "the original request supplies the key's record"
       );
@@ -1678,7 +1678,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
         );
       const fallback = probedEngine().resolveSingleSync("missing");
       assert.true(
-        probedEngine().heldOption?.(fallback)?.unresolved,
+        probedEngine().heldOption(fallback)?.unresolved,
         "the surface shows the resolved option's unresolved state"
       );
       const runs = heldData.callCount;
@@ -1703,7 +1703,7 @@ module("Integration | ui-kit | select | DSelect | held view", function (hooks) {
           "the arriving page resolves the held resolved option"
         );
       assert.strictEqual(
-        probedEngine().heldOption?.(fallback)?.record,
+        probedEngine().heldOption(fallback)?.record,
         arrived,
         "the old descriptor's floor never replaces the page record"
       );

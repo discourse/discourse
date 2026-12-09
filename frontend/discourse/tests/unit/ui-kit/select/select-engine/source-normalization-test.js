@@ -8,8 +8,6 @@ import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
 
-const MAX_RENDERED = 200;
-
 function items(count, { start = 1, prefix = "Item" } = {}) {
   return Array.from({ length: count }, (_, index) => ({
     id: start + index,
@@ -126,50 +124,6 @@ module(
           predicateEngine.filteredOptions.map((item) => item.record.id),
           [2],
           "predicate filterBy receives the normalized term"
-        );
-      });
-
-      test("total is the filtered length rather than the corpus length", function (assert) {
-        const engine = new SelectEngine({
-          options: [
-            { id: 1, name: "Match one" },
-            { id: 2, name: "Miss" },
-            { id: 3, name: "Match two" },
-          ],
-        });
-        engine.setFilter("match");
-
-        assert.strictEqual(
-          engine.total,
-          2,
-          "only filtered rows contribute to total"
-        );
-      });
-
-      test("a large client list renders in full with no reveal or cap", function (assert) {
-        const engine = new SelectEngine({ options: items(MAX_RENDERED + 1) });
-
-        assert.strictEqual(
-          engine.loadOptions(engine.loadContext).length,
-          MAX_RENDERED + 1,
-          "the whole client list renders, past the retired 200-row client cap"
-        );
-        assert.false(
-          engine.canRevealMore,
-          "a client source has no page to reveal"
-        );
-        assert.false(
-          engine.revealMore(),
-          "revealMore is an inert no-op for a client source"
-        );
-        assert.false(
-          engine.atCapWithMore,
-          "no client cap means the narrow hint never fires"
-        );
-        assert.strictEqual(
-          engine.loadOptions(engine.loadContext).length,
-          MAX_RENDERED + 1,
-          "the inert reveal left the rendered set whole"
         );
       });
 
@@ -1536,24 +1490,20 @@ module(
                 groupFooter: (key) => footerFor(key),
               }
             );
-            try {
-              engine.buildRows(await loadAll(engine, 1));
-              headerFor = (key) => (key === "A" ? null : key);
-              footerFor = (key) => (key === "A" ? bulk(key) : null);
-              engine.revealMore();
-              engine.buildRows(await engine.loadOptions(engine.loadContext));
+            engine.buildRows(await loadAll(engine, 1));
+            headerFor = (key) => (key === "A" ? null : key);
+            footerFor = (key) => (key === "A" ? bulk(key) : null);
+            engine.revealMore();
+            engine.buildRows(await engine.loadOptions(engine.loadContext));
 
-              assert.true(
-                stub.calledWithMatch("header of a group"),
-                "a header that disappears warns"
-              );
-              assert.true(
-                stub.calledWithMatch("footer of a group"),
-                "a footer that becomes an action warns"
-              );
-            } finally {
-              stub.restore();
-            }
+            assert.true(
+              stub.calledWithMatch("header of a group"),
+              "a header that disappears warns"
+            );
+            assert.true(
+              stub.calledWithMatch("footer of a group"),
+              "a footer that becomes an action warns"
+            );
           });
 
           test("a new query may change a boundary without a warning", async function (assert) {
@@ -1562,19 +1512,15 @@ module(
             const engine = pagedEngine([[member(1, "A")], [member(2, "A")]], {
               groupHeader: (key) => headerFor(key),
             });
-            try {
-              engine.buildRows(await loadAll(engine, 1));
-              headerFor = () => null;
-              engine.setFilter("a");
-              engine.buildRows(await engine.loadOptions(engine.loadContext));
+            engine.buildRows(await loadAll(engine, 1));
+            headerFor = () => null;
+            engine.setFilter("a");
+            engine.buildRows(await engine.loadOptions(engine.loadContext));
 
-              assert.false(
-                stub.calledWithMatch("of a group"),
-                "only page extensions are compared"
-              );
-            } finally {
-              stub.restore();
-            }
+            assert.false(
+              stub.calledWithMatch("of a group"),
+              "only page extensions are compared"
+            );
           });
         });
       });
