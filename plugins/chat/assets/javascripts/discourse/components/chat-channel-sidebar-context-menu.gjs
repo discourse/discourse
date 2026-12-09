@@ -9,6 +9,9 @@ import { formatMuteEnd } from "discourse/plugins/chat/discourse/lib/chat-mute-du
 import ChatChannelSidebarContextMuteSubmenu from "./chat-channel-sidebar-context-mute-submenu.gjs";
 import ChatChannelSidebarContextNotificationSubmenu from "./chat-channel-sidebar-context-notification-submenu.gjs";
 
+/** Shared by the submenus, so opening one closes the other. */
+const SUBMENU_GROUP = "chat-channel-menu-submenu";
+
 export default class ChatChannelSidebarContextMenu extends Component {
   @service chatApi;
   @service chat;
@@ -133,6 +136,7 @@ export default class ChatChannelSidebarContextMenu extends Component {
   openNotificationSettings(_actionParam, event) {
     this.menu.show(event.target, {
       identifier: "chat-channel-menu-notification-submenu",
+      groupIdentifier: SUBMENU_GROUP,
       component: ChatChannelSidebarContextNotificationSubmenu,
       modalForMobile: true,
       placement: "right-start",
@@ -146,6 +150,7 @@ export default class ChatChannelSidebarContextMenu extends Component {
   openMuteSettings(_actionParam, event) {
     this.menu.show(event.target, {
       identifier: "chat-channel-menu-mute-submenu",
+      groupIdentifier: SUBMENU_GROUP,
       component: ChatChannelSidebarContextMuteSubmenu,
       modalForMobile: true,
       placement: "right-start",
