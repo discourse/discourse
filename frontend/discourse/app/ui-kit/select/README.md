@@ -1732,7 +1732,8 @@ by mechanism.
 - Create-on-the-fly (`@allowCreate` + `@createOption`); the select's own extra options
   (`@extraOptions`).
 - Async value resolution for held-but-unfetched ids (`@resolveValue` / `@resolveValues`) with a
-  named unresolved fallback (`@createUnresolvedRecord`). A resolver may answer synchronously, so a
+  named unresolved fallback (`@createUnresolvedRecord`, which returns a record carrying the id it
+  was given; the select keeps that record as it is). A resolver may answer synchronously, so a
   consumer already holding the record just returns it; `@load` answers queries and is never asked
   "what is this id", so an async source that can mount holding a value needs a resolver.
 - `@valueRecords`: already-resolved record(s) for the ids in `@value`, read reactively. It selects

@@ -924,10 +924,10 @@ module("Integration | ui-kit | select | DSelect | options", function (hooks) {
       fruit.id,
       "the fallback denotes the held value"
     );
-    assert.notStrictEqual(
+    assert.strictEqual(
       seen.at(-1)[0],
       fruit,
-      "the engine owns the fallback copy"
+      "the block gets the record the hook built"
     );
     assert.strictEqual(
       seen.at(-1)[0].record,

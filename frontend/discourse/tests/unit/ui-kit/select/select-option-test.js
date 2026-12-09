@@ -607,8 +607,8 @@ module("Unit | ui-kit | select | selectOption", function (hooks) {
     assert.deepEqual(created, before, "creation never stamps record fields");
   });
 
-  test("unresolved identity belongs only to the fallback copy and can later resolve", async function (assert) {
-    const fruit = { id: "plum", name: "Plum", __unresolved: true };
+  test("the hook's fallback record is kept, and reads resolved once a real answer returns it", async function (assert) {
+    const fruit = { id: "plum", name: "Plum" };
     const option = selectOption(fruit);
     let available = false;
     const { engine } = createEngine({
@@ -618,23 +618,10 @@ module("Unit | ui-kit | select | selectOption", function (hooks) {
     });
     const fallback = await engine.resolveSelection(fruit.id);
 
-    assert.notStrictEqual(
-      fallback,
-      fruit,
-      "only the engine's fallback copy is marked"
-    );
+    assert.strictEqual(fallback, fruit, "the hook's record is the fallback");
     assert.true(
       engine.isUnresolvedRecord(fallback),
       "the failed resolution is unresolved"
-    );
-    assert.false(
-      engine.isUnresolvedRecord(fruit),
-      "a field on the source record cannot mark it"
-    );
-    assert.strictEqual(
-      fallback.id,
-      fruit.id,
-      "the fallback still denotes the held value"
     );
     available = true;
     engine.reload();
@@ -646,11 +633,7 @@ module("Unit | ui-kit | select | selectOption", function (hooks) {
     );
     assert.false(
       engine.isUnresolvedRecord(resolved),
-      "a real resolution with the same value is not unresolved"
-    );
-    assert.true(
-      engine.isUnresolvedRecord(fallback),
-      "the old fallback keeps its own identity"
+      "a real answer with the same record is not unresolved"
     );
   });
 });

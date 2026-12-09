@@ -1058,19 +1058,27 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
       assert.false(Array.isArray(item), "single never yields an array");
     });
 
-    test("createUnresolvedRecord names the fallback", function (assert) {
+    test("createUnresolvedRecord names the fallback with the record it returns", function (assert) {
+      class Missing {
+        constructor(id) {
+          this.id = id;
+        }
+
+        get name() {
+          return `Topic #${this.id}`;
+        }
+      }
+      let built;
       const engine = new SelectEngine({
-        createUnresolvedRecord: (value) => ({
-          id: value,
-          name: `Topic #${value}`,
-        }),
+        createUnresolvedRecord: (value) => (built = new Missing(value)),
       });
 
       const item = engine.resolveSelection(123);
+      assert.strictEqual(item, built, "the hook's own record is kept");
       assert.strictEqual(
         item.name,
         "Topic #123",
-        "the hook names the fallback"
+        "the hook names the fallback, through its getter"
       );
       assert.true(
         engine.isUnresolvedRecord(item),
@@ -1078,7 +1086,8 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
       );
     });
 
-    test("a custom unresolved fallback without an id is still removable", async function (assert) {
+    test("a custom fallback for another id gives way to the default one, which stays removable", async function (assert) {
+      const warn = sinon.stub(console, "warn");
       const { engine, changes } = controlledEngine({
         multiple: true,
         value: [999],
@@ -1092,19 +1101,19 @@ module("Unit | ui-kit | select | SelectEngine", function (hooks) {
         engine.isUnresolvedRecord(chip),
         "the held id becomes an unresolved fallback"
       );
-      assert.strictEqual(
-        chip.name,
-        "Topic #999",
-        "the builder's label is kept"
+      assert.strictEqual(chip.name, "999", "the default names it by its id");
+      assert.true(
+        warn.calledWithMatch(sinon.match(/createUnresolvedRecord/)),
+        "development warns about the hook's record"
       );
 
-      // The engine stamps the held value onto the fallback, so its descriptor keys on
-      // the value (not a positional __row key) and deselect can find it.
+      // The default fallback carries the held value, so its descriptor keys on the value
+      // (not a positional __row key) and deselect can find it.
       const [descriptor] = engine.describeRecords([chip]);
       assert.strictEqual(
         descriptor.value,
         999,
-        "the held value is stamped onto the fallback"
+        "the fallback carries the held value"
       );
       assert.strictEqual(
         descriptor.key,

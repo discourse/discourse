@@ -1,6 +1,6 @@
 import { DEBUG } from "@glimmer/env";
 import { tracked } from "@glimmer/tracking";
-import { assert } from "@ember/debug";
+import { assert, warn } from "@ember/debug";
 import { next } from "@ember/runloop";
 import { makeArray } from "discourse/lib/helpers";
 import type {
@@ -115,10 +115,13 @@ export default class ValueResolver {
 
   #pending = new Map<string, PendingResolution>();
 
-  /** The engine's fallbacks for values that could not be resolved; only its own copies. */
+  /**
+   * The records standing in for values that could not be resolved, until a real answer returns
+   * one of them for its key.
+   */
   #unresolvedRecords = new WeakSet<SelectRecord>();
 
-  // Fallback records that were actually produced by `createUnresolvedRecord`.
+  /** The fallbacks `createUnresolvedRecord` built. */
   #customUnresolvedRecords = new WeakSet<SelectRecord>();
 
   #args: SelectArgsView;
@@ -609,7 +612,8 @@ export default class ValueResolver {
     record: SelectRecord,
     answer: SelectOptionLike | undefined
   ): void {
-    if (!this.#record(key, record)) {
+    // Without an answer, the outcome is the fallback the resolver built.
+    if (!this.#record(key, record, answer === undefined)) {
       return;
     }
     if (answer && isSelectOption(answer)) {
@@ -643,7 +647,13 @@ export default class ValueResolver {
     const unchanged = sameKeys(held, this.#stagedHeld!);
     const waiting = this.#staged.filter((pick) => {
       if (held.has(pick.key)) {
-        if (this.#record(pick.key, pick.record)) {
+        if (
+          this.#record(
+            pick.key,
+            pick.record,
+            this.isUnresolvedRecord(pick.record)
+          )
+        ) {
           this.#picks.set(pick.key, pick.input);
         }
         return false;
@@ -740,13 +750,16 @@ export default class ValueResolver {
    * key held, and a fallback only while no real record is known. Returns whether a real record
    * was stored.
    */
-  #record(key: string, record: SelectRecord): boolean {
-    if (this.isUnresolvedRecord(record)) {
+  #record(key: string, record: SelectRecord, fallback = false): boolean {
+    if (fallback) {
       if (!this.#sightingFor(key)) {
         this.#fallbacks.set(key, record);
       }
       return false;
     }
+    // A real answer can return the record a fallback was built from, which then stands resolved.
+    this.#unresolvedRecords.delete(record);
+    this.#customUnresolvedRecords.delete(record);
     // Only the indexed owner is displaced, so a page costs one key read per row. A record moved
     // onto this key unindexed stays behind, but the index hit and the newest-first walk both
     // rank it below this one.
@@ -867,9 +880,10 @@ export default class ValueResolver {
     return entry === undefined ? undefined : entryRecord(entry);
   }
 
-  // The fallback for a held id that could not be resolved. `createUnresolvedRecord` names it
-  // ("Topic #123"); the default shows the bare id. Either way the engine owns the
-  // unresolved marker, so a builder cannot hand back something that reads as resolved.
+  /**
+   * The fallback for a held id that could not be resolved. `createUnresolvedRecord` names it
+   * ("Topic #123") with a record of its own for that id; otherwise it shows the bare id.
+   */
   #unresolvedRecord(value: SelectId): SelectRecord {
     // Catches a value set after mount that misses the cache. Here it runs inside the
     // trigger's async data source, which turns the throw into a rejection, so the common
@@ -883,15 +897,20 @@ export default class ValueResolver {
         )
       : undefined;
     if (built) {
-      // A copy, so the hook's own object is never marked and a later real resolution
-      // returning it reads as resolved.
-      const record = {
-        ...entryRecord(built),
-        [this.#args.fixed.valueField]: value,
-      };
-      this.#unresolvedRecords.add(record);
-      this.#customUnresolvedRecords.add(record);
-      return record;
+      const record = entryRecord(built);
+      const key = this.#args.valueKey(value);
+      if (this.#args.valueKey(this.#args.recordValue(record)) === key) {
+        this.#unresolvedRecords.add(record);
+        this.#customUnresolvedRecords.add(record);
+        return record;
+      }
+      if (DEBUG) {
+        warn(
+          `DSelect: createUnresolvedRecord returned a record for another id than ${String(value)}, so the default fallback is shown. Return a record whose ${this.#args.fixed.valueField} is the value it was given.`,
+          false,
+          { id: "discourse.d-select.unresolved-record-id" }
+        );
+      }
     }
     const record: SelectRecord = {
       [this.#args.fixed.valueField]: value,

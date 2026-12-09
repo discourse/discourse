@@ -512,9 +512,11 @@ export interface SelectEngineInit extends SelectPresentationArgs {
 
   /**
    * `(value, config) => record` producing the fallback for a held id that could not be resolved,
-   * so a recipe can name it (e.g. `Topic #123`) instead of showing the bare id. The engine copies
-   * the result and knows the copy as unresolved (see {@link SelectEngine#isUnresolvedRecord}).
-   * Defaults to the id itself on `labelField`.
+   * so a recipe can name it (e.g. `Topic #123`) instead of showing the bare id. The record must
+   * carry that id on `valueField`; one for another id gives way to the default, with a
+   * development warning. The engine keeps the record as returned and knows it as unresolved
+   * until a real answer returns it (see {@link SelectEngine#isUnresolvedRecord}). Defaults to
+   * the id itself on `labelField`.
    */
   createUnresolvedRecord?: (
     value: SelectId,
