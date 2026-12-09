@@ -60,45 +60,58 @@ export default {
 
 ## Manually loading code on-demand
 
-Bundling is automatic for routes only. Anything imported from an initializer or service is loaded eagerly.
+Bundling is automatic for routes only. Anything imported from an initializer, connector or service is loaded eagerly.
 
-When something is large and rarely used (e.g. a modal that opens on a click), you should import it dynamically instead.
+When a component is large and rarely shown, wrap it with `lazyComponent`. Its code then loads the first time it renders:
 
-```js
-export default async function showNewMessageModal(modal) {
-  const { default: ChatModalNewMessage } =
-    await import("../components/chat/modal/new-message");
+```gjs
+import lazyComponent from "discourse/lib/lazy-component";
 
-  modal.show(ChatModalNewMessage);
-}
+const ComplexChart = lazyComponent(() => import("../components/complex-chart"));
+
+<template><ComplexChart @data={{@data}} /></template>
 ```
+
+The wrapper passes its arguments and attributes through to the loaded component, but not its blocks. If the code takes more than a moment to load, it shows a loading spinner. Pass `{ loading: SomeComponent }` to show something else, or `{ loading: null }` to show nothing.
 
 The path must be a literal, so that the build can find it. To pull in a group of modules with one import, re-export them from a single module and import that.
 
-When lazy-loading components, it normally makes sense to use the `DAsyncContent` wrapper from `ui-kit`. For example:
+### Modals and menus
+
+Show a modal or menu straight away, and load its contents lazily. Do not wait for the code before you call `modal.show`, because then nothing happens until the code arrives. Keep the modal component small: it renders `DModal` with its title and footer, and puts a `lazyComponent` body inside.
 
 ```gjs
-export default class LazyLoader extends Component {
-  get complexComponent() {
-    return import("./complex-component");
-  }
+const ReportBody = lazyComponent(() => import("./report-modal-body"));
 
+export default class ReportModal extends Component {
   <template>
-    <DAsyncContent @asyncData={{this.complexComponent}}>
-      <:content as |componentModule|>
-        <componentModule.default />
-      </:content>
-    </DAsyncContent>
+    <DModal @title={{i18n "report.title"}} @closeModal={{@closeModal}}>
+      <ReportBody @model={{@model}} @closeModal={{@closeModal}} />
+    </DModal>
   </template>
 }
 ```
 
-`DAsyncContent` registers its own test waiter. If your plugin uses qunit tests and you call `import()` yourself, wrap the promise in `waitForPromise` so that tests wait for it to load:
+`DModal` focuses its first input when it opens, before a lazy body renders. Add the `dAutoFocus` modifier to an input in the body that needs focus.
+
+### Tests
+
+`lazyComponent` and `DAsyncContent` register test waiters, so test helpers such as `render` and `click` wait for the code to load. If you call `import()` yourself, wrap the promise in `waitForPromise`:
 
 ```js
 import { waitForPromise } from "@ember/test-waiters";
 
 await waitForPromise(import("./my-module"));
+```
+
+Controllers and routes in a route bundle are not registered until their route loads. A unit test that looks one up must register it first:
+
+```js
+import MyController from "discourse/plugins/my-plugin/discourse/controllers/my-page";
+
+hooks.beforeEach(function () {
+  this.owner.register("controller:my-page", MyController);
+});
 ```
 
 ## Sharing code with other themes and plugins
