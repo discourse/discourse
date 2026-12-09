@@ -603,18 +603,17 @@ export interface SelectEngineInit extends SelectPresentationArgs {
 
   /**
    * Groups the filtered options by a record field name or `(record, config) => key`. A group
-   * without a header of either kind gets an unlabeled divider, except at the head of the list or
-   * when
-   * `groupDividers` is false. A client source merges every row of a key into one group; a
-   * source that pages groups consecutive rows, so a later page only extends the last group or
-   * adds new ones, and a key that comes back starts another group.
+   * without a header gets a line above it, except at the head of the list or when
+   * `groupDividers` is false. A client source merges every row of a key into one group. A source
+   * that pages groups consecutive rows, so a later page only extends the last group or adds new
+   * ones, and a key that comes back starts another group.
    */
   groupBy?: string | ((record: SelectRecord, config: SelectConfig) => SelectId);
 
   /**
-   * Whether a group without a header gets a divider before it. Defaults to true; false groups
-   * rows only to place their headers and footers, with no boundary drawn between groups. Read
-   * once, like `groupBy`.
+   * Whether a group without a header gets a line above it, separating it from the group before.
+   * Defaults to true. Pass false when groups only place footers and the list should read as one
+   * continuous list. Read once, like `groupBy`.
    */
   groupDividers?: boolean;
 

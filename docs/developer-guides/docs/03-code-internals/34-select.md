@@ -276,23 +276,67 @@ They run in that order: `@onChange`, then `@onDeselect`, then `@onSelect`.
 
 ## Grouping
 
-`@groupBy` groups the options, by a field name or a `(record, config) => key` function.
+`@groupBy` sorts the options into groups. Pass the name of a record field, or a
+`(record, config) => key` function. Options with the same key share a group. Options whose key is
+`undefined` form a group of their own that has no name.
 
-- A local source merges every option of a key into one group, in first-appearance order.
-- A `@load` source groups consecutive options, so a later page only appends. Return a group's
-  records together to keep it in one group.
-- `@groupHeader` and `@groupFooter` build each group's boundaries from `(key, options, config)`.
-  Each returns text, an action option (`selectOption(record, { onSelect })`), or nothing. They run
-  while the list renders, so they must be pure. Options with no key form a group whose key is
-  `undefined`; return nothing for it.
-- A group with no header gets a plain rule. `@groupDividers={{false}}` drops those rules.
-- With a `@load` source, the last group's footer waits until no more options can load. A header
-  sees only the options loaded so far, so an action on the whole group belongs in a footer.
+- A local source puts every option of a key in one group. Groups appear in the order their first
+  option does.
+- A `@load` source groups consecutive options, so a later page only adds to the list. Return a
+  group's records together to keep them in one group.
+
+The list is grouped after it is filtered, so a group with no matching options isn't shown.
+
+### Group headers and footers
+
+`@groupHeader` builds the row shown above each group, and `@groupFooter` the row shown below it.
+Each is a function that receives the group's key, its options and the config, and returns one of:
+
+- text, shown as a label the user can't pick, such as "Fruit";
+- an action option, `selectOption(record, { onSelect })`, shown as a row the user can pick to act
+  on the group, such as "Select all fruit";
+- nothing, for no header or footer on that group.
+
+To change how they look, use the `:groupHeader` and `:groupFooter` blocks (see
+[Custom option content](#custom-option-content)).
+
+```gjs
+const groupHeader = (key) =>
+  key === undefined ? null : i18n(`my_plugin.food_types.${key}`);
+
+<template>
+  <DSelect
+    @options={{this.foods}}
+    @groupBy="type"
+    @groupHeader={{groupHeader}}
+    @value={{this.food}}
+    @onChange={{this.setFood}}
+  />
+</template>
+```
+
+- Return nothing for the `undefined` key. Those options don't belong to a group, so there is
+  nothing to name.
+- The functions run while the list renders, so they must only build a result and never change
+  state.
+- With a `@load` source, a header sees only the options loaded so far. The last group's footer
+  appears once no more options can load. So an action on the whole group belongs in a footer.
+
+### Lines between groups
+
+When a group has no header, nothing would show where it starts. So by default the select draws a
+thin line above it, separating it from the group before. A group with a header doesn't get the
+line, because its header already marks the start. The first group never gets one.
+
+`@groupDividers={{false}}` turns those lines off. Use it when you group the options only to give
+groups a footer, and the list should still read as one continuous list.
+
+### Accessibility
 
 Each option in a group with a text header or footer is described by that text. A group's action
-option is named by its own label, so it must name its group. After a search, the cursor starts on
-the first option it can activate. An action header leading the results is that option, so use a
-footer when Enter should pick a record.
+option is read by its own label, so the label must name its group. After a search, the cursor
+starts on the first option it can activate. An action header leading the results is that option,
+so use a footer when Enter should pick a record.
 
 ## The trigger
 
