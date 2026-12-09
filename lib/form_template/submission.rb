@@ -19,7 +19,7 @@ class FormTemplate::Submission
         "format_version" => FORMAT_VERSION,
         "template_id" => template.id,
         "definition" => {
-          "fields" => template.fields,
+          "fields" => FormTemplate::FieldValues.normalize_field_ids(template.fields),
           "output_template" => template.output_template,
         },
         "answers" => answers,
