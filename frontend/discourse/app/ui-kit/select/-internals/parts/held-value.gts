@@ -6,8 +6,11 @@ import SelectEngine, {
 } from "discourse/ui-kit/select/select-engine";
 
 interface HeldValueSignature {
+  /** The component's arguments. */
   Args: {
+    /** The held record. */
     record: SelectRecord;
+    /** The select's engine, which resolves the record's option. */
     engine: SelectEngine;
     /** Draws the held option's icon before its label. */
     icon?: boolean;
@@ -18,8 +21,11 @@ interface HeldValueSignature {
     /** Whether the call site supplied an `:unresolved` block. */
     unresolvedBlock?: boolean;
   };
+  /** The call site's blocks, passed through. */
   Blocks: {
+    /** Draws the held option in place of its label. */
     selection?: [option: SelectResolvedOption];
+    /** Draws a held value that couldn't be resolved. */
     unresolved?: [option: SelectResolvedOption];
   };
 }

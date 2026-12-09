@@ -24,6 +24,7 @@ import SelectEngine, {
 } from "discourse/ui-kit/select/select-engine";
 
 interface SelectionStripSignature {
+  /** The component's arguments. */
   Args: {
     /** The headless selection engine. */
     engine: SelectEngine;
@@ -54,6 +55,7 @@ interface SelectionStripSignature {
     /** Remeasures the results when the strip's height changes. */
     onResize: () => void;
   };
+  /** The call site's blocks, passed through. */
   Blocks: {
     /** Consumer markup for a resolved held item. */
     selection?: [
@@ -81,6 +83,7 @@ function scrollWithin(container: HTMLElement, item: Element): void {
 
 /** Removable held items in an overlay, with its own scroll and roving focus. */
 export default class SelectionStrip extends Component<SelectionStripSignature> {
+  /** The device capabilities service. */
   @service declare capabilities: CapabilitiesService;
 
   /** Scrolls a chip added since the last render into the strip's view, so a pick is seen. */

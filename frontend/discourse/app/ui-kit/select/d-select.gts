@@ -55,6 +55,7 @@ export type { SelectPasteContext } from "discourse/ui-kit/select/-internals/coor
 
 /** DSelect's arguments and blocks, which recipes reuse for the ones they forward. */
 export interface DSelectSignature {
+  /** The select's arguments. */
   Args: {
     /**
      * The held id, or an array of ids when `@multiple`. The parent owns it and applies `@onChange`.
@@ -382,7 +383,9 @@ export interface DSelectSignature {
     /** Called when the overlay closes; composed with the internal close handling. */
     onClose?: () => void;
   };
+  /** The trigger root, which carries the `d-select` class. */
   Element: HTMLElement;
+  /** The select's blocks. */
   Blocks: {
     /** Custom markup for an option and its resolved config snapshot. */
     option?: [
@@ -500,12 +503,22 @@ interface SelectState extends SelectPanelState {
  *   replacement).
  */
 export default class DSelect extends Component<DSelectSignature> {
+  /** The service that speaks announcements. */
   @service declare a11y: A11y;
+
+  /** The device capabilities service. */
   @service declare capabilities: CapabilitiesService;
+
+  /** The menu service, which opens the list in a menu or a modal. */
   @service declare menu: Menu;
 
+  /** Opens and closes the list, and owns where focus goes. */
   interaction: DSelectInteraction;
 
+  /**
+   * What `DSelect` and `DSelectList` share: the engine, the announcer, the loading feedback and the
+   * listbox.
+   */
   host = new SelectHost({
     getA11y: () => this.a11y,
     args: this.args,
@@ -532,10 +545,16 @@ export default class DSelect extends Component<DSelectSignature> {
     shouldSuppressEntryCount: () => this.presenter.entryFocus !== "none",
   });
 
+  /** The select's engine. */
   engine = this.host.engine;
+
+  /** Decides when loading feedback shows. */
   feedback = this.host.feedback;
+
+  /** Feeds the windowed listbox. */
   listbox = this.host.listbox;
 
+  /** The select's variant and its ARIA. */
   presenter: DSelectPresenter = new DSelectPresenter({
     getArgs: () => this.args,
     engine: this.engine,
@@ -564,6 +583,10 @@ export default class DSelect extends Component<DSelectSignature> {
 
   #listboxId = `d-select-listbox-${guidFor(this)}`;
 
+  /**
+   * @param owner - The owner.
+   * @param args - The select's arguments.
+   */
   constructor(owner: Owner, args: DSelectSignature["Args"]) {
     super(owner, args);
     this.interaction = new DSelectInteraction({

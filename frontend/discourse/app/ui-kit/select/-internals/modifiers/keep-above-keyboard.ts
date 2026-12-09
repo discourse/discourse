@@ -9,8 +9,11 @@ const KEYBOARD_OCCLUSION_TOLERANCE = 4;
 const KEYBOARD_OCCLUSION_MARGIN = 24;
 
 interface KeepAboveKeyboardSignature {
+  /** The query input to keep in view. */
   Element: HTMLElement;
+  /** The modifier's arguments. */
   Args: {
+    /** Reads whether to correct the input's position right now. */
     Positional: [shouldCorrect: () => boolean];
   };
 }
@@ -48,11 +51,21 @@ export default class KeepAboveKeyboard extends Modifier<KeepAboveKeyboardSignatu
     });
   };
 
+  /**
+   * @param owner - The owner.
+   * @param args - The modifier's arguments.
+   */
   constructor(owner: Owner, args: ArgsFor<KeepAboveKeyboardSignature>) {
     super(owner, args);
     registerDestructor(this, () => this.#cleanup());
   }
 
+  /**
+   * Keeps the latest input and reader, and starts listening to the visual viewport once.
+   *
+   * @param element - The query input.
+   * @param positional - The reader that says whether to correct right now.
+   */
   modify(
     element: HTMLElement,
     [shouldCorrect]: KeepAboveKeyboardSignature["Args"]["Positional"]

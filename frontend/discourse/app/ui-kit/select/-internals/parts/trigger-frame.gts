@@ -2,6 +2,7 @@ import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 
 interface TriggerFrameSignature {
+  /** The component's arguments. */
   Args: {
     /** Whether asynchronous selection work is pending. */
     pending: boolean;
@@ -29,6 +30,7 @@ interface TriggerFrameSignature {
     /** Focuses the control when a wrapping label forwards its activation to the sink. */
     onLabelActivate: (event: MouseEvent) => void;
   };
+  /** The call site's blocks, passed through. */
   Blocks: {
     /**
      * The variant-specific trigger middle — the multi chips + query input, the single
