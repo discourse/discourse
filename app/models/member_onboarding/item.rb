@@ -5,25 +5,33 @@ module MemberOnboarding
     self.table_name = "member_onboarding_items"
 
     MAX_ITEMS = 50
-    SEED_LINK_TYPES = {
-      "profile_picture" => "account",
-      "profile" => "profile",
-      "guidelines" => "custom",
-      "notifications" => "notifications",
+    SEEDS = {
+      "profile_picture" => {
+        link_type: "account",
+        selected: true,
+      },
+      "profile" => {
+        link_type: "profile",
+        selected: true,
+      },
+      "guidelines" => {
+        link_type: "custom",
+        url: "/guidelines",
+        selected: true,
+      },
+      "notifications" => {
+        link_type: "notifications",
+      },
     }.freeze
-    DEFAULT_SEEDS = %w[profile_picture profile guidelines].freeze
     EDITABLE_FIELDS = %w[title description link_type url button_text].freeze
 
-    scope :selected, -> { where.not(position: nil).order(:position, :id) }
-    scope :suggested, -> { where(position: nil).where.not(seed_key: nil).order(:id) }
-
     def self.seed!
-      return if where(seed_key: SEED_LINK_TYPES.keys).count == SEED_LINK_TYPES.size
+      return if where(seed_key: SEEDS.keys).count == SEEDS.size
 
       fresh = !exists?
-      SEED_LINK_TYPES.each_key do |seed_key|
+      SEEDS.each_with_index do |(seed_key, seed), index|
         next if exists?(seed_key:)
-        create!(seed_key:, position: fresh ? DEFAULT_SEEDS.index(seed_key) : nil)
+        create!(seed_key:, position: (index if fresh && seed[:selected]))
       end
     end
 
@@ -53,11 +61,12 @@ module MemberOnboarding
     private
 
     def seed_default(field)
+      seed = SEEDS.fetch(seed_key)
       case field
       when "link_type"
-        SEED_LINK_TYPES.fetch(seed_key)
+        seed[:link_type]
       when "url"
-        LinkTypes.settings_path(SEED_LINK_TYPES.fetch(seed_key)) || "/guidelines"
+        seed[:url] || LinkTypes.settings_path(seed[:link_type])
       else
         I18n.t("member_onboarding.items.#{seed_key}.#{field}")
       end

@@ -41,7 +41,7 @@ RSpec.describe MemberOnboardingController do
         "dismissed" => false,
       )
       expect(response.parsed_body["items"].map { |item| item["id"] }).to eq(
-        MemberOnboarding::Item.selected.pluck(:id),
+        MemberOnboarding::Checklist.load.items.map(&:id),
       )
     end
 

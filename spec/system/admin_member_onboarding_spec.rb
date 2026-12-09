@@ -35,9 +35,9 @@ RSpec.describe "Configure member onboarding" do
       "Turn on push notifications to keep up to speed with the community.",
     )
 
-    onboarding.preview_complete("Add a profile picture")
+    onboarding.toggle_preview("Add a profile picture")
     expect(onboarding).to have_progress("1 of 3 complete")
-    onboarding.preview_clear("Add a profile picture")
+    onboarding.toggle_preview("Add a profile picture")
     expect(onboarding).to have_progress("0 of 3 complete")
     onboarding.minimize_preview
     onboarding.expand_preview
@@ -58,7 +58,7 @@ RSpec.describe "Configure member onboarding" do
     page.current_window.resize_to(1400, 1000)
   end
 
-  it "returns unchanged suggestions to the bank without confirmation before and after reload" do
+  it "returns unchanged suggested items to the suggestions without confirmation before and after reload" do
     onboarding.open
     onboarding.remove_item("Add a profile picture")
     expect(onboarding).to have_suggestion("Add a profile picture")
@@ -147,7 +147,7 @@ RSpec.describe "Configure member onboarding" do
     expect(onboarding).to have_preview_link("/my/preferences/profile")
 
     checklist = PageObjects::Pages::MemberOnboardingChecklist.new
-    checklist.complete_with_paused_clock("Add profile picture", preview: true)
+    checklist.complete_with_paused_clock("Add profile picture")
     expect(onboarding).to have_progress("1 of 1 complete")
     expect(checklist).to have_completion_summary
     expect(checklist).to have_countdown_fraction(1)

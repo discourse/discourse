@@ -28,7 +28,7 @@ RSpec.describe "Compare member onboarding" do
       sign_in(admin)
       onboarding.open
       expect(onboarding).to have_progress("0 of 3 complete")
-      onboarding.preview_complete("Add a profile picture")
+      onboarding.toggle_preview("Add a profile picture")
       expect(onboarding).to have_progress("1 of 3 complete")
       onboarding.edit_item("Complete your profile")
       onboarding.editor.field("title").fill_in("Introduce yourself")

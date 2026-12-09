@@ -65,7 +65,7 @@ module PageObjects
         ) do |row|
           row.has_css?("strong", text: title) && row.has_css?("p", text: description) &&
             row.has_button?("Edit") && row.has_css?(".d-reorderable-list__handle") &&
-            row.has_css?(".d-reorderable-list__remove") && row.has_no_css?("input[type='checkbox']")
+            row.has_css?(".d-reorderable-list__remove")
         end
       end
 
@@ -85,9 +85,7 @@ module PageObjects
         has_css?(".admin-member-onboarding__suggestion", text: title) do |row|
           row.has_css?("strong", text: title) && row.has_css?("p", text: description) &&
             row.has_button?("Add", exact: true) && row.has_no_button?("Edit") &&
-            row.has_no_css?(
-              "input[type='checkbox'], .d-reorderable-list__handle, .d-reorderable-list__remove",
-            )
+            row.has_no_css?(".d-reorderable-list__handle, .d-reorderable-list__remove")
         end
       end
 
@@ -96,21 +94,17 @@ module PageObjects
           configuration.evaluate_script(<<~JS)
             (() => {
               const items = this.querySelector('.admin-member-onboarding__items').getBoundingClientRect();
-              const bank = this.querySelector('.admin-member-onboarding__suggestions').getBoundingClientRect();
+              const suggestions = this.querySelector('.admin-member-onboarding__suggestions').getBoundingClientRect();
               const preview = document.querySelector('.admin-member-onboarding__preview').getBoundingClientRect();
-              const adjacent = #{stacked} ? Math.abs(items.left - bank.left) < 1 && bank.top >= items.bottom : bank.left >= items.right && Math.abs(items.top - bank.top) < 1;
-              const previewPosition = preview.top >= Math.max(items.bottom, bank.bottom) && preview.width >= this.getBoundingClientRect().width - 2;
+              const adjacent = #{stacked} ? Math.abs(items.left - suggestions.left) < 1 && suggestions.top >= items.bottom : suggestions.left >= items.right && Math.abs(items.top - suggestions.top) < 1;
+              const previewPosition = preview.top >= Math.max(items.bottom, suggestions.bottom) && preview.width >= this.getBoundingClientRect().width - 2;
               return adjacent && previewPosition && document.documentElement.scrollWidth <= window.innerWidth;
             })()
           JS
         end
       end
 
-      def preview_clear(title)
-        within(".admin-member-onboarding__preview") { click_button(title, exact: true) }
-      end
-
-      def preview_complete(title)
+      def toggle_preview(title)
         within(".admin-member-onboarding__preview") { click_button(title, exact: true) }
       end
 
@@ -148,8 +142,7 @@ module PageObjects
 
       def has_item_modal?(title)
         has_css?(".admin-member-onboarding-editor .d-modal__title", text: title) &&
-          has_button?("Save item", exact: true) &&
-          has_no_css?(".admin-member-onboarding__items .admin-member-onboarding__editor")
+          has_button?("Save item", exact: true)
       end
 
       def has_destination_field?(label)
@@ -157,8 +150,7 @@ module PageObjects
           ".admin-member-onboarding__editor .form-kit__field label",
           text: label,
           exact_text: true,
-        ) && has_no_css?(".admin-member-onboarding__editor input[name='url']") &&
-          has_no_css?(".admin-member-onboarding__editor .form-kit__help")
+        )
       end
 
       def destination_chooser

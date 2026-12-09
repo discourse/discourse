@@ -7461,8 +7461,8 @@ en:
 
         member_onboarding:
           title: "Member onboarding"
-          header_description: "Welcome new members with a checklist tailored to your community."
-          description: "Choose the items members see in their onboarding checklist. Changes are saved automatically."
+          header_description: "Show new members a checklist of first steps that you choose."
+          description: "Choose the items members see in their onboarding checklist. Changes save automatically."
           items: "Checklist items"
           preview: "Member preview"
           add_item: "Add checklist item"
@@ -7472,9 +7472,9 @@ en:
           saved: "Checklist saved."
           empty: "Add your first checklist item to welcome new members."
           remove_confirm: "Remove “%{title}” from the checklist?"
-          suggestions: "Item bank"
-          suggestions_description: "Add these suggestions to your checklist. Removed items return here."
-          suggestions_empty: "All available items are in the checklist."
+          suggestions: "Suggested items"
+          suggestions_description: "Add suggested items to your checklist. A suggested item you remove comes back here."
+          suggestions_empty: "All suggested items are in the checklist."
           add: "Add"
           fields:
             title: "Title"

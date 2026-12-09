@@ -4,7 +4,6 @@ import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { cancel, later } from "@ember/runloop";
 import { service } from "@ember/service";
-import { ajax, updateCsrfToken } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
 import { prefersReducedMotion } from "discourse/lib/utilities";
@@ -15,20 +14,28 @@ import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 import { i18n } from "discourse-i18n";
 
 const COMPLETION_DURATION_MS = 3000;
+const DISMISSAL_TRANSITION_MS = 300;
+
+function isComplete(checklist) {
+  return checklist.completed_ids.length === checklist.items.length;
+}
+
+function progressLabel(checklist) {
+  return i18n("member_onboarding.progress", {
+    count: checklist.completed_ids.length,
+    total: checklist.items.length,
+  });
+}
 
 export default class MemberOnboardingChecklist extends Component {
   @service a11y;
-  @service currentUser;
-  @service session;
 
-  @tracked celebrating = false;
   @tracked saving = false;
   confetti = Array.from({ length: 18 }, (_, index) => index);
 
   #completionTimer;
   #countdownAnimation;
-  @tracked _checklist;
-  @tracked _dismissing = false;
+  @tracked _phase = null;
 
   willDestroy() {
     super.willDestroy(...arguments);
@@ -36,89 +43,40 @@ export default class MemberOnboardingChecklist extends Component {
     this.#countdownAnimation?.cancel();
   }
 
-  get checklist() {
-    return (
-      this.args.previewChecklist ??
-      this._checklist ??
-      this.currentUser?.member_onboarding_checklist
-    );
-  }
-
   get visible() {
     return (
-      this.checklist?.items.length &&
-      (!this.checklist.dismissed || this.completing)
+      this.args.checklist?.items.length &&
+      (!this.args.checklist.dismissed || this.completing)
     );
   }
 
   get items() {
-    return this.checklist.items.map((item) => ({
+    return this.args.checklist.items.map((item) => ({
       ...item,
       href: getURL(item.url),
-      complete: this.checklist.completed_ids.includes(item.id),
+      complete: this.args.checklist.completed_ids.includes(item.id),
     }));
   }
 
+  get phase() {
+    return isComplete(this.args.checklist) ? this._phase : null;
+  }
+
   get completing() {
-    return this.celebrating && this.allComplete;
+    return this.phase !== null;
   }
 
   get dismissing() {
-    return this._dismissing && this.completing;
-  }
-
-  get allComplete() {
-    return this.checklist.completed_ids.length === this.checklist.items.length;
+    return this.phase === "dismissing";
   }
 
   get progress() {
-    return i18n("member_onboarding.progress", {
-      count: this.checklist.completed_ids.length,
-      total: this.checklist.items.length,
-    });
+    return progressLabel(this.args.checklist);
   }
 
   @action
-  async recordLinkClick(item, event) {
-    if (this.args.previewChecklist) {
-      return;
-    }
-    if (event.type === "auxclick" && event.button !== 1) {
-      return;
-    }
-    try {
-      if (!this.session.csrfToken) {
-        await updateCsrfToken();
-      }
-      await fetch(getURL("/member-onboarding/checklist.json"), {
-        method: "PUT",
-        credentials: "same-origin",
-        keepalive: true,
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRF-Token": this.session.csrfToken,
-        },
-        body: JSON.stringify({ clicked_item_id: item.id, seen: true }),
-      });
-    } catch {
-      // Reporting failures must not interfere with following a link.
-    }
-  }
-
-  @action
-  async recordSeen() {
-    if (this.args.previewChecklist) {
-      return;
-    }
-    try {
-      await ajax("/member-onboarding/checklist.json", {
-        type: "PUT",
-        contentType: "application/json",
-        data: JSON.stringify({ seen: true }),
-      });
-    } catch {
-      // A failed impression must not interrupt checklist interactions.
-    }
+  linkClicked(item, event) {
+    this.args.onLinkClick?.(item, event);
   }
 
   @action
@@ -141,7 +99,7 @@ export default class MemberOnboardingChecklist extends Component {
 
   @action
   toggleMinimized() {
-    return this.#save({ minimized: !this.checklist.minimized });
+    return this.#save({ minimized: !this.args.checklist.minimized });
   }
 
   @action
@@ -154,7 +112,7 @@ export default class MemberOnboardingChecklist extends Component {
   }
 
   #beginDismissal() {
-    if (!this.completing || this.dismissing) {
+    if (this.phase !== "celebrating") {
       return;
     }
     cancel(this.#completionTimer);
@@ -163,63 +121,37 @@ export default class MemberOnboardingChecklist extends Component {
       this.#finishCompletion();
       return;
     }
-    this._dismissing = true;
-    // Match the opacity transition in member-onboarding-checklist.scss.
-    this.#completionTimer = later(() => this.#finishCompletion(), 300);
+    this._phase = "dismissing";
+    this.#completionTimer = later(
+      () => this.#finishCompletion(),
+      DISMISSAL_TRANSITION_MS
+    );
   }
 
   #finishCompletion() {
     cancel(this.#completionTimer);
     this.#countdownAnimation?.cancel();
-    this._dismissing = false;
-    this.celebrating = false;
+    this._phase = null;
   }
 
   async #save(data) {
     this.saving = true;
-    const wasComplete =
-      this.checklist.completed_ids.length === this.checklist.items.length;
+    const wasComplete = isComplete(this.args.checklist);
     try {
-      let checklist;
-      if (this.args.previewChecklist) {
-        checklist = { ...this.checklist, ...data };
-        if (data.item_id) {
-          checklist.completed_ids = this.checklist.completed_ids.filter(
-            (id) => id !== data.item_id
-          );
-          if (data.completed) {
-            checklist.completed_ids.push(data.item_id);
-          }
-        }
-        if (
-          data.completed &&
-          checklist.completed_ids.length === checklist.items.length
-        ) {
-          checklist.dismissed = true;
-        }
-        this.args.onPreviewChange(checklist);
-      } else {
-        checklist = await ajax("/member-onboarding/checklist.json", {
-          type: "PUT",
-          contentType: "application/json",
-          data: JSON.stringify({ ...data, seen: true }),
-        });
-        this._checklist = checklist;
-        this.currentUser.set("member_onboarding_checklist", checklist);
-      }
-      this.celebrating =
-        !wasComplete &&
-        checklist.completed_ids.length === checklist.items.length;
+      const checklist = await this.args.onChange(data);
+      const celebrating = !wasComplete && isComplete(checklist);
       cancel(this.#completionTimer);
-      this._dismissing = false;
-      if (this.celebrating) {
+      this._phase = celebrating ? "celebrating" : null;
+      if (celebrating) {
         this.#completionTimer = later(
           () => this.#beginDismissal(),
           COMPLETION_DURATION_MS
         );
       }
       this.a11y.announce(
-        this.celebrating ? i18n("member_onboarding.complete") : this.progress
+        celebrating
+          ? i18n("member_onboarding.complete")
+          : progressLabel(checklist)
       );
     } catch (error) {
       popupAjaxError(error);
@@ -237,7 +169,6 @@ export default class MemberOnboardingChecklist extends Component {
           (if this.dismissing "--dismissing")
         }}
         ...attributes
-        {{didInsert this.recordSeen}}
       >
         <header class="member-onboarding-checklist__header">
           <h2 id="member-onboarding-checklist-title">
@@ -247,16 +178,16 @@ export default class MemberOnboardingChecklist extends Component {
           <DButton
             aria-controls="member-onboarding-checklist-items"
             aria-expanded={{if
-              (or this.checklist.minimized this.completing)
+              (or @checklist.minimized this.completing)
               "false"
               "true"
             }}
             class="btn-transparent member-onboarding-checklist__minimize"
             @action={{this.toggleMinimized}}
             @disabled={{or this.saving this.completing}}
-            @icon={{if this.checklist.minimized "chevron-down" "chevron-up"}}
+            @icon={{if @checklist.minimized "chevron-down" "chevron-up"}}
             @title={{if
-              this.checklist.minimized
+              @checklist.minimized
               "member_onboarding.expand"
               "member_onboarding.minimize"
             }}
@@ -271,8 +202,8 @@ export default class MemberOnboardingChecklist extends Component {
           <label class="member-onboarding-checklist__progress">
             {{this.progress}}
             <progress
-              max={{this.checklist.items.length}}
-              value={{this.checklist.completed_ids.length}}
+              max={{@checklist.items.length}}
+              value={{@checklist.completed_ids.length}}
             >{{this.progress}}</progress>
           </label>
         </header>
@@ -304,7 +235,7 @@ export default class MemberOnboardingChecklist extends Component {
         {{/if}}
         <ul
           class="member-onboarding-checklist__items"
-          hidden={{or this.checklist.minimized this.completing}}
+          hidden={{or @checklist.minimized this.completing}}
           id="member-onboarding-checklist-items"
         >
           {{#each this.items key="id" as |item|}}
@@ -331,10 +262,10 @@ export default class MemberOnboardingChecklist extends Component {
               <a
                 class="btn btn-transparent btn-small btn-link member-onboarding-checklist__action"
                 href={{item.href}}
-                rel={{if @previewChecklist "noopener noreferrer"}}
-                target={{if @previewChecklist "_blank"}}
-                {{on "click" (fn this.recordLinkClick item)}}
-                {{on "auxclick" (fn this.recordLinkClick item)}}
+                rel={{if @openLinksInNewTab "noopener noreferrer"}}
+                target={{if @openLinksInNewTab "_blank"}}
+                {{on "click" (fn this.linkClicked item)}}
+                {{on "auxclick" (fn this.linkClicked item)}}
               >{{item.button_text}}</a>
             </li>
           {{/each}}
