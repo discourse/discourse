@@ -25,10 +25,7 @@ export type SelectionOrigin = (
   };
 };
 
-/**
- * One update: its scope, the `done` barrier the trigger waits on, and the value keys it still
- * owns. Ending normally keeps an already queued commit valid; revoking does not.
- */
+/** One update: its scope, the `done` barrier the trigger waits on, and the value keys it still owns. */
 export class UpdateRecord {
   readonly done: Promise<void>;
   readonly scope: SelectUpdateScope;
@@ -38,7 +35,6 @@ export class UpdateRecord {
   keys: Set<string>;
   asynchronous = false;
   ended = false;
-  revoked = false;
   #controller = new AbortController();
   #resolve!: () => void;
 
@@ -104,7 +100,7 @@ export default class SelectionUpdates {
     }
   }
 
-  /** Runs at the actual emit, including when a transformer defers its callback. */
+  /** Runs at the emit, after change middleware let it through. */
   prepareEmit(
     origin: SelectionOrigin | undefined,
     value: SelectValue
@@ -116,9 +112,6 @@ export default class SelectionUpdates {
     if (!record) {
       return true;
     }
-    if (record.revoked) {
-      return false;
-    }
     record.keys = new Set([
       this.#valueKey(this.#engine.value),
       this.#valueKey(value),
@@ -129,7 +122,6 @@ export default class SelectionUpdates {
   supersede(): void {
     const record = this.#current;
     if (record) {
-      record.revoked = true;
       this.#end(record);
       record.abort();
     }
@@ -191,7 +183,6 @@ export default class SelectionUpdates {
     return (
       this.#current === record &&
       !record.ended &&
-      !record.revoked &&
       !isDestroying(this.#engine) &&
       record.keys.has(this.#valueKey(this.#engine.value))
     );

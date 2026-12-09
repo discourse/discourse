@@ -237,8 +237,6 @@ export default class SelectEngine {
    */
   #lockedKeyCheck = createCache(() => this.#checkLockedKeys());
 
-  /** The newest proposed change, so a deferred one can tell that it was outranked. */
-  #newestChange: { record?: object } | null = null;
   #listComposer: ListComposer;
 
   /** The server source, when the select has a loader; a client source needs none. */
@@ -1628,22 +1626,12 @@ export default class SelectEngine {
       ...this.#changeContext(),
     };
 
-    // The selection-side-effect extension point: the default behavior emits the
-    // controlled `onChange`; registered change middleware wraps it (and
-    // may run `next()` to proceed or skip it).
-    const proposal = (this.#newestChange = { record: origin?.record });
+    // Change middleware wraps the controlled `onChange` and may veto it by not calling `next()`.
     this.#customizations.runChange(() => {
-      // Checked here as well as by each action, against the live value and locks: middleware
-      // may run this step later, and programmatic writes reach it without a removal action.
-      // A later run also yields to any change proposed since, which it would otherwise undo,
-      // unless both are writes of one update, which commit in the order the update made them.
-      const newest = this.#newestChange;
+      // Programmatic writes reach this without a removal action, so locks are checked here.
       if (
-        (newest === proposal ||
-          (proposal.record != null && proposal.record === newest?.record)) &&
         !this.#dropsLockedValue(nextValue) &&
-        this.#selectionUpdates.prepareEmit(origin, nextValue) &&
-        !this.#args.locked
+        this.#selectionUpdates.prepareEmit(origin, nextValue)
       ) {
         const removed = this.removedValues(
           makeArray(this.value) as SelectId[],

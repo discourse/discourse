@@ -7,7 +7,6 @@ import sinon from "sinon";
 import {
   controlledEngine,
   customizeSelects,
-  holdChanges,
 } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import SelectEngine, {
   selectOption,
@@ -1670,54 +1669,6 @@ module("Unit | ui-kit | select | SelectEngine | selectMany", function (hooks) {
     }
     assert.strictEqual(changes.length, 0, "the old clear cannot land");
   });
-
-  test("scoped batches retain authority and deferred commits are revoked by a newer batch", async function (assert) {
-    const queued = holdChanges();
-    const onSelect = sinon.spy();
-    const own = controlledEngine({ multiple: true, onSelect });
-    await own.engine.control.update((scope) => {
-      scope.selectMany([A, B]);
-      assert.true(
-        scope.current,
-        "the batch preserves its scope during middleware"
-      );
-    });
-    assert.false(onSelect.called, "a deferred batch is not reported early");
-    queued.shift()();
-    assert.deepEqual(
-      own.changes.at(-1)[0],
-      [1, 2],
-      "a normal end preserves the deferred batch"
-    );
-    assert.deepEqual(
-      onSelect.args.map(([values]) => values),
-      [[1, 2]],
-      "the batch is reported when it commits"
-    );
-
-    onSelect.resetHistory();
-    const stale = controlledEngine({ multiple: true, onSelect });
-    const gate = deferred();
-    const done = stale.engine.control.update(async (scope) => {
-      scope.selectMany([A, B]);
-      await gate.promise;
-    });
-    stale.engine.control.selectMany([C]);
-    queued.shift()();
-    queued.shift()();
-    gate.resolve();
-    await done;
-    assert.deepEqual(
-      stale.changes.map(([value]) => value),
-      [[3]],
-      "a newer batch blocks the old deferred emit"
-    );
-    assert.deepEqual(
-      onSelect.args.map(([values]) => values),
-      [[3]],
-      "the blocked batch is never reported"
-    );
-  });
 });
 module(
   "Unit | ui-kit | select | SelectEngine | maxLoaded and cursor",
@@ -2158,101 +2109,6 @@ module(
         "the scope adds alongside the locked value without emitting a removal"
       );
     });
-
-    test("rechecks the live locked set when middleware resumes a removal", function (assert) {
-      const queued = holdChanges();
-      const locks = trackedObject({ value: [] });
-      const { engine, changes } = controlledEngine({
-        multiple: true,
-        options: [A, B],
-        value: [A.id, B.id],
-        get lockedValues() {
-          return locks.value;
-        },
-      });
-
-      engine.deselect(A);
-      assert.strictEqual(queued.length, 1, "the removal reached middleware");
-      assert.deepEqual(changes, [], "the removal is still deferred");
-
-      locks.value = [A.id];
-      queued.shift()();
-
-      assert.deepEqual(changes, [], "the now-locked removal cannot commit");
-    });
-
-    test("refuses a deferred clear that drops a newly locked held key", function (assert) {
-      const queued = holdChanges();
-      const value = [A.id, B.id, C.id];
-      const locks = trackedObject({ value: [A.id] });
-      const { engine, changes } = controlledEngine({
-        multiple: true,
-        options: [A, B, C],
-        value,
-        get lockedValues() {
-          return locks.value;
-        },
-      });
-
-      engine.clear();
-      assert.strictEqual(
-        queued.length,
-        1,
-        "the partial clear reached middleware"
-      );
-      assert.deepEqual(changes, [], "the clear is still deferred");
-
-      locks.value = [A.id, B.id];
-      queued.shift()();
-
-      assert.deepEqual(changes, [], "the stale clear is refused as a whole");
-      assert.deepEqual(
-        engine.value,
-        value,
-        "even the unlocked value stays held"
-      );
-    });
-
-    for (const [name, add] of Object.entries({
-      select: (engine) => engine.select(C),
-      selectMany: (engine) => engine.selectMany([C, D]),
-      "EngineControl select": (engine) => engine.control.select(C),
-      "scope selectMany": (engine) =>
-        engine.control.update((scope) => scope.selectMany([C, D])),
-    })) {
-      test(`refuses a deferred ${name} as a whole when it drops a newly held locked key`, async function (assert) {
-        const queued = holdChanges();
-        const locks = trackedObject({ value: [A.id] });
-        const { engine, changes, setValue } = controlledEngine({
-          multiple: true,
-          options: [A, B, C, D],
-          value: [A.id],
-          get lockedValues() {
-            return locks.value;
-          },
-        });
-
-        await add(engine);
-        assert.strictEqual(queued.length, 1, "the addition reached middleware");
-        assert.deepEqual(changes, [], "the addition has not committed");
-
-        const held = [A.id, B.id];
-        setValue(held);
-        locks.value = [...held];
-        queued.shift()();
-
-        assert.deepEqual(
-          changes,
-          [],
-          "no part of the stale addition may commit while dropping the new locked key"
-        );
-        assert.deepEqual(
-          engine.value,
-          held,
-          "the parent's held value survives"
-        );
-      });
-    }
 
     test("protects a locked key held in another form", function (assert) {
       const staff = { id: "staff", name: "Staff" };

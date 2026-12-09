@@ -6,7 +6,6 @@ import sinon from "sinon";
 import {
   controlledEngine,
   customizeSelects,
-  holdChanges,
 } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import { mergeArgs } from "discourse/tests/helpers/ui-kit/select/select-engine-args";
 import SelectEngine, {
@@ -1156,14 +1155,26 @@ module(
       );
     }
 
-    test("payloads reach middleware without publishing to surfaces", async function (assert) {
+    test("payloads reach middleware before they publish to surfaces", async function (assert) {
       const record = { id: "pending", name: "Pending" };
       const state = trackedObject({ value: null });
-      const queued = [];
+      let engine;
       customize((spec) =>
-        spec.change((next, context) => queued.push({ next, context }))
+        spec.change((next, context) => {
+          assert.strictEqual(
+            context.records,
+            record,
+            "middleware receives the provisional record"
+          );
+          assert.notStrictEqual(
+            engine.resolveSingleSync(record.id),
+            record,
+            "the record is not published before next()"
+          );
+          next();
+        })
       );
-      const engine = new SelectEngine(
+      engine = new SelectEngine(
         {
           options: [],
           get value() {
@@ -1177,34 +1188,17 @@ module(
               record,
               "onChange receives the staged record"
             );
-            assert.notStrictEqual(
-              engine.resolveSingleSync(record.id),
-              record,
-              "onChange has not yet applied the controlled value"
-            );
             state.value = value;
           },
         }
       );
       engine.select(selectOption(record, { description: "Pending settings" }));
 
-      assert.strictEqual(
-        queued.length,
-        1,
-        "the change reaches middleware once"
-      );
-      assert.strictEqual(
-        queued[0].context.records,
-        record,
-        "middleware receives the provisional record"
-      );
-      await assertNoPick(assert, engine, record);
-      queued[0].next();
       assertHeldPick(assert, engine, record, "Pending settings");
       assert.strictEqual(
         await engine.resolveSelection(record.id),
         record,
-        "acceptance replaces even a fallback made while middleware was waiting"
+        "acceptance replaces a fallback made while middleware ran"
       );
     });
 
@@ -1402,13 +1396,14 @@ module(
       });
     }
 
-    test("superseded during deferred middleware leaves no trace", async function (assert) {
-      const stale = { id: "stale", name: "Superseded" };
-      const current = { id: "current", name: "Accepted" };
+    test("writes of one update emit their own records and settings", async function (assert) {
+      const first = { id: "first", name: "First record" };
+      const second = {
+        id: "second",
+        name: "Second record",
+      };
       const state = trackedObject({ value: null });
-      const queued = holdChanges();
       const changes = [];
-      const gate = deferred();
       const engine = new SelectEngine(
         {
           options: [],
@@ -1423,89 +1418,22 @@ module(
           },
         }
       );
-      const done = engine.control.update(async (scope) => {
-        scope.select(selectOption(stale, { description: "Stale settings" }));
-        await gate.promise;
+      await engine.control.update((scope) => {
+        scope.select(selectOption(first, { description: "First settings" }));
+        scope.select(selectOption(second, { description: "Second settings" }));
       });
-      engine.select(selectOption(current, { description: "Current settings" }));
-      assert.strictEqual(queued.length, 2, "both changes reached middleware");
-      queued[1]();
-      queued[0]();
-      gate.resolve();
-      await done;
-
-      assert.deepEqual(changes, [current], "the superseded change never emits");
-      assertHeldPick(assert, engine, current, "Current settings");
-      await assertNoPick(assert, engine, stale);
-      engine.setFilter("reset");
-      state.value = stale.id;
-      await assertNoPick(assert, engine, stale);
+      assert.deepEqual(
+        changes,
+        [first, second],
+        "each write emits its own record"
+      );
+      assertHeldPick(assert, engine, second, "Second settings");
+      assert.strictEqual(
+        await engine.resolveSelection(second.id),
+        second,
+        "the last write publishes its own sighting"
+      );
     });
-
-    for (const sameKey of [false, true]) {
-      test(`queued emits commit their own ${sameKey ? "same-key" : "different-key"} records and settings`, async function (assert) {
-        const first = { id: "first", name: "First record" };
-        const second = {
-          id: sameKey ? first.id : "second",
-          name: "Second record",
-        };
-        const state = trackedObject({ value: null });
-        const queued = holdChanges();
-        const changes = [];
-        const engine = new SelectEngine(
-          {
-            options: [],
-            get value() {
-              return state.value;
-            },
-          },
-          {
-            onChange: (value, record) => {
-              changes.push(record);
-              state.value = value;
-            },
-          }
-        );
-        await engine.control.update((scope) => {
-          scope.select(selectOption(first, { description: "First settings" }));
-          scope.select(
-            selectOption(second, { description: "Second settings" })
-          );
-        });
-        assert.strictEqual(
-          queued.length,
-          2,
-          "each emit has its own continuation"
-        );
-        queued[0]();
-        assert.strictEqual(
-          changes[0],
-          first,
-          "the first payload keeps its record"
-        );
-        assertHeldPick(assert, engine, first, "First settings");
-        assert.strictEqual(
-          await engine.resolveSelection(first.id),
-          first,
-          "the first application publishes only its own sighting"
-        );
-        if (!sameKey) {
-          await assertNoPick(assert, engine, second);
-        }
-        queued[1]();
-        assert.strictEqual(
-          changes[1],
-          second,
-          "the second payload keeps its record"
-        );
-        assertHeldPick(assert, engine, second, "Second settings");
-        assert.strictEqual(
-          await engine.resolveSelection(second.id),
-          second,
-          "the second application publishes its own sighting"
-        );
-      });
-    }
 
     for (const authority of [
       "valueRecords",

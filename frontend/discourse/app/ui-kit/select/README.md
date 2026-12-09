@@ -370,8 +370,7 @@ id (so `3` locks `"3"`, and `@normalizeKey` applies). It is for values the calle
 such as groups a setting requires.
 
 - Removing a locked value does nothing, from a chip, the strip, an option, the keyboard, an
-  action option, a customization or `control.update()`. Every change is checked again when it commits, so a
-  change deferred by `change` middleware can't drop a value locked meanwhile.
+  action option, a customization or `control.update()`.
 - "Clear all", `clear()` and Backspace or Delete on a static root remove the other values and keep
   the locked ones, with `reason: "clear"`. With only locked values held, the clear button hides and
   clearing does nothing. A partial clear is announced by what it removed.
@@ -980,7 +979,7 @@ Each method on `spec` appends a callback. Callbacks for the same point compose i
 | `optionAttributes(fn)` | for each option | `(attributes, ctx) => void`. Mutates `attributes.classes` and `attributes.title`. |
 | `config(fn)` | when presentation is read | `(current, ctx) => partial`. Returns overrides. |
 | `load(fn)` | once per query, `@load` selects only | `(load, ctx) => load`. Must return a function. |
-| `change(fn)` | on each selection change | `(next, ctx)`. Call `next()` to continue. |
+| `change(fn)` | on each selection change | `(next, ctx)`. Call `next()` before returning to continue. |
 
 **`content`** gets options and returns the next list. Read a record through `option.record`, and
 change what an option does with `option.with(settings)`, where `undefined` keeps a setting and
@@ -1031,10 +1030,11 @@ query. Its context includes `loadContext`, the query's snapshot of `@loadContext
 change starts a new query. A mode flip without a filter change needs a changed `@loadContext`
 entry or `control.reload()`; otherwise it applies at the next query.
 
-**`change`** wraps the controlled `@onChange`. Not calling `next()` vetoes the change, and calling
-it later defers it. A deferred `next()` still checks whether the change was superseded, and a
-second call does nothing. A middleware may be async, for example to `await next()` and then
-`control.reload()`. The context adds `value` and `records`, the change being made, and `control`.
+**`change`** wraps the controlled `@onChange`. Call `next()` before returning to let the change
+through; not calling it vetoes the change. A `next()` called after the middleware returned does
+nothing and warns in development, and a second call does nothing. To confirm a change first, do
+it at the call site's `@onChange`. The context adds `value` and `records`, the change being made,
+and `control`.
 
 ### Contexts
 
@@ -1050,8 +1050,7 @@ Both default to a frozen empty object, so `context.kindContext.scope` is always 
 Derived values such as labels are recipe config, not `kindContext`.
 
 `content`, `optionAttributes`, `load` and `change` contexts also carry `config`, a frozen snapshot of the
-resolved core and recipe values. A change middleware and the emit it lets through share one
-snapshot, so a deferred `next()` emits the values the middleware saw.
+resolved core and recipe values.
 
 `content`, `optionAttributes` and `config` run while the list renders, so they must be pure. They must not
 write tracked state or call `update()` or any control or scope verbs. Those are for event time,
@@ -1139,8 +1138,7 @@ a closed panel, or destruction supersedes the scope and aborts its signal. Closi
 resets and reloads do not. A parent value change can make `scope.current` false; a reordered
 multi value counts as a change. Reading `current` does not abort the signal, and the scope can
 become current again if the parent value changes back. An attempted write while stale
-supersedes the scope. Once work ends, its scope is no longer current. A deferred
-`change` commit may still finish after a normal end, but cannot commit after supersession.
+supersedes the scope. Once work ends, its scope is no longer current.
 
 While async work is pending, the trigger shows selection loading feedback and a spinner.
 Synchronous work has no loading flash. Programmatic single sets and re-picks are announced;

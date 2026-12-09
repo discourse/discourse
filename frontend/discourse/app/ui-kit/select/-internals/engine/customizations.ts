@@ -269,13 +269,10 @@ type Loader = NonNullable<SelectEngineInit["load"]>;
 type Wrap = (entry: SelectOptionLike) => SelectOption;
 /** A load step wraps or replaces the previous loader. */
 type Load = (load: Loader, context: SelectLoadContext) => Loader;
-/** A continuation can be held, vetoed, or awaited, but only runs once. */
-type Next = () => void | Promise<void>;
-/** Change middleware: call `next` to continue, or skip it to veto. */
-type Change = (
-  next: Next,
-  context: SelectChangeContext
-) => void | Promise<void>;
+/** Continues a change; only its first call before the middleware returns counts. */
+type Next = () => void;
+/** Change middleware: call `next` before returning to continue, or skip it to veto. */
+type Change = (next: Next, context: SelectChangeContext) => void;
 
 /** Declare-only builder, valid only during its synchronous setup. */
 export interface SelectCustomizationSpec {
@@ -658,50 +655,57 @@ export default class SelectCustomizations {
     return current;
   }
 
-  /** Runs once-only continuations without reporting errors originating downstream. */
-  runChange(
-    defaultStep: Next,
-    context: SelectChangeContext
-  ): void | Promise<void> {
-    const run = (index: number): void | Promise<void> => {
+  /**
+   * Runs the change middleware around `defaultStep`. Each middleware must call `next()` before it
+   * returns, or the change is vetoed. Errors from later steps or the consumer reach the caller
+   * unreported.
+   */
+  runChange(defaultStep: () => void, context: SelectChangeContext): void {
+    const run = (index: number): void => {
       const step = this.#steps.change[index];
       if (!step) {
-        return defaultStep();
+        defaultStep();
+        return;
       }
       let called = false;
-      const downstreamErrors = new Set<unknown>();
-      const forwardError = (error: unknown): never => {
-        downstreamErrors.add(error);
-        throw error;
-      };
+      let returned = false;
+      let downstreamError: { error: unknown } | null = null;
       const next: Next = () => {
+        if (returned) {
+          if (DEBUG) {
+            warn(
+              "DSelect: a change customization called next() after it returned, so the change was dropped. Call it before returning.",
+              false,
+              { id: "discourse.d-select.late-change-next" }
+            );
+          }
+          return;
+        }
         if (called) {
           return;
         }
         called = true;
         try {
-          const result = run(index + 1);
-          return result && Promise.resolve(result).catch(forwardError);
+          run(index + 1);
         } catch (error) {
-          return forwardError(error);
-        }
-      };
-      const onError = (error: unknown): void | Promise<void> => {
-        if (downstreamErrors.has(error)) {
+          downstreamError = { error };
           throw error;
         }
-        return withTransformerErrorHandling(() => {
-          throw error;
-        }, next);
       };
       try {
-        const result = step(next, context);
-        return result && Promise.resolve(result).catch(onError);
+        step(next, context);
       } catch (error) {
-        return onError(error);
+        if (downstreamError?.error === error) {
+          throw error;
+        }
+        withTransformerErrorHandling(() => {
+          throw error;
+        }, next);
+      } finally {
+        returned = true;
       }
     };
-    return run(0);
+    run(0);
   }
 
   /**

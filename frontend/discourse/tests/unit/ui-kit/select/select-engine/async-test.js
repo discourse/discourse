@@ -7,7 +7,6 @@ import { INPUT_DELAY } from "discourse/lib/environment";
 import {
   controlledEngine,
   customizeSelects,
-  holdChanges,
 } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import LoadFeedbackTracker from "discourse/ui-kit/select/-internals/coordinators/load-feedback";
 import {
@@ -355,38 +354,11 @@ module(
       );
     });
 
-    test("two writes still apply when a change customization defers or vetoes", async function (assert) {
-      const queued = [];
-      let mode = "defer";
+    test("an update's vetoed writes emit nothing", async function (assert) {
       customizeSelects((selects) =>
-        selects.forAll((spec) =>
-          spec.change((next) => {
-            if (mode === "defer") {
-              queued.push(next);
-            }
-          })
-        )
+        selects.forAll((spec) => spec.change(() => {}))
       );
 
-      const deferring = controlledEngine({
-        options: [A, B, C],
-        multiple: true,
-      });
-      let writes = 0;
-      await deferring.engine.control.update(async (scope) => {
-        scope.select(A);
-        writes++;
-        scope.select(B);
-        writes++;
-      });
-      assert.strictEqual(writes, 2, "the work ran to the end");
-      assert.strictEqual(
-        queued.length,
-        2,
-        "both writes reached the transformer"
-      );
-
-      mode = "veto";
       let vetoedScope;
       const vetoing = controlledEngine({ options: [A, B], value: null });
       await vetoing.engine.control.update(async (scope) => {
@@ -646,159 +618,28 @@ module(
       await reorderDone;
     });
 
-    test("an update's own deferred change neither supersedes it nor survives a later supersession", async function (assert) {
-      const queued = holdChanges();
-
-      const own = controlledEngine({ options: [A, B] });
-      const gate = deferred();
-      let ownScope;
-      const ownDone = own.engine.control.update(async (scope) => {
-        ownScope = scope;
-        scope.select(A);
-        await gate.promise;
-      });
-      assert.true(ownScope.current, "its own write does not supersede it");
-      gate.resolve();
-      await ownDone;
-      queued.shift()();
-      assert.deepEqual(
-        own.changes.map(([value]) => value),
-        [1],
-        "a deferred change commits after a normal end"
+    test("change middleware that calls next() after returning vetoes the change", function (assert) {
+      const queued = [];
+      customizeSelects((selects) =>
+        selects.forAll((spec) => spec.change((next) => queued.push(next)))
       );
-
-      const stale = controlledEngine({ options: [A, B] });
-      const staleGate = deferred();
-      const staleDone = stale.engine.control.update(async (scope) => {
-        scope.select(A);
-        await staleGate.promise;
-      });
-      stale.engine.select(B);
-      const [ownNext, manualNext] = queued.splice(0);
-      manualNext();
-      ownNext();
-      staleGate.resolve();
-      await staleDone;
-      assert.deepEqual(
-        stale.changes.map(([value]) => value),
-        [2],
-        "a superseded update's queued change never overwrites the newer pick"
-      );
-    });
-
-    for (const [label, supersede] of [
-      ["new interaction intent", (engine) => engine.supersedeUpdate()],
-      [
-        "an update that writes nothing",
-        (engine) => engine.control.update(() => {}),
-      ],
-    ]) {
-      test(`a deferred change of an update superseded by ${label} never commits`, async function (assert) {
-        const queued = holdChanges();
-
-        const { engine, changes } = controlledEngine({ options: [A, B] });
-        const gate = deferred();
-        const done = engine.control.update(async (scope) => {
-          scope.select(A);
-          await gate.promise;
-        });
-        await supersede(engine);
-        queued.shift()();
-        gate.resolve();
-        await done;
-        assert.deepEqual(
-          changes,
-          [],
-          "the superseded update's write is dropped though nothing newer was proposed"
-        );
-      });
-    }
-
-    test("a deferred change never commits once a newer change exists", async function (assert) {
-      const queued = holdChanges();
-
-      const alone = controlledEngine({ options: [A, B] });
-      alone.engine.select(A);
-      queued.shift()();
-      assert.deepEqual(
-        alone.changes.map(([value]) => value),
-        [1],
-        "a late change with no newer pick commits"
-      );
-
+      const warn = sinon.stub(console, "warn");
       const onSelect = sinon.spy();
-      const picks = controlledEngine({ options: [A, B], onSelect });
-      picks.engine.select(A);
-      picks.engine.select(B);
-      const [olderPick, newerPick] = queued.splice(0);
-      newerPick();
-      olderPick();
-      assert.deepEqual(
-        picks.changes.map(([value]) => value),
-        [2],
-        "an older pick's late change does not undo the newer pick"
-      );
-      assert.deepEqual(
-        onSelect.args.map(([values]) => values),
-        [2],
-        "the dropped pick reports no selection"
-      );
-
-      const pending = controlledEngine({ options: [A, B] });
-      pending.engine.select(A);
-      pending.engine.select(B);
-      const [first, second] = queued.splice(0);
-      first();
-      second();
-      assert.deepEqual(
-        pending.changes.map(([value]) => value),
-        [2],
-        "a newer pick still waiting on its own change already outranks an older one"
-      );
-
-      const adds = controlledEngine({
-        options: [A, B, C],
-        multiple: true,
-        value: [1],
+      const { engine, changes } = controlledEngine({
+        options: [A, B],
+        onSelect,
       });
-      adds.engine.select(B);
-      adds.engine.select(C);
-      const [addB, addC] = queued.splice(0);
-      addC();
-      addB();
-      assert.deepEqual(
-        adds.changes.map(([value]) => value),
-        [[1, 3]],
-        "an older add is neither replayed nor merged into the newer one"
-      );
 
-      const destroyed = controlledEngine({ options: [A, B] });
-      destroyed.engine.select(A);
-      destroy(destroyed.engine);
+      engine.select(A);
       queued.shift()();
-      assert.deepEqual(
-        destroyed.changes,
-        [],
-        "a select destroyed before the late change commits nothing"
-      );
-    });
 
-    test("an ended update's deferred change never overwrites a newer pick", async function (assert) {
-      const queued = holdChanges();
-
-      const ended = controlledEngine({ options: [A, B] });
-      await ended.engine.control.update(async (scope) => {
-        scope.select(A);
-      });
-      ended.engine.select(B);
-      const [updateNext, pickNext] = queued.splice(0);
-      pickNext();
-      updateNext();
-      assert.deepEqual(
-        ended.changes.map(([value]) => value),
-        [2],
-        "an ended update's late change does not undo a newer pick"
+      assert.deepEqual(changes, [], "a late next() commits nothing");
+      assert.false(onSelect.called, "a late next() reports no selection");
+      assert.true(
+        warn.calledWithMatch("next()"),
+        "a late next() warns in development"
       );
+      warn.restore();
     });
 
     test("in a multi-select a manual add drops the async add", async function (assert) {
@@ -914,33 +755,6 @@ module(
           `${name}: a locked select emits no change`
         );
       }
-    });
-
-    test("a change deferred by a customization does not commit once the select is locked", function (assert) {
-      const queued = holdChanges();
-
-      let locked = false;
-      const { engine, changes } = controlledEngine({
-        options: [A, B],
-        multiple: true,
-        locked: () => locked,
-      });
-
-      engine.select(A, { programmatic: true });
-      assert.strictEqual(
-        queued.length,
-        1,
-        "the customization deferred the change"
-      );
-
-      locked = true;
-      queued[0]();
-
-      assert.strictEqual(
-        changes.length,
-        0,
-        "the deferred change is dropped because the select locked meanwhile"
-      );
     });
 
     test("scope writes are refused while the select is locked", async function (assert) {

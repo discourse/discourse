@@ -53,16 +53,3 @@ export function controlledEngine(opts = {}) {
   );
   return { engine, changes, setValue: (next) => (state.value = next) };
 }
-
-/**
- * Holds every select's change continuations until the test calls them.
- *
- * @returns {Array<Function>} The queued continuations, in the order the changes were made.
- */
-export function holdChanges() {
-  const queued = [];
-  customizeSelects((selects) =>
-    selects.forAll((spec) => spec.change((next) => queued.push(next)))
-  );
-  return queued;
-}

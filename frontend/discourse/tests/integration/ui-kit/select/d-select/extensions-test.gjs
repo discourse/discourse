@@ -26,10 +26,7 @@ import {
   optionWithText,
   probedEngine,
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
-import {
-  customizeSelects,
-  holdChanges,
-} from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
+import { customizeSelects } from "discourse/tests/helpers/ui-kit/select/select-customization-helpers";
 import {
   disableVirtualization,
   enableVirtualization,
@@ -882,20 +879,16 @@ module(
       );
     });
 
-    test("an async update leaves hand picks unannounced, even when deferred", async function (assert) {
-      const queued = holdChanges();
-
+    test("an async update leaves hand picks unannounced", async function (assert) {
       await openApple(ITEMS);
       await click(optionWithText("Banana"));
-      queued.shift()();
-      await settled();
 
       assert
         .dom("input[role='combobox']")
-        .hasValue("Banana", "the deferred hand pick applied");
+        .hasValue("Banana", "the hand pick applied");
       assert.false(
         politeText().includes("Selected"),
-        "a hand pick, deferred or not, is not announced"
+        "a hand pick is not announced"
       );
     });
 

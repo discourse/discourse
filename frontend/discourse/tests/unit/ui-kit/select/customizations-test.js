@@ -1,5 +1,4 @@
 import { trackedObject } from "@ember/reactive/collections";
-import { settled } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -585,28 +584,6 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
       assert.deepEqual(changes, [2], "one emit");
     });
 
-    test("a rejected async middleware falls through once", async function (assert) {
-      disableThrowingApplyExceptionOnTests();
-      customizeSelects((selects) =>
-        selects.forAll((spec) =>
-          spec.change(async () => {
-            await Promise.resolve();
-            throw new Error("async boom");
-          })
-        )
-      );
-
-      const { engine, changes } = controlled();
-      engine.select(ITEMS[1]);
-      await settled();
-
-      assert.deepEqual(changes, [2], "the change is emitted once");
-      assert.true(
-        this.reported.some((detail) => detail.error?.message === "async boom"),
-        "the rejection is reported"
-      );
-    });
-
     test("a second next() does not emit twice", function (assert) {
       let ran = 0;
       customizeSelects((selects) =>
@@ -735,31 +712,6 @@ module("Unit | ui-kit | select | customizations", function (hooks) {
         1,
         "the invalid step is reported"
       );
-    });
-
-    test("a rejection after an awaited next() replays nothing downstream", async function (assert) {
-      disableThrowingApplyExceptionOnTests();
-      const calls = [];
-      customizeSelects((selects) =>
-        selects.forAll((spec) => {
-          spec.change(async (next) => {
-            await next();
-            throw new Error("after await");
-          });
-          spec.change((next) => {
-            calls.push("inner");
-            next();
-          });
-        })
-      );
-      const { engine, changes } = controlled();
-
-      engine.select(ITEMS[1]);
-      await settled();
-
-      assert.deepEqual(calls, ["inner"], "the inner middleware ran once");
-      assert.deepEqual(changes, [2], "the change was emitted once");
-      assert.strictEqual(this.reported.length, 1, "the rejection is reported");
     });
   });
 });
@@ -1032,49 +984,6 @@ module(
       } finally {
         warn.restore();
       }
-    });
-
-    test("a deferred emit keeps its snapshot after live values change", async function (assert) {
-      const state = trackedObject({ prefix: "before" });
-      let resume, context, emitted;
-      customizeSelects((selects) =>
-        selects.forKind("recipe", (spec) =>
-          spec.change((next, ctx) => {
-            resume = next;
-            context = ctx;
-          })
-        )
-      );
-      const engine = new SelectEngine(
-        {
-          kind: "recipe",
-          get kindConfig() {
-            return { prefix: state.prefix };
-          },
-        },
-        { onChange: (_value, _item, change) => (emitted = change) }
-      );
-
-      engine.select({ id: 1 });
-      state.prefix = "after";
-      assert.strictEqual(
-        engine.config.prefix,
-        "after",
-        "the live config moved on"
-      );
-
-      await resume();
-      assert.strictEqual(
-        emitted.config,
-        context.config,
-        "the middleware and the emit share the snapshot"
-      );
-      assert.strictEqual(
-        emitted.config.prefix,
-        "before",
-        "the deferred emit keeps the original values"
-      );
-      assert.true(Object.isFrozen(emitted.config), "the snapshot is frozen");
     });
   }
 );
