@@ -1,8 +1,76 @@
-import type { SelectConfig, SelectPresentationArgs } from "./extensions.ts";
 import type { SelectResolvedOption } from "./resolved-option.ts";
 import type { SelectOption, SelectOptionLike } from "./select-option.ts";
-import type { SelectKindTexts, SelectTextWrapper } from "./select-texts.ts";
+import type {
+  SelectKindTexts,
+  SelectTexts,
+  SelectTextWrapper,
+} from "./select-texts.ts";
 import type { SelectionOrigin } from "./selection-updates.ts";
+
+/** Core presentation values that extensions may override. */
+export interface SelectPresentationConfig {
+  /** The caret glyph, optionally chosen separately for each menu state. */
+  caretIcon?:
+    | string
+    | Readonly<{
+        /** The glyph while the menu is open. */
+        open?: string;
+        /** The glyph while the menu is closed. */
+        closed?: string;
+      }>;
+  /** Suppresses trigger text when `texts.ariaLabel` supplies its accessible name. */
+  iconOnly?: boolean;
+  /**
+   * Every text the select draws or speaks, merged per entry over the layers below.
+   *
+   * @see SelectText
+   */
+  texts?: SelectTexts;
+  /** A decorative trailing icon in a search field that is not the trigger. */
+  searchIcon?: string;
+  /** Shows a status line, with a spinner, above the loading skeleton; off by default. */
+  loadingStatus?: boolean;
+  /** A decorative leading trigger icon. */
+  icon?: string;
+  /** Whether the trigger shows its caret. */
+  showCaret?: boolean;
+  /**
+   * How the value can be emptied. `"keyboard"` (the default) lets Backspace and Delete empty it;
+   * `"button"` also shows a clear control; `"never"` keeps a single value, which then can't take
+   * a none option. A multi-select removes chips in every mode.
+   */
+  clearMode?: SelectClearMode;
+  /** Adds a single-select "none" row that clears the value; off by default. */
+  noneOption?: boolean;
+  /** Says the field is required. It only announces: nothing stops the value being emptied. */
+  ariaRequired?: boolean;
+  /** An additive lock: a later extension cannot remove it. */
+  disabled?: boolean;
+}
+
+/** How a select's value can be emptied; see {@link SelectPresentationConfig.clearMode}. */
+export type SelectClearMode = "never" | "keyboard" | "button";
+
+/** The call site's presentation arguments, read before extensions. */
+export interface SelectPresentationArgs extends SelectPresentationConfig {
+  /** Id of the caller's visible caption, which names the control instead of `texts.ariaLabel`. */
+  ariaLabelledBy?: string;
+  /** Icon marking the held options, or `false` for no marker in a single select. */
+  selectedIcon?: string | false | null;
+}
+
+/** Core and declared recipe values, resolved together into an immutable snapshot. */
+export type SelectConfig = Readonly<
+  SelectPresentationConfig & Record<string, unknown>
+>;
+
+/** The attributes an attributes step adds to an option's element; fresh for every evaluation. */
+export interface SelectOptionAttributes {
+  /** Classes appended to the core classes; falsy entries are ignored. */
+  classes: (string | false | null | undefined | 0)[];
+  /** An explicit tooltip; a record's own title is never used implicitly. */
+  title: string | undefined;
+}
 
 /**
  * A single record's value id. Records carry arbitrary, dynamically-keyed fields, so the

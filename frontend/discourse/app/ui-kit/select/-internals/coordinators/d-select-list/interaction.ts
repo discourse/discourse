@@ -4,15 +4,15 @@ import { action } from "@ember/object";
 import { cancel, schedule } from "@ember/runloop";
 import { modifier } from "ember-modifier";
 import type { DRovingFocusApi } from "discourse/ui-kit/modifiers/d-roving-focus";
+import type DSelectListPresenter from "discourse/ui-kit/select/-internals/coordinators/d-select-list/presenter";
 import { handleFieldKeydown } from "discourse/ui-kit/select/-internals/coordinators/field-keyboard";
+import { isTouchScreenReader } from "discourse/ui-kit/select/-internals/coordinators/interaction-modality";
 import type SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/select-announcer";
-import type SelectListPresenter from "discourse/ui-kit/select/-internals/coordinators/select-list-presenter";
 import type WindowedListCoordinator from "discourse/ui-kit/select/-internals/coordinators/windowed-list-coordinator";
-import { isTouchScreenReader } from "discourse/ui-kit/select/-internals/interaction-modality";
 import type SelectEngine from "discourse/ui-kit/select/select-engine";
 
 /** Owns focus and cursor authority for a list that stays mounted while unfocused. */
-export default class SelectListInteraction {
+export default class DSelectListInteraction {
   @tracked filterInput: HTMLInputElement | null = null;
   @tracked focused = false;
   @tracked listboxElement: HTMLElement | null = null;
@@ -53,7 +53,7 @@ export default class SelectListInteraction {
 
   #engine: SelectEngine;
   #listbox: WindowedListCoordinator;
-  #presenter: SelectListPresenter;
+  #presenter: DSelectListPresenter;
   #platform: { isIOS: boolean; isAndroid: boolean };
   #root: HTMLElement | null = null;
   #roving: DRovingFocusApi | null = null;
@@ -123,7 +123,7 @@ export default class SelectListInteraction {
     /** The mounted results coordinator. */
     listbox: WindowedListCoordinator;
     /** Live presentation and lock state. */
-    presenter: SelectListPresenter;
+    presenter: DSelectListPresenter;
     /** The device's platform flags. */
     platform: { isIOS: boolean; isAndroid: boolean };
   }) {

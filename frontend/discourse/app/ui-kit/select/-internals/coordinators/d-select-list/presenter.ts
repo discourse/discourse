@@ -7,7 +7,7 @@ import SelectPresenterBase, {
 import type SelectEngine from "discourse/ui-kit/select/select-engine";
 
 /** Presentation for `DSelectList`, an always-open searchable select. */
-export default class SelectListPresenter
+export default class DSelectListPresenter
   extends SelectPresenterBase
   implements OptionsPresenter
 {

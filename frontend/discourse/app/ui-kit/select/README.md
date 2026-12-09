@@ -433,7 +433,7 @@ Touch screen readers ignore `aria-activedescendant`. When a session starts on iO
 and the latest interaction carried no key or pointer press (a screen reader's double-tap
 or focus move), that session moves real focus through the results instead: the input
 points at no option, no option is pre-activated, and a pick does not pull focus back to the
-input. The shared `ui-kit/select/-internals/interaction-modality` tracker records that signal.
+input. The shared `ui-kit/select/-internals/coordinators/interaction-modality` tracker records that signal.
 
 The input keeps a minimum width and wraps onto its own line rather than shrinking. The
 field scrolls within `--d-select-field-max-height` (default `8em`) and keeps the focused
@@ -526,8 +526,27 @@ about a menu or a screen reader. Coordinators read engine state and call its met
 that needs the DOM, focus or timing belongs in a coordinator; a rule that holds with no screen at
 all belongs in the engine.
 
-- `-internals/engine/`: the headless layer behind `SelectEngine`. The engine stays the single
-  stable identity, because extensions key on its instance.
+### Layout
+
+`-internals/` has one folder per layer: `engine/`, `coordinators/` and `parts/`. A file directly in
+a layer folder is shared by both components. A `d-select/` or `d-select-list/` subfolder holds
+what only that component uses.
+
+```
+-internals/
+  engine/
+  coordinators/
+    d-select/
+    d-select-list/
+  parts/
+    d-select/
+```
+
+Tests follow the same layout: `tests/unit/ui-kit/select/{engine,coordinators}/` and
+`tests/integration/ui-kit/select/{d-select,d-select-list,recipes}/`.
+
+- `engine/`: the headless layer behind `SelectEngine`. The engine stays the single stable
+  identity, because extensions key on its instance.
   - `select-sources.ts`: reactive state, and the paged source with one `PagedQuery` per query.
   - `select-args.ts`: the call-site arguments read live, the keys read once, and defaults that
     depend on several arguments.
@@ -537,35 +556,41 @@ all belongs in the engine.
   - `resolved-option.ts`: the resolved option blocks receive for each value.
   - `value-resolver.ts`: value-to-record resolution and its caches.
   - `selection-updates.ts`: who may write during `control.update`.
-  - `extensions.ts`: the `d-select-extensions` tiers and their config.
+  - `extensions.ts`: the `d-select-extensions` tiers and their steps.
   - `select-texts.ts`: text layers, defaults and validation.
   - `engine-control.ts`: the control a recipe or extension receives.
-  - `types.ts`: the engine's public types.
+  - `types.ts`: the engine's public types, including the config a select resolves.
+  - `legacy-select-kit-notice.ts`: reports `api.modifySelectKit` callbacks that targeted a
+    replaced select-kit component, which no longer run. Removed at cleanup.
 
   The selection operations, limits and the order of change events live on `SelectEngine` itself.
-- `-internals/coordinators/`: component-side classes that render nothing. Each is built once and
+- `coordinators/`: component-side classes that render nothing. Each is built once and
   configured with the component's `args` and callbacks; none holds the component.
-  - `select-host.ts`: engine construction, selection, source context and helper ownership.
+  - `select-host.ts`: builds the engine and the helpers below, and forwards changes.
   - `select-presenter-base.ts`: shared presentation and the options presenter contract.
-  - `variant-presenter.ts`: `DSelect`'s variant and ARIA policy.
-  - `select-list-presenter.ts`: the same for `DSelectList`.
   - `select-announcer.ts`: which screen-reader announcement wins.
   - `windowed-list-coordinator.ts`: windowing, kept-mounted and sticky rows, jumps.
-  - `interaction-coordinator.ts`: `DSelect`'s open and close, focus and pointer session.
-  - `select-list-interaction.ts`: focus and the cursor for `DSelectList`.
-  - `field-keyboard.ts`: keys in the query input that move between the field and its chips.
   - `load-feedback.ts`: loading timers and skeleton sizing.
-- `-internals/parts/`: the rendering subcomponents. The trigger pieces are `trigger-frame`,
-  `combobox-query-input`, `multi-chips`, `single-trigger-display` and `held-value`. Both
-  components share `select-panel` (search field, limit hint, strip, async list shell, listbox and
-  rows), `select-option-content` (the option element) and `selection-strip`. Parts receive the
-  shared helper objects (`@engine`, `@presenter`, …) and add no wrapper DOM.
-- `-internals/modifiers/`: `keep-above-keyboard.ts` (the iOS keyboard correction) and
-  `measure-placeholder.ts` (keeps a long placeholder whole beside chips).
-- `-internals/interaction-modality.ts`: whether the last interaction was a key, a pointer or
-  assistive technology.
-- `-internals/legacy-select-kit-notice.ts`: reports `api.modifySelectKit` callbacks that
-  targeted a replaced select-kit component, which no longer run. Removed at cleanup.
+  - `field-keyboard.ts`: keys in the query input that move between the field and its chips.
+  - `interaction-modality.ts`: whether the last interaction was a key, a pointer or assistive
+    technology.
+  - `d-select/presenter.ts` (`DSelectPresenter`): `DSelect`'s variant and ARIA policy.
+  - `d-select/interaction.ts` (`DSelectInteraction`): `DSelect`'s open and close, focus and
+    pointer session.
+  - `d-select-list/presenter.ts` (`DSelectListPresenter`): the same presentation for
+    `DSelectList`.
+  - `d-select-list/interaction.ts` (`DSelectListInteraction`): focus and the cursor for
+    `DSelectList`.
+- `parts/`: the rendering subcomponents. Parts receive the shared helper objects (`@engine`,
+  `@presenter`, …) and add no wrapper DOM.
+  - `select-panel.gts`: the search field, limit hint, strip, async list shell, listbox and rows.
+  - `select-option-content.gts`: one option element.
+  - `selection-strip.gts`: the held values listed inside the panel.
+  - `multi-chips.gts`, `combobox-query-input.gts`, `held-value.gts` and `trigger-frame.gts`: the
+    field pieces.
+  - `keep-above-keyboard.ts`: the iOS keyboard correction.
+  - `measure-placeholder.ts`: keeps a long placeholder whole beside chips.
+  - `d-select/single-trigger-display.gts`: what a single `DSelect`'s trigger shows.
 
 ### Why the panel is portaled
 
@@ -1330,7 +1355,7 @@ Selection (`d-select.gts`, `-internals/engine/list-composer.ts`):
 Presentation:
 
 - `@caretIcon={{hash open closed}}` sets the caret, and extensions override it as the core
-  `caretIcon` config key (`-internals/coordinators/variant-presenter.ts`,
+  `caretIcon` config key (`-internals/coordinators/d-select/presenter.ts`,
   `-internals/engine/extensions.ts`). A recipe never tracks open state to draw its own.
 - `@texts` (`ariaLabel`, `placeholder`), `@ariaLabelledBy`, `@id` and `@describedBy` name and
   describe the control. A recipe sets its own defaults through `@kindTexts` and forwards `@texts`

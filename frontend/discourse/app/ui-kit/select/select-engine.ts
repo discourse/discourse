@@ -9,11 +9,9 @@ import { makeArray } from "discourse/lib/helpers";
 import SelectExtensions, {
   SELECT_CLEAR_MODES,
   type SelectChangeContext,
-  type SelectClearMode,
-  type SelectConfig,
-  type SelectOptionAttributes,
   type SelectResolvedContext,
 } from "discourse/ui-kit/select/-internals/engine/extensions";
+import { reportLegacySelectKitCallbacks } from "discourse/ui-kit/select/-internals/engine/legacy-select-kit-notice";
 import ListComposer from "discourse/ui-kit/select/-internals/engine/list-composer";
 import SelectArgsView from "discourse/ui-kit/select/-internals/engine/select-args";
 import {
@@ -35,7 +33,6 @@ import { renderSelectText } from "discourse/ui-kit/select/-internals/engine/sele
 import ValueResolver, {
   type StagedPick,
 } from "discourse/ui-kit/select/-internals/engine/value-resolver";
-import { reportLegacySelectKitCallbacks } from "discourse/ui-kit/select/-internals/legacy-select-kit-notice";
 import EngineControl from "./-internals/engine/engine-control.ts";
 import {
   mergeContributions,
@@ -49,12 +46,15 @@ import SelectionUpdates, {
 import type {
   SelectChange,
   SelectChangeHandler,
+  SelectClearMode,
+  SelectConfig,
   SelectControl,
   SelectEngineHooks,
   SelectEngineInit,
   SelectHeldRow,
   SelectId,
   SelectLoadRequest,
+  SelectOptionAttributes,
   SelectRecord,
   SelectReloadRequest,
   SelectRow,

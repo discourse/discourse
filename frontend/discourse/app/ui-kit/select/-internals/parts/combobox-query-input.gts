@@ -3,7 +3,7 @@ import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
-import measurePlaceholder from "discourse/ui-kit/select/-internals/modifiers/measure-placeholder";
+import measurePlaceholder from "discourse/ui-kit/select/-internals/parts/measure-placeholder";
 import type SelectEngine from "discourse/ui-kit/select/select-engine";
 
 interface ComboboxQueryInputSignature {

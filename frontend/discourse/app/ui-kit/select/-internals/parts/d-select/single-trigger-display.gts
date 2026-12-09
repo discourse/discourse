@@ -1,10 +1,10 @@
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DSkeleton from "discourse/ui-kit/d-skeleton";
-import type VariantPresenter from "discourse/ui-kit/select/-internals/coordinators/variant-presenter";
-import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
+import type DSelectPresenter from "discourse/ui-kit/select/-internals/coordinators/d-select/presenter";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
 import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
+import keepAboveKeyboard from "discourse/ui-kit/select/-internals/parts/keep-above-keyboard";
 import SelectEngine, {
   type SelectLoadRequest,
   type SelectRecord,
@@ -21,7 +21,7 @@ interface SingleTriggerDisplaySignature {
     /** The headless selection engine. */
     engine: SelectEngine;
     /** The stable helper for variant-specific presentation state. */
-    presenter: VariantPresenter;
+    presenter: DSelectPresenter;
     /** The id of the currently rendered listbox. */
     listboxId?: string;
     /** Whether the menu is expanded. */

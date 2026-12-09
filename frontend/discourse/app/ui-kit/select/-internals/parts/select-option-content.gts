@@ -6,8 +6,8 @@ import { service } from "@ember/service";
 import type SiteSettingsService from "discourse/services/site-settings";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import type { SelectOptionAttributes } from "discourse/ui-kit/select/-internals/engine/extensions";
 import { sameSettings } from "discourse/ui-kit/select/-internals/engine/select-option";
+import type { SelectOptionAttributes } from "discourse/ui-kit/select/-internals/engine/types";
 import SelectEngine, {
   type SelectRecord as SelectRecordModel,
   type SelectRow,
