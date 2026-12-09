@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Wrapper from "discourse/components/form-template-field/wrapper";
 import noop from "discourse/helpers/noop";
@@ -87,8 +87,12 @@ module(
       assert.dom("[name='multi']").hasValue("Option 1");
     });
 
-    test("renders a component based on the component type found in the content YAML when passed ids", async function (assert) {
+    test("renders a component based on the component type found in the content YAML when passed ids, after retrying a failed request", async function (assert) {
+      let requests = 0;
       pretender.get("/form-templates/1.json", () => {
+        if (requests++ === 0) {
+          return response(504, {});
+        }
         return response({
           form_template: {
             id: 1,
@@ -105,6 +109,7 @@ module(
           <Wrapper @id={{this.formTemplateId}} @onChange={{noop}} />
         </template>
       );
+      await click(".form-template-form__retry");
 
       assert
         .dom(`.form-template-field[data-field-type='checkbox']`)
