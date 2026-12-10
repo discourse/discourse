@@ -31,6 +31,26 @@ export default class FormTemplateForm extends Component {
     base: "text",
     scope: { answers: {} },
     filters: ["default", "join"],
+    tags: [
+      "#",
+      "assign",
+      "break",
+      "capture",
+      "case",
+      "comment",
+      "continue",
+      "cycle",
+      "decrement",
+      "echo",
+      "for",
+      "if",
+      "ifchanged",
+      "increment",
+      "liquid",
+      "raw",
+      "tablerow",
+      "unless",
+    ],
   };
   outputData = { outputTemplate: this.args.model?.output_template || "" };
   isEditing = this.args.model?.id ? true : false;

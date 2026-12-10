@@ -54,6 +54,14 @@ describe "Admin Customize Form Templates" do
   end
 
   describe "when visiting the page to edit a form template" do
+    it "omits partial tags from output template autocomplete" do
+      visit("/admin/customize/form-templates/#{form_template.id}")
+
+      suggestions = output_editor.completions_for("{% ")
+      expect(suggestions).to include("assign")
+      expect(suggestions).not_to include("include", "render")
+    end
+
     it "saves and reloads an output template" do
       visit("/admin/customize/form-templates/#{form_template.id}")
       output = "## Report\n{{ answers.name }}"

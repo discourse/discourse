@@ -875,8 +875,6 @@
     }
 
     .code-editor {
-      height: calc(100vh - 450px);
-      min-height: 200px;
       box-shadow: var(--shadow-footer-nav);
       border-radius: 4px;
     }
@@ -893,6 +891,15 @@
         margin-left: auto;
       }
     }
+  }
+
+  &__structure-editor {
+    height: calc(100vh - 450px);
+    min-height: 200px;
+  }
+
+  &__output-editor {
+    height: 150px;
   }
 
   &__editor {
