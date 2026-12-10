@@ -295,6 +295,18 @@ module("Integration | ui-kit | select | DSelect | layout", function (hooks) {
       );
     });
 
+    test("a list that doesn't scroll leaves no room for a scrollbar", async function (assert) {
+      await openAt("14em", SHORT);
+
+      const list = find(".d-select__content .d-virtual-list");
+      const row = find(".d-select__content .d-select__option");
+      assert.strictEqual(
+        row.offsetWidth,
+        list.offsetWidth,
+        "the row reaches the list's edge"
+      );
+    });
+
     test("it keeps its width while filtering and when reopened", async function (assert) {
       const trigger = await openAt("14em", [...SHORT, LONG]);
       const widened = contentWidth();

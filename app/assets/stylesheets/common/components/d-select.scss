@@ -282,11 +282,6 @@
         min(var(--d-select-grown-width, 0px), var(--d-select-content-max-width))
       );
 
-      // A scrollbar that appears later would otherwise narrow the rows and rewrap them.
-      .d-virtual-list {
-        scrollbar-gutter: stable;
-      }
-
       // Rows wrap at the room a popup at its ceiling leaves them, from the first frame.
       .d-select__option {
         box-sizing: border-box;
