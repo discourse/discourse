@@ -43,6 +43,17 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
     expect(cooked.at_css("pre code").text.chomp).to eq(upload.original_filename)
   end
 
+  it "lets staff resolve a message whose chat channel was already removed" do
+    Jobs.run_later!
+    Jobs::SendSystemMessage.clear
+    chat_channel.trash!(moderator)
+
+    expect(reviewable.reload.perform(moderator, :agree_and_delete)).to be_success
+
+    expect(chat_message.reload.deleted_at).to be_present
+    expect(Jobs::SendSystemMessage.jobs).to be_empty
+  end
+
   describe "#actions_for" do
     it "requires classification for restrictive chat actions" do
       reviewable.update!(target_created_by: user)
@@ -113,6 +124,7 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
         Jobs::SendSystemMessage.clear
         SiteSetting.dsa_moderation_appeal_email = "appeals@example.com"
         SiteSetting.site_contact_group_name = Fabricate(:group).name
+        chat_message.update!(message: "First line\rSecond line")
         reviewable.add_score(moderator, ReviewableScore.types[:inappropriate])
 
         result =
@@ -142,7 +154,7 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
         expect(notice.allowed_users).to include(user)
         expect(notice.allowed_groups).to be_empty
         cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
-        expect(cooked.at_css("pre code").text.chomp).to eq(chat_message.message)
+        expect(cooked.at_css("pre code").text.chomp).to eq("First line\nSecond line")
         expect(cooked.text).to include("Your chat message was flagged as inappropriate")
         expect(cooked.at_css("details summary").text).to eq("Be respectful")
         expect(cooked.at_css('a[href="mailto:appeals@example.com"]')).to be_present

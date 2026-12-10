@@ -162,6 +162,8 @@ class ReviewableAiChatMessage < Reviewable
     return if user.blank?
 
     channel = chat_message.chat_channel
+    return if channel.blank?
+
     ModerationNotice.enqueue_content_removal(
       user:,
       performed_by:,
@@ -171,7 +173,7 @@ class ReviewableAiChatMessage < Reviewable
         chat_message.message,
         *chat_message.uploads.pluck(:original_filename),
       ].compact_blank.join("\n"),
-      context_name: channel.title(user),
+      context_name: I18n.with_locale(user.effective_locale) { channel.title(user) },
       context_url: channel.url,
       classification: args[:dsa_classification],
       automated_flag: true,

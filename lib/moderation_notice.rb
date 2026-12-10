@@ -46,6 +46,7 @@ class ModerationNotice
         base_path: Discourse.base_path,
       )
     decision = automated_flag ? :automated_decision : :decision
+    normalized_content = raw_content.to_s.gsub(/\r\n?/, "\n")
 
     Jobs.enqueue(
       :send_system_message,
@@ -61,7 +62,7 @@ class ModerationNotice
         flag_reason:,
         decision: I18n.t("system_messages.#{message_type}.#{decision}", locale:),
         removed_content:
-          raw_content.to_s.lines(chomp: true).map { |line| "    #{line}" }.join("\n"),
+          normalized_content.lines(chomp: true).map { |line| "    #{line}" }.join("\n"),
       },
     )
   end
