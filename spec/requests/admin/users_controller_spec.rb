@@ -595,7 +595,7 @@ RSpec.describe Admin::UsersController do
       include_examples "suspension of staff users"
 
       it "emails the preset reason in the recipient's locale at delivery time" do
-        SiteSetting.allowed_user_locales = "all"
+        SiteSetting.allow_user_locale = true
         message = "Please follow the community guidelines."
         reason_key = "admin_js.admin.user.suspend_reasons.combative"
 
@@ -2103,7 +2103,7 @@ RSpec.describe Admin::UsersController do
       end
 
       it "localizes permanent suspension emails for each recipient" do
-        SiteSetting.allowed_user_locales = "all"
+        SiteSetting.allow_user_locale = true
         user.update!(locale: "de")
         other_user = Fabricate(:user, locale: "en")
         enable_dsa_reporting
@@ -2412,7 +2412,7 @@ RSpec.describe Admin::UsersController do
       end
 
       it "localizes the preset reason for each silenced user's inbox notice" do
-        SiteSetting.allowed_user_locales = "all"
+        SiteSetting.allow_user_locale = true
         reg_user.update!(locale: "de")
         other_user.update!(locale: "en")
         message = "Please follow the community guidelines."
