@@ -59,6 +59,13 @@
     height: var(--space-3);
   }
 
+  &__inheritance-source {
+    display: block;
+    color: var(--primary-medium);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   &__tooltip {
     font-size: var(--font-down-3);
     background: var(--primary-100);

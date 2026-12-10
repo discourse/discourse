@@ -217,6 +217,17 @@ ALTER SEQUENCE public.access_control_lists_id_seq OWNED BY public.access_control
 
 
 --
+-- Name: access_control_policies; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.access_control_policies (
+    target_type character varying NOT NULL,
+    target_id bigint NOT NULL,
+    apply_to_children boolean DEFAULT false NOT NULL
+);
+
+
+--
 -- Name: ad_plugin_dfp_category_settings; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -17137,6 +17148,14 @@ ALTER TABLE ONLY public.access_control_lists
 
 
 --
+-- Name: access_control_policies access_control_policies_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_control_policies
+    ADD CONSTRAINT access_control_policies_pkey PRIMARY KEY (target_type, target_id);
+
+
+--
 -- Name: ad_plugin_dfp_category_settings ad_plugin_dfp_category_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -27047,6 +27066,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261210000717'),
 ('20261207185209'),
 ('20261207180000'),
 ('20261203171737'),

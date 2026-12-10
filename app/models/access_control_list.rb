@@ -68,40 +68,25 @@ class AccessControlList < ActiveRecord::Base
 
   scope :matching_user,
         ->(user) do
-          if user.nil?
-            auto_group_ids = [Group::AUTO_GROUPS[:anonymous_users]]
-
-            # TODO (martin) Remove when granular_anonymous_and_logged_in_groups_permissions becomes permanent,
-            # it's similar logic to User.in_any_groups?
-            if !SiteSetting.granular_anonymous_and_logged_in_groups_permissions
-              auto_group_ids << Group::AUTO_GROUPS[:everyone]
-            end
-
-            allowing_any_group(auto_group_ids)
-          else
-            auto_group_ids = [Group::AUTO_GROUPS[:logged_in_users]]
-
-            if user.is_system_user?
-              auto_group_ids.concat(
-                [
-                  Group::AUTO_GROUPS[:admins],
-                  Group::AUTO_GROUPS[:staff],
-                  Group::AUTO_GROUPS[:moderators],
-                ],
-              )
-            end
-
-            # TODO (martin) Remove when granular_anonymous_and_logged_in_groups_permissions becomes permanent,
-            # it's similar logic to User.in_any_groups?
-            if !SiteSetting.granular_anonymous_and_logged_in_groups_permissions
-              auto_group_ids << Group::AUTO_GROUPS[:everyone]
-            end
-
-            allowing_any_user([user.id]).or(
-              allowing_any_group(user.belonging_to_group_ids + auto_group_ids),
-            )
-          end
+          groups = allowing_any_group(AccessControlList.matching_group_ids(user))
+          user ? allowing_user(user.id).or(groups) : groups
         end
+
+  def self.matching_group_ids(user)
+    if user
+      ids = user.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]]
+      ids.concat(Group::AUTO_GROUPS.values_at(:admins, :staff, :moderators)) if user.is_system_user?
+    else
+      ids = [Group::AUTO_GROUPS[:anonymous_users]]
+    end
+
+    # TODO (martin) Remove when granular_anonymous_and_logged_in_groups_permissions becomes permanent,
+    # it's similar logic to User.in_any_groups?
+    if !SiteSetting.granular_anonymous_and_logged_in_groups_permissions
+      ids << Group::AUTO_GROUPS[:everyone]
+    end
+    ids.uniq
+  end
 
   scope :matching_group,
         ->(group) { allowing_any_group([group.id]).or(allowing_users_in_group(group.id)) }
@@ -303,7 +288,7 @@ class AccessControlList < ActiveRecord::Base
             constantized_target
           end
 
-        next if target_klass.nil?
+        next if !target_klass.respond_to?(:acl_is_mandatory?)
 
         access_control_list.allowed_group_ids.each do |group_id|
           allowed_group =

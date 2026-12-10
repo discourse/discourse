@@ -18,6 +18,7 @@ class AccessControlList::Apply
     attribute :source, :string
     attribute :initial_owner_user_id, :integer
     attribute :owner_user_ids, :array
+    attribute :apply_to_children, :boolean, strict: true
 
     before_validation do
       if owner_user_ids
@@ -48,17 +49,20 @@ class AccessControlList::Apply
   policy :has_no_owner_entries
   policy :grantees_exist
   policy :requested_owners_exist
-  model :current_acl
-  model :initial_owner, optional: true
-  policy :has_initial_owner
-  policy :can_change_owners
-  model :replacement
-  policy :has_at_least_one_owner
-  policy :has_valid_permissions
-  policy :has_no_banned_acl
+  policy :can_configure_propagation
 
   transaction do
+    step :lock_target
+    model :current_acl
+    model :initial_owner, optional: true
+    policy :has_initial_owner
+    policy :can_change_owners
+    model :replacement
+    policy :has_at_least_one_owner
+    policy :has_valid_permissions
+    policy :has_no_banned_acl
     step :replace_permissions
+    only_if(:propagation_changed) { step :change_propagation }
     only_if(:ordinary_permissions_changed) { step :log_permission_change }
     only_if(:owners_added) { step :log_owner_additions }
     only_if(:owners_removed) { step :log_owner_removals }
@@ -72,6 +76,27 @@ class AccessControlList::Apply
     target_class =
       Site.access_control_target_classes.find { |klass| klass.name == params.acl_target_type }
     target_class&.find_by(id: params.acl_target_id)
+  end
+
+  def can_configure_propagation(params:, acl_target:)
+    params.apply_to_children.nil? || Acl::Inheritance.can_propagate_grants?(acl_target.class)
+  end
+
+  def lock_target(acl_target:)
+    acl_target.lock!
+  end
+
+  def propagation_changed(params:, acl_target:)
+    !params.apply_to_children.nil? &&
+      params.apply_to_children != AccessControlPolicy.applies_to_children?(acl_target)
+  end
+
+  def change_propagation(params:, acl_target:, guardian:)
+    AccessControlPolicy.set_propagation!(acl_target, params.apply_to_children)
+    StaffActionLogger.new(guardian.user).log_access_control_list_propagation_change(
+      acl_target,
+      params.apply_to_children,
+    )
   end
 
   def fetch_current_acl(acl_target:)

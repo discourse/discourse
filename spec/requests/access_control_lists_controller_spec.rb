@@ -66,6 +66,141 @@ RSpec.describe AccessControlListsController do
     end
   end
 
+  describe "#inherited" do
+    class InheritedAclRequestTestTarget < ActiveRecord::Base
+      include AclTarget
+
+      self.table_name = "posts"
+      ACL_PERMISSIONS = Acl::Permissions.new(:view)
+    end
+
+    fab!(:parent_post, :post)
+    fab!(:child_post, :post)
+    fab!(:group)
+    fab!(:other_group, :group)
+    fab!(:member, :user)
+
+    let(:parent) { parent_post.becomes(InheritedAclRequestTestTarget) }
+    let(:child) { child_post.becomes(InheritedAclRequestTestTarget) }
+    let(:target_params) { { target_type: child.class.name, target_id: child.id } }
+
+    before do
+      sign_in(current_user)
+      child_id = child.id
+      parent_id = parent.id
+      provider =
+        Class.new do
+          const_set(:PERMISSIONS, { "view" => "view" }.freeze)
+
+          def self.child_model = InheritedAclRequestTestTarget
+
+          def self.parent_model = InheritedAclRequestTestTarget
+
+          define_singleton_method(:parent_pairs) do
+            child_model.where(id: child_id).select("id AS child_id, #{parent_id} AS parent_id")
+          end
+        end
+      DiscoursePluginRegistry.register_acl_parent_provider(
+        provider,
+        Struct.new(:enabled?).new(true),
+      )
+    end
+
+    after { DiscoursePluginRegistry.reset_register!(:acl_parent_providers) }
+
+    it "returns inherited grants and can filter them by user" do
+      Fabricate(
+        :access_control_list_with_users,
+        target: child,
+        permission: "owner",
+        users: [current_user],
+      )
+      Fabricate(
+        :access_control_list_with_groups,
+        target: parent,
+        permission: "view",
+        groups: [group, other_group],
+      )
+      AccessControlPolicy.set_propagation!(parent, true)
+      group.add(member)
+      Guardian
+        .any_instance
+        .stubs(:can_see_inherited_acl_request_test_target?)
+        .with(parent)
+        .returns(true)
+
+      get "/access-control/inherited.json", params: target_params
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["inherited_acl"].pluck("id")).to contain_exactly(
+        group.id,
+        other_group.id,
+      )
+
+      get "/access-control/inherited.json", params: target_params.merge(user_id: member.id)
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["inherited_acl"]).to contain_exactly(
+        a_hash_including("id" => group.id, "permission" => "view", "target_id" => parent.id),
+      )
+    end
+
+    it "returns an empty list for an authorised editor when no grants propagate" do
+      Fabricate(
+        :access_control_list_with_users,
+        target: child,
+        permission: "owner",
+        users: [current_user],
+      )
+
+      get "/access-control/inherited.json", params: target_params
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).to eq("inherited_acl" => [])
+    end
+
+    it "requires permission to edit the child's ACL" do
+      get "/access-control/inherited.json",
+          params: target_params.merge(user_id: User.maximum(:id) + 1)
+
+      expect(response.status).to eq(403)
+    end
+
+    it "rejects a target type that has no parent provider" do
+      get "/access-control/inherited.json",
+          params: target_params.merge(target_type: EvaluateModificationRequestTestTarget.name)
+
+      expect(response.status).to eq(400)
+    end
+
+    it "requires a target ID" do
+      get "/access-control/inherited.json", params: target_params.except(:target_id)
+
+      expect(response.status).to eq(400)
+    end
+
+    it "returns a 404 for a missing target" do
+      get "/access-control/inherited.json",
+          params: target_params.merge(target_id: Post.maximum(:id) + 1)
+
+      expect(response.status).to eq(404)
+    end
+
+    it "returns a 404 for a missing user after authorisation" do
+      Fabricate(
+        :access_control_list_with_users,
+        target: child,
+        permission: "owner",
+        users: [current_user],
+      )
+
+      get "/access-control/inherited.json",
+          params: target_params.merge(user_id: User.maximum(:id) + 1)
+
+      expect(response.status).to eq(404)
+    end
+  end
+
   describe "#evaluate" do
     fab!(:group)
 
@@ -110,6 +245,46 @@ RSpec.describe AccessControlListsController do
       expect(response.parsed_body["errors"]).to contain_exactly(
         "You will lose permission if you make this change. Continue?",
       )
+    end
+
+    context "when the target type inherits ACLs" do
+      before do
+        provider =
+          Class.new do
+            const_set(:PERMISSIONS, { "view" => "view" }.freeze)
+
+            def self.child_model = EvaluateModificationRequestTestTarget
+
+            def self.parent_model = EvaluateModificationRequestTestTarget
+
+            def self.parent_pairs
+              child_model.none.select("id AS child_id, id AS parent_id")
+            end
+          end
+        DiscoursePluginRegistry.stubs(:acl_parent_providers).returns([provider])
+      end
+
+      it "returns a 404 when the target does not exist" do
+        post "/access-control/evaluate.json",
+             params: {
+               target_id: Post.maximum(:id).to_i + 1,
+               target_type: EvaluateModificationRequestTestTarget.name,
+             },
+             as: :json
+
+        expect(response.status).to eq(404)
+      end
+
+      it "returns a 403 when the actor cannot edit the target ACL" do
+        post "/access-control/evaluate.json",
+             params: {
+               target_id: Fabricate(:post).id,
+               target_type: EvaluateModificationRequestTestTarget.name,
+             },
+             as: :json
+
+        expect(response.status).to eq(403)
+      end
     end
 
     it "warns an existing owner who removes their final permission" do

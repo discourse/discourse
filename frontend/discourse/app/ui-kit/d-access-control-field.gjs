@@ -5,6 +5,30 @@ import { ajax } from "discourse/lib/ajax";
 import DAccessControl from "discourse/ui-kit/d-access-control";
 import { i18n } from "discourse-i18n";
 
+async function evaluateAclModification(aclTarget, acl, applyToChildren) {
+  try {
+    await ajax("/access-control/evaluate.json", {
+      type: "POST",
+      contentType: "application/json",
+      data: JSON.stringify({
+        target_type: aclTarget.type,
+        target_id: aclTarget.id,
+        new_acl: acl,
+        apply_to_children: applyToChildren,
+      }),
+    });
+  } catch (error) {
+    const response = error.jqXHR?.responseJSON;
+    if (response?.extras?.current_user_will_lose_permission) {
+      return {
+        message: response.errors[0],
+        permissions: response.extras.loss_warning_permissions,
+      };
+    }
+    throw error;
+  }
+}
+
 export default class DAccessControlField extends Component {
   @service site;
   @service dialog;
@@ -15,7 +39,7 @@ export default class DAccessControlField extends Component {
 
   @action
   async validateAccess(name, value, { addError, preventSubmit }) {
-    const acl = value || [];
+    const acl = this.aclEntries(value);
 
     if (this.args.mustHavePermissions) {
       if (
@@ -35,6 +59,7 @@ export default class DAccessControlField extends Component {
 
     if (
       this.args.aclTarget.id &&
+      !this.args.isNew &&
       !acl.some(
         (entry) => entry.type === "user" && entry.permission === "owner"
       )
@@ -47,53 +72,61 @@ export default class DAccessControlField extends Component {
       });
     }
 
-    let evaluation = {};
-
+    let warning;
     try {
-      await ajax("/access-control/evaluate.json", {
-        type: "POST",
-        contentType: "application/json",
-        data: JSON.stringify({
-          target_type: this.args.aclTarget.type,
-          target_id: this.args.aclTarget.id,
-          new_acl: acl,
-        }),
+      warning = await evaluateAclModification(
+        this.args.aclTarget,
+        acl,
+        value?.apply_to_children
+      );
+    } catch {
+      addError(name, {
+        title: this.args.title,
+        message: i18n("generic_error"),
       });
-    } catch (err) {
-      if (
-        !Object.hasOwn(
-          err.jqXHR.responseJSON.extras,
-          "current_user_will_lose_permission"
-        )
-      ) {
-        addError(name, {
-          title: this.args.title,
-          message: i18n("generic_error"),
-        });
+      return;
+    }
+
+    if (warning) {
+      const confirmed = await this.dialog.confirm({ message: warning.message });
+      if (!confirmed) {
+        preventSubmit();
         return;
-      } else {
-        // extras is where we store current_user_will_lose_permission and loss_warning_permissions
-        Object.assign(evaluation, err.jqXHR.responseJSON.extras);
-        evaluation.errorMessage = err.jqXHR.responseJSON.errors[0];
       }
-    }
 
-    if (!evaluation.current_user_will_lose_permission) {
-      return;
+      this.args.onAccessLossConfirmed?.({
+        permissions: warning.permissions ?? [],
+      });
     }
+  }
 
-    const confirmed = await this.dialog.confirm({
-      message: evaluation.errorMessage,
+  @action
+  aclEntries(value) {
+    return (this.args.inheritance ? value?.acl : value) ?? [];
+  }
+
+  @action
+  changeAcl(field, acl) {
+    this.#setValue(
+      field,
+      this.args.inheritance ? { ...field.value, acl } : acl
+    );
+  }
+
+  @action
+  changePropagation(field, applyToChildren) {
+    this.#setValue(field, {
+      ...field.value,
+      apply_to_children: applyToChildren,
     });
+  }
 
-    if (!confirmed) {
-      preventSubmit();
-      return;
+  #setValue(field, value) {
+    if (this.args.onChange) {
+      this.args.onChange(value);
+    } else {
+      field.set(value);
     }
-
-    this.args.onAccessLossConfirmed?.({
-      permissions: evaluation.loss_warning_permissions ?? [],
-    });
   }
 
   <template>
@@ -111,12 +144,17 @@ export default class DAccessControlField extends Component {
     >
       <field.Control>
         <DAccessControl
-          @acl={{field.value}}
+          @acl={{this.aclEntries field.value}}
           @aclTarget={{@aclTarget}}
+          @applyToChildren={{field.value.apply_to_children}}
           @canManageOwners={{@canManageOwners}}
           @groups={{this.site.groups}}
           @isNew={{@isNew}}
-          @onChange={{or @onChange field.set}}
+          @onApplyToChildrenChange={{if
+            @inheritance
+            (fn this.changePropagation field)
+          }}
+          @onChange={{fn this.changeAcl field}}
           @transformPermissionOptions={{@transformPermissionOptions}}
         />
       </field.Control>
