@@ -21,8 +21,9 @@ interface PopupWidthInit {
  * and it keeps its width when the select opens again. The stylesheet caps that floor at
  * `--d-select-menu-max-width` and keeps the trigger's width as the lowest floor.
  *
- * Rows never grow past the room a popup at its ceiling leaves them, `--d-select-row-max-width`.
- * It's set before the first paint, so a long row wraps at its final width from the start.
+ * Rows never grow past the room a popup at its ceiling leaves them, scrollbar included, through
+ * `--d-select-row-max-width`. It's set before the first paint, so a long row wraps at its final
+ * width from the start.
  */
 export default class PopupWidth {
   /** Installs on the popup panel: marks it, applies the remembered width and limits the rows. */
@@ -74,6 +75,9 @@ export default class PopupWidth {
   /** The widest the panel has been, kept as its floor for this open and the next ones. */
   #grown = 0;
 
+  /** The widest a row may be, and the panel's width at the ceiling, once measured. */
+  #limits: { row: number; panel: number } | null = null;
+
   constructor(init: PopupWidthInit) {
     this.#init = init;
   }
@@ -86,15 +90,23 @@ export default class PopupWidth {
     if (!panel || !rows || !content) {
       return;
     }
+    const list = rows.closest<HTMLElement>(".d-virtual-list");
     const ceiling = parseFloat(getComputedStyle(content).maxWidth);
-    if (Number.isNaN(ceiling)) {
+    if (!list || Number.isNaN(ceiling)) {
       return;
     }
-    // The popup's borders, list margins and scrollbar gutter sit outside the rows.
+    // Measured with a scrollbar's room kept, so the rows don't rewrap when one appears. The list
+    // doesn't keep that room itself, so the rows of a short list reach its edge.
+    list.style.scrollbarGutter = "stable";
     const frame = content.offsetWidth - rows.clientWidth;
+    list.style.removeProperty("scrollbar-gutter");
+    this.#limits = {
+      row: Math.floor(ceiling - frame),
+      panel: Math.floor(ceiling - (content.offsetWidth - panel.offsetWidth)),
+    };
     panel.style.setProperty(
       "--d-select-row-max-width",
-      `${Math.floor(ceiling - frame)}px`
+      `${this.#limits.row}px`
     );
   }
 
@@ -127,10 +139,19 @@ export default class PopupWidth {
     if (!panel || !rows) {
       return;
     }
-    // The panel's borders, list margins and scrollbar gutter sit outside the rows.
-    const target = Math.ceil(
+    // The panel's borders, list margins and any scrollbar sit outside the rows.
+    let target = Math.ceil(
       this.#rowWidth + panel.offsetWidth - rows.clientWidth
     );
+    // A row held at its limit, wider than the list it sits in, wraps. So the panel takes all the
+    // room the ceiling allows. A row only stretched to fill a wide panel is never wider than it.
+    if (
+      this.#limits &&
+      this.#rowWidth >= this.#limits.row - 1 &&
+      this.#rowWidth > rows.clientWidth + 1
+    ) {
+      target = this.#limits.panel;
+    }
     if (target <= this.#grown + 1) {
       return;
     }
