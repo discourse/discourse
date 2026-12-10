@@ -128,12 +128,12 @@ class ReviewablePostVotingComment < Reviewable
   def perform_agree_and_delete(performed_by, args)
     agree do
       comment.trash!(performed_by)
-      notify_comment_removal(args)
+      notify_comment_removal(performed_by:, args:)
     end
   end
 
   def perform_agree_and_keep_deleted(performed_by, args)
-    agree { notify_comment_removal(args, kept_removed: true) }
+    agree { notify_comment_removal(performed_by:, args:, kept_removed: true) }
   end
 
   def perform_disagree_and_restore(performed_by, args)
@@ -154,13 +154,18 @@ class ReviewablePostVotingComment < Reviewable
 
   private
 
-  def notify_comment_removal(args, kept_removed: false)
+  def notify_comment_removal(performed_by:, args:, kept_removed: false)
+    context_topic = post&.topic || topic || Post.with_deleted.find_by(id: comment.post_id)&.topic
+    return if context_topic.blank?
+
     ModerationNotice.enqueue_content_removal(
       user: comment_creator,
+      performed_by:,
+      decision_automation: args[:decision_automation],
       content_type: :voting_comment,
       raw_content: comment.raw,
-      context_name: post.topic.title,
-      context_url: post.full_url,
+      context_name: context_topic.title,
+      context_url: post&.full_url || context_topic.url,
       classification: args[:dsa_classification],
       post_action_type_id: reviewable_scores.order(created_at: :desc).first&.reviewable_score_type,
       kept_removed:,

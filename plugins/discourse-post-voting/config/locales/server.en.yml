@@ -6,7 +6,7 @@ en:
       illegal: "Your comment was flagged as **illegal**: the community thinks it might be breaking the law."
       spam: "Your comment was flagged as **spam**: the community feels it is an advertisement, something that is overly promotional in nature instead of being useful or relevant to the discussion as expected."
       notify_moderators: "Your comment was flagged **for moderator attention**: the community feels it requires manual intervention by a staff member."
-      other: "Your comment was flagged for review."
+      unspecified: "Your comment was flagged for review."
 
   system_messages:
     flagged_voting_comment_removed:

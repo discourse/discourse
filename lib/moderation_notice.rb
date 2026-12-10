@@ -18,6 +18,8 @@ class ModerationNotice
 
   def self.enqueue_content_removal(
     user:,
+    performed_by:,
+    decision_automation:,
     content_type:,
     raw_content:,
     context_name:,
@@ -27,7 +29,7 @@ class ModerationNotice
     kept_removed: false,
     automated_flag: false
   )
-    return if user.blank?
+    return if user.blank? || !performed_by.human? || decision_automation == :full
 
     outcome = kept_removed ? "kept_removed" : "removed"
     message_type = "flagged_#{content_type}_#{outcome}"
@@ -37,7 +39,7 @@ class ModerationNotice
     flag_reason =
       I18n.t(
         "#{flag_reasons}.#{reason}",
-        default: :"#{flag_reasons}.other",
+        default: :"#{flag_reasons}.unspecified",
         locale:,
         base_path: Discourse.base_path,
       )
@@ -49,13 +51,15 @@ class ModerationNotice
       message_type:,
       message_options: {
         **Dsa::AppealInstructions.message_options,
+        from_system: true,
         community_rule: Dsa::ModerationGuideline.selected_rule(classification),
         context_name:,
         context_url:,
         escape_markdown_params: ["context_name"],
         flag_reason:,
         decision: I18n.t("system_messages.#{message_type}.#{decision}", locale:),
-        removed_content: raw_content.lines(chomp: true).map { |line| "    #{line}" }.join("\n"),
+        removed_content:
+          raw_content.to_s.lines(chomp: true).map { |line| "    #{line}" }.join("\n"),
       },
     )
   end

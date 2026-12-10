@@ -48,6 +48,16 @@ RSpec.describe ReviewableAiChatMessage, type: :model do
       )
     end
 
+    it "keeps staff decision notices for human review actions" do
+      Jobs.run_later!
+      Jobs::SendSystemMessage.clear
+
+      reviewable.perform(moderator, :agree_and_delete, decision_automation: :full)
+
+      expect(chat_message.reload.deleted_at).to be_present
+      expect(Jobs::SendSystemMessage.jobs).to be_empty
+    end
+
     it "suspends the author and deletes the flagged message" do
       reviewable.update!(target_created_by: user)
 

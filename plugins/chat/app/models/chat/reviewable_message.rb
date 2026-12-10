@@ -177,7 +177,7 @@ module Chat
     def perform_agree_and_delete(performed_by, args)
       agree do
         trash_message(performed_by)
-        notify_chat_removal(args)
+        notify_chat_removal(performed_by:, args:)
       end
     end
 
@@ -204,20 +204,25 @@ module Chat
     end
 
     def perform_agree_and_keep_deleted(performed_by, args)
-      agree { notify_chat_removal(args, kept_removed: true) }
+      agree { notify_chat_removal(performed_by:, args:, kept_removed: true) }
     end
 
     private
 
-    def notify_chat_removal(args, kept_removed: false)
+    def notify_chat_removal(performed_by:, args:, kept_removed: false)
       user = chat_message_creator
       return if user.blank?
 
       channel = chat_message.chat_channel
       ModerationNotice.enqueue_content_removal(
         user:,
+        performed_by:,
+        decision_automation: args[:decision_automation],
         content_type: :chat_message,
-        raw_content: chat_message.message,
+        raw_content: [
+          chat_message.message,
+          *chat_message.uploads.pluck(:original_filename),
+        ].compact_blank.join("\n"),
         context_name: channel.title(user),
         context_url: channel.url,
         classification: args[:dsa_classification],

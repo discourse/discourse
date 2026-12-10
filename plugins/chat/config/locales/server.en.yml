@@ -38,7 +38,7 @@ en:
       illegal: "Your chat message was flagged as **illegal**: the community thinks it might be breaking the law."
       spam: "Your chat message was flagged as **spam**: the community feels it is an advertisement, something that is overly promotional in nature instead of being useful or relevant to the discussion as expected."
       notify_moderators: "Your chat message was flagged **for moderator attention**: the community feels it requires manual intervention by a staff member."
-      other: "Your chat message was flagged for review."
+      unspecified: "Your chat message was flagged for review."
       automated: "Your chat message was flagged by an automated system."
 
   system_messages:

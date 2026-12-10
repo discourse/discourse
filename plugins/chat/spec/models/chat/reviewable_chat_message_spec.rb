@@ -29,6 +29,20 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
     expect(notification.url).to eq("/review/#{reviewable.id}")
   end
 
+  it "includes the filename when staff remove a message containing only an attachment" do
+    Jobs.run_later!
+    Jobs::SendSystemMessage.clear
+    upload = Fabricate(:upload)
+    chat_message.update!(message: "", uploads: [upload])
+
+    reviewable.perform(moderator, :agree_and_delete)
+    Jobs::SendSystemMessage.drain
+
+    notice = Topic.find_by!(title: "Flagged chat message removed by staff")
+    cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
+    expect(cooked.at_css("pre code").text.chomp).to eq(upload.original_filename)
+  end
+
   describe "#actions_for" do
     it "requires classification for restrictive chat actions" do
       reviewable.update!(target_created_by: user)
@@ -98,6 +112,7 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
         Jobs.run_later!
         Jobs::SendSystemMessage.clear
         SiteSetting.dsa_moderation_appeal_email = "appeals@example.com"
+        SiteSetting.site_contact_group_name = Fabricate(:group).name
         reviewable.add_score(moderator, ReviewableScore.types[:inappropriate])
 
         result =
@@ -125,6 +140,7 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
         Jobs::SendSystemMessage.drain
         notice = Topic.find_by!(title: "Flagged chat message removed by staff")
         expect(notice.allowed_users).to include(user)
+        expect(notice.allowed_groups).to be_empty
         cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
         expect(cooked.at_css("pre code").text.chomp).to eq(chat_message.message)
         expect(cooked.text).to include("Your chat message was flagged as inappropriate")

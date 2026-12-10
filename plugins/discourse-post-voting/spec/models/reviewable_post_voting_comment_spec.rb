@@ -100,6 +100,21 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
       expect(cooked.at_css("details")).to be_nil
     end
 
+    it "notifies the comment author after the parent answer is removed" do
+      Jobs.run_later!
+      Jobs::SendSystemMessage.clear
+      answer = Fabricate(:post, topic:)
+      comment.update!(post: answer)
+      PostDestroyer.new(moderator, answer).destroy
+
+      expect(reviewable.reload.perform(moderator, :agree_and_delete)).to be_success
+      Jobs::SendSystemMessage.drain
+
+      notice = Topic.find_by!(title: "Flagged comment removed by staff")
+      expect(notice.allowed_users).to include(comment_poster)
+      expect(notice.first_post.raw).to include(topic.url)
+    end
+
     it "suspends the author and deletes the flagged comment" do
       reviewable.update!(target_created_by: comment_poster)
 
