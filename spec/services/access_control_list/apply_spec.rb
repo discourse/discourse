@@ -214,7 +214,7 @@ RSpec.describe AccessControlList::Apply do
           stored_entries =
             AccessControlList
               .where(target:)
-              .flattened_list
+              .flattened_list(for_target: target)
               .reject { |entry| entry[:permission] == Acl::Permissions::OWNER }
           expect(
             stored_entries.map { |entry| entry.slice(:type, :id, :permission) },
@@ -236,7 +236,7 @@ RSpec.describe AccessControlList::Apply do
           expect(
             AccessControlList
               .where(target:)
-              .flattened_list
+              .flattened_list(for_target: target)
               .reject { |entry| entry[:permission] == Acl::Permissions::OWNER },
           ).to contain_exactly(*stored_entries)
           expect(
