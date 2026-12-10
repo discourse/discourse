@@ -29,14 +29,22 @@ describe Chat do
       )
     end
 
-    it "does not grant chat eligibility from the core administrator all-groups override" do
+    it "preserves mandatory administrator chat access without granting unrelated category audiences" do
       SiteSetting.suppress_secured_categories_from_admin = true
       admin = Fabricate(:admin)
       chat_group = Fabricate(:group)
+      SiteSetting.granular_anonymous_and_logged_in_groups_permissions = false
       SiteSetting.chat_allowed_groups = chat_group.id
       core_group_ids = Group.pluck(:id)
 
-      expect(Chat.message_bus_group_ids_for(core_group_ids, user: admin)).to eq(core_group_ids)
+      expect(Chat.allowed_group_ids).to include(Group::AUTO_GROUPS[:admins])
+      expect(Chat.message_bus_group_ids_for(core_group_ids, user: admin)).to contain_exactly(
+        *core_group_ids,
+        *(
+          admin.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]] +
+            [Group::AUTO_GROUPS[:everyone]]
+        ).map { |group_id| Chat.restricted_category_message_bus_audience_id(group_id) },
+      )
     end
   end
 

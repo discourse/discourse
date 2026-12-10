@@ -41,7 +41,7 @@ RSpec.describe Chat::CategoryChannel do
       expect(channel.allowed_user_ids).to be_nil
     end
 
-    it "includes only chat-eligible administrators with category access when suppression is enabled" do
+    it "includes only administrators with category access when suppression is enabled" do
       SiteSetting.chat_enabled = true
       SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
       SiteSetting.suppress_secured_categories_from_admin = true
@@ -59,7 +59,8 @@ RSpec.describe Chat::CategoryChannel do
       expect(restricted_channel.allowed_user_ids).to contain_exactly(admin.id)
 
       SiteSetting.chat_allowed_groups = Fabricate(:group).id
-      expect(restricted_channel.allowed_user_ids).to be_empty
+      expect(Chat.allowed_group_ids).to include(Group::AUTO_GROUPS[:admins])
+      expect(restricted_channel.allowed_user_ids).to contain_exactly(admin.id)
     end
   end
 
