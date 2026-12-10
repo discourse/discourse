@@ -125,14 +125,14 @@ module ReviewableActionBuilder
   end
 
   def perform_delete_user(performed_by, args, &)
-    delete_user(deletion_target, delete_opts, performed_by, args:, &)
+    delete_user(target_user, delete_opts, performed_by, args:, &)
   end
 
   def perform_delete_and_block_user(performed_by, args, &)
     delete_options = delete_opts
     delete_options.merge!(block_email: true, block_ip: true) if Rails.env.production?
 
-    delete_user(deletion_target, delete_options, performed_by, args:, &)
+    delete_user(target_user, delete_options, performed_by, args:, &)
   end
 
   def perform_delete_post(performed_by, _args)

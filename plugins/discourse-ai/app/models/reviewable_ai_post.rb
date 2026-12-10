@@ -84,7 +84,7 @@ class ReviewableAiPost < Reviewable
       )
     end
 
-    if guardian.can_delete_user?(deletion_target)
+    if guardian.can_delete_user?(target_user)
       delete_user_actions(actions, agree, dsa_classification_required: true)
     end
 
@@ -199,7 +199,7 @@ class ReviewableAiPost < Reviewable
     agree
   end
 
-  def deletion_target
+  def target_user
     post&.user
   end
 
@@ -267,7 +267,7 @@ class ReviewableAiPost < Reviewable
         automated_decision:,
       }.compact
     when :delete_user, :delete_user_block, :delete_and_block_user
-      user = deletion_target
+      user = target_user
 
       {
         decision_facts:

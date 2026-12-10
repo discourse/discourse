@@ -1032,15 +1032,11 @@ class Reviewable < ActiveRecord::Base
     score
   end
 
-  def target_user
-    target_type == "User" ? target : target_created_by
-  end
-
   # The account that the delete user actions destroy. Subclasses that delete a
   # different account must override this, otherwise the confirmation prompt will
   # name the wrong user.
-  def deletion_target
-    target_user
+  def target_user
+    target_type == "User" ? target : target_created_by
   end
 
   def delete_user_actions(
@@ -1054,7 +1050,7 @@ class Reviewable < ActiveRecord::Base
 
     # The reject reason modal already acts as a confirmation step, so only ask
     # for a separate confirmation when it isn't shown.
-    username = deletion_target&.username
+    username = target_user&.username
     confirmable = !require_reject_reason && username.present?
 
     actions.add(:delete_user, bundle: bundle, dsa_classification_required:) do |a|
@@ -1317,7 +1313,7 @@ class Reviewable < ActiveRecord::Base
   end
 
   def pending_reviewable_ids_for_target_user
-    user = deletion_target
+    user = target_created_by || (target if target_type == "User")
     return [] if user.blank?
 
     Reviewable
