@@ -179,10 +179,7 @@ class TopicViewDetailsSerializer < ApplicationSerializer
   end
 
   def allowed_users
-    group_allowed_ids = object.group_allowed_user_ids.to_set
-    object.topic.allowed_users.reject do |user|
-      group_allowed_ids.include?(user.id) && user != scope.user
-    end
+    object.topic.allowed_users
   end
 
   def include_allowed_users?

@@ -2,7 +2,7 @@
 
 RSpec.describe TopicViewDetailsSerializer do
   describe "#allowed_users" do
-    it "lists individual participants according to group membership visibility" do
+    it "lists all individual participants regardless of group membership visibility" do
       participant = Fabricate(:user)
       another_participant = Fabricate(:user)
 
@@ -24,11 +24,36 @@ RSpec.describe TopicViewDetailsSerializer do
         described_class.new(TopicView.new(pm, participant), scope: Guardian.new(participant))
       allowed_users = serializer.as_json.dig(:topic_view_details, :allowed_users).map { |u| u[:id] }
 
-      expect(allowed_users).to contain_exactly(participant.id)
+      expect(allowed_users).to contain_exactly(participant.id, another_participant.id)
 
       participant_group.update!(members_visibility_level: Group.visibility_levels[:owners])
       serializer =
         described_class.new(TopicView.new(pm.reload, participant), scope: Guardian.new(participant))
+      allowed_users = serializer.as_json.dig(:topic_view_details, :allowed_users).map { |u| u[:id] }
+
+      expect(allowed_users).to contain_exactly(participant.id, another_participant.id)
+    end
+
+    it "shows staff the direct participants retained when a regular participant invites a group" do
+      participant = Fabricate(:user, trust_level: TrustLevel[1])
+      another_participant = Fabricate(:user)
+      group = Fabricate(:group, messageable_level: Group::ALIAS_LEVELS[:everyone])
+      group.add(another_participant)
+      pm =
+        Fabricate(
+          :private_message_topic,
+          user: participant,
+          topic_allowed_users: [
+            Fabricate.build(:topic_allowed_user, user: participant),
+            Fabricate.build(:topic_allowed_user, user: another_participant),
+          ],
+        )
+
+      expect(pm.invite_group(participant, group)).to eq(true)
+      expect(pm.allowed_users).to contain_exactly(participant, another_participant)
+
+      admin = Fabricate(:admin)
+      serializer = described_class.new(TopicView.new(pm, admin), scope: Guardian.new(admin))
       allowed_users = serializer.as_json.dig(:topic_view_details, :allowed_users).map { |u| u[:id] }
 
       expect(allowed_users).to contain_exactly(participant.id, another_participant.id)
