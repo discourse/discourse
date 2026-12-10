@@ -231,6 +231,8 @@ export default class DFutureDateInput extends Component<DFutureDateInputSignatur
     const closestShortcut = this.#findClosestShortcut(dateTime);
     if (!this.args.noRelativeOptions && closestShortcut) {
       state.selection = closestShortcut.id;
+      state.date = this.#state.date;
+      state.time = this.#state.time;
     } else {
       state.selection = TIME_SHORTCUT_TYPES.CUSTOM;
       state.date = dateTime.format("YYYY-MM-DD");

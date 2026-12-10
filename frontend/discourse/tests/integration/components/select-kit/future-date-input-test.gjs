@@ -172,6 +172,30 @@ module(
         .doesNotExist("hides the date picker");
     });
 
+    test("keeps the custom date and time after selecting a shortcut", async function (assert) {
+      const timezone = this.currentUser.user_option.timezone;
+      this.clock = fakeTime("2100-12-13T08:00:00", timezone, true);
+      const input = tracked("2100-12-20 11:10");
+      const onChangeInput = (value) => (input.value = value);
+
+      await render(
+        <template>
+          <DFutureDateInput
+            @input={{input.value}}
+            @onChangeInput={{onChangeInput}}
+          />
+        </template>
+      );
+
+      await this.subject.expand();
+      await this.subject.selectRowByValue("tomorrow");
+      await this.subject.expand();
+      await this.subject.selectRowByValue("custom");
+
+      assert.dom(".date-picker").hasValue("2100-12-20", "keeps the date");
+      assert.dom(".time-input").hasValue("11:10", "keeps the time");
+    });
+
     test("keeps the custom pickers open when the input is cleared", async function (assert) {
       const input = tracked(null);
       const onChangeInput = (value) => (input.value = value);
