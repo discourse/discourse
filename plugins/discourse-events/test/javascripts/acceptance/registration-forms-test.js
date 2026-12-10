@@ -118,6 +118,13 @@ acceptance("Events | Admin registration forms", function (needs) {
       .exists("the plugin navigation links to the library");
     await click(".d-page-subheader .btn-primary");
     assert.strictEqual(currentURL(), library + "/new");
+    const heading = ".event-registration-form-editor h2";
+    assert
+      .dom(heading)
+      .hasText(
+        i18n("event_registration.library.new"),
+        "the new form is titled"
+      );
     const versionNotice = i18n(
       "event_registration.library.existing_events_keep_version"
     );
@@ -147,7 +154,7 @@ acceptance("Events | Admin registration forms", function (needs) {
     assert.strictEqual(
       find(footer).offsetWidth,
       find(".event-registration-form-editor").offsetWidth,
-      "the save bar spans the full editor card"
+      "the save bar spans the full editor"
     );
     assert.dom(saveButton).hasText(i18n("save"));
     await click(saveButton);
@@ -203,7 +210,7 @@ acceptance("Events | Admin registration forms", function (needs) {
     assert
       .dom('.event-registration input[type="email"]')
       .hasValue("previewer@example.com")
-      .hasAttribute("readonly");
+      .isDisabled("the account email is disabled in the preview");
     await click(".event-registration .modal-close");
     await click(saveButton);
     assert.strictEqual(saved.fields[0].description, fieldDescription);
@@ -221,6 +228,12 @@ acceptance("Events | Admin registration forms", function (needs) {
       .isEnabled();
     await click(editButton);
     assert.strictEqual(currentURL(), library + "/2/edit");
+    assert
+      .dom(heading)
+      .hasText(
+        i18n("event_registration.library.edit"),
+        "the edit form is titled"
+      );
     assert.dom(".event-registration-form-editor").includesText(versionNotice);
     assert.strictEqual(
       find(".form-definition-editor__question").offsetWidth,

@@ -12,7 +12,7 @@ RSVP-enabled events default to **No registration form**. When a host selects a f
 
 **Admin → Plugins → Events → Submissions** shows registration counts and the latest submission time by event. When notifications are on, the first registration starts a personal message to the event hosts. Its first post summarizes how many members registered or withdrew, and each registration is a reply with the member’s answers. When a member stops going, their reply is marked as withdrawn and a note is added to the thread. Hosts can export a CSV from the event menu. Account email addresses are included only in exports requested by an administrator who also hosts the event.
 
-Signed-in members see their primary account email as a read-only field when they register. Form previews show the viewer’s own address.
+Signed-in members see their primary account email in a disabled field when they register. Form previews show the viewer’s own address.
 
 When a bulk invitation specifies Going for an event with registration enabled, new invitees receive an invitation to register. Existing attendees keep their response and recurrence choice. Withdrawing from a later occurrence preserves earlier one-time RSVPs. Hosts who can see the event can still export its submissions after removing the form.
 

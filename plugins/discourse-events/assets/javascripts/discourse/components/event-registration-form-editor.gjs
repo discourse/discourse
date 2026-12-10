@@ -61,7 +61,6 @@ export default class EventRegistrationFormEditor extends Component {
           }}</p>
       {{/if}}
       <FormDefinitionEditor
-        @actionsWidthSource={{@actionsWidthSource}}
         @definition={{@record.definition}}
         @floatingActions={{true}}
         @minimumFields={{1}}

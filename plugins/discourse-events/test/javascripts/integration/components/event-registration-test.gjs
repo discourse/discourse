@@ -318,7 +318,7 @@ module("Integration | Component | Event registration", function (hooks) {
     assert
       .dom('.event-registration input[type="email"]')
       .hasValue("eviltrout@example.com")
-      .hasAttribute("readonly");
+      .isDisabled("the account email is disabled during registration");
     await click('button[type="submit"]');
     assert.strictEqual(submitted, undefined);
     const field = saved.fields[0];

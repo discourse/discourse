@@ -60,8 +60,8 @@ export default class EventRegistration extends Component {
                   <input
                     aria-describedby={{field.describedBy}}
                     class="form-kit__control-input"
+                    disabled
                     id={{field.id}}
-                    readonly
                     type="email"
                     value={{email}}
                   />

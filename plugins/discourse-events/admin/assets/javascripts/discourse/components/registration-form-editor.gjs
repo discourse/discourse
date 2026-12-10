@@ -1,21 +1,13 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
-import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import BackButton from "discourse/components/back-button";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+import { i18n } from "discourse-i18n";
 import EventRegistrationFormEditor from "discourse/plugins/discourse-events/discourse/components/event-registration-form-editor";
 
 export default class RegistrationFormEditor extends Component {
   @service router;
-
-  @tracked cardElement;
-
-  @action
-  registerCard(element) {
-    this.cardElement = element;
-  }
 
   @action
   returnToLibrary() {
@@ -28,22 +20,18 @@ export default class RegistrationFormEditor extends Component {
     <BackButton
       @route="adminPlugins.show.discourse-events-registration-forms.index"
     />
-    <AdminConfigAreaCard
-      class="event-registration-form-editor"
-      @heading={{if
-        @record.id
-        "event_registration.library.edit"
-        "event_registration.library.new"
-      }}
-      {{didInsert this.registerCard}}
-    >
-      <:content>
-        <EventRegistrationFormEditor
-          @actionsWidthSource={{this.cardElement}}
-          @onFinished={{this.returnToLibrary}}
-          @record={{@record}}
-        />
-      </:content>
-    </AdminConfigAreaCard>
+    <section class="event-registration-form-editor">
+      <DPageSubheader
+        @titleLabel={{if
+          @record.id
+          (i18n "event_registration.library.edit")
+          (i18n "event_registration.library.new")
+        }}
+      />
+      <EventRegistrationFormEditor
+        @onFinished={{this.returnToLibrary}}
+        @record={{@record}}
+      />
+    </section>
   </template>
 }
