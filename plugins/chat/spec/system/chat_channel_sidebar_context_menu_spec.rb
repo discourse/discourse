@@ -14,6 +14,17 @@ RSpec.describe "Chat channel sidebar context menu" do
   end
 
   context "when using the channel menu" do
+    it "returns focus to the menu button on Escape" do
+      chat_page.visit_channel(channel_1)
+      menu = chat_sidebar_page.open_channel_hover_menu(channel_1)
+      expect(page).to have_css(menu.portal_with_identifier_selector)
+
+      page.send_keys(:escape)
+
+      expect(page).to have_no_css(menu.portal_with_identifier_selector)
+      expect(menu.component).to match_css(":focus")
+    end
+
     it "toggles the star and opens settings from the regular channel list" do
       chat_page.visit_channel(channel_1)
       chat_sidebar_page.toggle_star_channel(channel_1)

@@ -29,7 +29,9 @@ const CHAT_STARRED_CHANNELS_SECTION = "chat-starred-channels";
 function channelMenuAction(menuService, channel) {
   return (event, onClose) =>
     menuService.show(
-      event.target.closest(".sidebar-section-link") || event.target,
+      event.type === "click"
+        ? event.currentTarget
+        : event.target.closest(".sidebar-section-link") || event.target,
       {
         identifier: channel.isDirectMessageChannel
           ? "chat-direct-message-channel-menu"
