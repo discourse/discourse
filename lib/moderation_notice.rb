@@ -35,7 +35,7 @@ class ModerationNotice
           flag_type: flag_title,
           locale:,
         )
-        options[:escape_markdown_params] = %i[flag_reason]
+        options[:escape_markdown_params] = %w[flag_reason]
       else
         options[:flag_reason] = I18n.t("flag_reasons.removal.unspecified", content:, locale:)
       end
