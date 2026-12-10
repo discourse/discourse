@@ -52,6 +52,24 @@ RSpec.describe UserSearch do
     )
   end
 
+  it "keeps hidden exact matches prioritized independently of last-seen activity" do
+    SiteSetting.allow_users_to_hide_profile = true
+    SiteSetting.hide_new_user_profiles = false
+    mr_b.user_option.update!(hide_profile: true)
+    Fabricate(:post, topic: topic, user: mr_blue)
+
+    [2.days.ago, 2.years.ago, nil].each do |last_seen_at|
+      mr_b.update!(last_seen_at: last_seen_at)
+
+      expect(search_for("mrb", topic_id: topic.id).first).to eq(mr_b.username)
+      expect(search_for("mrb", category_id: topic.category_id).first).to eq(mr_b.username)
+    end
+
+    expect(search_for("mrb", topic_id: topic.id, searching_user: admin).first).to eq(
+      mr_blue.username,
+    )
+  end
+
   describe "#search with a scoped users modifier" do
     let(:plugin_instance) { Plugin::Instance.new }
     let(:modifier) { ->(users, _context) { users.where(id: [mr_blue.id, mr_brown.id]) } }

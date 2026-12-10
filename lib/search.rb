@@ -1178,7 +1178,11 @@ class Search
         .where(staged: false)
         .where("user_search_data.search_data @@ #{query}")
         .order("CASE WHEN username_lower = '#{@original_term.downcase}' THEN 0 ELSE 1 END")
-        .order("last_posted_at DESC")
+        .order(
+          Arel.sql(
+            "CASE WHEN #{@guardian.can_see_profile_sql} THEN users.last_posted_at END DESC NULLS LAST, users.id ASC",
+          ),
+        )
         .limit(limit)
 
     if !SiteSetting.enable_listing_suspended_users_on_search && !@guardian.user&.admin

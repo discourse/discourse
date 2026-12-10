@@ -104,8 +104,13 @@ class UserSearch
       exact_matches = scoped_users.where(username_lower: @term)
 
       # don't pollute mentions with users who haven't shown up in over a year
-      exact_matches = exact_matches.where("last_seen_at > ?", 1.year.ago) if @topic_id ||
-        @category_id
+      if @topic_id || @category_id
+        exact_matches =
+          exact_matches.where(
+            "NOT #{@guardian.can_see_profile_sql} OR users.last_seen_at > ?",
+            1.year.ago,
+          )
+      end
 
       exact_matches.limit(@limit).pluck(:id).each { |id| users << id }
     end
