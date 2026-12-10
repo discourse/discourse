@@ -1252,7 +1252,10 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
     end
 
     context "with scoped api key" do
-      it "allows updates with a properly scoped API key" do
+      it "allows updates with a properly scoped API key while preserving RAG attachments" do
+        upload = Fabricate(:upload)
+        UploadReference.ensure_exist!(target: ai_agent, upload_ids: [upload.id])
+        fragment = Fabricate(:rag_document_fragment, target: ai_agent, upload:)
         api_key = Fabricate(:api_key, user: admin, created_by: admin)
 
         scope =
@@ -1269,6 +1272,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
               ai_agent: {
                 name: "UpdatedByAPI",
                 description: "Updated via API key",
+                rag_uploads: [],
               },
             },
             headers: {
@@ -1280,6 +1284,8 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
         ai_agent.reload
         expect(ai_agent.name).to eq("UpdatedByAPI")
         expect(ai_agent.description).to eq("Updated via API key")
+        expect(ai_agent.uploads.pluck(:id)).to eq([upload.id])
+        expect(RagDocumentFragment.exists?(fragment.id)).to eq(true)
 
         scope.update!(action: "fake")
 
