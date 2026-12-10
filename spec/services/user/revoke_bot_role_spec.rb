@@ -27,5 +27,16 @@ RSpec.describe User::RevokeBotRole do
       expect(bot.reload).to be_moderator
       expect(bot.bot_role_grants.sole).to eq(grant)
     end
+
+    it "rejects a revocation if the actor is demoted before the lock is acquired" do
+      guardian = admin.guardian
+      User.where(id: admin.id).update_all(admin: false)
+
+      expect(described_class.call(params:, guardian:)).to fail_a_policy(
+        :actor_can_administer_bot_roles,
+      )
+      expect(bot.reload).to be_moderator
+      expect(bot.bot_role_grants.sole).to eq(grant)
+    end
   end
 end

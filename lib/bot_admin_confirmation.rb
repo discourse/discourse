@@ -215,7 +215,9 @@ class BotAdminConfirmation
       on_failed_contract { raise Expired }
       on_model_not_found(:bot) { |result| raise(result.exception || Expired) }
       on_model_not_found(:grant) { |result| raise(result.exception || Expired) }
-      on_failed_policy(:can_administer_bot_roles) { raise Discourse::InvalidAccess }
+      %i[can_administer_bot_roles actor_can_administer_bot_roles].each do |policy|
+        on_failed_policy(policy) { raise Discourse::InvalidAccess }
+      end
       %i[matches_expected_grant can_apply_grant confirmed_admin_grant].each do |policy|
         on_failed_policy(policy) { raise Expired }
       end

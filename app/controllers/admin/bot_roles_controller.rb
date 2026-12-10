@@ -37,9 +37,12 @@ class Admin::BotRolesController < Admin::AdminController
         end
         on_model_not_found(:bot) { |result| raise(result.exception || Discourse::NotFound) }
         on_failed_policy(:matches_expected_grant) { raise BotRoleGrant::StaleGrant }
-        %i[can_administer_bot_roles confirmed_admin_grant can_apply_grant].each do |policy|
-          on_failed_policy(policy) { raise Discourse::InvalidAccess }
-        end
+        %i[
+          can_administer_bot_roles
+          actor_can_administer_bot_roles
+          confirmed_admin_grant
+          can_apply_grant
+        ].each { |policy| on_failed_policy(policy) { raise Discourse::InvalidAccess } }
         on_model_not_found(:grant) { |result| raise(result.exception || Discourse::NotFound) }
         on_exceptions { |error| raise error }
         on_success { render json: success_json }
@@ -55,7 +58,7 @@ class Admin::BotRolesController < Admin::AdminController
       end
       on_model_not_found(:bot) { |result| raise(result.exception || Discourse::NotFound) }
       on_failed_policy(:matches_expected_grant) { raise BotRoleGrant::StaleGrant }
-      %i[can_administer_bot_roles can_revoke_role].each do |policy|
+      %i[can_administer_bot_roles actor_can_administer_bot_roles can_revoke_role].each do |policy|
         on_failed_policy(policy) { raise Discourse::InvalidAccess }
       end
     end

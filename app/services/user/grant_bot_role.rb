@@ -24,8 +24,11 @@ class User::GrantBotRole
   policy :confirmed_admin_grant
 
   transaction do
-    # Expiry takes the same PostgreSQL user-row lock.
+    # Lock bot (id <= 0) then human actor (id > 0) in ascending ID order,
+    # matching ApiKey.with_authorized_target! and expiry locks.
     model :bot, :lock_bot
+    model :actor, :lock_actor, optional: true
+    policy :actor_can_administer_bot_roles
     model :existing_grant, optional: true
     policy :matches_expected_grant
     policy :can_apply_grant
@@ -50,7 +53,16 @@ class User::GrantBotRole
   end
 
   def lock_bot(params:)
-    User.bot_users.lock.find_by(id: params.bot_id)
+    User.uncached { User.bot_users.lock.find_by(id: params.bot_id) }
+  end
+
+  def lock_actor(guardian:)
+    User.uncached { User.human_users.lock.find_by(id: guardian.user.id) }
+  end
+
+  def actor_can_administer_bot_roles(actor:, guardian:)
+    actor.present? && !guardian.user.is_impersonating &&
+      Guardian.new(actor, guardian.request).can_manage_bot_roles?
   end
 
   def fetch_existing_grant(bot:, params:)
@@ -65,11 +77,12 @@ class User::GrantBotRole
     end
   end
 
-  def can_apply_grant(params:, guardian:, bot:)
+  def can_apply_grant(params:, actor:, guardian:, bot:)
+    actor_guardian = Guardian.new(actor, guardian.request)
     if params.expected_grant_id
-      guardian.can_change_bot_role?(bot, params.role)
+      actor_guardian.can_change_bot_role?(bot, params.role)
     else
-      guardian.can_grant_bot_role?(bot, params.role)
+      actor_guardian.can_grant_bot_role?(bot, params.role)
     end
   end
 
@@ -100,14 +113,14 @@ class User::GrantBotRole
     bot.reload
   end
 
-  def persist_grant(params:, guardian:, bot:, existing_grant:, granted_at:, expires_at:)
+  def persist_grant(params:, actor:, bot:, existing_grant:, granted_at:, expires_at:)
     if params.expected_grant_id
       existing_grant.update!(timeframe: params.timeframe, expires_at:)
       existing_grant
     else
       bot.bot_role_grants.create!(
         role: params.role,
-        granted_by: guardian.user,
+        granted_by: actor,
         timeframe: params.timeframe,
         expires_at:,
         created_at: granted_at,
@@ -123,9 +136,9 @@ class User::GrantBotRole
     grant.grant_role!
   end
 
-  def log_grant(grant:, guardian:, options:, params:)
+  def log_grant(grant:, actor:, options:, params:)
     grant.log_grant!(
-      guardian.user,
+      actor,
       confirmation: options.confirmation,
       changed: params.expected_grant_id.present?,
     )

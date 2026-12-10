@@ -79,5 +79,27 @@ RSpec.describe User::GrantBotRole do
       expect(result).to fail_a_policy(:matches_expected_grant)
       expect(replacement.reload.timeframe).to eq("day")
     end
+
+    it "rejects a grant if the actor is demoted before the lock is acquired" do
+      guardian = admin.guardian
+      User.where(id: admin.id).update_all(admin: false)
+
+      expect(described_class.call(params:, guardian:)).to fail_a_policy(
+        :actor_can_administer_bot_roles,
+      )
+      expect(bot.reload).not_to be_moderator
+      expect(bot.bot_role_grants).to be_empty
+    end
+
+    it "rejects a grant if the actor is suspended before the lock is acquired" do
+      guardian = admin.guardian
+      User.where(id: admin.id).update_all(suspended_till: 1.day.from_now)
+
+      expect(described_class.call(params:, guardian:)).to fail_a_policy(
+        :actor_can_administer_bot_roles,
+      )
+      expect(bot.reload).not_to be_moderator
+      expect(bot.bot_role_grants).to be_empty
+    end
   end
 end

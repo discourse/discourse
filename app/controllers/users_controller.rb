@@ -2319,7 +2319,7 @@ class UsersController < ApplicationController
   end
 
   def ensure_external_ids_allowed!
-    raise Discourse::InvalidAccess if !full_access_api_key?
+    raise Discourse::InvalidAccess if !full_access_api_key? || !guardian.can_manage_external_ids?
   end
 
   def full_access_api_key?

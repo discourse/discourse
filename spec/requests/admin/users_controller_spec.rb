@@ -3066,6 +3066,36 @@ RSpec.describe Admin::UsersController do
         expect(user.reload.security_keys).not_to be_empty
       end
     end
+
+    context "when authenticating as a bot admin" do
+      fab!(:bot) { Fabricate(:bot, admin: true) }
+      fab!(:bot_api_key, refind: false) { Fabricate(:api_key, user: bot) }
+
+      it "prevents disabling second factor for another user with a 403 response" do
+        expect do
+          put "/admin/users/#{admin.id}/disable_second_factor.json",
+              headers: {
+                HTTP_API_KEY: bot_api_key.key,
+              }
+        end.not_to change { Jobs::CriticalUserEmail.jobs.length }
+
+        expect(response.status).to eq(403)
+        expect(response.parsed_body["errors"]).to include(I18n.t("invalid_access"))
+      end
+
+      it "leaves target user second factors intact" do
+        expect do
+          put "/admin/users/#{user.id}/disable_second_factor.json",
+              headers: {
+                HTTP_API_KEY: bot_api_key.key,
+              }
+        end.not_to change { Jobs::CriticalUserEmail.jobs.length }
+
+        expect(response.status).to eq(403)
+        expect(user.reload.user_second_factors).not_to be_empty
+        expect(user.reload.security_keys).not_to be_empty
+      end
+    end
   end
 
   describe "#penalty_history" do

@@ -448,6 +448,10 @@ class Guardian
     is_admin? && (human_or_system_actor? || target == user)
   end
 
+  def can_manage_external_ids?
+    is_admin? && human_or_system_actor?
+  end
+
   def can_view_bot_roles?(bot)
     is_admin? && bot&.bot?
   end

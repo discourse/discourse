@@ -6,9 +6,13 @@ class BotRoleGrant::Intent
   end
 
   def self.prepare_locked(bot:, role:, guardian:, attributes:)
-    if guardian.can_change_bot_role?(bot, role)
+    actor = User.uncached { User.human_users.lock.find_by(id: guardian.user.id) }
+    raise Discourse::InvalidAccess if !actor || guardian.user.is_impersonating
+
+    actor_guardian = Guardian.new(actor, guardian.request)
+    if actor_guardian.can_change_bot_role?(bot, role)
       expected_grant_id = bot.bot_role_grants.find_by!(role:).id
-    elsif !guardian.can_grant_bot_role?(bot, role)
+    elsif !actor_guardian.can_grant_bot_role?(bot, role)
       raise Discourse::InvalidAccess
     end
 
@@ -16,7 +20,7 @@ class BotRoleGrant::Intent
     deadline = BotRoleGrant.deadline(timeframe, attributes[:expires_at])
     name = attributes[:return_to]
     resource_id = attributes[:return_id]
-    path = BotRoleGrant::ReturnDestination.registered_path(bot, guardian, name, resource_id)
+    path = BotRoleGrant::ReturnDestination.registered_path(bot, actor_guardian, name, resource_id)
     {
       bot_id: bot.id,
       role:,
