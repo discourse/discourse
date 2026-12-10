@@ -21,9 +21,15 @@ describe "PM user removal" do
 
     find(".user[data-id='#{other_user.id}'] .remove-invited").click
 
+    expect(dialog).to have_content(
+      I18n.t("js.private_message_info.remove_allowed_user", name: other_user.username),
+    )
+    expect(pm.allowed_users).to include(other_user)
+    dialog.click_yes
+
     expect(page).to have_selector(
       ".small-action-contents",
-      text: "Removed @#{other_user.username} just now",
+      text: "Removed the direct invitation for @#{other_user.username} just now",
     )
   end
 

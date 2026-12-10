@@ -416,7 +416,7 @@ RSpec.describe "Markdown endpoints" do
       "invited_user" => "Invited @action\\_target",
       "invited_group" => "Invited @action\\_target",
       "user_left" => "@action\\_target removed themselves from this message",
-      "removed_user" => "Removed @action\\_target",
+      "removed_user" => "Removed the direct invitation for @action\\_target",
       "removed_group" => "Removed @action\\_target",
       "autobumped" => "Automatically bumped",
       "tags_changed" => "Tags updated",

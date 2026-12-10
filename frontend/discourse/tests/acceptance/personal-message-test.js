@@ -202,6 +202,15 @@ acceptance("Personal Message - recipient updates", function (needs) {
       '.topic-map__private-message-map [data-id="2"] .remove-invited'
     );
     assert
+      .dom(".dialog-body")
+      .hasText(
+        i18n("private_message_info.remove_allowed_user", { name: "someguy" })
+      );
+    assert
+      .dom(existingRecipient)
+      .exists("the invitation remains until confirmed");
+    await click(".dialog-footer .btn-primary");
+    assert
       .dom(existingRecipient)
       .doesNotExist("the previous recipient is removed");
     assert.dom(recipient).doesNotExist("the invitee is not yet a recipient");
