@@ -2227,8 +2227,14 @@ RSpec.describe PostsController do
         user_key = ApiKey.create!(user: user).key
 
         post "/posts.json",
-             params: { title: "short", raw: "This is an ordinary post body", skip_validations: true },
-             headers: { HTTP_API_KEY: user_key }
+             params: {
+               title: "short",
+               raw: "This is an ordinary post body",
+               skip_validations: true,
+             },
+             headers: {
+               HTTP_API_KEY: user_key,
+             }
 
         expect(response.status).to eq(422)
         expect(Topic.exists?(user: user, title: "short")).to eq(false)
@@ -2238,8 +2244,14 @@ RSpec.describe PostsController do
         admin_key = ApiKey.create!(user: admin).key
 
         post "/posts.json",
-             params: { title: "short", raw: "This is an ordinary post body", skip_validations: true },
-             headers: { HTTP_API_KEY: admin_key }
+             params: {
+               title: "short",
+               raw: "This is an ordinary post body",
+               skip_validations: true,
+             },
+             headers: {
+               HTTP_API_KEY: admin_key,
+             }
 
         expect(response.status).to eq(200)
         expect(Topic.find(response.parsed_body["topic_id"]).title).to eq("short")
@@ -2249,8 +2261,15 @@ RSpec.describe PostsController do
         master_key = Fabricate(:api_key).key
 
         post "/posts.json",
-             params: { title: "short", raw: "This is an ordinary post body", skip_validations: true },
-             headers: { HTTP_API_KEY: master_key, HTTP_API_USERNAME: user.username }
+             params: {
+               title: "short",
+               raw: "This is an ordinary post body",
+               skip_validations: true,
+             },
+             headers: {
+               HTTP_API_KEY: master_key,
+               HTTP_API_USERNAME: user.username,
+             }
 
         expect(response.status).to eq(200)
         expect(Topic.find(response.parsed_body["topic_id"]).title).to eq("short")
