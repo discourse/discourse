@@ -34,9 +34,9 @@ module(
       await render(
         <template>
           <ProsemirrorEditor
-            @value=""
-            @onSetup={{onSetup}}
             @onMentionWarning={{onMentionWarning}}
+            @onSetup={{onSetup}}
+            @value=""
           />
         </template>
       );
