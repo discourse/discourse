@@ -1252,6 +1252,11 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
     end
 
     it "preserves RAG attachments during User API key updates" do
+      DiscourseAi::Embeddings.stubs(:enabled?).returns(false)
+      chunk_settings = {
+        rag_chunk_tokens: ai_agent.rag_chunk_tokens,
+        rag_chunk_overlap_tokens: ai_agent.rag_chunk_overlap_tokens,
+      }
       upload = Fabricate(:upload)
       source =
         RagDocumentSource.create!(target: ai_agent, url: "https://example.com/docs", upload: upload)
@@ -1264,6 +1269,8 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
             ai_agent: {
               name: "UpdatedByUserAPI",
               rag_uploads: [],
+              rag_chunk_tokens: chunk_settings[:rag_chunk_tokens] + 1,
+              rag_chunk_overlap_tokens: chunk_settings[:rag_chunk_overlap_tokens] + 1,
               rag_document_sources_attributes: [
                 { id: source.id, _destroy: true },
                 { url: "https://example.com/new" },
@@ -1280,6 +1287,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(source.reload.upload_id).to eq(upload.id)
       expect(ai_agent.uploads.pluck(:id)).to eq([upload.id])
       expect(RagDocumentFragment.exists?(fragment.id)).to eq(true)
+      expect(ai_agent).to have_attributes(chunk_settings)
     end
 
     context "with scoped api key" do
@@ -1331,6 +1339,11 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       end
 
       it "allows updates with a properly scoped API key while preserving RAG attachments" do
+        DiscourseAi::Embeddings.stubs(:enabled?).returns(false)
+        chunk_settings = {
+          rag_chunk_tokens: ai_agent.rag_chunk_tokens,
+          rag_chunk_overlap_tokens: ai_agent.rag_chunk_overlap_tokens,
+        }
         upload = Fabricate(:upload)
         UploadReference.ensure_exist!(target: ai_agent, upload_ids: [upload.id])
         fragment = Fabricate(:rag_document_fragment, target: ai_agent, upload:)
@@ -1351,6 +1364,8 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
                 name: "UpdatedByAPI",
                 description: "Updated via API key",
                 rag_uploads: [],
+                rag_chunk_tokens: chunk_settings[:rag_chunk_tokens] + 1,
+                rag_chunk_overlap_tokens: chunk_settings[:rag_chunk_overlap_tokens] + 1,
               },
             },
             headers: {
@@ -1364,6 +1379,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
         expect(ai_agent.description).to eq("Updated via API key")
         expect(ai_agent.uploads.pluck(:id)).to eq([upload.id])
         expect(RagDocumentFragment.exists?(fragment.id)).to eq(true)
+        expect(ai_agent).to have_attributes(chunk_settings)
 
         scope.update!(action: "fake")
 
