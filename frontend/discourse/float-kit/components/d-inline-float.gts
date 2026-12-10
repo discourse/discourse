@@ -35,8 +35,9 @@ interface DInlineFloatSignature {
 }
 
 /**
- * Renders an already-created float in a modal when it opts into one for the
- * current layout, or in the standard positioned body (see `DFloatBody`). It only renders
+ * Renders an already-created float instance, choosing how to present it: a
+ * full-screen modal on mobile when the instance opts into `modalForMobile`, and
+ * otherwise the standard positioned body (see `DFloatBody`). It only renders
  * while the instance is expanded. This is the render path for floats created
  * through the service API, whose trigger lives elsewhere (see `DHeadlessMenu`
  * and `DHeadlessTooltip`); the declarative components render their own body

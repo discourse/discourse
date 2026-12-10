@@ -29,15 +29,15 @@ function cancelEvent(event: Event) {
  * orchestrates (`options`, `trigger`, `expanded`, and the trigger/pointer actions).
  */
 export default abstract class FloatKitInstance {
-  /** Resolves the layout for both existing floats and callers preparing to show one. */
-  static resolveRenderInModal(
-    site: Site,
-    modalForMobile?: boolean,
-    modalForNarrowDesktop?: boolean
-  ): boolean {
-    return site.mobileView
-      ? !!modalForMobile
-      : !!modalForNarrowDesktop && !!site.narrowDesktopView;
+  /**
+   * The single source of truth for the float-kit modal decision: does a float with this
+   * `modalForMobile` option render as a mobile modal (an `aria-modal` dialog) instead of an
+   * inline popover? Exposed as a static so the instance-less caller
+   * (`menu.shouldRenderInModal`, which decides before an instance exists) resolves through the
+   * exact same formula and can't drift from what a float actually renders.
+   */
+  static resolveRenderInModal(site: Site, modalForMobile?: boolean): boolean {
+    return site.mobileView && !!modalForMobile;
   }
 
   @service declare site: Site;
@@ -71,12 +71,11 @@ export default abstract class FloatKitInstance {
   /** Whether focus inside the content is currently suppressing the grace-period close. */
   #hoverFocusLocked = false;
 
-  /** Whether this instance renders in a modal for the current layout. */
+  /** Whether THIS instance renders in a mobile modal (see {@link resolveRenderInModal}). */
   get renderInModal(): boolean {
     return FloatKitInstance.resolveRenderInModal(
       this.site,
-      this.options.modalForMobile,
-      this.options.modalForNarrowDesktop
+      this.options.modalForMobile
     );
   }
 

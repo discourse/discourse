@@ -23,16 +23,16 @@ export default class Menu extends Service {
 
   registeredMenus = trackedSet<DMenuInstance>();
 
-  /** Whether the menu will render as a modal in the current layout. */
-  shouldRenderInModal(
-    modalForMobile?: boolean,
-    modalForNarrowDesktop?: boolean
-  ): boolean {
-    return FloatKitInstance.resolveRenderInModal(
-      this.site,
-      modalForMobile,
-      modalForNarrowDesktop
-    );
+  /**
+   * Whether a menu with the given `modalForMobile` option renders as a mobile modal (an
+   * `aria-modal` dialog) rather than an inline popover. This is the instance-less accessor a
+   * caller uses before a menu exists; it delegates to the shared formula in
+   * {@link FloatKitInstance.resolveRenderInModal}, so it can't drift from what `<DMenu>` renders.
+   *
+   * @param modalForMobile - the menu's `@modalForMobile` option.
+   */
+  shouldRenderInModal(modalForMobile?: boolean): boolean {
+    return FloatKitInstance.resolveRenderInModal(this.site, modalForMobile);
   }
 
   /**

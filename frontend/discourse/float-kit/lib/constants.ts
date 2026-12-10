@@ -120,9 +120,6 @@ export interface TooltipOptions {
   /** Read by the shared inline float to render as a modal on mobile; menus set it, tooltips leave it unset. */
   modalForMobile?: boolean;
 
-  /** Whether to render the float as a modal in the narrow desktop layout. */
-  modalForNarrowDesktop?: boolean;
-
   /** Called just before the float is shown. */
   beforeTrigger: FloatCallback | null;
 
@@ -281,9 +278,6 @@ export interface MenuOptions extends TooltipOptions {
 
   /** Whether the menu renders as a modal on mobile. */
   modalForMobile: boolean;
-
-  /** Whether the menu renders as a modal on narrow desktop. */
-  modalForNarrowDesktop: boolean;
 
   /** Only one menu per group identifier is open at a time. */
   groupIdentifier: string | null;
@@ -492,7 +486,6 @@ export const MENU: { options: MenuOptions; portalOutletId: string } = {
     onPositioned: null,
     onRegisterApi: null,
     modalForMobile: false,
-    modalForNarrowDesktop: false,
     inline: null,
     groupIdentifier: null,
     parentIdentifier: null,
