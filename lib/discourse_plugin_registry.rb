@@ -21,10 +21,9 @@ class DiscoursePluginRegistry
     return if respond_to?(register_name)
     @@register_names << register_name
 
-    ivar = :"@#{register_name}"
-
     define_singleton_method(register_name) do
-      instance_variable_get(ivar) || instance_variable_set(ivar, type.new)
+      instance_variable_get(:"@#{register_name}") ||
+        instance_variable_set(:"@#{register_name}", type.new)
     end
 
     define_method(register_name) { self.class.public_send(register_name) }
@@ -78,7 +77,6 @@ class DiscoursePluginRegistry
   define_register :groups_callback_for_users_search_controller_action, Hash
   define_register :mail_pollers, Set
   define_register :site_setting_areas, Set
-  define_register :site_setting_default_override_providers, Array
   define_register :admin_config_login_routes, Set
   define_register :discourse_dev_populate_reviewable_types, Set
   define_register :category_update_param_with_callback, Hash
@@ -311,10 +309,6 @@ class DiscoursePluginRegistry
     raise "no modifier found for that plugin/block combination" if !i
 
     modifiers_for_name.delete_at(i)
-  end
-
-  def self.has_modifier?(name)
-    !!@modifiers&.[](name)&.any?
   end
 
   def self.apply_modifier(name, arg, *more_args)

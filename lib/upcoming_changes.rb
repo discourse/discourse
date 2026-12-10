@@ -274,7 +274,8 @@ module UpcomingChanges
     else
       # Otherwise use the default value, which for upcoming changes
       # is false.
-      settings_provider.defaults[change_setting_name]
+      settings_provider.refresh! if settings_provider.current[change_setting_name].nil?
+      settings_provider.current[change_setting_name]
     end
   end
 

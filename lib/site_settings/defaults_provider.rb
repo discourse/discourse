@@ -63,11 +63,6 @@ class SiteSettings::DefaultsProvider
       end
     end
 
-    DiscoursePluginRegistry.site_setting_default_override_providers.each do |provider|
-      overrides = provider.call
-      result.merge!(overrides) if overrides && !overrides.empty?
-    end
-
     DiscoursePluginRegistry.apply_modifier(:site_setting_defaults, result)
   end
 
@@ -90,25 +85,7 @@ class SiteSettings::DefaultsProvider
   end
 
   def get(name, locale = DEFAULT_LOCALE)
-    return all(locale)[name.to_sym] if DiscoursePluginRegistry.has_modifier?(:site_setting_defaults)
-
-    name = name.to_sym
-    DiscoursePluginRegistry.site_setting_default_override_providers.reverse_each do |provider|
-      overrides = provider.call
-      return overrides[name] if overrides&.key?(name)
-    end
-
-    override = @site_setting.upcoming_change_default_overrides[name]
-    if override && @active_upcoming_change_overrides.include?(override[:upcoming_change])
-      return override[:new_default]
-    end
-
-    if locale && (locale_sym = locale.to_sym) != DEFAULT_LOCALE_SYM
-      locale_defaults = @defaults[locale_sym]
-      return locale_defaults[name] if locale_defaults&.key?(name)
-    end
-
-    @defaults[DEFAULT_LOCALE_SYM][name]
+    all(locale)[name.to_sym]
   end
   alias [] get
 

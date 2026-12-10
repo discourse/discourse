@@ -685,6 +685,29 @@ RSpec.describe UpcomingChanges do
         expect(described_class.enabled?(setting_name)).to eq(SiteSetting.defaults[setting_name])
       end
 
+      it "reads the default value from current without calling defaults" do
+        mock_upcoming_change_metadata(
+          {
+            enable_upload_debug_mode: {
+              impact: "other,developers",
+              status: :experimental,
+              impact_type: "other",
+              impact_role: "developers",
+            },
+          },
+        )
+        SiteSetting.promote_upcoming_changes_on_status = :stable
+        SiteSetting.refresh!
+
+        SiteSetting.defaults.expects(:[]).never
+        SiteSetting.defaults.expects(:get).never
+        SiteSetting.defaults.expects(:all).never
+
+        expect(described_class.enabled?(setting_name)).to eq(false)
+
+        SiteSetting.defaults.unstub(:[], :get, :all)
+      end
+
       it "returns true when the change meets or exceeds promote_upcoming_changes_on_status" do
         mock_upcoming_change_metadata(
           {
