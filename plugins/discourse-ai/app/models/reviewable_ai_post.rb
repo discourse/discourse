@@ -10,11 +10,7 @@ class ReviewableAiPost < Reviewable
   end
 
   def self.action_aliases
-    {
-      agree_and_keep_hidden: :agree_and_keep,
-      disagree_and_restore: :disagree,
-      delete_user_block: :delete_and_block_user,
-    }
+    { agree_and_keep_hidden: :agree_and_keep, disagree_and_restore: :disagree }
   end
 
   def build_actions(actions, guardian, args)
@@ -84,7 +80,7 @@ class ReviewableAiPost < Reviewable
       )
     end
 
-    if guardian.can_delete_user?(target_user)
+    if post.user && guardian.can_delete_user?(target_created_by)
       delete_user_actions(actions, agree, dsa_classification_required: true)
     end
 
@@ -199,17 +195,19 @@ class ReviewableAiPost < Reviewable
     agree
   end
 
-  def target_user
-    post&.user
-  end
-
   def perform_delete_user(performed_by, args)
-    super
+    delete_user(post.user, delete_opts, performed_by, args:)
+
     agree
   end
 
-  def perform_delete_and_block_user(performed_by, args)
-    super
+  def perform_delete_user_block(performed_by, args)
+    delete_options = delete_opts
+
+    delete_options.merge!(block_email: true, block_ip: true) if Rails.env.production?
+
+    delete_user(post.user, delete_options, performed_by, args:)
+
     agree
   end
 
@@ -266,8 +264,8 @@ class ReviewableAiPost < Reviewable
         automated_detection: "Yes",
         automated_decision:,
       }.compact
-    when :delete_user, :delete_user_block, :delete_and_block_user
-      user = target_user
+    when :delete_user, :delete_user_block
+      user = post.user
 
       {
         decision_facts:
