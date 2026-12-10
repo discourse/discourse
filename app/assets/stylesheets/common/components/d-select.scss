@@ -686,16 +686,6 @@
       }
     }
 
-    // A static sheet opens with the cursor on its first row, but a touch screen has no key to
-    // act on it there, so it would read as a row nobody chose.
-    .discourse-touch
-      .fk-d-menu-modal
-      .d-select__panel:not(:has(.d-select__search))
-      &.--active:not(:active)::after {
-      opacity: 0;
-      outline: none;
-    }
-
     &[aria-disabled="true"] {
       cursor: not-allowed;
     }

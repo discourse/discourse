@@ -2397,3 +2397,51 @@ module(
     });
   }
 );
+
+module(
+  "Integration | ui-kit | select | DSelect | cursor in a touch sheet",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    hooks.beforeEach(function () {
+      forceMobile();
+      document.documentElement.classList.add("discourse-touch");
+    });
+
+    hooks.afterEach(function () {
+      document.documentElement.classList.remove("discourse-touch");
+    });
+
+    /** Whether the row draws the cursor's fill and ring. */
+    function showsCursor(row) {
+      const style = getComputedStyle(row, "::after");
+      return style.opacity === "1" && style.outlineStyle !== "none";
+    }
+
+    test("a multi typeahead's active row shows the cursor, so Enter's pick is seen", async function (assert) {
+      await render(
+        <template>
+          <DSelect @multiple={{true}} @options={{ITEMS}} @variant="typeahead" />
+        </template>
+      );
+      await click(".d-select__trigger");
+      await fillIn(".fk-d-menu-modal .d-select__input", "a");
+
+      const active = find(".fk-d-menu-modal .d-select__option.--active");
+      assert.dom(active).exists("typing activates a row");
+      assert.true(showsCursor(active), "the active row shows the cursor");
+    });
+
+    test("an arrow key in a static sheet shows the cursor on the row it reaches", async function (assert) {
+      await render(
+        <template><DSelect @options={{ITEMS}} @variant="static" /></template>
+      );
+      await click(".d-select__trigger");
+      await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown");
+
+      const active = find(".fk-d-menu-modal .d-select__option.--active");
+      assert.dom(active).exists("the arrow key moves the cursor");
+      assert.true(showsCursor(active), "the row it reaches shows the cursor");
+    });
+  }
+);
