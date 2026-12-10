@@ -14,6 +14,7 @@ import pretender, {
   response,
   TOO_MANY_REQUESTS,
 } from "discourse/tests/helpers/create-pretender";
+import { i18n } from "discourse-i18n";
 
 function topicWithStream(streamDetails) {
   const topic = this.store.createRecord("topic");
@@ -26,6 +27,38 @@ module("Unit | Controller | topic", function (hooks) {
 
   hooks.beforeEach(function () {
     this.store = getOwner(this).lookup("service:store");
+  });
+
+  test("removing a direct recipient requires confirmation without group membership information", async function (assert) {
+    const controller = getOwner(this).lookup("controller:topic");
+    const model = this.store.createRecord("topic", { id: 1 });
+    controller.setProperties({ model, currentUser: { id: 1 } });
+    const user = { id: 2, username: "recipient" };
+    const removeAllowedUser = sinon
+      .stub(model.details, "removeAllowedUser")
+      .resolves();
+    const confirm = sinon.stub(controller.dialog, "yesNoConfirm");
+    confirm.onFirstCall().resolves(false);
+    confirm.onSecondCall().resolves(true);
+
+    await controller.removeAllowedUser(user);
+
+    assert.true(
+      confirm.calledOnceWith({
+        message: i18n("private_message_info.remove_allowed_user", {
+          name: "recipient",
+        }),
+      }),
+      "the warning does not depend on knowing any group memberships"
+    );
+    assert.false(
+      removeAllowedUser.called,
+      "cancelling preserves the invitation"
+    );
+
+    await controller.removeAllowedUser(user);
+
+    assert.true(removeAllowedUser.calledOnceWith(user));
   });
 
   test("jumpToIndex on mega topics routes to the post number and keeps filters", function (assert) {

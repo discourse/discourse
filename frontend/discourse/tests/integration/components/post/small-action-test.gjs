@@ -41,6 +41,16 @@ module("Integration | Component | Post | PostSmallAction", function (hooks) {
     this.post = post;
   });
 
+  test("recipient removal describes the direct invitation, not access revocation", async function (assert) {
+    this.post.action_code = "removed_user";
+
+    await renderComponent(this.post);
+
+    assert
+      .dom(".small-action-desc")
+      .includesText("Removed the direct invitation for @tester");
+  });
+
   test("does not have delete/edit/recover buttons by default", async function (assert) {
     await renderComponent(this.post);
 

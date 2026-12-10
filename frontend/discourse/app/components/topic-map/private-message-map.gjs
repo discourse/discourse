@@ -152,6 +152,7 @@ class PmRemoveLink extends Component {
       class="btn-transparent remove-invited btn-small"
       @action={{this.removeUser}}
       @icon="xmark"
+      @title="private_message_info.remove_user"
     />
   </template>
 }

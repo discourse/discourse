@@ -9,6 +9,34 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
+    test("direct recipient removal is labeled as removing an invitation", async function (assert) {
+      const recipient = { id: 123, username: "recipient" };
+      let removedUser;
+      const removeAllowedUser = (user) => (removedUser = user);
+      const details = {
+        allowed_groups: [],
+        allowed_users: [recipient],
+        can_remove_allowed_users: true,
+      };
+
+      await render(
+        <template>
+          <PrivateMessageMap
+            @removeAllowedUser={{removeAllowedUser}}
+            @topicDetails={{details}}
+          />
+        </template>
+      );
+
+      assert
+        .dom('.user[data-id="123"] .remove-invited')
+        .hasAttribute("title", "Remove direct invitation");
+
+      await click('.user[data-id="123"] .remove-invited');
+
+      assert.strictEqual(removedUser, recipient);
+    });
+
     test("removing a group recipient updates the map without reloading", async function (assert) {
       const topic = this.owner
         .lookup("service:store")

@@ -811,14 +811,17 @@ export default class TopicController extends Controller {
 
   @action
   async removeAllowedUser(user) {
-    if (this.currentUser.id === user.id) {
-      const isConfirmed = await this.dialog.yesNoConfirm({
-        message: i18n("post.controls.remove_yourself_from_pm"),
-      });
+    const isConfirmed = await this.dialog.yesNoConfirm({
+      message:
+        this.currentUser.id === user.id
+          ? i18n("post.controls.remove_yourself_from_pm")
+          : i18n("private_message_info.remove_allowed_user", {
+              name: user.username,
+            }),
+    });
 
-      if (!isConfirmed) {
-        return;
-      }
+    if (!isConfirmed) {
+      return;
     }
 
     try {
