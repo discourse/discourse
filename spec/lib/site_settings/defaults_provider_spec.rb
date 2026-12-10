@@ -159,25 +159,112 @@ RSpec.describe SiteSettings::DefaultsProvider do
   end
 
   describe "plugin modifier" do
-    before { settings.setting(:my_setting, "defaultval") }
+    before do
+      settings.setting(:my_setting, "defaultval", locale_default: { zh_CN: "cn_default" })
+      settings.setting(:other_setting, "otherval")
+      settings.setting(:int_setting, 10)
+      settings.setting(:bool_setting, true)
+    end
 
     class TestFilterPlugInstance < Plugin::Instance
     end
 
     let(:plugin_instance) { TestFilterPlugInstance.new }
+    let(:registered_override_providers) { [] }
+    let(:registered_modifiers) { [] }
+
+    after do
+      registered_override_providers.each do |provider|
+        DiscoursePluginRegistry.site_setting_default_override_providers.delete(provider)
+      end
+      registered_modifiers.each do |instance, name, block|
+        DiscoursePluginRegistry.unregister_modifier(instance, name, &block)
+      end
+    end
+
+    def register_override_provider(&block)
+      provider = plugin_instance.register_site_setting_default_overrides(&block)
+      registered_override_providers << provider
+      provider
+    end
 
     it "can change defaults" do
       expect(settings.defaults.get(:my_setting)).to eq "defaultval"
       expect(settings.defaults.all[:my_setting]).to eq "defaultval"
 
-      plugin_instance.register_modifier(:site_setting_defaults) do |defaults|
-        defaults.merge({ my_setting: "overridden default" })
-      end
+      block = proc { |defaults| defaults.merge({ my_setting: "overridden default" }) }
+      plugin_instance.register_modifier(:site_setting_defaults, &block)
+      registered_modifiers << [plugin_instance, :site_setting_defaults, block]
 
       expect(settings.defaults.get(:my_setting)).to eq "overridden default"
       expect(settings.defaults.all[:my_setting]).to eq "overridden default"
-    ensure
-      DiscoursePluginRegistry.reset!
+    end
+
+    it "raises ArgumentError when register_site_setting_default_overrides is called without a block" do
+      expect { plugin_instance.register_site_setting_default_overrides }.to raise_error(
+        ArgumentError,
+      )
+    end
+
+    it "evaluates register_site_setting_default_overrides on refresh! and caches them across reads" do
+      calls = 0
+      register_override_provider do
+        calls += 1
+        { my_setting: "overridden default", bool_setting: false }
+      end
+
+      settings.refresh!
+      expect(calls).to eq(1)
+
+      expect(settings.defaults.get(:my_setting)).to eq("overridden default")
+      expect(settings.defaults.get(:my_setting, :zh_CN)).to eq("overridden default")
+      expect(settings.defaults.get(:bool_setting)).to eq(false)
+      expect(settings.defaults.get(:other_setting)).to eq("otherval")
+      expect(settings.defaults.all[:my_setting]).to eq("overridden default")
+      expect(settings.my_setting).to eq("overridden default")
+      expect(settings.bool_setting).to eq(false)
+      expect(calls).to eq(1)
+    end
+
+    it "coerces values via TypeSupervisor, normalizes string keys, and ignores unknown settings" do
+      register_override_provider do
+        { "int_setting" => "42", "bool_setting" => "false", "nonexistent_setting" => "ignored" }
+      end
+
+      settings.refresh!
+
+      expect(settings.defaults.get(:int_setting)).to eq(42)
+      expect(settings.defaults.get(:bool_setting)).to eq(false)
+      expect(settings.defaults.all).not_to have_key(:nonexistent_setting)
+      expect(settings.defaults.all).not_to have_key("int_setting")
+    end
+
+    it "composes multiple register_site_setting_default_overrides providers in registration order" do
+      register_override_provider { { my_setting: "first", other_setting: "from_first" } }
+      register_override_provider { nil }
+      register_override_provider { { my_setting: "second", bool_setting: false } }
+
+      settings.refresh!
+
+      expect(settings.defaults.get(:my_setting)).to eq("second")
+      expect(settings.defaults.get(:other_setting)).to eq("from_first")
+      expect(settings.defaults.get(:bool_setting)).to eq(false)
+    end
+
+    it "composes register_site_setting_default_overrides before :site_setting_defaults" do
+      register_override_provider do
+        { my_setting: "from_overrides", other_setting: "from_overrides" }
+      end
+
+      block =
+        proc { |defaults| defaults.merge(my_setting: "#{defaults[:my_setting]}_and_modifier") }
+      plugin_instance.register_modifier(:site_setting_defaults, &block)
+      registered_modifiers << [plugin_instance, :site_setting_defaults, block]
+
+      settings.refresh!
+
+      expect(settings.defaults.get(:my_setting)).to eq("from_overrides_and_modifier")
+      expect(settings.defaults.get(:other_setting)).to eq("from_overrides")
     end
   end
 
