@@ -303,6 +303,41 @@ RSpec.describe SiteSettings::DefaultsProvider do
       expect(settings.defaults.all[:my_setting]).to eq("from_overrides_and_defaults")
       expect(settings.defaults.all[:other_setting]).to eq("other_from_overrides")
     end
+
+    it "applies dependent upcoming change defaults during refresh! in a single pass" do
+      settings.setting(:prereq_setting, false)
+      settings.setting(:dependent_target, 10)
+      settings.setting(:prereq_change, false)
+      settings.setting(:dependent_change, false)
+      settings.instance_variable_set(
+        :@upcoming_change_default_overrides,
+        {
+          prereq_setting: {
+            new_default: true,
+            upcoming_change: :prereq_change,
+          },
+          dependent_target: {
+            new_default: 20,
+            upcoming_change: :dependent_change,
+          },
+        },
+      )
+
+      UpcomingChanges.stubs(:enabled?).with(:prereq_change).returns(true)
+      UpcomingChanges
+        .stubs(:enabled?)
+        .with { |name| name == :dependent_change && !settings.prereq_setting }
+        .returns(false)
+      UpcomingChanges
+        .stubs(:enabled?)
+        .with { |name| name == :dependent_change && settings.prereq_setting }
+        .returns(true)
+
+      settings.refresh!
+
+      expect(settings.prereq_setting).to eq(true)
+      expect(settings.dependent_target).to eq(20)
+    end
   end
 
   describe "#get" do
