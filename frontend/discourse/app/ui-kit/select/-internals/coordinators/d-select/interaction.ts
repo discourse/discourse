@@ -314,6 +314,25 @@ export default class DSelectInteraction {
   }
 
   /**
+   * Closes an open typeahead when its caret is clicked. A typeahead's trigger otherwise keeps
+   * the list open on click, so a click in the input only places the cursor.
+   *
+   * @param event - The click on the trigger.
+   */
+  @action
+  closeFromCaret(event: MouseEvent): void {
+    if (
+      !this.isExpanded ||
+      !this.#presenter.isTypeahead ||
+      !(event.target as Element | null)?.closest(".d-select__caret")
+    ) {
+      return;
+    }
+    event.stopPropagation();
+    this.closeMenu();
+  }
+
+  /**
    * Closes the list on Escape, without the key's default action.
    *
    * @param event - The Escape keydown.
@@ -603,8 +622,9 @@ export default class DSelectInteraction {
    * Desktop typeahead: focus left the trigger input. Close ONLY when focus genuinely moved
    * to a focusable element OUTSIDE the widget (a Tab-out / click into another field). A
    * `null` relatedTarget (clicking any non-focusable element) is deliberately ignored: an
-   * in-trigger click on the label/caret must keep the menu open, and a truly-outside
-   * non-focusable click is dismissed by close-on-click-outside instead. (Edge: a focus
+   * in-trigger click must not close the menu here (the caret closes it through its own
+   * click), and a truly-outside non-focusable click is dismissed by close-on-click-outside
+   * instead. (Edge: a focus
    * loss with a null relatedTarget and no accompanying pointerdown — Tab into the browser's
    * own UI, a programmatic blur — won't close here; rare and accepted.)
    */

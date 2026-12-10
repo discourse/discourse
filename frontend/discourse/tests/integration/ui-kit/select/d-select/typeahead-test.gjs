@@ -561,7 +561,7 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
     }
   });
 
-  test("clicking the caret opens and focuses the input, and clicking it while open does not close it", async function (assert) {
+  test("the caret opens the list and focuses the input, and closes the open list", async function (assert) {
     await render(<template><Host @value={{1}} /></template>);
     assert.dom(".d-select__presentation").hasText("Apple");
 
@@ -573,14 +573,22 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
       "focus lands in the query input"
     );
 
-    await render(<template><Host @value={{1}} /></template>);
-    await click("[role='combobox']");
-    assert.dom("[role='listbox']").exists();
-
     await click(".d-select__caret");
     assert
       .dom("[role='listbox']")
-      .exists("stays open after clicking the caret");
+      .doesNotExist("clicking the caret again closes the list");
+    assert.strictEqual(
+      document.activeElement.getAttribute("role"),
+      "combobox",
+      "focus stays in the query input"
+    );
+
+    await click("[role='combobox']");
+    assert.dom("[role='listbox']").exists("clicking the input opens the list");
+    await click("[role='combobox']");
+    assert
+      .dom("[role='listbox']")
+      .exists("clicking the input of an open list keeps it open");
   });
 
   test("a preset value resolves to its label and marks its option aria-selected", async function (assert) {
