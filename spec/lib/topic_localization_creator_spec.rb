@@ -27,6 +27,15 @@ describe TopicLocalizationCreator do
     )
   end
 
+  it "rejects a locale in the topic's own language" do
+    topic.update!(locale: "ja_JP")
+
+    expect { described_class.create(topic:, locale:, title:, user:) }.to raise_error(
+      Discourse::InvalidParameters,
+    )
+    expect(TopicLocalization.where(topic:)).to be_empty
+  end
+
   it "raises permission error if user not in allowed groups" do
     group.remove(user)
     expect { described_class.create(topic:, locale:, title:, user:) }.to raise_error(

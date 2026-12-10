@@ -29,6 +29,8 @@ class AccessControlList::Apply
     validates :acl_target_type, presence: true
     validates :acl_target_id, numericality: { only_integer: true, greater_than: 0 }
     validates :source, presence: true, length: { maximum: 100 }
+    validates :acl_entries, length: { maximum: ->(_) { AccessControlList::MAX_ENTRIES } }
+    validates :owner_user_ids, length: { maximum: ->(_) { AccessControlList::MAX_OWNERS } }
     validate :owner_user_ids_are_valid
 
     private
@@ -53,6 +55,8 @@ class AccessControlList::Apply
   policy :has_initial_owner
   policy :can_change_owners
   model :replacement
+  policy :has_bounded_acl_entries
+  policy :has_bounded_owners
   policy :has_at_least_one_owner
   policy :has_valid_permissions
   policy :has_no_banned_acl
@@ -124,6 +128,16 @@ class AccessControlList::Apply
 
     guardian.is_admin? ||
       current_acl.permission_user_ids(Acl::Permissions::OWNER).include?(guardian.user&.id)
+  end
+
+  def has_bounded_acl_entries(replacement:)
+    replacement.flattened_acl.count { |entry| entry[:permission] != Acl::Permissions::OWNER } <=
+      AccessControlList::MAX_ENTRIES
+  end
+
+  def has_bounded_owners(replacement:)
+    replacement.permissions.dig(Acl::Permissions::OWNER, :user_ids).to_a.size <=
+      AccessControlList::MAX_OWNERS
   end
 
   def has_at_least_one_owner(replacement:)

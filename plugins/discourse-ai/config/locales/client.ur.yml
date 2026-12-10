@@ -286,10 +286,14 @@ ur:
           more: "+%{count} مزید"
           fewer: "کم دکھائیں"
         tools_modal:
+          description: "تفصیل"
           group: "گروپ"
           selected: "منتخب کردہ (%{count})"
           all_groups: "تمام گروپس"
           group_count: "%{name} (%{count})"
+          selected_count_label: "انتخاب"
+          mcp_server_assigned: "تفویض کردہ"
+          mcp_server_unassigned: "غیر اسائین کریں"
           configure: "ترتیب دیں"
         name: "نام"
         edit: "ترمیم کریں"
@@ -299,9 +303,6 @@ ur:
         user: رکن
         save: "محفوظ کریں"
         enabled: "فعال؟"
-        mcp_tools_modal:
-          select_all: "سبھی منتخب کریں"
-          clear_all: "سبھی ہٹا دیں"
         duplicate: "نقل"
         delete: "حذف کریں"
         thinking_effort_options:

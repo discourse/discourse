@@ -82,6 +82,7 @@ ru:
         access_permission_editor: "Редактор"
         access_permission_owner: "Владелец"
         access_permission_remove: "Отозвать"
+        grantee_removed: "Удалено: %{name}"
     carousel:
       go_to_slide: "Перейти к слайду %{index}"
       previous: "Предыдущий слайд"
@@ -347,8 +348,6 @@ ru:
       pl_PL:
         name: Польский
       pt:
-        name: Португальский
-      pt_BR:
         name: Португальский
       ro:
         name: Румынский
@@ -1656,6 +1655,26 @@ ru:
         rate_limit_error: "Архивы с данными аккаунта можно скачивать лишь раз в день. Повторите попытку завтра."
       new_private_message: "Новое сообщение"
       private_message: "Сообщение"
+      profile_page:
+        visits: "Посещений"
+        visit_days:
+          one: "%{formatted_number} день"
+          few: "%{formatted_number} дней"
+          many: "%{formatted_number} дня"
+          other: "%{formatted_number} дня"
+        replies: "Ответы"
+        more_groups: "+еще %{count}"
+        trust_level: "Уровень доверия"
+        featured_topic_replies:
+          one: "%{formatted_number} ответ"
+          few: "%{formatted_number} ответа"
+          many: "%{formatted_number} ответов"
+          other: "%{formatted_number} ответ"
+        featured_topic_likes:
+          one: "%{formatted_number} лайк"
+          few: "%{formatted_number} лайка"
+          many: "%{formatted_number} лайков"
+          other: "%{formatted_number} лайков"
       private_messages: "Сообщения"
       upcoming_changes:
         title: "Предстоящие изменения"
@@ -4860,6 +4879,7 @@ ru:
     category:
       none: "(разное)"
       all: "Все категории"
+      choose: "Выберите категорию…"
       edit: "Изменить"
       edit_title: "Редактировать категорию"
       edit_dialog_title: "Редактировать: %{categoryName}"

@@ -203,10 +203,13 @@ gl:
           more: "+%{count} máis"
           fewer: "Amosar menos"
         tools_modal:
+          description: "Descrición"
           group: "Grupo"
           selected: "seleccionados (%{count})"
           all_groups: "Todos os grupos"
           group_count: "%{name} (%{count})"
+          selected_count_label: "seleccionado"
+          mcp_server_assigned: "Asignado"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"

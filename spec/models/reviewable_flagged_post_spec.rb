@@ -1174,29 +1174,16 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
         )
       end
 
-      it "records a statement when agree_and_keep_deleted handles the flagged post reviewable" do
+      it "keeps deleted content deleted without DSA classification" do
         post.trash!(admin)
 
-        expect { reviewable.perform(admin, :agree_and_keep_deleted) }.to change(
-          DsaStatementOfRecord,
-          :count,
-        ).by(1)
+        actions = reviewable.actions_for(admin.guardian).to_a
+        keep_deleted = actions.find { |action| action.server_action == "agree_and_keep_deleted" }
+        expect(keep_deleted.dsa_classification_required).to eq(false)
 
-        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
-
-        expect(statement).to be_pending
-        expect(statement.payload).to eq(
-          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
-          "decision_facts" => "The flagged post was removed.",
-          "source_type" => "SOURCE_VOLUNTARY",
-          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
-          "automated_detection" => "No",
-          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
-          "content_type" => ["CONTENT_TYPE_TEXT"],
-          "content_date" => post.created_at.to_date.iso8601,
-          "application_date" => Date.current.iso8601,
-          "decision_visibility" => ["DECISION_VISIBILITY_CONTENT_REMOVED"],
-        )
+        expect {
+          expect(reviewable.perform(admin, :agree_and_keep_deleted)).to be_success
+        }.not_to change(DsaStatementOfRecord, :count)
       end
 
       it "creates no statement when agree_and_restore handles the flagged post reviewable" do

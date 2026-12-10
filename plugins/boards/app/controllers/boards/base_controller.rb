@@ -65,7 +65,21 @@ module Boards
     end
 
     def board_mutation_params
-      params.require(:board).permit(
+      board_params = params.require(:board)
+      {
+        acl: AccessControlList::MAX_ENTRIES,
+        owner_user_ids: AccessControlList::MAX_OWNERS,
+      }.each do |key, maximum|
+        value = board_params[key]
+        size = value.respond_to?(:keys) ? value.keys.size : Array.wrap(value).size
+        if size > maximum
+          raise Discourse::InvalidParameters.new(
+                  I18n.t("boards.errors.too_many_#{key}", max: maximum),
+                )
+        end
+      end
+
+      board_params.permit(
         :name,
         :slug,
         :description_raw,

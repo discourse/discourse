@@ -33,6 +33,7 @@ th:
       manage:
         access_permission_owner: "เจ้าของ"
         access_permission_remove: "ลบ"
+        grantee_removed: "ลบ %{name}"
     number:
       format:
         separator: "."
@@ -821,6 +822,14 @@ th:
       edit: "แก้ไขการตั้งค่า"
       new_private_message: "สร้างข้อความส่วนตัวใหม่"
       private_message: "ข้อความส่วนตัว"
+      profile_page:
+        visits: "เยี่ยมชม"
+        visit_days:
+          other: "%{formatted_number} วัน"
+        replies: "ตอบ"
+        more_groups: "+อีก %{count}"
+        featured_topic_replies:
+          other: "%{formatted_number} ตอบ"
       private_messages: "ข้อความ"
       upcoming_changes:
         for_user:

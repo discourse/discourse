@@ -200,10 +200,12 @@ bg:
         tool_summary:
           fewer: "Покажете по-малко"
         tools_modal:
+          description: "Описание"
           group: "Група"
           selected: "избрани (%{count})"
           all_groups: "Всички групи"
           group_count: "%{name} (%{count})"
+          selected_count_label: "избрани"
         name: "Име"
         edit: "Редактирай"
         export: "Експорт "

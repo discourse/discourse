@@ -27,6 +27,7 @@ export default class PenalizeUser extends Component {
   @tracked postEdit = this.args.model.postEdit;
   @tracked flash;
   @tracked reason;
+  @tracked reasonKey;
   @tracked message;
   @tracked readyToDeleteAll = false;
   @tracked removeProfileContent = false;
@@ -81,6 +82,12 @@ export default class PenalizeUser extends Component {
   }
 
   @action
+  setReason(reason, reasonKey) {
+    this.reason = reason;
+    this.reasonKey = reasonKey;
+  }
+
+  @action
   async penalizeUser(additionalData = {}) {
     if (this.submitDisabled) {
       return;
@@ -97,6 +104,7 @@ export default class PenalizeUser extends Component {
 
       const opts = {
         reason: this.reason,
+        ...(this.reasonKey && { reason_key: this.reasonKey }),
         message: this.message,
         post_id: this.args.model.postId,
         post_action: this.postAction,
@@ -238,7 +246,7 @@ export default class PenalizeUser extends Component {
               <AdminPenaltyReason
                 @message={{this.message}}
                 @onChangeMessage={{fn (mut this.message)}}
-                @onChangeReason={{fn (mut this.reason)}}
+                @onChangeReason={{this.setReason}}
                 @penaltyType={{@model.penaltyType}}
               >
                 {{#if @model.canRemoveProfileContent}}

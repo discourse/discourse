@@ -3,7 +3,7 @@
 class PostLocalizationCreator
   def self.create(post:, locale:, raw:, user:)
     Guardian.new(user).ensure_can_localize_post!(post)
-    validate_locale!(locale)
+    validate_locale!(locale, post)
     validate_raw!(raw)
 
     localization =
@@ -21,8 +21,11 @@ class PostLocalizationCreator
     localization
   end
 
-  def self.validate_locale!(locale)
-    return if locale.is_a?(String) && SiteSetting.content_localization_locales.include?(locale)
+  def self.validate_locale!(locale, post)
+    if locale.is_a?(String) && SiteSetting.content_localization_locales.include?(locale) &&
+         !LocaleNormalizer.is_same?(locale, post.locale)
+      return
+    end
 
     raise Discourse::InvalidParameters.new(:locale)
   end
