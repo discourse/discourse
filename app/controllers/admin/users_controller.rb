@@ -560,6 +560,7 @@ class Admin::UsersController < Admin::StaffController
 
   def sync_sso
     return render body: nil, status: :not_found unless SiteSetting.enable_discourse_connect
+    guardian.ensure_can_manage_external_ids!
 
     sso =
       DiscourseConnect.parse(

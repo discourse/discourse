@@ -19,6 +19,7 @@ class Admin::Config::SiteSettingsController < Admin::AdminController
 
     site_settings =
       SiteSetting.all_settings(
+        guardian:,
         filter_names: params[:filter_names],
         filter_area: params[:filter_area],
         filter_plugin: params[:plugin],

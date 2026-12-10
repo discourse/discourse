@@ -415,3 +415,18 @@
   flex-wrap: wrap;
   gap: var(--space-1);
 }
+
+.grant-bot-role-modal {
+  .form-kit__alert-message > p:last-child {
+    margin-block-end: 0;
+  }
+
+  .form-kit__fieldset-title {
+    margin-block-end: var(--space-3);
+    font-weight: var(--token-font-weight-semibold);
+  }
+
+  &__hint {
+    margin: 0;
+  }
+}

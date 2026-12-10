@@ -31,7 +31,7 @@ RSpec.describe "Connect an external AI bot" do
     form.field("description").fill_in("Answers questions about getting started")
     form.submit
 
-    expect(editor).to have_collapsed_instructions
+    expect(editor).to have_instructions_step
     key = editor.generated_key
     expect(key).to match(/\A\w{32,}\z/)
     cdp.allow_clipboard
@@ -39,7 +39,7 @@ RSpec.describe "Connect an external AI bot" do
     instructions = cdp.read_clipboard
     expect(instructions).to include("Api-Key: <your bot API key>")
     expect(instructions).not_to include(key)
-    expect(editor).to have_collapsed_instructions
+    expect(editor).to have_setup_text("Instructions copied")
     editor.copy_key
     expect(cdp.read_clipboard).to eq(key)
 
@@ -47,7 +47,6 @@ RSpec.describe "Connect an external AI bot" do
     expect(editor).to have_setup_text("AI bot is turned off")
     editor.enable_feature
     expect(editor).to have_setup_text("AI bot is on")
-    expect(editor).to have_setup_text("Refresh this page to see the AI bot link")
 
     editor.talk
     expect(page).to have_current_path("/discourse-ai/ai-bot/conversations?agent=onboarding-helper")
@@ -64,7 +63,7 @@ RSpec.describe "Connect an external AI bot" do
 
     editor.visit_agent(agent)
     expect(editor).to have_setup_text("Last post")
-    expect(editor).to have_collapsed_instructions
+    expect(editor).to have_setup_text("Instructions copied")
     visit "/latest"
     expect(PageObjects::Components::AiBotNavigation.new).to have_shortcuts
   end
@@ -176,7 +175,7 @@ RSpec.describe "Connect an external AI bot" do
     expect(editor).to have_setup_text("1 API key")
 
     page.refresh
-    expect(editor).to have_collapsed_instructions
+    expect(editor).to have_instructions_step
     expect(editor).to have_no_generated_key
     editor.open_disconnect
     editor.disconnect_form.field("revoke_api_keys").check

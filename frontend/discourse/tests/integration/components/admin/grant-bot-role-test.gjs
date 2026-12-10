@@ -8,6 +8,25 @@ import { i18n } from "discourse-i18n";
 module("Integration | Component | GrantBotRole", function (hooks) {
   setupRenderingTest(hooks);
 
+  for (const role of ["admin", "moderator"]) {
+    test(`explains the ${role} role before its grant controls`, async function (assert) {
+      const model = {
+        bot: { id: -12, username: "bot" },
+        role,
+        oneTimeKeyVisible: true,
+      };
+      await render(
+        <template><GrantBotRole @inline={{true}} @model={{model}} /></template>
+      );
+      assert
+        .dom(".grant-bot-role-modal .form-kit > .alert-info:first-child")
+        .includesText(
+          i18n(`admin.bot_roles.consequence.${role}`, { username: "bot" }),
+          "the role permissions appear first"
+        );
+    });
+  }
+
   test("shows controls and warnings corresponding to the selected timeframe", async function (assert) {
     const model = {
       bot: { id: -12, username: "bot" },

@@ -68,6 +68,7 @@ class SiteSetting::Update
   end
 
   policy :settings_are_not_deprecated, class_name: SiteSetting::Policy::SettingsAreNotDeprecated
+  policy :can_manage_settings
   policy :settings_are_unshadowed_globally,
          class_name: SiteSetting::Policy::SettingsAreUnshadowedGlobally
   policy :settings_are_visible, class_name: SiteSetting::Policy::SettingsAreVisible
@@ -88,6 +89,14 @@ class SiteSetting::Update
 
   def current_user_is_admin(guardian:)
     guardian.is_admin?
+  end
+
+  def can_manage_settings(params:, options:, guardian:)
+    params.settings.all? do |setting|
+      guardian.can_manage_site_setting?(
+        options.overridden_setting_names.fetch(setting.name, setting.name),
+      )
+    end
   end
 
   def ensure_expected_values(options:)
