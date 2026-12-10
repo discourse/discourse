@@ -205,13 +205,20 @@ class UserNotifications < ActionMailer::Base
 
     locale = user_locale(user)
 
+    reason =
+      if opts[:reason_key]
+        StaffMessageFormat.format_preset(:suspend, opts[:reason_key], opts[:message], locale:)
+      else
+        user_history.details
+      end
+
     if user.suspended_forever?
       build_email(
         user.email,
         template: "user_notifications.account_suspended_forever",
         **Dsa::AppealInstructions.message_options,
         locale:,
-        reason: user_history.details,
+        reason:,
         recipient_user: user,
       )
     else
@@ -224,7 +231,7 @@ class UserNotifications < ActionMailer::Base
         template: "user_notifications.account_suspended",
         **Dsa::AppealInstructions.message_options,
         locale:,
-        reason: user_history.details,
+        reason:,
         suspended_till:
           I18n.t(
             "user_notifications.account_suspended.date_with_timezone",
