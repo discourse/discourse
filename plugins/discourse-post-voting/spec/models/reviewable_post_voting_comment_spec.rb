@@ -445,6 +445,16 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
       Fabricate(:category_moderation_group, category: topic.category, group: group)
     end
 
+    it "lets category moderators remove a comment without sending the staff notice" do
+      Jobs.run_later!
+      Jobs::SendSystemMessage.clear
+
+      expect(reviewable.perform(category_mod, :agree_and_delete)).to be_success
+
+      expect(comment.reload.deleted_at).to be_present
+      expect(Jobs::SendSystemMessage.jobs).to be_empty
+    end
+
     context "when the user was silenced for this post" do
       before do
         UserSilencer.silence(

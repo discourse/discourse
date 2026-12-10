@@ -29,12 +29,14 @@ class ModerationNotice
     kept_removed: false,
     automated_flag: false
   )
-    return if user.blank? || !performed_by.human? || decision_automation == :full
+    return if user.blank? || decision_automation == :full
+    return unless performed_by.human? && performed_by.staff?
 
     outcome = kept_removed ? "kept_removed" : "removed"
     message_type = "flagged_#{content_type}_#{outcome}"
     flag_reasons = "flag_reasons.#{content_type}"
     reason = automated_flag ? :automated : PostActionTypeView.new.types[post_action_type_id]
+    reason ||= :unspecified
     locale = user.effective_locale
     flag_reason =
       I18n.t(
