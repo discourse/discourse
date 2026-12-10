@@ -24,7 +24,13 @@ after_initialize do
            ).blank?
           required_group_ids << shared_draft_group_ids
         end
-        required_group_ids << topic.secure_group_ids if topic.secure_group_ids
+        if topic.secure_group_ids &&
+             (
+               topic.secure_group_ids &
+                 [::Group::AUTO_GROUPS[:everyone], ::Group::AUTO_GROUPS[:logged_in_users]]
+             ).blank?
+          required_group_ids << topic.secure_group_ids
+        end
         shared_group_ids = required_group_ids.reduce(:&)
         allowed_users = GroupUser.where(group_id: required_group_ids.first)
 
@@ -73,7 +79,11 @@ after_initialize do
       if topic.private_message?
         topic_allowed_group_ids = topic.allowed_groups.pluck(:id)
         topic_allowed_user_ids = topic.all_allowed_users.pluck(:id)
-      elsif secure_group_ids = topic.secure_group_ids
+      elsif (secure_group_ids = topic.secure_group_ids) &&
+            (
+              secure_group_ids &
+                [::Group::AUTO_GROUPS[:everyone], ::Group::AUTO_GROUPS[:logged_in_users]]
+            ).blank?
         topic_allowed_group_ids = secure_group_ids.dup
         topic_allowed_user_ids = []
       else
@@ -113,6 +123,32 @@ after_initialize do
       )
     end
 
+  intersect_configs =
+    lambda do |audience, restriction|
+      universal_groups = [::Group::AUTO_GROUPS[:everyone], ::Group::AUTO_GROUPS[:logged_in_users]]
+      next restriction if (Array(audience.allowed_group_ids) & universal_groups).present?
+      next audience if (Array(restriction.allowed_group_ids) & universal_groups).present?
+
+      shared_group_ids = Array(audience.allowed_group_ids) & Array(restriction.allowed_group_ids)
+      users_for =
+        lambda do |config|
+          User.where(id: config.allowed_user_ids).or(
+            User.where(id: GroupUser.where(group_id: config.allowed_group_ids).select(:user_id)),
+          )
+        end
+      allowed_user_ids =
+        users_for
+          .call(audience)
+          .where(id: users_for.call(restriction).select(:id))
+          .where.not(id: GroupUser.where(group_id: shared_group_ids).select(:user_id))
+          .pluck(:id)
+
+      PresenceChannel::Config.new(
+        allowed_group_ids: shared_group_ids.presence,
+        allowed_user_ids: allowed_user_ids.presence,
+      )
+    end
+
   register_presence_channel_prefix("discourse-presence") do |channel_name|
     staff_groups = [::Group::AUTO_GROUPS[:admins], ::Group::AUTO_GROUPS[:moderators]]
 
@@ -141,16 +177,13 @@ after_initialize do
       config = PresenceChannel::Config.new
       config.allowed_group_ids = staff_groups
 
-      # Locked posts are staff only
-      next config if post.locked?
-
-      # Whispers posts are for allowed whisper groups
       if post.whisper?
         audience = whisper_config.call(topic)
-        config.allowed_user_ids = audience.allowed_user_ids
-        config.allowed_group_ids |= audience.allowed_group_ids || []
-        next config
+        next(post.locked? ? intersect_configs.call(audience, config) : audience)
       end
+
+      # Locked posts are staff only
+      next config if post.locked?
 
       config.allowed_user_ids = [post.user_id] if post.user.guardian.can_see?(topic)
 
@@ -195,11 +228,7 @@ after_initialize do
       config.allowed_group_ids = staff_groups
       config.allowed_user_ids = []
 
-      if post.whisper?
-        audience = whisper_config.call(topic)
-        config.allowed_user_ids += audience.allowed_user_ids || []
-        config.allowed_group_ids |= audience.allowed_group_ids || []
-      elsif topic.private_message?
+      if topic.private_message?
         config.allowed_user_ids += topic.allowed_users.pluck(:id)
         config.allowed_group_ids += topic.allowed_groups.pluck(:group_id)
       elsif secure_group_ids = topic.secure_group_ids
@@ -208,7 +237,7 @@ after_initialize do
         config.allowed_group_ids += SiteSetting.content_localization_allowed_groups_map
       end
 
-      if !post.whisper? && SiteSetting.content_localization_allow_author_localization &&
+      if SiteSetting.content_localization_allow_author_localization &&
            post.user.guardian.can_see?(topic)
         config.allowed_user_ids ||= []
         config.allowed_user_ids << post.user_id
@@ -216,7 +245,7 @@ after_initialize do
 
       config.allowed_group_ids.uniq!
 
-      config
+      post.whisper? ? intersect_configs.call(whisper_config.call(topic), config) : config
     end
   rescue ActiveRecord::RecordNotFound
     nil

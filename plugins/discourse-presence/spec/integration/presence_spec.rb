@@ -138,14 +138,11 @@ RSpec.describe "discourse-presence" do
     end
 
     it "correctly allows whisperers when editing whispers" do
+      SiteSetting.whispers_allowed_groups = group.id.to_s
       p = Fabricate(:whisper, topic: public_topic, user: admin)
       c = PresenceChannel.new("/discourse-presence/edit/#{p.id}")
       expect(c.config.public).to eq(false)
-      expect(c.config.allowed_group_ids).to contain_exactly(
-        Group::AUTO_GROUPS[:admins],
-        Group::AUTO_GROUPS[:moderators],
-        *SiteSetting.whispers_allowed_groups_map,
-      )
+      expect(c.config.allowed_group_ids).to contain_exactly(group.id)
       expect(c.config.allowed_user_ids).to eq(nil)
     end
 
@@ -172,11 +169,11 @@ RSpec.describe "discourse-presence" do
 
       %w[edit translate].each do |operation|
         channel = PresenceChannel.new("/discourse-presence/#{operation}/#{post.id}")
-        [user, direct_whisperer, group_whisperer, admin].each do |viewer|
+        [user, direct_whisperer, group_whisperer].each do |viewer|
           expect(channel.can_view?(user_id: viewer.id)).to eq(true)
           expect(channel.can_enter?(user_id: viewer.id)).to eq(true)
         end
-        [user2, group_participant, outside_whisperer].each do |viewer|
+        [user2, group_participant, outside_whisperer, admin].each do |viewer|
           expect(channel.can_view?(user_id: viewer.id)).to eq(false)
           expect(channel.can_enter?(user_id: viewer.id)).to eq(false)
         end
@@ -212,6 +209,82 @@ RSpec.describe "discourse-presence" do
           expect(channel.can_enter?(user_id: user.id)).to eq(true)
           expect(channel.can_view?(user_id: user2.id)).to eq(post.topic_id == private_topic.id)
           expect(channel.can_view?(user_id: category_only_user.id)).to eq(false)
+        end
+      end
+    end
+
+    it "restricts staff to the whisper audience, including locked edits" do
+      participant = Fabricate(:moderator)
+      outsider = Fabricate(:moderator)
+      private_message.allowed_users << participant
+      SiteSetting.whispers_allowed_groups = "#{group.id}|#{Group::AUTO_GROUPS[:staff]}"
+      post = Fabricate(:whisper, topic: private_message, user: participant)
+
+      %w[edit translate].each do |operation|
+        channel = PresenceChannel.new("/discourse-presence/#{operation}/#{post.id}")
+        expect(channel.can_view?(user_id: participant.id)).to eq(true)
+        expect(channel.can_enter?(user_id: participant.id)).to eq(true)
+        expect(channel.can_view?(user_id: outsider.id)).to eq(false)
+        expect(channel.can_enter?(user_id: outsider.id)).to eq(false)
+      end
+
+      post.update!(locked_by_id: Discourse.system_user.id)
+      channel = PresenceChannel.new("/discourse-presence/edit/#{post.id}", use_cache: false)
+      expect(channel.can_view?(user_id: participant.id)).to eq(true)
+      expect(channel.can_enter?(user_id: participant.id)).to eq(true)
+      [outsider, user].each do |viewer|
+        expect(channel.can_view?(user_id: viewer.id)).to eq(false)
+        expect(channel.can_enter?(user_id: viewer.id)).to eq(false)
+      end
+    end
+
+    it "preserves localization groups and author grants for public whispers" do
+      whisperers = Fabricate(:group)
+      [user, user2].each { |viewer| whisperers.add(viewer) }
+      SiteSetting.whispers_allowed_groups = whisperers.id.to_s
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.content_localization_allowed_groups = group.id.to_s
+      SiteSetting.content_localization_allow_author_localization = false
+      post = Fabricate(:whisper, topic: public_topic, user: user2)
+      channel_name = "/discourse-presence/translate/#{post.id}"
+      channel = PresenceChannel.new(channel_name)
+      expect(channel.can_view?(user_id: user.id)).to eq(true)
+      expect(channel.can_enter?(user_id: user.id)).to eq(true)
+      expect(channel.can_view?(user_id: user2.id)).to eq(false)
+      expect(channel.can_enter?(user_id: user2.id)).to eq(false)
+
+      SiteSetting.content_localization_allow_author_localization = true
+      channel = PresenceChannel.new(channel_name, use_cache: false)
+      expect(channel.can_view?(user_id: user2.id)).to eq(true)
+      expect(channel.can_enter?(user_id: user2.id)).to eq(true)
+
+      SiteSetting.content_localization_allow_author_localization = false
+      SiteSetting.content_localization_enabled = false
+      channel = PresenceChannel.new(channel_name, use_cache: false)
+      expect(channel.can_view?(user_id: user.id)).to eq(false)
+      expect(channel.can_enter?(user_id: user.id)).to eq(false)
+    end
+
+    it "treats logged-in category access as unrestricted without bypassing whisper access" do
+      category.set_permissions(logged_in_users: :full)
+      category.save!
+      SiteSetting.whispers_allowed_groups = group.id.to_s
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.content_localization_allowed_groups = group.id.to_s
+      SiteSetting.content_localization_allow_author_localization = false
+      SiteSetting.shared_drafts_allowed_groups = group.id.to_s
+      SiteSetting.shared_drafts_category = category.id
+      draft_topic = Fabricate(:topic, category: category)
+      Fabricate(:shared_draft, topic: draft_topic, category: Fabricate(:category))
+
+      [private_topic, draft_topic].each do |topic|
+        post = Fabricate(:whisper, topic: topic, user: user)
+        %w[edit translate].each do |operation|
+          channel = PresenceChannel.new("/discourse-presence/#{operation}/#{post.id}")
+          expect(channel.can_view?(user_id: user.id)).to eq(true)
+          expect(channel.can_enter?(user_id: user.id)).to eq(true)
+          expect(channel.can_view?(user_id: user2.id)).to eq(false)
+          expect(channel.can_enter?(user_id: user2.id)).to eq(false)
         end
       end
     end
