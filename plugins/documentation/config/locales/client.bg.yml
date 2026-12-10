@@ -1,0 +1,19 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+bg:
+  js:
+    documentation:
+      category_settings:
+        sidebar_structure_editor:
+          mode_none: "Деактивирани"
+          mode_direct: "Редактор"
+          save: "Запази "
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Търсене"
+            undo: "Отмени"
+            dismiss: "Отмени"

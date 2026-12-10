@@ -1,0 +1,24 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ko:
+  js:
+    documentation:
+      simple_mode:
+        updated: "업데이트"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "머무르다"
+          mode_none: "비활성"
+          mode_direct: "에디터"
+          all_topics_section: "모든 글"
+          save: "저장"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "검색"
+            retry: "재시도"
+            undo: "실행 취소"
+            dismiss: "읽음으로 표시"

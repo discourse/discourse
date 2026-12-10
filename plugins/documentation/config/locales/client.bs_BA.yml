@@ -1,0 +1,22 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+bs_BA:
+  js:
+    documentation:
+      simple_mode:
+        updated: "Ažurirano"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "Ostani"
+          mode_none: "Neomogućen"
+          mode_direct: "Urednik"
+          save: "Save"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Pretraži"
+            undo: "Vrati nazad"
+            dismiss: "Odbaci"

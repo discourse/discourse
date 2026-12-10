@@ -1,0 +1,42 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ur:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "زمرہ"
+            include_topic_from_subcategories:
+              label: "ذیلی زمرہ جات سے موضوعات شامل کریں"
+  js:
+    documentation:
+      simple_mode:
+        updated: "اپ ڈیٹ"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "ادھر رہیں"
+          mode_none: "غیر فعال"
+          mode_direct: "ایڈیٹر"
+          section_title_placeholder: "سیکشن کا عنوان"
+          remove_link: "لنک ہٹانا"
+          include_subcategories: "ذیلی زمروں کو شامل کریں"
+          edit_link: "رابطہ میں ترمیم"
+          all_topics_section: "تمام موضوعات"
+          save: "محفوظ"
+          batch_select_all: "سبھی منتخب کریں"
+          batch_delete: "منتخب کردہ کو مٹائیں"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "تلاش کریں"
+            selected:
+              one: "%{count} منتخب کیا گیا"
+              other: "%{count} منتخب کیا گیا"
+            retry: "دوبارہ کوشش"
+            undo: "کالعدم کریں"
+            dismiss: "بر خاست کریں"

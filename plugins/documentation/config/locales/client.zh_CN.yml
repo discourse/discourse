@@ -1,0 +1,57 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+zh_CN:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "类别"
+            include_topic_from_subcategories:
+              label: "包括子类别中的话题"
+      site_settings:
+        categories:
+          documentation: "文档类别"
+  js:
+    documentation:
+      simple_mode:
+        show_comments:
+          other: "显示 %{count} 条评论"
+        hide_comments: "隐藏评论"
+        updated: "更新时间"
+      category_settings:
+        title: "文档模式"
+        index_topic:
+          label: "索引话题"
+          errors:
+            topic_not_found: "找不到话题！索引将不会显示"
+        sidebar_structure_editor:
+          stay: "保留"
+          mode_none: "已禁用"
+          mode_direct: "编辑者"
+          section_title_placeholder: "版块标题"
+          remove_link: "移除链接"
+          include_subcategories: "包括子类别"
+          edit_link: "编辑链接"
+          all_topics_section: "所有话题"
+          save: "保存"
+          batch_select_all: "全选"
+          batch_delete: "删除所选"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "搜索"
+            selected:
+              other: "已选择 %{count} 个"
+            load_more: "加载更多"
+            retry: "重试"
+            undo: "撤消"
+            dismiss: "关闭"
+      sidebar:
+        filter:
+          no_results:
+            description: '我们找不到任何与“%{filter}”匹配的内容。<br><br>您想改为在<a class="docs-sidebar-suggested-category-search" href="%{content_search_url}">此类别中搜索</a>，还是进行<a class="docs-sidebar-suggested-site-search" href="%{site_search_url}">全站搜索</a>？'

@@ -1,0 +1,33 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+hu:
+  js:
+    documentation:
+      simple_mode:
+        updated: "Frissítve"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "Marad"
+          mode_none: "Kikapcsolva"
+          mode_direct: "Szerkesztő"
+          section_title_placeholder: "A szakasz címe"
+          remove_link: "Hivatkozás eltávolítása"
+          edit_link: "Hivatkozás szerkesztése"
+          all_topics_section: "Minden téma"
+          save: "Mentés"
+          batch_select_all: "Összes kiválasztása"
+          batch_delete: "Kiválasztottak törlése"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Keresés"
+            search_placeholder: "Szűrés cím szerint"
+            selected:
+              one: "%{count} kiválasztva"
+              other: "%{count} kiválasztva"
+            retry: "Újra"
+            undo: "Visszavonás"
+            dismiss: "Elvetés"
