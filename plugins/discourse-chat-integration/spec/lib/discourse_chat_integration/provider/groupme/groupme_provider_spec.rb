@@ -11,6 +11,7 @@ RSpec.describe DiscourseChatIntegration::Provider::GroupmeProvider do
     before do
       SiteSetting.chat_integration_groupme_enabled = true
       SiteSetting.chat_integration_groupme_bot_ids = "1a2b3c4d5e6f7g"
+      SiteSetting.chat_integration_groupme_instance_names = "my instance"
     end
 
     let(:chan1) do
@@ -37,7 +38,14 @@ RSpec.describe DiscourseChatIntegration::Provider::GroupmeProvider do
       expect(stub1).to have_been_requested.times(0)
       expect { described_class.trigger_notification(post, chan1, nil) }.to raise_exception(
         DiscourseChatIntegration::ProviderError,
-      )
+      ) do |error|
+        expect(error.info).to eq(
+          error_key: "chat_integration.provider.groupme.errors.not_found",
+          groupme_name: "my instance",
+          response_code: "404",
+          success_rate: "0/1",
+        )
+      end
       expect(stub1).to have_been_requested.once
     end
   end
