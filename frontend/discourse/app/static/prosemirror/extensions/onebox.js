@@ -16,6 +16,7 @@ import {
   isTopLevel,
   ONEBOX_HREF,
 } from "discourse-markdown-it/features/onebox";
+import OneboxRenderStep from "../lib/onebox-render-step.js";
 
 export const oneboxPluginKey = new PluginKey("onebox");
 
@@ -357,7 +358,7 @@ const extension = {
               set = set.remove(decosToUpdate).add(tr.doc, newDecorations);
             }
 
-            if (!meta?.forceOneboxUrl) {
+            if (!meta?.forceOneboxUrl && !meta?.removeDecorations?.length) {
               return set;
             }
           }
@@ -490,7 +491,7 @@ const extension = {
             const tr = view.state.tr;
 
             for (const decoration of sortedDecos) {
-              const nodeAtPos = view.state.doc.nodeAt(decoration.from);
+              const nodeAtPos = tr.doc.nodeAt(decoration.from);
 
               const isTextNode = nodeAtPos?.isText;
 
@@ -500,7 +501,13 @@ const extension = {
                   mark.attrs.href === decoration.spec.oneboxUrl
               );
 
-              if (!isTextNode || !matchingLink) {
+              if (
+                !isTextNode ||
+                !matchingLink ||
+                (decoration.spec.oneboxType === "full" &&
+                  oneboxTypeAtPos(tr.doc, decoration.from) !== "full")
+              ) {
+                removeDecorations.push(decoration);
                 continue;
               }
 
@@ -512,7 +519,12 @@ const extension = {
                       title: decoration.spec.oneboxTitle,
                     });
 
-                  tr.replaceWith(decoration.from, decoration.to, oneboxNode);
+                  OneboxRenderStep.replace(
+                    tr,
+                    decoration.from,
+                    decoration.to,
+                    oneboxNode
+                  );
                 } else {
                   failedUrls.inline.add(decoration.spec.oneboxUrl);
                   if (decoration.spec.forceRetry) {
@@ -526,38 +538,33 @@ const extension = {
                     html: decoration.spec.oneboxHtml,
                   });
 
-                  const $pos = view.state.doc.resolve(decoration.from);
-                  if ($pos.parent.type.name === "paragraph") {
-                    const from = $pos.before();
-                    const to = $pos.after();
-                    const cursorOnLine =
-                      view.state.selection.from >= from &&
-                      view.state.selection.to <= to;
-                    const nodes = splitParagraphAroundOnebox($pos, oneboxNode);
+                  const $pos = tr.doc.resolve(decoration.from);
+                  const from = $pos.before();
+                  const to = $pos.after();
+                  const cursorOnLine =
+                    tr.selection.from >= from && tr.selection.to <= to;
+                  const nodes = splitParagraphAroundOnebox($pos, oneboxNode);
 
-                    // Give the cursor somewhere to land after the onebox when it
-                    // would otherwise end the document, so it isn't left
-                    // selecting the block (where typing would replace it).
-                    if (
-                      nodes[nodes.length - 1] === oneboxNode &&
-                      to === view.state.doc.content.size
-                    ) {
-                      nodes.push(view.state.schema.nodes.paragraph.create());
-                    }
+                  // Give the cursor somewhere to land after the onebox when it
+                  // would otherwise end the document, so it isn't left
+                  // selecting the block (where typing would replace it).
+                  if (
+                    nodes[nodes.length - 1] === oneboxNode &&
+                    to === tr.doc.content.size
+                  ) {
+                    nodes.push(view.state.schema.nodes.paragraph.create());
+                  }
 
-                    tr.replaceWith(from, to, nodes);
+                  OneboxRenderStep.replace(tr, from, to, nodes);
 
-                    if (cursorOnLine) {
-                      const afterOnebox =
-                        from +
-                        (nodes[0] === oneboxNode ? 0 : nodes[0].nodeSize) +
-                        oneboxNode.nodeSize;
-                      tr.setSelection(
-                        Selection.near(tr.doc.resolve(afterOnebox), 1)
-                      );
-                    }
-                  } else {
-                    tr.replaceWith(decoration.from, decoration.to, oneboxNode);
+                  if (cursorOnLine) {
+                    const afterOnebox =
+                      from +
+                      (nodes[0] === oneboxNode ? 0 : nodes[0].nodeSize) +
+                      oneboxNode.nodeSize;
+                    tr.setSelection(
+                      Selection.near(tr.doc.resolve(afterOnebox), 1)
+                    );
                   }
                 } else {
                   failedUrls.full.add(decoration.spec.oneboxUrl);
@@ -569,7 +576,6 @@ const extension = {
 
             if (removeDecorations.length || tr.docChanged) {
               tr.setMeta(plugin, { removeDecorations });
-              tr.setMeta("skipSerialization", true);
               if (undoDepth(view.state) === 0) {
                 tr.setMeta("addToHistory", false);
               }

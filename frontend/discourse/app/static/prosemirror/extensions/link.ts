@@ -9,6 +9,7 @@ import {
   getChangedRanges,
   markInputRule,
 } from "discourse/static/prosemirror/lib/plugin-utils";
+import OneboxRenderStep from "../lib/onebox-render-step.ts";
 
 /** ProseMirror's `isText`, narrowing `text` to the string every text node has. */
 function isTextNode(node: Node): node is Node & { text: string } {
@@ -222,7 +223,8 @@ const extension: RichEditorExtension = {
           .forEach((step) => {
             if (
               step instanceof ReplaceStep ||
-              step instanceof ReplaceAroundStep
+              step instanceof ReplaceAroundStep ||
+              step instanceof OneboxRenderStep
             ) {
               transaction.step(step);
             }

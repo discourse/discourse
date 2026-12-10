@@ -78,6 +78,10 @@ module(
       undo(view.state, view.dispatch);
       assert.strictEqual(editor.value, `${URL}\nnext`);
       assert.dom(".onebox-wrapper").doesNotExist();
+      redo(view.state, view.dispatch);
+      assert.dom(".onebox-wrapper").exists();
+      assert.strictEqual(editor.value, `${URL}\nnext`);
+      undo(view.state, view.dispatch);
       undo(view.state, view.dispatch);
       assert.strictEqual(editor.value, `${URL}\n`);
       undo(view.state, view.dispatch);
@@ -104,6 +108,65 @@ module(
       assert.strictEqual(editor.value, `${URL}\n`);
       undo(view.state, view.dispatch);
       assert.strictEqual(editor.value, "x");
+    });
+
+    test("Redo keeps the typed Markdown when a preview and typing share an undo group", async function (assert) {
+      const editor = await typePastOnebox(assert);
+      const { view } = editor;
+      await settled();
+      assert.dom(".onebox-wrapper").exists();
+      undo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, `${URL}\n`);
+      redo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, `${URL}\nnext`);
+    });
+
+    test("undoing typing grouped with an earlier preview restores the original markdown", async function (assert) {
+      const editor = await typePastOnebox(assert);
+      const { view } = editor;
+      view.dispatch(closeHistory(view.state.tr));
+      await settled();
+      const end = view.state.doc.content.size - 1;
+      view.dispatch(view.state.tr.insertText("!", end));
+      undo(view.state, view.dispatch);
+      assert.dom(".onebox-wrapper").doesNotExist();
+      assert.strictEqual(editor.value, `${URL}\nnext`);
+    });
+
+    test("a deferred onebox keeps newly typed text before the URL", async function (assert) {
+      const editor = await typePastOnebox(assert);
+      const { view } = editor;
+      undo(view.state, view.dispatch);
+      await settled();
+      view.dispatch(
+        view.state.tr.insert(1, view.state.schema.text("new text "))
+      );
+      await settled();
+      assert.dom(".onebox-wrapper").doesNotExist();
+      assert.true(view.state.doc.textContent.startsWith("new text "));
+    });
+
+    test("two deferred oneboxes in one paragraph preserve both cards and following text", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "");
+      const { view } = editor;
+      pretender.get("/onebox", () => [
+        200,
+        { "Content-Type": "text/html" },
+        '<aside class="onebox">Example</aside>',
+      ]);
+      view.pasteHTML(
+        `<p><a href="${URL}" data-markup="linkify">${URL}</a><br><a href="${OTHER_URL}" data-markup="linkify">${OTHER_URL}</a><br>tail</p>`
+      );
+      view.dispatch(closeHistory(view.state.tr.insertText("!")));
+      undo(view.state, view.dispatch);
+      await settled();
+      assert.dom(".onebox-wrapper").doesNotExist();
+      assert.true(redo(view.state, view.dispatch));
+      await settled();
+      assert.dom(".onebox-wrapper").exists({ count: 2 });
+      assert.strictEqual(view.state.doc.child(0).attrs.url, URL);
+      assert.strictEqual(view.state.doc.child(1).attrs.url, OTHER_URL);
+      assert.strictEqual(view.state.doc.lastChild.textContent, "tail!");
     });
 
     // Oneboxes are parsed as links with "linkify" markup

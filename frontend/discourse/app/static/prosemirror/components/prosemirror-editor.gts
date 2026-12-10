@@ -64,6 +64,7 @@ import { createSchema } from "../core/schema.js";
 import Serializer from "../core/serializer.js";
 import placeholder from "../extensions/placeholder.ts";
 import type GlimmerNodeView from "../lib/glimmer-node-view.js";
+import OneboxRenderStep from "../lib/onebox-render-step.js";
 import * as utils from "../lib/plugin-utils.js";
 import TextManipulation, {
   type CustomState,
@@ -383,14 +384,17 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
         const nextState = this.view.state.apply(tr);
         this.view.updateState(nextState);
 
-        // Rendering a onebox is undoable but does not edit the Markdown.
-        if (
-          tr.docChanged &&
-          tr.getMeta("addToHistory") !== false &&
-          !tr.getMeta("skipSerialization")
-        ) {
-          // If this gets expensive, we can debounce it
-          const value = this.convertToMarkdown(nextState.doc);
+        const lastEdit = tr.steps.findLastIndex(
+          (step) => !(step instanceof OneboxRenderStep)
+        );
+        if (lastEdit >= 0 && tr.getMeta("addToHistory") !== false) {
+          // Redo can replay a user edit followed by a preview in the same transaction.
+          const lastStep = tr.steps.at(-1);
+          const doc =
+            lastStep instanceof OneboxRenderStep && !lastStep.restoresLink
+              ? tr.docs[lastEdit + 1]
+              : nextState.doc;
+          const value = this.convertToMarkdown(doc);
           this.#lastSerialized = value;
           this.args.change?.({ target: { value } });
         }
