@@ -188,7 +188,14 @@ class UserNotifications < ActionMailer::Base
       if post_action_type_id
         reason_key = post_action_type_view.flag_and_score_types[post_action_type_id]
 
-        reason = I18n.t("flag_reasons.#{reason_key}", default: nil).presence if reason_key
+        if reason_key
+          reason =
+            I18n.t(
+              "flag_reasons.#{reason_key}",
+              base_path: Discourse.base_path,
+              default: nil,
+            ).presence
+        end
         reason || post_action_type_view.descriptions[post_action_type_id].presence
       end
 

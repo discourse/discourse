@@ -285,6 +285,32 @@ describe ReviewableAiPost do
         expect(mail.subject).to include("Your account has been deleted")
       end
 
+      it "emails and deletes the current owner after the post changes ownership" do
+        previous_owner = target.user
+        new_owner = Fabricate(:user)
+        email = new_owner.email
+        PostOwnerChanger.new(
+          post_ids: [target.id],
+          topic_id: target.topic_id,
+          new_owner:,
+          acting_user: admin,
+        ).change_owner!
+
+        reviewable.reload.perform(admin, :delete_user)
+
+        expect(User.exists?(previous_owner.id)).to eq(true)
+        expect(User.exists?(new_owner.id)).to eq(false)
+        expect(ActionMailer::Base.deliveries.sole.to).to eq([email])
+      end
+
+      it "sends the deletion email in the author's preferred language" do
+        target.user.update!(locale: "fr")
+
+        reviewable.perform(admin, :delete_user)
+
+        expect(ActionMailer::Base.deliveries.sole.subject).to include("Votre compte a été supprimé")
+      end
+
       it "links the staff action log to the reviewable" do
         expect { reviewable.perform(admin, :delete_user) }.to change {
           UserHistory.where(
