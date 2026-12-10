@@ -800,6 +800,36 @@ describe Chat::Message do
       expect(message.build_excerpt).to eq "cat.gif"
     end
 
+    it "excerpts a voice message as a translated label" do
+      SiteSetting.authorized_extensions = "weba"
+      upload =
+        Fabricate(
+          :upload,
+          original_filename: "voice-message-1.weba",
+          extension: "weba",
+          audio_duration_ms: 2_000,
+          audio_waveform: "\x01".b * Upload::AUDIO_WAVEFORM_SAMPLES,
+          audio_waveform_version: Upload::AUDIO_WAVEFORM_VERSION,
+        )
+      message = Fabricate(:chat_message, message: "", uploads: [upload])
+
+      expect(message.build_excerpt).to eq(I18n.t("chat.voice_message"))
+    end
+
+    it "excerpts other audio by its filename" do
+      SiteSetting.authorized_extensions = "mp3"
+      upload =
+        Fabricate(
+          :upload,
+          original_filename: "song.mp3",
+          extension: "mp3",
+          audio_duration_ms: 2_000,
+        )
+      message = Fabricate(:chat_message, message: "", uploads: [upload])
+
+      expect(message.build_excerpt).to eq("song.mp3")
+    end
+
     it "escapes upload filenames in excerpts" do
       upload = Fabricate(:upload, original_filename: "<svg onload=alert(1)>.png")
       message = Fabricate(:chat_message, message: "", uploads: [upload])

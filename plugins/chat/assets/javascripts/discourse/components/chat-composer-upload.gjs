@@ -9,6 +9,7 @@ import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import ChatAudioPlayer from "discourse/plugins/chat/discourse/components/chat-audio-player";
 
 export default class ChatComposerUpload extends Component {
   @service capabilities;
@@ -22,14 +23,27 @@ export default class ChatComposerUpload extends Component {
   );
 
   #localPreviewUrl = null;
+  #localDurationMs;
+  #localWaveform;
   @tracked _previewFailed = false;
 
   constructor() {
     super(...arguments);
 
     const data = this.args.upload?.data;
-    if (!this.args.isDone && data instanceof Blob && this.isMedia) {
+    if (
+      !this.args.isDone &&
+      data instanceof Blob &&
+      (this.isMedia || this.#isRecording)
+    ) {
       this.#localPreviewUrl = URL.createObjectURL(data);
+      this.#localDurationMs = this.args.meta?.audio_duration_ms;
+      if (this.args.meta?.audio_waveform) {
+        this.#localWaveform = Array.from(
+          atob(this.args.meta.audio_waveform),
+          (char) => char.charCodeAt(0)
+        );
+      }
     }
   }
 
@@ -41,10 +55,38 @@ export default class ChatComposerUpload extends Component {
     }
   }
 
+  get isUploading() {
+    return !this.args.isDone;
+  }
+
   get fileName() {
     return this.args.isDone
       ? this.args.upload.original_filename
       : this.args.upload.fileName;
+  }
+
+  get durationMs() {
+    return this.args.upload.audio_duration_ms ?? this.#localDurationMs;
+  }
+
+  get waveform() {
+    return this.args.upload.audio_waveform ?? this.#localWaveform;
+  }
+
+  get isVoiceMessage() {
+    return (
+      isAudio(this.fileName) &&
+      this.#isRecording &&
+      Boolean(this.#localPreviewUrl || this.args.isDone)
+    );
+  }
+
+  get #isRecording() {
+    return Boolean(
+      this.args.isRecording ||
+      this.args.meta?.audio_waveform ||
+      this.args.upload?.audio_waveform
+    );
   }
 
   get isImage() {
@@ -59,7 +101,7 @@ export default class ChatComposerUpload extends Component {
     return this.isImage || this.isVideo;
   }
 
-  get previewImageSrc() {
+  get previewSrc() {
     return this.#localPreviewUrl ?? getURLWithCDN(this.args.upload?.url);
   }
 
@@ -96,6 +138,7 @@ export default class ChatComposerUpload extends Component {
         class={{dConcatClass
           "chat-composer-upload"
           (if this.isImage "chat-composer-upload--image")
+          (if this.isVoiceMessage "--voice-draft")
           (if this.isVideo "chat-composer-upload--video")
           (if this.hasPreview "chat-composer-upload--with-preview")
           (unless @isDone "chat-composer-upload--in-progress")
@@ -114,7 +157,7 @@ export default class ChatComposerUpload extends Component {
               <img
                 alt=""
                 class="preview-img"
-                src={{this.previewImageSrc}}
+                src={{this.previewSrc}}
                 {{on "error" this.handlePreviewError}}
                 {{this.registerPreview}}
               />
@@ -139,6 +182,14 @@ export default class ChatComposerUpload extends Component {
               {{dIcon "far-image"}}
             {{else if this.isVideo}}
               {{dIcon "file-video"}}
+            {{else if this.isVoiceMessage}}
+              <ChatAudioPlayer
+                @draftPreview={{true}}
+                @durationMs={{this.durationMs}}
+                @shortPath={{@upload.short_path}}
+                @src={{this.previewSrc}}
+                @waveform={{this.waveform}}
+              />
             {{else if (isAudio this.fileName)}}
               {{dIcon "file-audio"}}
             {{else}}
@@ -147,41 +198,62 @@ export default class ChatComposerUpload extends Component {
           </div>
         {{/if}}
 
-        <span class="data">
-          {{#unless this.hasPreview}}
-            <div class="top-data">
-              <span class="file-name">{{this.fileName}}</span>
+        {{#if this.isVoiceMessage}}
+          {{#if @onRetry}}
+            <DButton
+              class="btn-flat chat-composer-upload__retry"
+              @action={{@onRetry}}
+              @label="chat.voice_recorder.retry"
+            />
+          {{else if this.isUploading}}
+            <progress
+              aria-label={{i18n "uploading"}}
+              class="upload-progress chat-composer-upload__voice-progress"
+              max="100"
+              value={{@upload.progress}}
+            ></progress>
+          {{/if}}
+        {{else}}
+          <span class="data">
+            {{#unless this.hasPreview}}
+              <div class="top-data">
+                <span class="file-name">{{this.fileName}}</span>
+              </div>
+            {{/unless}}
+
+            <div class="bottom-data">
+              {{#if @isDone}}
+                {{#unless this.isMedia}}
+                  <span class="extension-pill">{{@upload.extension}}</span>
+                {{/unless}}
+              {{else}}
+                {{#unless this.hasPreview}}
+                  {{#if @upload.processing}}
+                    <span class="processing">{{i18n "processing"}}</span>
+                  {{else}}
+                    <span class="uploading">{{i18n "uploading"}}</span>
+                  {{/if}}
+                {{/unless}}
+
+                <progress
+                  class="upload-progress"
+                  id="file"
+                  max="100"
+                  value={{@upload.progress}}
+                ></progress>
+              {{/if}}
             </div>
-          {{/unless}}
-
-          <div class="bottom-data">
-            {{#if @isDone}}
-              {{#unless this.isMedia}}
-                <span class="extension-pill">{{@upload.extension}}</span>
-              {{/unless}}
-            {{else}}
-              {{#unless this.hasPreview}}
-                {{#if @upload.processing}}
-                  <span class="processing">{{i18n "processing"}}</span>
-                {{else}}
-                  <span class="uploading">{{i18n "uploading"}}</span>
-                {{/if}}
-              {{/unless}}
-
-              <progress
-                class="upload-progress"
-                id="file"
-                max="100"
-                value={{@upload.progress}}
-              ></progress>
-            {{/if}}
-          </div>
-        </span>
+          </span>
+        {{/if}}
 
         <DButton
-          class="btn-flat chat-composer-upload__remove-btn"
+          class={{if
+            this.isVoiceMessage
+            "btn-transparent chat-composer-upload__discard"
+            "btn-flat chat-composer-upload__remove-btn"
+          }}
           @action={{@onCancel}}
-          @icon="xmark"
+          @icon={{if this.isVoiceMessage "trash-can" "xmark"}}
           @title="chat.remove_upload"
         />
       </div>

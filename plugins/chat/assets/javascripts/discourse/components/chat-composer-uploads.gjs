@@ -1,6 +1,8 @@
 /* eslint-disable ember/no-classic-components */
+import { tracked } from "@glimmer/tracking";
 import Component from "@ember/component";
 import { action } from "@ember/object";
+import { trackedArray } from "@ember/reactive/collections";
 import { service } from "@ember/service";
 import { tagName } from "@ember-decorators/component";
 import { removeValueFromArray } from "discourse/lib/array-tools";
@@ -8,11 +10,22 @@ import { bind } from "discourse/lib/decorators";
 import { openLightbox } from "discourse/lib/lightbox";
 import { cloneJSON } from "discourse/lib/object";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
+import { isAudio } from "discourse/lib/uploads";
 import UppyUpload from "discourse/lib/uppy/uppy-upload";
 import UppyMediaOptimization from "discourse/lib/uppy-media-optimization-plugin";
 import { clipboardHelpers } from "discourse/lib/utilities";
 import DPickFilesButton from "discourse/ui-kit/d-pick-files-button";
 import ChatComposerUpload from "discourse/plugins/chat/discourse/components/chat-composer-upload";
+
+class LocalRecording {
+  @tracked uploading = false;
+
+  constructor(file, meta) {
+    this.data = file;
+    this.fileName = file.name;
+    this.meta = meta;
+  }
+}
 
 @tagName("")
 export default class ChatComposerUploads extends Component {
@@ -27,6 +40,12 @@ export default class ChatComposerUploads extends Component {
     useMultipartUploadsIfAvailable: true,
 
     uppyReady: () => {
+      this.uppyUpload.uppyWrapper.uppyInstance.on("file-removed", (file) => {
+        const recording = this.#recordingsByFile.get(file.data);
+        if (recording) {
+          recording.uploading = false;
+        }
+      });
       if (this.siteSettings.composer_media_optimization_image_enabled) {
         this.uppyUpload.uppyWrapper.useUploadPlugin(UppyMediaOptimization, {
           optimizeFn: (data, opts) =>
@@ -53,9 +72,22 @@ export default class ChatComposerUploads extends Component {
       });
     },
 
-    uploadDone: (upload) => {
+    uploadDone: (upload, file) => {
+      const recording = this.#recordingsByFile.get(file.data);
+      if (recording) {
+        if (!this.draft?.localRecordings?.includes(recording)) {
+          return;
+        }
+        removeValueFromArray(this.draft.localRecordings, recording);
+        this.#audioUploadKeys.set(this.#attachmentKey(upload), file.data);
+      } else if (isAudio(file.name)) {
+        this.#audioUploadKeys.set(this.#attachmentKey(upload), file.id);
+      }
       this.uploads.push(upload);
       this._triggerUploadsChanged();
+      if (recording) {
+        this.onRecordingUploaded?.(file.data);
+      }
     },
 
     uploadDropTargetOptions: () => ({
@@ -72,16 +104,53 @@ export default class ChatComposerUploads extends Component {
   existingUploads = null;
   uploadDropZone = null;
 
+  #recordingsByFile = new WeakMap();
   #previews = new WeakMap();
+  #audioUploadKeys = new Map();
   _pasteTarget = null;
   _receivedUploads = null;
+
+  get uploadTiles() {
+    return [
+      ...this.uploads.map((upload) => ({
+        key: this.#audioUploadKeys.get(this.#attachmentKey(upload)) ?? upload,
+        upload,
+        done: true,
+        remove: this.removeUpload,
+      })),
+      ...(this.draft?.localRecordings ?? []).map((recording) => ({
+        key: recording.data,
+        upload:
+          this.inProgressUploads.find((item) => item.data === recording.data) ??
+          recording,
+        recording,
+        failed: !recording.uploading,
+        meta: recording.meta,
+        remove: this.discardRecording,
+      })),
+      ...this.inProgressUploads
+        .filter((upload) => !this.#recordingsByFile.has(upload.data))
+        .map((upload) => ({
+          key: upload.id,
+          upload,
+          meta: this.uppyUpload.uppyWrapper.uppyInstance.getFile(upload.id)
+            ?.meta,
+          done: false,
+          remove: this.cancelUploading,
+        })),
+    ];
+  }
 
   get inProgressUploads() {
     return this.uppyUpload.inProgressUploads;
   }
 
   get showUploadsContainer() {
-    return this.uploads?.length > 0 || this.inProgressUploads.length > 0;
+    return (
+      this.uploads?.length > 0 ||
+      this.inProgressUploads.length > 0 ||
+      this.draft?.localRecordings?.length > 0
+    );
   }
 
   didReceiveAttrs() {
@@ -100,11 +169,22 @@ export default class ChatComposerUploads extends Component {
     }
 
     this.uploads = this.existingUploads ? cloneJSON(this.existingUploads) : [];
+    const retained = new Set(
+      this.uploads.map((upload) => this.#attachmentKey(upload))
+    );
+    for (const key of this.#audioUploadKeys.keys()) {
+      if (!retained.has(key)) {
+        this.#audioUploadKeys.delete(key);
+      }
+    }
   }
 
   didInsertElement() {
     super.didInsertElement(...arguments);
-    this.onSetup?.(this.addFiles);
+    this.onSetup?.({
+      addFiles: this.addFiles,
+      addRecording: this.addRecording,
+    });
   }
 
   // Declines files the uploader would reject as too many, since it then
@@ -127,6 +207,45 @@ export default class ChatComposerUploads extends Component {
   }
 
   @action
+  addRecording(file, meta) {
+    const recording = new LocalRecording(file, meta);
+    this.draft.localRecordings ??= trackedArray();
+    this.draft.localRecordings.push(recording);
+    return this.retryRecording(recording);
+  }
+
+  @action
+  async retryRecording(recording) {
+    if (recording.uploading) {
+      return;
+    }
+    const draft = this.draft;
+    this.#recordingsByFile.set(recording.data, recording);
+    recording.uploading = true;
+    const [fileId] = await this.uppyUpload
+      .addFiles([recording.data], { meta: recording.meta })
+      .catch(() => []);
+    if (
+      fileId &&
+      (this.draft !== draft || !draft.localRecordings.includes(recording))
+    ) {
+      this.uppyUpload.cancelSingleUpload({ fileId });
+      return false;
+    }
+    recording.uploading = !!fileId;
+    recording.fileId = fileId;
+    return recording.uploading;
+  }
+
+  @action
+  discardRecording(recording) {
+    removeValueFromArray(this.draft.localRecordings, recording);
+    if (recording.uploading && recording.fileId) {
+      this.uppyUpload.cancelSingleUpload({ fileId: recording.fileId });
+    }
+  }
+
+  @action
   cancelUploading(upload) {
     this.uppyUpload.cancelSingleUpload({
       fileId: upload.id,
@@ -136,6 +255,7 @@ export default class ChatComposerUploads extends Component {
 
   @action
   removeUpload(upload) {
+    this.#audioUploadKeys.delete(this.#attachmentKey(upload));
     removeValueFromArray(this.uploads, upload);
     this._triggerUploadsChanged();
   }
@@ -171,6 +291,10 @@ export default class ChatComposerUploads extends Component {
         this.#previews.delete(upload);
       }
     };
+  }
+
+  #attachmentKey(upload) {
+    return JSON.stringify([upload.id, upload.file_name]);
   }
 
   // The input element changes when the composer switches editors.
@@ -224,22 +348,22 @@ export default class ChatComposerUploads extends Component {
     <div class="chat-composer-uploads" ...attributes>
       {{#if this.showUploadsContainer}}
         <div class="chat-composer-uploads-container">
-          {{#each this.uploads as |upload|}}
+          {{#each this.uploadTiles key="key" as |tile|}}
             <ChatComposerUpload
-              @isDone={{true}}
-              @onCancel={{fn this.removeUpload upload}}
-              @onPreview={{fn this.openPreview upload}}
-              @registerPreview={{fn this.registerPreview upload}}
-              @upload={{upload}}
-            />
-          {{/each}}
-
-          {{#each this.inProgressUploads as |upload|}}
-            <ChatComposerUpload
-              @onCancel={{fn this.cancelUploading upload}}
-              @onPreview={{fn this.openPreview upload}}
-              @registerPreview={{fn this.registerPreview upload}}
-              @upload={{upload}}
+              @isDone={{tile.done}}
+              @isRecording={{tile.recording}}
+              @meta={{tile.meta}}
+              @onCancel={{fn
+                tile.remove
+                (if tile.recording tile.recording tile.upload)
+              }}
+              @onPreview={{fn this.openPreview tile.upload}}
+              @onRetry={{if
+                tile.failed
+                (fn this.retryRecording tile.recording)
+              }}
+              @registerPreview={{fn this.registerPreview tile.upload}}
+              @upload={{tile.upload}}
             />
           {{/each}}
         </div>

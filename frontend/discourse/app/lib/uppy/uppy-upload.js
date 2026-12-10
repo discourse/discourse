@@ -90,6 +90,12 @@ function validateConfig(config) {
   }
 }
 
+const AUDIO_META_FIELDS = [
+  "audio_duration_ms",
+  "audio_waveform",
+  "audio_waveform_version",
+];
+
 export default class UppyUpload {
   @service dialog;
   @service messageBus;
@@ -284,8 +290,14 @@ export default class UppyUpload {
     this.uppyWrapper.uppyInstance.on("upload-success", (file, response) => {
       if (this.#usingS3Uploads) {
         Object.assign(this, { uploading: false, processing: true });
+        const pending = this.inProgressUploads.find(
+          (upload) => upload.id === file.id
+        );
         this.#completeExternalUpload(file)
           .then((completeResponse) => {
+            if (!this.inProgressUploads.includes(pending)) {
+              return;
+            }
             this.#removeInProgressUpload(file.id);
             this.appEvents.trigger(
               `upload-mixin:${this.config.id}:upload-success`,
@@ -293,7 +305,8 @@ export default class UppyUpload {
               completeResponse
             );
             this.config.uploadDone(
-              deepMerge(completeResponse, { file_name: file.name })
+              deepMerge(completeResponse, { file_name: file.name }),
+              file
             );
 
             this.#triggerInProgressUploadsEvent();
@@ -302,6 +315,9 @@ export default class UppyUpload {
             }
           })
           .catch((errResponse) => {
+            if (!this.inProgressUploads.includes(pending)) {
+              return;
+            }
             this.#removeInProgressUpload(file.id);
             this.#bufferUploadError(errResponse, file.name);
 
@@ -315,7 +331,10 @@ export default class UppyUpload {
           file.name,
           upload
         );
-        this.config.uploadDone(deepMerge(upload, { file_name: file.name }));
+        this.config.uploadDone(
+          deepMerge(upload, { file_name: file.name }),
+          file
+        );
 
         this.#triggerInProgressUploadsEvent();
         if (this.inProgressUploads.length === 0) {
@@ -479,6 +498,9 @@ export default class UppyUpload {
     files = Array.isArray(files) ? files : [files];
 
     try {
+      const existingFileIds = new Set(
+        this.uppyWrapper.uppyInstance.getFiles().map((file) => file.id)
+      );
       this.uppyWrapper.uppyInstance.addFiles(
         files.map((file) => {
           return {
@@ -486,14 +508,19 @@ export default class UppyUpload {
             name: file.name,
             type: file.type,
             data: file,
-            meta: { pasted: opts.pasted },
+            meta: deepMerge({ pasted: opts.pasted }, opts.meta),
           };
         })
       );
+      return this.uppyWrapper.uppyInstance
+        .getFiles()
+        .filter((file) => !existingFileIds.has(file.id))
+        .map((file) => file.id);
     } catch (err) {
       warn(`error adding files to uppy: ${err}`, {
         id: "discourse.upload.uppy-add-files-error",
       });
+      return [];
     }
   }
 
@@ -596,7 +623,12 @@ export default class UppyUpload {
       type: "POST",
       data: deepMerge(
         { unique_identifier: file.meta.uniqueUploadIdentifier },
-        this.#resolvedAdditionalParams
+        this.#resolvedAdditionalParams,
+        Object.fromEntries(
+          AUDIO_META_FIELDS.filter((key) => file.meta[key] != null).map(
+            (key) => [key, file.meta[key]]
+          )
+        )
       ),
     });
   }

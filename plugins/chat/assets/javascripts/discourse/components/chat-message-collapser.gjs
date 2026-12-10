@@ -7,9 +7,11 @@ import domFromString from "discourse/lib/dom-from-string";
 import applyLightbox from "discourse/lib/lightbox";
 import { escapeExpression } from "discourse/lib/utilities";
 import DDecoratedHtml from "discourse/ui-kit/d-decorated-html";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 import ChatUpload from "discourse/plugins/chat/discourse/components/chat-upload";
 import Collapser from "discourse/plugins/chat/discourse/components/collapser";
+import { getVoiceMessageUpload } from "discourse/plugins/chat/discourse/lib/audio-waveform";
 import LazyVideo from "discourse/plugins/discourse-lazy-videos/discourse/components/lazy-video" with {
   discourseImport: "optional",
 };
@@ -65,6 +67,10 @@ export default class ChatMessageCollapser extends Component {
         uploads: this.args.uploads,
       },
     ];
+  }
+
+  get waveformAudioUpload() {
+    return getVoiceMessageUpload(this.args.uploads);
   }
 
   get cookedBodies() {
@@ -179,7 +185,12 @@ export default class ChatMessageCollapser extends Component {
   }
 
   <template>
-    <div class="chat-message-collapser">
+    <div
+      class={{dConcatClass
+        "chat-message-collapser"
+        (if this.waveformAudioUpload "--voice-message")
+      }}
+    >
       {{#if this.hasUploads}}
         <DDecoratedHtml
           @className="chat-cooked"
@@ -187,18 +198,29 @@ export default class ChatMessageCollapser extends Component {
           @html={{trustHTML @cooked}}
         />
 
-        <Collapser
-          @header={{this.uploadsHeader}}
-          @onToggle={{@onToggleCollapse}}
-        >
-          {{#each this.uploadsRenderContext key="signature" as |uploadContext|}}
-            <div class="chat-uploads" {{this.lightbox}}>
-              {{#each uploadContext.uploads key="@index" as |upload|}}
-                <ChatUpload @upload={{upload}} />
-              {{/each}}
-            </div>
-          {{/each}}
-        </Collapser>
+        {{#if this.waveformAudioUpload}}
+          <div class="chat-uploads --voice-message">
+            {{#each @uploads key="id" as |upload|}}
+              <ChatUpload @upload={{upload}} />
+            {{/each}}
+          </div>
+        {{else}}
+          <Collapser
+            @header={{this.uploadsHeader}}
+            @onToggle={{@onToggleCollapse}}
+          >
+            {{#each
+              this.uploadsRenderContext key="signature"
+              as |uploadContext|
+            }}
+              <div class="chat-uploads" {{this.lightbox}}>
+                {{#each uploadContext.uploads key="@index" as |upload|}}
+                  <ChatUpload @upload={{upload}} />
+                {{/each}}
+              </div>
+            {{/each}}
+          </Collapser>
+        {{/if}}
       {{else}}
         {{#each this.cookedBodies as |cooked|}}
           {{#if cooked.needsCollapser}}

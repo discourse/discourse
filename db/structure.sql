@@ -12849,7 +12849,10 @@ CREATE TABLE public.uploads (
     verification_status integer DEFAULT 1 NOT NULL,
     security_last_changed_at timestamp without time zone,
     security_last_changed_reason character varying,
-    dominant_color text
+    dominant_color text,
+    audio_duration_ms integer,
+    audio_waveform bytea,
+    audio_waveform_version integer
 );
 
 
@@ -27222,6 +27225,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20260903065141'),
 ('20260902150024'),
 ('20260902075239'),
+('20260901214813'),
 ('20260901020329'),
 ('20260831162602'),
 ('20260831011840'),

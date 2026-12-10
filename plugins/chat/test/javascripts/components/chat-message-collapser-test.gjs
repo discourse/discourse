@@ -1,5 +1,12 @@
 import { tracked } from "@glimmer/tracking";
-import { click, findAll, render, settled, waitFor } from "@ember/test-helpers";
+import {
+  click,
+  find,
+  findAll,
+  render,
+  settled,
+  waitFor,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import ChatMessageCollapser from "discourse/plugins/chat/discourse/components/chat-message-collapser";
@@ -62,6 +69,76 @@ module("Component | chat message collapser", function (hooks) {
     assert
       .dom(".chat-message-collapser-link-small")
       .includesHtml(evilStringEscaped);
+  });
+
+  test("renders a single recorded audio as a voice note", async function (assert) {
+    this.uploads = [
+      {
+        original_filename: "voice-message.m4a",
+        url: "/uploads/voice-message.m4a",
+        audio_duration_ms: 2000,
+        audio_waveform: Array.from({ length: 40 }, (_, index) => index * 6),
+        audio_waveform_version: 1,
+      },
+    ];
+
+    await render(
+      <template>
+        <ChatMessageCollapser @cooked="" @uploads={{this.uploads}} />
+      </template>
+    );
+
+    assert
+      .dom(".chat-message-collapser")
+      .hasClass("--voice-message", "the message uses the voice-note layout");
+    assert
+      .dom(".chat-message-collapser-header")
+      .doesNotExist("the generated filename and collapse control are omitted");
+  });
+
+  test("replacing a failed voice clip resets its player", async function (assert) {
+    const clip = {
+      id: 1,
+      original_filename: "voice.weba",
+      url: "/uploads/one.weba",
+      audio_duration_ms: 3000,
+      audio_waveform_version: 1,
+      audio_waveform: Array(40).fill(1),
+    };
+    const uploads = tracked([clip]);
+    await render(
+      <template><ChatMessageCollapser @uploads={{uploads.value}} /></template>
+    );
+    const original = find("audio");
+    original.dispatchEvent(new Event("error"));
+    await settled();
+    assert.dom(".chat-audio-player__playback").isDisabled();
+    uploads.value = [{ ...clip, id: 2, url: "/uploads/two.weba" }];
+    await settled();
+    assert.notStrictEqual(find("audio"), original);
+    assert.dom(".chat-audio-player__playback").isNotDisabled();
+  });
+
+  test("keeps ordinary audio in the attachment collapser", async function (assert) {
+    this.uploads = [
+      {
+        original_filename: "song.mp3",
+        url: "/uploads/song.mp3",
+      },
+    ];
+
+    await render(
+      <template>
+        <ChatMessageCollapser @cooked="" @uploads={{this.uploads}} />
+      </template>
+    );
+
+    assert
+      .dom(".chat-message-collapser-link-small")
+      .hasText("song.mp3", "the audio filename remains visible");
+    assert
+      .dom(".chat-message-collapser-button")
+      .exists("ordinary audio remains collapsible");
   });
 });
 

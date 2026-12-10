@@ -41,7 +41,7 @@ const VIDEO_FIXTURE = {
 
 const AUDIO_FIXTURE = {
   id: 290,
-  url: null, // Nulled out to avoid actually setting the src - avoids an HTTP request
+  url: "/audio/firelaugh.mp3",
   original_filename: "song.mp3",
   filesize: 172214,
   width: 1024,
@@ -53,6 +53,15 @@ const AUDIO_FIXTURE = {
   short_path: "/uploads/short-url/mnCnqY5tunCFw2qMgtPnu1mu1C9.mp3",
   retain_hours: null,
   human_filesize: "168 KB",
+};
+
+const VOICE_MESSAGE_FIXTURE = {
+  ...AUDIO_FIXTURE,
+  original_filename: "voice-message.weba",
+  extension: "weba",
+  audio_duration_ms: 2000,
+  audio_waveform: Array.from({ length: 40 }, (_, index) => index * 6),
+  audio_waveform_version: 1,
 };
 
 const TXT_FIXTURE = {
@@ -123,6 +132,7 @@ module("Component | ChatUpload", function (hooks) {
 
     await render(<template><ChatUpload @upload={{this.upload}} /></template>);
 
+    assert.dom(".chat-audio-player").doesNotExist();
     assert.dom("audio.chat-audio-upload").exists("displays as an audio");
     assert.dom("audio.chat-audio-upload").hasAttribute("controls");
     assert
@@ -132,6 +142,28 @@ module("Component | ChatUpload", function (hooks) {
         "metadata",
         "audio has correct preload settings"
       );
+  });
+
+  test("with a voice message", async function (assert) {
+    this.upload = VOICE_MESSAGE_FIXTURE;
+
+    await render(<template><ChatUpload @upload={{this.upload}} /></template>);
+
+    assert.dom(".chat-audio-player").exists("displays the voice player");
+    assert.dom(".chat-audio-player__time").hasText("0:02");
+    assert
+      .dom(".chat-audio-player__media")
+      .hasAttribute("preload", "none", "stored metadata avoids a media fetch");
+    assert
+      .dom(
+        ".chat-audio-player__waveform-bars:not(.--progress) .chat-audio-player__bar"
+      )
+      .exists({ count: 40 }, "displays the stored waveform");
+    assert
+      .dom(
+        ".chat-audio-player__waveform-bars.--progress .chat-audio-player__bar"
+      )
+      .exists({ count: 40 }, "displays the waveform progress layer");
   });
 
   test("non image upload", async function (assert) {
@@ -210,6 +242,23 @@ module("Component | ChatUpload", function (hooks) {
 
       assert
         .dom("audio.chat-audio-upload source")
+        .hasAttribute(
+          "src",
+          "https://awesome.cdn/site/song.mp3",
+          "uses the CDN for audio uploads"
+        );
+    });
+
+    test("uses the CDN for voice message sources", async function (assert) {
+      this.upload = {
+        ...VOICE_MESSAGE_FIXTURE,
+        url: "https://test.s3-us-west-1.amazonaws.com/site/song.mp3",
+      };
+
+      await render(<template><ChatUpload @upload={{this.upload}} /></template>);
+
+      assert
+        .dom(".chat-audio-player__media")
         .hasAttribute(
           "src",
           "https://awesome.cdn/site/song.mp3",

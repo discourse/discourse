@@ -43,6 +43,7 @@ export default class ChatMessage {
   @tracked draft;
   @tracked createdAt;
   @tracked uploads;
+  @tracked localRecordings;
   @tracked excerpt;
   @tracked reviewableId;
   @tracked user;

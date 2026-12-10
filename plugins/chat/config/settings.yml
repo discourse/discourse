@@ -94,6 +94,14 @@ chat:
     default: true
     client: true
     validator: "Chat::AllowUploadsValidator"
+  chat_voice_recording_enabled:
+    section: "chat_messages"
+    default: false
+    client: true
+    depends_on:
+      - chat_allow_uploads
+    depends_behavior: "hidden"
+    dependent_setting_display: "inline"
   max_mentions_per_chat_message:
     section: "chat_messages"
     unit: "mentions"

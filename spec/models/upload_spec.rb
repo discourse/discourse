@@ -1216,6 +1216,22 @@ RSpec.describe Upload do
     end
   end
 
+  describe "audio metadata" do
+    it "rejects a waveform without a duration or of the wrong size" do
+      upload.assign_attributes(
+        audio_waveform: "\x01".b * Upload::AUDIO_WAVEFORM_SAMPLES,
+        audio_waveform_version: Upload::AUDIO_WAVEFORM_VERSION,
+      )
+      expect(upload).not_to be_valid
+
+      upload.assign_attributes(audio_duration_ms: 2_000, audio_waveform: "\x01\x02".b)
+      expect(upload).not_to be_valid
+
+      upload.audio_waveform = "\x01".b * Upload::AUDIO_WAVEFORM_SAMPLES
+      expect(upload).to be_valid
+    end
+  end
+
   describe ".mark_invalid_s3_uploads_as_missing" do
     it "changes invalid_etag verification statuses to s3_file_missing" do
       upload_1 =

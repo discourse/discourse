@@ -80,3 +80,23 @@
     background-clip: border-box;
   }
 }
+
+.chat-voice-recorder.is-active
+  .chat-voice-recorder__panel
+  .chat-composer-button__wrapper
+  .chat-voice-recorder__send {
+  border-radius: 50%;
+  background-color: var(--tertiary-high);
+
+  .d-icon {
+    color: var(--secondary);
+  }
+}
+
+.chat-voice-recorder__panel {
+  inset-inline: 0.5rem;
+
+  .--buttons-beside-input & {
+    inset-block: 0;
+  }
+}

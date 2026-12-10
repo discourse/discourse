@@ -1,0 +1,135 @@
+.chat-voice-recorder {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+
+  &.is-active &__start {
+    visibility: hidden;
+  }
+
+  &__panel {
+    position: absolute;
+    inset-inline: 1rem;
+    z-index: z("composer", "content");
+    display: flex;
+    align-items: center;
+    container-type: inline-size;
+    gap: 0.375rem;
+    min-inline-size: 0;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--primary-low);
+    border-radius: var(--d-border-radius-large);
+    background: var(--secondary);
+  }
+
+  &__status {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.625rem;
+    min-inline-size: 0;
+
+    > .chat-audio-player {
+      flex: 1;
+      min-inline-size: 0;
+    }
+  }
+
+  &__indicator {
+    flex: 0 0 auto;
+
+    // Keeps the timer in place when the paused player's 2rem play button takes this slot.
+    margin-inline: 0.6875rem;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border-radius: 50%;
+    background: var(--danger);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: chat-voice-recorder-pulse 1.2s ease-in-out infinite;
+    }
+  }
+
+  &__track {
+    display: flex;
+    flex: 1;
+    justify-content: flex-end;
+    min-inline-size: 0;
+    block-size: 1.875rem;
+    overflow: hidden;
+    background: radial-gradient(
+        circle,
+        var(--primary-low-mid) 0 1px,
+        transparent 1.5px
+      )
+      right center / var(--chat-waveform-bar-pitch) 100% repeat-x;
+  }
+
+  &__waveform {
+    flex: none;
+    inline-size: calc(96 * var(--chat-waveform-bar-pitch));
+    block-size: 1.875rem;
+    overflow: hidden;
+    stroke: var(--tertiary);
+    stroke-width: var(--chat-waveform-bar-width);
+
+    path {
+      vector-effect: non-scaling-stroke;
+    }
+    stroke-linecap: round;
+  }
+
+  &.is-paused &__indicator {
+    animation: none;
+    background: var(--primary-medium);
+  }
+
+  &.is-paused &__waveform {
+    stroke: var(--primary-medium);
+  }
+
+  &__duration {
+    color: var(--primary-high);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chat-composer-button__wrapper {
+    align-self: center;
+    margin: 0;
+  }
+
+  &__cancel,
+  &__pause,
+  &__send,
+  &__start {
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+  }
+
+  // Specific enough to win over the composer's mobile button spacing.
+  &.is-active &__panel .chat-composer-button__wrapper {
+    margin: 0;
+  }
+
+  &.is-active &__panel .chat-composer-button__wrapper .chat-composer-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    block-size: 2.75rem;
+    inline-size: 2.75rem;
+    margin: 0;
+    padding: 0;
+    border-radius: var(--d-border-radius);
+  }
+
+  &__send.-send .d-icon {
+    color: var(--tertiary);
+  }
+}
+
+@keyframes chat-voice-recorder-pulse {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
