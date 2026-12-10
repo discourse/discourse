@@ -811,21 +811,22 @@ export default class TopicController extends Controller {
 
   @action
   async removeAllowedUser(user) {
+    const topic = this.model;
     const isConfirmed = await this.dialog.yesNoConfirm({
       message:
         this.currentUser.id === user.id
           ? i18n("post.controls.remove_yourself_from_pm")
-          : i18n("private_message_info.remove_allowed_user", {
+          : i18n("private_message_info.remove_direct_invitation", {
               name: user.username,
             }),
     });
 
-    if (!isConfirmed) {
+    if (!isConfirmed || this.model !== topic) {
       return;
     }
 
     try {
-      await this.get("model.details").removeAllowedUser(user);
+      await topic.details.removeAllowedUser(user);
 
       if (this.currentUser.id === user.id) {
         this.router.transitionTo("userPrivateMessages", user);
@@ -1826,7 +1827,9 @@ export default class TopicController extends Controller {
         break;
       }
       case "remove_allowed_user": {
-        this.router.transitionTo("userPrivateMessages", this.currentUser);
+        if (data.access_lost !== false) {
+          this.router.transitionTo("userPrivateMessages", this.currentUser);
+        }
         break;
       }
       default: {
@@ -1917,7 +1920,9 @@ export default class TopicController extends Controller {
         }
         break;
       case "remove_allowed_user":
-        this.router.transitionTo("userPrivateMessages", this.currentUser);
+        if (data.access_lost !== false) {
+          this.router.transitionTo("userPrivateMessages", this.currentUser);
+        }
         break;
       default: {
         let callback = customPostMessageCallbacks[data.type];

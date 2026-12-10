@@ -201,11 +201,11 @@ acceptance("Personal Message - recipient updates", function (needs) {
     await click(
       '.topic-map__private-message-map [data-id="2"] .remove-invited'
     );
-    assert
-      .dom(".dialog-body")
-      .hasText(
-        i18n("private_message_info.remove_allowed_user", { name: "someguy" })
-      );
+    assert.dom(".dialog-body").hasText(
+      i18n("private_message_info.remove_direct_invitation", {
+        name: "someguy",
+      })
+    );
     assert
       .dom(existingRecipient)
       .exists("the invitation remains until confirmed");

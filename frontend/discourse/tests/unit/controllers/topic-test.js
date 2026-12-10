@@ -45,7 +45,7 @@ module("Unit | Controller | topic", function (hooks) {
 
     assert.true(
       confirm.calledOnceWith({
-        message: i18n("private_message_info.remove_allowed_user", {
+        message: i18n("private_message_info.remove_direct_invitation", {
           name: "recipient",
         }),
       }),
@@ -59,6 +59,57 @@ module("Unit | Controller | topic", function (hooks) {
     await controller.removeAllowedUser(user);
 
     assert.true(removeAllowedUser.calledOnceWith(user));
+  });
+
+  test("recipient confirmation cannot remove an invitation from another topic", async function (assert) {
+    const controller = getOwner(this).lookup("controller:topic");
+    const original = this.store.createRecord("topic", { id: 1 });
+    const next = this.store.createRecord("topic", { id: 2 });
+    controller.setProperties({ model: original, currentUser: { id: 1 } });
+    const originalRemoval = sinon
+      .stub(original.details, "removeAllowedUser")
+      .resolves();
+    const nextRemoval = sinon
+      .stub(next.details, "removeAllowedUser")
+      .resolves();
+    let confirm;
+    sinon.stub(controller.dialog, "yesNoConfirm").returns(
+      new Promise((resolve) => {
+        confirm = resolve;
+      })
+    );
+
+    const removal = controller.removeAllowedUser({
+      id: 2,
+      username: "recipient",
+    });
+    controller.set("model", next);
+    confirm(true);
+    await removal;
+
+    assert.false(originalRemoval.called);
+    assert.false(nextRemoval.called);
+  });
+
+  test("recipient removal redirects only when access is lost in either topic view", function (assert) {
+    const controller = getOwner(this).lookup("controller:topic");
+    const model = this.store.createRecord("topic", { id: 1 });
+    controller.setProperties({ model, currentUser: { id: 2 } });
+    const transition = sinon.stub(controller.router, "transitionTo");
+
+    for (const nested of [false, true]) {
+      model.set("is_nested_view", nested);
+      transition.resetHistory();
+      controller.onMessage({ type: "remove_allowed_user", access_lost: false });
+      assert.false(
+        transition.called,
+        "retained access does not interrupt the topic view"
+      );
+      controller.onMessage({ type: "remove_allowed_user", access_lost: true });
+      assert.true(
+        transition.calledOnceWith("userPrivateMessages", controller.currentUser)
+      );
+    }
   });
 
   test("jumpToIndex on mega topics routes to the post number and keeps filters", function (assert) {

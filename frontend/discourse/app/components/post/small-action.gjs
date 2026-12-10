@@ -79,6 +79,12 @@ export default class PostSmallAction extends Component {
     return this.args.post.action_code;
   }
 
+  get translationKey() {
+    return this.code === "removed_user"
+      ? "action_codes.removed_user_invitation"
+      : `action_codes.${this.code}`;
+  }
+
   @cached
   get createdAt() {
     return new Date(this.args.post.created_at);
@@ -98,7 +104,7 @@ export default class PostSmallAction extends Component {
     const who = this.who ? `@${this.who}` : "";
 
     // TODO (a11y) some i18n strings have HTML embedded in them. We need to strip
-    return i18n(`action_codes.${this.code}`, { who, when, path: this.path });
+    return i18n(this.translationKey, { who, when, path: this.path });
   }
 
   get description() {
@@ -118,9 +124,7 @@ export default class PostSmallAction extends Component {
       }
     }
 
-    return trustHTML(
-      i18n(`action_codes.${this.code}`, { who, when, path: this.path })
-    );
+    return trustHTML(i18n(this.translationKey, { who, when, path: this.path }));
   }
 
   @cached

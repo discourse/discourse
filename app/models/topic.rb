@@ -1344,11 +1344,16 @@ class Topic < ActiveRecord::Base
           add_small_action(removed_by, "removed_user", user.username, skip_guardian: true)
         end
 
-        unless user.guardian.can_see?(self)
+        access_lost = !user.guardian.can_see?(self)
+        if access_lost
           user.publish_notifications_state if Notification.remove_for(user.id, id).positive?
         end
 
-        MessageBus.publish("/topic/#{id}", { type: "remove_allowed_user" }, user_ids: [user.id])
+        MessageBus.publish(
+          "/topic/#{id}",
+          { type: "remove_allowed_user", access_lost: access_lost },
+          user_ids: [user.id],
+        )
         return true
       end
     end

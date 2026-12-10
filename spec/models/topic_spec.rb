@@ -3871,6 +3871,25 @@ RSpec.describe Topic do
       expect(Guardian.new(user1).can_see?(private_topic)).to eq(false)
     end
 
+    it "publishes whether removal revoked access only to the removed recipient" do
+      [false, true].each do |group_access|
+        if group_access
+          group.add(user1)
+          Fabricate(:topic_allowed_group, topic: private_topic, group: group)
+          private_topic.topic_allowed_users.create!(user: user1)
+        end
+
+        messages =
+          MessageBus.track_publish("/topic/#{private_topic.id}") do
+            private_topic.remove_allowed_user(admin, user1)
+          end
+        message = messages.find { |m| m.data[:type] == "remove_allowed_user" }
+
+        expect(message.data[:access_lost]).to eq(!group_access)
+        expect(message.user_ids).to eq([user1.id])
+      end
+    end
+
     it "preserves notifications when the removed user still has group access" do
       group.add(user1)
       Fabricate(:topic_allowed_group, topic: private_topic, group: group)

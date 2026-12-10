@@ -44,11 +44,29 @@ module("Integration | Component | Post | PostSmallAction", function (hooks) {
   test("recipient removal describes the direct invitation, not access revocation", async function (assert) {
     this.post.action_code = "removed_user";
 
-    await renderComponent(this.post);
+    const originalLocale = I18n.locale;
+    const originalTranslations = I18n.translations;
+    I18n.locale = "fr";
+    I18n.translations = {
+      ...originalTranslations,
+      fr: {
+        js: { action_codes: { removed_user: "Ancienne traduction %{who}" } },
+      },
+    };
 
-    assert
-      .dom(".small-action-desc")
-      .includesText("Removed the direct invitation for @tester");
+    try {
+      await renderComponent(this.post);
+
+      assert
+        .dom(".small-action-desc")
+        .includesText("Removed the direct invitation for @tester");
+      assert
+        .dom("#post-heading-1")
+        .includesText("Removed the direct invitation for @tester");
+    } finally {
+      I18n.locale = originalLocale;
+      I18n.translations = originalTranslations;
+    }
   });
 
   test("does not have delete/edit/recover buttons by default", async function (assert) {
