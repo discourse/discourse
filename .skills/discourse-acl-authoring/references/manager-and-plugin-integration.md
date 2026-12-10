@@ -88,6 +88,8 @@ The registry is declared as `acl_target_classes` in `DiscoursePluginRegistry`. `
 
 String registrations are allowed and resolved with `safe_constantize`; class registrations are preferred when the constant is available. Unresolved strings and registered classes that do not respond to `has_mandatory_acl?` are skipped from site metadata, with unresolved strings logged for debugging.
 
+Register a [parent provider](inheritance.md#register-a-parent-provider) as well when the feature needs grants to pass between targets.
+
 ## Site Metadata
 
 `SiteSerializer` includes `access_control`.
@@ -96,6 +98,8 @@ Shape:
 
 ```ruby
 {
+  acl_inheritance: [],
+  acl_propagation: [],
   mandatory_acl: {
     "Boards::Board" => [
       { type: :group, id: Group::AUTO_GROUPS[:admins], permission: "manage" },
@@ -113,6 +117,8 @@ The key is `target_class.acl_target_key`, which defaults to the class name. If a
 
 `mandatory_acl` and `banned_acl` are both always present in the serialized `access_control` payload. Each map only includes target classes that define non-empty metadata for that ACL type.
 
+`acl_inheritance` lists the target keys that can receive inherited grants. `acl_propagation` lists the keys that can pass on grants. The saved `apply_to_children` value lives on the individual target's policy.
+
 ## Evaluating Permission Loss Before Save
 
 `POST /access-control/evaluate.json` calls `AccessControlList::EvaluateModification` with:
@@ -125,10 +131,12 @@ The key is `target_class.acl_target_key`, which defaults to the class name. If a
 }
 ```
 
-The service resolves `target_type` from `Site.access_control_target_classes`, injects the target class's mandatory ACL entries, and calculates which proposed entries apply to the current user through direct user grants or group membership. Evaluation fails when either:
+The service resolves `target_type` from `Site.access_control_target_classes` and works out the current user's permissions from the proposed ACL, including mandatory grants. For an existing target with inheritance, `new_acl` supplies the proposed local grants. The shared lookup combines them with grants from ancestors. Pass the optional `apply_to_children` boolean for propagation-capable targets when editing the policy. The checkbox controls grants passed to descendants, while the preview checks the current user's proposed access on the target being saved.
 
-- the current user would have no permission after the change; or
-- the current user would lose any permission declared by `loss_warning_permissions`.
+Evaluation fails if either condition holds.
+
+- The current user would have no permission after the change.
+- The current user would lose a permission declared by `loss_warning_permissions`.
 
 The first case uses `access_control_list.errors.user_will_not_have_permission` for an existing target and `access_control_list.errors.user_will_not_have_permission_on_create` when `target_id` is omitted. For configured loss warnings, define target-specific server translations for both editing and creation:
 
