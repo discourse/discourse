@@ -384,6 +384,7 @@ en:
     removed: "Removed %{removed}"
   topics_bulk_action:
     too_many_topic_ids: "You can only perform a bulk action on up to %{limit} topics at once."
+    too_many_tag_ids: "You can only perform a bulk action on up to %{limit} tags at once."
   inline_oneboxer:
     topic_page_title_post_number: "#%{post_number}"
     topic_page_title_post_number_by_user: "#%{post_number} by %{username}"

@@ -5637,8 +5637,60 @@ RSpec.describe TopicsController do
         expect(TopicUser.get(post1.topic, post1.user).last_read_post_number).to eq(2)
       end
 
+      it "limits bulk tag additions to max_tags_per_topic" do
+        SiteSetting.max_tags_per_topic = 1
+        operation = { type: "change_tags", tags: %w[first second] }
+
+        put "/topics/bulk.json", params: { topic_ids: [topic.id], operation: operation }, as: :json
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t("tags.too_many_tags_for_topic", count: 1),
+        )
+      end
+
+      it "limits bulk tag replacement lists" do
+        stub_const(TopicsController, :MAX_BULK_TAG_IDS, 1) do
+          operation = { type: "manage_tags", replace_tags: [{ from_tag_id: 1, to_tag_id: 2 }] * 2 }
+
+          put "/topics/bulk.json",
+              params: {
+                topic_ids: [topic.id],
+                operation: operation,
+              },
+              as: :json
+
+          expect(response.status).to eq(400)
+          expect(response.parsed_body["errors"]).to contain_exactly(
+            I18n.t("topics_bulk_action.too_many_tag_ids", limit: 1),
+          )
+        end
+      end
+
+      it "limits bulk tag name lengths while retaining existing longer names" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        legacy_tag = Fabricate(:tag, name: "existing-tag")
+        SiteSetting.max_tag_length = legacy_tag.name.length - 1
+        target_topic = Fabricate(:topic_with_op, user: user)
+
+        [legacy_tag.name + "x", legacy_tag.name].each do |name|
+          operation = { type: "change_tags", tags: [name] }
+          put "/topics/bulk.json",
+              params: {
+                topic_ids: [target_topic.id],
+                operation: operation,
+              },
+              as: :json
+
+          expect(response.status).to eq(name == legacy_tag.name ? 200 : 422)
+        end
+        expect(target_topic.reload.tags).to contain_exactly(legacy_tag)
+      end
+
       it "appends tags by id and by name" do
         SiteSetting.tagging_enabled = true
+        SiteSetting.max_tags_per_topic = 1
         SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
         tag_by_id = Fabricate(:tag)
         tag_by_name = Fabricate(:tag)

@@ -6,6 +6,7 @@ class TopicsController < ApplicationController
   include NestedTopicResponses
 
   MAX_BULK_TOPIC_IDS = 1_000
+  MAX_BULK_TAG_IDS = 1_000
 
   requires_login only: %i[
                    timings
@@ -1165,9 +1166,30 @@ class TopicsController < ApplicationController
       raise ActionController::ParameterMissing.new(:topic_ids)
     end
 
+    operation_params = params.require(:operation)
+    return if reject_too_many_tags!(:tags, :tag_ids, :add_tag_ids, from: operation_params)
+
+    if operation_params[:tags].is_a?(Array)
+      longest_name = operation_params[:tags].grep(String).map(&:length).max.to_i
+      if longest_name > SiteSetting.max_tag_length &&
+           longest_name > Tag.maximum(Arel.sql("length(tags.name)")).to_i
+        render_json_error(
+          I18n.t("tags.bulk_create.tag_too_long", count: SiteSetting.max_tag_length),
+        )
+        return
+      end
+    end
+
+    %i[remove_tag_ids replace_tags].each do |param_name|
+      next if tag_param_count(operation_params[param_name]) <= MAX_BULK_TAG_IDS
+
+      raise Discourse::InvalidParameters.new(
+              I18n.t("topics_bulk_action.too_many_tag_ids", limit: MAX_BULK_TAG_IDS),
+            )
+    end
+
     operation =
-      params
-        .require(:operation)
+      operation_params
         .permit(
           :type,
           :group,
