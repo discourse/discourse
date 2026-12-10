@@ -62,12 +62,13 @@ RSpec.describe "Multisite SiteSettings", type: :multisite do
       test_multisite_connection("second") { SiteSetting.refresh! }
     end
 
-    it "can change defaults with :site_setting_default_overrides" do
+    it "can change defaults with register_site_setting_default_overrides" do
       test_multisite_connection("default") { expect(SiteSetting.title).to eq("Discourse") }
 
-      plugin_instance.register_modifier(:site_setting_default_overrides) do |overrides|
-        overrides.merge(title: "title for #{RailsMultisite::ConnectionManagement.current_db}")
-      end
+      provider =
+        plugin_instance.register_site_setting_default_overrides do
+          { title: "title for #{RailsMultisite::ConnectionManagement.current_db}" }
+        end
 
       test_multisite_connection("default") do
         SiteSetting.refresh!
@@ -85,7 +86,7 @@ RSpec.describe "Multisite SiteSettings", type: :multisite do
         expect(SiteSetting.title).to eq("overridden second title")
       end
     ensure
-      DiscoursePluginRegistry.reset!
+      DiscoursePluginRegistry.site_setting_default_override_providers.delete(provider) if provider
       test_multisite_connection("default") { SiteSetting.refresh! }
       test_multisite_connection("second") { SiteSetting.refresh! }
     end

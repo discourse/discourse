@@ -7,14 +7,12 @@ end
 class SiteSettings::DefaultsProvider
   DEFAULT_LOCALE = "en"
   DEFAULT_LOCALE_SYM = :en
-  EMPTY_HASH = {}.freeze
-  private_constant :EMPTY_HASH
 
   def initialize(site_setting)
     @site_setting = site_setting
     @defaults = {}
     @defaults[DEFAULT_LOCALE_SYM] = {}
-    @active_upcoming_change_overrides = Set.new
+    @active_upcoming_change_overrides = {}
   end
 
   def load_setting(name_arg, value, locale_defaults)
@@ -31,11 +29,11 @@ class SiteSettings::DefaultsProvider
   end
 
   def activate_upcoming_change_override(upcoming_change_setting)
-    @active_upcoming_change_overrides.add(upcoming_change_setting.to_sym)
+    (@active_upcoming_change_overrides[current_db] ||= Set.new).add(upcoming_change_setting.to_sym)
   end
 
   def deactivate_upcoming_change_override(upcoming_change_setting)
-    @active_upcoming_change_overrides.delete(upcoming_change_setting.to_sym)
+    @active_upcoming_change_overrides[current_db]&.delete(upcoming_change_setting.to_sym)
   end
 
   def db_all
@@ -59,14 +57,16 @@ class SiteSettings::DefaultsProvider
       # Only support upcoming change default overrides on default locale for now,
       # we can come back to this later if we need the extra complexity.
       @site_setting.upcoming_change_default_overrides.each do |setting_name, override|
-        result[setting_name] = override[:new_default] if @active_upcoming_change_overrides.include?(
+        result[setting_name] = override[:new_default] if active_upcoming_change_override?(
           override[:upcoming_change],
         )
       end
     end
 
-    overrides = plugin_default_overrides
-    overrides.each { |key, value| result[key.to_sym] = value } if !overrides.empty?
+    DiscoursePluginRegistry.site_setting_default_override_providers.each do |provider|
+      overrides = provider.call
+      result.merge!(overrides) if overrides && !overrides.empty?
+    end
 
     DiscoursePluginRegistry.apply_modifier(:site_setting_defaults, result)
   end
@@ -76,9 +76,7 @@ class SiteSettings::DefaultsProvider
     upcoming_change_default_override = @site_setting.upcoming_change_default_overrides[setting_name]
 
     if upcoming_change_default_override.blank? ||
-         !@active_upcoming_change_overrides.include?(
-           upcoming_change_default_override[:upcoming_change],
-         )
+         !active_upcoming_change_override?(upcoming_change_default_override[:upcoming_change])
       return
     end
 
@@ -93,14 +91,13 @@ class SiteSettings::DefaultsProvider
     return all(locale)[name.to_sym] if DiscoursePluginRegistry.has_modifier?(:site_setting_defaults)
 
     name = name.to_sym
-    overrides = plugin_default_overrides
-    if !overrides.empty?
-      return overrides[name] if overrides.key?(name)
-      return overrides[name.name] if overrides.key?(name.name)
+    DiscoursePluginRegistry.site_setting_default_override_providers.reverse_each do |provider|
+      overrides = provider.call
+      return overrides[name] if overrides&.key?(name)
     end
 
     override = @site_setting.upcoming_change_default_overrides[name]
-    if override && @active_upcoming_change_overrides.include?(override[:upcoming_change])
+    if override && active_upcoming_change_override?(override[:upcoming_change])
       return override[:new_default]
     end
 
@@ -135,16 +132,8 @@ class SiteSettings::DefaultsProvider
 
   private
 
-  def plugin_default_overrides
-    return EMPTY_HASH if !DiscoursePluginRegistry.has_modifier?(:site_setting_default_overrides)
-    return EMPTY_HASH if Thread.current[:resolving_site_setting_default_overrides]
-
-    begin
-      Thread.current[:resolving_site_setting_default_overrides] = true
-      DiscoursePluginRegistry.apply_modifier(:site_setting_default_overrides, EMPTY_HASH)
-    ensure
-      Thread.current[:resolving_site_setting_default_overrides] = nil
-    end
+  def active_upcoming_change_override?(upcoming_change_setting)
+    @active_upcoming_change_overrides[current_db]&.include?(upcoming_change_setting) || false
   end
 
   def has_key?(name)

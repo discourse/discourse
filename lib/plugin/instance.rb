@@ -255,6 +255,13 @@ class Plugin::Instance
     DiscoursePluginRegistry.register_modifier(self, modifier_name, &blk)
   end
 
+  def register_site_setting_default_overrides(&block)
+    raise ArgumentError, "register_site_setting_default_overrides requires a block" if !block
+
+    DiscoursePluginRegistry.site_setting_default_override_providers << block
+    block
+  end
+
   # Adds per-request data to PreloadStore under "<plugin name>:<key>".
   # The block receives the request's guardian and returns a JSON-serializable
   # value, or nil to omit the entry. Disabled plugins are skipped.

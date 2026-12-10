@@ -687,17 +687,19 @@ module SiteSettingExtension
         client_settings_jsons.delete(provider.current_site)
         @parsed_settings_cache&.delete(provider.current_site)
 
+        active_upcoming_change_targets = []
         upcoming_change_default_overrides.each do |setting_name, override|
           if UpcomingChanges.enabled?(override[:upcoming_change])
             defaults.activate_upcoming_change_override(override[:upcoming_change])
-            if !setting_modified_from_default?(setting_name)
-              set_current(
-                setting_name,
-                defaults.get(setting_name, new_current_hash[:default_locale]),
-              )
-            end
+            active_upcoming_change_targets << setting_name
           else
             defaults.deactivate_upcoming_change_override(override[:upcoming_change])
+          end
+        end
+
+        active_upcoming_change_targets.each do |setting_name|
+          if !setting_modified_from_default?(setting_name)
+            set_current(setting_name, defaults.get(setting_name, new_current_hash[:default_locale]))
           end
         end
       end
