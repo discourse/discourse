@@ -9995,7 +9995,7 @@ en:
           admin: "While admin, @%{username} can read all personal messages and private categories, change site settings and create API keys."
           moderator: "While moderator, @%{username} can act on flagged content and suspend or silence users."
         key_consequence:
-          one: "Its 1 active API key gains admin access within its scopes."
+          one: "Its %{count} active API key gains admin access within its scopes."
           other: "Its %{count} active API keys gain admin access within their scopes."
         prompt_injection: "Untrusted content can trick an automated bot into taking admin actions. Use granular API key scopes where possible."
         confirm_hint: "You'll confirm this with two-factor authentication, or by email if you have none set up."
@@ -10013,7 +10013,7 @@ en:
         granted_by: "Granted by @%{username} on %{date}."
         granted_on: "Granted on %{date}."
         created_keys:
-          one: "1 API key created while admin"
+          one: "%{count} API key created while admin"
           other: "%{count} API keys created while admin"
         view_audited_keys: "View these keys"
         key_filter: "API keys created by the bot during its admin grant"

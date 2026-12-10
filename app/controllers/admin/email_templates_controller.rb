@@ -11,6 +11,7 @@ class Admin::EmailTemplatesController < Admin::AdminController
     @email_keys ||=
       %w[
         admin_confirmation_mailer
+        bot_admin_confirmation_mailer
         custom_invite_forum_mailer
         custom_invite_mailer
         download_backup_mailer

@@ -4161,7 +4161,7 @@ en:
         orphaned: "Reason: the bot no longer holds the role"
       no_keys: "This bot created no API keys while it was admin."
       keys:
-        one: "This bot created 1 API key while it was admin:"
+        one: "This bot created %{count} API key while it was admin:"
         other: "This bot created %{count} API keys while it was admin:"
       key: "#%{id} %{description} (%{status})"
       active: "active"
