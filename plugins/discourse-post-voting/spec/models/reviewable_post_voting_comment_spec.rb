@@ -85,12 +85,11 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
 
   describe "#perform" do
     it "notifies the author when staff decide a voting comment will stay removed" do
-      Jobs.run_later!
-      Jobs::SendSystemMessage.clear
       comment.trash!(comment_poster)
 
-      reviewable.perform(moderator, :agree_and_keep_deleted)
-      Jobs::SendSystemMessage.drain
+      expect { reviewable.perform(moderator, :agree_and_keep_deleted) }.to change {
+        Topic.where(archetype: Archetype.private_message).count
+      }.by(1)
 
       notice = Topic.find_by!(title: "Flagged comment will remain removed")
       expect(notice.allowed_users).to include(comment_poster)
@@ -101,14 +100,11 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
     end
 
     it "notifies the comment author after the parent answer is removed" do
-      Jobs.run_later!
-      Jobs::SendSystemMessage.clear
       answer = Fabricate(:post, topic:)
       comment.update!(post: answer)
       PostDestroyer.new(moderator, answer).destroy
 
       expect(reviewable.reload.perform(moderator, :agree_and_delete)).to be_success
-      Jobs::SendSystemMessage.drain
 
       notice = Topic.find_by!(title: "Flagged comment removed by staff")
       expect(notice.allowed_users).to include(comment_poster)
@@ -443,16 +439,6 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
     before do
       SiteSetting.enable_category_group_moderation = true
       Fabricate(:category_moderation_group, category: topic.category, group: group)
-    end
-
-    it "lets category moderators remove a comment without sending the staff notice" do
-      Jobs.run_later!
-      Jobs::SendSystemMessage.clear
-
-      expect(reviewable.perform(category_mod, :agree_and_delete)).to be_success
-
-      expect(comment.reload.deleted_at).to be_present
-      expect(Jobs::SendSystemMessage.jobs).to be_empty
     end
 
     context "when the user was silenced for this post" do

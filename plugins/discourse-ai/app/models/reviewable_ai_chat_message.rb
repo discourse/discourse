@@ -164,7 +164,7 @@ class ReviewableAiChatMessage < Reviewable
     channel = chat_message.chat_channel
     return if channel.blank?
 
-    ModerationNotice.enqueue_content_removal(
+    ModerationNotice.send_content_removal(
       user:,
       performed_by:,
       decision_automation: args[:decision_automation],

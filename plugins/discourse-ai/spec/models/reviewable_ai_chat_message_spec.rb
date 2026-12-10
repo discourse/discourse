@@ -35,27 +35,23 @@ RSpec.describe ReviewableAiChatMessage, type: :model do
 
   describe "#perform" do
     it "notifies the author when staff remove a chat message flagged by automation" do
-      Jobs.run_later!
-      Jobs::SendSystemMessage.clear
-
-      reviewable.perform(moderator, :agree_and_delete)
-      Jobs::SendSystemMessage.drain
+      expect { reviewable.perform(moderator, :agree_and_delete) }.to change {
+        Topic.where(archetype: Archetype.private_message).count
+      }.by(1)
 
       notice = Topic.find_by!(title: "Flagged chat message removed by staff")
       expect(notice.allowed_users).to include(user)
-      expect(notice.first_post.cooked).to include(
+      expect(notice.first_post.raw).to include(
         "Your chat message was flagged by an automated system.",
       )
     end
 
-    it "keeps staff decision notices for human review actions" do
-      Jobs.run_later!
-      Jobs::SendSystemMessage.clear
-
-      reviewable.perform(moderator, :agree_and_delete, decision_automation: :full)
+    it "removes the message without sending the staff notice when the decision is fully automated" do
+      expect {
+        reviewable.perform(moderator, :agree_and_delete, decision_automation: :full)
+      }.not_to change { Topic.where(archetype: Archetype.private_message).count }
 
       expect(chat_message.reload.deleted_at).to be_present
-      expect(Jobs::SendSystemMessage.jobs).to be_empty
     end
 
     it "suspends the author and deletes the flagged message" do

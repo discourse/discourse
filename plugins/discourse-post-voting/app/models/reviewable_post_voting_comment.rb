@@ -158,7 +158,7 @@ class ReviewablePostVotingComment < Reviewable
     context_topic = post&.topic || topic || Post.with_deleted.find_by(id: comment.post_id)&.topic
     return if context_topic.blank?
 
-    ModerationNotice.enqueue_content_removal(
+    ModerationNotice.send_content_removal(
       user: comment_creator,
       performed_by:,
       decision_automation: args[:decision_automation],
