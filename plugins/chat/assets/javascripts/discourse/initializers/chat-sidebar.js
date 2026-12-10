@@ -37,6 +37,8 @@ function channelMenuAction(menuService, channel) {
           ? "chat-direct-message-channel-menu"
           : "chat-channel-menu",
         component: ChatChannelSidebarContextMenu,
+        modalForMobile: true,
+        modalForNarrowDesktop: true,
         placement: "right",
         data: { channel },
         onClose,

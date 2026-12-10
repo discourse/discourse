@@ -44,6 +44,53 @@ RSpec.describe "Chat channel sidebar context menu" do
     end
   end
 
+  context "in the topic hamburger" do
+    fab!(:post)
+
+    before do
+      SiteSetting.mobile_footer_navigation = false
+      SiteSetting.chat_separate_sidebar_mode = "never"
+    end
+
+    def center_of(element)
+      wait_for_animation(element)
+      rect = element.native.bounding_box
+      { x: rect["x"] + rect["width"] / 2, y: rect["y"] + rect["height"] / 2 }
+    end
+
+    it "stars a channel with a long press on mobile", mobile: true do
+      visit(post.topic.url)
+      find("#toggle-hamburger-menu").click
+      row = chat_sidebar_page.channels_section.find(".channel-#{channel_1.id}")
+      row.native.scroll_into_view_if_needed
+      expect(row).to match_css(".sidebar-section-link", obscured: false)
+      point = center_of(row)
+      page.driver.with_browser_page do |browser|
+        browser
+          .touchscreen
+          .drag(from: point, to: point) do
+            expect(page).to have_css(".chat-channel-sidebar-link-menu__star-channel")
+          end
+      end
+      star = center_of(find(".chat-channel-sidebar-link-menu__star-channel"))
+      tap_screen_at(star[:x], star[:y])
+
+      expect(chat_sidebar_page.starred_section).to have_css(".channel-#{channel_1.id}")
+      expect(page).to have_current_path(post.topic.relative_url)
+    end
+
+    it "stars a channel with a right-click on narrow desktop" do
+      page.current_window.resize_to(700, 800)
+      visit(post.topic.url)
+      find(".btn-sidebar-toggle").click
+      chat_sidebar_page.channels_section.find(".channel-#{channel_1.id}").right_click
+      find(".chat-channel-sidebar-link-menu__star-channel").click
+
+      expect(chat_sidebar_page.starred_section).to have_css(".channel-#{channel_1.id}")
+      expect(page).to have_current_path(post.topic.relative_url)
+    end
+  end
+
   context "when leaving a channel" do
     fab!(:channel_2, :chat_channel)
 
