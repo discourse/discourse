@@ -1180,6 +1180,37 @@ RSpec.describe CategoriesController do
         expect(category.reload.name).to eq("Renamed staff")
       end
 
+      it "rolls back category positions and type settings when the description is rejected" do
+        cat = Fabricate(:category_with_definition, user: admin)
+        sibling = Fabricate(:category, user: admin)
+        cat.move_to(0)
+        sibling.move_to(1)
+        original_positions = Category.order(:id).pluck(:id, :position)
+        original_setting = SiteSetting.max_category_nesting
+        Categories::Types::Discussion.stubs(:configuration_schema).returns(
+          { site_settings: { max_category_nesting: 2 } },
+        )
+        validation = proc { |post| post.errors.add(:base, "Description rejected") }
+        Post.validate(validation)
+
+        put "/categories/#{cat.id}.json",
+            params: {
+              position: 1,
+              description: "Updated description",
+              category_type_site_settings: {
+                "max_category_nesting" => 3,
+              },
+            }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body["errors"]).to include("Description rejected")
+        expect(Category.order(:id).pluck(:id, :position)).to eq(original_positions)
+        SiteSetting.refresh!
+        expect(SiteSetting.max_category_nesting).to eq(original_setting)
+      ensure
+        Post.skip_callback(:validate, :before, validation) if validation
+      end
+
       it "returns errors on a duplicate category name" do
         other_category = Fabricate(:category, name: "Other", user: admin)
         put "/categories/#{category.id}.json",

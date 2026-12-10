@@ -54,6 +54,7 @@ describe CategoryUpdater do
       expect(definition_post.reload).to have_attributes(raw: "Hi", last_editor_id: moderator.id)
       original_name = category.name
       original_description = category.reload.description
+      Post.any_instance.expects(:sync_category_description).never
 
       expect(
         described_class.update(

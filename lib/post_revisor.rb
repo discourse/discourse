@@ -960,6 +960,8 @@ class PostRevisor
   end
 
   def update_category_description
+    return unless @post_successfully_saved
+
     return unless (category = Category.find_by(topic_id: @topic.id))
 
     if @post.sync_category_description(category)

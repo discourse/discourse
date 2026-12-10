@@ -662,7 +662,7 @@ class Post < ActiveRecord::Base
       new_description = html unless html.starts_with?(Category.post_template[..50])
       return category if category.description == new_description
       category.update_column(:description, new_description)
-      category.publish_category
+      DB.after_commit { category.publish_category }
       Site.clear_cache
       category
     end

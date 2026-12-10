@@ -1636,6 +1636,20 @@ RSpec.describe Category do
   end
 
   describe "messageBus" do
+    it "does not publish category updates when the transaction rolls back" do
+      category = Fabricate(:category)
+
+      messages =
+        MessageBus.track_publish("/categories") do
+          Category.transaction(requires_new: true) do
+            category.update!(name: "Uncommitted name")
+            raise ActiveRecord::Rollback
+          end
+        end
+
+      expect(messages).to be_empty
+    end
+
     it "does not publish notification level when publishing to /categories" do
       category = Fabricate(:category)
       category.name = "Amazing category"

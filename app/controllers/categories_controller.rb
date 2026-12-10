@@ -250,61 +250,65 @@ class CategoriesController < ApplicationController
   def update
     guardian.ensure_can_edit!(@category)
 
-    json_result(@category, serializer: CategorySerializer) do |cat|
-      category_params_for_log = category_params.dup
+    updated = false
+    Category.transaction(requires_new: true) do
+      json_result(@category, serializer: CategorySerializer) do |cat|
+        category_params_for_log = category_params.dup
 
-      cat.move_to(category_params[:position].to_i) if category_params[:position]
-      category_params.delete(:position)
+        cat.move_to(category_params[:position].to_i) if category_params[:position]
+        category_params.delete(:position)
 
-      old_custom_fields = cat.custom_fields.dup
-      pending_custom_fields = category_params[:custom_fields]
-      category_params.delete(:custom_fields)
+        old_custom_fields = cat.custom_fields.dup
+        pending_custom_fields = category_params[:custom_fields]
+        category_params.delete(:custom_fields)
 
-      # Handles adding or removing category types registered by plugins
-      # based on the multi-type selector in the General tab for categories.
-      return nil unless manage_category_types(cat, pending_custom_fields || {})
-      cat.reload
+        # Handles adding or removing category types registered by plugins
+        # based on the multi-type selector in the General tab for categories.
+        raise ActiveRecord::Rollback unless manage_category_types(cat, pending_custom_fields || {})
+        cat.reload
 
-      if params[:category_type_settings].present?
-        # Re-run configure_category for each matching type so per-type
-        # category_settings (e.g. events_calendar_default_view) are persisted on
-        # edit, not just on create. Each type only sees its own keys so it
-        # cannot be invoked spuriously for other types' settings.
-        cat.category_types.each_key do |type_id|
-          type_class = Categories::TypeRegistry.get(type_id)
-          next unless type_class
+        if params[:category_type_settings].present?
+          # Re-run configure_category for each matching type so per-type
+          # category_settings (e.g. events_calendar_default_view) are persisted on
+          # edit, not just on create. Each type only sees its own keys so it
+          # cannot be invoked spuriously for other types' settings.
+          cat.category_types.each_key do |type_id|
+            type_class = Categories::TypeRegistry.get(type_id)
+            next unless type_class
 
-          # Skip plugin-enabling types for non-admins
-          next if type_class.enables_plugin? && !guardian.is_admin?
+            # Skip plugin-enabling types for non-admins
+            next if type_class.enables_plugin? && !guardian.is_admin?
 
-          type_values =
-            params[:category_type_settings].slice(
-              *type_class.configuration_schema_keys(:category_settings),
-            )
-          next if type_values.empty?
+            type_values =
+              params[:category_type_settings].slice(
+                *type_class.configuration_schema_keys(:category_settings),
+              )
+            next if type_values.empty?
 
-          type_class.configure_category(cat, guardian:, configuration_values: type_values)
+            type_class.configure_category(cat, guardian:, configuration_values: type_values)
+          end
         end
+
+        merge_pending_custom_fields!(cat, pending_custom_fields)
+
+        old_permissions = cat.permissions_params
+        old_permissions = { Group[:everyone].name => 1 } if old_permissions.empty?
+
+        if updated =
+             CategoryUpdater.update(
+               guardian,
+               cat,
+               category_params,
+               log_attributes: category_params_for_log,
+               old_permissions:,
+               old_custom_fields:,
+             )
+          Category.preload_user_fields!(guardian, [cat])
+        end
+
+        updated
       end
-
-      merge_pending_custom_fields!(cat, pending_custom_fields)
-
-      old_permissions = cat.permissions_params
-      old_permissions = { Group[:everyone].name => 1 } if old_permissions.empty?
-
-      if result =
-           CategoryUpdater.update(
-             guardian,
-             cat,
-             category_params,
-             log_attributes: category_params_for_log,
-             old_permissions:,
-             old_custom_fields:,
-           )
-        Category.preload_user_fields!(guardian, [cat])
-      end
-
-      result
+      raise ActiveRecord::Rollback unless updated
     end
   end
 
