@@ -831,7 +831,7 @@ export default class DSelect extends Component<DSelectSignature> {
       @triggerComponent={{dElement "div"}}
       {{! Typeahead: keep DMenu's default click-to-open (the whole trigger root opens the
         overlay) but disable close-on-click so clicking the already-open trigger/input does
-        not toggle it shut, and focus the input on open. }}
+        not toggle it shut, and focus the input on open. Only the caret closes it. }}
       @untriggers={{if
         this.presenter.isTypeahead
         this.interaction.emptyTriggers
@@ -842,6 +842,8 @@ export default class DSelect extends Component<DSelectSignature> {
       {{on "focusout" this.interaction.handleTriggerRootFocusOut}}
       {{! eslint-disable-next-line ember/template-no-pointer-down-event-binding }}
       {{on "mousedown" this.interaction.preventTriggerBlur}}
+      {{! Captured, so the caret's close runs before DMenu's own click opens the list again. }}
+      {{on "click" this.interaction.closeFromCaret capture=true}}
       {{didInsert this.interaction.registerStaticController}}
       {{didUpdate
         this.interaction.registerStaticController

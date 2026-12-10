@@ -40,6 +40,11 @@
         }
       }
 
+      // The caret closes an open list, unlike the rest of the box.
+      &:not(.--disabled) .d-select__caret {
+        cursor: pointer;
+      }
+
       // The held value takes the input's room, so the field keeps its focused width. The negative
       // margin cancels the extra gap.
       .d-select__presentation:is(.--beside-input, .--loading) {
