@@ -307,6 +307,30 @@ module("Integration | ui-kit | select | DSelect | layout", function (hooks) {
       );
     });
 
+    test("a floor wider than the ceiling stays inside the popup", async function (assert) {
+      await render(
+        <template>
+          {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+          <style>
+            .wide-floor {
+              --d-select-menu-min-width: 30em;
+            }
+          </style>
+          <div style="width: 14em">
+            <DSelect @contentClass="wide-floor" @options={{SHORT}} />
+          </div>
+        </template>
+      );
+      await click(".d-select__trigger");
+      await settledAfterFrame();
+
+      assert.true(
+        find(".d-select__panel").offsetWidth <=
+          find(".fk-d-menu__inner-content").clientWidth,
+        "the panel fits the popup"
+      );
+    });
+
     test("it keeps its width while filtering and when reopened", async function (assert) {
       const trigger = await openAt("14em", [...SHORT, LONG]);
       const widened = contentWidth();

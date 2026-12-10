@@ -26,7 +26,7 @@ interface PopupWidthInit {
  * width from the start.
  */
 export default class PopupWidth {
-  /** Installs on the popup panel: marks it, applies the remembered width and limits the rows. */
+  /** Installs on the popup panel: marks it, applies the remembered width and sets the limits. */
   registerPanel = modifier((panel: HTMLElement) => {
     if (this.#init.isModal()) {
       return;
@@ -34,6 +34,7 @@ export default class PopupWidth {
     this.#panel = panel;
     panel.classList.add("--fits-options");
     this.#apply();
+    this.#limitPanel();
     this.#limitRows();
     return () => {
       if (this.#frame) {
@@ -75,11 +76,42 @@ export default class PopupWidth {
   /** The widest the panel has been, kept as its floor for this open and the next ones. */
   #grown = 0;
 
-  /** The widest a row may be, and the panel's width at the ceiling, once measured. */
-  #limits: { row: number; panel: number } | null = null;
+  /** The panel's width at the ceiling, once measured. */
+  #panelLimit: number | null = null;
+
+  /** The widest a row may be, once measured. */
+  #rowLimit: number | null = null;
 
   constructor(init: PopupWidthInit) {
     this.#init = init;
+  }
+
+  /** The popup's ceiling in pixels, or null when it has none. */
+  #ceiling(content: HTMLElement): number | null {
+    const ceiling = parseFloat(getComputedStyle(content).maxWidth);
+    return Number.isNaN(ceiling) ? null : ceiling;
+  }
+
+  /**
+   * Sets the panel's width at the ceiling. The ceiling includes the popup's border, so the
+   * stylesheet caps the panel's floors with this instead.
+   */
+  #limitPanel(): void {
+    const panel = this.#panel;
+    const room = panel?.parentElement;
+    const content = panel?.closest<HTMLElement>(".d-select__content");
+    const ceiling = content && this.#ceiling(content);
+    if (!panel || !room || !content || ceiling == null) {
+      return;
+    }
+    // Read from the panel's container, which stays inside the popup even when the panel doesn't.
+    this.#panelLimit = Math.floor(
+      ceiling - (content.offsetWidth - room.clientWidth)
+    );
+    panel.style.setProperty(
+      "--d-select-panel-max-width",
+      `${this.#panelLimit}px`
+    );
   }
 
   /** Sets the rows' limit once both the panel and its rows are in the page. */
@@ -87,12 +119,9 @@ export default class PopupWidth {
     const panel = this.#panel;
     const rows = this.#rows;
     const content = panel?.closest<HTMLElement>(".d-select__content");
-    if (!panel || !rows || !content) {
-      return;
-    }
-    const list = rows.closest<HTMLElement>(".d-virtual-list");
-    const ceiling = parseFloat(getComputedStyle(content).maxWidth);
-    if (!list || Number.isNaN(ceiling)) {
+    const list = rows?.closest<HTMLElement>(".d-virtual-list");
+    const ceiling = content && this.#ceiling(content);
+    if (!panel || !rows || !content || !list || ceiling == null) {
       return;
     }
     // Measured with a scrollbar's room kept, so the rows don't rewrap when one appears. The list
@@ -100,14 +129,8 @@ export default class PopupWidth {
     list.style.scrollbarGutter = "stable";
     const frame = content.offsetWidth - rows.clientWidth;
     list.style.removeProperty("scrollbar-gutter");
-    this.#limits = {
-      row: Math.floor(ceiling - frame),
-      panel: Math.floor(ceiling - (content.offsetWidth - panel.offsetWidth)),
-    };
-    panel.style.setProperty(
-      "--d-select-row-max-width",
-      `${this.#limits.row}px`
-    );
+    this.#rowLimit = Math.floor(ceiling - frame);
+    panel.style.setProperty("--d-select-row-max-width", `${this.#rowLimit}px`);
   }
 
   #measure(entries: ResizeObserverEntry[]): void {
@@ -146,11 +169,12 @@ export default class PopupWidth {
     // A row held at its limit, wider than the list it sits in, wraps. So the panel takes all the
     // room the ceiling allows. A row only stretched to fill a wide panel is never wider than it.
     if (
-      this.#limits &&
-      this.#rowWidth >= this.#limits.row - 1 &&
+      this.#rowLimit != null &&
+      this.#panelLimit != null &&
+      this.#rowWidth >= this.#rowLimit - 1 &&
       this.#rowWidth > rows.clientWidth + 1
     ) {
-      target = this.#limits.panel;
+      target = this.#panelLimit;
     }
     if (target <= this.#grown + 1) {
       return;
