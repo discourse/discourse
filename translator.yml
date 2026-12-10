@@ -45,6 +45,13 @@ files:
     destination_path: plugins/chat/server.yml
     label: chat
 
+  - source_path: plugins/documentation/config/locales/client.en.yml
+    destination_path: plugins/documentation/client.yml
+    label: documentation
+  - source_path: plugins/documentation/config/locales/server.en.yml
+    destination_path: plugins/documentation/server.yml
+    label: documentation
+
   - source_path: plugins/discourse-details/config/locales/client.en.yml
     destination_path: plugins/details/client.yml
     label: details

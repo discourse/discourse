@@ -685,6 +685,8 @@ ug:
         category_id: "سەھىپە"
       post:
         raw: "مەزمۇن"
+      post_localization:
+        raw: "مەزمۇن"
       user_profile:
         bio_raw: "ھەققىمدە"
       user:

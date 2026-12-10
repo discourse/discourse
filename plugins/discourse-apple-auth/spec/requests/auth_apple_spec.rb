@@ -24,6 +24,10 @@ describe "sign in with apple" do
     { email: "maybe-spoofed-email@example.com", name: { firstName: "Disco", lastName: "Bot" } }
   end
 
+  it "classifies the signing key as a secret setting" do
+    expect(SiteSetting.secret_settings).to include(:apple_pem)
+  end
+
   it "starts the flow correctly" do
     post "/auth/apple"
     expect(response.status).to eq(302)

@@ -310,6 +310,8 @@ be:
         category_id: "катэгорыя"
       post:
         raw: "Змест"
+      post_localization:
+        raw: "Тэкст"
       user_profile:
         bio_raw: "Пра мяне"
       user:

@@ -33,6 +33,7 @@ bg:
         access_permission_editor: "Редактор"
         access_permission_owner: "Притежател"
         access_permission_remove: "Премахване"
+        grantee_removed: "Премахнат %{name}"
     number:
       format:
         separator: ","
@@ -1045,6 +1046,18 @@ bg:
         rate_limit_error: "Архивите на акаунта могат да се изтеглят веднъж на ден, моля, опитайте отново утре."
       new_private_message: "Ново Съобщение"
       private_message: "Съобщение"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Посещения "
+        visit_days:
+          one: "%{formatted_number} ден"
+          other: "%{formatted_number} дни"
+        replies: "Отговори"
+        featured_topic_replies:
+          one: "%{formatted_number} отговор"
+          other: "%{formatted_number} отговори"
       private_messages: "Съобщения"
       upcoming_changes:
         for_user:

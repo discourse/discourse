@@ -5,6 +5,7 @@ class DirectoryItemsQuery
   PAGE_LIMIT = 10
 
   GroupNotFound = Class.new(StandardError)
+  UserFieldNotFound = Class.new(StandardError)
   Result = Data.define(:items, :total, :last_updated_at, :period_type, :active_column_names)
 
   def initialize(user:, guardian:)
@@ -21,6 +22,7 @@ class DirectoryItemsQuery
     ascending: false,
     name: nil,
     username: nil,
+    user_field_filters: nil,
     page: 0,
     limit: PAGE_SIZE,
     prioritize_user: false
@@ -29,8 +31,10 @@ class DirectoryItemsQuery
     items = filter_group(items, group_name) if group_name.present?
     items, excluded_user_ids = exclude_groups(items, exclude_group_names)
     items = exclude_usernames(items, exclude_usernames)
+    prioritize_user = false if user_field_filters.present?
     items = filter_name(items, name, prioritize_user:)
     items = filter_username(items, username)
+    items = filter_user_fields(items, user_field_filters) if user_field_filters.present?
     items = order_items(items, order, ascending)
     items = items.includes(:user_stat) if period_type == DirectoryItem.period_types[:all]
 
@@ -106,6 +110,29 @@ class DirectoryItemsQuery
 
     user_id = User.where(username_lower: username.downcase).pick(:id)
     user_id ? items.where(user_id:) : items.where("false")
+  end
+
+  def filter_user_fields(items, filters)
+    user_field_scope = guardian.is_staff? ? UserField.all : UserField.public_fields
+    field_ids = filters.keys.map(&:to_i)
+    allowed_field_ids = user_field_scope.where(id: field_ids).pluck(:id)
+    raise UserFieldNotFound unless (field_ids - allowed_field_ids).empty?
+
+    filters.each do |id, value|
+      matching_users =
+        UserCustomField.where(name: "#{User::USER_FIELD_PREFIX}#{id.to_i}", value:).select(:user_id)
+      items = items.where(user_id: matching_users)
+    end
+    filter_visible_profiles(items)
+  end
+
+  # Only match users whose field values are visible to the viewer.
+  def filter_visible_profiles(items)
+    return items if guardian.is_staff?
+
+    users = User.where(guardian.can_see_profile_sql)
+    users = users.where.not(trust_level: TrustLevel[0]) if guardian.anonymous?
+    items.where(user_id: users.select(:id))
   end
 
   def order_items(items, requested_order, ascending)

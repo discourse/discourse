@@ -188,6 +188,7 @@ sr:
         tool_groups:
           users: "Korisnici"
         tools_modal:
+          description: "Opis"
           group: "Grupa"
           selected: "odabrano (%{count})"
           all_groups: "Sve grupe"

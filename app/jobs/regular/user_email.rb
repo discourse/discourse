@@ -77,9 +77,7 @@ module Jobs
       message, skip_reason_type = message_for_email(user, post, type, notification, args)
 
       if message
-        Email::Sender.new(message, type, user).send(
-          rewrite_relative_upload_links: args[:community_rule].blank?,
-        )
+        Email::Sender.new(message, type, user).send
 
         if (b = user.user_stat.bounce_score) > SiteSetting.bounce_score_erode_on_send
           # erode bounce score each time we send an email
@@ -235,6 +233,10 @@ module Jobs
 
       if args[:user_history_id]
         email_args[:user_history] = UserHistory.where(id: args[:user_history_id]).first
+        if args[:reason_key]
+          email_args[:reason_key] = args[:reason_key]
+          email_args[:message] = args[:message]
+        end
       end
 
       email_args[:reject_reason] = args[:reject_reason]

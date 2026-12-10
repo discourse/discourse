@@ -80,7 +80,7 @@ class ReviewableAiPost < Reviewable
       )
     end
 
-    if guardian.can_delete_user?(target_created_by)
+    if post.user && guardian.can_delete_user?(target_created_by)
       delete_user_actions(actions, agree, dsa_classification_required: true)
     end
 
@@ -196,17 +196,17 @@ class ReviewableAiPost < Reviewable
   end
 
   def perform_delete_user(performed_by, args)
-    UserDestroyer.new(performed_by).destroy(post.user, delete_opts.merge(reviewable_id: id))
+    delete_user(post.user, delete_opts, performed_by, args:)
 
     agree
   end
 
   def perform_delete_user_block(performed_by, args)
-    delete_options = delete_opts.merge(reviewable_id: id)
+    delete_options = delete_opts
 
     delete_options.merge!(block_email: true, block_ip: true) if Rails.env.production?
 
-    UserDestroyer.new(performed_by).destroy(post.user, delete_options)
+    delete_user(post.user, delete_options, performed_by, args:)
 
     agree
   end
@@ -293,16 +293,6 @@ class ReviewableAiPost < Reviewable
       result.update_flag_stats = { status: :agreed, user_ids: [created_by_id] }
       result.recalculate_score = true
     end
-  end
-
-  def delete_opts
-    {
-      delete_posts: true,
-      prepare_for_destroy: true,
-      block_urls: true,
-      delete_as_spammer: true,
-      context: "review",
-    }
   end
 
   def build_action(

@@ -499,11 +499,15 @@ sk:
           fewer: "Zobraziť menej"
         tools_modal:
           configured_status: "Nakonfigurované"
+          description: "Popis"
           group: "Skupina"
           tool: "Nástroj"
           selected: "označených (%{count})"
           all_groups: "Všetky skupiny"
           group_count: "%{name} (%{count})"
+          selected_count_label: "vybraté"
+          mcp_server_assigned: "Priradené"
+          mcp_server_unassigned: "Nepriradené"
           configure: "Konfigurovať"
         tool_strategies:
           all: "Použiť na všetky odpovede"
@@ -537,8 +541,6 @@ sk:
         save: "Uložiť"
         enabled: "Povolené?"
         tools: "Povolené nástroje"
-        mcp_tools_modal:
-          clear_all: "Vymazať všetko"
         forced_tools: "Vynútené nástroje"
         allowed_groups: "Povolené skupiny"
         duplicate: "Duplikát"

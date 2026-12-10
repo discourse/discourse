@@ -123,6 +123,7 @@ sv:
         access_permission_remove: "Ta bort"
         access_permission_remove_description: "Ta bort behörigheten för den här mottagaren"
         add_group: "Lägg till användare eller grupp"
+        grantee_removed: "Borttagna %{name}"
         mandatory_acl_tooltip: "Den här behörigheten är obligatorisk för %{name} och kan inte tas bort"
         mandatory: "Obligatorisk"
         disallowed: "Ej tillåten"
@@ -340,8 +341,6 @@ sv:
         name: Polska
       pt:
         name: Portugisiska från Portugal
-      pt_BR:
-        name: Portugisiska från Brasilien
       ro:
         name: Rumänska
       ru:
@@ -1730,6 +1729,24 @@ sv:
         rate_limit_error: "Kontoarkiv kan laddas ner en gång per dag, försök igen imorgon."
       new_private_message: "Nytt meddelande"
       private_message: "Meddelande"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Besök"
+        visit_days:
+          one: "%{formatted_number} dag"
+          other: "%{formatted_number} dagar"
+        topics_started: "Startade ämnen"
+        replies: "Svar"
+        more_groups: "+%{count} till"
+        trust_level: "Förtroendenivå"
+        featured_topic_replies:
+          one: "%{formatted_number} svar"
+          other: "%{formatted_number} svar"
+        featured_topic_likes:
+          one: "%{formatted_number} gilla-markering"
+          other: "%{formatted_number} gilla-markeringar"
       private_message_user: "Skicka ett personligt meddelande till %{username}"
       private_messages: "Meddelanden"
       filter_posts_in_topic:

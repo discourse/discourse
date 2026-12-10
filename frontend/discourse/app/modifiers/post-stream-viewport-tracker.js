@@ -131,6 +131,8 @@ const elementsToPost = new WeakMap();
  * a cloaking mechanism that replaces off-screen posts with placeholder elements.
  */
 export default class PostStreamViewportTracker {
+  scrollContainer = null;
+
   /**
    * Reference to the bottom boundary element used for eyeline calculations
    * @type {HTMLElement|null}
@@ -416,6 +418,25 @@ export default class PostStreamViewportTracker {
       }
     ) => {
       this.#wrapperElement = element;
+      const updateScrollContainer = () => {
+        this.scrollContainer = element.hasAttribute(
+          "data-post-stream-scroll-root"
+        )
+          ? element
+          : null;
+      };
+      updateScrollContainer();
+      const changeScrollRoot = () => {
+        updateScrollContainer();
+        this.#resetViewportObservers();
+        if (eyeline) {
+          this.onScroll();
+        }
+      };
+      element.addEventListener("post-stream:scroll-root", changeScrollRoot);
+      if (eyeline) {
+        element.addEventListener("scroll", this.onScroll, { passive: true });
+      }
       this.#eyeline = eyeline;
       if (monotonic !== undefined) {
         this.#monotonic = monotonic;
@@ -455,6 +476,11 @@ export default class PostStreamViewportTracker {
 
       // cleanup
       return () => {
+        element.removeEventListener(
+          "post-stream:scroll-root",
+          changeScrollRoot
+        );
+        element.removeEventListener("scroll", this.onScroll);
         // clear observers
         this.#cloakingObserver?.disconnect();
         this.#viewportObserver?.disconnect();
@@ -471,6 +497,7 @@ export default class PostStreamViewportTracker {
         this.#postsOnScreen = {};
         this.#uncloakedPostNumbers.clear();
 
+        this.scrollContainer = null;
         // clear instance properties
         this.#currentPostElement = null;
       };
@@ -859,6 +886,15 @@ export default class PostStreamViewportTracker {
    * @returns {number} The vertical offset of the eyeline in viewport coordinates
    */
   #calculateEyelineViewportOffset() {
+    const container = this.scrollContainer;
+    if (container) {
+      const { top, height } = container.getBoundingClientRect();
+      const range = container.scrollHeight - container.clientHeight;
+      const progress =
+        range > 0 ? Math.min(1, Math.max(0, container.scrollTop / range)) : 0;
+      return top + 1 + progress * Math.max(0, height - 2);
+    }
+
     // Get viewport and scroll data
     const viewportHeight = this.#viewportHeight;
     const scrollPosition = this.#scrollPosition;
@@ -1010,7 +1046,7 @@ export default class PostStreamViewportTracker {
       },
       // Explicitly specifying the root as `document` is important.
       // Otherwise, the root margin won't be respected correctly
-      { threshold, rootMargin, root: document }
+      { threshold, rootMargin, root: this.scrollContainer ?? document }
     );
   }
 
@@ -1026,7 +1062,7 @@ export default class PostStreamViewportTracker {
     this.#cloakingObserver?.disconnect();
     this.#viewportObserver?.disconnect();
 
-    const headerMargin = this.#headerOffset * -1;
+    const headerMargin = this.scrollContainer ? 0 : this.#headerOffset * -1;
 
     this.#cloakingObserver = this.#initializeObserver(this.trackCloakedPosts, {
       rootMargin: `${this.#cloakOffset}px 0px`,

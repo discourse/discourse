@@ -1020,7 +1020,7 @@ class PostsController < ApplicationController
     if is_api?
       # php seems to be sending this incorrectly, don't fight with it
       params[:skip_validations] = params[:skip_validations].to_s == "true"
-      permitted << :skip_validations
+      permitted << :skip_validations if params[:skip_validations] && skip_validations_allowed?
 
       params[:import_mode] = params[:import_mode].to_s == "true"
       permitted << :import_mode
@@ -1131,6 +1131,16 @@ class PostsController < ApplicationController
 
     result.permit!
     result.to_h
+  end
+
+  def skip_validations_allowed?
+    return true if current_user.admin?
+
+    key =
+      request.env[Auth::DefaultCurrentUserProvider::HEADER_API_KEY] ||
+        request[Auth::DefaultCurrentUserProvider::API_KEY]
+
+    ApiKey.active.with_key(key).exists?(user_id: nil)
   end
 
   def editable_topic_custom_fields(params_key)

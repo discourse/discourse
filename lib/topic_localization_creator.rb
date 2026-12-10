@@ -3,7 +3,7 @@
 class TopicLocalizationCreator
   def self.create(topic:, locale:, title:, user:)
     Guardian.new(user).ensure_can_localize_topic!(topic)
-    validate_locale!(locale)
+    validate_locale!(locale, topic)
     validate_title!(title)
 
     excerpt = nil
@@ -31,8 +31,11 @@ class TopicLocalizationCreator
     )
   end
 
-  def self.validate_locale!(locale)
-    return if locale.is_a?(String) && SiteSetting.content_localization_locales.include?(locale)
+  def self.validate_locale!(locale, topic)
+    if locale.is_a?(String) && SiteSetting.content_localization_locales.include?(locale) &&
+         !LocaleNormalizer.is_same?(locale, topic.locale)
+      return
+    end
 
     raise Discourse::InvalidParameters.new(:locale)
   end

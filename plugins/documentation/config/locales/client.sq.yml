@@ -1,0 +1,37 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+sq:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategori"
+  js:
+    documentation:
+      move_selection:
+        position: "Pozicioni"
+      category_settings:
+        sidebar_structure_editor:
+          mode_none: "E çaktivizuar"
+          mode_direct: "Redaktor"
+          add_menu:
+            label: "Shtoni…"
+            topic: "Topic"
+          save: "Ruani"
+          batch_select_all: "përzgjidhi të gjitha"
+          batch_delete: "fshij të përzgjedhurat"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Kërko"
+            shown: "%{shown} nga %{total}"
+            selected:
+              one: "%{count} zgjedhur"
+              other: "%{count} zgjedhur"
+            clear: "Pastro"
+            dismiss: "Hiqe"

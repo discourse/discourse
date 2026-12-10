@@ -755,28 +755,19 @@ fr:
           fewer: "Afficher moins"
         tools_modal:
           configured_status: "Configuré"
+          description: "Description"
           group: "Groupe"
           tool: "Outil"
           selected: "sélectionnés (%{count})"
           all_groups: "Tous les groupes"
           group_count: "%{name} (%{count})"
+          selected_count_label: "sélectionné"
+          mcp_server_assigned: "Attribué(e)"
+          mcp_server_unassigned: "Non attribué"
           configure: "Configurer"
           back: "Retour aux outils"
         native_tools_help: "Les outils natifs du fournisseur, tels que la recherche Web ou la récupération de pages, apparaissent lorsque l'option « Toujours utiliser le modèle de langage par défaut » est activée et que le modèle de langage par défaut sélectionné les prend en charge."
         mcp_servers: "Serveurs MCP"
-        mcp_server_tools_help: "Par défaut, les serveurs MCP sélectionnés donnent accès à tous leurs outils. Limitez-les pour chaque agent afin de réduire l'utilisation de jetons et de mieux cibler le choix des outils."
-        mcp_server_tool_count:
-          one: "%{count} outil"
-          other: "%{count} outils"
-        mcp_server_enabled_tool_count:
-          one: "%{count} outil activé"
-          other: "%{count} outils activés"
-        mcp_server_all_tools_enabled: "Tous les outils sont activés"
-        mcp_server_enabled_tools:
-          one: "%{count} outil activé sur %{total}"
-          other: "%{count} outils activés sur %{total}"
-        mcp_server_choose_tools: "Choisir les outils"
-        mcp_server_edit_tools: "Modifier les outils"
         tool_strategies:
           all: "Appliquer à toutes les réponses"
           replies:
@@ -831,16 +822,6 @@ fr:
           one: "~%{tokens} jetons, %{count} outil"
           other: "~%{tokens} jetons, %{count} outils"
         mcp_server_tokens_only: "~%{tokens} jetons"
-        mcp_tools_modal:
-          title: "%{name} outils"
-          summary: "Par défaut, cet agent peut utiliser tous les outils de ce serveur. Sélectionnez un ensemble plus restreint pour limiter l'accès et réduire le coût de l'instruction."
-          filter_placeholder: "Filtrer les outils"
-          select_all: "Tout sélectionner"
-          clear_all: "Tout effacer"
-          selection_summary:
-            one: "%{count} outil sélectionné sur %{total}"
-            other: "%{count} outils sélectionnés sur %{total}"
-          empty: "Aucun outil ne correspond à ce filtre."
         tool_tokens_warning: "Un trop grand nombre d'outils dégrade les performances de l'IA en occupant une mémoire de conversation précieuse. Envisagez de supprimer les outils non essentiels."
         tool_count_warning: "La définition de chaque outil est envoyée au modèle à chaque requête. Un grand nombre d'outils augmente l'utilisation de jetons et peut perturber le modèle, ce qui dégrade la sélection des outils. Conservez uniquement les outils dont cet agent a réellement besoin."
         forced_tools: "Outils forcés"

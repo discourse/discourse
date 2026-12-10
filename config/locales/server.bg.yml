@@ -289,6 +289,8 @@ bg:
         category_id: "Категория"
       post:
         raw: "Тяло"
+      post_localization:
+        raw: "Тяло"
       user_profile:
         bio_raw: "За мен"
       user:

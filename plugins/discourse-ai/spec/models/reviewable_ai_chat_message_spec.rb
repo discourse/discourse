@@ -10,12 +10,11 @@ RSpec.describe ReviewableAiChatMessage, type: :model do
   before { enable_current_plugin }
 
   describe "#build_actions" do
-    it "requests classification for keeping a deleted message removed" do
+    it "requests classification only for account penalties when the message is deleted" do
       chat_message.trash!
       actions = reviewable.actions_for(moderator.guardian).to_a
 
       expect(actions.select(&:dsa_classification_required).map(&:server_action)).to contain_exactly(
-        "agree_and_keep_deleted",
         "agree_and_silence",
         "agree_and_suspend",
       )
@@ -121,29 +120,16 @@ RSpec.describe ReviewableAiChatMessage, type: :model do
         )
       end
 
-      it "records a statement when agree_and_keep_deleted handles the AI chat message reviewable" do
+      it "keeps deleted content deleted without DSA classification" do
         chat_message.trash!(moderator)
 
-        expect { reviewable.perform(moderator, :agree_and_keep_deleted) }.to change(
-          DsaStatementOfRecord,
-          :count,
-        ).by(1)
+        actions = reviewable.actions_for(moderator.guardian).to_a
+        keep_deleted = actions.find { |action| action.server_action == "agree_and_keep_deleted" }
+        expect(keep_deleted.dsa_classification_required).to eq(false)
 
-        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
-
-        expect(statement).to be_pending
-        expect(statement.payload).to eq(
-          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
-          "decision_facts" => "The chat message was flagged by an automated system and removed.",
-          "source_type" => "SOURCE_VOLUNTARY",
-          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
-          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
-          "content_type" => ["CONTENT_TYPE_TEXT"],
-          "content_date" => chat_message.created_at.to_date.iso8601,
-          "application_date" => Date.current.iso8601,
-          "decision_visibility" => ["DECISION_VISIBILITY_CONTENT_REMOVED"],
-          "automated_detection" => "Yes",
-        )
+        expect {
+          expect(reviewable.perform(moderator, :agree_and_keep_deleted)).to be_success
+        }.not_to change(DsaStatementOfRecord, :count)
       end
 
       it "creates no statement when agree_and_restore handles the AI chat message reviewable" do

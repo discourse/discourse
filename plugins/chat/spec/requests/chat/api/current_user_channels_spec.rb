@@ -162,6 +162,98 @@ describe Chat::Api::CurrentUserChannelsController do
         end
       end
 
+      context "with a watched thread" do
+        fab!(:author, :user)
+        fab!(:admin)
+        fab!(:channel, :category_channel)
+        fab!(:original_message) { Fabricate(:chat_message, chat_channel: channel, user: author) }
+        fab!(:thread) do
+          Fabricate(:chat_thread, channel: channel, original_message: original_message)
+        end
+        fab!(:seen_reply) do
+          Fabricate(:chat_message, chat_channel: channel, thread: thread, user: author)
+        end
+
+        let(:channel_tracking) do
+          response.parsed_body.dig("tracking", "channel_tracking", channel.id.to_s)
+        end
+
+        before do
+          channel.update!(threading_enabled: true)
+          channel.add(current_user)
+          channel.add(author)
+          channel.add(admin)
+          thread.add(current_user, notification_level: Chat::NotificationLevels.all[:watching])
+          thread.membership_for(current_user).update!(last_read_message_id: seen_reply.id)
+          channel.membership_for(current_user).mark_read!(seen_reply.id)
+        end
+
+        def reply_in_thread(user, message, staged_id: nil)
+          sign_in(user)
+          post "/chat/#{channel.id}.json",
+               params: {
+                 message: message,
+                 thread_id: thread.id,
+                 staged_id: staged_id,
+               }
+          expect(response.status).to eq(200)
+        end
+
+        def trash_original_message
+          sign_in(admin)
+          delete "/chat/api/channels/#{channel.id}/messages/#{original_message.id}"
+          expect(response.status).to eq(200)
+        end
+
+        it "counts replies posted while the thread is visible" do
+          reply_in_thread(author, "visible reply")
+
+          sign_in(current_user)
+          get "/chat/api/me/channels"
+
+          expect(channel_tracking["watched_threads_unread_count"]).to eq(1)
+        end
+
+        it "does not count replies posted after the thread's original message was trashed" do
+          trash_original_message
+          Group.refresh_automatic_groups_for_user!(current_user)
+          events =
+            MessageBus.track_publish do
+              reply_in_thread(admin, "reply in a trashed thread", staged_id: "pending-reply")
+            end
+          watcher =
+            MessageBus::Client.new(
+              client_id: "watcher",
+              user_id: current_user.id,
+              group_ids: Chat.message_bus_group_ids_for(current_user.belonging_to_group_ids),
+              message_bus: MessageBus,
+            )
+          channel_events =
+            events.select do |event|
+              event.channel == "/chat/#{channel.id}" ||
+                event.channel.start_with?("/chat/#{channel.id}/")
+            end
+          expect(channel_events.select { |event| watcher.allowed?(event) }).to be_empty
+
+          sent =
+            channel_events.find do |event|
+              event.channel == "/chat/#{channel.id}/thread/#{thread.id}" &&
+                event.data["type"] == "sent"
+            end
+          expect(sent).to be_present
+          expect(sent.user_ids).to include(admin.id)
+          expect(sent.data["staged_id"]).to eq("pending-reply")
+
+          sign_in(current_user)
+          get "/chat/api/channels/#{channel.id}/threads/#{thread.id}/messages"
+          expect(response.status).to eq(404)
+
+          get "/chat/api/me/channels"
+
+          expect(channel_tracking["watched_threads_unread_count"]).to eq(0)
+        end
+      end
+
       context "with multiple channels and category group moderation" do
         fab!(:group)
         fab!(:channel_1, :category_channel)

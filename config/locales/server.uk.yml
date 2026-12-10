@@ -1148,6 +1148,8 @@ uk:
         category_id: "Розділ"
       post:
         raw: "Тіло"
+      post_localization:
+        raw: "Тіло"
       user_profile:
         bio_raw: "Про мене"
       user:
@@ -4075,8 +4077,6 @@ uk:
     private_topic_title: "Тема #%{id}"
     contents_hidden: "Будь ласка, відвідайте допис, щоб побачити його зміст."
     moderation_appeal_instructions: "Щоб оскаржити це рішення, зв’яжіться з %{email}"
-    moderation_reason: "А саме, ваш допис порушив наступне правило спільноти: **%{ground}**. %{explanation}"
-    moderation_reason_for_responders: "А саме, допис, на який ви відповіли, порушив наступне правило спільноти: **%{ground}**. %{explanation}"
     post_hidden:
       title: "Допис приховано"
       preview: "Публікацію приховано через скарги учасників спільноти."

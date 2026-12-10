@@ -7,6 +7,7 @@ module ReviewableActionBuilder
     def penalty_args(params)
       {
         reason: params[:reason],
+        reason_key: params[:reason_key],
         message: params[:message],
         suspend_until: params[:suspend_until],
         silenced_till: params[:silenced_till],
@@ -262,9 +263,7 @@ module ReviewableActionBuilder
         destroyer.destroy(user, delete_options.merge(reviewable_id: id))
         mail_options = community_rule ? { community_rule: } : {}
         message = UserNotifications.account_deleted(email, self, **mail_options)
-        Email::Sender.new(message, :account_deleted).send(
-          rewrite_relative_upload_links: community_rule.blank?,
-        )
+        Email::Sender.new(message, :account_deleted).send
 
         result.deleted_user = user
         result.remove_reviewable_ids |= destroyer.removed_reviewable_ids

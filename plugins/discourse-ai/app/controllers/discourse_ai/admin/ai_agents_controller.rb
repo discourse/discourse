@@ -698,6 +698,15 @@ module DiscourseAi
           permitted[:examples] = permit_examples(examples)
         end
 
+        # Delegated agent updates cannot change RAG attachments or rebuild their index.
+        if request.env[Auth::DefaultCurrentUserProvider::SCOPED_API_KEY_ENV] ||
+             request.env[Auth::DefaultCurrentUserProvider::USER_API_KEY_ENV]
+          permitted.delete(:rag_uploads)
+          permitted.delete(:rag_document_sources_attributes)
+          permitted.delete(:rag_chunk_tokens)
+          permitted.delete(:rag_chunk_overlap_tokens)
+        end
+
         permitted
       end
 

@@ -688,6 +688,8 @@ it:
         category_id: "Categoria"
       post:
         raw: "Contenuto"
+      post_localization:
+        raw: "Corpo"
       user_profile:
         bio_raw: "Info su di me"
       user:
