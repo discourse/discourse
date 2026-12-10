@@ -21,9 +21,10 @@ class DiscoursePluginRegistry
     return if respond_to?(register_name)
     @@register_names << register_name
 
+    ivar = :"@#{register_name}"
+
     define_singleton_method(register_name) do
-      instance_variable_get(:"@#{register_name}") ||
-        instance_variable_set(:"@#{register_name}", type.new)
+      instance_variable_get(ivar) || instance_variable_set(ivar, type.new)
     end
 
     define_method(register_name) { self.class.public_send(register_name) }
@@ -295,6 +296,14 @@ class DiscoursePluginRegistry
   end
 
   def self.register_modifier(plugin_instance, name, &blk)
+    if name == :site_setting_defaults
+      Discourse.deprecate(
+        "The `:site_setting_defaults` modifier is deprecated. Use `Plugin::Instance#register_site_setting_default_overrides` instead.",
+        since: "2026.12",
+        drop_from: "2027.06",
+      )
+    end
+
     @modifiers ||= {}
     modifiers = @modifiers[name] ||= []
     modifiers << [plugin_instance, blk]
