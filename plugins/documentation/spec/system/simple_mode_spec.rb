@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-describe "Doc Categories Simple Mode" do
+describe "Documentation simple mode" do
   fab!(:admin)
   fab!(:category, :category_with_definition)
   fab!(:documentation_category, :category_with_definition)
@@ -148,7 +148,7 @@ describe "Doc Categories Simple Mode" do
     expect(toggle).to have_show_comments_button(count: 1)
   end
 
-  it "simplifies the topic list for doc categories" do
+  it "simplifies the topic list for documentation categories" do
     visit("/c/#{documentation_category.slug}/#{documentation_category.id}")
 
     expect(page).to have_css(".topic-list.doc-simple-mode")
@@ -157,14 +157,14 @@ describe "Doc Categories Simple Mode" do
     expect(page).to have_css(".topic-list th", text: "Updated")
   end
 
-  it "does not simplify the topic list for non-doc categories" do
+  it "does not simplify the topic list for other categories" do
     visit("/c/#{category.slug}/#{category.id}")
 
     expect(page).to have_no_css(".topic-list.doc-simple-mode")
     expect(page).to have_css(".topic-list .posters")
   end
 
-  it "does not affect non-doc categories" do
+  it "does not affect other categories" do
     regular_topic = Fabricate(:topic_with_op, category: category)
     Fabricate(:post, topic: regular_topic, raw: "A reply in a regular topic")
 

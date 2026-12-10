@@ -61,7 +61,7 @@ describe "Doc Category Sidebar" do
   end
 
   let!(:documentation_index) do
-    create_doc_categories_index(
+    create_documentation_index(
       category: documentation_category,
       index_topic: index_topic,
       sections: default_sidebar_sections,
@@ -85,7 +85,7 @@ describe "Doc Category Sidebar" do
     end
   end
 
-  def create_doc_categories_index(category:, index_topic:, sections: [])
+  def create_documentation_index(category:, index_topic:, sections: [])
     Documentation::Index
       .create!(category: category, index_topic: index_topic)
       .tap do |index|
@@ -197,9 +197,9 @@ describe "Doc Category Sidebar" do
 
     it "shows the main sidebar until the subcategory's own index has a visible link" do
       index =
-        Fabricate(:doc_categories_index, category: documentation_subcategory, index_topic_id: -1)
-      parent = Fabricate(:doc_categories_sidebar_section, index:)
-      section = Fabricate(:doc_categories_sidebar_section, index:, parent_section: parent)
+        Fabricate(:documentation_index, category: documentation_subcategory, index_topic_id: -1)
+      parent = Fabricate(:documentation_sidebar_section, index:)
+      section = Fabricate(:documentation_sidebar_section, index:, parent_section: parent)
       Site.clear_cache
       visit(documentation_subcategory.url)
       expect(sidebar).to have_section("categories")
@@ -234,7 +234,7 @@ describe "Doc Category Sidebar" do
         * #{documentation_topic2.slug}: [#{documentation_topic2.title}](/t/#{documentation_topic2.slug}/#{documentation_topic2.id})
       MD
 
-      create_doc_categories_index(
+      create_documentation_index(
         category: documentation_subcategory,
         index_topic: subcategory_index_topic,
         sections: [
@@ -417,7 +417,7 @@ describe "Doc Category Sidebar" do
       site_wide_search = page.find(".docs-sidebar-suggested-site-search")
       expect(site_wide_search[:href]).to end_with("/search?q=missing")
 
-      create_doc_categories_index(
+      create_documentation_index(
         category: documentation_subcategory,
         index_topic: Fabricate(:topic, category: documentation_subcategory),
         sections: [{ title: "Subcategory Docs", links: [doc_link_for(documentation_topic)] }],
@@ -433,7 +433,7 @@ describe "Doc Category Sidebar" do
       )
 
       visit("/c/#{documentation_subsubcategory.id}")
-      create_doc_categories_index(
+      create_documentation_index(
         category: documentation_subsubcategory,
         index_topic: Fabricate(:topic, category: documentation_subsubcategory),
         sections: [{ title: "Third Level Docs", links: [doc_link_for(documentation_topic)] }],

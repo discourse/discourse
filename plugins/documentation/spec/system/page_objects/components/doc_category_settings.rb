@@ -28,19 +28,19 @@ module PageObjects
       end
 
       def has_index_topic_chooser?
-        has_css?(".doc-categories-settings .topic-chooser")
+        has_css?(".documentation-category-settings .topic-chooser")
       end
 
       def has_no_index_topic_chooser?
-        has_no_css?(".doc-categories-settings .topic-chooser")
+        has_no_css?(".documentation-category-settings .topic-chooser")
       end
 
       def has_index_topic?(topic)
-        has_css?(".doc-categories-settings .selected-name", text: topic.title)
+        has_css?(".documentation-category-settings .selected-name", text: topic.title)
       end
 
       def has_no_index_topic?
-        has_css?(".doc-categories-settings .topic-chooser:not(.has-selection)")
+        has_css?(".documentation-category-settings .topic-chooser:not(.has-selection)")
       end
 
       def has_editor_tab?
@@ -52,14 +52,14 @@ module PageObjects
       end
 
       def select_index_topic(topic)
-        chooser = SelectKit.new(".doc-categories-settings .topic-chooser")
+        chooser = SelectKit.new(".documentation-category-settings .topic-chooser")
         chooser.expand
         chooser.search(topic.id)
         chooser.select_row_by_value(topic.id)
       end
 
       def clear_index_topic
-        find(".doc-categories-settings .btn-clear").click
+        find(".documentation-category-settings .btn-clear").click
       end
 
       def change_featured_topic_count(count)

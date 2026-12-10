@@ -56,7 +56,7 @@ describe "Doc category legacy settings" do
     expect(settings).to have_no_index_topic_chooser
   end
 
-  it "keeps both configuration controls hidden when doc categories are disabled" do
+  it "keeps both configuration controls hidden when documentation categories are disabled" do
     SiteSetting.documentation_enabled = false
     category_page.visit_settings(category)
 
@@ -65,9 +65,9 @@ describe "Doc category legacy settings" do
   end
 
   it "keeps an existing visual index when saving unrelated legacy category settings" do
-    index = Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
-    section = Fabricate(:doc_categories_sidebar_section, index: index, title: "Existing section")
-    link = Fabricate(:doc_categories_sidebar_link, sidebar_section: section)
+    index = Fabricate(:documentation_index, category: category, index_topic_id: -1)
+    section = Fabricate(:documentation_sidebar_section, index: index, title: "Existing section")
+    link = Fabricate(:documentation_sidebar_link, sidebar_section: section)
     category_page.visit_settings(category)
 
     expect(settings).to have_index_topic_chooser

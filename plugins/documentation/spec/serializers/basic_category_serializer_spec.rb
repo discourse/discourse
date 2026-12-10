@@ -38,7 +38,7 @@ describe BasicCategorySerializer do
   end
 
   fab!(:documentation_index) do
-    index = Fabricate(:doc_categories_index, category: documentation_category, index_topic:)
+    index = Fabricate(:documentation_index, category: documentation_category, index_topic:)
     index
       .sidebar_sections
       .create!(position: 0, title: "General Usage")

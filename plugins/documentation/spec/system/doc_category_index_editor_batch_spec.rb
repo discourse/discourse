@@ -6,19 +6,19 @@ describe "Doc Category Index Editor | batch mode" do
 
   fab!(:index) do
     Fabricate(
-      :doc_categories_index,
+      :documentation_index,
       category: category,
       index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
     )
   end
 
   fab!(:guides) do
-    Fabricate(:doc_categories_sidebar_section, index: index, title: "Guides", position: 0)
+    Fabricate(:documentation_sidebar_section, index: index, title: "Guides", position: 0)
   end
 
   fab!(:first_link) do
     Fabricate(
-      :doc_categories_sidebar_link,
+      :documentation_sidebar_link,
       sidebar_section: guides,
       title: "First",
       href: "/first",
@@ -28,7 +28,7 @@ describe "Doc Category Index Editor | batch mode" do
 
   fab!(:second_link) do
     Fabricate(
-      :doc_categories_sidebar_link,
+      :documentation_sidebar_link,
       sidebar_section: guides,
       title: "Second",
       href: "/second",

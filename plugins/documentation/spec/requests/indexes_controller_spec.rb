@@ -12,25 +12,25 @@ RSpec.describe ::Documentation::IndexesController do
     before { SiteSetting.documentation_index_editor = true }
 
     it "requires an admin and an enabled editor" do
-      post "/doc-categories/indexes/#{category.id}/unindexed_topics.json"
+      post "/documentation/indexes/#{category.id}/unindexed_topics.json"
       expect(response.status).to eq(403)
 
       sign_in(Fabricate(:user))
-      post "/doc-categories/indexes/#{category.id}/unindexed_topics.json"
+      post "/documentation/indexes/#{category.id}/unindexed_topics.json"
       expect(response.status).to eq(403)
 
       sign_in(admin)
       SiteSetting.documentation_index_editor = false
-      post "/doc-categories/indexes/#{category.id}/unindexed_topics.json"
+      post "/documentation/indexes/#{category.id}/unindexed_topics.json"
       expect(response.status).to eq(403)
     end
 
     it "allows an existing visual index when the editor setting is disabled" do
-      Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
+      Fabricate(:documentation_index, category: category, index_topic_id: -1)
       SiteSetting.documentation_index_editor = false
       sign_in(admin)
 
-      post "/doc-categories/indexes/#{category.id}/unindexed_topics.json"
+      post "/documentation/indexes/#{category.id}/unindexed_topics.json"
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["total_count"]).to eq(2)
@@ -39,7 +39,7 @@ RSpec.describe ::Documentation::IndexesController do
     it "returns 404 for a missing category" do
       sign_in(admin)
 
-      post "/doc-categories/indexes/-1/unindexed_topics.json"
+      post "/documentation/indexes/-1/unindexed_topics.json"
 
       expect(response.status).to eq(404)
     end
@@ -49,7 +49,7 @@ RSpec.describe ::Documentation::IndexesController do
       SiteSetting.suppress_secured_categories_from_admin = true
       sign_in(admin)
 
-      post "/doc-categories/indexes/#{restricted_category.id}/unindexed_topics.json"
+      post "/documentation/indexes/#{restricted_category.id}/unindexed_topics.json"
 
       expect(response.status).to eq(404)
     end
@@ -57,7 +57,7 @@ RSpec.describe ::Documentation::IndexesController do
     it "excludes draft topic IDs and category definitions before counting" do
       sign_in(admin)
 
-      post "/doc-categories/indexes/#{category.id}/unindexed_topics.json",
+      post "/documentation/indexes/#{category.id}/unindexed_topics.json",
            params: { exclude_topic_ids: [topic.id] }.to_json,
            headers: {
              "CONTENT_TYPE" => "application/json",
@@ -80,7 +80,7 @@ RSpec.describe ::Documentation::IndexesController do
     it "returns only a count when requested" do
       sign_in(admin)
 
-      post "/doc-categories/indexes/#{category.id}/unindexed_topics.json", params: { limit: 0 }
+      post "/documentation/indexes/#{category.id}/unindexed_topics.json", params: { limit: 0 }
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["topics"]).to eq([])
@@ -91,7 +91,7 @@ RSpec.describe ::Documentation::IndexesController do
       sign_in(admin)
 
       [topic.relative_url, topic.url, "/t/#{topic.id}", "/t/#{topic.id}/1"].each do |href|
-        post "/doc-categories/indexes/#{category.id}/unindexed_topics.json",
+        post "/documentation/indexes/#{category.id}/unindexed_topics.json",
              params: { exclude_hrefs: [href] }.to_json,
              headers: {
                "CONTENT_TYPE" => "application/json",
@@ -102,7 +102,7 @@ RSpec.describe ::Documentation::IndexesController do
         expect(response.parsed_body["total_count"]).to eq(1)
       end
 
-      post "/doc-categories/indexes/#{category.id}/unindexed_topics.json",
+      post "/documentation/indexes/#{category.id}/unindexed_topics.json",
            params: {
              exclude_hrefs: ["https://elsewhere.example/t/#{topic.id}"],
            }
@@ -114,7 +114,7 @@ RSpec.describe ::Documentation::IndexesController do
       set_subfolder "/forum"
       sign_in(admin)
 
-      post "/doc-categories/indexes/#{category.id}/unindexed_topics.json",
+      post "/documentation/indexes/#{category.id}/unindexed_topics.json",
            params: { exclude_hrefs: ["#{Discourse.base_url}/t/#{topic.slug}/#{topic.id}"] }.to_json,
            headers: {
              "CONTENT_TYPE" => "application/json",
@@ -128,7 +128,7 @@ RSpec.describe ::Documentation::IndexesController do
     it "paginates the remaining candidates rather than the unfiltered category" do
       sign_in(admin)
       stub_const(Documentation::UnindexedTopicsList, :PAGE_SIZE, 1) do
-        post "/doc-categories/indexes/#{category.id}/unindexed_topics.json",
+        post "/documentation/indexes/#{category.id}/unindexed_topics.json",
              params: {
                exclude_topic_ids: [topic.id],
              }
@@ -138,7 +138,7 @@ RSpec.describe ::Documentation::IndexesController do
         expect(response.parsed_body["page"]).to eq(0)
         expect(response.parsed_body["per_page"]).to eq(1)
 
-        post "/doc-categories/indexes/#{category.id}/unindexed_topics.json", params: { page: 1 }
+        post "/documentation/indexes/#{category.id}/unindexed_topics.json", params: { page: 1 }
 
         expect(response.parsed_body["topics"].pluck("id")).to eq([other_topic.id])
         expect(response.parsed_body["total_count"]).to eq(2)
@@ -157,7 +157,7 @@ RSpec.describe ::Documentation::IndexesController do
       missing_topic = Fabricate(:topic, category: category, title: "Zebra migration guide")
       sign_in(admin)
 
-      post "/doc-categories/indexes/#{category.id}/unindexed_topics.json",
+      post "/documentation/indexes/#{category.id}/unindexed_topics.json",
            params: {
              exclude_topic_ids: indexed_topics.map(&:id) + [topic.id, other_topic.id],
            }.to_json,
@@ -173,7 +173,7 @@ RSpec.describe ::Documentation::IndexesController do
     it "searches titles case-insensitively and treats wildcard characters literally" do
       sign_in(admin)
 
-      post "/doc-categories/indexes/#{category.id}/unindexed_topics.json",
+      post "/documentation/indexes/#{category.id}/unindexed_topics.json",
            params: {
              search: "SECURITY",
            }
@@ -181,7 +181,7 @@ RSpec.describe ::Documentation::IndexesController do
       expect(response.parsed_body["topics"].pluck("id")).to eq([topic.id])
       expect(response.parsed_body["total_count"]).to eq(1)
 
-      post "/doc-categories/indexes/#{category.id}/unindexed_topics.json", params: { search: "%" }
+      post "/documentation/indexes/#{category.id}/unindexed_topics.json", params: { search: "%" }
 
       expect(response.parsed_body["topics"]).to eq([])
       expect(response.parsed_body["total_count"]).to eq(0)
@@ -192,13 +192,13 @@ RSpec.describe ::Documentation::IndexesController do
       subtopic = Fabricate(:topic, category: subcategory)
       sign_in(admin)
 
-      post "/doc-categories/indexes/#{category.id}/unindexed_topics.json"
+      post "/documentation/indexes/#{category.id}/unindexed_topics.json"
       expect(response.parsed_body["topics"].pluck("id")).to contain_exactly(
         topic.id,
         other_topic.id,
       )
 
-      post "/doc-categories/indexes/#{category.id}/unindexed_topics.json",
+      post "/documentation/indexes/#{category.id}/unindexed_topics.json",
            params: {
              include_subcategories: true,
            }
@@ -218,7 +218,7 @@ RSpec.describe ::Documentation::IndexesController do
       Fabricate(:topic)
       sign_in(admin)
 
-      post "/doc-categories/indexes/#{category.id}/unindexed_topics.json"
+      post "/documentation/indexes/#{category.id}/unindexed_topics.json"
 
       expect(response.parsed_body["topics"]).to eq([])
       expect(response.parsed_body["total_count"]).to eq(0)
@@ -241,7 +241,7 @@ RSpec.describe ::Documentation::IndexesController do
         { page: "invalid" },
         { search: "x" * 201 },
       ].each do |invalid_params|
-        post "/doc-categories/indexes/#{category.id}/unindexed_topics.json",
+        post "/documentation/indexes/#{category.id}/unindexed_topics.json",
              params: invalid_params.to_json,
              headers: {
                "CONTENT_TYPE" => "application/json",
@@ -263,12 +263,12 @@ RSpec.describe ::Documentation::IndexesController do
       fab!(:moderator)
       fab!(:index) do
         Fabricate(
-          :doc_categories_index,
+          :documentation_index,
           category:,
           index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
         )
       end
-      fab!(:section) { Fabricate(:doc_categories_sidebar_section, index:) }
+      fab!(:section) { Fabricate(:documentation_sidebar_section, index:) }
       fab!(:topic) { Fabricate(:topic_with_op, category:) }
 
       let(:category_params) do
@@ -317,7 +317,7 @@ RSpec.describe ::Documentation::IndexesController do
       SiteSetting.suppress_secured_categories_from_admin = true
       sign_in(admin)
 
-      put "/doc-categories/indexes/#{restricted_category.id}.json",
+      put "/documentation/indexes/#{restricted_category.id}.json",
           params: {
             sections: [{ title: "Private", links: [{ title: "Guide", href: "/guide" }] }],
           },
@@ -333,8 +333,8 @@ RSpec.describe ::Documentation::IndexesController do
         Fabricate(:private_category, parent_category: category, group: group)
       end
       fab!(:private_topic) { Fabricate(:topic, category: private_subcategory) }
-      fab!(:index) { Fabricate(:doc_categories_index, category: category, index_topic_id: -1) }
-      fab!(:section) { Fabricate(:doc_categories_sidebar_section, index: index, title: "Existing") }
+      fab!(:index) { Fabricate(:documentation_index, category: category, index_topic_id: -1) }
+      fab!(:section) { Fabricate(:documentation_sidebar_section, index: index, title: "Existing") }
 
       let(:sections) do
         [{ title: "Replacement", links: [{ title: "Private", href: private_topic.relative_url }] }]
@@ -343,7 +343,7 @@ RSpec.describe ::Documentation::IndexesController do
       before { sign_in(admin) }
 
       it "returns a clear validation error without replacing the index" do
-        put "/doc-categories/indexes/#{category.id}.json",
+        put "/documentation/indexes/#{category.id}.json",
             params: { sections: sections }.to_json,
             headers: {
               "CONTENT_TYPE" => "application/json",
@@ -376,7 +376,7 @@ RSpec.describe ::Documentation::IndexesController do
     end
 
     it "returns 403 for anonymous users" do
-      put "/doc-categories/indexes/#{category.id}.json",
+      put "/documentation/indexes/#{category.id}.json",
           params: {
             sections: [{ title: "Section 1", links: [{ title: "Link 1", href: "/t/test/1" }] }],
           }.to_json,
@@ -390,7 +390,7 @@ RSpec.describe ::Documentation::IndexesController do
     it "returns 403 for non-admin users" do
       sign_in(user)
 
-      put "/doc-categories/indexes/#{category.id}.json",
+      put "/documentation/indexes/#{category.id}.json",
           params: {
             sections: [{ title: "Section 1", links: [{ title: "Link 1", href: "/t/test/1" }] }],
           }.to_json,
@@ -407,7 +407,7 @@ RSpec.describe ::Documentation::IndexesController do
       it "rejects new direct-mode index creation" do
         sign_in(admin)
 
-        put "/doc-categories/indexes/#{category.id}.json",
+        put "/documentation/indexes/#{category.id}.json",
             params: {
               sections: [{ title: "Section 1", links: [{ title: "Link 1", href: "/t/test/1" }] }],
             }.to_json,
@@ -426,7 +426,7 @@ RSpec.describe ::Documentation::IndexesController do
           index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
         )
 
-        put "/doc-categories/indexes/#{category.id}.json",
+        put "/documentation/indexes/#{category.id}.json",
             params: {
               sections: [{ title: "Updated", links: [{ title: "Link", href: "/t/test/1" }] }],
             }.to_json,
@@ -504,9 +504,9 @@ RSpec.describe ::Documentation::IndexesController do
       it "keeps the topic index and category unchanged when direct-mode conversion is rejected" do
         sign_in(admin)
         topic = Fabricate(:topic_with_op, category: category)
-        index = Fabricate(:doc_categories_index, category: category, index_topic: topic)
-        section = Fabricate(:doc_categories_sidebar_section, index: index)
-        link = Fabricate(:doc_categories_sidebar_link, sidebar_section: section)
+        index = Fabricate(:documentation_index, category: category, index_topic: topic)
+        section = Fabricate(:documentation_sidebar_section, index: index)
+        link = Fabricate(:documentation_sidebar_link, sidebar_section: section)
         original_name = category.name
 
         put "/categories/#{category.id}.json",
@@ -554,9 +554,9 @@ RSpec.describe ::Documentation::IndexesController do
     it "rejects updates when the index is in topic mode" do
       sign_in(admin)
       topic = Fabricate(:topic, category: category)
-      Fabricate(:doc_categories_index, category: category, index_topic: topic)
+      Fabricate(:documentation_index, category: category, index_topic: topic)
 
-      put "/doc-categories/indexes/#{category.id}.json",
+      put "/documentation/indexes/#{category.id}.json",
           params: {
             sections: [{ title: "Section 1", links: [{ title: "Link 1", href: "/t/test/1" }] }],
           }.to_json,
@@ -574,7 +574,7 @@ RSpec.describe ::Documentation::IndexesController do
     it "creates an index with sections and links" do
       sign_in(admin)
 
-      put "/doc-categories/indexes/#{category.id}.json",
+      put "/documentation/indexes/#{category.id}.json",
           params: {
             sections: [{ title: "Section 1", links: [{ title: "Link 1", href: "/t/test/1" }] }],
           }.to_json,
@@ -594,7 +594,7 @@ RSpec.describe ::Documentation::IndexesController do
     it "clears the index when doc_index_sections is empty via category save" do
       sign_in(admin)
 
-      put "/doc-categories/indexes/#{category.id}.json",
+      put "/documentation/indexes/#{category.id}.json",
           params: {
             sections: [{ title: "Section 1", links: [{ title: "Link 1", href: "/t/test/1" }] }],
           }.to_json,
@@ -622,9 +622,9 @@ RSpec.describe ::Documentation::IndexesController do
     it "switches from topic mode to direct mode when force_direct is true" do
       sign_in(admin)
       topic = Fabricate(:topic, category: category)
-      Fabricate(:doc_categories_index, category: category, index_topic: topic)
+      Fabricate(:documentation_index, category: category, index_topic: topic)
 
-      put "/doc-categories/indexes/#{category.id}.json",
+      put "/documentation/indexes/#{category.id}.json",
           params: {
             force_direct: true,
             sections: [{ title: "Section 1", links: [{ title: "Link 1", href: "/t/test/1" }] }],
@@ -648,7 +648,7 @@ RSpec.describe ::Documentation::IndexesController do
         index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
       )
 
-      put "/doc-categories/indexes/#{category.id}.json",
+      put "/documentation/indexes/#{category.id}.json",
           params: {
             sections: [{ title: "Updated", links: [{ title: "Link", href: "/t/test/1" }] }],
           }.to_json,
@@ -665,7 +665,7 @@ RSpec.describe ::Documentation::IndexesController do
     it "ignores retired auto-index options on a standalone save" do
       sign_in(admin)
 
-      put "/doc-categories/indexes/#{category.id}.json",
+      put "/documentation/indexes/#{category.id}.json",
           params: {
             auto_index_include_subcategories: true,
             force_sync: true,
@@ -684,17 +684,17 @@ RSpec.describe ::Documentation::IndexesController do
 
     it "includes hidden slot counts when previewing a topic index for conversion to a visual index" do
       sign_in(admin)
-      index = Fabricate(:doc_categories_index, category:, index_topic: Fabricate(:topic, category:))
-      section = Fabricate(:doc_categories_sidebar_section, index:)
+      index = Fabricate(:documentation_index, category:, index_topic: Fabricate(:topic, category:))
+      section = Fabricate(:documentation_sidebar_section, index:)
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: section,
         title: "Start",
         href: "/start",
       )
       topic = Fabricate(:topic, category:, visible: false)
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: section,
         topic:,
         href: topic.relative_url,
@@ -711,32 +711,32 @@ RSpec.describe ::Documentation::IndexesController do
 
     it "preserves temporarily hidden placements when the editor saves its visible links" do
       sign_in(admin)
-      index = Fabricate(:doc_categories_index, category:, index_topic_id: -1)
-      untitled = Fabricate(:doc_categories_sidebar_section, index:, title: "", position: 0)
-      guides = Fabricate(:doc_categories_sidebar_section, index:, title: "Guides", position: 1)
+      index = Fabricate(:documentation_index, category:, index_topic_id: -1)
+      untitled = Fabricate(:documentation_sidebar_section, index:, title: "", position: 0)
+      guides = Fabricate(:documentation_sidebar_section, index:, title: "Guides", position: 1)
       topic = Fabricate(:topic, category:, visible: false)
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: untitled,
         topic:,
         href: topic.relative_url,
       )
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: guides,
         title: "Start",
         href: "/start",
         position: 0,
       )
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: guides,
         title: "Guide",
         href: topic.relative_url,
         position: 1,
       )
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: guides,
         title: "Finish",
         href: "/finish",
@@ -798,8 +798,8 @@ RSpec.describe ::Documentation::IndexesController do
 
     it "keeps a composer selection valid across a category sidebar save" do
       sign_in(admin)
-      index = Fabricate(:doc_categories_index, category:, index_topic_id: -1)
-      section = Fabricate(:doc_categories_sidebar_section, index:)
+      index = Fabricate(:documentation_index, category:, index_topic_id: -1)
+      section = Fabricate(:documentation_sidebar_section, index:)
       get "/c/#{category.id}/show.json"
       editor = response.parsed_body.fetch("category")
       selected_id = editor.fetch("doc_category_index").sole.fetch("id")
@@ -830,7 +830,7 @@ RSpec.describe ::Documentation::IndexesController do
       Fabricate(:topic, category: category)
       index =
         Fabricate(
-          :doc_categories_index,
+          :documentation_index,
           category:,
           index_topic_id: -1,
           auto_index_include_subcategories: true,
@@ -878,7 +878,7 @@ RSpec.describe ::Documentation::IndexesController do
     it "clears the index when empty sections are sent via PUT to indexes endpoint" do
       sign_in(admin)
 
-      put "/doc-categories/indexes/#{category.id}.json",
+      put "/documentation/indexes/#{category.id}.json",
           params: {
             sections: [{ title: "Section 1", links: [{ title: "Link 1", href: "/t/test/1" }] }],
           }.to_json,
@@ -889,7 +889,7 @@ RSpec.describe ::Documentation::IndexesController do
       expect(response.status).to eq(200)
       expect(Documentation::Index.find_by(category_id: category.id)).to be_present
 
-      put "/doc-categories/indexes/#{category.id}.json",
+      put "/documentation/indexes/#{category.id}.json",
           params: { sections: [] }.to_json,
           headers: {
             "CONTENT_TYPE" => "application/json",
@@ -907,7 +907,7 @@ RSpec.describe ::Documentation::IndexesController do
           { title: "Section #{i}", links: [{ title: "Link", href: "/t/s/#{i}" }] }
         end
 
-      put "/doc-categories/indexes/#{category.id}.json",
+      put "/documentation/indexes/#{category.id}.json",
           params: { sections: sections }.to_json,
           headers: {
             "CONTENT_TYPE" => "application/json",
@@ -967,7 +967,7 @@ RSpec.describe ::Documentation::IndexesController do
       before { sign_in(admin) }
 
       it "round-trips mixed sibling order through Apply" do
-        put "/doc-categories/indexes/#{category.id}.json", params: { sections: }, as: :json
+        put "/documentation/indexes/#{category.id}.json", params: { sections: }, as: :json
 
         expect(response.status).to eq(200)
         structure = response.parsed_body["index_structure"]
@@ -1019,7 +1019,7 @@ RSpec.describe ::Documentation::IndexesController do
         ]
         sidebar.delete(:links)
 
-        put "/doc-categories/indexes/#{category.id}.json", params: { sections: }, as: :json
+        put "/documentation/indexes/#{category.id}.json", params: { sections: }, as: :json
 
         expect(response.status).to eq(400)
         expect(response.parsed_body["errors"]).to eq(
@@ -1056,7 +1056,7 @@ RSpec.describe ::Documentation::IndexesController do
     it "switches a topic index to direct mode via category save with the editor enabled" do
       sign_in(admin)
       topic = Fabricate(:topic_with_op, category: category)
-      index = Fabricate(:doc_categories_index, category: category, index_topic: topic)
+      index = Fabricate(:documentation_index, category: category, index_topic: topic)
 
       put "/categories/#{category.id}.json",
           params: {
@@ -1105,7 +1105,7 @@ RSpec.describe ::Documentation::IndexesController do
     it "rejects doc_index_sections via category save when the index is in topic mode" do
       sign_in(admin)
       topic = Fabricate(:topic, category: category)
-      Fabricate(:doc_categories_index, category: category, index_topic: topic)
+      Fabricate(:documentation_index, category: category, index_topic: topic)
 
       sections = [{ title: "New", links: [{ title: "Link", href: "/t/test/1" }] }].to_json
 

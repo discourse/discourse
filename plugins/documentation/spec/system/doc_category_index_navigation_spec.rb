@@ -3,13 +3,13 @@
 RSpec.describe "Doc index unsaved navigation" do
   fab!(:admin)
   fab!(:category) { Fabricate(:documentation_category, skip_category_definition: true) }
-  fab!(:index) { Fabricate(:doc_categories_index, category: category, index_topic_id: -1) }
+  fab!(:index) { Fabricate(:documentation_index, category: category, index_topic_id: -1) }
   fab!(:section) do
-    Fabricate(:doc_categories_sidebar_section, index: index, title: "Original section", position: 0)
+    Fabricate(:documentation_sidebar_section, index: index, title: "Original section", position: 0)
   end
   fab!(:link) do
     Fabricate(
-      :doc_categories_sidebar_link,
+      :documentation_sidebar_link,
       sidebar_section: section,
       title: "Original link",
       href: "https://example.com/docs",

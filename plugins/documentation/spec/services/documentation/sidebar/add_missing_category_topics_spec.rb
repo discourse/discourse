@@ -10,7 +10,7 @@ RSpec.describe Documentation::Sidebar::AddMissingCategoryTopics do
 
     fab!(:acting_user, :admin)
     fab!(:category, :category_with_definition)
-    fab!(:index) { Fabricate(:doc_categories_index, category:, index_topic_id: -1) }
+    fab!(:index) { Fabricate(:documentation_index, category:, index_topic_id: -1) }
     fab!(:topic) do
       Fabricate(:topic_with_op, category:, title: "Adding the first reference manual")
     end
@@ -62,12 +62,12 @@ RSpec.describe Documentation::Sidebar::AddMissingCategoryTopics do
       before do
         all_topics =
           Fabricate(
-            :doc_categories_sidebar_section,
+            :documentation_sidebar_section,
             index:,
             title: I18n.t("documentation.all_topics"),
           )
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: all_topics,
           topic:,
           href: topic.relative_url,

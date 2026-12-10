@@ -48,7 +48,7 @@ RSpec.describe Documentation::CategoryIndexManager do
     end
 
     context "when switching a topic-mode index to direct mode with the editor disabled" do
-      fab!(:index) { Fabricate(:doc_categories_index, category: category, index_topic: topic) }
+      fab!(:index) { Fabricate(:documentation_index, category: category, index_topic: topic) }
 
       let(:params) { { category_id: category.id, topic_id: "-1" } }
 
@@ -61,7 +61,7 @@ RSpec.describe Documentation::CategoryIndexManager do
     end
 
     context "when retaining a direct-mode index with the editor disabled" do
-      fab!(:index) { Fabricate(:doc_categories_index, category: category, index_topic_id: -1) }
+      fab!(:index) { Fabricate(:documentation_index, category: category, index_topic_id: -1) }
 
       let(:params) { { category_id: category.id, topic_id: "-1" } }
 
@@ -143,7 +143,7 @@ RSpec.describe Documentation::CategoryIndexManager do
       it "destroys the index even if sidebar sections exist" do
         described_class.call(params: { category_id: category.id, topic_id: topic.id })
         index = Documentation::Index.find_by(category_id: category.id)
-        Fabricate(:doc_categories_sidebar_section, index: index, title: "Test Section", position: 0)
+        Fabricate(:documentation_sidebar_section, index: index, title: "Test Section", position: 0)
 
         result
         expect(Documentation::Index.exists?(category_id: category.id)).to eq(false)
@@ -185,7 +185,7 @@ RSpec.describe Documentation::CategoryIndexManager do
         described_class.call(params: { category_id: category.id, topic_id: -1 })
         index = Documentation::Index.find_by(category_id: category.id)
         Fabricate(
-          :doc_categories_sidebar_section,
+          :documentation_sidebar_section,
           index: index,
           title: "Editor Section",
           position: 0,
@@ -201,7 +201,7 @@ RSpec.describe Documentation::CategoryIndexManager do
     end
 
     context "when the index is already assigned to the same topic" do
-      before { Fabricate(:doc_categories_index, category: category, index_topic: topic) }
+      before { Fabricate(:documentation_index, category: category, index_topic: topic) }
 
       it { is_expected.to run_successfully }
 

@@ -16,11 +16,11 @@ describe Jobs::DocumentationAutoIndex do
     topic = Fabricate(:topic, category:)
     index =
       Fabricate(
-        :doc_categories_index,
+        :documentation_index,
         category:,
         index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
       )
-    section = Fabricate(:doc_categories_sidebar_section, index:, auto_index: true)
+    section = Fabricate(:documentation_sidebar_section, index:, auto_index: true)
     SiteSetting.documentation_enabled = true
 
     Sidekiq::Testing.inline! do

@@ -21,9 +21,9 @@ module ::Documentation::Reports
     def set_filters
       return if (doc_category_ids = Category.doc_category_ids).blank?
 
-      doc_categories = Category.where(id: doc_category_ids)
+      documentation_categories = Category.where(id: doc_category_ids)
       doc_category_choices =
-        doc_categories.map { |category| { id: category.id, name: category.name } }
+        documentation_categories.map { |category| { id: category.id, name: category.name } }
       if doc_category_choices.size > 1
         doc_category_choices.prepend({ id: -1, name: I18n.t("js.category.all") })
       end
@@ -40,13 +40,14 @@ module ::Documentation::Reports
         auto_insert_none_item: false,
       )
 
-      doc_categories =
-        doc_categories.filter { |category| category.id == category_id } if category_id != -1
-      return if doc_categories.blank?
+      documentation_categories =
+        documentation_categories.filter { |category| category.id == category_id } if category_id !=
+        -1
+      return if documentation_categories.blank?
 
       include_topic_from_subcategories = false
 
-      if doc_categories.any? { |category| Category.subcategory_ids(category.id).present? }
+      if documentation_categories.any? { |category| Category.subcategory_ids(category.id).present? }
         include_topic_from_subcategories = @report.filters[:include_topic_from_subcategories]
         include_topic_from_subcategories =
           !!ActiveRecord::Type::Boolean.new.cast(include_topic_from_subcategories)
@@ -57,7 +58,7 @@ module ::Documentation::Reports
         )
       end
 
-      { categories: doc_categories, include_topic_from_subcategories: }
+      { categories: documentation_categories, include_topic_from_subcategories: }
     end
 
     def set_labels(filters)

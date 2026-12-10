@@ -5,13 +5,13 @@ RSpec.describe "Doc index capacity" do
   fab!(:category) { Fabricate(:documentation_category, skip_category_definition: true) }
   fab!(:index) do
     Fabricate(
-      :doc_categories_index,
+      :documentation_index,
       category: category,
       index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
     )
   end
   fab!(:section) do
-    Fabricate(:doc_categories_sidebar_section, index: index, title: "Destination", position: 0)
+    Fabricate(:documentation_sidebar_section, index: index, title: "Destination", position: 0)
   end
 
   let(:editor) { PageObjects::Components::DocIndexEditor.new }
@@ -41,7 +41,7 @@ RSpec.describe "Doc index capacity" do
     (Documentation::Index::MAX_SECTIONS - 1).times do |position|
       extra =
         Fabricate(
-          :doc_categories_sidebar_section,
+          :documentation_sidebar_section,
           index: index,
           title: "Section #{position}",
           position: position + 1,
@@ -61,7 +61,7 @@ RSpec.describe "Doc index capacity" do
 
   it "offers a section as a link destination once it has room" do
     populate(section, Documentation::Index::MAX_LINKS_PER_SECTION)
-    source = Fabricate(:doc_categories_sidebar_section, index: index, title: "Source", position: 1)
+    source = Fabricate(:documentation_sidebar_section, index: index, title: "Source", position: 1)
     populate(source, 2)
     source_title = source.sidebar_links.first.title
 

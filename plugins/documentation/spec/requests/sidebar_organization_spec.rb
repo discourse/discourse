@@ -30,7 +30,7 @@ RSpec.describe "Documentation sidebar organization" do
       end
     expect(response).to be_successful
     expect(
-      Category.find_by!(name: "Product guides").doc_categories_index.sidebar_structure.pluck(:text),
+      Category.find_by!(name: "Product guides").documentation_index.sidebar_structure.pluck(:text),
     ).to eq(%w[Setup Reference])
     completed =
       messages
@@ -85,8 +85,8 @@ RSpec.describe "Documentation sidebar organization" do
       put "/categories/#{category.id}.json", params: params
       expect(response).to be_successful
     end
-    expect(category.reload.doc_categories_index.sidebar_sections.size).to eq(1)
-    expect(category.doc_categories_index.indexed_topic_ids).to eq([topic.id])
+    expect(category.reload.documentation_index.sidebar_sections.size).to eq(1)
+    expect(category.documentation_index.indexed_topic_ids).to eq([topic.id])
   end
 
   it "keeps the original category when its topics exceed the sidebar capacity" do
@@ -100,13 +100,13 @@ RSpec.describe "Documentation sidebar organization" do
           }
     end
     expect(response.status).to eq(400)
-    expect(category.reload.doc_categories_index).to be_nil
+    expect(category.reload.documentation_index).to be_nil
     expect(category.category_types).not_to include(:documentation)
   end
 
   context "when publishing" do
-    fab!(:index) { Fabricate(:doc_categories_index, category:, index_topic_id: -1) }
-    fab!(:section) { Fabricate(:doc_categories_sidebar_section, index:) }
+    fab!(:index) { Fabricate(:documentation_index, category:, index_topic_id: -1) }
+    fab!(:section) { Fabricate(:documentation_sidebar_section, index:) }
     let(:params) do
       {
         title: "How to install the software",
@@ -195,8 +195,8 @@ RSpec.describe "Documentation sidebar organization" do
   end
 
   context "when editing a topic's sidebar placement" do
-    fab!(:index) { Fabricate(:doc_categories_index, category:, index_topic_id: -1) }
-    fab!(:section) { Fabricate(:doc_categories_sidebar_section, index:) }
+    fab!(:index) { Fabricate(:documentation_index, category:, index_topic_id: -1) }
+    fab!(:section) { Fabricate(:documentation_sidebar_section, index:) }
     let(:path) { "/posts/#{topic.first_post.id}.json" }
     let(:placement) { { category_id: category.id, new_section: "New guides" } }
 
@@ -279,7 +279,7 @@ RSpec.describe "Documentation sidebar organization" do
     end
 
     it "rejects edits from non-admins and preserves a concurrent placement" do
-      link = Fabricate(:doc_categories_sidebar_link, sidebar_section: section, topic:)
+      link = Fabricate(:documentation_sidebar_link, sidebar_section: section, topic:)
       put path, params: { post: { raw: topic.first_post.raw, doc_sidebar_placement: placement } }
       expect(response).to have_http_status(:bad_request)
       expect(link.reload.sidebar_section_id).to eq(section.id)

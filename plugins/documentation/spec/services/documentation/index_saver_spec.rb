@@ -42,11 +42,11 @@ RSpec.describe Documentation::IndexSaver do
       end
       fab!(:private_topic) { Fabricate(:topic, category: private_category) }
       fab!(:public_topic) { Fabricate(:topic, category: category) }
-      fab!(:index) { Fabricate(:doc_categories_index, category: category, index_topic_id: -1) }
-      fab!(:section) { Fabricate(:doc_categories_sidebar_section, index: index, title: "Existing") }
+      fab!(:index) { Fabricate(:documentation_index, category: category, index_topic_id: -1) }
+      fab!(:section) { Fabricate(:documentation_sidebar_section, index: index, title: "Existing") }
       fab!(:link) do
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: section,
           topic: public_topic,
           href: public_topic.relative_url,
@@ -132,7 +132,7 @@ RSpec.describe Documentation::IndexSaver do
     context "when the index is in topic mode" do
       before do
         topic = Fabricate(:topic, category: category)
-        Fabricate(:doc_categories_index, category: category, index_topic: topic)
+        Fabricate(:documentation_index, category: category, index_topic: topic)
       end
 
       it { is_expected.to fail_a_policy(:not_topic_managed) }
@@ -143,7 +143,7 @@ RSpec.describe Documentation::IndexSaver do
 
       before do
         topic = Fabricate(:topic, category: category)
-        Fabricate(:doc_categories_index, category: category, index_topic: topic)
+        Fabricate(:documentation_index, category: category, index_topic: topic)
       end
 
       it { is_expected.to run_successfully }
@@ -158,9 +158,7 @@ RSpec.describe Documentation::IndexSaver do
 
     context "when force_direct is requested with invalid sections" do
       fab!(:index_topic) { Fabricate(:topic_with_op, category: category) }
-      fab!(:index) do
-        Fabricate(:doc_categories_index, category: category, index_topic: index_topic)
-      end
+      fab!(:index) { Fabricate(:documentation_index, category: category, index_topic: index_topic) }
 
       let(:params) { { category_id: category.id, sections: { invalid: true }, force_direct: true } }
 
@@ -172,13 +170,11 @@ RSpec.describe Documentation::IndexSaver do
 
     context "when a replacement link cannot be persisted" do
       fab!(:index_topic) { Fabricate(:topic_with_op, category: category) }
-      fab!(:index) do
-        Fabricate(:doc_categories_index, category: category, index_topic: index_topic)
-      end
-      fab!(:section) { Fabricate(:doc_categories_sidebar_section, index: index, position: 0) }
+      fab!(:index) { Fabricate(:documentation_index, category: category, index_topic: index_topic) }
+      fab!(:section) { Fabricate(:documentation_sidebar_section, index: index, position: 0) }
       fab!(:link) do
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: section,
           title: "Existing",
           href: "/existing",
@@ -248,11 +244,11 @@ RSpec.describe Documentation::IndexSaver do
     end
 
     context "when moving retained sections out of a deleted parent" do
-      fab!(:index) { Fabricate(:doc_categories_index, category:, index_topic_id: -1) }
-      fab!(:old_parent) { Fabricate(:doc_categories_sidebar_section, index:, position: 0) }
-      fab!(:second) { Fabricate(:doc_categories_sidebar_section, index:, position: 1) }
+      fab!(:index) { Fabricate(:documentation_index, category:, index_topic_id: -1) }
+      fab!(:old_parent) { Fabricate(:documentation_sidebar_section, index:, position: 0) }
+      fab!(:second) { Fabricate(:documentation_sidebar_section, index:, position: 1) }
       fab!(:child) do
-        Fabricate(:doc_categories_sidebar_section, index:, parent_section: old_parent, position: 0)
+        Fabricate(:documentation_sidebar_section, index:, parent_section: old_parent, position: 0)
       end
       let(:sections_data) do
         [
@@ -277,8 +273,8 @@ RSpec.describe Documentation::IndexSaver do
     end
 
     context "when an existing section is submitted twice" do
-      fab!(:index) { Fabricate(:doc_categories_index, category:, index_topic_id: -1) }
-      fab!(:section) { Fabricate(:doc_categories_sidebar_section, index:) }
+      fab!(:index) { Fabricate(:documentation_index, category:, index_topic_id: -1) }
+      fab!(:section) { Fabricate(:documentation_sidebar_section, index:) }
       let(:sections_data) do
         [
           {
@@ -296,24 +292,24 @@ RSpec.describe Documentation::IndexSaver do
     end
 
     context "when an ID references a section from another category" do
-      fab!(:other_section, :doc_categories_sidebar_section)
+      fab!(:other_section, :documentation_sidebar_section)
       let(:sections_data) { [{ id: other_section.id, title: "Replacement", links: [] }] }
 
       it "rejects the ID and leaves both categories intact" do
         original_title = other_section.title
         expect(result).to fail_a_step(:parse_and_validate_sections)
-        expect(category.doc_categories_index).to be_nil
+        expect(category.documentation_index).to be_nil
         expect(other_section.reload.title).to eq(original_title)
       end
     end
 
     context "when a retained hidden topic fills a section" do
-      fab!(:index) { Fabricate(:doc_categories_index, category:, index_topic_id: -1) }
-      fab!(:section) { Fabricate(:doc_categories_sidebar_section, index:) }
+      fab!(:index) { Fabricate(:documentation_index, category:, index_topic_id: -1) }
+      fab!(:section) { Fabricate(:documentation_sidebar_section, index:) }
       fab!(:hidden_topic) { Fabricate(:topic, category:, visible: false) }
       fab!(:hidden_link) do
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: section,
           topic: hidden_topic,
           href: hidden_topic.relative_url,
@@ -368,7 +364,7 @@ RSpec.describe Documentation::IndexSaver do
 
       it "does not destroy a topic-mode index" do
         topic = Fabricate(:topic, category: category)
-        Fabricate(:doc_categories_index, category: category, index_topic: topic)
+        Fabricate(:documentation_index, category: category, index_topic: topic)
 
         result = described_class.call(params: { category_id: category.id, sections: [] })
         expect(Documentation::Index.find_by(category_id: category.id)).to be_present
@@ -622,7 +618,7 @@ RSpec.describe Documentation::IndexSaver do
 
     it "rejects adding a child to the automatic section and retains its generated links" do
       topic = Fabricate(:topic, category: category)
-      index = Fabricate(:doc_categories_index, category:, index_topic_id: -1)
+      index = Fabricate(:documentation_index, category:, index_topic_id: -1)
       section = index.sidebar_sections.create!(title: "Topics", position: 0, auto_index: true)
       section.sidebar_links.create!(
         topic:,
@@ -657,8 +653,8 @@ RSpec.describe Documentation::IndexSaver do
     end
 
     it "rejects moving the automatic section below another section" do
-      index = Fabricate(:doc_categories_index, category:, index_topic_id: -1)
-      section = Fabricate(:doc_categories_sidebar_section, index:, auto_index: true)
+      index = Fabricate(:documentation_index, category:, index_topic_id: -1)
+      section = Fabricate(:documentation_sidebar_section, index:, auto_index: true)
       result =
         described_class.call(
           params: {

@@ -63,7 +63,7 @@ module Documentation
     end
 
     def fetch_section(category:, params:)
-      category.doc_categories_index.sidebar_sections.find_by(id: params.section_id.presence)
+      category.documentation_index.sidebar_sections.find_by(id: params.section_id.presence)
     end
 
     def requested_section_exists(section:, params:)
@@ -95,12 +95,12 @@ module Documentation
     # Where the topic was before we change anything. The conditions below are checked again
     # after the writes, so they can't look at link records the writes have just moved.
     def fetch_topic_section_ids(category:, topic:)
-      category.doc_categories_index.links_targeting(topic).pluck(:sidebar_section_id)
+      category.documentation_index.links_targeting(topic).pluck(:sidebar_section_id)
     end
 
     def fetch_source_link(category:, topic:, params:)
       category
-        .doc_categories_index
+        .documentation_index
         .links_targeting(topic)
         .find_by(sidebar_section_id: params.from_section_id.presence)
     end

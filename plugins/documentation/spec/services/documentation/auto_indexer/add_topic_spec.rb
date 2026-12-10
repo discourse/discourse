@@ -11,14 +11,14 @@ RSpec.describe Documentation::AutoIndexer::AddTopic do
     fab!(:category, :category_with_definition)
     fab!(:index) do
       Fabricate(
-        :doc_categories_index,
+        :documentation_index,
         category: category,
         index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
       )
     end
     fab!(:auto_section) do
       Fabricate(
-        :doc_categories_sidebar_section,
+        :documentation_sidebar_section,
         index: index,
         auto_index: true,
         title: "Topics",
@@ -74,7 +74,7 @@ RSpec.describe Documentation::AutoIndexer::AddTopic do
     context "when the topic is already linked by URL alone" do
       fab!(:link) do
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: auto_section,
           topic: nil,
           href: topic.relative_url,
@@ -110,7 +110,7 @@ RSpec.describe Documentation::AutoIndexer::AddTopic do
       it "sets the next position after an existing automatic link" do
         other_topic = Fabricate(:topic, category: category)
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: auto_section,
           topic: other_topic,
           href: other_topic.relative_url,
@@ -125,7 +125,7 @@ RSpec.describe Documentation::AutoIndexer::AddTopic do
 
       it "skips indexes where the topic is already linked" do
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: auto_section,
           topic: topic,
           href: topic.relative_url,
@@ -138,7 +138,7 @@ RSpec.describe Documentation::AutoIndexer::AddTopic do
       it "skips indexes where the section is full" do
         stub_const(Documentation::Index, :MAX_LINKS_PER_SECTION, 1) do
           Fabricate(
-            :doc_categories_sidebar_link,
+            :documentation_sidebar_link,
             sidebar_section: auto_section,
             href: "/t/existing/1",
             position: 0,
@@ -152,12 +152,12 @@ RSpec.describe Documentation::AutoIndexer::AddTopic do
         other_category = Fabricate(:category_with_definition)
         other_index =
           Fabricate(
-            :doc_categories_index,
+            :documentation_index,
             category: other_category,
             index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
           )
         Fabricate(
-          :doc_categories_sidebar_section,
+          :documentation_sidebar_section,
           index: other_index,
           auto_index: true,
           title: "Auto",
@@ -230,10 +230,10 @@ RSpec.describe Documentation::AutoIndexer::AddTopic do
     end
 
     context "when an index is topic-managed" do
-      fab!(:topic_mode_index, :doc_categories_index)
+      fab!(:topic_mode_index, :documentation_index)
       fab!(:topic_section) do
         Fabricate(
-          :doc_categories_sidebar_section,
+          :documentation_sidebar_section,
           index: topic_mode_index,
           auto_index: true,
           title: "Auto",

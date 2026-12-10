@@ -26,7 +26,7 @@ module ::Documentation
           if Documentation::Categories::Types::Documentation.removed_from?(object)
             return @documentation_sections = []
           end
-          index = object.doc_categories_index
+          index = object.documentation_index
           sections = Documentation::IndexSerializer.new(index, root: false).as_json&.dig(:sections)
           @documentation_sections = (index&.mode_direct? ? sections : sections.presence).as_json
         end
@@ -38,10 +38,8 @@ module ::Documentation
         plugin.add_to_serializer(
           :basic_category,
           :doc_index_section_limit_reached,
-          include_condition: -> { object.doc_categories_index&.mode_direct? },
-        ) do
-          object.doc_categories_index.sidebar_sections.size >= Documentation::Index::MAX_SECTIONS
-        end
+          include_condition: -> { object.documentation_index&.mode_direct? },
+        ) { object.documentation_index.sidebar_sections.size >= Documentation::Index::MAX_SECTIONS }
 
         plugin.add_to_serializer(
           :category,
@@ -49,7 +47,7 @@ module ::Documentation
           include_condition: -> { scope&.is_admin? },
         ) do
           return @doc_index_auto_section_id if defined?(@doc_index_auto_section_id)
-          index = object.doc_categories_index
+          index = object.documentation_index
           @doc_index_auto_section_id = index.auto_index_section&.id if index&.mode_direct?
         end
 
@@ -60,7 +58,7 @@ module ::Documentation
           include_condition: -> { scope&.is_admin? },
         ) do
           return @doc_index_editor_sections if defined?(@doc_index_editor_sections)
-          index = object.doc_categories_index
+          index = object.documentation_index
           @doc_index_editor_sections =
             if object.documentation_visual_index_active? &&
                  index.sidebar_sections.size >
@@ -73,12 +71,12 @@ module ::Documentation
           :category,
           :doc_index_hidden_link_counts,
           include_condition: -> do
-            scope&.is_admin? && object.doc_categories_index&.sidebar_available? &&
+            scope&.is_admin? && object.documentation_index&.sidebar_available? &&
               !Documentation::Categories::Types::Documentation.removed_from?(object)
           end,
         ) do
           object
-            .doc_categories_index
+            .documentation_index
             .hidden_links_by_section
             .transform_values(&:size)
             .reject { |_, count| count.zero? }

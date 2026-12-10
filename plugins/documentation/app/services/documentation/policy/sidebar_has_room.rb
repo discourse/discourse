@@ -4,7 +4,7 @@ module Documentation
   module Policy
     class SidebarHasRoom < Service::PolicyBase
       def call
-        context.category.doc_categories_index.sidebar_sections.count < Index::MAX_SECTIONS
+        context.category.documentation_index.sidebar_sections.count < Index::MAX_SECTIONS
       end
 
       def reason

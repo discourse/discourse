@@ -5,15 +5,15 @@ describe "Documentation index MCP tools" do
   fab!(:group)
   fab!(:private_group, :group)
   fab!(:category, :category_with_definition)
-  fab!(:index) { Fabricate(:doc_categories_index, category:) }
-  fab!(:section) { Fabricate(:doc_categories_sidebar_section, index:, title: "Testing") }
+  fab!(:index) { Fabricate(:documentation_index, category:) }
+  fab!(:section) { Fabricate(:documentation_sidebar_section, index:, title: "Testing") }
   fab!(:subsection) do
-    Fabricate(:doc_categories_sidebar_section, index:, parent_section: section, title: "QUnit")
+    Fabricate(:documentation_sidebar_section, index:, parent_section: section, title: "QUnit")
   end
   fab!(:topic) { Fabricate(:topic, category:) }
   fab!(:link) do
     Fabricate(
-      :doc_categories_sidebar_link,
+      :documentation_sidebar_link,
       sidebar_section: subsection,
       topic:,
       href: topic.relative_url,
@@ -64,7 +64,7 @@ describe "Documentation index MCP tools" do
     first_position = subsection.sidebar_links.maximum(:position) + 1
     Array.new(12) do |offset|
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: subsection,
         href: "https://docs.example.com/guide/#{offset}?tracking=#{"x" * 1_500}",
         position: first_position + offset,
@@ -141,7 +141,7 @@ describe "Documentation index MCP tools" do
       private_links =
         [private_topic, draft_topic].map do |hidden_topic|
           Fabricate(
-            :doc_categories_sidebar_link,
+            :documentation_sidebar_link,
             sidebar_section: subsection,
             title: hidden_topic.title,
             href: "#{hidden_topic.relative_url}.json",
@@ -269,7 +269,7 @@ describe "Documentation index MCP tools" do
       href_only_topic = Fabricate(:topic, category:)
       unindexed_topic = Fabricate(:topic, category:)
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: subsection,
         topic: nil,
         href: href_only_topic.relative_url,
@@ -382,7 +382,7 @@ describe "Documentation index MCP tools" do
 
   describe "patch index" do
     fab!(:user) { Fabricate(:admin, refresh_auto_groups: true) }
-    fab!(:other_section) { Fabricate(:doc_categories_sidebar_section, index:, title: "Themes") }
+    fab!(:other_section) { Fabricate(:documentation_sidebar_section, index:, title: "Themes") }
     fab!(:first_topic) { Fabricate(:topic, category:) }
     fab!(:second_topic) { Fabricate(:topic, category:) }
 
@@ -528,7 +528,7 @@ describe "Documentation index MCP tools" do
       )
 
       returned_sections = patched_sections
-      created_section = new_category.reload.doc_categories_index.sidebar_sections.sole
+      created_section = new_category.reload.documentation_index.sidebar_sections.sole
       expect(returned_sections).to eq(
         [
           {
@@ -609,7 +609,7 @@ describe "Documentation index MCP tools" do
     it "inserts a nested section among sibling sections and links without changing their order" do
       sibling_link =
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: section,
           topic:,
           href: topic.relative_url,
@@ -688,7 +688,7 @@ describe "Documentation index MCP tools" do
     it "removes only the topic link in the named section" do
       other_link =
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: other_section,
           topic:,
           href: topic.relative_url,
@@ -742,7 +742,7 @@ describe "Documentation index MCP tools" do
     end
 
     it "rejects section IDs from a different category's index" do
-      unrelated_section = Fabricate(:doc_categories_sidebar_section)
+      unrelated_section = Fabricate(:documentation_sidebar_section)
       authorize(write_scope)
 
       expect do

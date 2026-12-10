@@ -64,7 +64,7 @@ module ::Documentation
     def ensure_index_editor_enabled
       return if SiteSetting.documentation_index_editor
 
-      raise Discourse::InvalidAccess if !@category.doc_categories_index&.mode_direct?
+      raise Discourse::InvalidAccess if !@category.documentation_index&.mode_direct?
     end
   end
 end

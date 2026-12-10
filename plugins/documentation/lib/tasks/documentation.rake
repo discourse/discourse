@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-namespace :doc_categories do
+namespace :documentation do
   desc "Parse active doc index topics and populate sidebar sections/links"
   task build_sidebar: :environment do
     next if !SiteSetting.documentation_enabled
@@ -19,3 +19,5 @@ namespace :doc_categories do
       end
   end
 end
+
+task "doc_categories:build_sidebar" => "documentation:build_sidebar"

@@ -18,13 +18,13 @@ RSpec.describe SiteController do
       title: "Confidential restricted subcategory guide",
     )
   end
-  fab!(:index) { Fabricate(:doc_categories_index, category: category, index_topic_id: -1) }
+  fab!(:index) { Fabricate(:documentation_index, category: category, index_topic_id: -1) }
   fab!(:section) do
-    Fabricate(:doc_categories_sidebar_section, index: index, title: "Topics", auto_index: true)
+    Fabricate(:documentation_sidebar_section, index: index, title: "Topics", auto_index: true)
   end
   fab!(:public_link) do
     Fabricate(
-      :doc_categories_sidebar_link,
+      :documentation_sidebar_link,
       sidebar_section: section,
       topic: public_topic,
       title: nil,
@@ -34,7 +34,7 @@ RSpec.describe SiteController do
   end
   fab!(:private_link) do
     Fabricate(
-      :doc_categories_sidebar_link,
+      :documentation_sidebar_link,
       sidebar_section: section,
       topic: private_topic,
       title: "Restricted guide",
@@ -78,11 +78,11 @@ RSpec.describe SiteController do
 
     it "keeps a private category's own index available to its readers" do
       private_index =
-        Fabricate(:doc_categories_index, category: private_subcategory, index_topic_id: -1)
+        Fabricate(:documentation_index, category: private_subcategory, index_topic_id: -1)
       own_section =
-        Fabricate(:doc_categories_sidebar_section, index: private_index, title: "Private docs")
+        Fabricate(:documentation_sidebar_section, index: private_index, title: "Private docs")
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: own_section,
         topic: private_topic,
         title: nil,

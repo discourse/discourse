@@ -87,7 +87,7 @@ RSpec.describe Documentation::UnindexedTopicsList do
     context "when the editor is disabled with an existing direct index" do
       fab!(:index) do
         Fabricate(
-          :doc_categories_index,
+          :documentation_index,
           category: category,
           index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
         )
@@ -159,14 +159,14 @@ RSpec.describe Documentation::UnindexedTopicsList do
     context "when excluding saved index links as well as draft topic IDs" do
       fab!(:index) do
         Fabricate(
-          :doc_categories_index,
+          :documentation_index,
           category:,
           index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
         )
       end
-      fab!(:sidebar_section) { Fabricate(:doc_categories_sidebar_section, index:) }
+      fab!(:sidebar_section) { Fabricate(:documentation_sidebar_section, index:) }
       fab!(:sidebar_link) do
-        Fabricate(:doc_categories_sidebar_link, sidebar_section:, topic:, href: topic.relative_url)
+        Fabricate(:documentation_sidebar_link, sidebar_section:, topic:, href: topic.relative_url)
       end
 
       let(:params) { { category_id: category.id, exclude_topic_ids: [other_topic.id] } }

@@ -144,7 +144,7 @@ RSpec.describe "Documentation category type" do
   end
 
   it "publishes an admin's topic to a chosen new section" do
-    Fabricate(:doc_categories_index, category:, index_topic_id: -1)
+    Fabricate(:documentation_index, category:, index_topic_id: -1)
     category_page.visit(category)
     category_page.new_topic_button.click
     composer.fill_title("How to install the documentation tools")
@@ -174,7 +174,7 @@ RSpec.describe "Documentation category type" do
   end
 
   it "discards a draft section along with its topic" do
-    Fabricate(:doc_categories_index, category:, index_topic_id: -1)
+    Fabricate(:documentation_index, category:, index_topic_id: -1)
     category_page.visit(category)
     category_page.new_topic_button.click
     composer.fill_title("Documentation still in progress")
@@ -198,8 +198,8 @@ RSpec.describe "Documentation category type" do
 
   it "lets an admin choose an existing sidebar section inline" do
     SiteSetting.enable_composer_redesign = false
-    index = Fabricate(:doc_categories_index, category:, index_topic_id: -1)
-    section = Fabricate(:doc_categories_sidebar_section, index:, title: "Reference")
+    index = Fabricate(:documentation_index, category:, index_topic_id: -1)
+    section = Fabricate(:documentation_sidebar_section, index:, title: "Reference")
     category_page.visit(category)
     category_page.new_topic_button.click
     composer.fill_title("A reference for workspace settings")
@@ -229,12 +229,12 @@ RSpec.describe "Documentation category type" do
   end
 
   it "shows and changes the current section when editing a topic" do
-    index = Fabricate(:doc_categories_index, category:, index_topic_id: -1)
-    source = Fabricate(:doc_categories_sidebar_section, index:, title: "Reference")
-    destination = Fabricate(:doc_categories_sidebar_section, index:, title: "Guides")
+    index = Fabricate(:documentation_index, category:, index_topic_id: -1)
+    source = Fabricate(:documentation_sidebar_section, index:, title: "Reference")
+    destination = Fabricate(:documentation_sidebar_section, index:, title: "Guides")
     topic = Fabricate(:topic_with_op, category:)
     Fabricate(
-      :doc_categories_sidebar_link,
+      :documentation_sidebar_link,
       sidebar_section: source,
       topic:,
       href: topic.relative_url,
@@ -259,8 +259,8 @@ RSpec.describe "Documentation category type" do
 
   it "keeps the automatic section link-only across a category save" do
     category = Fabricate(:documentation_category)
-    index = Fabricate(:doc_categories_index, category:, index_topic_id: -1)
-    Fabricate(:doc_categories_sidebar_section, index:, title: "All guides", auto_index: true)
+    index = Fabricate(:documentation_index, category:, index_topic_id: -1)
+    Fabricate(:documentation_sidebar_section, index:, title: "All guides", auto_index: true)
     editor.visit_doc_index_tab(category)
     editor.toggle_section_add_menu("All guides")
     expect(editor).to have_link_only_add_menu
@@ -274,13 +274,13 @@ RSpec.describe "Documentation category type" do
   end
 
   it "allows existing placements but hides section creation when the index is full" do
-    index = Fabricate(:doc_categories_index, category:, index_topic_id: -1)
-    parent = Fabricate(:doc_categories_sidebar_section, index:, title: "Reference")
-    Fabricate(:doc_categories_sidebar_section, index:, title: "Settings", parent_section: parent)
-    hidden = Fabricate(:doc_categories_sidebar_section, index:, title: "Hidden")
+    index = Fabricate(:documentation_index, category:, index_topic_id: -1)
+    parent = Fabricate(:documentation_sidebar_section, index:, title: "Reference")
+    Fabricate(:documentation_sidebar_section, index:, title: "Settings", parent_section: parent)
+    hidden = Fabricate(:documentation_sidebar_section, index:, title: "Hidden")
     hidden_topic = Fabricate(:topic, visible: false, category:)
     Fabricate(
-      :doc_categories_sidebar_link,
+      :documentation_sidebar_link,
       sidebar_section: hidden,
       topic: hidden_topic,
       href: hidden_topic.relative_url,
@@ -303,10 +303,10 @@ RSpec.describe "Documentation category type" do
   end
 
   it "omits full sections while keeping available subsections in the composer" do
-    index = Fabricate(:doc_categories_index, category:, index_topic_id: -1)
-    parent = Fabricate(:doc_categories_sidebar_section, index:, title: "Reference")
-    Fabricate(:doc_categories_sidebar_link, sidebar_section: parent, title: "Start", href: "/about")
-    Fabricate(:doc_categories_sidebar_section, index:, title: "Settings", parent_section: parent)
+    index = Fabricate(:documentation_index, category:, index_topic_id: -1)
+    parent = Fabricate(:documentation_sidebar_section, index:, title: "Reference")
+    Fabricate(:documentation_sidebar_link, sidebar_section: parent, title: "Start", href: "/about")
+    Fabricate(:documentation_sidebar_section, index:, title: "Settings", parent_section: parent)
     stub_const(Documentation::Index, :MAX_LINKS_PER_SECTION, 1) do
       category_page.visit(category)
       category_page.new_topic_button.click
@@ -336,10 +336,10 @@ RSpec.describe "Documentation category type" do
 
   it "preserves the topic index when the Documentation type is added and removed" do
     topic = Fabricate(:topic_with_op, category:)
-    index = Fabricate(:doc_categories_index, category:, index_topic: topic)
-    section = Fabricate(:doc_categories_sidebar_section, index:)
+    index = Fabricate(:documentation_index, category:, index_topic: topic)
+    section = Fabricate(:documentation_sidebar_section, index:)
     Fabricate(
-      :doc_categories_sidebar_link,
+      :documentation_sidebar_link,
       sidebar_section: section,
       title: "Reference",
       href: "/about",
@@ -377,10 +377,10 @@ RSpec.describe "Documentation category type" do
     child = Fabricate(:documentation_category, parent_category: parent)
     topic = Fabricate(:topic_with_op, category: child)
     [parent, child].each do |category|
-      index = Fabricate(:doc_categories_index, category:, index_topic_id: -1)
-      section = Fabricate(:doc_categories_sidebar_section, index:)
+      index = Fabricate(:documentation_index, category:, index_topic_id: -1)
+      section = Fabricate(:documentation_sidebar_section, index:)
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: section,
         title: category.name,
         href: "/about",

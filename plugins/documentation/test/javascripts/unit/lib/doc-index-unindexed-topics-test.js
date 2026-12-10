@@ -103,7 +103,7 @@ module("Unit | Lib | doc-index-unindexed-topics", function (hooks) {
 
   test("the counter only asks again when the references or scope change", async function (assert) {
     const requests = [];
-    pretender.post("/doc-categories/indexes/1/unindexed_topics", (request) => {
+    pretender.post("/documentation/indexes/1/unindexed_topics", (request) => {
       requests.push(JSON.parse(request.requestBody));
       return response({ topics: [], total_count: requests.length });
     });
@@ -136,7 +136,7 @@ module("Unit | Lib | doc-index-unindexed-topics", function (hooks) {
 
   test("the counter hides failed counts and retries unchanged references", async function (assert) {
     let requests = 0;
-    pretender.post("/doc-categories/indexes/1/unindexed_topics", () => {
+    pretender.post("/documentation/indexes/1/unindexed_topics", () => {
       requests++;
       return requests === 1
         ? response(500, { errors: ["Unavailable"] })
@@ -174,7 +174,7 @@ module("Unit | Lib | doc-index-unindexed-topics", function (hooks) {
     const counter = new UnindexedTopicsCounter(1);
     const resolveRequests = [];
     pretender.post(
-      "/doc-categories/indexes/1/unindexed_topics",
+      "/documentation/indexes/1/unindexed_topics",
       () =>
         new Promise((resolveRequest) => resolveRequests.push(resolveRequest))
     );

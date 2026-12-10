@@ -6,14 +6,14 @@ describe Documentation::Initializers::HandleAutoIndex do
   fab!(:other_category, :category_with_definition)
   fab!(:index) do
     Fabricate(
-      :doc_categories_index,
+      :documentation_index,
       category: category,
       index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
     )
   end
   fab!(:auto_section) do
     Fabricate(
-      :doc_categories_sidebar_section,
+      :documentation_sidebar_section,
       index: index,
       auto_index: true,
       title: "Topics",

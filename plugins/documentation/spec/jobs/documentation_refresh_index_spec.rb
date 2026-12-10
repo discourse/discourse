@@ -13,7 +13,7 @@ describe Jobs::DocumentationRefreshIndex do
     index_topic = Fabricate(:topic_with_op, category:)
     index_topic.first_post.update!(raw: "## Docs\n\n* [Guide](https://example.com/guide)")
     index_topic.first_post.rebake!
-    index = Fabricate(:doc_categories_index, category:, index_topic:)
+    index = Fabricate(:documentation_index, category:, index_topic:)
     SiteSetting.documentation_enabled = true
 
     Sidekiq::Testing.inline! do

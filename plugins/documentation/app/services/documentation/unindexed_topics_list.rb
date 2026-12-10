@@ -70,13 +70,13 @@ module Documentation
 
     def can_list_topics(guardian:, category:)
       guardian.is_admin? && guardian.can_see?(category) && SiteSetting.documentation_enabled &&
-        (SiteSetting.documentation_index_editor || category.doc_categories_index&.mode_direct?)
+        (SiteSetting.documentation_index_editor || category.documentation_index&.mode_direct?)
     end
 
     def fetch_candidates(params:, options:, category:, guardian:)
       excluded_topic_ids = params.excluded_topic_ids
       if options.exclude_saved_index
-        excluded_topic_ids |= Array(category.doc_categories_index&.indexed_topic_ids)
+        excluded_topic_ids |= Array(category.documentation_index&.indexed_topic_ids)
       end
 
       TopicCandidatesQuery.new(

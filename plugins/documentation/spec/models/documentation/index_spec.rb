@@ -109,17 +109,17 @@ describe Documentation::Index do
   describe "#sidebar_structure" do
     fab!(:direct_index) do
       Fabricate(
-        :doc_categories_index,
+        :documentation_index,
         category:,
         index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
       )
     end
 
     context "when a linked topic becomes a shared draft" do
-      fab!(:section) { Fabricate(:doc_categories_sidebar_section, index: direct_index) }
+      fab!(:section) { Fabricate(:documentation_sidebar_section, index: direct_index) }
       fab!(:topic) { Fabricate(:topic, category:) }
       fab!(:link) do
-        Fabricate(:doc_categories_sidebar_link, sidebar_section: section, href: topic.relative_url)
+        Fabricate(:documentation_sidebar_link, sidebar_section: section, href: topic.relative_url)
       end
 
       let(:messages) do
@@ -223,7 +223,7 @@ describe Documentation::Index do
   end
 
   it "destroys associated sidebar sections and links when destroyed" do
-    link = Fabricate(:doc_categories_sidebar_link)
+    link = Fabricate(:documentation_sidebar_link)
     section = link.sidebar_section
     index = link.sidebar_section.index
 

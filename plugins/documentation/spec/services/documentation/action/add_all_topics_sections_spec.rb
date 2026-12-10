@@ -4,7 +4,7 @@ RSpec.describe Documentation::Action::AddAllTopicsSections do
   subject(:call) { described_class.call(index:, topics:) }
 
   fab!(:category, :category_with_definition)
-  fab!(:index) { Fabricate(:doc_categories_index, category:, index_topic_id: -1) }
+  fab!(:index) { Fabricate(:documentation_index, category:, index_topic_id: -1) }
   fab!(:topic) { Fabricate(:topic_with_op, category:, title: "Adding the first reference manual") }
   fab!(:second_topic) do
     Fabricate(:topic_with_op, category:, title: "Building a second reference manual")
@@ -41,8 +41,8 @@ RSpec.describe Documentation::Action::AddAllTopicsSections do
 
   context "when the sidebar already uses some of the titles" do
     before do
-      Fabricate(:doc_categories_sidebar_section, index:, title: base_title, position: 0)
-      Fabricate(:doc_categories_sidebar_section, index:, title: numbered(2).upcase, position: 1)
+      Fabricate(:documentation_sidebar_section, index:, title: base_title, position: 0)
+      Fabricate(:documentation_sidebar_section, index:, title: numbered(2).upcase, position: 1)
     end
 
     it "skips them, ignoring case" do

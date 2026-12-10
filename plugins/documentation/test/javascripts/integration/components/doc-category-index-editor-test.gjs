@@ -59,7 +59,7 @@ function allLinks(editor) {
 
 function stubUnindexedTopics(count = 0, topics = []) {
   const requests = [];
-  pretender.post("/doc-categories/indexes/1/unindexed_topics", (request) => {
+  pretender.post("/documentation/indexes/1/unindexed_topics", (request) => {
     requests.push(JSON.parse(request.requestBody));
     return response({
       topics,
@@ -801,7 +801,7 @@ module(
 
     test("the section Add menu follows the draft's missing topics", async function (assert) {
       pretender.post(
-        "/doc-categories/indexes/1/unindexed_topics",
+        "/documentation/indexes/1/unindexed_topics",
         (request) => {
           const { exclude_topic_ids } = JSON.parse(request.requestBody);
           return response({

@@ -68,7 +68,7 @@ export default class DocCategorySettingsForm extends Component {
 
   <template>
     <div
-      class="doc-categories-settings"
+      class="documentation-category-settings"
       {{didInsert this.loadIndexTopic}}
       {{didUpdate this.loadIndexTopic this.indexTopicId}}
     >

@@ -27,7 +27,7 @@ describe "Doc Category Index Editor" do
 
     it "hides the Documentation tab for a category with an existing index and no Documentation type" do
       discussion = Fabricate(:category_with_definition)
-      Fabricate(:doc_categories_index, category: discussion, index_topic_id: -1)
+      Fabricate(:documentation_index, category: discussion, index_topic_id: -1)
 
       category_page.visit_settings(discussion)
 
@@ -35,10 +35,10 @@ describe "Doc Category Index Editor" do
     end
 
     it "keeps the selected tab visible after disabling its index" do
-      index = Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
-      section = Fabricate(:doc_categories_sidebar_section, index: index)
+      index = Fabricate(:documentation_index, category: category, index_topic_id: -1)
+      section = Fabricate(:documentation_sidebar_section, index: index)
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: section,
         href: "https://example.com/docs",
       )
@@ -94,7 +94,7 @@ describe "Doc Category Index Editor" do
     before { SiteSetting.documentation_index_editor = false }
 
     it "hides the doc index tab even with an existing index and advanced settings enabled" do
-      Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
+      Fabricate(:documentation_index, category: category, index_topic_id: -1)
       category_page = PageObjects::Pages::Category.new
       category_page.visit_general(category)
 
@@ -125,8 +125,8 @@ describe "Doc Category Index Editor" do
     end
 
     it "resets a custom title in its field and follows the topic title after saving" do
-      index = Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
-      section = Fabricate(:doc_categories_sidebar_section, index: index, title: "Guides")
+      index = Fabricate(:documentation_index, category: category, index_topic_id: -1)
+      section = Fabricate(:documentation_sidebar_section, index: index, title: "Guides")
       section.sidebar_links.create!(
         topic: topic_1,
         href: topic_1.relative_url,
@@ -162,10 +162,10 @@ describe "Doc Category Index Editor" do
     end
 
     it "aligns topic rows and their controls with the section title on desktop and mobile" do
-      index = Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
-      section = Fabricate(:doc_categories_sidebar_section, index: index, title: "Guides")
+      index = Fabricate(:documentation_index, category: category, index_topic_id: -1)
+      section = Fabricate(:documentation_sidebar_section, index: index, title: "Guides")
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: section,
         topic: topic_1,
         href: topic_1.relative_url,
@@ -320,7 +320,7 @@ describe "Doc Category Index Editor" do
     end
 
     it "confirms removal of a subsection and its contents before staging the change" do
-      index = Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
+      index = Fabricate(:documentation_index, category: category, index_topic_id: -1)
       guides = index.sidebar_sections.create!(title: "Guides", position: 0)
       setup = index.sidebar_sections.create!(title: "Setup", parent_section: guides, position: 0)
       linux = index.sidebar_sections.create!(title: "Linux", parent_section: setup, position: 0)
@@ -354,7 +354,7 @@ describe "Doc Category Index Editor" do
     end
 
     it "keeps batch actions and topic rows aligned in narrow subsections" do
-      index = Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
+      index = Fabricate(:documentation_index, category: category, index_topic_id: -1)
       guides = index.sidebar_sections.create!(title: "Guides", position: 0)
       setup = index.sidebar_sections.create!(title: "Setup", parent_section: guides, position: 0)
       setup.sidebar_links.create!(topic: topic_1, href: topic_1.relative_url, position: 0)

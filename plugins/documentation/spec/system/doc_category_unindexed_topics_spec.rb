@@ -21,7 +21,7 @@ RSpec.describe "Review unindexed documentation topics" do
     SiteSetting.documentation_index_editor = true
     SiteSetting.enable_simplified_category_creation = true
 
-    index = Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
+    index = Fabricate(:documentation_index, category: category, index_topic_id: -1)
     section = index.sidebar_sections.create!(title: "Start here", position: 0)
     section.sidebar_links.create!(
       topic_id: indexed_topic.id,
@@ -87,7 +87,7 @@ RSpec.describe "Review unindexed documentation topics" do
   end
 
   it "suggests All topics when the sidebar has no sections" do
-    category.doc_categories_index.sidebar_sections.destroy_all
+    category.documentation_index.sidebar_sections.destroy_all
     editor.visit_doc_index_tab(category)
     click_button("Add all topics")
     within(".d-modal") do
@@ -153,7 +153,7 @@ RSpec.describe "Review unindexed documentation topics" do
   end
 
   it "opens the subcategory scope when only a child has missing topics" do
-    category.doc_categories_index.sidebar_sections.first.sidebar_links.create!(
+    category.documentation_index.sidebar_sections.first.sidebar_links.create!(
       topic: missing_topic,
       position: 1,
     )

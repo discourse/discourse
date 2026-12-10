@@ -95,7 +95,7 @@ export async function fetchUnindexedTopics(
   }
 
   const response = await ajax(
-    `/doc-categories/indexes/${categoryId}/unindexed_topics`,
+    `/documentation/indexes/${categoryId}/unindexed_topics`,
     {
       type: "POST",
       contentType: "application/json",

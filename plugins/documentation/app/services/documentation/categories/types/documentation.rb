@@ -50,7 +50,7 @@ module Documentation
                 category.custom_fields[CUSTOM_FIELD] = true
                 category.save!
 
-                if category.doc_categories_index&.index_topic_id.nil?
+                if category.documentation_index&.index_topic_id.nil?
                   initialize_index(category, values[:doc_initial_index], guardian)
                   index_activated = true
                 end

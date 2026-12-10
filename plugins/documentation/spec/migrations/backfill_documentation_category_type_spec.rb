@@ -5,12 +5,12 @@ require_relative "../../db/migrate/20261116070116_backfill_documentation_categor
 RSpec.describe BackfillDocumentationCategoryType do
   it "adds Documentation membership for visual indexes without overwriting or duplicating fields" do
     field = Documentation::Categories::Types::Documentation::CUSTOM_FIELD
-    visual_index = Fabricate(:doc_categories_index, index_topic_id: -1)
-    auto_index = Fabricate(:doc_categories_index, index_topic_id: -1)
-    Fabricate(:doc_categories_sidebar_section, index: auto_index, auto_index: true)
-    topic_index = Fabricate(:doc_categories_index)
+    visual_index = Fabricate(:documentation_index, index_topic_id: -1)
+    auto_index = Fabricate(:documentation_index, index_topic_id: -1)
+    Fabricate(:documentation_sidebar_section, index: auto_index, auto_index: true)
+    topic_index = Fabricate(:documentation_index)
     disabled_index = Documentation::Index.create!(category: Fabricate(:category))
-    opted_out_index = Fabricate(:doc_categories_index, index_topic_id: -1)
+    opted_out_index = Fabricate(:documentation_index, index_topic_id: -1)
     opted_out_index.category.upsert_custom_fields(field => false)
 
     migration = described_class.new

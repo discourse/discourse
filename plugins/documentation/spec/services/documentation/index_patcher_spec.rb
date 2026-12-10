@@ -122,7 +122,7 @@ RSpec.describe Documentation::IndexPatcher do
     context "when the plugin is disabled even with a direct index" do
       fab!(:index) do
         Fabricate(
-          :doc_categories_index,
+          :documentation_index,
           category:,
           index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
         )
@@ -136,7 +136,7 @@ RSpec.describe Documentation::IndexPatcher do
     context "when the index editor is disabled with a direct index" do
       fab!(:index) do
         Fabricate(
-          :doc_categories_index,
+          :documentation_index,
           category:,
           index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
         )
@@ -151,7 +151,7 @@ RSpec.describe Documentation::IndexPatcher do
     end
 
     context "when the index is topic-managed" do
-      fab!(:index) { Fabricate(:doc_categories_index, category:) }
+      fab!(:index) { Fabricate(:documentation_index, category:) }
 
       it { is_expected.to fail_a_policy(:not_topic_managed) }
     end
@@ -165,15 +165,15 @@ RSpec.describe Documentation::IndexPatcher do
     context "when every requested topic already has a URL-only link" do
       fab!(:index) do
         Fabricate(
-          :doc_categories_index,
+          :documentation_index,
           category:,
           index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
         )
       end
-      fab!(:section) { Fabricate(:doc_categories_sidebar_section, index:) }
+      fab!(:section) { Fabricate(:documentation_sidebar_section, index:) }
       fab!(:topic) { Fabricate(:topic, category:) }
       fab!(:link) do
-        Fabricate(:doc_categories_sidebar_link, sidebar_section: section, href: topic.relative_url)
+        Fabricate(:documentation_sidebar_link, sidebar_section: section, href: topic.relative_url)
       end
 
       let(:params) do
@@ -198,7 +198,7 @@ RSpec.describe Documentation::IndexPatcher do
           [category.id],
         )
         expect(result).to run_successfully
-        index = category.reload.doc_categories_index
+        index = category.reload.documentation_index
         expect(index).to be_mode_direct
         expect(index.sidebar_sections.pluck(:title)).to eq(["Testing"])
       end
@@ -267,7 +267,7 @@ RSpec.describe Documentation::IndexPatcher do
         expect { observer.execute(probe) }.to raise_error(ActiveRecord::LockWaitTimeout)
       end
       expect(observer.select_value(probe)).to eq(category.id)
-      expect(category.reload.doc_categories_index.sidebar_sections.pluck(:title)).to eq(
+      expect(category.reload.documentation_index.sidebar_sections.pluck(:title)).to eq(
         %w[Editor Patched],
       )
     ensure

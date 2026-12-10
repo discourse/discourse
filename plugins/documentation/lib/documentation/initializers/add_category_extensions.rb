@@ -82,12 +82,12 @@ module ::Documentation
           Documentation::Index.pluck(:category_id)
         end
 
-        plugin.add_to_class(:category, :doc_category?) { doc_categories_index.present? }
+        plugin.add_to_class(:category, :doc_category?) { documentation_index.present? }
 
-        plugin.add_to_class(:category, :doc_index_topic_id) { doc_categories_index&.index_topic_id }
+        plugin.add_to_class(:category, :doc_index_topic_id) { documentation_index&.index_topic_id }
 
         plugin.add_to_serializer(:basic_category, :doc_index_topic_id) do
-          object&.doc_categories_index&.index_topic_id
+          object&.documentation_index&.index_topic_id
         end
 
         # Category saves reuse the client model. Clear the submitted draft so

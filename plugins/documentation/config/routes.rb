@@ -10,6 +10,10 @@ Documentation::Engine.routes.draw do
   get "knowledge-explorer" => "docs_legacy#redirect_url",
       :constraints => ::Documentation::DocsLegacyConstraint.new
 
+  post "/documentation/indexes/:category_id/unindexed_topics" => "indexes#unindexed_topics"
+  put "/documentation/indexes/:category_id" => "indexes#update"
+
+  # Existing clients can still call the standalone plugin's URLs.
   post "/doc-categories/indexes/:category_id/unindexed_topics" => "indexes#unindexed_topics"
   put "/doc-categories/indexes/:category_id" => "indexes#update"
 end

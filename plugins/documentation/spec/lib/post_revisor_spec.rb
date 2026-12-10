@@ -7,7 +7,7 @@ describe PostRevisor do
   fab!(:regular_topic) { Fabricate(:topic_with_op, category: regular_category) }
 
   let!(:doc_index) do
-    Fabricate(:doc_categories_index, category: doc_category, index_topic: doc_topic)
+    Fabricate(:documentation_index, category: doc_category, index_topic: doc_topic)
   end
 
   before do
@@ -18,7 +18,7 @@ describe PostRevisor do
     regular_topic.update!(bumped_at: 1.day.ago)
   end
 
-  describe "topic bumping for doc categories" do
+  describe "topic bumping for documentation categories" do
     it "bumps the topic when editing the OP in a doc category" do
       post = doc_topic.first_post
       revisor = PostRevisor.new(post)

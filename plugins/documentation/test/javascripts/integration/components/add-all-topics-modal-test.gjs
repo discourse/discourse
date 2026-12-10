@@ -16,7 +16,7 @@ module("Integration | Component | AddAllTopicsModal", function (hooks) {
       unindexedDestinations: [],
     };
     const listing = Promise.withResolvers();
-    pretender.post("/doc-categories/indexes/1/unindexed_topics", async () => {
+    pretender.post("/documentation/indexes/1/unindexed_topics", async () => {
       await listing.promise;
       return response({ topics: [{ id: 1 }], total_count: 1, per_page: 50 });
     });

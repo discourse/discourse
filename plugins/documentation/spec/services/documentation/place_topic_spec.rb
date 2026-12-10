@@ -15,9 +15,9 @@ RSpec.describe Documentation::PlaceTopic do
 
     fab!(:acting_user, :admin)
     fab!(:category)
-    fab!(:index) { Fabricate(:doc_categories_index, category:, index_topic_id: -1) }
+    fab!(:index) { Fabricate(:documentation_index, category:, index_topic_id: -1) }
     fab!(:topic) { Fabricate(:topic_with_op, category:) }
-    fab!(:destination) { Fabricate(:doc_categories_sidebar_section, index:) }
+    fab!(:destination) { Fabricate(:documentation_sidebar_section, index:) }
 
     let(:params) { { category_id: category.id, section_id: destination.id } }
     let(:dependencies) do
@@ -65,7 +65,7 @@ RSpec.describe Documentation::PlaceTopic do
     end
 
     context "when the selected section is in a different index" do
-      fab!(:other_section, :doc_categories_sidebar_section)
+      fab!(:other_section, :documentation_sidebar_section)
       let(:params) { super().merge(section_id: other_section.id) }
 
       it { is_expected.to fail_a_policy(:requested_section_exists) }
@@ -81,7 +81,7 @@ RSpec.describe Documentation::PlaceTopic do
       let(:params) { { category_id: category.id, new_section: destination.title } }
 
       before do
-        Fabricate(:doc_categories_sidebar_link, sidebar_section: destination, href: "/t/other/1")
+        Fabricate(:documentation_sidebar_link, sidebar_section: destination, href: "/t/other/1")
       end
 
       it "explains that the section is full" do
@@ -120,7 +120,7 @@ RSpec.describe Documentation::PlaceTopic do
 
     context "when the requested section has reached its link limit" do
       before do
-        Fabricate(:doc_categories_sidebar_link, sidebar_section: destination, href: "/t/other/1")
+        Fabricate(:documentation_sidebar_link, sidebar_section: destination, href: "/t/other/1")
       end
 
       it "leaves the topic out of the full section" do
@@ -144,18 +144,13 @@ RSpec.describe Documentation::PlaceTopic do
     end
 
     context "when moving an existing link into a section with nested sections" do
-      fab!(:source) { Fabricate(:doc_categories_sidebar_section, index:) }
+      fab!(:source) { Fabricate(:documentation_sidebar_section, index:) }
       fab!(:child) do
-        Fabricate(
-          :doc_categories_sidebar_section,
-          index:,
-          parent_section: destination,
-          position: 10,
-        )
+        Fabricate(:documentation_sidebar_section, index:, parent_section: destination, position: 10)
       end
       fab!(:link) do
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: source,
           href: topic.relative_url,
           title: "Install guide",
@@ -180,7 +175,7 @@ RSpec.describe Documentation::PlaceTopic do
     context "when the topic is already in the requested section" do
       fab!(:link) do
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: destination,
           topic:,
           href: topic.relative_url,
@@ -195,10 +190,10 @@ RSpec.describe Documentation::PlaceTopic do
     end
 
     context "when the topic is in both the source and the requested section" do
-      fab!(:source) { Fabricate(:doc_categories_sidebar_section, index:) }
+      fab!(:source) { Fabricate(:documentation_sidebar_section, index:) }
       fab!(:source_link) do
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: source,
           topic:,
           href: topic.relative_url,
@@ -206,7 +201,7 @@ RSpec.describe Documentation::PlaceTopic do
       end
       fab!(:link) do
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: destination,
           topic:,
           href: topic.relative_url,
@@ -223,7 +218,7 @@ RSpec.describe Documentation::PlaceTopic do
     context "when no section is requested" do
       fab!(:link) do
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: destination,
           topic:,
           href: topic.relative_url,

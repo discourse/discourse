@@ -41,7 +41,7 @@ RSpec.describe Search do
     context "when the plugin is enabled" do
       before { SiteSetting.documentation_enabled = true }
 
-      it "includes only posts from the doc categories (including subcategories) in the results" do
+      it "includes only posts from the documentation categories (including subcategories) in the results" do
         Jobs.with_immediate_jobs do
           Documentation::CategoryIndexManager.call(
             params: {
@@ -66,7 +66,7 @@ RSpec.describe Search do
         )
       end
 
-      it "doesn't return anything if there are no doc categories" do
+      it "doesn't return anything if there are no documentation categories" do
         results_with_advanced_search_trigger = Search.execute("looking in:docs").posts.map(&:id)
 
         expect(results_with_advanced_search_trigger).to be_blank

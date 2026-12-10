@@ -5,13 +5,13 @@ RSpec.describe Documentation::Action::ApplyPatch do
     subject(:apply_patch) { described_class.call(patch:) }
 
     fab!(:index) do
-      Fabricate(:doc_categories_index, index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT)
+      Fabricate(:documentation_index, index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT)
     end
-    fab!(:moving_section) { Fabricate(:doc_categories_sidebar_section, index:, position: 0) }
-    fab!(:destination_section) { Fabricate(:doc_categories_sidebar_section, index:, position: 1) }
+    fab!(:moving_section) { Fabricate(:documentation_sidebar_section, index:, position: 0) }
+    fab!(:destination_section) { Fabricate(:documentation_sidebar_section, index:, position: 1) }
     fab!(:anchor_section) do
       Fabricate(
-        :doc_categories_sidebar_section,
+        :documentation_sidebar_section,
         index:,
         parent_section: destination_section,
         position: 0,
@@ -19,7 +19,7 @@ RSpec.describe Documentation::Action::ApplyPatch do
     end
     fab!(:sibling_link) do
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: destination_section,
         href: "/sibling-link",
         position: 1,
@@ -27,7 +27,7 @@ RSpec.describe Documentation::Action::ApplyPatch do
     end
     fab!(:moving_section_link) do
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: moving_section,
         href: "/moving-section-link",
         position: 0,
@@ -81,7 +81,7 @@ RSpec.describe Documentation::Action::ApplyPatch do
       it "creates a direct index and a section with the initial topic links" do
         apply_patch
 
-        persisted_index = category.reload.doc_categories_index
+        persisted_index = category.reload.documentation_index
         expect(persisted_index).to be_mode_direct
         section = persisted_index.sidebar_sections.find_by!(title: "Setup")
         expect(section.sidebar_links.pluck(:topic_id, :position)).to eq([[topic.id, 0]])

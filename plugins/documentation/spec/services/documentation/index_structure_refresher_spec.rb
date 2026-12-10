@@ -35,7 +35,7 @@ RSpec.describe Documentation::IndexStructureRefresher do
     end
 
     fab!(:doc_index) do
-      Fabricate(:doc_categories_index, category: documentation_category, index_topic: index_topic)
+      Fabricate(:documentation_index, category: documentation_category, index_topic: index_topic)
     end
 
     let(:params) { { category_id: documentation_category.id } }
@@ -78,9 +78,9 @@ RSpec.describe Documentation::IndexStructureRefresher do
 
     it "rebuilds the sidebar structure from the index topic" do
       section =
-        Fabricate(:doc_categories_sidebar_section, index: doc_index, position: 9, title: "Stale")
+        Fabricate(:documentation_sidebar_section, index: doc_index, position: 9, title: "Stale")
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: section,
         position: 4,
         title: "Old",
@@ -151,9 +151,9 @@ RSpec.describe Documentation::IndexStructureRefresher do
 
     it "removes existing sidebar data when no valid links remain" do
       section =
-        Fabricate(:doc_categories_sidebar_section, index: doc_index, position: 0, title: "Old")
+        Fabricate(:documentation_sidebar_section, index: doc_index, position: 0, title: "Old")
       Fabricate(
-        :doc_categories_sidebar_link,
+        :documentation_sidebar_link,
         sidebar_section: section,
         position: 0,
         title: "Old link",

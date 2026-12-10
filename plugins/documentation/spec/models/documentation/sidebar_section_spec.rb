@@ -6,9 +6,7 @@ describe Documentation::SidebarSection do
     Fabricate(:topic, category: category).tap { |topic| Fabricate(:post, topic: topic) }
   end
 
-  fab!(:doc_index) do
-    Fabricate(:doc_categories_index, category: category, index_topic: index_topic)
-  end
+  fab!(:doc_index) { Fabricate(:documentation_index, category: category, index_topic: index_topic) }
 
   it "enforces unique positioning within an index" do
     described_class.create!(index: doc_index, position: 1, title: "General")
@@ -26,7 +24,7 @@ describe Documentation::SidebarSection do
     other_topic =
       Fabricate(:topic, category: other_category).tap { |topic| Fabricate(:post, topic: topic) }
     other_index =
-      Fabricate(:doc_categories_index, category: other_category, index_topic: other_topic)
+      Fabricate(:documentation_index, category: other_category, index_topic: other_topic)
 
     duplicate_position = described_class.new(index: other_index, position: 1)
 

@@ -16,7 +16,7 @@ module(
     setupRenderingTest(hooks);
 
     hooks.beforeEach(function () {
-      pretender.post("/doc-categories/indexes/1/unindexed_topics", () =>
+      pretender.post("/documentation/indexes/1/unindexed_topics", () =>
         response({ topics: [], total_count: 0, page: 0, per_page: 50 })
       );
       this.toolbar = tracked(undefined);

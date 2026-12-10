@@ -10,7 +10,7 @@ module Documentation
         @category = category
         @sections =
           Documentation::IndexSerializer
-            .new(category.doc_categories_index, root: false, include_empty: true)
+            .new(category.documentation_index, root: false, include_empty: true)
             .as_json
             &.dig(:sections) || []
       end

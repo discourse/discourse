@@ -40,7 +40,7 @@ module Documentation
 
     def find_root_section(category:, params:)
       category
-        .doc_categories_index
+        .documentation_index
         .sidebar_sections
         .where(parent_section_id: nil)
         .find_by("LOWER(title) = LOWER(?)", params.title)
@@ -55,7 +55,7 @@ module Documentation
     end
 
     def create_section(category:, params:)
-      context[:section] = category.doc_categories_index.append_root_section!(params.title)
+      context[:section] = category.documentation_index.append_root_section!(params.title)
     end
   end
 end

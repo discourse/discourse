@@ -15,7 +15,7 @@ module("Unit | Lib | sidebar-organization", function (hooks) {
 
   test("previews every page of missing topics and splits full sections", async function (assert) {
     const pages = [];
-    pretender.post("/doc-categories/indexes/1/unindexed_topics", (req) => {
+    pretender.post("/documentation/indexes/1/unindexed_topics", (req) => {
       const { page } = JSON.parse(req.requestBody);
       pages.push(page);
       const topics = Array.from({ length: page === 4 ? 1 : 50 }, (_, i) => ({
@@ -46,7 +46,7 @@ module("Unit | Lib | sidebar-organization", function (hooks) {
 
   test("offers sections with room for the whole batch when the sidebar is at its section limit", async function (assert) {
     const topics = [{ id: 7 }, { id: 8 }];
-    pretender.post("/doc-categories/indexes/1/unindexed_topics", () =>
+    pretender.post("/documentation/indexes/1/unindexed_topics", () =>
       response({ topics, total_count: topics.length, per_page: 50 })
     );
     const sections = Array.from({ length: MAX_SECTIONS }, (_, i) => ({

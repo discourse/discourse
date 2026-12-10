@@ -101,7 +101,7 @@ describe "Doc Category Index Editor | dragging" do
   end
 
   it "drags a subsection and its links into another top-level section" do
-    index = Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
+    index = Fabricate(:documentation_index, category: category, index_topic_id: -1)
     guides = index.sidebar_sections.create!(title: "Guides", position: 0)
     setup = index.sidebar_sections.create!(title: "Setup", parent_section: guides, position: 0)
     setup.sidebar_links.create!(href: "/install", title: "Install", position: 0)
@@ -132,7 +132,7 @@ describe "Doc Category Index Editor | dragging" do
     end
 
     before do
-      index = Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
+      index = Fabricate(:documentation_index, category: category, index_topic_id: -1)
       reference = index.sidebar_sections.create!(title: "Reference", position: 0)
       reference.sidebar_links.create!(title: "Overview", href: "/overview", position: 0)
       guides = index.sidebar_sections.create!(title: "Guides", position: 1)

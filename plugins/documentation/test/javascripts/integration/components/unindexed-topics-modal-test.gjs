@@ -22,7 +22,7 @@ function topic(id, categoryId = 1) {
 function stubCandidates(total, answer = () => null) {
   const requests = [];
   pretender.post(
-    "/doc-categories/indexes/1/unindexed_topics",
+    "/documentation/indexes/1/unindexed_topics",
     async (request) => {
       const body = JSON.parse(request.requestBody);
       requests.push(body);
@@ -591,7 +591,7 @@ module("Integration | Component | UnindexedTopicsModal", function (hooks) {
 
   test("marks topics from other categories and links each to itself", async function (assert) {
     const subcategory = this.site.categories.find((c) => c.id !== 1);
-    pretender.post("/doc-categories/indexes/1/unindexed_topics", () =>
+    pretender.post("/documentation/indexes/1/unindexed_topics", () =>
       response({
         topics: [topic(7), topic(8, subcategory.id)],
         total_count: 2,

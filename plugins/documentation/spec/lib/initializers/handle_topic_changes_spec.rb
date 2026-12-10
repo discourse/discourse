@@ -14,7 +14,7 @@ describe Documentation::Initializers::HandleTopicChanges do
   end
 
   let!(:doc_index) do
-    Fabricate(:doc_categories_index, category: documentation_category, index_topic: index_topic)
+    Fabricate(:documentation_index, category: documentation_category, index_topic: index_topic)
   end
 
   before do

@@ -40,7 +40,7 @@ module Documentation
       end
 
       def fetch_index(category:)
-        category.doc_categories_index
+        category.documentation_index
       end
 
       # One more than fits, so the policy can tell when there are too many.

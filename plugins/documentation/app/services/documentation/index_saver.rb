@@ -239,7 +239,7 @@ module Documentation
 
     def remove_index(index:, category:)
       index.destroy!
-      category.association(:doc_categories_index).reset
+      category.association(:documentation_index).reset
     end
 
     def saving_sections(built_sections:)

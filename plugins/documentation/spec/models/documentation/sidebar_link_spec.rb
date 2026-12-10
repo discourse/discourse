@@ -6,9 +6,9 @@ describe Documentation::SidebarLink do
     Fabricate(:topic, category: category).tap { |topic| Fabricate(:post, topic:) }
   end
 
-  fab!(:doc_index) { Fabricate(:doc_categories_index, category:, index_topic:) }
+  fab!(:doc_index) { Fabricate(:documentation_index, category:, index_topic:) }
   fab!(:sidebar_section) do
-    Fabricate(:doc_categories_sidebar_section, index: doc_index, position: 1, title: "Links")
+    Fabricate(:documentation_sidebar_section, index: doc_index, position: 1, title: "Links")
   end
 
   it "enforces unique positioning within a section" do

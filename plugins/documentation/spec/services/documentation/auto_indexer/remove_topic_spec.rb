@@ -11,14 +11,14 @@ RSpec.describe Documentation::AutoIndexer::RemoveTopic do
     fab!(:category, :category_with_definition)
     fab!(:index) do
       Fabricate(
-        :doc_categories_index,
+        :documentation_index,
         category: category,
         index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
       )
     end
     fab!(:auto_section) do
       Fabricate(
-        :doc_categories_sidebar_section,
+        :documentation_sidebar_section,
         index: index,
         auto_index: true,
         title: "Topics",
@@ -55,7 +55,7 @@ RSpec.describe Documentation::AutoIndexer::RemoveTopic do
     context "when auto-indexed links exist for the topic" do
       fab!(:auto_link) do
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: auto_section,
           topic: topic,
           href: topic.relative_url,
@@ -75,7 +75,7 @@ RSpec.describe Documentation::AutoIndexer::RemoveTopic do
       it "does not destroy manually-created links for the same topic" do
         manual_link =
           Fabricate(
-            :doc_categories_sidebar_link,
+            :documentation_sidebar_link,
             sidebar_section: auto_section,
             topic: topic,
             href: topic.relative_url,
@@ -92,14 +92,14 @@ RSpec.describe Documentation::AutoIndexer::RemoveTopic do
       fab!(:other_category, :category_with_definition)
       fab!(:other_index) do
         Fabricate(
-          :doc_categories_index,
+          :documentation_index,
           category: other_category,
           index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
         )
       end
       fab!(:other_section) do
         Fabricate(
-          :doc_categories_sidebar_section,
+          :documentation_sidebar_section,
           index: other_index,
           auto_index: true,
           title: "Auto",
@@ -109,7 +109,7 @@ RSpec.describe Documentation::AutoIndexer::RemoveTopic do
 
       before do
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: auto_section,
           topic: topic,
           href: topic.relative_url,
@@ -117,7 +117,7 @@ RSpec.describe Documentation::AutoIndexer::RemoveTopic do
           auto_indexed: true,
         )
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: other_section,
           topic: topic,
           href: topic.relative_url,

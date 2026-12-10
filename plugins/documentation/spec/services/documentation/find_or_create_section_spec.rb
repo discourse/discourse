@@ -17,7 +17,7 @@ RSpec.describe Documentation::FindOrCreateSection do
 
     fab!(:acting_user, :admin)
     fab!(:category)
-    fab!(:index) { Fabricate(:doc_categories_index, category:, index_topic_id: -1) }
+    fab!(:index) { Fabricate(:documentation_index, category:, index_topic_id: -1) }
 
     let(:params) { { category_id: category.id, title: " Setup " } }
     let(:dependencies) { { guardian: acting_user.guardian } }
@@ -50,9 +50,9 @@ RSpec.describe Documentation::FindOrCreateSection do
     end
 
     context "when only a subsection has the requested title" do
-      fab!(:parent) { Fabricate(:doc_categories_sidebar_section, index:, title: "Guides") }
+      fab!(:parent) { Fabricate(:documentation_sidebar_section, index:, title: "Guides") }
       fab!(:child) do
-        Fabricate(:doc_categories_sidebar_section, index:, parent_section: parent, title: "Setup")
+        Fabricate(:documentation_sidebar_section, index:, parent_section: parent, title: "Setup")
       end
 
       it "creates a root section with the normalized title" do
@@ -63,7 +63,7 @@ RSpec.describe Documentation::FindOrCreateSection do
     end
 
     context "when the root section already exists with different capitalization" do
-      fab!(:section) { Fabricate(:doc_categories_sidebar_section, index:, title: "SETUP") }
+      fab!(:section) { Fabricate(:documentation_sidebar_section, index:, title: "SETUP") }
 
       it "returns the existing section" do
         expect(result).to run_successfully
@@ -72,11 +72,11 @@ RSpec.describe Documentation::FindOrCreateSection do
     end
 
     context "when the root section has reached its link limit" do
-      fab!(:section) { Fabricate(:doc_categories_sidebar_section, index:, title: "Setup") }
+      fab!(:section) { Fabricate(:documentation_sidebar_section, index:, title: "Setup") }
 
       before do
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: section,
           href: "https://example.com",
         )
@@ -90,7 +90,7 @@ RSpec.describe Documentation::FindOrCreateSection do
     end
 
     context "when the index has reached its section limit" do
-      fab!(:section) { Fabricate(:doc_categories_sidebar_section, index:, title: "Guides") }
+      fab!(:section) { Fabricate(:documentation_sidebar_section, index:, title: "Guides") }
 
       it "rejects a new section and preserves the existing one" do
         stub_const(Documentation::Index, :MAX_SECTIONS, 1) do

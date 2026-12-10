@@ -11,14 +11,14 @@ RSpec.describe Documentation::AutoIndexer::Sync do
     fab!(:category)
     fab!(:index) do
       Fabricate(
-        :doc_categories_index,
+        :documentation_index,
         category: category,
         index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
       )
     end
     fab!(:auto_section) do
       Fabricate(
-        :doc_categories_sidebar_section,
+        :documentation_sidebar_section,
         index: index,
         auto_index: true,
         title: "Topics",
@@ -72,7 +72,7 @@ RSpec.describe Documentation::AutoIndexer::Sync do
 
       it "does not duplicate topics already linked by URL alone" do
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: auto_section,
           topic: nil,
           href: topic_1.relative_url,
@@ -88,7 +88,7 @@ RSpec.describe Documentation::AutoIndexer::Sync do
 
       it "removes an existing auto-indexed link when its topic becomes a shared draft" do
         Fabricate(
-          :doc_categories_sidebar_link,
+          :documentation_sidebar_link,
           sidebar_section: auto_section,
           topic: topic_1,
           href: topic_1.relative_url,
@@ -128,7 +128,7 @@ RSpec.describe Documentation::AutoIndexer::Sync do
       it "removes stale auto-indexed links for topics no longer qualifying" do
         stale_link =
           Fabricate(
-            :doc_categories_sidebar_link,
+            :documentation_sidebar_link,
             sidebar_section: auto_section,
             topic: topic_1,
             href: topic_1.relative_url,
@@ -144,7 +144,7 @@ RSpec.describe Documentation::AutoIndexer::Sync do
       it "does not remove manually-created links even if the topic no longer qualifies" do
         manual_link =
           Fabricate(
-            :doc_categories_sidebar_link,
+            :documentation_sidebar_link,
             sidebar_section: auto_section,
             topic: topic_1,
             href: topic_1.relative_url,
@@ -187,7 +187,7 @@ RSpec.describe Documentation::AutoIndexer::Sync do
         context "when a private topic was already automatically indexed" do
           fab!(:stale_link) do
             Fabricate(
-              :doc_categories_sidebar_link,
+              :documentation_sidebar_link,
               sidebar_section: auto_section,
               topic: sub_topic,
               href: sub_topic.relative_url,
@@ -241,7 +241,7 @@ RSpec.describe Documentation::AutoIndexer::Sync do
         fab!(:stale_topic) { Fabricate(:topic, category: category) }
         fab!(:stale_link) do
           Fabricate(
-            :doc_categories_sidebar_link,
+            :documentation_sidebar_link,
             sidebar_section: auto_section,
             topic: stale_topic,
             href: stale_topic.relative_url,
@@ -268,7 +268,7 @@ RSpec.describe Documentation::AutoIndexer::Sync do
       context "when the section is full with valid links" do
         fab!(:existing_link) do
           Fabricate(
-            :doc_categories_sidebar_link,
+            :documentation_sidebar_link,
             sidebar_section: auto_section,
             topic: topic_1,
             href: topic_1.relative_url,
