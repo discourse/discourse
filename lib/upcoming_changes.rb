@@ -274,7 +274,9 @@ module UpcomingChanges
     else
       # Otherwise use the default value, which for upcoming changes
       # is false.
-      settings_provider.refresh! if settings_provider.current.empty?
+      if !settings_provider.current.key?(change_setting_name) && !settings_provider.mutex.owned?
+        settings_provider.refresh!
+      end
       settings_provider.current[change_setting_name]
     end
   end
