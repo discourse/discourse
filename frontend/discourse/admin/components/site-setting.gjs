@@ -310,7 +310,6 @@ export default class SiteSettingComponent extends Component {
     );
   }
 
-  // What the label's heading shows; subclasses can add line-break hints.
   get settingHeading() {
     return this.settingName;
   }

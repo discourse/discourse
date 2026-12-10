@@ -23,8 +23,6 @@ export default class ThemeTranslation extends SiteSettingComponent {
     return this.args.translation.key;
   }
 
-  // Translation keys have no spaces: let them wrap after dots and underscores
-  // instead of in the middle of a word.
   get settingHeading() {
     return trustHTML(
       escape(this.args.translation.key).replace(/[._]/g, "$&<wbr>")
