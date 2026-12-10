@@ -5749,6 +5749,54 @@ RSpec.describe TopicsController do
         end
       end
 
+      it "skips legacy tag lookup when tagging is disabled" do
+        SiteSetting.tagging_enabled = false
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:staff]
+        SiteSetting.max_tag_length = 5
+        target_topic = Fabricate(:topic_with_op, user: user)
+        Tag.expects(:visible).never
+
+        %w[change_tags append_tags].each do |type|
+          put "/topics/bulk.json",
+              params: {
+                topic_ids: [target_topic.id],
+                operation: {
+                  type: type,
+                  tags: ["ordinary-tag"],
+                },
+              },
+              as: :json
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["topic_ids"]).to be_empty
+          expect(target_topic.reload.tags).to be_empty
+        end
+      end
+
+      it "skips legacy tag lookup when the user cannot edit tags" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:staff]
+        SiteSetting.max_tag_length = 5
+        target_topic = Fabricate(:topic_with_op, user: user)
+        Tag.expects(:visible).never
+
+        %w[change_tags append_tags].each do |type|
+          put "/topics/bulk.json",
+              params: {
+                topic_ids: [target_topic.id],
+                operation: {
+                  type: type,
+                  tags: ["ordinary-tag"],
+                },
+              },
+              as: :json
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["topic_ids"]).to be_empty
+          expect(target_topic.reload.tags).to be_empty
+        end
+      end
+
       it "ignores unused tag names in bulk operations" do
         SiteSetting.tagging_enabled = true
         SiteSetting.max_tag_length = 5

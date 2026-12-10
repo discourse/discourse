@@ -1200,7 +1200,11 @@ class TopicsController < ApplicationController
         .deep_symbolize_keys
 
     if %w[change_tags append_tags].include?(operation[:type]) && operation[:tag_ids].blank? &&
-         operation[:tags].is_a?(Array)
+         operation[:tags].is_a?(Array) &&
+         Topic
+           .where(id: topic_ids)
+           .includes(:category, :first_post)
+           .any? { |topic| guardian.can_edit_tags?(topic) }
       long_names =
         operation[:tags]
           .grep(String)
