@@ -72,14 +72,6 @@
       &:focus-visible {
         @include default-focus;
       }
-
-      &:not(.--disabled):active {
-        scale: 0.985;
-      }
-
-      @media (prefers-reduced-motion: no-preference) {
-        transition: scale calc(90ms * var(--d-select-motion, 1)) ease-out;
-      }
     }
 
     // A button-like trigger holding one value is as wide as that value, as a native select is.
@@ -605,8 +597,6 @@
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      transition: scale calc(90ms * var(--d-select-motion, 1)) ease-out;
-
       &::after {
         transition: opacity calc(120ms * var(--d-select-motion, 1)) ease-out;
       }
@@ -615,10 +605,6 @@
       &.--active::after {
         transition-duration: 0s;
       }
-    }
-
-    &:not([aria-disabled="true"]):active {
-      scale: 0.985;
     }
 
     &.--sticky {
