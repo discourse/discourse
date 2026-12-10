@@ -270,6 +270,34 @@ describe Jobs::GeneratePostImageCaptions do
     ).not_to include(post.id)
   end
 
+  it "captions an image that was skipped while it was missing from the post", :aggregate_failures do
+    AiPostImageCaption.create!(
+      post_id: post.id,
+      upload_id: upload.id,
+      base62_sha1: upload.base62_sha1,
+      locale: SiteSetting.default_locale,
+      attempts: DiscourseAi::PostImageCaptions::MAX_ATTEMPTS,
+      last_attempted_at: Time.zone.now,
+      last_error: DiscourseAi::PostImageCaptions::NOT_IN_POST_ERROR,
+    )
+
+    DiscourseAi::Completions::Llm.with_prepared_responses(["A now visible image"]) do
+      described_class.new.execute(
+        post_id: post.id,
+        locale: SiteSetting.default_locale,
+        base62_sha1s: [upload.base62_sha1],
+      )
+    end
+
+    image_caption = AiPostImageCaption.find_by(post_id: post.id, upload_id: upload.id)
+
+    expect(image_caption).to have_attributes(
+      description: "A now visible image",
+      attempts: 1,
+      last_error: nil,
+    )
+  end
+
   it "keeps a localized description when the localization is missing the image",
      :aggregate_failures do
     SiteSetting.content_localization_enabled = true

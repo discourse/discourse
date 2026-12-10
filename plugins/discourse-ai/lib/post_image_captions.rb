@@ -14,6 +14,7 @@ module DiscourseAi
     COOK_ENQUEUE_POST_MAX_AGE = 1.day
     BACKFILL_RUNS_PER_HOUR = 4
     MAX_CAPTION_LENGTH = 1_000
+    NOT_IN_POST_ERROR = "no_post_image_nodes"
 
     module_function
 
@@ -395,7 +396,7 @@ module DiscourseAi
       rows =
         AiPostImageCaption
           .where(post_id: post_id, locale: locale, base62_sha1: base62_sha1s)
-          .pluck(:base62_sha1, :description, :attempts, :last_attempted_at)
+          .pluck(:base62_sha1, :description, :attempts, :last_attempted_at, :last_error)
           .index_by(&:first)
 
       base62_sha1s.select do |base62_sha1|
@@ -405,8 +406,11 @@ module DiscourseAi
     end
 
     def retryable_row?(row)
-      _, description, attempts, last_attempted_at = row
+      _, description, attempts, last_attempted_at, last_error = row
       return false if description.present?
+      # Only called for images now in the post, so a skip recorded while it
+      # wasn't must not count against generation.
+      return true if last_error == NOT_IN_POST_ERROR
       return false if attempts.to_i >= MAX_ATTEMPTS
 
       last_attempted_at.blank? || last_attempted_at <= RETRY_AFTER.ago
@@ -478,7 +482,7 @@ module DiscourseAi
       return if upload.blank?
       return if current_base62_sha1s.include?(upload.base62_sha1)
 
-      record_attempt(post, upload, upload.base62_sha1, locale, error: "no_post_image_nodes")
+      record_attempt(post, upload, upload.base62_sha1, locale, error: NOT_IN_POST_ERROR)
     end
 
     def record_attempt(post, upload, base62_sha1, locale, description: nil, error: nil)
@@ -518,7 +522,12 @@ module DiscourseAi
             upload_id = EXCLUDED.upload_id,
             description = EXCLUDED.description,
             source = EXCLUDED.source,
-            attempts = ai_post_image_captions.attempts + 1,
+            attempts = CASE
+              WHEN ai_post_image_captions.last_error = :not_in_post_error
+                AND EXCLUDED.last_error IS DISTINCT FROM :not_in_post_error
+              THEN 1
+              ELSE ai_post_image_captions.attempts + 1
+            END,
             last_attempted_at = EXCLUDED.last_attempted_at,
             last_error = EXCLUDED.last_error,
             updated_at = EXCLUDED.updated_at
@@ -531,6 +540,7 @@ module DiscourseAi
         description: description,
         source: description.present? ? "ai" : "unknown",
         last_error: error,
+        not_in_post_error: NOT_IN_POST_ERROR,
         now: now,
       )
     end
