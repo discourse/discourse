@@ -121,6 +121,23 @@ RSpec.describe ReviewableAiChatMessage, type: :model do
         )
       end
 
+      it "keeps an AI chat message deleted by its author without DSA classification" do
+        chat_message.trash!(user)
+
+        action =
+          reviewable
+            .actions_for(moderator.guardian)
+            .to_a
+            .find { |review_action| review_action.server_action == "agree_and_keep_deleted" }
+        expect(action.dsa_classification_required).to eq(false)
+
+        expect {
+          expect(reviewable.perform(moderator, :agree_and_keep_deleted)).to be_success
+        }.not_to change(DsaStatementOfRecord, :count)
+
+        expect(chat_message.reload.trashed?).to eq(true)
+      end
+
       it "records a statement when agree_and_keep_deleted handles the AI chat message reviewable" do
         chat_message.trash!(moderator)
 

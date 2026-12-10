@@ -52,7 +52,7 @@ class ReviewableAiChatMessage < Reviewable
         :agree_and_keep_deleted,
         icon: "far-eye-slash",
         bundle: agree,
-        dsa_classification_required: true,
+        dsa_classification_required: !deleted_by_author?(chat_message),
       )
     else
       build_action(
@@ -160,6 +160,8 @@ class ReviewableAiChatMessage < Reviewable
   end
 
   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
+    return if action_id == :agree_and_keep_deleted && deleted_by_author?(chat_message)
+
     case action_id
     when :agree_and_delete, :delete_and_agree, :delete_and_ignore, :agree_and_keep_deleted,
          :agree_and_keep_hidden

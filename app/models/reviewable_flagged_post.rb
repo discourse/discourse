@@ -68,7 +68,7 @@ class ReviewableFlaggedPost < Reviewable
         :agree_and_keep_deleted,
         icon: "far-eye-slash",
         bundle: agree_bundle,
-        dsa_classification_required: true,
+        dsa_classification_required: !post_deleted_by_author?,
       )
     elsif post.hidden?
       build_action(
@@ -451,7 +451,13 @@ class ReviewableFlaggedPost < Reviewable
 
   private
 
+  def post_deleted_by_author?
+    post.user_deleted? || deleted_by_author?(post)
+  end
+
   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
+    return if action_id == :agree_and_keep_deleted && post_deleted_by_author?
+
     case action_id
     when :agree_and_edit
       {

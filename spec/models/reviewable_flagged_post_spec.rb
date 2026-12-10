@@ -1174,6 +1174,23 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
         )
       end
 
+      it "keeps a flagged post deleted by its author without DSA classification" do
+        post.update!(user_deleted: true)
+
+        action =
+          reviewable
+            .actions_for(admin.guardian)
+            .to_a
+            .find { |review_action| review_action.server_action == "agree_and_keep_deleted" }
+        expect(action.dsa_classification_required).to eq(false)
+
+        expect {
+          expect(reviewable.perform(admin, :agree_and_keep_deleted)).to be_success
+        }.not_to change(DsaStatementOfRecord, :count)
+
+        expect(post.reload.user_deleted?).to eq(true)
+      end
+
       it "records a statement when agree_and_keep_deleted handles the flagged post reviewable" do
         post.trash!(admin)
 
