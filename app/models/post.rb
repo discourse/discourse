@@ -77,7 +77,6 @@ class Post < ActiveRecord::Base
   before_save :ensure_edit_reason_length
   before_create :enforce_interactive_bot_post_limits
   after_commit :index_search
-  after_commit :destroy_same_language_localizations, on: :update, if: :saved_change_to_locale?
 
   # We can pass several creating options to a post via attributes
   attr_accessor :image_sizes,

@@ -45,11 +45,15 @@ module Localizable
     LocaleNormalizer.is_same?(locale, I18n.locale)
   end
 
-  # A localization in the record's own language is never shown, and goes
-  # stale as soon as the record's language changes to match it.
+  # A localization in the record's own language is never shown. Callers own
+  # the permission check, since this deletes other users' translations.
   def destroy_same_language_localizations
-    return if locale.blank?
+    base_language = locale.to_s.downcase.tr("-", "_").split("_").first
+    return if base_language.blank?
 
-    localizations.matching_locale(locale).destroy_all
+    localizations.where(
+      "split_part(lower(replace(locale, '-', '_')), '_', 1) = ?",
+      base_language,
+    ).destroy_all
   end
 end

@@ -4399,18 +4399,6 @@ RSpec.describe Topic do
     end
   end
 
-  describe "#update!" do
-    it "destroys localizations in the new language when the topic's locale changes" do
-      topic = Fabricate(:topic, locale: "en")
-      Fabricate(:topic_localization, topic:, locale: "ja")
-      es_localization = Fabricate(:topic_localization, topic:, locale: "es")
-
-      topic.update!(locale: "ja_JP")
-
-      expect(topic.localizations.reload).to contain_exactly(es_localization)
-    end
-  end
-
   describe "#has_localization?" do
     it "returns true if the topic has localization" do
       topic = Fabricate(:topic)

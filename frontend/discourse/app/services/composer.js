@@ -31,6 +31,7 @@ import getURL from "discourse/lib/get-url";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 import { wantsNewWindow } from "discourse/lib/intercept-click";
 import discourseLater from "discourse/lib/later";
+import { isSameLocale } from "discourse/lib/locale-normalizer";
 import { buildQuote } from "discourse/lib/quote";
 import { emojiUnescape } from "discourse/lib/text";
 import { applyValueTransformer } from "discourse/lib/transformer";
@@ -1614,7 +1615,10 @@ export default class ComposerService extends Service {
         this.model.reply
       );
 
-      if (this.model.post.firstPost) {
+      if (
+        this.model.post.firstPost &&
+        !isSameLocale(this.selectedTranslationLocale, this.model.topic?.locale)
+      ) {
         await TopicLocalization.createOrUpdate(
           this.model.post.topic_id,
           this.selectedTranslationLocale,
@@ -1632,6 +1636,7 @@ export default class ComposerService extends Service {
       });
       this.selectedTranslationLocale = null;
     } catch (e) {
+      this.set("model.loading", false);
       popupAjaxError(e);
     }
   }

@@ -3056,16 +3056,25 @@ RSpec.describe Post do
     end
   end
 
-  describe "#update!" do
-    it "destroys localizations in the new language when the post's locale changes" do
-      post = Fabricate(:post, locale: "en")
-      Fabricate(:post_localization, post:, locale: "ja")
-      Fabricate(:post_localization, post:, locale: "ja_JP")
+  describe "#destroy_same_language_localizations" do
+    it "destroys localizations sharing the post's base language" do
+      post = Fabricate(:post, locale: "pt-BR")
+      Fabricate(:post_localization, post:, locale: "pt")
+      Fabricate(:post_localization, post:, locale: "pt_BR")
       es_localization = Fabricate(:post_localization, post:, locale: "es")
 
-      post.update!(locale: "ja")
+      post.destroy_same_language_localizations
 
       expect(post.localizations.reload).to contain_exactly(es_localization)
+    end
+
+    it "treats SQL wildcards in the post's locale literally" do
+      post = Fabricate(:post, locale: "%")
+      localization = Fabricate(:post_localization, post:, locale: "es")
+
+      post.destroy_same_language_localizations
+
+      expect(post.localizations.reload).to contain_exactly(localization)
     end
   end
 

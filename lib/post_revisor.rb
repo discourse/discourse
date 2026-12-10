@@ -729,6 +729,11 @@ class PostRevisor
     @post_changes = @post.previous_changes.slice(*POST_TRACKED_FIELDS) if @post_successfully_saved
     @post.link_post_uploads
 
+    if @post_successfully_saved && @post_changes.key?("locale") &&
+         guardian.can_localize_post?(@post)
+      @post.destroy_same_language_localizations
+    end
+
     if @post_successfully_saved
       @post.save_reply_relationships
       cleanup_previous_reply_to_relationship
