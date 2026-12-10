@@ -1,25 +1,39 @@
+import Helper from "@ember/component/helper";
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 
-/** The caret's markup by glyph and turn, so a caret re-rendered unchanged keeps its element. */
-const CARET_MARKUP = new Map<string, ReturnType<typeof dIcon>>();
+type IconMarkup = ReturnType<typeof dIcon>;
+
+interface CaretMarkupSignature {
+  Args: { Positional: [caret: string, turn: string | undefined] };
+  Return: IconMarkup;
+}
 
 /**
- * The caret's markup. The trigger's arguments are recomputed whenever the value changes, and
- * fresh markup would replace the element, replaying the stylesheet's entrance animation.
+ * Draws the caret, and reuses its last markup while the glyph and turn stay the same.
  *
- * @param caret - The caret's icon ID.
- * @param turn - The modifier class that turns it while the list is open, if any.
- * @returns The same markup for the same glyph and turn.
+ * The engine recomputes the caret on every value change, because extensions may base it on
+ * the value. Glimmer replaces trusted markup whenever it gets a new object, even an identical
+ * one, and a new element would replay the stylesheet's entrance.
  */
-function caretMarkup(caret: string, turn: string | undefined) {
-  const key = `${caret} ${turn ?? ""}`;
-  let markup = CARET_MARKUP.get(key);
-  if (!markup) {
-    markup = dIcon(caret, { class: `d-select__caret ${turn ?? ""}`.trim() });
-    CARET_MARKUP.set(key, markup);
+class CaretMarkup extends Helper<CaretMarkupSignature> {
+  #caret?: string;
+  #markup?: IconMarkup;
+  #turn?: string;
+
+  compute([
+    caret,
+    turn,
+  ]: CaretMarkupSignature["Args"]["Positional"]): IconMarkup {
+    if (!this.#markup || caret !== this.#caret || turn !== this.#turn) {
+      this.#caret = caret;
+      this.#turn = turn;
+      this.#markup = dIcon(caret, {
+        class: `d-select__caret ${turn ?? ""}`.trim(),
+      });
+    }
+    return this.#markup;
   }
-  return markup;
 }
 
 interface TriggerFrameSignature {
@@ -119,7 +133,7 @@ const TriggerFrame: TemplateOnlyComponent<TriggerFrameSignature> = <template>
   {{#if @pending}}
     {{dIcon "spinner" class="d-select__pending-icon"}}
   {{else if @showCaret}}
-    {{caretMarkup @caret @caretTurn}}
+    {{CaretMarkup @caret @caretTurn}}
   {{/if}}
 </template>;
 
