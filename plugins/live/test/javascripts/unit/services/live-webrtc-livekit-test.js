@@ -29,6 +29,7 @@ const SAFE_PEER_TIMING = {
 };
 
 class LiveRoomsStub extends Service {
+  signalSubscriptions = [];
   #roomHandlers = new Map();
   #roomsById = new Map();
 
@@ -61,6 +62,10 @@ class LiveRoomsStub extends Service {
     if (!callbacks.size) {
       this.#roomHandlers.delete(roomId);
     }
+  }
+
+  subscribeToSignals(roomId, lastId) {
+    this.signalSubscriptions.push({ roomId, lastId });
   }
 
   emit(roomId, payload) {

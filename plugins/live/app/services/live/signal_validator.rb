@@ -16,6 +16,9 @@ module Live
     # room's effective capacity usually lowers this further.
     MAX_RECIPIENTS = 199
     MAX_TOTAL_BYTES = 1_048_576
+    # MessageBus retains one envelope per recipient, so each batch is capped
+    # on its own. A full-size SDP plus a batch of candidates still fits.
+    MAX_BATCH_BYTES = 65_536
 
     def self.parse!(payload, room:)
       new(payload, room: room).parse!
@@ -47,7 +50,10 @@ module Live
       end
 
       reject! if batches.size > max_recipients
-      batches.each_value { |events| reject! if events.size > MAX_EVENTS_PER_RECIPIENT }
+      batches.each_value do |events|
+        reject! if events.size > MAX_EVENTS_PER_RECIPIENT
+        reject! if events.to_json.bytesize > MAX_BATCH_BYTES
+      end
 
       batches.map { |recipient_id, events| { recipient_id: recipient_id, events: events } }
     end
@@ -91,7 +97,7 @@ module Live
         reject! unless event.keys.sort == %i[sdp type]
         sdp = event[:sdp]
         reject! unless sdp.is_a?(String) && sdp.present?
-        track_bytes!(sdp.bytesize, MAX_SDP_BYTES)
+        track_bytes!(encoded_bytes(sdp), MAX_SDP_BYTES)
         { type: type, sdp: sdp }
       when "candidate"
         reject! unless event.keys.sort == %i[candidate type]
@@ -108,6 +114,12 @@ module Live
       reject! if bytes > limit
       @total_bytes += bytes
       reject! if @total_bytes > MAX_TOTAL_BYTES
+    end
+
+    # Limits bound what MessageBus stores, and JSON escaping can make a string
+    # several times longer than its raw bytes.
+    def encoded_bytes(value)
+      value.to_json.bytesize - 2
     end
 
     def scalar?(value)
