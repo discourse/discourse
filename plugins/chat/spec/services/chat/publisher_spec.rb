@@ -366,6 +366,24 @@ describe Chat::Publisher do
         )
       end
 
+      it "preserves delivery for chat-eligible administrators with explicit readonly access" do
+        SiteSetting.suppress_secured_categories_from_admin = true
+        SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+        group = Fabricate(:group)
+        category = Fabricate(:private_category, group: group)
+        category.category_groups.update_all(
+          permission_type: CategoryGroup.permission_types[:readonly],
+        )
+        restricted_channel = Fabricate(:category_channel, chatable: category)
+        admin = Fabricate(:admin)
+        group.add(admin)
+
+        expect(described_class.permissions(restricted_channel)).to eq(
+          group_ids: [],
+          user_ids: [admin.id],
+        )
+      end
+
       it "keeps restricted category publications bounded when no groups can post" do
         SiteSetting.suppress_secured_categories_from_admin = true
         category = Fabricate(:private_category, group: Fabricate(:group))

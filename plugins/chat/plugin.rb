@@ -53,7 +53,13 @@ after_initialize do
   MessageBus.group_ids_lookup do |env|
     host = RailsMultisite::ConnectionManagement.host(env)
     RailsMultisite::ConnectionManagement.with_hostname(host) do
-      Chat.message_bus_group_ids_for(original_message_bus_group_ids_lookup&.call(env))
+      group_ids = original_message_bus_group_ids_lookup&.call(env)
+      user =
+        if SiteSetting.suppress_secured_categories_from_admin &&
+             MessageBus.is_admin_lookup.call(env)
+          CurrentUser.lookup_from_env(env)
+        end
+      Chat.message_bus_group_ids_for(group_ids, user: user)
     end
   end
 

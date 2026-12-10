@@ -599,9 +599,10 @@ module Chat
           channel.allowed_group_ids.map do |group_id|
             Chat.restricted_category_message_bus_audience_id(group_id)
           end
-        return { user_ids: [Discourse::SYSTEM_USER_ID] } if group_ids.empty?
+        user_ids = channel.allowed_user_ids.presence
+        return { user_ids: [Discourse::SYSTEM_USER_ID] } if group_ids.empty? && user_ids.blank?
 
-        return { group_ids:, user_ids: channel.allowed_user_ids.presence }.compact
+        return { group_ids:, user_ids: }.compact
       end
 
       group_ids = channel.allowed_group_ids.presence

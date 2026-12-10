@@ -32,11 +32,20 @@ module Chat
       allowed_group_ids.include?(Group::AUTO_GROUPS[:anonymous_users])
   end
 
-  def self.message_bus_group_ids_for(group_ids)
+  def self.message_bus_group_ids_for(group_ids, user: nil)
     return group_ids if group_ids.blank? || !SiteSetting.chat_enabled
-    return group_ids if (group_ids & message_bus_allowed_group_ids).blank?
 
-    group_ids + group_ids.map { |group_id| restricted_category_message_bus_audience_id(group_id) }
+    chat_group_ids = group_ids
+    if user&.admin? && SiteSetting.suppress_secured_categories_from_admin
+      chat_group_ids = user.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]]
+      if !SiteSetting.granular_anonymous_and_logged_in_groups_permissions
+        chat_group_ids |= [Group::AUTO_GROUPS[:everyone]]
+      end
+    end
+    return group_ids if (chat_group_ids & message_bus_allowed_group_ids).blank?
+
+    group_ids +
+      chat_group_ids.map { |group_id| restricted_category_message_bus_audience_id(group_id) }
   end
 
   def self.restricted_category_message_bus_audience_id(group_id)

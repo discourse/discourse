@@ -37,8 +37,29 @@ RSpec.describe Chat::CategoryChannel do
   end
 
   describe "#allowed_user_ids" do
-    it "always returns nothing" do
+    it "returns nothing for public channels" do
       expect(channel.allowed_user_ids).to be_nil
+    end
+
+    it "includes only chat-eligible administrators with category access when suppression is enabled" do
+      SiteSetting.chat_enabled = true
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      SiteSetting.suppress_secured_categories_from_admin = true
+      group = Fabricate(:group)
+      category = Fabricate(:private_category, group: group)
+      category.category_groups.update_all(
+        permission_type: CategoryGroup.permission_types[:readonly],
+      )
+      restricted_channel = Fabricate(:category_channel, chatable: category)
+      admin = Fabricate(:admin)
+      Fabricate(:admin)
+      group.add(admin)
+
+      expect(admin.guardian.can_join_chat_channel?(restricted_channel)).to eq(true)
+      expect(restricted_channel.allowed_user_ids).to contain_exactly(admin.id)
+
+      SiteSetting.chat_allowed_groups = Fabricate(:group).id
+      expect(restricted_channel.allowed_user_ids).to be_empty
     end
   end
 

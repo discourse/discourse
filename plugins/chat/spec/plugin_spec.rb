@@ -8,6 +8,38 @@ describe Chat do
     SiteSetting.chat_enabled = true
   end
 
+  describe "MessageBus group lookup" do
+    it "builds suppressed administrator chat audiences from actual memberships without changing core groups" do
+      SiteSetting.suppress_secured_categories_from_admin = true
+      SiteSetting.granular_anonymous_and_logged_in_groups_permissions = true
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      admin = Fabricate(:admin)
+      group = Fabricate(:group)
+      group.add(admin)
+      core_group_ids = Group.pluck(:id) + [Group::AUTO_GROUPS[:logged_in_users]]
+      env = Rack::MockRequest.env_for(Discourse.base_url)
+      env["__mb"] = { group_ids: core_group_ids, is_admin: true }
+      allow(CurrentUser).to receive(:lookup_from_env).with(env).and_return(admin)
+
+      expect(MessageBus.group_ids_lookup.call(env)).to contain_exactly(
+        *core_group_ids,
+        *(admin.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]]).map do |group_id|
+          Chat.restricted_category_message_bus_audience_id(group_id)
+        end,
+      )
+    end
+
+    it "does not grant chat eligibility from the core administrator all-groups override" do
+      SiteSetting.suppress_secured_categories_from_admin = true
+      admin = Fabricate(:admin)
+      chat_group = Fabricate(:group)
+      SiteSetting.chat_allowed_groups = chat_group.id
+      core_group_ids = Group.pluck(:id)
+
+      expect(Chat.message_bus_group_ids_for(core_group_ids, user: admin)).to eq(core_group_ids)
+    end
+  end
+
   describe "register_upload_unused" do
     fab!(:chat_channel) { Fabricate(:chat_channel, chatable: Fabricate(:category)) }
     fab!(:user)

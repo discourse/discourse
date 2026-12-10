@@ -33,6 +33,14 @@ module Chat
       group_ids
     end
 
+    def allowed_user_ids
+      return if !read_restricted? || !SiteSetting.suppress_secured_categories_from_admin
+
+      User
+        .where(admin: true)
+        .filter_map { |user| user.id if user.guardian.can_join_chat_channel?(self) }
+    end
+
     def title(_ = nil)
       name.presence || category.name
     end
