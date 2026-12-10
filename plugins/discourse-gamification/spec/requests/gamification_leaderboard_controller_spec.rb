@@ -132,6 +132,28 @@ RSpec.describe DiscourseGamification::GamificationLeaderboardController do
       expect(data["users"].count).to eq(1)
     end
 
+    it "returns only the personal rank when user_limit is zero" do
+      DiscourseGamification::LeaderboardCachedView.new(leaderboard).create
+
+      get "/leaderboard/#{leaderboard.id}.json", params: { user_limit: 0 }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["users"]).to eq([])
+      expect(response.parsed_body.dig("personal", "user", "id")).to eq(current_user.id)
+      expect(response.parsed_body.dig("personal", "position")).to be_present
+    end
+
+    it "caps user_limit at the page size" do
+      DiscourseGamification::LeaderboardCachedView.new(leaderboard).create
+
+      stub_const(DiscourseGamification::GamificationLeaderboard, "PAGE_SIZE", 2) do
+        get "/leaderboard/#{leaderboard.id}.json", params: { user_limit: 3 }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["users"].size).to eq(2)
+      end
+    end
+
     it "only returns users that are a part of a group within included_groups_ids" do
       # multiple scores present
       expect(DiscourseGamification::GamificationLeaderboardScore.all.map(&:user_id)).to include(

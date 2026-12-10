@@ -529,6 +529,28 @@ describe PostRevisor do
       expect(post.locale).to eq("ja")
     end
 
+    it "destroys localizations in the new language when the editor can localize the post" do
+      SiteSetting.content_localization_enabled = true
+      post = Fabricate(:post, locale: "en")
+      Fabricate(:post_localization, post:, locale: "ja")
+      es_localization = Fabricate(:post_localization, post:, locale: "es")
+
+      PostRevisor.new(post).revise!(Fabricate(:admin), locale: "ja")
+
+      expect(post.localizations.reload).to contain_exactly(es_localization)
+    end
+
+    it "keeps localizations when the editor cannot localize the post" do
+      SiteSetting.content_localization_enabled = true
+      post = Fabricate(:post, locale: "en", wiki: true)
+      ja_localization = Fabricate(:post_localization, post:, locale: "ja")
+
+      PostRevisor.new(post).revise!(Fabricate(:user, trust_level: TrustLevel[1]), locale: "ja")
+
+      expect(post.reload.locale).to eq("ja")
+      expect(post.localizations.reload).to contain_exactly(ja_localization)
+    end
+
     it "keeps the topic locale unchanged when editing the first post locale" do
       post = Fabricate(:post, locale: "en")
       post.topic.update!(locale: "fr")

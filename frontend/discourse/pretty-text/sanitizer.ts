@@ -139,7 +139,7 @@ export function isAllowListedAttr(
   name: string,
   value: string
 ): boolean {
-  const forAttr = forTag[name];
+  const forAttr = Object.hasOwn(forTag, name) ? forTag[name] : undefined;
 
   return !!(
     (forAttr && (forAttr.includes("*") || forAttr.includes(value))) ||

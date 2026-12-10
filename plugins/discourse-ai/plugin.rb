@@ -347,7 +347,12 @@ after_initialize do
   end
 
   on(:post_process_localized_cooked) do |doc, post, post_localization|
-    DiscourseAi::PostImageCaptions.process_cooked(doc, post, locale: post_localization.locale)
+    DiscourseAi::PostImageCaptions.process_cooked(
+      doc,
+      post,
+      locale: post_localization.locale,
+      localized: true,
+    )
   end
 
   register_modifier(:deliver_push_notification_localization_pending) do |pending, post, user|

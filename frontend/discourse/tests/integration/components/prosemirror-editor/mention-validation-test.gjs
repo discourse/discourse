@@ -10,6 +10,70 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
+    test("mention warnings escape text values", async function (assert) {
+      const bodies = [];
+      let view;
+      const onSetup = (editor) => {
+        view = editor.view;
+      };
+      const onMentionWarning = (body) => bodies.push(body);
+      pretender.get("/composer/mentions", () =>
+        response({
+          users: ["user & name"],
+          user_reasons: { "user & name": "category & topic" },
+          groups: {
+            "small & group": { user_count: 1 },
+            "large & group": { user_count: 5 },
+            "limited & group": { user_count: 10, notified_count: 10 },
+            "hidden & group": { user_count: 1, notified_count: 1 },
+          },
+          group_reasons: { "hidden & group": "not_mentionable" },
+          max_users_notified_per_group_mention: 5,
+        })
+      );
+      await render(
+        <template>
+          <ProsemirrorEditor
+            @onMentionWarning={{onMentionWarning}}
+            @onSetup={{onSetup}}
+            @value=""
+          />
+        </template>
+      );
+
+      const names = [
+        "user & name",
+        "small & group",
+        "large & group",
+        "limited & group",
+        "hidden & group",
+      ];
+      view.dispatch(
+        view.state.tr.insert(
+          1,
+          names.map((name) => view.state.schema.nodes.mention.create({ name }))
+        )
+      );
+      await settled();
+
+      assert.strictEqual(bodies.length, names.length);
+      assert.true(bodies[0].includes("category &amp; topic"));
+      for (const [index, name] of names.slice(1).entries()) {
+        assert.true(
+          bodies[index + 1].includes(name.replace("&", "&amp;")),
+          `escapes the label for ${name}`
+        );
+      }
+      for (const [index, name] of names.slice(1, 4).entries()) {
+        assert.true(
+          bodies[index + 1].includes(
+            `/g/${name.replace("&", "&amp;")}/members`
+          ),
+          `escapes the link for ${name}`
+        );
+      }
+    });
+
     test("a late lookup preserves replacement text and validates new mentions", async function (assert) {
       const value = tracked("");
       let pendingRequest;

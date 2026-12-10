@@ -2222,6 +2222,58 @@ RSpec.describe PostsController do
           I18n.t("activerecord.errors.models.topic.attributes.base.unable_to_unlist"),
         )
       end
+
+      it "keeps content validation for single-user member API keys" do
+        user_key = ApiKey.create!(user: user).key
+
+        post "/posts.json",
+             params: {
+               title: "short",
+               raw: "This is an ordinary post body",
+               skip_validations: true,
+             },
+             headers: {
+               HTTP_API_KEY: user_key,
+             }
+
+        expect(response.status).to eq(422)
+        expect(Topic.exists?(user: user, title: "short")).to eq(false)
+      end
+
+      it "allows admin API keys to skip content validation" do
+        admin_key = ApiKey.create!(user: admin).key
+
+        post "/posts.json",
+             params: {
+               title: "short",
+               raw: "This is an ordinary post body",
+               skip_validations: true,
+             },
+             headers: {
+               HTTP_API_KEY: admin_key,
+             }
+
+        expect(response.status).to eq(200)
+        expect(Topic.find(response.parsed_body["topic_id"]).title).to eq("short")
+      end
+
+      it "allows all-user API keys to skip content validation" do
+        master_key = Fabricate(:api_key).key
+
+        post "/posts.json",
+             params: {
+               title: "short",
+               raw: "This is an ordinary post body",
+               skip_validations: true,
+             },
+             headers: {
+               HTTP_API_KEY: master_key,
+               HTTP_API_USERNAME: user.username,
+             }
+
+        expect(response.status).to eq(200)
+        expect(Topic.find(response.parsed_body["topic_id"]).title).to eq("short")
+      end
     end
 
     describe "when logged in" do
