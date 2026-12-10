@@ -21,6 +21,7 @@ import htmlClass from "discourse/helpers/html-class";
 import lazyHash from "discourse/helpers/lazy-hash";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
+import { isSameLocale } from "discourse/lib/locale-normalizer";
 import {
   dampenedOverdrag,
   shouldDeferSwipeToContent,
@@ -116,7 +117,7 @@ export default class ComposerContainer extends Component {
     const originalPostLocale = this.composer.model?.post?.locale;
 
     return this.siteSettings.available_content_localization_locales
-      .filter(({ value }) => value !== originalPostLocale)
+      .filter(({ value }) => !isSameLocale(value, originalPostLocale))
       .map(({ value }) => ({
         name: this.languageNameLookup.getLanguageName(value),
         value,

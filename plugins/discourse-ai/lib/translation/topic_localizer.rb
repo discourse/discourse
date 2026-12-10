@@ -11,7 +11,10 @@ module DiscourseAi
         topic_title_llm_model: nil,
         post_raw_llm_model: nil
       )
-        return if topic.blank? || target_locale.blank? || topic.locale == target_locale.to_s
+        if topic.blank? || target_locale.blank? ||
+             LocaleNormalizer.is_same?(topic.locale, target_locale)
+          return
+        end
 
         target_locale = target_locale.to_s.sub("-", "_")
 
