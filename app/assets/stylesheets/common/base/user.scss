@@ -1665,8 +1665,3 @@
     gap: 0.5em;
   }
 }
-
-// The switcher's trigger fits the group's name, so the list needs its own floor.
-.d-select__content[data-identifier="group-dropdown"] {
-  --d-select-menu-min-width: 16em;
-}

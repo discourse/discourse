@@ -144,22 +144,6 @@ module(
         assert.dom(".d-select__panel .d-icon-magnifying-glass").exists();
       });
 
-      test("tag drop parity: the panel is at least 16em wide", async function (assert) {
-        await render(
-          <template>
-            <div style="width: 80px"><DSelectTagFilter /></div>
-          </template>
-        );
-        await click(".d-select__trigger");
-
-        const content = find(".d-select__content");
-        const em = parseFloat(getComputedStyle(content).fontSize);
-        assert.true(
-          content.offsetWidth >= 16 * em - 0.5,
-          `the panel is ${content.offsetWidth / em}em wide`
-        );
-      });
-
       test("tag drop parity: a long tag keeps its count on its line", async function (assert) {
         getOwner(this)
           .lookup("service:site")

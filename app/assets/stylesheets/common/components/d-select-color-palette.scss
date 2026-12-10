@@ -82,10 +82,12 @@
   }
 }
 
-.d-select__content.--kind-select-color-palette,
 .d-select-color-palette-list {
   --d-select-menu-min-width: 20em;
+}
 
+.d-select__content.--kind-select-color-palette,
+.d-select-color-palette-list {
   .d-select__option-content {
     position: relative;
   }

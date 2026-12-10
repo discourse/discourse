@@ -63,8 +63,6 @@
   .revision-visibility-content,
   .user-notifications-dropdown-content
 ) {
-  --d-select-menu-min-width: 26em;
-
   // The described levels are few, so they all show without scrolling.
   .d-virtual-list {
     max-height: none;

@@ -82,11 +82,7 @@
   }
 }
 
-// The filter's trigger is a short label and its windowed list cannot size the overlay to the
-// longest category, so the overlay gets a wider floor than the select default.
 .d-select__content.--kind-select-category-filter {
-  --d-select-menu-min-width: 16em;
-
   .badge-category__wrapper {
     font-size: var(--font-0);
     max-width: 260px;

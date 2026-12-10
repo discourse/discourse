@@ -52,12 +52,9 @@
   }
 }
 
-// Wide enough for the longest dates, so the panel doesn't take the trigger's narrower width.
 // The six periods, each with its dates beneath, are listed without scrolling; the panel's own
 // height cap still applies.
 .d-select__content.--kind-select-period {
-  --d-select-menu-min-width: 18em;
-
   .d-select__panel .d-virtual-list {
     max-height: none;
   }
