@@ -31,6 +31,18 @@ const CARET_DIRECTIONS: Record<string, number> = {
   up: 270,
 };
 
+/**
+ * Icon families whose directions are one glyph turned, and whose sideways glyphs right-to-left
+ * layouts mirror (`rtl.scss`), which the stylesheet's quarter turns rely on. Other pairs swap.
+ */
+const TURNING_CARETS = new Set([
+  "angle",
+  "angles",
+  "arrow",
+  "caret",
+  "chevron",
+]);
+
 /** The caret modifier for each clockwise turn from the closed glyph to the open one. */
 const CARET_TURNS: Record<number, string> = {
   90: "--turn-cw",
@@ -39,8 +51,8 @@ const CARET_TURNS: Record<number, string> = {
 };
 
 /**
- * The modifier that turns the closed caret into the open one, when the two are one glyph
- * pointing two ways, such as `angle-down` and `angle-up`.
+ * The modifier that turns the closed caret into the open one, when the two are one glyph of
+ * {@link TURNING_CARETS} pointing two ways, such as `angle-down` and `angle-up`.
  *
  * @param closed - The icon shown while the list is closed.
  * @param open - The icon shown while the list is open.
@@ -49,7 +61,7 @@ const CARET_TURNS: Record<number, string> = {
 function caretTurn(closed: string, open: string): string | undefined {
   const from = /^(.+)-(up|down|left|right)$/.exec(closed);
   const to = /^(.+)-(up|down|left|right)$/.exec(open);
-  if (!from || !to || from[1] !== to[1]) {
+  if (!from || !to || from[1] !== to[1] || !TURNING_CARETS.has(from[1]!)) {
     return undefined;
   }
   const degrees =

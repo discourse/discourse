@@ -524,6 +524,25 @@ module(
         kept: true,
       },
       {
+        name: "@caretIcon pair whose glyphs aren't one glyph turned swaps",
+        caretIcon: { open: "hand-point-down", closed: "hand-point-right" },
+        closed: "hand-point-right",
+        open: "hand-point-down",
+        turn: "none",
+        kept: false,
+      },
+      {
+        name: "@caretIcon sideways pair that right-to-left layouts don't mirror swaps",
+        caretIcon: {
+          open: "circle-chevron-down",
+          closed: "circle-chevron-right",
+        },
+        closed: "circle-chevron-right",
+        open: "circle-chevron-down",
+        turn: "none",
+        kept: false,
+      },
+      {
         name: "@caretIcon string uses one glyph in both states",
         caretIcon: "caret-down",
         closed: "caret-down",
