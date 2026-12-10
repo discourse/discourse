@@ -670,6 +670,8 @@ after_initialize do
   end
   register_stat("chat_threaded_messages") { Chat::Statistics.threaded_messages }
 
+  register_member_onboarding_link_type(:chat, path_prefix: "/chat/c/")
+
   # Make sure to update spec/system/hashtag_autocomplete_spec.rb when changing this.
   register_hashtag_data_source(Chat::ChannelHashtagDataSource)
   register_hashtag_content_store(Chat::MessageHashtagStore)

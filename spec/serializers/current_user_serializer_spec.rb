@@ -732,4 +732,31 @@ RSpec.describe CurrentUserSerializer do
       expect(serialize_for(admin)[:has_new_upcoming_changes]).to eq(true)
     end
   end
+
+  describe "#member_onboarding_checklist" do
+    before { SiteSetting.enable_member_onboarding = true }
+
+    it "includes the member's checklist when member onboarding is enabled" do
+      checklist = serializer.as_json[:member_onboarding_checklist]
+
+      expect(checklist[:items].map { |item| item[:id] }).to eq(
+        MemberOnboarding::Checklist.load.items.map(&:id),
+      )
+      expect(checklist).to include(completed_ids: [], minimized: false, dismissed: false)
+    end
+
+    it "is not included when member onboarding is disabled" do
+      SiteSetting.enable_member_onboarding = false
+
+      expect(serializer.as_json).not_to have_key(:member_onboarding_checklist)
+    end
+
+    it "is not included once the member dismissed the checklist" do
+      MemberOnboarding::UpdateProgress.call(params: { dismissed: true }, guardian: user.guardian)
+
+      expect(
+        described_class.new(user.reload, scope: guardian, root: false).as_json,
+      ).not_to have_key(:member_onboarding_checklist)
+    end
+  end
 end

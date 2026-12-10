@@ -3015,6 +3015,14 @@ en:
         content: "Here are some topics we think you might like to read next."
 
     loading: "Loading…"
+    member_onboarding:
+      title: "Your onboarding checklist"
+      progress: "%{count} of %{total} complete"
+      minimize: "Minimize"
+      expand: "Expand"
+      dismiss: "Dismiss checklist"
+      dismiss_completion: "Dismiss"
+      complete: "Well done! You’ve completed your onboarding checklist."
     errors:
       prev_page: "while trying to load"
       reasons:
@@ -7493,6 +7501,37 @@ en:
               other: "You’ve updated the default text size. Would you like to apply this change to %{count} existing users?"
             modal_yes: "Yes"
             modal_no: "No, only apply going forward"
+
+        member_onboarding:
+          title: "Member onboarding"
+          header_description: "Show new members a checklist of first steps that you choose."
+          description: "Choose the items members see in their onboarding checklist. Changes save automatically."
+          items: "Checklist items"
+          preview: "Member preview"
+          add_item: "Add checklist item"
+          edit_item: "Edit checklist item"
+          reset_preview: "Reset preview"
+          save_item: "Save item"
+          saved: "Checklist saved."
+          empty: "Add your first checklist item to welcome new members."
+          remove_confirm: "Remove “%{title}” from the checklist?"
+          suggestions: "Suggested items"
+          suggestions_description: "Add suggested items to your checklist. A suggested item you remove comes back here."
+          suggestions_empty: "All suggested items are in the checklist."
+          add: "Add"
+          fields:
+            title: "Title"
+            description: "Description"
+            link_type: "Link destination"
+            url: "Link"
+            button_text: "Button text"
+          links:
+            custom: "Custom URL"
+            category: "Category"
+            topic: "Topic"
+            profile: "Member’s profile settings"
+            notifications: "Member’s notification settings"
+            account: "Member’s account settings"
 
         welcome_banner:
           title: "Welcome banner"

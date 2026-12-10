@@ -178,6 +178,7 @@ TEXT
         :onboarding,
         :category_types,
         :mcp,
+        :member_onboarding,
       )
     end
 

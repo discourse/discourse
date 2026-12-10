@@ -86,6 +86,7 @@ import {
   registerHighlightJSPlugin,
 } from "discourse/lib/highlight-syntax";
 import { registerIconRenderer, replaceIcon } from "discourse/lib/icon-library";
+import { registerMemberOnboardingLinkType } from "discourse/lib/member-onboarding-link-types";
 import { registerMobileFooterTab } from "discourse/lib/mobile-tab-bar";
 import {
   defineModelAccessor,
@@ -3640,6 +3641,22 @@ class _PluginApi {
    */
   registerMoreTopicsTab(tab) {
     registeredTabs.push(tab);
+  }
+
+  /**
+   * Adds a link destination to the member onboarding checklist editor. The
+   * server must accept the type too, see `register_member_onboarding_link_type`.
+   *
+   * The component receives `@value` (the current link), `@onChange(url)`,
+   * `@disabled` and `@id`.
+   *
+   * @param {Object} linkType
+   * @param {string} linkType.type - identifier matching the server registration
+   * @param {string} linkType.label - translation key for the destination name
+   * @param {Class} linkType.component - control that picks the link
+   */
+  registerMemberOnboardingLinkType(linkType) {
+    registerMemberOnboardingLinkType(linkType);
   }
 
   /**

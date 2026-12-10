@@ -1744,6 +1744,27 @@ en:
       used: "Flag cannot be updated or deleted because has already been used."
       unique_name: "Flag name must be unique"
   reports:
+    member_onboarding:
+      title: "Member onboarding"
+      description: "Counts members who first saw the onboarding checklist in the selected period, and what they did next. Each row counts a member once, even if they later unchecked an item."
+      labels:
+        activity: "Onboarding activity"
+        members: "Members"
+      metrics:
+        seen: "Seen the checklist"
+        clicked: "Clicked at least one item link"
+        clicked_all: "Clicked all item links"
+        engaged: "Completed at least one item"
+        completed: "Completed all items"
+        dismissed: "Dismissed the checklist"
+        dismissed_without_completion: "Dismissed without completing any items"
+    member_onboarding_items:
+      title: "Member onboarding item completions"
+      description: "For members who first saw the onboarding checklist in the selected period, counts who clicked each item’s link and who marked it complete. An item still counts after a member unchecks it. Removed items appear by ID."
+      labels:
+        item: "Checklist item"
+        clicked: "Clicked item link"
+        completed: "Marked item complete"
     default:
       labels:
         count: Count
@@ -3349,6 +3370,7 @@ en:
     prioritize_recently_used_tags: "When adding tags while creating or editing a topic, show the tags the member has recently used on their own topics at the top of the list, before the most popular tags of the forum."
     experimental_impersonation_time_limit_minutes: "How long before an impersonation session is automatically ended."
     page_loading_indicator: "Configure the loading indicator which appears during page navigations within Discourse. 'Spinner' is a full page indicator. 'Slider' shows a narrow bar at the top of the screen."
+    enable_member_onboarding: "Show new members an onboarding checklist that admins configure, and add onboarding reports."
     enable_user_menu_mentions_tab: "Add a Mentions tab to the user menu that shows direct @username mentions separately from replies and group mentions."
     show_user_menu_avatars: "Show user avatars in the user menu"
     about_page_hidden_groups: "Do not show admins or moderators who are also members of these specific groups on the /about page."
@@ -3819,6 +3841,25 @@ en:
     auto_deleted_by_timer: "Automatically deleted by timer."
     auto_deleted_by_merge: "Automatically deleted by merge."
 
+  member_onboarding:
+    checklist_conflict: "Another administrator changed the checklist. Reload the page before saving again."
+    items:
+      profile_picture:
+        title: "Add a profile picture"
+        description: "Add a picture to make your profile stand out."
+        button_text: "Add picture"
+      profile:
+        title: "Complete your profile"
+        description: "Fill out your bio and other details so we can get to know you."
+        button_text: "Complete profile"
+      guidelines:
+        title: "Read community guidelines"
+        description: "Learn about our community and how to participate here."
+        button_text: "Read guidelines"
+      notifications:
+        title: "Set up your notifications"
+        description: "Turn on push notifications to keep up to speed with the community."
+        button_text: "Set up notifications"
   login:
     second_factor_external_login_required: "To confirm your identity before managing two-factor authentication, please log out and log in again."
     confirm_session_external_failed: "Unable to confirm your identity. Please try again."

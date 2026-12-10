@@ -211,6 +211,25 @@ export interface UserApiKey {
   revoked?: boolean;
 }
 
+/** An item of the member onboarding checklist. */
+export interface MemberOnboardingChecklistItem {
+  id: number;
+  title: string;
+  description: string;
+  link_type: string;
+  url: string;
+  button_text: string;
+}
+
+/** The current user's member onboarding checklist and progress. */
+export interface MemberOnboardingChecklist {
+  items: MemberOnboardingChecklistItem[];
+  completed_ids: number[];
+  minimized: boolean;
+  dismissed: boolean;
+  seen: boolean;
+}
+
 type WrappedUserApiKey = EmberObject &
   UserApiKey & {
     revoke(): globalThis.Promise<void>;
@@ -349,6 +368,7 @@ export interface UserFields {
   locale?: string | null;
   login_method?: string | null;
   mailing_list_posts_per_day?: number;
+  member_onboarding_checklist?: MemberOnboardingChecklist;
   moderator?: boolean;
   muted?: boolean;
   muted_category_ids?: number[];

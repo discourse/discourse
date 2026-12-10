@@ -132,6 +132,7 @@ class DiscoursePluginRegistry
   define_filtered_register :search_handlers
 
   define_filtered_register :stats
+  define_filtered_register :member_onboarding_link_types
   define_filtered_register :admin_dashboard_highlight_kpis
   define_filtered_register :admin_dashboard_sections
   define_filtered_register :bookmarkables

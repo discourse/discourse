@@ -138,6 +138,7 @@ export interface ReportFields {
   prev30Days: number | ReportRow[] | null;
   prev_period?: ReportComparison;
   dates_filtering: boolean;
+  totals_for_sample: boolean;
   report_key: string;
   primary_color: string;
   secondary_color: string;

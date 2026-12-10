@@ -93,6 +93,7 @@ class CurrentUserSerializer < BasicUserSerializer
              :admin_onboarding_completed_steps,
              :admin_onboarding_channel_position,
              :admin_onboarding_agent_available,
+             :member_onboarding_checklist,
              :can_run_design_wizard,
              :can_use_dsa_account_email
 
@@ -237,6 +238,19 @@ class CurrentUserSerializer < BasicUserSerializer
 
   def admin_onboarding_agent_available
     AdminOnboarding.agent_setup_available?
+  end
+
+  def include_member_onboarding_checklist?
+    object.upcoming_change_enabled?(:enable_member_onboarding) &&
+      object.member_onboarding_user_state&.dismissed_at.nil?
+  end
+
+  def member_onboarding_checklist
+    MemberOnboarding::MemberChecklistSerializer.new(
+      MemberOnboarding::Checklist.load,
+      scope:,
+      root: false,
+    ).as_json
   end
 
   def include_has_unseen_features?

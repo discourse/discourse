@@ -8845,6 +8845,114 @@ ALTER SEQUENCE public.mcp_primitives_id_seq OWNED BY public.mcp_primitives.id;
 
 
 --
+-- Name: member_onboarding_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.member_onboarding_items (
+    id bigint NOT NULL,
+    seed_key character varying(50),
+    "position" integer,
+    title character varying(120),
+    description character varying(1000),
+    link_type character varying(20),
+    url character varying(2048),
+    button_text character varying(80),
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: member_onboarding_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.member_onboarding_items_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: member_onboarding_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.member_onboarding_items_id_seq OWNED BY public.member_onboarding_items.id;
+
+
+--
+-- Name: member_onboarding_user_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.member_onboarding_user_items (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    item_id bigint NOT NULL,
+    completed_at timestamp(6) without time zone,
+    first_completed_at timestamp(6) without time zone,
+    first_clicked_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: member_onboarding_user_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.member_onboarding_user_items_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: member_onboarding_user_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.member_onboarding_user_items_id_seq OWNED BY public.member_onboarding_user_items.id;
+
+
+--
+-- Name: member_onboarding_user_states; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.member_onboarding_user_states (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    seen_at timestamp(6) without time zone,
+    minimized boolean DEFAULT false NOT NULL,
+    dismissed_at timestamp(6) without time zone,
+    completed_at timestamp(6) without time zone,
+    clicked_all_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: member_onboarding_user_states_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.member_onboarding_user_states_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: member_onboarding_user_states_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.member_onboarding_user_states_id_seq OWNED BY public.member_onboarding_user_states.id;
+
+
+--
 -- Name: message_bus; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -16086,6 +16194,27 @@ ALTER TABLE ONLY public.mcp_primitives ALTER COLUMN id SET DEFAULT nextval('publ
 
 
 --
+-- Name: member_onboarding_items id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.member_onboarding_items ALTER COLUMN id SET DEFAULT nextval('public.member_onboarding_items_id_seq'::regclass);
+
+
+--
+-- Name: member_onboarding_user_items id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.member_onboarding_user_items ALTER COLUMN id SET DEFAULT nextval('public.member_onboarding_user_items_id_seq'::regclass);
+
+
+--
+-- Name: member_onboarding_user_states id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.member_onboarding_user_states ALTER COLUMN id SET DEFAULT nextval('public.member_onboarding_user_states_id_seq'::regclass);
+
+
+--
 -- Name: message_bus id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -18958,6 +19087,30 @@ ALTER TABLE ONLY public.mcp_oauth_refresh_tokens
 
 ALTER TABLE ONLY public.mcp_primitives
     ADD CONSTRAINT mcp_primitives_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: member_onboarding_items member_onboarding_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.member_onboarding_items
+    ADD CONSTRAINT member_onboarding_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: member_onboarding_user_items member_onboarding_user_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.member_onboarding_user_items
+    ADD CONSTRAINT member_onboarding_user_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: member_onboarding_user_states member_onboarding_user_states_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.member_onboarding_user_states
+    ADD CONSTRAINT member_onboarding_user_states_pkey PRIMARY KEY (id);
 
 
 --
@@ -23982,6 +24135,41 @@ CREATE UNIQUE INDEX index_mcp_oauth_refresh_tokens_on_token_hash ON public.mcp_o
 
 
 --
+-- Name: index_member_onboarding_items_on_seed_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_member_onboarding_items_on_seed_key ON public.member_onboarding_items USING btree (seed_key) WHERE (seed_key IS NOT NULL);
+
+
+--
+-- Name: index_member_onboarding_user_items_on_item_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_member_onboarding_user_items_on_item_id ON public.member_onboarding_user_items USING btree (item_id);
+
+
+--
+-- Name: index_member_onboarding_user_items_on_user_id_and_item_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_member_onboarding_user_items_on_user_id_and_item_id ON public.member_onboarding_user_items USING btree (user_id, item_id);
+
+
+--
+-- Name: index_member_onboarding_user_states_on_seen_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_member_onboarding_user_states_on_seen_at ON public.member_onboarding_user_states USING btree (seen_at);
+
+
+--
+-- Name: index_member_onboarding_user_states_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_member_onboarding_user_states_on_user_id ON public.member_onboarding_user_states USING btree (user_id);
+
+
+--
 -- Name: index_message_bus_on_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27047,6 +27235,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261209100418'),
 ('20261207185209'),
 ('20261207180000'),
 ('20261203171737'),

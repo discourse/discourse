@@ -37,7 +37,8 @@ export default class AdminReportTable extends Component {
     return (
       sum >= 1 &&
       this.args.options?.total &&
-      get(this.args.model, "dates_filtering")
+      get(this.args.model, "dates_filtering") &&
+      get(this.args.model, "totals_for_sample")
     );
   }
 

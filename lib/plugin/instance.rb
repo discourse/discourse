@@ -1069,6 +1069,17 @@ class Plugin::Instance
     DiscoursePluginRegistry.site_setting_areas << area
   end
 
+  # Adds a link destination to the member onboarding checklist editor. Links of
+  # this type must start with `path_prefix`.
+  #
+  #   register_member_onboarding_link_type(:event, path_prefix: "/events/")
+  def register_member_onboarding_link_type(type, path_prefix:)
+    DiscoursePluginRegistry.register_member_onboarding_link_type(
+      { type: type.to_s, path_prefix: },
+      self,
+    )
+  end
+
   def register_admin_config_login_route(location)
     DiscoursePluginRegistry.admin_config_login_routes << location
   end

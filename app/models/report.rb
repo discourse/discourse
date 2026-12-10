@@ -50,9 +50,11 @@ class Report
   ]
   ADMIN_ONLY_RELATED_ITEMS_REPORTS = %w[new_contributors signups]
   IP_ADDRESS_REPORTS = %w[suspicious_logins]
+  MEMBER_ONBOARDING_REPORTS = %w[member_onboarding member_onboarding_items]
 
   def self.hidden?(type, guardian:)
     return true if !guardian.is_admin? && ADMIN_ONLY_REPORTS.include?(type)
+    return true if MEMBER_ONBOARDING_REPORTS.include?(type) && !SiteSetting.enable_member_onboarding
 
     hidden_reports =
       SiteSetting.use_legacy_pageviews ? HIDDEN_PAGEVIEW_REPORTS : HIDDEN_LEGACY_PAGEVIEW_REPORTS
@@ -107,6 +109,7 @@ class Report
   include Reports::Flags
   include Reports::FlagsStatus
   include Reports::Likes
+  include Reports::MemberOnboarding
   include Reports::MobileVisits
   include Reports::ModeratorWarningPrivateMessages
   include Reports::ModeratorsActivity
@@ -163,6 +166,7 @@ class Report
                 :average,
                 :percent,
                 :higher_is_better,
+                :totals_for_sample,
                 :icon,
                 :modes,
                 :prev_data,
@@ -203,6 +207,7 @@ class Report
     @modes = [MODES[:chart], MODES[:table]]
     @prev_data = nil
     @dates_filtering = true
+    @totals_for_sample = true
     @available_filters = {}
     @filters = {}
 
@@ -296,6 +301,7 @@ class Report
       prev_end_date: prev_end_date&.iso8601,
       prev30Days: prev30Days,
       dates_filtering: dates_filtering,
+      totals_for_sample: totals_for_sample,
       report_key: Report.cache_key(self),
       primary_color: primary_color,
       secondary_color: secondary_color,

@@ -539,6 +539,8 @@ Discourse::Application.routes.draw do
         get "/fonts" => "fonts#index"
         get "/welcome-banner/themes-with-setting" => "welcome_banner#themes_with_setting"
         get "/welcome-banner" => "welcome_banner#index"
+        get "/member-onboarding" => "member_onboarding#show"
+        put "/member-onboarding" => "member_onboarding#update"
         put "/logo" => "logo#update"
         put "/fonts" => "fonts#update"
         get "/design-wizard" => "design_wizard#index"
@@ -2116,6 +2118,8 @@ Discourse::Application.routes.draw do
 
     post "/do-not-disturb" => "do_not_disturb#create"
     delete "/do-not-disturb" => "do_not_disturb#destroy"
+
+    put "/member-onboarding/checklist" => "member_onboarding#update"
 
     post "/presence/update" => "presence#update"
     get "/presence/get" => "presence#get"
