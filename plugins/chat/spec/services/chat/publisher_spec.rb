@@ -378,13 +378,30 @@ describe Chat::Publisher do
         admin = Fabricate(:admin)
         group.add(admin)
 
-        expect(described_class.permissions(restricted_channel)).to eq(
-          group_ids: [],
-          user_ids: [admin.id],
+        permissions = described_class.permissions(restricted_channel)
+        expect(permissions).to eq(
+          group_ids: [
+            Chat.restricted_category_message_bus_audience_id(group.id, readonly_admin: true),
+          ],
         )
+        retained_message = MessageBus::Message.new(1, 1, "/chat/#{restricted_channel.id}", "{}")
+        retained_message.group_ids = permissions[:group_ids]
+        core_group_ids = Group.pluck(:id)
+        client =
+          MessageBus::Client.new(
+            client_id: "readonly-admin",
+            user_id: admin.id,
+            group_ids: Chat.message_bus_group_ids_for(core_group_ids, user: admin),
+            message_bus: MessageBus,
+          )
+        expect(client.allowed?(retained_message)).to eq(true)
+
+        admin.update!(admin: false)
+        client.group_ids = Chat.message_bus_group_ids_for(admin.belonging_to_group_ids, user: admin)
+        expect(client.allowed?(retained_message)).to eq(false)
       end
 
-      it "keeps restricted category publications bounded when no groups can post" do
+      it "uses administrator-only audiences for readonly category grants" do
         SiteSetting.suppress_secured_categories_from_admin = true
         category = Fabricate(:private_category, group: Fabricate(:group))
         category.category_groups.update_all(
@@ -399,8 +416,17 @@ describe Chat::Publisher do
           end
 
         expect(messages).to be_present
-        expect(messages.map(&:user_ids).uniq).to eq([[Discourse::SYSTEM_USER_ID]])
-        expect(messages.map(&:group_ids).uniq).to eq([nil])
+        expect(messages.map(&:user_ids).uniq).to eq([nil])
+        expect(messages.map(&:group_ids).uniq).to eq(
+          [
+            [
+              Chat.restricted_category_message_bus_audience_id(
+                category.category_groups.first.group_id,
+                readonly_admin: true,
+              ),
+            ],
+          ],
+        )
       end
 
       shared_examples "delivering messages to eligible logged in users" do |enabled:|

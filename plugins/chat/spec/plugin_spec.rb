@@ -23,8 +23,13 @@ describe Chat do
 
       expect(MessageBus.group_ids_lookup.call(env)).to contain_exactly(
         *core_group_ids,
-        *(admin.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]]).map do |group_id|
-          Chat.restricted_category_message_bus_audience_id(group_id)
+        *(
+          admin.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]]
+        ).flat_map do |group_id|
+          [
+            Chat.restricted_category_message_bus_audience_id(group_id),
+            Chat.restricted_category_message_bus_audience_id(group_id, readonly_admin: true),
+          ]
         end,
       )
     end
@@ -43,8 +48,52 @@ describe Chat do
         *(
           admin.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]] +
             [Group::AUTO_GROUPS[:everyone]]
-        ).map { |group_id| Chat.restricted_category_message_bus_audience_id(group_id) },
+        ).flat_map do |group_id|
+          [
+            Chat.restricted_category_message_bus_audience_id(group_id),
+            Chat.restricted_category_message_bus_audience_id(group_id, readonly_admin: true),
+          ]
+        end,
       )
+    end
+  end
+
+  describe "reply presence audiences" do
+    it "uses scoped category audiences for channel and thread typing broadcasts" do
+      SiteSetting.suppress_secured_categories_from_admin = true
+      group = Fabricate(:group)
+      user = Fabricate(:user)
+      group.add(user)
+      channel = Fabricate(:private_category_channel, group: group, threading_enabled: true)
+      thread = Fabricate(:chat_thread, channel: channel)
+
+      ["/chat-reply/#{channel.id}", "/chat-reply/#{channel.id}/thread/#{thread.id}"].each do |name|
+        presence = PresenceChannel.new(name)
+        messages =
+          MessageBus.track_publish(presence.message_bus_channel_name) do
+            presence.present(user_id: user.id, client_id: SecureRandom.hex)
+          end
+
+        expect(messages.size).to eq(1)
+        expect(messages.first.group_ids).to contain_exactly(
+          Chat.restricted_category_message_bus_audience_id(group.id),
+        )
+        expect(messages.first.user_ids).to be_nil
+      end
+    end
+
+    it "keeps direct message typing broadcasts limited to their participants" do
+      channel = Fabricate(:direct_message_channel)
+      user = channel.direct_message.users.first
+      presence = PresenceChannel.new("/chat-reply/#{channel.id}")
+      messages =
+        MessageBus.track_publish(presence.message_bus_channel_name) do
+          presence.present(user_id: user.id, client_id: SecureRandom.hex)
+        end
+
+      expect(messages.size).to eq(1)
+      expect(messages.first.user_ids).to match_array(channel.allowed_user_ids)
+      expect(messages.first.group_ids).to be_nil
     end
   end
 

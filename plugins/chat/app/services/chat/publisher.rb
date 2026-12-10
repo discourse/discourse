@@ -595,14 +595,10 @@ module Chat
 
     def self.permissions(channel)
       if channel.category_channel? && channel.read_restricted?
-        group_ids =
-          channel.allowed_group_ids.map do |group_id|
-            Chat.restricted_category_message_bus_audience_id(group_id)
-          end
-        user_ids = channel.allowed_user_ids.presence
-        return { user_ids: [Discourse::SYSTEM_USER_ID] } if group_ids.empty? && user_ids.blank?
+        group_ids = channel.message_bus_group_ids
+        return { user_ids: [Discourse::SYSTEM_USER_ID] } if group_ids.empty?
 
-        return { group_ids:, user_ids: }.compact
+        return { group_ids: }
       end
 
       group_ids = channel.allowed_group_ids.presence

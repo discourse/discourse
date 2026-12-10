@@ -33,6 +33,26 @@ module Chat
       group_ids
     end
 
+    def message_bus_group_ids
+      return if !read_restricted?
+
+      audiences =
+        allowed_group_ids.map do |group_id|
+          Chat.restricted_category_message_bus_audience_id(group_id)
+        end
+      if SiteSetting.suppress_secured_categories_from_admin
+        audiences +=
+          category
+            .category_groups
+            .where(permission_type: CategoryGroup.permission_types[:readonly])
+            .pluck(:group_id)
+            .map do |group_id|
+              Chat.restricted_category_message_bus_audience_id(group_id, readonly_admin: true)
+            end
+      end
+      audiences
+    end
+
     def allowed_user_ids
       return if !read_restricted? || !SiteSetting.suppress_secured_categories_from_admin
 

@@ -504,6 +504,18 @@ after_initialize do
     PresenceChannel::Config.new.tap { |config| config.allowed_group_ids = Chat.allowed_group_ids }
   end
 
+  register_modifier(:presence_channel_publish_params) do |params, presence_channel|
+    channel_id = Chat::PRESENCE_REGEXP.match(presence_channel.name)&.captures&.first
+    next params if !channel_id
+
+    channel = Chat::Channel.find_by(id: channel_id)
+    if channel&.category_channel? && channel.read_restricted?
+      Chat::Publisher.permissions(channel)
+    else
+      params
+    end
+  end
+
   register_presence_channel_prefix("chat-reply") do |channel_name|
     channel_id, thread_id = Chat::PRESENCE_REGEXP.match(channel_name)&.captures
 

@@ -44,12 +44,20 @@ module Chat
     end
     return group_ids if (chat_group_ids & message_bus_allowed_group_ids).blank?
 
-    group_ids +
+    audiences =
       chat_group_ids.map { |group_id| restricted_category_message_bus_audience_id(group_id) }
+    if user&.admin? && SiteSetting.suppress_secured_categories_from_admin
+      audiences +=
+        chat_group_ids.map do |group_id|
+          restricted_category_message_bus_audience_id(group_id, readonly_admin: true)
+        end
+    end
+    group_ids + audiences
   end
 
-  def self.restricted_category_message_bus_audience_id(group_id)
-    "chat-restricted-category-group-#{group_id}"
+  def self.restricted_category_message_bus_audience_id(group_id, readonly_admin: false)
+    scope = readonly_admin ? "readonly-admin-group" : "group"
+    "chat-restricted-category-#{scope}-#{group_id}"
   end
 
   def self.message_bus_allowed_group_ids
