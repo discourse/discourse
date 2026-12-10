@@ -42,10 +42,11 @@ describe CategoryUpdater do
       SiteSetting.moderators_manage_categories = true
       category = Fabricate(:category_with_definition, user: admin)
       editors = []
-      validation = proc do |post|
-        editors << post.acting_user
-        post.errors.add(:base, "Description rejected") if post.raw == "Updated description"
-      end
+      validation =
+        proc do |post|
+          editors << post.acting_user
+          post.errors.add(:base, "Description rejected") if post.raw == "Updated description"
+        end
       Post.validate(validation)
 
       expect(described_class.update(moderator.guardian, category, description: "Hi")).to eq(true)
