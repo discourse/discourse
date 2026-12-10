@@ -699,7 +699,8 @@ module DiscourseAi
         end
 
         # Delegated agent updates cannot change RAG attachments.
-        if request.env[Auth::DefaultCurrentUserProvider::SCOPED_API_KEY_ENV]
+        if request.env[Auth::DefaultCurrentUserProvider::SCOPED_API_KEY_ENV] ||
+             request.env[Auth::DefaultCurrentUserProvider::USER_API_KEY_ENV]
           permitted.delete(:rag_uploads)
           permitted.delete(:rag_document_sources_attributes)
         end
