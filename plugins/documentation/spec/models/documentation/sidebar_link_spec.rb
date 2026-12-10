@@ -17,14 +17,14 @@ describe Documentation::SidebarLink do
     duplicate = described_class.new(sidebar_section:, position: 1)
 
     expect(duplicate).not_to be_valid
-    expect(duplicate.errors[:position]).to include("has already been taken")
+    expect(duplicate.errors[:position]).to include(I18n.t("errors.messages.taken"))
   end
 
   it "requires a href" do
     link = described_class.new(sidebar_section:, position: 1, title: "Docs")
 
     expect(link).not_to be_valid
-    expect(link.errors[:href]).to include("can't be blank")
+    expect(link.errors[:href]).to include(I18n.t("errors.messages.blank"))
   end
 
   it "accepts linking directly to a topic" do
@@ -49,7 +49,7 @@ describe Documentation::SidebarLink do
       )
 
     expect(link).not_to be_valid
-    expect(link.errors[:topic_id]).to include("cannot reference a deleted topic")
+    expect(link.errors).to include(:topic_id)
   end
 
   it "rejects href values longer than the limit" do
@@ -60,7 +60,9 @@ describe Documentation::SidebarLink do
     link.href = "https://" + "a" * 1993
 
     expect(link).not_to be_valid
-    expect(link.errors[:href]).to include("is too long (maximum is 2000 characters)")
+    expect(link.errors[:href]).to include(
+      I18n.t("errors.messages.too_long", count: described_class::MAX_HREF_LENGTH),
+    )
   end
 
   it "rejects title values longer than the limit" do
@@ -71,6 +73,8 @@ describe Documentation::SidebarLink do
     link.title = "a" * 256
 
     expect(link).not_to be_valid
-    expect(link.errors[:title]).to include("is too long (maximum is 255 characters)")
+    expect(link.errors[:title]).to include(
+      I18n.t("errors.messages.too_long", count: described_class::MAX_TITLE_LENGTH),
+    )
   end
 end

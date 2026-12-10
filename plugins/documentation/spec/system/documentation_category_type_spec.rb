@@ -41,7 +41,10 @@ RSpec.describe "Documentation category type" do
     expect(sidebar).to have_empty_preview
     expect(settings).to have_editor_tab
     expect(editor).to have_editor
-    expect(page).to have_button("Add section", disabled: false)
+    expect(page).to have_button(
+      I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_section"),
+      disabled: false,
+    )
     expect(category_page).to have_no_setting_tab("doc-index")
     editor.switch_to_general_tab
     expect(sidebar).to have_section("categories")
@@ -55,33 +58,63 @@ RSpec.describe "Documentation category type" do
     expect(page).to have_current_path("/new-category/documentation")
     expect(editor).to have_editor
     expect(page).to have_no_css(".doc-category-index-tab__mode-selector")
-    expect(page).to have_no_button("Review topics")
+    expect(page).to have_no_button(
+      I18n.t("js.documentation.category_settings.sidebar_structure_editor.unindexed_topics.review"),
+    )
     header = find(".doc-category-index-tab__header")
-    bulk_select = header.find_button("Bulk select", disabled: true)
+    bulk_select =
+      header.find_button(
+        I18n.t("js.documentation.category_settings.sidebar_structure_editor.batch_edit"),
+        disabled: true,
+      )
     expect(bulk_select.evaluate_script("this.getBoundingClientRect().right")).to be_within(1).of(
       header.evaluate_script("this.getBoundingClientRect().right"),
     )
     editor.add_section(title: "Installation")
     editor.toggle_section_add_menu("Installation")
     within(".section-add-menu-content") do
-      expect(page).to have_no_button("Topic", exact: true)
-      expect(page).to have_button("Link", exact: true)
-      click_button("Subsection")
+      expect(page).to have_no_button(
+        I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_menu.topic"),
+        exact: true,
+      )
+      expect(page).to have_button(
+        I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_menu.link"),
+        exact: true,
+      )
+      click_button(
+        I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_menu.subsection"),
+      )
     end
-    find_field("Section title", with: "").fill_in(with: "Setup")
+    find_field(
+      I18n.t(
+        "js.documentation.category_settings.sidebar_structure_editor.section_title_placeholder",
+      ),
+      with: "",
+    ).fill_in(with: "Setup")
     editor.add_manual_link(title: "About this site", url: "/about")
     expect(sidebar).to have_section_link("About this site", href: "/about")
     editor.edit_link("About this site")
     expect(page).to have_field(with: "/about")
-    expect(page).to have_no_button("Use topic instead")
-    find_field("URL (e.g. https://example.com)").fill_in(with: "")
+    expect(page).to have_no_button(
+      I18n.t("js.documentation.category_settings.sidebar_structure_editor.switch_to_topic"),
+    )
+    find_field(
+      I18n.t("js.documentation.category_settings.sidebar_structure_editor.link_url_placeholder"),
+    ).fill_in(with: "")
 
     editor.switch_to_general_tab
     banner.click_save
-    expect(page).to have_content("All items must have a URL.")
+    expect(page).to have_content(
+      I18n.t(
+        "js.documentation.category_settings.sidebar_structure_editor.validation_empty_link_url",
+      ),
+    )
     editor.switch_to_doc_index_tab
     editor.edit_link("About this site")
-    url = find_field("URL (e.g. https://example.com)")
+    url =
+      find_field(
+        I18n.t("js.documentation.category_settings.sidebar_structure_editor.link_url_placeholder"),
+      )
     url.fill_in(with: "/about")
     url.send_keys(:enter)
     editor.add_section(title: "Reference")
@@ -96,7 +129,10 @@ RSpec.describe "Documentation category type" do
     expect(editor).to have_section_order(%w[Installation Setup Reference])
     expect(editor).to have_link_in_section("About this site", "Setup")
     editor.toggle_section_add_menu("Setup")
-    expect(page).to have_button("Topic", exact: true)
+    expect(page).to have_button(
+      I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_menu.topic"),
+      exact: true,
+    )
   end
 
   it "creates initial sections before the category has topics" do
@@ -134,13 +170,15 @@ RSpec.describe "Documentation category type" do
     category.update!(topic_count: topics.size)
     category_page.visit_general(category)
     settings.add_documentation_type
-    click_button("Add all topics")
+    click_button(I18n.t("js.documentation.setup.add_all"))
     banner.click_save
 
     expect(banner).to be_hidden
     expect(settings).to have_editor_tab
     editor.visit_doc_index_tab(category)
-    topics.each { |topic| expect(editor).to have_link_in_section(topic.title, "All topics") }
+    topics.each do |topic|
+      expect(editor).to have_link_in_section(topic.title, I18n.t("documentation.all_topics"))
+    end
   end
 
   it "publishes an admin's topic to a chosen new section" do
@@ -149,15 +187,15 @@ RSpec.describe "Documentation category type" do
     category_page.new_topic_button.click
     composer.fill_title("How to install the documentation tools")
     composer.fill_content("Follow these steps to install the documentation tools.")
-    expect(section_chooser).to have_selected_name("Optional section")
+    expect(section_chooser).to have_selected_name(I18n.t("js.documentation.placement.optional"))
     section_chooser.expand
     section_chooser.search("Installation")
     expect(section_chooser).to have_create_option("Installation")
     section_chooser.press_enter_in_filter
     expect(section_chooser).to have_selected_name("Installation")
     section_chooser.expand
-    section_chooser.select_row_by_name("No section")
-    expect(section_chooser).to have_selected_name("Optional section")
+    section_chooser.select_row_by_name(I18n.t("js.documentation.placement.no_section"))
+    expect(section_chooser).to have_selected_name(I18n.t("js.documentation.placement.optional"))
     section_chooser.expand
     section_chooser.search("Installation")
     expect(section_chooser).to have_create_option("Installation")
@@ -190,7 +228,7 @@ RSpec.describe "Documentation category type" do
     expect(composer).to be_closed
     category_page.visit(category)
     category_page.new_topic_button.click
-    expect(section_chooser).to have_selected_name("Optional section")
+    expect(section_chooser).to have_selected_name(I18n.t("js.documentation.placement.optional"))
     section_chooser.expand
     section_chooser.search("Draft guides")
     expect(section_chooser).to have_create_option("Draft guides")
@@ -297,8 +335,8 @@ RSpec.describe "Documentation category type" do
       section_chooser.search("Settings")
       section_chooser.select_row_by_name("Reference / Settings")
       section_chooser.expand
-      section_chooser.select_row_by_name("No section")
-      expect(section_chooser).to have_selected_name("Optional section")
+      section_chooser.select_row_by_name(I18n.t("js.documentation.placement.no_section"))
+      expect(section_chooser).to have_selected_name(I18n.t("js.documentation.placement.optional"))
     end
   end
 
@@ -329,9 +367,13 @@ RSpec.describe "Documentation category type" do
     category_page.visit_new_category
     card = settings.documentation_card
 
-    expect(card).to have_button("Documentation", disabled: true)
-    expect(card).to have_content("Requires Documentation Categories plugin")
-    expect(card).to have_button("Ask an admin to enable the Documentation Categories plugin")
+    plugin_name = Discourse.plugins_by_name.fetch("documentation").humanized_name
+
+    expect(card).to have_button(I18n.t("category_types.documentation.name"), disabled: true)
+    expect(card).to have_content(I18n.t("js.category.choose_type.requires_plugin", plugin_name:))
+    expect(card).to have_button(
+      I18n.t("js.category.choose_type.ask_admin_to_enable_plugin", plugin_name:),
+    )
   end
 
   it "preserves the topic index when the Documentation type is added and removed" do
@@ -391,7 +433,7 @@ RSpec.describe "Documentation category type" do
     expect(sidebar).to have_section_link(child.name, href: "/about")
     category_page.visit(child)
     category_page.new_topic_button.click
-    expect(section_chooser).to have_selected_name("Optional section")
+    expect(section_chooser).to have_selected_name(I18n.t("js.documentation.placement.optional"))
     within_window(open_new_window) do
       category_page.visit_general(parent, child)
       settings.remove_documentation_type

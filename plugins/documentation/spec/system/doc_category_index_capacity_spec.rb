@@ -50,7 +50,10 @@ RSpec.describe "Doc index capacity" do
     end
 
     editor.visit_doc_index_tab(category)
-    expect(page).to have_button("Add section", disabled: true)
+    expect(page).to have_button(
+      I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_section"),
+      disabled: true,
+    )
     expect(page).to have_content(
       I18n.t(
         "js.documentation.category_settings.sidebar_structure_editor.section_limit",
@@ -70,9 +73,17 @@ RSpec.describe "Doc index capacity" do
       find(".doc-category-index-editor__section-actions .section-add-menu-trigger").click
     end
     within(".section-add-menu-content") do
-      expect(page).to have_button("Topic", disabled: true)
-      expect(page).to have_button("Link", disabled: true)
-      expect(page).to have_button("Subsection")
+      expect(page).to have_button(
+        I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_menu.topic"),
+        disabled: true,
+      )
+      expect(page).to have_button(
+        I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_menu.link"),
+        disabled: true,
+      )
+      expect(page).to have_button(
+        I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_menu.subsection"),
+      )
     end
     find(
       ".doc-category-index-editor__section-actions .section-add-menu-trigger",

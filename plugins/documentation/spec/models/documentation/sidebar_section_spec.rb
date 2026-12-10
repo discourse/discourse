@@ -14,7 +14,7 @@ describe Documentation::SidebarSection do
     duplicate = described_class.new(index: doc_index, position: 1)
 
     expect(duplicate).not_to be_valid
-    expect(duplicate.errors[:position]).to include("has already been taken")
+    expect(duplicate.errors[:position]).to include(I18n.t("errors.messages.taken"))
   end
 
   it "allows the same position on different indexes" do

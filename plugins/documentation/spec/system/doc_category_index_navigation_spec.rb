@@ -41,10 +41,14 @@ RSpec.describe "Doc index unsaved navigation" do
     switch_tab("general")
     expect(page).to have_current_path("/c/#{category.slug}/edit/general")
     expect(page).to have_no_css(".dialog-container")
-    expect(page).to have_no_content("You have unsaved changes")
+    expect(page).to have_no_content(
+      I18n.t("js.documentation.category_settings.sidebar_structure_editor.unsaved_navigation"),
+    )
     switch_tab("documentation")
     switch_tab("general")
-    expect(page).to have_no_content("You have unsaved changes")
+    expect(page).to have_no_content(
+      I18n.t("js.documentation.category_settings.sidebar_structure_editor.unsaved_navigation"),
+    )
   end
 
   it "supports staying, and discards only index changes when leaving" do
@@ -53,11 +57,13 @@ RSpec.describe "Doc index unsaved navigation" do
     switch_tab("documentation")
     edit_title("Unsaved index title")
     switch_tab("general")
-    click_button "Stay"
+    click_button I18n.t("js.documentation.category_settings.sidebar_structure_editor.stay")
     expect(page).to have_current_path("/c/#{category.slug}/edit/documentation")
     expect(editor).to have_section_title("Unsaved index title")
     switch_tab("general")
-    click_button "Discard and leave"
+    click_button I18n.t(
+                   "js.documentation.category_settings.sidebar_structure_editor.discard_and_leave",
+                 )
     expect(page).to have_current_path("/c/#{category.slug}/edit/general")
     expect(page).to have_field("name", with: "Unrelated category edit")
     switch_tab("documentation")
@@ -77,7 +83,9 @@ RSpec.describe "Doc index unsaved navigation" do
                  ),
                  exact: true
     switch_tab("general")
-    click_button "Discard and leave"
+    click_button I18n.t(
+                   "js.documentation.category_settings.sidebar_structure_editor.discard_and_leave",
+                 )
     switch_tab("documentation")
     expect(page).to have_no_css(".doc-category-index-editor__link-card.--editing")
     expect(page).to have_css(".doc-category-index-editor__link", count: 1)
@@ -115,7 +123,9 @@ RSpec.describe "Doc index unsaved navigation" do
     expect(editor).to have_no_pending_changes
     edit_title("Later unsaved title")
     switch_tab("general")
-    click_button "Discard and leave"
+    click_button I18n.t(
+                   "js.documentation.category_settings.sidebar_structure_editor.discard_and_leave",
+                 )
     switch_tab("documentation")
     expect(editor).to have_section_title("Saved again")
     expect(editor).to have_no_section_title("Later unsaved title")

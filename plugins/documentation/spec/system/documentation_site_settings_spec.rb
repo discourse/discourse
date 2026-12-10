@@ -11,11 +11,15 @@ RSpec.describe "Documentation site settings" do
 
     expect(page).to have_css(
       '[data-setting="documentation_docs_legacy_enabled"]',
-      text: "Enable redirects for old Docs Plugin URLs.",
+      text: I18n.t("site_settings.documentation_docs_legacy_enabled"),
     )
     expect(page).to have_css(
       '[data-setting="documentation_homepage"]',
-      text: "the old Docs homepage redirects to this address.",
+      text:
+        I18n.t("site_settings.documentation_homepage").sub(
+          "{{setting:documentation_docs_legacy_enabled}}",
+          SiteSettings::LabelFormatter.humanized_name(:documentation_docs_legacy_enabled),
+        ),
     )
   end
 end

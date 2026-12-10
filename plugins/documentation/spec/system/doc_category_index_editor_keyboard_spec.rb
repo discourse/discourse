@@ -123,7 +123,13 @@ describe "Doc Category Index Editor | keyboard reordering" do
     end
 
     it "uses the sidebar heading capitalization for section title inputs" do
-      input = find_field("Section title", with: "Guides")
+      input =
+        find_field(
+          I18n.t(
+            "js.documentation.category_settings.sidebar_structure_editor.section_title_placeholder",
+          ),
+          with: "Guides",
+        )
       heading =
         find(
           '[data-section-name="discourse-docs-sidebar__guides"] > .sidebar-section-header-wrapper .sidebar-section-header-text',
@@ -196,7 +202,10 @@ describe "Doc Category Index Editor | keyboard reordering" do
       sidebar = editor.section_selector("Sidebar")
       root_sidebar = ".doc-category-index-editor__sections > #{sidebar}"
       editor.section_row("Sidebar").open_menu
-      find('[role="menuitem"]', exact_text: "Top level").click
+      find(
+        '[role="menuitem"]',
+        exact_text: I18n.t("js.documentation.category_settings.sidebar_structure_editor.top_level"),
+      ).click
       expect(page).to have_css(root_sidebar)
       expect(page).to have_css("#{root_sidebar} .doc-category-index-editor__move-section:focus")
 

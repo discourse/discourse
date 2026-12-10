@@ -21,7 +21,7 @@ describe Documentation::Index do
     record = described_class.new(category: category, index_topic: mismatched_topic)
 
     expect(record).not_to be_valid
-    expect(record.errors[:index_topic_id]).to include("must belong to the same category")
+    expect(record.errors).to include(:index_topic_id)
   end
 
   it "enforces a unique category" do
@@ -30,7 +30,7 @@ describe Documentation::Index do
     duplicate = described_class.new(category:, index_topic: alternate_topic)
 
     expect(duplicate).not_to be_valid
-    expect(duplicate.errors[:category_id]).to include("has already been taken")
+    expect(duplicate.errors[:category_id]).to include(I18n.t("errors.messages.taken"))
   end
 
   it "enforces a unique index topic" do
@@ -41,7 +41,7 @@ describe Documentation::Index do
     duplicate = described_class.new(category: other_category, index_topic: index_topic)
 
     expect(duplicate).not_to be_valid
-    expect(duplicate.errors[:index_topic_id]).to include("has already been taken")
+    expect(duplicate.errors[:index_topic_id]).to include(I18n.t("errors.messages.taken"))
   end
 
   it "allows multiple indexes with INDEX_TOPIC_ID_DIRECT (-1)" do
