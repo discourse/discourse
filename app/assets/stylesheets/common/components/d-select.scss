@@ -1190,6 +1190,16 @@
         }
       }
     }
+
+    // A removed chip's copy, kept while it shrinks away.
+    &.--leaving {
+      pointer-events: none;
+
+      @media (prefers-reduced-motion: no-preference) {
+        animation: d-select-chip-out calc(120ms * var(--d-select-motion, 1))
+          ease-in forwards;
+      }
+    }
   }
 
   &__chip-remove {
@@ -1336,6 +1346,13 @@
 @keyframes d-select-panel-out {
   to {
     opacity: 0;
+  }
+}
+
+@keyframes d-select-chip-out {
+  to {
+    opacity: 0;
+    scale: 0.85;
   }
 }
 

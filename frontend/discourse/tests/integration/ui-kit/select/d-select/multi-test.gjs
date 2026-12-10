@@ -8,11 +8,13 @@ import {
   find,
   findAll,
   focus,
+  getRootElement,
   render,
   rerender,
   settled,
   triggerKeyEvent,
   waitFor,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -184,6 +186,53 @@ module(
 
       await click(".d-select__chip .d-select__chip-remove");
       assert.dom(".d-select__chip").exists({ count: 1 }, "one chip removed");
+    });
+
+    test("with motion on, a removed chip leaves out of reach of keys and assistive technology", async function (assert) {
+      // The tests' stylesheet turns the select's motion off on the root.
+      getRootElement().style.setProperty("--d-select-motion", "1");
+      try {
+        await render(<template><MultiHost @value={{array 1 2 3}} /></template>);
+        await click(
+          ".d-select__chip[data-name='Banana'] .d-select__chip-remove"
+        );
+
+        assert
+          .dom(".d-select__chip:not(.--leaving)")
+          .exists({ count: 2 }, "two chips are held");
+        const leaving = find(".d-select__chip.--leaving");
+        assert
+          .dom(leaving)
+          .hasAttribute("data-name", "Banana", "the removed chip is leaving");
+        assert.true(leaving.inert, "nothing in it can be reached");
+        assert
+          .dom(leaving)
+          .hasAttribute("aria-hidden", "true", "and it is not announced");
+        assert.true(
+          accessibleName(
+            find(
+              ".d-select__chip[data-name='Cherry pie'] .d-select__chip-remove"
+            )
+          ).startsWith("Cherry"),
+          "the next chip is still named after its own label"
+        );
+
+        const apple = find(
+          ".d-select__chip[data-name='Apple'] .d-select__chip-remove"
+        );
+        apple.focus();
+        await triggerKeyEvent(apple, "keydown", "ArrowRight");
+        assert
+          .dom(document.activeElement.closest(".d-select__chip"))
+          .hasAttribute("data-name", "Cherry pie", "arrow keys pass over it");
+
+        await waitUntil(() => !find(".d-select__chip.--leaving"), {
+          timeout: 2000,
+        });
+        assert.dom(".d-select__chip").exists({ count: 2 }, "it is gone");
+      } finally {
+        getRootElement().style.removeProperty("--d-select-motion");
+      }
     });
 
     test("each chip is a list item with an inner remove button named for its label", async function (assert) {

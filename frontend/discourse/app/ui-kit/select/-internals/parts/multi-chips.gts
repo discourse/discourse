@@ -18,6 +18,7 @@ import dRovingFocus, {
 } from "discourse/ui-kit/modifiers/d-roving-focus";
 import type SelectPresenterBase from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
 import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
+import keepLeaving from "discourse/ui-kit/select/-internals/modifiers/keep-leaving";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
 import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
 import { LabelSink } from "discourse/ui-kit/select/-internals/parts/trigger-frame";
@@ -421,6 +422,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
             onRegisterApi=@onRegisterChipRoving
           )
         )}}
+        {{keepLeaving ".d-select__chip:not(.--loading)"}}
       >
         <DAsyncContent @asyncData={{@selection}}>
           <:loading>
