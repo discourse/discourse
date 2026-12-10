@@ -279,6 +279,8 @@ module PageObjects
           "condition:filter" => "Filter",
           "action:topic_tags" => "Topic tags",
           "action:code" => "Code",
+          "action:create_board" => "Create board",
+          "action:create_board_column" => "Create board column",
           "action:topic" => "Topic",
           "action:post" => "Post",
           "action:set_fields" => "Set fields",
