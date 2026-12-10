@@ -346,6 +346,8 @@ te:
         category_id: "వర్గం"
       post:
         raw: "శరీరం"
+      post_localization:
+        raw: "బాడీ"
       user_profile:
         bio_raw: "నా గురించి"
       user:

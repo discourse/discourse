@@ -476,6 +476,8 @@ lt:
         category_id: "Kategorija"
       post:
         raw: "Tekstas"
+      post_localization:
+        raw: "Tekstas"
       user_profile:
         bio_raw: "Apie mane"
       user:

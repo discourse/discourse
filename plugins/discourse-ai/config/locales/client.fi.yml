@@ -503,11 +503,15 @@ fi:
           fewer: "Näytä vähemmän"
         tools_modal:
           configured_status: "Määritetty"
+          description: "Kuvaus"
           group: "Ryhmä"
           tool: "Työkalu"
           selected: "valittuna (%{count})"
           all_groups: "Kaikki ryhmät"
           group_count: "%{name} (%{count})"
+          selected_count_label: "valittu"
+          mcp_server_assigned: "Osoitettu"
+          mcp_server_unassigned: "Osoittamattomat"
           configure: "Määritä"
         tool_strategies:
           all: "Käytä kaikkiin vastauksiin"
@@ -539,8 +543,6 @@ fi:
         save: "Tallenna"
         enabled: "Otettu käyttöön?"
         tools: "Käytössä olevat työkalut"
-        mcp_tools_modal:
-          clear_all: "Tyhjennä kaikki"
         forced_tools: "Pakotetut työkalut"
         allowed_groups: "Sallitut ryhmät"
         duplicate: "Monista"

@@ -3993,7 +3993,20 @@ class _PluginApi {
       return;
     }
 
-    return this.container.factoryFor(normalized) || lazyClassFor(normalized);
+    const factory = this.container.factoryFor(normalized);
+    if (!factory) {
+      // A lazy module can arrive after this lookup. Ember caches failed resolutions
+      // in both the instance registry and its fallback application registry.
+      for (
+        let registry = this.container.registry;
+        registry;
+        registry = registry.fallback
+      ) {
+        registry._failSet.delete(normalized);
+      }
+    }
+
+    return factory || lazyClassFor(normalized);
   }
 
   // Resolves the `model:<name>` class; `stamp` marks it so instances can

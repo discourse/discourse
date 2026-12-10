@@ -78,6 +78,7 @@ class UserNotifications < ActionMailer::Base
       locale:,
       reason_line:,
       reject_reason: reason,
+      community_rule: opts[:community_rule],
       recipient_user: user,
     )
   end
@@ -179,7 +180,7 @@ class UserNotifications < ActionMailer::Base
     )
   end
 
-  def account_deleted(email, reviewable)
+  def account_deleted(email, reviewable, community_rule: nil)
     post_action_type_view = PostActionTypeView.new
     post_action_type_id = reviewable.reviewable_scores.first&.reviewable_score_type
 
@@ -198,6 +199,7 @@ class UserNotifications < ActionMailer::Base
       template: "user_notifications.account_deleted",
       **Dsa::AppealInstructions.message_options,
       flag_reason: flag_reason,
+      community_rule:,
     )
   end
 
@@ -215,6 +217,7 @@ class UserNotifications < ActionMailer::Base
         **Dsa::AppealInstructions.message_options,
         locale:,
         reason: user_history.details,
+        community_rule: opts[:community_rule],
         recipient_user: user,
       )
     else
@@ -228,6 +231,7 @@ class UserNotifications < ActionMailer::Base
         **Dsa::AppealInstructions.message_options,
         locale:,
         reason: user_history.details,
+        community_rule: opts[:community_rule],
         suspended_till:
           I18n.t(
             "user_notifications.account_suspended.date_with_timezone",

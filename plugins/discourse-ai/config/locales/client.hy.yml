@@ -191,10 +191,13 @@ hy:
           more: "+%{count} ավելի"
           fewer: "Ցուցադրել ավելի քիչ"
         tools_modal:
+          description: "Նկարագրություն"
           group: "Խմբավորել"
           selected: "ընտրված (%{count})"
           all_groups: "Բոլոր խմբերը"
           group_count: "%{name} (%{count})"
+          selected_count_label: "ընտրված"
+          mcp_server_assigned: "Վերագրված"
         name: "Անուն"
         edit: "Խմբագրել"
         export: "Արտահանել"

@@ -10,12 +10,27 @@
     top: -2em;
   }
 
-  &.is-size-full {
-    padding-left: 60px; /* for easier mouse movement to the element */
+  // Bridges the pointer from the message to the toolbar. It only spans the part
+  // above the message: below that the message keeps the hover, and the bridge
+  // would swallow clicks on the message header underneath it.
+  &::before {
+    content: "";
+    position: absolute;
+    right: 100%;
+    top: 0;
+    height: 0.75em;
+
+    .-user-info-hidden & {
+      height: 2em;
+    }
   }
 
-  &.is-size-reduced {
-    padding-left: 20px; /* for easier mouse movement to the element */
+  &.is-size-full::before {
+    width: 60px;
+  }
+
+  &.is-size-reduced::before {
+    width: 20px;
   }
 }
 

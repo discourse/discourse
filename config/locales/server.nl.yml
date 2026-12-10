@@ -706,6 +706,8 @@ nl:
         category_id: "Categorie"
       post:
         raw: "Inhoud"
+      post_localization:
+        raw: "Inhoud"
       user_profile:
         bio_raw: "Over mij"
       user:

@@ -36,6 +36,7 @@ te:
         access_permission_editor: "ఎడిటరు"
         access_permission_owner: "యజమాని"
         access_permission_remove: "తొలగించు"
+        grantee_removed: "తీసివేయబడింది %{name}"
     number:
       format:
         separator: "."
@@ -1073,6 +1074,23 @@ te:
         rate_limit_error: "ఖాతా ఆర్కైవ్‌లను రోజుకు ఒకసారి డౌన్‌లోడ్ చేసుకోవచ్చు, దయచేసి రేపు మళ్లీ ప్రయత్నించండి."
       new_private_message: "కొత్త సందేశం"
       private_message: "సందేశం"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "సందర్శనాలు"
+        visit_days:
+          one: "%{formatted_number} రోజు"
+          other: "%{formatted_number} రోజులు"
+        replies: "ప్రత్యుత్తరాలు"
+        more_groups: "+%{count} మరిన్ని"
+        trust_level: "విశ్వసనీయ స్థాయి"
+        featured_topic_replies:
+          one: "%{formatted_number} ప్రత్యుత్తరం"
+          other: "%{formatted_number} ప్రత్యుత్తరాలు"
+        featured_topic_likes:
+          one: "%{formatted_number} ఇష్టం"
+          other: "%{formatted_number} ఇష్టాలు"
       private_messages: "సందేశాలు"
       upcoming_changes:
         for_user:
@@ -3425,6 +3443,7 @@ te:
     category:
       none: "(ఏ వర్గం లేదు)"
       all: "అన్ని వర్గాలు"
+      choose: "వర్గం…"
       edit: "సవరించండి"
       edit_title: "ఈ వర్గాన్ని సవరించండి"
       edit_dialog_title: "సవరించండి: %{categoryName}"

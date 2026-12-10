@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import EmberObject, { computed } from "@ember/object";
 import { getOwner } from "@ember/owner";
+import { getApplication } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -8,6 +9,7 @@ import { block } from "discourse/blocks";
 import { BlockCondition, blockCondition } from "discourse/blocks/conditions";
 import { _INTERNAL_SOURCE_KEY, apiInitializer } from "discourse/lib/api";
 import { rollbackAllPrepends } from "discourse/lib/class-prepend";
+import { applyDeferredClassModifications } from "discourse/lib/deferred-class-modifications";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import {
   getBlockEntry,
@@ -24,6 +26,48 @@ import {
 
 module("Unit | Utility | plugin-api", function (hooks) {
   setupTest(hooks);
+
+  test("applies instance and static modifications to a late-loaded route", function (assert) {
+    const owner = getOwner(this);
+    const name = "route:late-plugin";
+    class LazyRoute extends EmberObject {}
+    const resolve = sinon.stub(getApplication().Resolver.prototype, "resolve");
+    resolve.callThrough();
+
+    try {
+      withPluginApi((api) => {
+        api.modifyClass(name, {
+          pluginId: "plugin-api-test",
+          instanceModification: true,
+        });
+        api.modifyClassStatic(name, {
+          pluginId: "plugin-api-test",
+          staticModification: true,
+        });
+      });
+
+      resolve.withArgs(name).returns(LazyRoute);
+      applyDeferredClassModifications();
+
+      const factory = owner.factoryFor(name);
+      assert.strictEqual(
+        factory?.class,
+        LazyRoute,
+        "resolves the loaded route"
+      );
+      assert.true(
+        owner.lookup(name)?.instanceModification,
+        "applies the instance modification"
+      );
+      assert.true(
+        factory?.class.staticModification,
+        "applies the static modification"
+      );
+    } finally {
+      owner.unregister(name);
+      resolve.restore();
+    }
+  });
 
   test("modifyClass works with classic Ember objects", function (assert) {
     // eslint-disable-next-line ember/no-classic-classes
