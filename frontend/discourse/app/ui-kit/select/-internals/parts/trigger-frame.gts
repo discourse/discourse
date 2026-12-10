@@ -1,4 +1,5 @@
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 
 interface TriggerFrameSignature {
@@ -16,6 +17,8 @@ interface TriggerFrameSignature {
     captionIsName?: boolean;
     /** The already-resolved caret icon (open/closed is decided by the parent). */
     caret: string;
+    /** The caret's turn modifier, which turns it while the list is open. */
+    caretTurn?: string;
     /** Whether to render the caret (the parent defaults this to `true`). */
     showCaret?: boolean;
     /**
@@ -96,7 +99,7 @@ const TriggerFrame: TemplateOnlyComponent<TriggerFrameSignature> = <template>
   {{#if @pending}}
     {{dIcon "spinner" class="d-select__pending-icon"}}
   {{else if @showCaret}}
-    {{dIcon @caret class="d-select__caret"}}
+    {{dIcon @caret class=(dConcatClass "d-select__caret" @caretTurn)}}
   {{/if}}
 </template>;
 

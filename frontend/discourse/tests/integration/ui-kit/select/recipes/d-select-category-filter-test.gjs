@@ -125,7 +125,12 @@ module(
 
         assert.dom(".d-select__caret").hasClass("d-icon-angle-right");
         await select().open();
-        assert.dom(".d-select__caret").hasClass("d-icon-angle-down");
+        assert.dom(".d-select__caret").hasClass("d-icon-angle-right");
+        assert.strictEqual(
+          getComputedStyle(find(".d-select__caret")).rotate,
+          "90deg",
+          "it turns to point down"
+        );
       });
 
       test("an extension can replace the caret", async function (assert) {
@@ -141,7 +146,12 @@ module(
 
         assert.dom(".d-select__caret").hasClass("d-icon-chevron-right");
         await select().open();
-        assert.dom(".d-select__caret").hasClass("d-icon-chevron-up");
+        assert.dom(".d-select__caret").hasClass("d-icon-chevron-right");
+        assert.strictEqual(
+          getComputedStyle(find(".d-select__caret")).rotate,
+          "-90deg",
+          "it turns to point up"
+        );
       });
 
       test("an empty level is named for what it filters and shows the level as its placeholder", async function (assert) {

@@ -244,10 +244,37 @@
     }
   }
 
+  // A caret whose open glyph is the closed one pointing another way turns instead of being
+  // replaced. Right-to-left layouts mirror sideways glyphs, so quarter turns go the other way.
+  &__trigger[aria-expanded="true"] &__caret {
+    &.--turn-half {
+      rotate: 180deg;
+    }
+
+    &.--turn-cw {
+      rotate: 90deg;
+
+      .rtl & {
+        rotate: -90deg;
+      }
+    }
+
+    &.--turn-ccw {
+      rotate: -90deg;
+
+      .rtl & {
+        rotate: 90deg;
+      }
+    }
+  }
+
   // The chevron keeps its quiet colour at rest and darkens while the trigger is in use.
   @media (prefers-reduced-motion: no-preference) {
     &__trigger:not(.--menu-item) &__caret {
-      transition: color calc(120ms * var(--d-select-motion, 1)) ease-out;
+      transition:
+        color calc(120ms * var(--d-select-motion, 1)) ease-out,
+        rotate calc(150ms * var(--d-select-motion, 1))
+          var(--d-select-motion-easing, cubic-bezier(0.2, 0, 0, 1));
     }
   }
 
@@ -263,6 +290,8 @@
         transition:
           color calc(120ms * var(--d-select-motion, 1)) ease-out,
           opacity calc(120ms * var(--d-select-motion, 1)) ease-out,
+          rotate calc(150ms * var(--d-select-motion, 1))
+            var(--d-select-motion-easing, cubic-bezier(0.2, 0, 0, 1)),
           scale calc(150ms * var(--d-select-motion, 1))
             var(--d-select-motion-easing, cubic-bezier(0.2, 0, 0, 1));
 

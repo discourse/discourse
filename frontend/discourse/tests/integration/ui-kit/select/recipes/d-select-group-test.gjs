@@ -340,7 +340,12 @@ module(
 
       await new DSelect().open();
 
-      assert.dom(".d-select__caret").hasClass("d-icon-angle-down");
+      assert.dom(".d-select__caret").hasClass("d-icon-angle-right");
+      assert.strictEqual(
+        getComputedStyle(find(".d-select__caret")).rotate,
+        "90deg",
+        "the caret turns to point down"
+      );
       assert.strictEqual(
         findAll("[role='option']")[0].textContent.trim(),
         "All groups",

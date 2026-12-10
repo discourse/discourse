@@ -609,7 +609,7 @@ module(
 
       test("the caret points right while closed and down while open, unless an extension replaces it", async function (assert) {
         const variants = [
-          { name: "default", closed: "angle-right", open: "angle-down" },
+          { name: "default", closed: "angle-right", turn: "90deg" },
           {
             name: "customized",
             customize: () =>
@@ -624,12 +624,12 @@ module(
                 );
               }),
             closed: "chevron-right",
-            open: "chevron-up",
+            turn: "-90deg",
           },
         ];
 
         // The extension stays registered, so the default runs first.
-        for (const { name, customize, closed, open } of variants) {
+        for (const { name, customize, closed, turn } of variants) {
           customize?.();
           await render(<template><DSelectTagFilter /></template>);
 
@@ -639,7 +639,12 @@ module(
           await click(".d-select__trigger");
           assert
             .dom(".d-select__caret")
-            .hasClass(`d-icon-${open}`, `${name}: open`);
+            .hasClass(`d-icon-${closed}`, `${name}: open keeps the glyph`);
+          assert.strictEqual(
+            getComputedStyle(find(".d-select__caret")).rotate,
+            turn,
+            `${name}: open turns it`
+          );
         }
       });
 

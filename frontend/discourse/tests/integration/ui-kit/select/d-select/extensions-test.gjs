@@ -2256,7 +2256,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("caretIcon swaps the open and closed glyphs", async function (assert) {
+    test("caretIcon sets the caret and how it turns", async function (assert) {
       overrideConfig(() => ({
         caretIcon: { open: "chevron-up", closed: "chevron-right" },
       }));
@@ -2265,7 +2265,12 @@ module(
       assert.dom(".d-select__caret").hasClass("d-icon-chevron-right");
 
       await click("[role='combobox']");
-      assert.dom(".d-select__caret").hasClass("d-icon-chevron-up");
+      assert.dom(".d-select__caret").hasClass("d-icon-chevron-right");
+      assert.strictEqual(
+        getComputedStyle(find(".d-select__caret")).rotate,
+        "-90deg",
+        "it turns to point up"
+      );
     });
 
     test("caretIcon overrides the call site's @caretIcon", async function (assert) {

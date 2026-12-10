@@ -252,8 +252,10 @@ export interface DSelectSignature {
      */
     iconOnly?: boolean;
     /**
-     * The caret icon. A bare string is used in both states; a `{ open, closed }` hash swaps on
-     * open (keyed off the overlay's expanded state). Defaults to `angle-up` / `angle-down`.
+     * The caret icon. A bare string is used in both states. A `{ open, closed }` hash that names
+     * one glyph pointing two ways, such as `angle-right` and `angle-down`, keeps the closed glyph
+     * and turns it while open; any other pair swaps glyphs on open. Defaults to `angle-up` /
+     * `angle-down`.
      */
     caretIcon?: string | { open?: string; closed?: string };
     /**
@@ -867,6 +869,7 @@ export default class DSelect extends Component<DSelectSignature> {
           @captionId={{this.presenter.captionId}}
           @captionIsName={{this.presenter.captionIsName}}
           @caret={{this.presenter.caretIcon}}
+          @caretTurn={{this.presenter.caretTurn}}
           @clearLabel={{this.presenter.clearLabel}}
           @icon={{this.presenter.icon}}
           @onClear={{this.interaction.handleClear}}

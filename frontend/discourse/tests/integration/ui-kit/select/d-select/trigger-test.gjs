@@ -498,30 +498,54 @@ module(
         .hasClass("d-icon-tag", "it is the requested glyph");
     });
 
-    for (const { name, caretIcon, closed, open } of [
+    for (const { name, caretIcon, closed, open, turn, kept } of [
       {
-        name: "@caretIcon hash swaps the caret between the open and closed glyphs",
+        name: "the default caret keeps its glyph and turns over while open",
+        caretIcon: undefined,
+        closed: "angle-down",
+        open: "angle-down",
+        turn: "180deg",
+        kept: true,
+      },
+      {
+        name: "@caretIcon hash of one glyph pointing two ways turns it instead of swapping",
         caretIcon: { open: "chevron-up", closed: "chevron-down" },
         closed: "chevron-down",
-        open: "chevron-up",
+        open: "chevron-down",
+        turn: "180deg",
+        kept: true,
+      },
+      {
+        name: "@caretIcon hash a quarter apart turns the caret a quarter",
+        caretIcon: { open: "chevron-up", closed: "chevron-right" },
+        closed: "chevron-right",
+        open: "chevron-right",
+        turn: "-90deg",
+        kept: true,
       },
       {
         name: "@caretIcon string uses one glyph in both states",
         caretIcon: "caret-down",
         closed: "caret-down",
         open: "caret-down",
+        turn: "none",
+        kept: true,
       },
       {
-        name: "@caretIcon with only an open glyph falls back to the default closed glyph",
+        name: "@caretIcon with only an open glyph swaps from the default closed glyph",
         caretIcon: { open: "chevron-up" },
         closed: "angle-down",
         open: "chevron-up",
+        turn: "none",
+        kept: false,
       },
       {
-        name: "@caretIcon with only a closed glyph falls back to the default open glyph",
+        name: "@caretIcon with only a closed glyph swaps to the default open glyph",
         caretIcon: { closed: "chevron-down" },
         closed: "chevron-down",
         open: "angle-up",
+        turn: "none",
+        kept: false,
       },
     ]) {
       test(name, async function (assert) {
@@ -538,14 +562,47 @@ module(
         assert
           .dom(".d-select__caret")
           .hasClass(`d-icon-${closed}`, "the closed caret");
+        const closedCaret = find(".d-select__caret");
 
         await click("[role='combobox']");
 
         assert
           .dom(".d-select__caret")
           .hasClass(`d-icon-${open}`, "the open caret");
+        assert.strictEqual(
+          getComputedStyle(find(".d-select__caret")).rotate,
+          turn,
+          "the open caret's turn"
+        );
+        assert.strictEqual(
+          find(".d-select__caret") === closedCaret,
+          kept,
+          "a caret that keeps its glyph stays the same element, so its turn can animate"
+        );
       });
     }
+
+    test("a quarter turn goes the other way in a right-to-left layout", async function (assert) {
+      const caretIcon = { open: "angle-down", closed: "angle-right" };
+      await render(
+        <template>
+          <div class="rtl">
+            <FrameHost
+              @caretIcon={{caretIcon}}
+              @value={{1}}
+              @variant="static"
+            />
+          </div>
+        </template>
+      );
+      await click("[role='combobox']");
+
+      assert.strictEqual(
+        getComputedStyle(find(".d-select__caret")).rotate,
+        "-90deg",
+        "the mirrored caret turns back to point down"
+      );
+    });
 
     test("the caret remains the last trigger child when a clear control is present", async function (assert) {
       await render(
