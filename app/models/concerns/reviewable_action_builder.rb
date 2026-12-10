@@ -264,9 +264,7 @@ module ReviewableActionBuilder
         mail_options = community_rule ? { community_rule: } : {}
         I18n.with_locale(locale) do
           message = UserNotifications.account_deleted(email, self, **mail_options)
-          Email::Sender.new(message, :account_deleted).send(
-            rewrite_relative_upload_links: community_rule.blank?,
-          )
+          Email::Sender.new(message, :account_deleted).send
         end
 
         result.deleted_user = user

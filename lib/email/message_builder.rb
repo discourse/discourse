@@ -191,15 +191,11 @@ module Email
 
     def body
       body = template_body
-      body =
-        if rule = @opts[:community_rule]
-          guideline = Dsa::ModerationGuideline.email_text(rule:, locale: email_locale)
-          original = self.class.expand_relative_upload_links(body).rstrip
-          footer = self.class.expand_relative_upload_links(append_body_footer(+""))
-          "#{original}\n\n#{guideline}#{footer}"
-        else
-          append_body_footer(body)
-        end
+      if rule = @opts[:community_rule]
+        guideline = Dsa::ModerationGuideline.email_text(rule:, locale: email_locale)
+        body = "#{body.rstrip}\n\n#{guideline}"
+      end
+      body = append_body_footer(body)
       DiscoursePluginRegistry.apply_modifier(:message_builder_body, body, @opts, @to)
     end
 
@@ -289,14 +285,6 @@ module Email
     # keeps user text from adding links, images or tags to cooked Markdown
     def self.escape_markdown(text)
       text.gsub(/[\\\[\]<]/) { |character| "\\#{character}" }
-    end
-
-    def self.expand_relative_upload_links(body)
-      url_prefix = Discourse.base_url
-      body.gsub(
-        %r{<a class="attachment" href="(/uploads/default/[^"]+)">([^<]*)</a>},
-        '[\2|attachment](' + url_prefix + '\1)',
-      ).gsub(%r{<img src="(/uploads/default/[^"]+)"([^>]*)>}, "![](" + url_prefix + '\1)')
     end
 
     def self.custom_headers(string)

@@ -576,8 +576,7 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
       let(:rule) do
         {
           "ground" => "Community Guidelines: Q&A [labels]",
-          "explanation" =>
-            'Use file_names and leave :smile:, &lt;, and <img src="/uploads/default/example.png"> as text.',
+          "explanation" => "Use file_names and leave :smile: and &lt; as text.",
         }
       end
       let(:classification) do
