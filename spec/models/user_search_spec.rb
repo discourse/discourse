@@ -78,12 +78,16 @@ RSpec.describe UserSearch do
       user.update!(last_seen_at: 2.years.ago)
     end
 
-    expect(search_for("mrb", topic_id: topic.id, limit: 2)).to eq([mr_b.username, mr_blue.username])
+    expect(search_for("mrb", topic_id: topic.id, user_ids: [mr_b.id, mr_blue.id], limit: 2)).to eq(
+      [mr_b.username, mr_blue.username],
+    )
 
     Fabricate(:post, topic: topic, user: mr_b)
     Fabricate(:post, topic: topic, user: mr_blue)
 
-    expect(search_for("mrb", topic_id: topic.id, limit: 2)).to eq([mr_b.username, mr_blue.username])
+    expect(search_for("mrb", topic_id: topic.id, user_ids: [mr_b.id, mr_blue.id], limit: 2)).to eq(
+      [mr_b.username, mr_blue.username],
+    )
   end
 
   describe "#search with a scoped users modifier" do
