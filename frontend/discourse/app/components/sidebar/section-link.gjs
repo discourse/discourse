@@ -7,6 +7,7 @@ import { LinkTo } from "@ember/routing";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
+import onLongPress from "discourse/modifiers/on-long-press";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import SectionLabel from "./section-label.gjs";
@@ -65,6 +66,10 @@ export default class SectionLink extends Component {
 
   get wrapperClass() {
     let classNames = ["sidebar-section-link-wrapper"];
+
+    if (this.handlesLongPress) {
+      classNames.push("has-long-press-menu");
+    }
 
     if (this.hovering || this.hoverActionActive) {
       classNames.push("--hovering");
@@ -157,6 +162,15 @@ export default class SectionLink extends Component {
     );
   }
 
+  get handlesLongPress() {
+    return (
+      this.args.longPressOpensMenu &&
+      this.args.hoverValue &&
+      this.args.hoverAction &&
+      this.capabilities.touch
+    );
+  }
+
   get shouldRenderHoverAction() {
     if (!this.args.hoverValue || this.args.hideHoverButton) {
       return false;
@@ -188,6 +202,11 @@ export default class SectionLink extends Component {
     if (this.hasContextMenu && !event.defaultPrevented) {
       this.runHoverAction(event);
     }
+  }
+
+  @action
+  openLongPressMenu(_element, event) {
+    this.runHoverAction(event);
   }
 
   @action
@@ -269,6 +288,16 @@ export default class SectionLink extends Component {
           this.sidebarState.canScrollDownToActiveLink
         }}
         {{on "contextmenu" this.openContextMenu}}
+        {{(if
+          this.handlesLongPress
+          (modifier
+            onLongPress
+            null
+            this.openLongPressMenu
+            null
+            suppressLinkActivation=true
+          )
+        )}}
         {{on "mouseenter" this.hoveringSectionLink}}
         {{on "mouseleave" this.stopHoveringSectionLink}}
       >

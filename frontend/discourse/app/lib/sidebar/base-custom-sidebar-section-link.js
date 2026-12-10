@@ -152,6 +152,13 @@ export default class BaseCustomSidebarSectionLink {
   get hoverAction() {}
 
   /**
+   * @returns {boolean} Whether a touch long press opens the hover action menu.
+   */
+  get longPressOpensMenu() {
+    return false;
+  }
+
+  /**
    * @returns {string} Title attribute for the hover button
    */
   get hoverTitle() {}

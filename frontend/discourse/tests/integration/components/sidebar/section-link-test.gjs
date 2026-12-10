@@ -4,6 +4,7 @@ import {
   find,
   render,
   rerender,
+  settled,
   triggerEvent,
   waitUntil,
 } from "@ember/test-helpers";
@@ -186,6 +187,71 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     await triggerEvent(".sidebar-section-link-wrapper", "mouseenter");
 
     assert.dom(".sidebar-section-link-wrapper").hasClass("--hovering");
+  });
+
+  test("a touch hold opens the sidebar link menu and consumes its release", async function (assert) {
+    setTouch(this.owner, true);
+    const openMenu = sinon.spy();
+    const transition = sinon.stub(
+      this.owner.lookup("service:-routing"),
+      "transitionTo"
+    );
+
+    await render(
+      <template>
+        <SectionLink
+          @hoverAction={{openMenu}}
+          @hoverType="icon"
+          @hoverValue="ellipsis-vertical"
+          @longPressOpensMenu={{true}}
+          @route="discovery.latest"
+        />
+      </template>
+    );
+
+    const link = find(".sidebar-section-link");
+    function dispatch(type, x = 0) {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      event.touches = [{ clientX: x, clientY: 0 }];
+      return link.dispatchEvent(event);
+    }
+
+    dispatch("touchstart");
+    assert.true(dispatch("touchend"), "ordinary taps can follow the link");
+    dispatch("touchstart");
+    dispatch("touchmove", 30);
+    await settled();
+    assert.true(
+      openMenu.notCalled,
+      "tapping and scrolling leave the menu closed"
+    );
+
+    dispatch("touchstart");
+    dispatch("touchmove", 2);
+    assert.false(
+      dispatch("contextmenu"),
+      "the browser link menu is suppressed"
+    );
+    await settled();
+    assert.false(
+      dispatch("contextmenu"),
+      "the native menu stays suppressed after the hold fires"
+    );
+    assert.true(
+      openMenu.calledOnce,
+      "the hold and native contextmenu open the menu once"
+    );
+    assert.false(dispatch("touchend"), "releasing cannot activate the link");
+    assert.true(openMenu.calledOnce, "release does not reopen the menu");
+    assert.false(transition.called, "the hold does not navigate");
+    assert.false(
+      dispatch("contextmenu"),
+      "a subsequent right-click opens the row menu"
+    );
+    assert.true(
+      openMenu.calledTwice,
+      "the independent right-click opens it once"
+    );
   });
 
   test("hover action is not rendered on touch devices with a narrow viewport", async function (assert) {

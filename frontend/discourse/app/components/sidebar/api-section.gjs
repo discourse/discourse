@@ -103,6 +103,7 @@ export default class SidebarApiSection extends Component {
                 @href={{link.href}}
                 @linkClass={{link.classNames}}
                 @linkName={{link.name}}
+                @longPressOpensMenu={{link.longPressOpensMenu}}
                 @model={{link.model}}
                 @models={{link.models}}
                 @prefixBadge={{link.prefixBadge}}
