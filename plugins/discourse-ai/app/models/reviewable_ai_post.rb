@@ -10,7 +10,11 @@ class ReviewableAiPost < Reviewable
   end
 
   def self.action_aliases
-    { agree_and_keep_hidden: :agree_and_keep, disagree_and_restore: :disagree }
+    {
+      agree_and_keep_hidden: :agree_and_keep,
+      disagree_and_restore: :disagree,
+      delete_user_block: :delete_and_block_user,
+    }
   end
 
   def build_actions(actions, guardian, args)
@@ -196,18 +200,12 @@ class ReviewableAiPost < Reviewable
   end
 
   def perform_delete_user(performed_by, args)
-    UserDestroyer.new(performed_by).destroy(post.user, delete_opts.merge(reviewable_id: id))
-
+    super
     agree
   end
 
-  def perform_delete_user_block(performed_by, args)
-    delete_options = delete_opts.merge(reviewable_id: id)
-
-    delete_options.merge!(block_email: true, block_ip: true) if Rails.env.production?
-
-    UserDestroyer.new(performed_by).destroy(post.user, delete_options)
-
+  def perform_delete_and_block_user(performed_by, args)
+    super
     agree
   end
 
@@ -264,8 +262,8 @@ class ReviewableAiPost < Reviewable
         automated_detection: "Yes",
         automated_decision:,
       }.compact
-    when :delete_user, :delete_user_block
-      user = post.user
+    when :delete_user, :delete_user_block, :delete_and_block_user
+      user = target_created_by
 
       {
         decision_facts:
@@ -293,16 +291,6 @@ class ReviewableAiPost < Reviewable
       result.update_flag_stats = { status: :agreed, user_ids: [created_by_id] }
       result.recalculate_score = true
     end
-  end
-
-  def delete_opts
-    {
-      delete_posts: true,
-      prepare_for_destroy: true,
-      block_urls: true,
-      delete_as_spammer: true,
-      context: "review",
-    }
   end
 
   def build_action(
