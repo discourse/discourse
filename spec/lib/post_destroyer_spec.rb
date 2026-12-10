@@ -156,8 +156,7 @@ RSpec.describe PostDestroyer do
     before do
       SiteSetting.delete_removed_posts_after = 24
       trusted_group.add(trusted_author)
-      SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups =
-        trusted_group.id.to_s
+      SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = trusted_group.id.to_s
     end
 
     it "immediately soft-deletes an eligible author's own reply" do
@@ -263,9 +262,7 @@ RSpec.describe PostDestroyer do
       first_post = create_post(user: trusted_author)
       create_post(topic: first_post.topic, user: ordinary_author)
 
-      expect(
-        Guardian.new(trusted_author).can_delete_topic?(first_post.topic.reload),
-      ).to be_falsey
+      expect(Guardian.new(trusted_author).can_delete_topic?(first_post.topic.reload)).to be_falsey
     end
   end
 

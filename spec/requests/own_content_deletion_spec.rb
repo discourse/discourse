@@ -18,8 +18,7 @@ RSpec.describe "Immediate own-content deletion", type: :request do
     trusted_group.add(author)
     trusted_group.add(trusted_peer)
 
-    SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups =
-      trusted_group.id.to_s
+    SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = trusted_group.id.to_s
   end
 
   it "allows an author to retrieve their personally deleted reply" do
@@ -135,8 +134,7 @@ RSpec.describe "Immediate own-content deletion", type: :request do
     it "includes an author's withdrawn reply when explicitly requested" do
       sign_in(author)
 
-      get "/t/#{topic.id}/posts.json",
-          params: { post_ids: [topic.first_post.id, reply.id] }
+      get "/t/#{topic.id}/posts.json", params: { post_ids: [topic.first_post.id, reply.id] }
 
       expect(response.status).to eq(200)
 
@@ -148,8 +146,7 @@ RSpec.describe "Immediate own-content deletion", type: :request do
     it "excludes withdrawn replies from ordinary users' explicit requests" do
       sign_in(ordinary_user)
 
-      get "/t/#{topic.id}/posts.json",
-          params: { post_ids: [topic.first_post.id, reply.id] }
+      get "/t/#{topic.id}/posts.json", params: { post_ids: [topic.first_post.id, reply.id] }
 
       expect(response.status).to eq(200)
 
@@ -177,8 +174,7 @@ RSpec.describe "Immediate own-content deletion", type: :request do
     end
 
     it "excludes withdrawn replies from anonymous explicit requests" do
-      get "/t/#{topic.id}/posts.json",
-          params: { post_ids: [topic.first_post.id, reply.id] }
+      get "/t/#{topic.id}/posts.json", params: { post_ids: [topic.first_post.id, reply.id] }
 
       expect(response.status).to eq(200)
 
@@ -226,13 +222,7 @@ RSpec.describe "Immediate own-content deletion", type: :request do
   end
 
   context "with personal messages" do
-    let(:pm) do
-      Fabricate(
-        :private_message_topic,
-        user: ordinary_user,
-        recipient: author,
-      )
-    end
+    let(:pm) { Fabricate(:private_message_topic, user: ordinary_user, recipient: author) }
 
     let(:pm_reply) do
       Fabricate(:post, topic: pm, user: ordinary_user)
@@ -261,8 +251,7 @@ RSpec.describe "Immediate own-content deletion", type: :request do
 
       get "/private-posts.json"
       expect(response.status).to eq(200)
-      expect(response.parsed_body["private_posts"].map { |p| p["id"] })
-        .not_to include(pm_reply.id)
+      expect(response.parsed_body["private_posts"].map { |p| p["id"] }).not_to include(pm_reply.id)
     end
 
     it "does not grant private message access to trusted peers" do
@@ -302,9 +291,7 @@ RSpec.describe "Immediate own-content deletion", type: :request do
 
   context "with restricted categories" do
     fab!(:private_group, :group)
-    fab!(:private_category) do
-      Fabricate(:private_category, group: private_group)
-    end
+    fab!(:private_category) { Fabricate(:private_category, group: private_group) }
 
     before do
       private_group.add(author)
@@ -312,15 +299,9 @@ RSpec.describe "Immediate own-content deletion", type: :request do
     end
 
     it "does not override category access restrictions for withdrawn replies" do
-      first_post = create_post(
-        user: ordinary_user,
-        category: private_category.id,
-      )
+      first_post = create_post(user: ordinary_user, category: private_category.id)
 
-      own_reply = create_post(
-        topic: first_post.topic,
-        user: author,
-      )
+      own_reply = create_post(topic: first_post.topic, user: author)
 
       PostDestroyer.new(author, own_reply).destroy
 
@@ -347,10 +328,7 @@ RSpec.describe "Immediate own-content deletion", type: :request do
     end
 
     it "does not override category access restrictions for withdrawn topics" do
-      first_post = create_post(
-        user: author,
-        category: private_category.id,
-      )
+      first_post = create_post(user: author, category: private_category.id)
 
       own_topic = first_post.topic
 
@@ -393,9 +371,7 @@ RSpec.describe "Immediate own-content deletion", type: :request do
     it "does not grant permanent deletion permission" do
       SiteSetting.can_permanently_delete = true
 
-      expect(
-        Guardian.new(author).can_permanently_delete_post?(reply),
-      ).to be_falsey
+      expect(Guardian.new(author).can_permanently_delete_post?(reply)).to be_falsey
     end
 
     it "does not allow withdrawn replies to be edited through the API" do
@@ -404,7 +380,11 @@ RSpec.describe "Immediate own-content deletion", type: :request do
       sign_in(author)
 
       put "/posts/#{reply.id}.json",
-          params: { post: { raw: "Unauthorized modification of withdrawn content." } }
+          params: {
+            post: {
+              raw: "Unauthorized modification of withdrawn content.",
+            },
+          }
 
       expect(response.status).to eq(404)
       expect(reply.reload.raw).to eq(original_raw)

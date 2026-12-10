@@ -216,8 +216,8 @@ module TopicGuardian
   end
 
   def can_see_own_soft_deleted_topic?(topic)
-    topic&.trashed? && in_own_content_deletion_group? &&
-      is_my_own?(topic) && topic.deleted_by_id == user.id
+    topic&.trashed? && in_own_content_deletion_group? && is_my_own?(topic) &&
+      topic.deleted_by_id == user.id
   end
 
   def can_see_deleted_topics?(category)

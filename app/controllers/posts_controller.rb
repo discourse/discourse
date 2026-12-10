@@ -1210,7 +1210,9 @@ class PostsController < ApplicationController
 
     if post.deleted_at.present? || post.topic.deleted_at.present?
       unless guardian.can_moderate_topic?(post.topic)
-        allowed_action = %w[show by_number by_date recover revisions latest_revision].include?(action_name)
+        allowed_action = %w[show by_number by_date recover revisions latest_revision].include?(
+          action_name,
+        )
         unless allowed_action && guardian.can_see_own_soft_deleted_post?(post)
           raise Discourse::NotFound
         end

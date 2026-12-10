@@ -346,8 +346,7 @@ class PostDestroyer
   end
 
   def can_immediately_delete_own_content?
-    @user.id == @post.user_id &&
-      guardian.in_own_content_deletion_group? &&
+    @user.id == @post.user_id && guardian.in_own_content_deletion_group? &&
       guardian.can_delete_post_or_topic?(@post)
   end
 
