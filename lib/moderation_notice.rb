@@ -48,9 +48,7 @@ class ModerationNotice
     decision = automated_flag ? :automated_decision : :decision
     normalized_content = raw_content.to_s.gsub(/\r\n?/, "\n")
 
-    SystemMessage.create_from_system_user(
-      user,
-      message_type,
+    message_options = {
       **Dsa::AppealInstructions.message_options,
       community_rule: Dsa::ModerationGuideline.selected_rule(classification),
       context_name:,
@@ -60,7 +58,9 @@ class ModerationNotice
       decision: I18n.t("system_messages.#{message_type}.#{decision}", locale:),
       removed_content:
         normalized_content.lines(chomp: true).map { |line| "    #{line}" }.join("\n"),
-    )
+    }
+
+    DB.after_commit { SystemMessage.create_from_system_user(user, message_type, message_options) }
   end
 
   def self.flag_reason_for(post_action_type_id:, for_responders:)
