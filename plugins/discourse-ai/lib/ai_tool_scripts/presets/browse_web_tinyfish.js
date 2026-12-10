@@ -7,7 +7,7 @@ function invoke(params) {
 
   const result = http.post("https://api.fetch.tinyfish.ai", {
     headers: { "X-API-Key": apiKey, "Content-Type": "application/json" },
-    body: { urls: [url], format: "markdown" },
+    body: JSON.stringify({ urls: [url], format: "markdown" }),
   });
 
   if (result.status === 401 || result.status === 403) {

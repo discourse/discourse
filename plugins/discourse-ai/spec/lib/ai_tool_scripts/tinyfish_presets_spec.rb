@@ -87,16 +87,17 @@ RSpec.describe AiTool, ".presets (TinyFish)" do
 
     it "posts the URL to Fetch and returns the page as markdown" do
       request =
-        stub_request(:post, "https://api.fetch.tinyfish.ai").with(
-          headers: key_header,
-          body: { urls: [page_url], format: "markdown" },
-        ).to_return(
-          status: 200,
-          body: {
-            results: [{ url: page_url, title: "A post", text: "Body text" }],
-            errors: [],
-          }.to_json,
-        )
+        stub_request(:post, "https://api.fetch.tinyfish.ai")
+          .with(headers: key_header) do |req|
+            req.body == { urls: [page_url], format: "markdown" }.to_json
+          end
+          .to_return(
+            status: 200,
+            body: {
+              results: [{ url: page_url, title: "A post", text: "Body text" }],
+              errors: [],
+            }.to_json,
+          )
 
       expect(run_tool("url" => page_url)).to eq("# A post\n\nBody text")
       expect(request).to have_been_requested.once
