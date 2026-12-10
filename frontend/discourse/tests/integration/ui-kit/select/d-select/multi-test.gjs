@@ -20,6 +20,7 @@ import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   DefaultHost,
@@ -2838,6 +2839,8 @@ module(
         </template>
       );
       await dSelect(".d-select").open();
+      // The rows report their width on the next frame.
+      await settledAfterFrame();
 
       const content = find(".d-select__content").getBoundingClientRect();
       const [long, short] = [

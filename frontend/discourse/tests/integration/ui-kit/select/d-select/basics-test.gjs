@@ -7,6 +7,7 @@ import {
   click,
   fillIn,
   find,
+  findAll,
   focus,
   render,
   settled,
@@ -21,6 +22,7 @@ import { forceMobile } from "discourse/lib/mobile";
 import { resettableTracked } from "discourse/lib/tracked-tools";
 import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   ITEMS,
@@ -30,6 +32,10 @@ import {
   controlledEngine,
   extendSelects,
 } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
+import {
+  disableVirtualization,
+  enableVirtualization,
+} from "discourse/ui-kit/-internals/windowing/virtualizer";
 import SelectOptionContent from "discourse/ui-kit/select/-internals/parts/select-option-content";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
@@ -163,35 +169,165 @@ module("Integration | ui-kit | select | DSelect | layout", function (hooks) {
     );
   });
 
-  test("the dropdown content fills the matched trigger width, even past the menu's default max width", async function (assert) {
-    // 500px is wider than the menu's default 400px cap.
-    for (const width of ["24rem", "500px"]) {
+  module("popup width", function (nestedHooks) {
+    nestedHooks.beforeEach(() => enableVirtualization());
+    nestedHooks.afterEach(() => disableVirtualization());
+
+    const SHORT = [
+      { id: 1, name: "Apple" },
+      { id: 2, name: "Banana" },
+    ];
+    const LONG = { id: 3, name: "Mediterranean fig and pomegranate jam" };
+    const HUGE = {
+      id: 4,
+      name: "A very long option name that keeps going well past any width a dropdown should take",
+    };
+    const contentWidth = () => find(".d-select__content").offsetWidth;
+    const rowHeight = (id) =>
+      find(`.d-select__content [data-value='${id}']`).offsetHeight;
+
+    async function openAt(width, options, extra = {}) {
       const style = trustHTML(`width: ${width};`);
       await render(
         <template>
           <div style={{style}}>
-            <DSelect @options={{ITEMS}} />
+            <DSelect
+              @descriptionField={{extra.descriptionField}}
+              @options={{options}}
+            />
           </div>
         </template>
       );
       await click(".d-select__trigger");
-
-      const triggerWidth =
-        find(".d-select__trigger").getBoundingClientRect().width;
-
-      const innerContent = find(".fk-d-menu__inner-content");
-      assert.strictEqual(
-        innerContent.getBoundingClientRect().width,
-        triggerWidth,
-        `${width}: the visible dropdown surface fills the trigger width`
-      );
-      assert.true(
-        find(".d-select__panel").getBoundingClientRect().width >=
-          triggerWidth - 2,
-        `${width}: the dropdown panel fills the surface within its border`
-      );
-      await dSelect().close();
+      await settledAfterFrame();
+      return find(".d-select__trigger").offsetWidth;
     }
+
+    test("it is never narrower than the trigger, even past the ceiling", async function (assert) {
+      // 500px is wider than the 400px ceiling.
+      for (const width of ["24rem", "500px"]) {
+        const trigger = await openAt(width, SHORT);
+        assert.strictEqual(
+          contentWidth(),
+          trigger,
+          `${width}: short options keep the trigger's width`
+        );
+      }
+    });
+
+    test("it grows to its widest row, up to the ceiling", async function (assert) {
+      const trigger = await openAt("14em", [...SHORT, LONG]);
+      assert.true(
+        contentWidth() > trigger,
+        `a wide row widens the popup (${contentWidth()}px, trigger ${trigger}px)`
+      );
+      assert.strictEqual(
+        rowHeight(LONG.id),
+        rowHeight(1),
+        "the wide row fits on one line"
+      );
+
+      await openAt("14em", [...SHORT, HUGE]);
+      assert.strictEqual(contentWidth(), 400, "it stops at the ceiling");
+      assert.true(
+        rowHeight(HUGE.id) > rowHeight(1),
+        "past the ceiling the label wraps"
+      );
+    });
+
+    test("a row just past the ceiling never scrolls the popup sideways", async function (assert) {
+      const sideways = () =>
+        [find(".d-select__content"), ...findAll(".d-select__content *")].filter(
+          (element) =>
+            ["auto", "scroll"].includes(getComputedStyle(element).overflowX) &&
+            element.scrollWidth > element.clientWidth
+        ).length;
+      const scrolled = [];
+      // Row widths around the 400px ceiling, so one lands within a pixel of it.
+      for (let width = 360; width <= 392; width++) {
+        const style = trustHTML(`display: inline-block; width: ${width}px`);
+        await render(
+          <template>
+            <div style="width: 14em">
+              <DSelect @options={{SHORT}}>
+                <:option as |record|>
+                  <span style={{style}}>{{record.name}}</span>
+                </:option>
+              </DSelect>
+            </div>
+          </template>
+        );
+        await click(".d-select__trigger");
+        await settledAfterFrame();
+        if (sideways()) {
+          scrolled.push(width);
+        }
+      }
+      assert.deepEqual(scrolled, [], "no row width scrolls the popup sideways");
+    });
+
+    test("it keeps its width while filtering and when reopened", async function (assert) {
+      const trigger = await openAt("14em", [...SHORT, LONG]);
+      const widened = contentWidth();
+      assert.true(widened > trigger, "the wide row widened it");
+
+      await fillIn("[role='combobox']", "App");
+      await settledAfterFrame();
+      assert.strictEqual(
+        contentWidth(),
+        widened,
+        "filtering does not shrink it"
+      );
+
+      await dSelect().close();
+      await click(".d-select__trigger");
+      assert.strictEqual(contentWidth(), widened, "reopening keeps the width");
+    });
+
+    test("a description widens it like a name, up to the ceiling", async function (assert) {
+      const fig = { id: 5, name: "Fig" };
+      const trigger = await openAt("14em", [...SHORT, fig]);
+      assert.strictEqual(contentWidth(), trigger, "short names keep the floor");
+
+      const described = [
+        ...SHORT,
+        {
+          ...fig,
+          description:
+            "A soft and sweet fruit that grows in warm places and keeps for a long time once dried",
+        },
+      ];
+      await openAt("14em", described, { descriptionField: "description" });
+      assert.strictEqual(contentWidth(), 400, "the description widens it");
+    });
+
+    test("a block outside the options widens it too, and hiding the block keeps the width", async function (assert) {
+      await render(
+        <template>
+          <div style="width: 14em">
+            <DSelect @options={{SHORT}}>
+              <:footer as |state|>
+                {{#unless state.query}}
+                  Showing the first fruit only. Keep typing to narrow them down.
+                {{/unless}}
+              </:footer>
+            </DSelect>
+          </div>
+        </template>
+      );
+      await click(".d-select__trigger");
+      await settledAfterFrame();
+      const trigger = find(".d-select__trigger").offsetWidth;
+      const widened = contentWidth();
+      assert.true(
+        widened > trigger,
+        `the footer widens it (${widened}px, trigger ${trigger}px)`
+      );
+
+      await fillIn("[role='combobox']", "A");
+      await settledAfterFrame();
+      assert.strictEqual(contentWidth(), widened, "hiding the footer keeps it");
+    });
   });
 });
 module(

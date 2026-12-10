@@ -240,9 +240,12 @@
     list-style: none;
   }
 
-  // A floor: a matched trigger width can be too narrow, as for an icon-only trigger.
   &__content {
-    min-width: var(--d-select-menu-min-width, 12em);
+    // FloatKit applies this as the popup's max-width. The trigger's width still wins over it.
+    --d-select-content-max-width: min(
+      var(--d-select-menu-max-width, 400px),
+      calc(100dvw - 2em)
+    );
 
     // Only a modal's panel needs to clear the dialog layer; elsewhere it stays under the header.
     html.modal-open &.fk-d-menu {
@@ -258,9 +261,35 @@
     display: flex;
     flex-direction: column;
     width: 100%;
-    min-width: 0;
+
+    // A floor besides the trigger's width, which can be too narrow, as for an icon-only trigger.
+    min-width: max(100%, var(--d-select-menu-min-width, 12em));
     min-height: 0;
     max-height: var(--d-select-panel-max-height, min(32em, 70dvh));
+
+    // The popup keeps the widest width it has had, up to the content's max-width.
+    &.--fits-options {
+      min-width: max(
+        100%,
+        var(--d-select-menu-min-width, 12em),
+        min(var(--d-select-grown-width, 0px), var(--d-select-content-max-width))
+      );
+
+      // A row wider than the ceiling overflows for one frame, until the rows are capped.
+      .d-virtual-list {
+        overflow-x: hidden;
+      }
+
+      .d-select__option {
+        box-sizing: border-box;
+        width: max-content;
+        min-width: 100%;
+      }
+
+      &.--width-capped .d-select__option {
+        max-width: 100%;
+      }
+    }
 
     > :not(.d-virtual-list, .d-select__listbox.--loading) {
       flex-shrink: 0;
