@@ -2,6 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import { find, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectColorPalette from "discourse/ui-kit/select/recipes/color-palettes/d-select-color-palette";
 
@@ -297,7 +298,7 @@ module(
     test("color palettes: a narrow field's list is wide enough to show whole names", async function (assert) {
       const longName = palette(
         6,
-        "Solarized Light with a much longer name than fits",
+        "Solarized Light with a name so long that even the widest list has to wrap it onto a second line",
         false,
         "268bd2"
       );
@@ -315,6 +316,8 @@ module(
         </template>
       );
       await new DSelect().open();
+      // The rows report their width on the next frame.
+      await settledAfterFrame();
 
       const trigger = find(".d-select[data-trigger]").getBoundingClientRect();
       const panel = find(".d-select__content").getBoundingClientRect();

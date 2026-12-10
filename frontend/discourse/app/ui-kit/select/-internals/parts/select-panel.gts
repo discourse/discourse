@@ -5,6 +5,7 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { cancel, schedule } from "@ember/runloop";
+import type { ModifierLike } from "@glint/template";
 import { modifier as createModifier } from "ember-modifier";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DButton from "discourse/ui-kit/d-button";
@@ -27,6 +28,9 @@ import {
   type SelectRow,
   type SelectValue,
 } from "discourse/ui-kit/select/select-engine";
+
+/** Stands in for a host that doesn't measure its rows. */
+const observeNothing = createModifier(() => {});
 
 /** Registers only a rendered listbox, independently of loading and empty states. */
 const registerListbox = createModifier(
@@ -177,6 +181,8 @@ interface SelectPanelSignature<State> {
     presenter: OptionsPresenter;
     /** Visible selection-limit text; omitted when the hint is hidden. */
     limitMessage?: string;
+    /** Installs on each option row, for a host that measures them. */
+    observeRow?: ModifierLike<{ Element: HTMLElement }>;
     /** Stable id for the selection-limit hint. */
     limitId: string;
     /** The held items' strip above the results, drawn while `show` is true. */
@@ -297,6 +303,11 @@ export default class SelectPanel<State> extends Component<
   /** The engine's resolved config, yielded to blocks. */
   get config(): SelectConfig {
     return this.args.host.engine.config;
+  }
+
+  /** The host's row modifier, or one that does nothing. */
+  get observeRow(): ModifierLike<{ Element: HTMLElement }> {
+    return this.args.observeRow ?? observeNothing;
   }
 
   <template>
@@ -612,6 +623,7 @@ export default class SelectPanel<State> extends Component<
                           @stickyLast={{eq row.index list.lastStickyIndex}}
                           {{place}}
                           {{row.measure}}
+                          {{this.observeRow}}
                           {{! Static in the mobile modal moves DOM focus into the list once its rows mount. }}
                           {{didInsert @host.listbox.focusModalEntry}}
                           {{! mousedown, not click: blur fires first, and keeping focus on the

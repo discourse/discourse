@@ -23,6 +23,7 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelectInteraction, {
   type SelectOpenOn,
 } from "discourse/ui-kit/select/-internals/coordinators/d-select/interaction";
+import PopupWidth from "discourse/ui-kit/select/-internals/coordinators/d-select/popup-width";
 import DSelectPresenter, {
   type SelectVariant,
 } from "discourse/ui-kit/select/-internals/coordinators/d-select/presenter";
@@ -568,6 +569,11 @@ export default class DSelect extends Component<DSelectSignature> {
     usesDirectFocus: () => this.interaction.usesDirectFocus,
   });
 
+  /** Sizes the popup to its widest option. */
+  popupWidth = new PopupWidth({
+    isModal: () => this.presenter.overlayIsModal,
+  });
+
   /** Records eligibility after render; the session latch survives later presentation changes. */
   watchSelectionStrip = modifier(() => {
     const eligible = this.presenter.selectionStripEligible;
@@ -816,7 +822,10 @@ export default class DSelect extends Component<DSelectSignature> {
         Tab moving between the trigger and the panel's controls. A panel with nothing focusable
         is unaffected. On mobile the modal owns focus. }}
       @inlineTabOrder={{true}}
-      @matchTriggerWidth={{true}}
+      {{! The trigger's width is the popup's floor; the popup grows to its options from there,
+        up to a ceiling the stylesheet sets. }}
+      @matchTriggerMinWidth={{true}}
+      @maxWidth="var(--d-select-content-max-width)"
       @modalForMobile={{true}}
       @offset={{@offset}}
       @onClose={{this.interaction.handleClose}}
@@ -969,6 +978,7 @@ export default class DSelect extends Component<DSelectSignature> {
           {{on "focusout" this.interaction.handlePanelFocusOut}}
           {{this.watchSelectionStrip}}
           {{this.host.watchLoadContext}}
+          {{this.popupWidth.registerPanel}}
           {{didInsert
             this.feedback.trackLoadFeedback
             this.engine.serverPending
@@ -1006,6 +1016,7 @@ export default class DSelect extends Component<DSelectSignature> {
             @listboxId={{this.listboxId}}
             @locked={{this.presenter.isLocked}}
             @multiple={{@multiple}}
+            @observeRow={{this.popupWidth.observeRow}}
             @onOptionMousedown={{this.interaction.preventPointerBlur}}
             @onRegisterListbox={{this.interaction.registerListbox}}
             @presenter={{this.presenter}}

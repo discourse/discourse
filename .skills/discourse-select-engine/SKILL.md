@@ -31,7 +31,8 @@ Before writing code, say what the change lets you delete or merge, not only what
 - When the same fragment repeats across parts, change all of its copies the same way, or fold
   them into one.
 - Put presentation in the stylesheet when it can live there, rather than in template arguments.
-- Leave widths to the call site. The README's "Width" section has the rule and the variables.
+- Leave widths to the call site. The select guide's "Width" and "List width" sections have the
+  rules and the variables.
 - If the only way forward adds a mechanism, say so, explain why nothing smaller works, and get
   approval for that mechanism.
 
