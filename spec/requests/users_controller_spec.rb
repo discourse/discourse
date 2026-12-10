@@ -1787,6 +1787,128 @@ RSpec.describe UsersController do
           expect(response.status).to eq(200)
           expect(server_session["user_created_message"]).to be_present
         end
+
+        it "returns an activation email message without stale controls on OAuth signup when hide_email_address_taken is enabled" do
+          SiteSetting.google_oauth2_client_id = "client-id"
+          SiteSetting.google_oauth2_client_secret = "client-secret"
+          SiteSetting.enable_google_oauth2_logins = true
+
+          post "/u.json",
+               params: {
+                 name: "Prior User",
+                 username: "prioruser",
+                 password: "strongpassword",
+                 email: "prior@example.com",
+               }
+          expect(session[SessionController::ACTIVATE_USER_KEY]).to be_present
+
+          server_session[:authentication] = {
+            email: dupe_email,
+            email_valid: true,
+            authenticator_name: "google_oauth2",
+          }
+
+          expect do
+            expect_enqueued_with(
+              job: Jobs::CriticalUserEmail,
+              args: {
+                type: "account_exists",
+                user_id: user.id,
+              },
+            ) do
+              post "/u.json",
+                   params: {
+                     name: "Jane Doe",
+                     username: "janedoe9999",
+                     email: dupe_email,
+                   }
+            end
+          end.to_not change { User.count }
+
+          expect(response.status).to eq(200)
+          json = response.parsed_body
+          expect(json["success"]).to eq(true)
+          expect(json["active"]).to eq(false)
+          expect(json["message"]).to eq(I18n.t("login.activate_email", email: dupe_email))
+          expect(server_session["user_created_message"]).to eq(
+            I18n.t("login.activate_email", email: dupe_email),
+          )
+          expect(session[SessionController::ACTIVATE_USER_KEY]).to be_nil
+          expect(server_session[:authentication]).to be_nil
+
+          get "/u/account-created"
+          expect(response.status).to eq(200)
+          expect(response.body).to have_tag("script#data-preloaded") do |element|
+            preloaded = JSON.parse(element.current_scope.text)
+            account_created = JSON.parse(preloaded["accountCreated"])
+            expect(account_created["message"]).to eq(
+              I18n.t("login.activate_email", email: dupe_email),
+            )
+            expect(account_created["show_controls"]).to eq(false)
+            expect(account_created).not_to have_key("username")
+            expect(account_created).not_to have_key("email")
+          end
+        end
+
+        it "returns an approval message on OAuth signup when must_approve_users and hide_email_address_taken are enabled" do
+          SiteSetting.must_approve_users = true
+          SiteSetting.google_oauth2_client_id = "client-id"
+          SiteSetting.google_oauth2_client_secret = "client-secret"
+          SiteSetting.enable_google_oauth2_logins = true
+
+          server_session[:authentication] = {
+            email: dupe_email,
+            email_valid: true,
+            authenticator_name: "google_oauth2",
+          }
+
+          expect do
+            expect_enqueued_with(
+              job: Jobs::CriticalUserEmail,
+              args: {
+                type: "account_exists",
+                user_id: user.id,
+              },
+            ) do
+              post "/u.json",
+                   params: {
+                     name: "Jane Doe",
+                     username: "janedoe9999",
+                     email: dupe_email,
+                   }
+            end
+          end.to_not change { User.count }
+
+          expect(response.status).to eq(200)
+          json = response.parsed_body
+          expect(json["success"]).to eq(true)
+          expect(json["active"]).to eq(false)
+          expect(json["message"]).to eq(I18n.t("login.wait_approval"))
+          expect(session[SessionController::ACTIVATE_USER_KEY]).to be_nil
+          expect(server_session[:authentication]).to be_nil
+        end
+
+        it "returns an alias error when hide_email_address_taken is disabled" do
+          SiteSetting.hide_email_address_taken = false
+
+          expect do
+            post "/u.json",
+                 params: {
+                   name: "Jane Doe",
+                   username: "janedoe9999",
+                   password: "strongpassword",
+                   email: dupe_email,
+                 }
+          end.to_not change { User.count }
+
+          expect(response.status).to eq(200)
+          json = response.parsed_body
+          expect(json["success"]).to eq(false)
+          expect(json["message"]).to eq(
+            User.new.errors.full_message(:email, I18n.t("user.email.alias_taken")),
+          )
+          expect(json.dig("errors", "email")).to eq([I18n.t("user.email.alias_taken")])
+        end
       end
 
       context "when users already exists with given email" do
@@ -3569,6 +3691,27 @@ RSpec.describe UsersController do
 
     it "return success if user email is taken by staged user" do
       get "/u/check_email.json", params: { email: Fabricate(:staged).email }
+      expect(response.parsed_body["success"]).to be_present
+    end
+
+    it "returns failure with alias error when email is a normalized alias and normalize_emails is enabled" do
+      SiteSetting.normalize_emails = true
+      local_part, domain = user1.email.split("@", 2)
+
+      get "/u/check_email.json", params: { email: "#{local_part}+alias@#{domain}" }
+
+      expect(response.parsed_body["failed"]).to be_present
+      expect(response.parsed_body["errors"]).to eq(
+        [User.new.errors.full_message(:email, I18n.t("user.email.alias_taken"))],
+      )
+    end
+
+    it "returns success when email is a normalized alias and normalize_emails is disabled" do
+      SiteSetting.normalize_emails = false
+      local_part, domain = user1.email.split("@", 2)
+
+      get "/u/check_email.json", params: { email: "#{local_part}+alias@#{domain}" }
+
       expect(response.parsed_body["success"]).to be_present
     end
 
@@ -7975,6 +8118,22 @@ RSpec.describe UsersController do
           expect(json["accountCreated"]).to include(
             "{\"message\":\"#{I18n.t("login.activate_email", email: user1.email).gsub!("</", "<\\/")}\",\"show_controls\":true,\"username\":\"#{user1.username}\",\"email\":\"#{user1.email}\"}",
           )
+        end
+      end
+
+      it "does not show controls or expose user details when the session user is already active" do
+        created_user = create_user
+        created_user.update!(active: true)
+
+        get "/u/account-created"
+
+        expect(response.status).to eq(200)
+        expect(response.body).to have_tag("script#data-preloaded") do |element|
+          preloaded = JSON.parse(element.current_scope.text)
+          account_created = JSON.parse(preloaded["accountCreated"])
+          expect(account_created["show_controls"]).to eq(false)
+          expect(account_created).not_to have_key("username")
+          expect(account_created).not_to have_key("email")
         end
       end
     end

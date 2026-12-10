@@ -3933,6 +3933,7 @@ en:
       invalid: "is invalid."
       not_allowed: "is not allowed from that email provider. Please use another email address."
       blocked: "is not allowed."
+      alias_taken: "is an alias of an address already in use."
       revoked: "Won't be sending emails to '%{email}' until %{date}."
       does_not_exist: "N/A"
     website:
