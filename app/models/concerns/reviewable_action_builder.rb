@@ -257,15 +257,12 @@ module ReviewableActionBuilder
     create_result(:success, :rejected, [], false) do |result|
       if user
         email = user.email
-        locale = user.effective_locale
         community_rule = Dsa::ModerationGuideline.selected_rule(args[:dsa_classification])
         destroyer = UserDestroyer.new(performed_by)
         destroyer.destroy(user, delete_options.merge(reviewable_id: id))
         mail_options = community_rule ? { community_rule: } : {}
-        I18n.with_locale(locale) do
-          message = UserNotifications.account_deleted(email, self, **mail_options)
-          Email::Sender.new(message, :account_deleted).send
-        end
+        message = UserNotifications.account_deleted(email, self, **mail_options)
+        Email::Sender.new(message, :account_deleted).send
 
         result.deleted_user = user
         result.remove_reviewable_ids |= destroyer.removed_reviewable_ids

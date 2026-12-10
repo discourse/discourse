@@ -303,14 +303,6 @@ describe ReviewableAiPost do
         expect(ActionMailer::Base.deliveries.sole.to).to eq([email])
       end
 
-      it "sends the deletion email in the author's preferred language" do
-        target.user.update!(locale: "fr")
-
-        reviewable.perform(admin, :delete_user)
-
-        expect(ActionMailer::Base.deliveries.sole.subject).to include("Votre compte a été supprimé")
-      end
-
       it "links the staff action log to the reviewable" do
         expect { reviewable.perform(admin, :delete_user) }.to change {
           UserHistory.where(

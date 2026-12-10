@@ -2884,9 +2884,7 @@ RSpec.describe UserNotifications do
 
       mail = UserNotifications.account_deleted("user@example.com", reviewable)
 
-      expect(mail.body).to include(
-        I18n.t("flag_reasons.needs_approval", base_path: Discourse.base_path),
-      )
+      expect(mail.body).to include(I18n.t("flag_reasons.needs_approval"))
       expect(mail.body).to_not include(I18n.t("flag_reasons.spam"))
     end
 
