@@ -7,6 +7,8 @@ end
 class SiteSettings::DefaultsProvider
   DEFAULT_LOCALE = "en"
   DEFAULT_LOCALE_SYM = :en
+  EMPTY_HASH = {}.freeze
+  private_constant :EMPTY_HASH
 
   def initialize(site_setting)
     @site_setting = site_setting
@@ -63,6 +65,9 @@ class SiteSettings::DefaultsProvider
       end
     end
 
+    overrides = plugin_default_overrides
+    result.merge!(overrides) if !overrides.empty?
+
     DiscoursePluginRegistry.apply_modifier(:site_setting_defaults, result)
   end
 
@@ -88,6 +93,9 @@ class SiteSettings::DefaultsProvider
     return all(locale)[name.to_sym] if DiscoursePluginRegistry.has_modifier?(:site_setting_defaults)
 
     name = name.to_sym
+    overrides = plugin_default_overrides
+    return overrides[name] if overrides.key?(name)
+
     override = @site_setting.upcoming_change_default_overrides[name]
     if override && @active_upcoming_change_overrides.include?(override[:upcoming_change])
       return override[:new_default]
@@ -123,6 +131,12 @@ class SiteSettings::DefaultsProvider
   end
 
   private
+
+  def plugin_default_overrides
+    return EMPTY_HASH if !DiscoursePluginRegistry.has_modifier?(:site_setting_default_overrides)
+
+    DiscoursePluginRegistry.apply_modifier(:site_setting_default_overrides, EMPTY_HASH)
+  end
 
   def has_key?(name)
     @defaults[DEFAULT_LOCALE_SYM].key?(name)
