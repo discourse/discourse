@@ -1,4 +1,5 @@
 import {
+  click,
   fillIn,
   find,
   render,
@@ -82,19 +83,21 @@ module("Integration | Component | CommandCenter", function (hooks) {
   test("matches commands and tags in main flow without scope pills", async function (assert) {
     registerCommandCenterProvider({
       id: "test-main-flow",
-      modes: ["default"],
+      modes: ["default", "commands", "entities"],
       getItems() {
         return [
           {
             id: "action:test-logout",
             label: "Log out",
             group: "actions",
+            modes: ["default", "commands"],
             perform: () => {},
           },
           {
             id: "tag:monkey",
             label: "monkey",
             group: "tags",
+            modes: ["default", "entities"],
             url: "/tag/monkey",
           },
         ];
@@ -455,5 +458,62 @@ module("Integration | Component | CommandCenter", function (hooks) {
         '[data-command-id="prefix:emoji"] .command-center__item-emoji .emoji[title="heart"]'
       )
       .exists("renders emoji prefix");
+  });
+
+  test("truncates long submenu scope pills so input stays usable on narrow viewports", async function (assert) {
+    const longGroupName =
+      "Very Long Community Working Group Design Architecture Engineering Discussion Team Name";
+
+    registerCommandCenterAction({
+      id: "long-scope-group",
+      label: longGroupName,
+      children: [
+        { id: "long-scope-child", label: "Child action", url: "/g/x" },
+      ],
+    });
+
+    await render(
+      <template>
+        <div style="width: 320px;">
+          <CommandCenter />
+        </div>
+      </template>
+    );
+
+    await fillIn(".command-center__input", "Very Long");
+    await click('[data-command-id="long-scope-group"]');
+
+    const scopeWidth = find(".command-center__scope").offsetWidth;
+    const inputWidth = find(".command-center__input").offsetWidth;
+    const labelStyle = getComputedStyle(find(".command-center__scope-label"));
+
+    assert.true(
+      scopeWidth <= 170,
+      "constrains scope pill width inside narrow container"
+    );
+    assert.true(
+      inputWidth >= 90,
+      "preserves usable filter input width alongside long scope pill"
+    );
+    assert.strictEqual(
+      labelStyle.textOverflow,
+      "ellipsis",
+      "applies ellipsis truncation to scope pill label"
+    );
+  });
+
+  test("dismisses modal via closeModal on Escape even when search input has text", async function (assert) {
+    const closeSpy = sinon.spy();
+
+    await render(
+      <template><CommandCenter @closeModal={{closeSpy}} /></template>
+    );
+    await fillIn(".command-center__input", "alice");
+    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
+
+    assert.true(
+      closeSpy.calledOnce,
+      "invokes closeModal when pressing Escape inside focused non-empty input"
+    );
   });
 });

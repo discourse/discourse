@@ -692,7 +692,14 @@ acceptance("Chat | Command center entity quick actions", function (needs) {
               "/letter_avatar_proxy/v4/letter/a/8c91f0/{size}.png",
           },
         ],
-        groups: [{ id: 10, name: "designers", full_name: "Designers" }],
+        groups: [
+          {
+            id: 10,
+            name: "designers",
+            full_name: "Designers",
+            messageable: true,
+          },
+        ],
       })
     );
 

@@ -43,7 +43,9 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    flex-shrink: 0;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 50%;
     padding: var(--space-1) var(--space-2);
     border-radius: var(--d-border-radius);
     background-color: var(--primary-low);
@@ -52,16 +54,24 @@
     font-weight: 600;
   }
 
+  &__scope-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   &__scope-back,
   &__scope-clear,
   &__clear {
+    flex-shrink: 0;
     padding: var(--space-1);
     color: var(--primary-medium);
   }
 
   &__input[type="text"] {
-    flex: 1;
-    min-width: 0;
+    flex: 1 1 6rem;
+    min-width: 6rem;
     margin: 0;
     padding: var(--space-2) 0;
     border: 0;

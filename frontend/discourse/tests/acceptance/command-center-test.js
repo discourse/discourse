@@ -66,6 +66,13 @@ acceptance("Command Center - Enabled", function (needs) {
             id: 10,
             name: "alice-team",
             full_name: "Alice Team",
+            messageable: true,
+          },
+          {
+            id: 11,
+            name: "alice-restricted",
+            full_name: "Alice Restricted",
+            messageable: false,
           },
         ],
       })
@@ -288,6 +295,14 @@ acceptance("Command Center - Enabled", function (needs) {
       "ranks direct user matches ahead of search fallback"
     );
 
+    await fillIn(".command-center__input", "> latest");
+    assert
+      .dom(".command-center__scope-label")
+      .doesNotExist("does not convert > into a scope pill");
+    assert
+      .dom('[data-command-id="nav:latest"]')
+      .doesNotExist("excludes navigation pages when > command prefix is typed");
+
     await fillIn(".command-center__input", "vagrant");
     assert
       .dom('[data-group="topics"] .command-center__item')
@@ -297,6 +312,11 @@ acceptance("Command Center - Enabled", function (needs) {
       .exists("shows full-page search fallback option");
 
     await triggerKeyEvent(".command-center__input", "keydown", "Escape");
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist(
+        "dismisses modal on Escape even when search input has text"
+      );
     await triggerKeyEvent(document, "keypress", "?".charCodeAt(0));
     assert
       .dom(".keyboard-shortcuts-modal")
@@ -363,6 +383,13 @@ acceptance("Command Center - Enabled", function (needs) {
     assert
       .dom('[data-command-id="group:view:alice-team"]')
       .doesNotExist("hides non-matching actions when filtering sub-menu");
+
+    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
+    await fillIn(".command-center__input", "alice");
+    await click('[data-command-id="group:alice-restricted"]');
+    assert
+      .dom('[data-command-id="group:message:alice-restricted"]')
+      .doesNotExist("does not offer Message action for non-messageable group");
   });
 });
 

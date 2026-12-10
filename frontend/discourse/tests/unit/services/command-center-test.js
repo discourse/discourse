@@ -1,6 +1,7 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import { resetCategoryTagSearchCache } from "discourse/lib/category-tag-search";
 import {
   registerCommandCenterAction,
   registerCommandCenterProvider,
@@ -1699,7 +1700,20 @@ module("Unit | Service | command-center", function (hooks) {
               "/letter_avatar_proxy/v4/letter/e/8c91f0/{size}.png",
           },
         ],
-        groups: [{ id: 10, name: "team-elena", full_name: "Team Elena" }],
+        groups: [
+          {
+            id: 10,
+            name: "team-elena",
+            full_name: "Team Elena",
+            messageable: true,
+          },
+          {
+            id: 11,
+            name: "elena-admins-only",
+            full_name: "Elena Admins Only",
+            messageable: false,
+          },
+        ],
       })
     );
     pretender.get("/search/query", () =>
@@ -1788,6 +1802,16 @@ module("Unit | Service | command-center", function (hooks) {
         "/g/team-elena/manage",
         "builds manage group URL"
       );
+
+      const restrictedGroupItem = items.find(
+        (item) => item.id === "group:elena-admins-only"
+      );
+      assert.false(
+        restrictedGroupItem.children.some(
+          (child) => child.id === "group:message:elena-admins-only"
+        ),
+        "omits group message action when group is not messageable"
+      );
     } finally {
       resetTransformers();
     }
@@ -1817,6 +1841,20 @@ module("Unit | Service | command-center", function (hooks) {
       undefined,
       "omits sub-menu when only one action applies"
     );
+
+    const restrictedNonAdminGroup = singleActionItems.find(
+      (item) => item.id === "group:elena-admins-only"
+    );
+    assert.strictEqual(
+      restrictedNonAdminGroup.url,
+      "/g/elena-admins-only",
+      "falls back to direct group URL for non-admin when group is not messageable"
+    );
+    assert.strictEqual(
+      restrictedNonAdminGroup.children,
+      undefined,
+      "omits sub-menu for restricted non-messageable group for non-admin"
+    );
   });
 
   test("does not open command center via service when currentUser is absent", async function (assert) {
@@ -1837,6 +1875,125 @@ module("Unit | Service | command-center", function (hooks) {
     assert.false(
       commandCenter.isOpen,
       "keeps command center closed for anonymous users"
+    );
+  });
+
+  test("jumps to highest_post_number on last-post command even when last post is rendered in DOM", async function (assert) {
+    const topicController = this.owner.lookup("controller:topic");
+    const sendStub = sinon.stub(topicController, "send");
+    const marker = document.createElement("div");
+    marker.id = "post_5";
+    document.body.appendChild(marker);
+
+    try {
+      const context = {
+        ...buildContext(this.owner),
+        topic: { id: 12, highest_post_number: 5, details: {} },
+      };
+      const items = getSyncItems({ query: "last post", context });
+      const lastPostItem = items.find((item) => item.id === "topic:last-post");
+
+      assert.notStrictEqual(
+        lastPostItem,
+        undefined,
+        "includes topic:last-post on topic routes"
+      );
+
+      await lastPostItem.perform();
+      assert.true(
+        sendStub.calledOnceWithExactly("jumpToPost", 5),
+        "invokes jumpToPost with highest_post_number instead of jumpBottom"
+      );
+    } finally {
+      marker.remove();
+    }
+  });
+
+  test("derives effective mode from typed >, #, and @ prefixes across sync and async results", async function (assert) {
+    resetUserSearchCache();
+    resetCategoryTagSearchCache();
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.tagging_enabled = true;
+    const site = this.owner.lookup("service:site");
+    site.set("categories", [
+      Category.create({ id: 1, name: "Support", slug: "support" }),
+    ]);
+    site.set("top_tags", ["monkey"]);
+
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [{ id: 77, username: "elena", name: "Elena Rossi" }],
+        groups: [],
+      })
+    );
+    pretender.get("/search/query", () =>
+      response({
+        posts: [],
+        topics: [
+          {
+            id: 901,
+            title: "Latest topic",
+            fancy_title: "Latest topic",
+            slug: "latest-topic",
+          },
+        ],
+        users: [],
+        groups: [],
+      })
+    );
+
+    const context = buildContext(this.owner);
+
+    const commandSync = getSyncItems({ query: "> latest", context });
+    const commandAsync = await getAsyncItems({ query: "> latest", context });
+    assert.false(
+      commandSync.some((item) => item.id === "nav:latest"),
+      "excludes navigation items when > command prefix is typed"
+    );
+    assert.false(
+      commandAsync.some((item) => item.id === "search:all:latest"),
+      "skips default search provider when > command prefix is typed"
+    );
+
+    const bareCommandSync = getSyncItems({ query: ">", context });
+    assert.true(
+      bareCommandSync.length > 0,
+      "surfaces command items when bare > is typed"
+    );
+    assert.true(
+      bareCommandSync.every(
+        (item) => item.group === "actions" || item.group === "contextual"
+      ),
+      "restricts bare > results to command and contextual items"
+    );
+
+    const entitySync = getSyncItems({ query: "#support", context });
+    const entityAsync = await getAsyncItems({ query: "#monkey", context });
+    assert.false(
+      entitySync.some(
+        (item) => item.group === "navigation" || item.group === "actions"
+      ),
+      "excludes navigation and actions when # entity prefix is typed"
+    );
+    assert.true(
+      entitySync.some((item) => item.id === "category:1"),
+      "keeps categories when # entity prefix is typed"
+    );
+    assert.true(
+      entityAsync.some((item) => item.id === "tag:monkey"),
+      "keeps tags when # entity prefix is typed"
+    );
+
+    const userSync = getSyncItems({ query: "@elena", context });
+    const userAsync = await getAsyncItems({ query: "@elena", context });
+    assert.strictEqual(
+      userSync.length,
+      0,
+      "excludes sync navigation/actions/admin when @ user prefix is typed"
+    );
+    assert.true(
+      userAsync.some((item) => item.id === "user:elena"),
+      "returns user matches when @ prefix is typed"
     );
   });
 });

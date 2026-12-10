@@ -12,6 +12,44 @@ import { i18n } from "discourse-i18n";
 
 let activeSearchPromise = null;
 
+const GROUP_ALIAS_LEVELS = {
+  NOBODY: 0,
+  ONLY_ADMINS: 1,
+  MODS_AND_ADMINS: 2,
+  MEMBERS_MODS_AND_ADMINS: 3,
+  OWNERS_MODS_AND_ADMINS: 4,
+  EVERYONE: 99,
+};
+
+function canMessageGroup(group, currentUser) {
+  if (!currentUser) {
+    return false;
+  }
+
+  if (typeof group.messageable === "boolean") {
+    return group.messageable;
+  }
+
+  if (currentUser.silenced) {
+    return false;
+  }
+
+  switch (group.messageable_level) {
+    case GROUP_ALIAS_LEVELS.EVERYONE:
+      return true;
+    case GROUP_ALIAS_LEVELS.ONLY_ADMINS:
+      return Boolean(currentUser.admin);
+    case GROUP_ALIAS_LEVELS.MODS_AND_ADMINS:
+      return Boolean(currentUser.staff);
+    case GROUP_ALIAS_LEVELS.MEMBERS_MODS_AND_ADMINS:
+      return Boolean(currentUser.staff || group.is_group_user);
+    case GROUP_ALIAS_LEVELS.OWNERS_MODS_AND_ADMINS:
+      return Boolean(currentUser.staff || group.is_group_owner);
+    default:
+      return false;
+  }
+}
+
 function openPrivateMessage(composer, recipients) {
   return composer.open({
     action: Composer.PRIVATE_MESSAGE,
@@ -91,7 +129,7 @@ function buildGroupActions(group, context) {
     },
   ];
 
-  if (currentUser?.can_send_private_messages && composer) {
+  if (composer && canMessageGroup(group, currentUser)) {
     actions.push({
       id: `group:message:${name}`,
       label: i18n("command_center.actions.message_group", {
@@ -236,7 +274,7 @@ async function fetchMatchingUsersAndGroups(term, context, signal) {
 
   try {
     const result = await Promise.resolve(
-      userSearch({ term, includeGroups: true })
+      userSearch({ term, includeGroups: true, includeMessageableGroups: true })
     );
     if (signal?.aborted) {
       return [];

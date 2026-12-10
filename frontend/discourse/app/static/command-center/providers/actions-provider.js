@@ -156,7 +156,10 @@ function buildTopicActions(context) {
         group: "contextual",
         modes: ["default", "commands"],
         keywords: ["bottom", "last", "end"],
-        perform: () => topicController.send("jumpBottom"),
+        perform: () =>
+          topic.highest_post_number
+            ? topicController.send("jumpToPost", topic.highest_post_number)
+            : topicController.send("jumpEnd"),
       }
     );
 

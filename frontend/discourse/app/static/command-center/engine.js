@@ -71,10 +71,10 @@ const MAX_GROUP_MATCH_TIER = {
   topics: MATCH_TIER.WORD,
 };
 const SCOPE_FALLBACK_GROUPS = {
-  commands: "actions",
-  entities: "categories",
-  users: "users",
-  admin: "admin",
+  commands: new Set(["actions", "contextual"]),
+  entities: new Set(["categories", "tags"]),
+  users: new Set(["users", "groups"]),
+  admin: new Set(["admin", "reports", "admin_settings"]),
 };
 
 const CORE_SYNC_PROVIDERS = new Set([
@@ -95,6 +95,26 @@ function stripQueryPrefix(query) {
     return trimmed.slice(1).trim();
   }
   return trimmed;
+}
+
+function resolveQueryScope(trimmedQuery, explicitScope) {
+  if (explicitScope) {
+    return explicitScope;
+  }
+
+  if (trimmedQuery.startsWith(">")) {
+    return "commands";
+  }
+
+  if (trimmedQuery.startsWith("#")) {
+    return "entities";
+  }
+
+  if (trimmedQuery.startsWith("@")) {
+    return "users";
+  }
+
+  return null;
 }
 
 function normalizeUrl(url) {
@@ -265,7 +285,7 @@ function matchesScope(item, scope) {
     return item.modes.includes(scope);
   }
 
-  return item.group === SCOPE_FALLBACK_GROUPS[scope];
+  return Boolean(SCOPE_FALLBACK_GROUPS[scope]?.has(item.group));
 }
 
 function effectiveMatchTier(item, matchTier) {
@@ -497,11 +517,13 @@ export function getSyncItems({
   owner,
 } = {}) {
   const resolvedContext = context || buildContext(owner);
+  const trimmed = query.trim();
+  const effectiveScope = resolveQueryScope(trimmed, scope);
   const effectiveContext = {
     ...resolvedContext,
-    scope: scope || null,
+    scope: effectiveScope,
   };
-  const activeMode = scope || "default";
+  const activeMode = effectiveScope || "default";
   const providers = [
     navigationProvider,
     actionsProvider,
@@ -553,29 +575,20 @@ export function getSyncItems({
 
   const scopedItems = rawItems
     .map(sanitizeItem)
-    .filter((item) => item && matchesScope(item, scope));
-  const trimmed = query.trim();
+    .filter((item) => item && matchesScope(item, effectiveScope));
   const store = readRecentsStore(
     effectiveContext.keyValueStore,
     effectiveContext.currentUser
   );
+  const matchQuery = stripQueryPrefix(trimmed);
 
-  if (!trimmed) {
-    return emptyQueryItems(scopedItems, scope, store, {
+  if (!trimmed || !matchQuery) {
+    return emptyQueryItems(scopedItems, effectiveScope, store, {
       isAdmin: effectiveContext.isAdmin,
     });
   }
 
-  const matchQuery = stripQueryPrefix(trimmed);
-  if (!matchQuery) {
-    return [];
-  }
-
-  const isDefaultAdminBlocked =
-    !scope &&
-    (trimmed.startsWith("@") ||
-      trimmed.startsWith("#") ||
-      matchQuery.length < 2);
+  const isDefaultAdminBlocked = !effectiveScope && matchQuery.length < 2;
 
   const scored = [];
   for (const item of scopedItems) {
@@ -606,7 +619,7 @@ export function getSyncItems({
   scored.sort((a, b) => b.score - a.score);
 
   const maxAdminResults =
-    scope === "admin" ? 20 : effectiveContext.isAdmin ? 15 : 8;
+    effectiveScope === "admin" ? 20 : effectiveContext.isAdmin ? 15 : 8;
   let adminCount = 0;
   const results = [];
 
@@ -634,11 +647,13 @@ export async function getAsyncItems({
   owner,
   signal,
 } = {}) {
+  const trimmed = query.trim();
+  const effectiveScope = resolveQueryScope(trimmed, scope);
   const effectiveContext = {
     ...(context || buildContext(owner)),
-    scope: scope || null,
+    scope: effectiveScope,
   };
-  const activeMode = scope || "default";
+  const activeMode = effectiveScope || "default";
   const providers = [
     adminProvider,
     searchProvider,
@@ -661,7 +676,6 @@ export async function getAsyncItems({
     return [];
   }
 
-  const trimmed = query.trim();
   const matchQuery = stripQueryPrefix(trimmed);
   const store = readRecentsStore(
     effectiveContext.keyValueStore,
@@ -676,7 +690,7 @@ export async function getAsyncItems({
 
     for (const rawItem of entry.value) {
       const item = sanitizeItem(rawItem);
-      if (!item || !matchesScope(item, scope)) {
+      if (!item || !matchesScope(item, effectiveScope)) {
         continue;
       }
 

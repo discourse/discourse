@@ -339,10 +339,14 @@ export default class CommandCenter extends Component {
       return;
     }
 
-    if (event.key === "Escape" && this.subMenuStack.length > 0) {
+    if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      this.popSubMenu();
+      if (this.subMenuStack.length > 0) {
+        this.popSubMenu();
+      } else {
+        this.args.closeModal?.();
+      }
     }
   }
 
