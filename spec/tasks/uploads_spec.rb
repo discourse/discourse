@@ -45,11 +45,7 @@ RSpec.describe "tasks/uploads" do
       context "when secure upload is enabled" do
         before { SiteSetting.secure_uploads = true }
 
-        after do
-          if File.exist?("secure_upload_analyse_and_update_posts_for_rebake.json")
-            File.delete("secure_upload_analyse_and_update_posts_for_rebake.json")
-          end
-        end
+        around { |example| Dir.mktmpdir { |directory| Dir.chdir(directory) { example.run } } }
 
         it "sets an access_control_post for each post upload, using the first linked post in the case of multiple links" do
           invoke_task
@@ -205,11 +201,7 @@ RSpec.describe "tasks/uploads" do
       UploadReference.create(target: draft, upload: upload_6)
     end
 
-    after do
-      if File.exist?("secure_upload_analyse_and_update_posts_for_rebake.json")
-        File.delete("secure_upload_analyse_and_update_posts_for_rebake.json")
-      end
-    end
+    around { |example| Dir.mktmpdir { |directory| Dir.chdir(directory) { example.run } } }
 
     fab!(:post_1, :post)
     fab!(:post_2, :post)

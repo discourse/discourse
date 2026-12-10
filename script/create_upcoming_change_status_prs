@@ -4,6 +4,7 @@
 require "json"
 require "open3"
 require "shellwords"
+require "tmpdir"
 
 class UpcomingChangeStatusPRs
   def initialize(env: ENV)
@@ -39,7 +40,7 @@ class UpcomingChangeStatusPRs
     branch = change["branch"]
     title = change["title"]
     pr_label = change["pr_label"]
-    body_file = "/tmp/upcoming-change-#{name}-body.md"
+    body_file = File.join(Dir.tmpdir, "upcoming-change-#{name}-body.md")
     assignee = resolve_assignee(original_pr_number)
 
     File.write(body_file, change["pr_body"])
@@ -138,11 +139,12 @@ class UpcomingChangeStatusPRs
   end
 
   def write_dry_run_summary(name:, branch:, title:, body_file:, assignee:, settings_path:, pr_label:)
+    escaped_body_file = body_file.shellescape
     create_pr_line =
       if assignee && !assignee.empty?
-        "gh pr create --base #{@base_branch} --head #{branch} --title \"#{title}\" --body-file #{body_file} --label #{pr_label} --assignee #{assignee}"
+        "gh pr create --base #{@base_branch} --head #{branch} --title \"#{title}\" --body-file #{escaped_body_file} --label #{pr_label} --assignee #{assignee}"
       else
-        "gh pr create --base #{@base_branch} --head #{branch} --title \"#{title}\" --body-file #{body_file} --label #{pr_label}"
+        "gh pr create --base #{@base_branch} --head #{branch} --title \"#{title}\" --body-file #{escaped_body_file} --label #{pr_label}"
       end
 
     summary = <<~SUMMARY

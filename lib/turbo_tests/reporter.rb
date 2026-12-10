@@ -3,6 +3,13 @@
 module TurboTests
   class Reporter
     def self.from_config(formatter_config, start_time, max_timings_count: nil)
+      if ENV["GITHUB_ACTIONS"]
+        RSpec.configure do |config|
+          config.tty = true
+          config.color = true
+        end
+      end
+
       reporter = new(start_time:, max_timings_count:)
 
       formatter_config.each do |config|
@@ -50,6 +57,10 @@ module TurboTests
 
     def start
       delegate_to_formatters(:start, RSpec::Core::Notifications::StartNotification.new)
+    end
+
+    def examples_ran?
+      @all_examples.any?
     end
 
     def example_passed(example)

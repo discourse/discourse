@@ -10,6 +10,7 @@ RSpec.describe OptimizedImage do
   describe ".crop" do
     let(:directory) { Dir.mktmpdir }
     let(:input_path) { File.join(directory, "source.png") }
+    let(:output_path) { File.join(directory, "cropped.png") }
 
     before { FileUtils.cp(file_from_fixtures("logo.png").path, input_path) }
 
@@ -44,50 +45,30 @@ RSpec.describe OptimizedImage do
     end
 
     it "produces cropped images" do
-      tmp_path = "/tmp/cropped.png"
       desired_width = 5
       desired_height = 5
 
-      begin
-        OptimizedImage.crop(
-          "#{Rails.root.join("spec/fixtures/images/logo.png")}",
-          tmp_path,
-          desired_width,
-          desired_height,
-        )
+      OptimizedImage.crop(input_path, output_path, desired_width, desired_height)
 
-        w, h = FastImage.size(tmp_path)
-        expect(w).to eq(desired_width)
-        expect(h).to eq(desired_height)
+      w, h = FastImage.size(output_path)
+      expect(w).to eq(desired_width)
+      expect(h).to eq(desired_height)
 
-        cropped_size = File.size(tmp_path)
-        expect(cropped_size).to be < 200
-        expect(cropped_size).to be > 50
-      ensure
-        File.delete(tmp_path) if File.exist?(tmp_path)
-      end
+      cropped_size = File.size(output_path)
+      expect(cropped_size).to be < 200
+      expect(cropped_size).to be > 50
     end
 
     it "crops images horizontally" do
-      tmp_path = "/tmp/cropped.png"
       desired_width = 244
       desired_height = 500
 
-      begin
-        OptimizedImage.crop(
-          "#{Rails.root.join("spec/fixtures/images/logo.png")}", # 244x66px
-          tmp_path,
-          desired_width,
-          desired_height,
-        )
+      OptimizedImage.crop(input_path, output_path, desired_width, desired_height)
 
-        w, h = FastImage.size(tmp_path)
+      w, h = FastImage.size(output_path)
 
-        expect(w).to eq(desired_width)
-        expect(h).to eq(desired_height)
-      ensure
-        File.delete(tmp_path) if File.exist?(tmp_path)
-      end
+      expect(w).to eq(desired_width)
+      expect(h).to eq(desired_height)
     end
   end
 

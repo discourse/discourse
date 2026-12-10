@@ -35,17 +35,18 @@ module TurboTests
     end
 
     def rspec_args(process_id)
-      ["--format", "TestTelemetry::Formatter", "--out", "#{DIR}/examples-#{process_id}.jsonl"]
+      ["--format", "TestTelemetry::Formatter", "--out", examples_path(process_id)]
+    end
+
+    def examples_path(process_id)
+      "#{DIR}/examples-#{process_id}.jsonl"
     end
 
     def env(process_id)
       { "DISCOURSE_TEST_TELEMETRY_PROCESS" => process_id.to_s }
     end
 
-    # `groups` holds the files given to each regular process, in order. The
-    # multisite process receives every file. Sizes are recorded runtimes, or
-    # file sizes when too few runtimes were recorded.
-    def record_start(seed:, files:, groups:, predicted_sizes:, runtime_log:)
+    def record_start(seed:, files:)
       safely do
         group("run") do
           line(
@@ -57,25 +58,39 @@ module TurboTests
             nprocessors: Etc.nprocessors,
             cgroup: CGROUP_FILES.to_h { [_1, read("/sys/fs/cgroup/#{_1}")] },
             env: ENV.select { |name, _| RECORDED_ENV.match?(name) },
-            runtime_log: runtime_log_digest(runtime_log),
             files: files.size,
-            predicted_by: predicted_sizes.values.any?(Float) ? "runtime" : "file_size",
           )
-          groups
-            .each
-            .with_index(1) do |group, process_id|
-              line(
-                manifest: process_id,
-                predicted: group.sum { predicted_sizes[_1] }.round(3),
-                files: group.map { |file| [file, predicted_sizes[file].round(3)] },
-              )
-            end
         end
       end
     end
 
-    def process_spawned(process_id, files:)
-      @processes[process_id.to_s] = { files:, spawned_at: self.class.now }
+    def process_spawned(process_id)
+      @processes[process_id.to_s] = { files: [], spawned_at: self.class.now }
+    end
+
+    def record_ready(process_id, at:)
+      @processes.fetch(process_id.to_s)[:ready_at] = at
+    end
+
+    def record_dispatch(process_id, assignment:, immediate:)
+      process = @processes.fetch(process_id.to_s)
+      wait_ms = (self.class.now - process.delete(:ready_at)) * 1000
+      process[:dispatch_wait_ms] = process.fetch(:dispatch_wait_ms, 0) + wait_ms
+      return unless assignment
+
+      file = assignment.fetch(:file)
+      files = process.fetch(:files)
+      files << file unless files.last == file
+      return unless assignment.fetch(:type) == "example"
+
+      process[:example_claims] = process.fetch(:example_claims, 0) + 1
+      if immediate
+        process[:ready_example_claims] = process.fetch(:ready_example_claims, 0) + 1
+        process[:max_ready_example_dispatch_ms] = [
+          wait_ms,
+          process.fetch(:max_ready_example_dispatch_ms, 0),
+        ].max
+      end
     end
 
     def process_exited(process_id, status)
@@ -199,11 +214,6 @@ module TurboTests
       yield
     rescue StandardError => e
       STDERR.puts "Test telemetry failed: #{e.class}: #{e.message}"
-    end
-
-    def runtime_log_digest(path)
-      return unless path && File.exist?(path)
-      { bytes: File.size(path), sha256: Digest::SHA256.file(path).hexdigest }
     end
 
     def read(path)

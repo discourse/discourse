@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe Admin::BackupsController do
+  include BackupsHelpers
+
   fab!(:admin)
   fab!(:moderator)
   fab!(:user)
@@ -9,12 +11,7 @@ RSpec.describe Admin::BackupsController do
   let(:backup_filename2) { "2014-02-11-065935.tar.gz" }
 
   def create_backup_files(*filenames)
-    @paths =
-      filenames.map do |filename|
-        path = backup_path(filename)
-        File.open(path, "w") { |f| f.write("test backup") }
-        path
-      end
+    filenames.each { |filename| File.write(backup_path(filename), "test backup") }
   end
 
   def backup_path(filename)
@@ -28,13 +25,15 @@ RSpec.describe Admin::BackupsController do
       .to_h
   end
 
-  before { SiteSetting.backup_location = BackupLocationSiteSetting::LOCAL }
+  before do
+    @backup_root = setup_local_backups
+    BackupRestore::LocalBackupStore.stubs(:base_directory).returns(@backup_root)
+  end
 
   after do
     Discourse.redis.flushdb
 
-    @paths&.each { |path| File.delete(path) if File.exist?(path) }
-    @paths = nil
+    teardown_local_backups(root_directory: @backup_root) if @backup_root
   end
 
   describe "#index" do
@@ -519,7 +518,6 @@ RSpec.describe Admin::BackupsController do
       describe "when resumableIdentifier is invalid" do
         it "returns 400 for an invalid upload identifier" do
           filename = "test_site-0123456789.tar.gz"
-          @paths = [backup_path(File.join("tmp", "test", "#{filename}.part1"))]
 
           post "/admin/backups/upload.json",
                params: {
@@ -730,11 +728,6 @@ RSpec.describe Admin::BackupsController do
         end
 
         it "returns a 429 with a Retry-After header" do
-          @paths =
-            (1..3).map do
-              backup_path(File.join("tmp", "test", "test_Site-0123456789.tar.gz.part#{_1}"))
-            end
-
           upload_chunk(1)
           expect(response.status).to eq(200)
 
@@ -820,7 +813,6 @@ RSpec.describe Admin::BackupsController do
         it "does not reveal the status of a chunk outside its upload directory" do
           traversed_chunk = backup_path("traversed-backup.tar.gz.part1")
           File.write(traversed_chunk, "secret")
-          @paths = [traversed_chunk]
           chunk_directory = backup_path(File.join("tmp", "upload"))
           FileUtils.mkdir_p(chunk_directory)
 

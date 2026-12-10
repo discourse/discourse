@@ -189,6 +189,18 @@ RSpec.configure do |config|
     ]
   end
 
+  if system_specs_requested
+    # Append after group setup so the clock freezes after the group's sign_in hook.
+    config.on_example_group_definition do |group|
+      group.before(:each, type: :system) do |example|
+        if example.metadata[:time]
+          freeze_time(example.metadata[:time])
+          BrowserTime.freeze(page, example.metadata[:time])
+        end
+      end
+    end
+  end
+
   config.before(:suite) do
     # Rebase the seeded DB settings as defaults, then swap in the in-memory provider.
     TestLocalProcessProvider.install!
@@ -202,16 +214,6 @@ RSpec.configure do |config|
     end
 
     WebMock.disable_net_connect!(allow_localhost: true, allow: s3_system_test_urls)
-
-    # Registering this from inside before(:suite) makes it run at the end of the
-    # before(:each) chain. It must run after the specs' `sign_in`, so the auth
-    # cookie is made using the correct (current) time.
-    config.before(:each, type: :system) do |example|
-      if example.metadata[:time]
-        freeze_time(example.metadata[:time])
-        BrowserTime.freeze(page, example.metadata[:time])
-      end
-    end
 
     # Prevents 500 errors for site setting URLs pointing to test.localhost in system specs.
     SiteIconManager.clear_cache!
@@ -258,6 +260,13 @@ RSpec.configure do |config|
   end
 
   config.before(:each, type: :system) { MessageBusTestSync.start }
+
+  config.around(:each, type: :system) do |example|
+    raise_on_deprecation = ENV["EMBER_RAISE_ON_DEPRECATION"]
+    example.run
+  ensure
+    ENV["EMBER_RAISE_ON_DEPRECATION"] = raise_on_deprecation
+  end
 
   config.before(:each, type: :system) do |example|
     EmberDeprecations.set_raise_on_deprecation!(example)

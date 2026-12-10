@@ -9,6 +9,7 @@ RSpec.describe "script/create_upcoming_change_status_prs" do # rubocop:disable R
   let(:tmpdir) { Dir.mktmpdir("upcoming-change-status-prs") }
   let(:report_file) { File.join(tmpdir, "report.json") }
   let(:summary_file) { File.join(tmpdir, "summary.md") }
+  let(:body_file) { File.join(tmpdir, "upcoming-change-alpha_change-body.md") }
   let(:command_log) { File.join(tmpdir, "commands.log") }
   let(:fake_bin) { File.join(tmpdir, "bin") }
   let(:fake_rails) { File.join(fake_bin, "rails") }
@@ -85,9 +86,9 @@ RSpec.describe "script/create_upcoming_change_status_prs" do # rubocop:disable R
       "git add plugins/chat/config/settings.yml",
       "git commit -m FEATURE: Bump alpha_change upcoming change to beta",
       "git push -f origin dev/upcoming-change-status-bump/alpha_change",
-      "gh pr create --base main --head dev/upcoming-change-status-bump/alpha_change --title FEATURE: Bump alpha_change upcoming change to beta --body-file /tmp/upcoming-change-alpha_change-body.md --label upcoming-change --assignee original-author",
+      "gh pr create --base main --head dev/upcoming-change-status-bump/alpha_change --title FEATURE: Bump alpha_change upcoming change to beta --body-file #{body_file} --label upcoming-change --assignee original-author",
     )
-    expect(File.read("/tmp/upcoming-change-alpha_change-body.md")).to include(
+    expect(File.read(body_file)).to include(
       "<!-- upcoming-change-status-pr:alpha_change -->",
       "This automated PR moves `alpha_change` from `alpha` to `beta`",
     )
@@ -135,6 +136,7 @@ RSpec.describe "script/create_upcoming_change_status_prs" do # rubocop:disable R
         "GITHUB_REPOSITORY" => "discourse/discourse",
         "GITHUB_STEP_SUMMARY" => summary_file,
         "RAILS_COMMAND" => fake_rails,
+        "TMPDIR" => tmpdir,
         **env,
       },
       "script/create_upcoming_change_status_prs",
