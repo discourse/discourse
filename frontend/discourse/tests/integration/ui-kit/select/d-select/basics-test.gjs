@@ -266,6 +266,35 @@ module("Integration | ui-kit | select | DSelect | layout", function (hooks) {
       assert.deepEqual(scrolled, [], "no row width scrolls the popup sideways");
     });
 
+    test("rows wrap at their final width from the first frame", async function (assert) {
+      const widths = [];
+      const watcher = new MutationObserver((records) => {
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (node.matches?.(".d-select__content .d-select__option")) {
+              widths.push(node.offsetWidth);
+            }
+          }
+        }
+      });
+      watcher.observe(document.body, { childList: true, subtree: true });
+      try {
+        await openAt("14em", [...SHORT, HUGE]);
+      } finally {
+        watcher.disconnect();
+      }
+
+      const room = find(".d-virtual-list__sizer").clientWidth;
+      assert.true(
+        widths.length > 0,
+        "the rows were seen as they were inserted"
+      );
+      assert.true(
+        Math.max(...widths) <= room,
+        `no row was wider than the ${room}px it ends with (${Math.max(...widths)}px)`
+      );
+    });
+
     test("it keeps its width while filtering and when reopened", async function (assert) {
       const trigger = await openAt("14em", [...SHORT, LONG]);
       const widened = contentWidth();

@@ -20,9 +20,12 @@ interface PopupWidthInit {
  * through `--d-select-grown-width`. So the popup never shrinks while the reader types or scrolls,
  * and it keeps its width when the select opens again. The stylesheet caps that floor at
  * `--d-select-menu-max-width` and keeps the trigger's width as the lowest floor.
+ *
+ * Rows never grow past the room a popup at its ceiling leaves them, `--d-select-row-max-width`.
+ * It's set before the first paint, so a long row wraps at its final width from the start.
  */
 export default class PopupWidth {
-  /** Installs on the popup panel: marks it and applies the remembered width. */
+  /** Installs on the popup panel: marks it, applies the remembered width and limits the rows. */
   registerPanel = modifier((panel: HTMLElement) => {
     if (this.#init.isModal()) {
       return;
@@ -30,6 +33,7 @@ export default class PopupWidth {
     this.#panel = panel;
     panel.classList.add("--fits-options");
     this.#apply();
+    this.#limitRows();
     return () => {
       if (this.#frame) {
         cancelAnimationFrame(this.#frame.handle);
@@ -46,10 +50,13 @@ export default class PopupWidth {
   /** Installs on each option row: reports the row's natural width. */
   observeRow = modifier((row: HTMLElement) => {
     // Rows can install before the panel does, so they don't wait for it.
-    if (this.#capped || this.#init.isModal()) {
+    if (this.#init.isModal()) {
       return;
     }
-    this.#rows ??= row.parentElement;
+    if (!this.#rows) {
+      this.#rows = row.parentElement;
+      this.#limitRows();
+    }
     this.#observer ??= new ResizeObserver((entries) => this.#measure(entries));
     this.#observer.observe(row);
     return () => this.#observer?.unobserve(row);
@@ -67,11 +74,28 @@ export default class PopupWidth {
   /** The widest the panel has been, kept as its floor for this open and the next ones. */
   #grown = 0;
 
-  /** Whether the ceiling stopped the panel short of its rows, which then wrap. */
-  #capped = false;
-
   constructor(init: PopupWidthInit) {
     this.#init = init;
+  }
+
+  /** Sets the rows' limit once both the panel and its rows are in the page. */
+  #limitRows(): void {
+    const panel = this.#panel;
+    const rows = this.#rows;
+    const content = panel?.closest<HTMLElement>(".d-select__content");
+    if (!panel || !rows || !content) {
+      return;
+    }
+    const ceiling = parseFloat(getComputedStyle(content).maxWidth);
+    if (Number.isNaN(ceiling)) {
+      return;
+    }
+    // The popup's borders, list margins and scrollbar gutter sit outside the rows.
+    const frame = content.offsetWidth - rows.clientWidth;
+    panel.style.setProperty(
+      "--d-select-row-max-width",
+      `${Math.floor(ceiling - frame)}px`
+    );
   }
 
   #measure(entries: ResizeObserverEntry[]): void {
@@ -79,15 +103,15 @@ export default class PopupWidth {
     for (const entry of entries) {
       widest = Math.max(widest, entry.borderBoxSize[0]?.inlineSize ?? 0);
     }
-    if (this.#capped || widest <= this.#rowWidth + 1) {
+    if (widest <= this.#rowWidth + 1) {
       return;
     }
     this.#rowWidth = widest;
-    // Written in the next frame: raising the floor resizes the elements this observer watches,
-    // and a write during its delivery would raise a ResizeObserver loop error.
     if (this.#frame) {
       return;
     }
+    // Written in the next frame: raising the floor resizes the rows this observer watches, and a
+    // write during its delivery would raise a ResizeObserver loop error.
     const token = WIDTH_WRITE_WAITER.beginAsync();
     const handle = requestAnimationFrame(() => {
       this.#frame = null;
@@ -103,7 +127,7 @@ export default class PopupWidth {
     if (!panel || !rows) {
       return;
     }
-    // The panel's borders, list margins and scrollbar sit outside the rows.
+    // The panel's borders, list margins and scrollbar gutter sit outside the rows.
     const target = Math.ceil(
       this.#rowWidth + panel.offsetWidth - rows.clientWidth
     );
@@ -112,24 +136,14 @@ export default class PopupWidth {
     }
     this.#grown = target;
     this.#apply();
-    // The ceiling includes the popup's border, so the room inside it can be short of the target.
-    const room = panel.parentElement?.clientWidth ?? target;
-    if (target > room) {
-      // The rows wrap from now on, and the floor keeps to the room.
-      this.#capped = true;
-      this.#grown = room;
-      this.#apply();
-    }
   }
 
   #apply(): void {
-    const panel = this.#panel;
-    if (!panel) {
-      return;
+    if (this.#panel && this.#grown) {
+      this.#panel.style.setProperty(
+        "--d-select-grown-width",
+        `${this.#grown}px`
+      );
     }
-    if (this.#grown) {
-      panel.style.setProperty("--d-select-grown-width", `${this.#grown}px`);
-    }
-    panel.classList.toggle("--width-capped", this.#capped);
   }
 }

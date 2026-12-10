@@ -282,19 +282,17 @@
         min(var(--d-select-grown-width, 0px), var(--d-select-content-max-width))
       );
 
-      // A row wider than the ceiling overflows for one frame, until the rows are capped.
+      // A scrollbar that appears later would otherwise narrow the rows and rewrap them.
       .d-virtual-list {
-        overflow-x: hidden;
+        scrollbar-gutter: stable;
       }
 
+      // Rows wrap at the room a popup at its ceiling leaves them, from the first frame.
       .d-select__option {
         box-sizing: border-box;
         width: max-content;
         min-width: 100%;
-      }
-
-      &.--width-capped .d-select__option {
-        max-width: 100%;
+        max-width: var(--d-select-row-max-width, 100%);
       }
     }
 
