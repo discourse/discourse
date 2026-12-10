@@ -5675,9 +5675,10 @@ RSpec.describe TopicsController do
         SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
         legacy_tag = Fabricate(:tag, name: "existing-tag")
         SiteSetting.max_tag_length = legacy_tag.name.length - 1
-        target_topic = Fabricate(:topic_with_op, user: user)
+        SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:staff]
+        target_topic = Fabricate(:topic_with_op, user: user, tags: [legacy_tag])
 
-        [legacy_tag.name + "x", legacy_tag.name].each do |name|
+        [legacy_tag.name + "x", "unknown-name", legacy_tag.name.upcase].each do |name|
           operation = { type: "change_tags", tags: [name] }
           put "/topics/bulk.json",
               params: {
@@ -5686,9 +5687,9 @@ RSpec.describe TopicsController do
               },
               as: :json
 
-          expect(response.status).to eq(name == legacy_tag.name ? 200 : 422)
+          expect(response.status).to eq(name.downcase == legacy_tag.name ? 200 : 422)
+          expect(target_topic.reload.tags).to contain_exactly(legacy_tag)
         end
-        expect(target_topic.reload.tags).to contain_exactly(legacy_tag)
       end
 
       it "appends tags by id and by name" do
