@@ -221,6 +221,39 @@ module(
         assert.strictEqual(engine.total, 3, "the reported total is retained");
         assert.false(engine.canRevealMore, "hasMore false ends paging");
       });
+
+      test("a loader that answers synchronously answers each new filter at once", async function (assert) {
+        const calls = [];
+        const engine = new SelectEngine({
+          load(filter) {
+            calls.push(filter);
+            return items(3).filter((item) => item.name.endsWith(filter));
+          },
+        });
+
+        await engine.loadOptions(engine.loadContext);
+        engine.setFilter("2", { listShown: true });
+        const answer = engine.loadOptions(engine.loadContext);
+
+        assert.true(
+          Array.isArray(answer),
+          "the new filter's options come back without a promise"
+        );
+        assert.deepEqual(
+          answer.map((option) => option.record.id),
+          [2],
+          "they are the new filter's answer"
+        );
+        assert.false(
+          engine.serverPending,
+          "the list never reads as waiting for it"
+        );
+        assert.deepEqual(
+          calls,
+          ["", "2"],
+          "the loader is asked once per filter"
+        );
+      });
     });
 
     module("grouping", function () {

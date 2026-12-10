@@ -432,9 +432,9 @@ export interface SelectEngineInit extends SelectPresentationArgs {
    * taken as the complete set, so a paginating source **must** declare one of them or only
    * its first page is ever shown.
    *
-   * Called after the current render, never inside it, so it may write tracked state. State it
-   * reads is not tracked: a change to it never re-asks the source. Supply `loadContext`
-   * for reactive inputs, or call `reload()` explicitly.
+   * Never called during a render, so it may write tracked state. State it reads is not
+   * tracked: a change to it never re-asks the source. Supply `loadContext` for reactive inputs,
+   * or call `reload()` explicitly.
    */
   load?: (
     filter: string,
@@ -462,6 +462,13 @@ export interface SelectEngineInit extends SelectPresentationArgs {
    * shows a keep-typing hint. See {@link SelectEngine#belowMinChars}.
    */
   minChars?: number;
+
+  /**
+   * How long a filter change waits before asking the source: `true` uses the shared input
+   * delay, a number sets the milliseconds, `false` asks at once. Omitted, only a server source
+   * whose loader last answered with a promise waits. See {@link SelectEngine#filterDebounceDelay}.
+   */
+  debounce?: boolean | number;
 
   /** Optional server row ceiling with a filter-to-narrow hint. Uncapped by default. */
   maxLoaded?: number;

@@ -1,5 +1,4 @@
 import { bind } from "discourse/lib/decorators";
-import { INPUT_DELAY } from "discourse/lib/environment";
 import type { DRovingFocusEntry } from "discourse/ui-kit/modifiers/d-roving-focus";
 import type { SelectPresentationConfig } from "discourse/ui-kit/select/-internals/engine/types";
 import type SelectEngine from "discourse/ui-kit/select/select-engine";
@@ -8,8 +7,6 @@ import type SelectEngine from "discourse/ui-kit/select/select-engine";
 export interface OptionsPresenter {
   /** Delay only re-filtered loads. */
   debounceFor(previous: unknown, next: unknown): number;
-  /** Delay before a changed filter loads. */
-  readonly filterDebounceDelay: number;
   /** Whether source failures offer retry. */
   readonly retryable: boolean;
   /** Whether focus stays on the controller. */
@@ -37,8 +34,6 @@ export interface OptionsPresenter {
 export interface SelectPresenterArgs extends SelectPresentationConfig {
   /** Whether source failures offer retry. */
   retryable?: boolean;
-  /** Delay for filter changes. */
-  debounce?: boolean | number;
   /** Id of the caller's visible caption, which names the control instead of `ariaLabel`. */
   ariaLabelledBy?: string;
 }
@@ -96,19 +91,6 @@ export default class SelectPresenterBase {
     return this.#getArgs().retryable ?? true;
   }
 
-  /**
-   * How long a filter change waits before the list asks the source, in milliseconds. Defaults to
-   * the input delay for a server-backed source (`engine.isAsync`) whose loader last answered with
-   * a promise, so a client source or a loader that answers synchronously never waits; a consumer
-   * can force a delay with `true`/a number or disable it with `false`.
-   */
-  get filterDebounceDelay(): number {
-    const debounce =
-      this.#getArgs().debounce ??
-      (this.#engine.isAsync && !this.#engine.answersSynchronously);
-    return debounce === true ? INPUT_DELAY : debounce || 0;
-  }
-
   /** The limit hint, or `undefined` when no bound applies. The maximum wins when both do. */
   get limitMessage(): string | undefined {
     let message = "";
@@ -155,6 +137,8 @@ export default class SelectPresenterBase {
    */
   @bind
   debounceFor(previous: unknown, next: unknown): number {
-    return filterOf(previous) !== filterOf(next) ? this.filterDebounceDelay : 0;
+    return filterOf(previous) !== filterOf(next)
+      ? this.#engine.filterDebounceDelay
+      : 0;
   }
 }

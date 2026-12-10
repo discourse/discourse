@@ -5,6 +5,7 @@ import { untrack } from "@glimmer/validator";
 import { assert, warn } from "@ember/debug";
 import { isDestroying, registerDestructor } from "@ember/destroyable";
 import { bind } from "discourse/lib/decorators";
+import { INPUT_DELAY } from "discourse/lib/environment";
 import { makeArray } from "discourse/lib/helpers";
 import SelectExtensions, {
   SELECT_CLEAR_MODES,
@@ -524,6 +525,17 @@ export default class SelectEngine {
     return this.#paged?.answersSynchronously() ?? true;
   }
 
+  /**
+   * How long a filter change waits before the list asks the source, in milliseconds. Defaults to
+   * the input delay for a server source whose loader last answered with a promise, so a client
+   * source or a loader that answers synchronously never waits. `debounce` overrides it.
+   */
+  get filterDebounceDelay(): number {
+    const debounce =
+      this.#args.live.debounce ?? (this.isAsync && !this.answersSynchronously);
+    return debounce === true ? INPUT_DELAY : debounce || 0;
+  }
+
   /** The minimum filter length before the list searches (`0` = no minimum). */
   get minChars(): number {
     return this.#args.minChars;
@@ -867,7 +879,9 @@ export default class SelectEngine {
 
   /**
    * The options a list shows for a loaded snapshot: a client list narrowed by the query it was
-   * loaded for, and a server page as it came.
+   * loaded for, and a server page as it came. While another query loads, a server page shows
+   * only its options that match it, so the list follows typing. If none match, it shows them all
+   * rather than an empty list.
    *
    * @param options - The loaded options.
    * @param filter - The query they were loaded for.
@@ -878,7 +892,17 @@ export default class SelectEngine {
     filter: string
   ): readonly SelectOption[] {
     if (this.#args.fixed.isAsync) {
-      return options;
+      const live = this.#state.filter;
+      if (live === filter) {
+        return options;
+      }
+      const matching = filterLocal(
+        this.#args,
+        live,
+        (option) => this.#authorityRecordOf(option),
+        options
+      );
+      return matching.length ? matching : options;
     }
     if (filter === this.#state.filter && options === this.#localOptions()) {
       return this.filteredOptions;
@@ -1135,9 +1159,14 @@ export default class SelectEngine {
 
   /**
    * Sets the filter term (re-runs the list search).
+   *
+   * @param term - The new filter.
+   * @param opts - `listShown`: the list is on screen and will render the new query. A loader
+   *   that answers synchronously is then asked at once, so the list draws its answer in one
+   *   pass instead of the previous query's rows first.
    */
   @bind
-  setFilter(term: string): void {
+  setFilter(term: string, opts: { listShown?: boolean } = {}): void {
     const filter = term ?? "";
     if (filter === this.#state.filter) {
       return;
@@ -1146,6 +1175,13 @@ export default class SelectEngine {
     this.#paged?.reset();
     this.#valueResolver.pruneUnheld();
     this.#state.filter = filter;
+    if (
+      opts.listShown &&
+      this.answersSynchronously &&
+      this.filterDebounceDelay === 0
+    ) {
+      this.#paged?.loadNow();
+    }
   }
 
   /**

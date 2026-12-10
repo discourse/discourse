@@ -301,7 +301,8 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
       return;
     }
     this.args.onEdit?.();
-    this.args.engine.setFilter(value);
+    // The list is open, or opens below, so it renders this query.
+    this.args.engine.setFilter(value, { listShown: true });
     if (!this.args.expanded) {
       this.args.onOpen?.();
     }
