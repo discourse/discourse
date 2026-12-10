@@ -79,6 +79,7 @@
   "docker_manager",
   "documentation",
   "footnote",
+  "migrations-tooling",
   "poll",
   "spoiler-alert",
   "styleguide"

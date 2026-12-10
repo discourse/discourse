@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { array, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -148,6 +147,12 @@ export default class BoardsPage extends Component {
                       </div>
                     {{/if}}
                   </div>
+                {{/if}}
+
+                {{#if board.description_excerpt}}
+                  <p class="discourse-boards-board-card__description">
+                    {{board.description_excerpt}}
+                  </p>
                 {{/if}}
 
                 <div class="discourse-boards-board-card__columns">

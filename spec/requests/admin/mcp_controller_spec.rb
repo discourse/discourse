@@ -79,7 +79,11 @@ describe Admin::McpController do
         "mcp:content:read",
         "mcp:content:write",
       )
-      expect(response.parsed_body["primitives"]).to be_present
+      category_tool =
+        response.parsed_body["primitives"].find do |tool|
+          tool["identifier"] == "discourse_get_category"
+        end
+      expect(category_tool).to include("title" => "Get category settings")
     end
   end
 

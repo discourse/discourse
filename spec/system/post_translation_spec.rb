@@ -229,7 +229,7 @@ describe "Post translations" do
       expect(post_language_selector).to have_content("English") # default locale
       expect(post_language_selector).to have_content("French (Français)")
       expect(post_language_selector).to have_content("Spanish (Español)")
-      expect(post_language_selector).to have_content("Portuguese (Português (BR))")
+      expect(post_language_selector).to have_content("Brazilian Portuguese (Português (BR))")
       expect(post_language_selector).to have_content(
         I18n.t("js.post.localizations.post_language_selector.none"),
       )

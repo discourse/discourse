@@ -252,6 +252,22 @@ RSpec.describe ReviewableAiToolAction do
       ).to eq(true)
     end
 
+    it "updates a category from an approval saved under the old function name" do
+      category = Fabricate(:category)
+      tool_action =
+        create_tool_action(
+          tool_name: "edit_category",
+          params: {
+            category_id: category.id,
+            name: "New category name",
+            reason: "Clarify the name",
+          },
+        )
+
+      expect(create_reviewable(tool_action).perform(admin, :approve)).to be_success
+      expect(category.reload.name).to eq("New category name")
+    end
+
     it "deletes an empty category as the approver" do
       category = Fabricate(:category)
       tool_action =
@@ -409,6 +425,25 @@ RSpec.describe ReviewableAiToolAction do
       expect(reviewable.payload["continuation"]).to be_nil
     end
 
+    it "does not run the action with the bot's permissions when the approver cannot take it" do
+      SiteSetting.enable_category_group_moderation = true
+      category_moderator = Fabricate(:group_user)
+      moderated_category = Fabricate(:category)
+      Fabricate(
+        :category_moderation_group,
+        category: moderated_category,
+        group: category_moderator.group,
+      )
+      trigger_post = Fabricate(:post, topic: Fabricate(:topic, category: moderated_category))
+      reviewable = create_reviewable(create_tool_action(post_id: trigger_post.id))
+
+      expect { reviewable.perform(category_moderator.user, :approve) }.to raise_error(
+        Discourse::InvalidAccess,
+      )
+      expect(reviewable.reload).to be_pending
+      expect(topic.reload.closed).to eq(false)
+    end
+
     it "raises and stays pending when the approver lacks permission at replay time" do
       target_user = Fabricate(:user)
       tool_action =
@@ -439,7 +474,7 @@ RSpec.describe ReviewableAiToolAction do
       expect(topic.reload.closed).to eq(false)
     end
 
-    it "attributes the action to the approving moderator for tools that opt into attribute_to_approver?" do
+    it "records the approving moderator as the actor in staff action history" do
       target_user = Fabricate(:user)
       tool_action =
         create_tool_action(

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class UsersController < ApplicationController
+  include LoginSecondFactor
+
   skip_before_action :authorize_mini_profiler, only: [:avatar]
 
   requires_login only: %i[
@@ -18,6 +20,7 @@ class UsersController < ApplicationController
                    disable_second_factor
                    list_second_factors
                    confirm_session
+                   complete_confirm_session_second_factor
                    send_confirm_session_email_code
                    trusted_session
                    update_second_factor
@@ -129,6 +132,7 @@ class UsersController < ApplicationController
                       :send_activation_email
 
   MAX_RECENT_SEARCHES = 5
+  CONFIRM_SESSION_EMAIL_CODE_SECOND_FACTOR_FLOW = "confirm_session_email_code"
 
   def index
   end
@@ -1486,7 +1490,7 @@ class UsersController < ApplicationController
         if usernames.blank?
           Group.search_groups(term, groups: groups, sort: :auto)
         else
-          groups.where(name: usernames).limit(limit)
+          groups.where("lower(groups.name) IN (?)", usernames).limit(limit)
         end
 
       to_render[:groups] = groups.map { |m| { name: m.name, full_name: m.full_name } }
@@ -1759,6 +1763,30 @@ class UsersController < ApplicationController
     end
   rescue ::DiscourseWebauthn::SecurityKeyError => err
     render_json_error(err.message, status: 401)
+  end
+
+  def complete_confirm_session_second_factor
+    if current_user.anonymous? || current_user.is_impersonating || is_api? || is_user_api?
+      raise Discourse::InvalidAccess
+    end
+    raise Discourse::NotFound unless email_code_confirmation_allowed?
+
+    user, payload, =
+      complete_login_second_factor!(flow: CONFIRM_SESSION_EMAIL_CODE_SECOND_FACTOR_FLOW)
+    raise Discourse::NotFound if user.staged?
+    raise Discourse::ReadOnly if @staff_writes_only_mode && !user.staff?
+
+    token = Auth::SessionConfirmation.browser_token(request, current_user)
+    if current_user.id != user.id || token&.id != payload[:token_id] ||
+         !current_user.email.casecmp?(payload[:email].to_s) || user.suspended?
+      raise Discourse::InvalidAccess
+    end
+
+    unless Auth::SessionConfirmation.mark_confirmed!(request, current_user, local: true)
+      raise Discourse::InvalidAccess
+    end
+
+    render json: { redirect_url: payload.fetch(:origin) }
   end
 
   def trusted_session
@@ -2158,8 +2186,10 @@ class UsersController < ApplicationController
     end
 
     reminder_notifications =
-      BookmarkQuery.new(user: current_user, guardian:).unread_notifications(
+      current_user.notification_feed.menu(
         limit: USER_MENU_LIST_LIMIT,
+        types: [Notification.types[:bookmark_reminder]],
+        state: :unread,
       )
     if reminder_notifications.size < USER_MENU_LIST_LIMIT
       exclude_bookmark_ids =
@@ -2186,6 +2216,8 @@ class UsersController < ApplicationController
       serialized_bookmarks = serialize_data(bookmark_list.bookmarks, UserMenuBookmarkSerializer)
     end
 
+    current_user.publish_notifications_state if !@readonly_mode
+
     render json: {
              notifications: serialized_notifications || [],
              bookmarks: serialized_bookmarks || [],
@@ -2203,18 +2235,11 @@ class UsersController < ApplicationController
     end
 
     unread_notifications =
-      Notification
-        .for_user_menu(current_user.id, limit: USER_MENU_LIST_LIMIT)
-        .unread
-        .where(
-          notification_type: [
-            Notification.types[:private_message],
-            Notification.types[:group_message_summary],
-          ],
-        )
-        .to_a
-    unread_notifications =
-      Notification.filter_inaccessible_topic_notifications(guardian, unread_notifications)
+      current_user.notification_feed.menu(
+        limit: USER_MENU_LIST_LIMIT,
+        types: [Notification.types[:private_message], Notification.types[:group_message_summary]],
+        state: :unread,
+      )
 
     if unread_notifications.size < USER_MENU_LIST_LIMIT
       exclude_topic_ids = unread_notifications.filter_map(&:topic_id).uniq
@@ -2235,12 +2260,11 @@ class UsersController < ApplicationController
           end
 
       read_notifications =
-        Notification
-          .for_user_menu(current_user.id, limit: limit)
-          .where(read: true, notification_type: Notification.types[:group_message_summary])
-          .to_a
-      read_notifications =
-        Notification.filter_inaccessible_topic_notifications(guardian, read_notifications)
+        current_user.notification_feed.menu(
+          limit:,
+          types: [Notification.types[:group_message_summary]],
+          state: :read,
+        )
     end
 
     notifications = unread_notifications + read_notifications.to_a
@@ -2255,6 +2279,8 @@ class UsersController < ApplicationController
     if read_notifications.present?
       serialized_read_notifications = serialize_data(read_notifications, NotificationSerializer)
     end
+
+    current_user.publish_notifications_state if !@readonly_mode
 
     render json: {
              unread_notifications: serialized_unread_notifications || [],
@@ -2492,11 +2518,25 @@ class UsersController < ApplicationController
                request,
                current_user,
                params[:email_code],
+               mark_confirmed: false,
              )
         @confirm_session_error = I18n.t("email_login_code.invalid_code")
         return false
       end
-      return true
+
+      if !params[:password].present? && !params[:publicKeyCredential].present? &&
+           current_user.requires_second_factor_for_login?
+        token = Auth::SessionConfirmation.browser_token(request, current_user)
+        return false if !token
+
+        start_login_second_factor!(
+          flow: CONFIRM_SESSION_EMAIL_CODE_SECOND_FACTOR_FLOW,
+          target_user: current_user,
+          callback_path: confirm_session_second_factor_path,
+          description: I18n.t("second_factor_auth.actions.confirm_session.description"),
+        ) { { origin: confirm_session_origin, token_id: token.id, email: current_user.email } }
+        return false
+      end
     end
 
     Auth::SessionConfirmation.mark_confirmed!(request, current_user, local: true)
@@ -2523,7 +2563,7 @@ class UsersController < ApplicationController
   def email_code_confirmation_allowed?
     !SiteSetting.enable_discourse_connect && SiteSetting.enable_local_logins &&
       SiteSetting.enable_local_logins_via_email && current_user&.active? &&
-      current_user.email_confirmed? && !current_user.requires_second_factor_for_login?
+      current_user.email_confirmed?
   end
 
   def confirm_session_methods(webauthn_supported: true)
@@ -2608,5 +2648,40 @@ class UsersController < ApplicationController
         include_status: true,
       )
     { users: serializer.as_json }
+  end
+
+  def confirm_session_origin
+    raw_origin = params[:origin].to_s.strip
+    if raw_origin.present?
+      parsed =
+        begin
+          URI.parse(raw_origin)
+        rescue URI::Error
+        end
+
+      if valid_confirm_session_origin?(parsed)
+        origin = +"#{parsed.path}"
+        origin << "?#{parsed.query}" if parsed.query
+        return origin
+      end
+    end
+
+    Discourse.base_path("/")
+  end
+
+  def valid_confirm_session_origin?(uri)
+    return false if uri.nil?
+    return false if uri.scheme.present? || uri.host.present?
+    if !uri.path&.start_with?("/") || uri.path.start_with?("//") || uri.path.include?("\\")
+      return false
+    end
+    if Discourse.base_path.present? && uri.path != Discourse.base_path &&
+         !uri.path.start_with?("#{Discourse.base_path}/")
+      return false
+    end
+    return false if uri.path.start_with?("#{Discourse.base_path}/auth/")
+    return false if uri.path.start_with?("#{Discourse.base_path}/login")
+    return false if uri.path.start_with?("#{Discourse.base_path}/session/2fa")
+    true
   end
 end

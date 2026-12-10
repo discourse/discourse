@@ -14,6 +14,10 @@ ca:
         close: "Tanca"
       fold:
         to: "a"
+      liquid:
+        sections:
+          tags: "etiquetes"
+          filters: "Filtres"
     user_api_key:
       authorize: "Autoritza"
       deny: "Cancel·la"
@@ -224,6 +228,7 @@ ca:
     skip_user_nav: "Ves al contingut principal"
     reorder:
       removed: "Ha suprimit %{label}"
+      move_to: "mou a"
       position: "%{position} de %{total}"
     emails_are_disabled: "Tots els correus sortints han estat globalment inhabilitats per un administrador. No s'enviarà cap notificació de cap mena per correu electrònic."
     emails_are_disabled_non_staff: "El correu electrònic sortint ha estat desactivat per a usuaris que no siguin del personal."
@@ -487,23 +492,6 @@ ca:
       order_by: "Ordena per"
       date_filter: "Publicat entre"
       in_reply_to: "en resposta a"
-      explain:
-        why: "expliqueu per què aquest element ha acabat a la cua"
-        formula: "Fórmula"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Puntuació mínima per a visibilitat"
-        score_to_hide: "Puntuació per a amagar la publicació"
-        take_action_bonus:
-          name: "ha actuat"
-          title: "Quan un membre de l'equip responsable decideix actuar, es dóna una bonificació a la bandera. "
-        user_accuracy_bonus:
-          name: "precisió de l’usuari"
-          title: "Es dóna una bonificació als usuaris que hagin creat banderes amb les quals històricament s'hagi estat d'acord. "
-        trust_level_bonus:
-          name: "nivell de confiança"
-        type_bonus:
-          name: "bonificació tipus"
       revise_and_reject_post:
         reason: "Motiu"
         optional: "opcional"
@@ -543,16 +531,6 @@ ca:
         scrubbed_reason: "Motiu"
         scrub_record:
           cancel_button: "Cancel·la"
-      user_percentage:
-        agreed:
-          one: "El %{count}% hi està d'acord"
-          other: "El %{count}% hi està d'acord"
-        disagreed:
-          one: "El %{count}% hi està en desacord"
-          other: "El %{count}% hi està en desacord"
-        ignored:
-          one: "El %{count}% ho ignora"
-          other: "El %{count}% ho ignora"
       topics:
         topic: "Tema"
         reviewable_count: "Recompte"
@@ -613,6 +591,8 @@ ca:
       context_question:
         delimiter: "o"
       types:
+        reviewable_flagged_profile:
+          noun: "perfil"
         reviewable_flagged_post:
           title: "Publicació amb bandera"
           flagged_by: "Marcat amb bandera per"
@@ -1431,6 +1411,8 @@ ca:
             edit: "Edita"
         bulk_invite:
           error: "El fitxer hauria de tenir format CSV."
+      confirm_access:
+        confirm_code: "Confirma"
       password:
         title: "Contrasenya"
         common: "La contrasenya és massa freqüent."
@@ -2048,7 +2030,6 @@ ca:
         toggle: "commuta la selecció massiva de temes"
         actions: "Accions massives"
         move_messages_to_inbox: "Mou a la safata d'entrada"
-        choose_new_category: "Seleccioneu la categoria nova per als temes:"
         error_topic_count:
           one: "%{count} tema"
           other: "%{count} temes"
@@ -2093,9 +2074,6 @@ ca:
     share_target:
       new_message: "Missatge nou"
     topic:
-      filter_to:
-        one: "%{count} publicació en el tema"
-        other: "%{count} publicacions en el tema"
       create: "Tema nou"
       open_draft: "Obre esborrany"
       private_message: "Comença un missatge"
@@ -2705,6 +2683,8 @@ ca:
         left:
           one: "%{count} restant"
           other: "%{count} restants"
+    flagging_profile:
+      action: "Bandera"
     flagging_topic:
       action: "Marca el tema amb bandera "
       notify_action: "Missatge"
@@ -3543,7 +3523,6 @@ ca:
         save: "Desa"
         cancel: "Cancel·la"
         continue: "Continua"
-        copy_key: "Còpia"
         revoke: "Revoca"
         revoked: "Revocat"
       api:
@@ -3565,7 +3544,6 @@ ca:
         user_placeholder: Introduïu el nom d'usuari
         description_placeholder: Per a què es farà servir aquesta clau?
         save: Desa
-        new_key: Nova clau d’API
         revoked: Revocat
         continue: Continua
         scopes:
@@ -3695,7 +3673,6 @@ ca:
           delete: "Suprimeix"
         themes_and_components:
           breadcrumb_title: "Personalitza"
-          install: "Instal·la"
           themes:
             title: "Aparences"
             install: "Instal·la"
@@ -3838,9 +3815,6 @@ ca:
           theme_name: "Nom de l'aparença"
           component_name: "Nom del component"
           themes_intro: "Seleccioneu una aparença existent o instal·leu-ne una de nova per a començar"
-          beginners_guide_title: "Guia d'ús de les aparences de Discourse per a principiants"
-          developers_guide_title: "Guia de les aparences de Discourse per a desenvolupadors"
-          browse_themes: "Navega per les aparences de la comunitat"
           customize_desc: "Personalitza:"
           title: "Aparences"
           create: "Crea"
@@ -3870,14 +3844,7 @@ ca:
           inactive_themes: "Aparences inactives:"
           inactive_components: "Components no utilitzats:"
           cancel: "Cancel·la"
-          broken_theme_tooltip: "L'aparença té errors en CSS, HTML o YAML"
-          disabled_component_tooltip: "Aquest component s'ha desactivat"
-          default_theme_tooltip: "Aquesta aparença és l'aparença predeterminada del lloc web"
           updates_available_tooltip: "Hi ha actualitzacions disponibles per a aquesta aparença"
-          and_x_more:
-            one: "i %{count} més."
-            other: "i %{count} més."
-          collapse: Redueix
           uploads: "Càrregues"
           no_uploads: "Podeu pujar elements associats a la vostra aparença com ara fonts tipogràfiques i imatges"
           add_upload: "Afegeix càrrega"
@@ -4327,7 +4294,6 @@ ca:
         admin: "Administrador?"
         suspended: "Suspès?"
         staged: "Fictici?"
-        show_admin_profile: "Administració"
         show_public_profile: "Mostra el perfil públic"
         action_logs: "Registres d'accions (logs)"
         ip_lookup: "Cerca IP"
@@ -4413,9 +4379,7 @@ ca:
         suspend_modal_title: "Suspèn l'usuari"
         trust_level_2_users: "Usuaris de nivell de confiança 2"
         trust_level_3_requirements: "Requisits del nivell de confiança 3"
-        trust_level_locked_tip: "el nivell de confiança està blocat, el sistema no promourà o degradarà l'usuari"
-        lock_trust_level: "Bloca el nivell de confiança"
-        unlock_trust_level: "Desbloca el nivell de confiança"
+        trust_level_automatic: "Automàtic"
         silenced_count: "Silenciat"
         suspended_count: "Suspesos"
         other_matches_list:
@@ -4506,6 +4470,24 @@ ca:
       site_settings:
         nav_title: "Configuració"
         no_results: "Sense resultats"
+        sections:
+          ungrouped: "Altres"
+        units:
+          days:
+            one: "dia"
+            other: "dies"
+          percent:
+            one: "percentatge"
+            other: "percentatge"
+          posts:
+            one: "publicació"
+            other: "publicacions"
+          topics:
+            one: "tema"
+            other: "temes"
+          users:
+            one: "usuari"
+            other: "usuaris"
         clear_filter: "Neteja"
         add_url: "afegeix URL"
         add_host: "afegeix amfitrió"

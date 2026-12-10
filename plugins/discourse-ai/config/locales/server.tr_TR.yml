@@ -96,7 +96,6 @@ tr_TR:
     ai_embeddings_semantic_related_age_time_scale: "Yaş cezası hesaplaması için gün cinsinden zaman ölçeği. Bu kadar gün boyunca etkin olmayan konular, ceza=1,0 ile ~%50 ceza alır. Yıllık ölçek için 365, üç aylık ölçek için 90 kullanın."
     ai_embeddings_per_post_enabled: Her gönderi için yerleştirmeler oluşturun
     ai_summarization_enabled: "Özetleme özelliğini etkinleştirin"
-    ai_summarization_agent: "Özetleme özelliği için kullanılacak aracı"
     ai_pm_summarization_allowed_groups: "Kişisel mesajlarda özet oluşturma ve görüntüleme yetkisi olan gruplar."
     ai_summary_gists_enabled: "Konulardaki son yanıtların kısa özetlerini otomatik olarak oluşturun"
     ai_bot_enabled: "YZ Bot modülünü etkinleştirin."
@@ -212,6 +211,12 @@ tr_TR:
     unknown_model: "Bilinmeyen YZ modeli"
     tools:
       custom_name: "%{name} (özel)"
+      catalog_names:
+        create_category: "Kategori oluştur"
+        delete_category: "Kategoriyi sil"
+        edit_category: "Kategoriyi güncelle"
+        list_categories: "Kategorileri listele"
+        list_tags: "Etiketleri listele"
       presets:
         browse_web_jina:
           name: "Web'de gezinin (jina.ai)"
@@ -361,14 +366,11 @@ tr_TR:
           text_color: "metin rengi"
         approve_label: "Evet"
         reject_label: "Hayır"
-        category_access_levels:
-          readonly: "Bak"
         empty_value: "Boş"
         unexpected_error: "beklenmedik bir hata oluştu"
       agents:
         cannot_delete_system_agent: "Sistem aracıları silinemez; bunun yerine lütfen devre dışı bırakın"
         cannot_edit_system_agent: "Sistem öğelerinin yalnızca adı değiştirilebilir; araçları veya sistem komut satırını düzenleyemezsiniz; bunun yerine bunları devre dışı bırakıp bir kopyasını oluşturabilirsiniz"
-        cannot_have_duplicate_tools: "Eş kopya araçlara sahip olunamaz"
         github_helper:
           name: "GitHub Yardımcısı"
           description: "GitHub ile ilgili görevlere ve sorulara yardımcı olma konusunda uzmanlaşmış YZ Bot"
@@ -746,6 +748,9 @@ tr_TR:
         errors:
           tagging_disabled: "Bu sitede etiketleme özelliği etkin değildir."
       edit_category:
+        errors:
+          not_found: "Kategori bulunamadı."
+      get_category:
         errors:
           not_found: "Kategori bulunamadı."
       set_category_permissions:

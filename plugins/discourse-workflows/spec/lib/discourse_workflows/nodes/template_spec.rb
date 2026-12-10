@@ -276,4 +276,12 @@ RSpec.describe DiscourseWorkflows::Nodes::Template::V1 do
       end
     end
   end
+
+  describe "editor tags" do
+    it "lists the statement block but not the tags that need partials" do
+      expect(described_class.property_schema[:template][:control_options][:tags]).to include(
+        "liquid",
+      ).and exclude("render", "include")
+    end
+  end
 end

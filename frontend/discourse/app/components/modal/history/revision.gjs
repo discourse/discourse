@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -127,7 +126,7 @@ export default class Revision extends Component {
                 class=(if
                   (eq
                     @model.post_type_changes.current
-                    @site.post_types.moderator_action
+                    this.site.post_types.moderator_action
                   )
                   "diff-del"
                   "diff-ins"

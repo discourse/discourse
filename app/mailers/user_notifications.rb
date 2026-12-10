@@ -78,6 +78,7 @@ class UserNotifications < ActionMailer::Base
       locale:,
       reason_line:,
       reject_reason: reason,
+      community_rule: opts[:community_rule],
       recipient_user: user,
     )
   end
@@ -88,18 +89,21 @@ class UserNotifications < ActionMailer::Base
     browser = BrowserDetection.browser(opts[:user_agent])
     device = BrowserDetection.device(opts[:user_agent])
     os = BrowserDetection.os(opts[:user_agent])
+    locale = user_locale(user)
 
-    build_email(
-      user.email,
-      template: "user_notifications.suspicious_login",
-      locale: user_locale(user),
-      client_ip: opts[:client_ip],
-      location: location.presence || I18n.t("staff_action_logs.unknown"),
-      browser: I18n.t("browsers.#{browser}"),
-      device: I18n.t("user_auth_tokens.device.#{device}"),
-      os: I18n.t("user_auth_tokens.os.#{os}"),
-      recipient_user: user,
-    )
+    I18n.with_locale(locale) do
+      build_email(
+        user.email,
+        template: "user_notifications.suspicious_login",
+        locale:,
+        client_ip: opts[:client_ip],
+        location: location.presence || I18n.t("staff_action_logs.unknown"),
+        browser: I18n.t("browsers.#{browser}"),
+        device: I18n.t("user_auth_tokens.device.#{device}"),
+        os: I18n.t("user_auth_tokens.os.#{os}"),
+        recipient_user: user,
+      )
+    end
   end
 
   def notify_old_email(user, opts = {})
@@ -176,7 +180,7 @@ class UserNotifications < ActionMailer::Base
     )
   end
 
-  def account_deleted(email, reviewable)
+  def account_deleted(email, reviewable, community_rule: nil)
     post_action_type_view = PostActionTypeView.new
     post_action_type_id = reviewable.reviewable_scores.first&.reviewable_score_type
 
@@ -195,6 +199,7 @@ class UserNotifications < ActionMailer::Base
       template: "user_notifications.account_deleted",
       **Dsa::AppealInstructions.message_options,
       flag_reason: flag_reason,
+      community_rule:,
     )
   end
 
@@ -212,6 +217,7 @@ class UserNotifications < ActionMailer::Base
         **Dsa::AppealInstructions.message_options,
         locale:,
         reason: user_history.details,
+        community_rule: opts[:community_rule],
         recipient_user: user,
       )
     else
@@ -225,6 +231,7 @@ class UserNotifications < ActionMailer::Base
         **Dsa::AppealInstructions.message_options,
         locale:,
         reason: user_history.details,
+        community_rule: opts[:community_rule],
         suspended_till:
           I18n.t(
             "user_notifications.account_suspended.date_with_timezone",
@@ -661,7 +668,13 @@ class UserNotifications < ActionMailer::Base
       title: topic_title,
       post: post,
       username: original_username,
-      from_alias: I18n.t("email_from", user_name: user_name, site_name: Email.site_title),
+      from_alias:
+        I18n.t(
+          "email_from",
+          locale: user_locale(user),
+          user_name: user_name,
+          site_name: Email.site_title,
+        ),
       allow_reply_by_email: allow_reply_by_email,
       use_site_subject: opts[:use_site_subject],
       add_re_to_subject: opts[:add_re_to_subject],
@@ -786,9 +799,12 @@ class UserNotifications < ActionMailer::Base
       end
     end
 
+    # Keeps the pre-existing default-locale suppression and adds suppression
+    # for the recipient's own locale, so a customized body and the pre-rendered
+    # stock HTML stay consistent for that recipient.
     translation_override_exists =
       TranslationOverride.where(
-        locale: SiteSetting.default_locale,
+        locale: [locale, SiteSetting.default_locale],
         translation_key: "#{template}.text_body_template",
       ).exists?
 

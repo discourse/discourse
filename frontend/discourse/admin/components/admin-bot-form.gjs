@@ -10,12 +10,12 @@ import {
   selectedScopes,
   validateGranularScopes,
 } from "discourse/admin/lib/api-key-scopes";
+import { createBotUsernameSuggester } from "discourse/admin/lib/bot-username-suggester";
 import Form from "discourse/components/form";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
-import discourseDebounce from "discourse/lib/debounce";
 import { withoutPrefix } from "discourse/lib/get-url";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import DiscourseURL, { applyQueryParams } from "discourse/lib/url";
@@ -32,8 +32,7 @@ export default class AdminBotForm extends Component {
   @tracked createdKeyData;
 
   #formApi;
-  // Suggestions only replace a username the admin hasn't typed themselves.
-  #suggestedUsername = "";
+  #suggestUsername = createBotUsernameSuggester(this, () => this.#formApi);
 
   @cached
   get formData() {
@@ -52,10 +51,6 @@ export default class AdminBotForm extends Component {
     return `required|length:${this.siteSettings.min_username_length},${this.siteSettings.max_username_length}`;
   }
 
-  get #usernameIsSuggested() {
-    return (this.#formApi.get("username") ?? "") === this.#suggestedUsername;
-  }
-
   @action
   registerFormApi(api) {
     this.#formApi = api;
@@ -64,10 +59,7 @@ export default class AdminBotForm extends Component {
   @action
   async updateName(name, { set }) {
     await set("name", name);
-
-    if (this.#usernameIsSuggested) {
-      discourseDebounce(this, this.#suggestUsername, name, 300);
-    }
+    this.#suggestUsername(name);
   }
 
   @action
@@ -162,33 +154,6 @@ export default class AdminBotForm extends Component {
     await this.router.transitionTo(withoutPrefix(botsUrl));
     // The list manages sorting outside Ember's query-param registry.
     DiscourseURL.replaceState(botsUrl);
-  }
-
-  async #suggestUsername(name) {
-    let username = "";
-    if (name?.trim()) {
-      try {
-        ({ username } = await ajax(
-          "/admin/users/bots/username_suggestion.json",
-          {
-            data: { name },
-          }
-        ));
-      } catch {
-        return;
-      }
-    }
-
-    if (
-      this.isDestroying ||
-      this.#formApi.get("name") !== name ||
-      !this.#usernameIsSuggested
-    ) {
-      return;
-    }
-
-    this.#suggestedUsername = username ?? "";
-    await this.#formApi.set("username", this.#suggestedUsername);
   }
 
   <template>

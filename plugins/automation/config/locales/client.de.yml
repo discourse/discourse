@@ -23,6 +23,10 @@ de:
     discourse_automation:
       title: Automatisierung
       table_title: Automatisierungen
+      workflows_notice:
+        title: "Automatisierungen sind ein Altprodukt; wir empfehlen stattdessen die Verwendung von Workflows."
+        description: "Workflows ist unser neuer Builder mit einer visuellen Drag-and-drop-Oberfläche zum Erstellen komplexer, mehrstufiger Automatisierungen."
+        action: Zu Workflows
       create: Automatisierung hinzufügen
       update: Automatisierung aktualisieren
       back: Zurück

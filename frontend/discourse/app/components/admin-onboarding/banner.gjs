@@ -1,18 +1,13 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { trackedArray, trackedSet } from "@ember/reactive/collections";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
-import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import SiteSetting from "discourse/admin/models/site-setting";
-import AgentPanel from "discourse/components/admin-onboarding/agent-panel";
 import OnboardingStep from "discourse/components/admin-onboarding/step";
 import {
-  AGENT_TAB_HIDDEN_KEY,
-  CONNECT_AGENT_STEP,
   CREATE_CATEGORY_STEP,
   isOnboardingStepCompleted,
   logOnboardingEvent,
@@ -26,20 +21,11 @@ import { applyValueTransformer } from "discourse/lib/transformer";
 import { defaultHomepage } from "discourse/lib/utilities";
 import Site from "discourse/models/site";
 import DButton from "discourse/ui-kit/d-button";
-import DTabs from "discourse/ui-kit/d-tabs";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 import { i18n } from "discourse-i18n";
 
 const DEFAULT_LOCATION = "above_main_container";
-
-const StepList = <template>
-  <div class="admin-onboarding-banner__steps">
-    {{#each @steps as |Step|}}
-      <Step @onCompleted={{@onCompleted}} />
-    {{/each}}
-  </div>
-</template>;
 
 const STEPS = [
   class SelectTheme extends OnboardingStep {
@@ -89,19 +75,7 @@ const STEPS = [
   class InviteCollaborators extends OnboardingStep {
     static name = "invite_collaborators";
 
-    @service appEvents;
-
     icon = "paper-plane";
-
-    constructor() {
-      super(...arguments);
-      this.appEvents.on("create-invite:saved", this, this.markAsCompleted);
-    }
-
-    willDestroy() {
-      super.willDestroy(...arguments);
-      this.appEvents.off("create-invite:saved", this, this.markAsCompleted);
-    }
 
     @action
     performAction() {
@@ -120,13 +94,6 @@ export default class AdminOnboardingBanner extends Component {
   @service router;
   @service toasts;
 
-  @tracked activeTab = "steps";
-  @tracked
-  agentConnected =
-    !!this.currentUser?.admin_onboarding_completed_steps?.includes(
-      CONNECT_AGENT_STEP
-    );
-  @tracked agentTabHidden = !!this.keyValueStore.get(AGENT_TAB_HIDDEN_KEY);
   @tracked dismissed = false;
   @tracked minimized = false;
   // the key value store isn't reactive, but the progress count must be
@@ -140,11 +107,6 @@ export default class AdminOnboardingBanner extends Component {
   #heightContainer;
 
   #onStepCompleted = ({ step }) => {
-    if (step === CONNECT_AGENT_STEP) {
-      this.agentConnected = true;
-      return;
-    }
-
     if (!this.steps.some((Step) => Step.name === step)) {
       return;
     }
@@ -248,35 +210,9 @@ export default class AdminOnboardingBanner extends Component {
     return this.completedStepNames.size;
   }
 
-  get showAgentTab() {
-    return (
-      !!this.currentUser?.admin_onboarding_agent_available &&
-      !this.agentTabHidden
-    );
-  }
-
-  @action
-  hideAgentTab() {
-    this.keyValueStore.set({ key: AGENT_TAB_HIDDEN_KEY, value: true });
-    this.agentTabHidden = true;
-    this.activeTab = "steps";
-
-    // the hide button goes away with the tab, so focus would fall back to the page
-    schedule("afterRender", () => {
-      document
-        .querySelector(".admin-onboarding-banner .onboarding-step__action .btn")
-        ?.focus();
-    });
-  }
-
   @action
   markStepCompleted(name) {
     this.completedStepNames.add(name);
-  }
-
-  @action
-  selectTab(key) {
-    this.activeTab = key;
   }
 
   /**
@@ -331,7 +267,6 @@ export default class AdminOnboardingBanner extends Component {
     this.steps.forEach((Step) => {
       this.keyValueStore.remove(onboardingStepKey(Step.name));
     });
-    this.keyValueStore.remove(AGENT_TAB_HIDDEN_KEY);
     this.completedStepNames.clear();
 
     if (!skipped) {
@@ -391,42 +326,11 @@ export default class AdminOnboardingBanner extends Component {
           </div>
           {{#unless this.minimized}}
             <div class="admin-onboarding-banner__content">
-              {{#if this.showAgentTab}}
-                <DTabs
-                  class="admin-onboarding-banner__tabs"
-                  @active={{this.activeTab}}
-                  @label={{i18n "admin_onboarding_banner.tabs_label"}}
-                  @onActivate={{this.selectTab}}
-                  as |tabs|
-                >
-                  <tabs.Tab
-                    @key="steps"
-                    @label={{i18n "admin_onboarding_banner.step_by_step"}}
-                  >
-                    <StepList
-                      @onCompleted={{this.checkIfOnboardingIsComplete}}
-                      @steps={{this.steps}}
-                    />
-                  </tabs.Tab>
-                  <tabs.Tab @key="agent">
-                    <:label>
-                      {{dIcon "robot"}}
-                      {{i18n "admin_onboarding_banner.agent.tab"}}
-                    </:label>
-                    <:default>
-                      <AgentPanel
-                        @connected={{this.agentConnected}}
-                        @onHide={{this.hideAgentTab}}
-                      />
-                    </:default>
-                  </tabs.Tab>
-                </DTabs>
-              {{else}}
-                <StepList
-                  @onCompleted={{this.checkIfOnboardingIsComplete}}
-                  @steps={{this.steps}}
-                />
-              {{/if}}
+              <div class="admin-onboarding-banner__steps">
+                {{#each this.steps as |Step|}}
+                  <Step @onCompleted={{this.checkIfOnboardingIsComplete}} />
+                {{/each}}
+              </div>
             </div>
           {{/unless}}
         </div>

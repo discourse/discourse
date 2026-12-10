@@ -7,7 +7,11 @@ import { showUserNotes } from "../../lib/user-notes.js";
 
 export default class ShowNotesOnProfile extends Component {
   static shouldRender(args, { siteSettings, currentUser }) {
-    return siteSettings.user_notes_enabled && currentUser?.staff;
+    return (
+      siteSettings.user_notes_enabled &&
+      currentUser?.staff &&
+      !siteSettings.user_profile_redesign
+    );
   }
 
   @service store;
@@ -31,7 +35,9 @@ export default class ShowNotesOnProfile extends Component {
     <li class="user-profile-controls-outlet show-notes-on-profile">
       <ShowUserNotes
         @count={{this.userNotesCount}}
+        @iconOnly={{true}}
         @show={{this.showUserNotes}}
+        @username={{@model.username}}
       />
     </li>
   </template>

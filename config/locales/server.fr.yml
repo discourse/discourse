@@ -93,6 +93,7 @@ fr:
   redirect_warning: "Nous n'avons pas été en mesure de vérifier que le lien que vous avez sélectionné a bien été publié sur le forum. Si vous souhaitez quand même continuer, sélectionnez le lien ci-dessous."
   on_another_topic: "Sur un autre sujet"
   topic_category_changed: "De %{from} à %{to}"
+  topic_category_changed_from: "De %{from}"
   topic_tag_changed:
     added_and_removed: "Ajout de %{added} et suppression de %{removed}"
     added: "Ajout de %{added}"
@@ -1787,7 +1788,6 @@ fr:
       ram: "Votre serveur dispose de moins de 1 Go de mémoire vive. Au moins 1 Go de RAM est recommandé."
       github_onebox_backoff: "GitHub limite le débit du serveur, de sorte que les liens GitHub peuvent ne pas être prévisualisés tant que la limite n'est pas réinitialisée. La configuration de {{setting:github_onebox_access_tokens}} augmente la limite de manière significative."
       s3_cdn: 'Le serveur est configuré pour envoyer les fichiers à S3, mais aucun CDN S3 n''est configuré. Cela peut entraîner des coûts S3 élevés et réduire les performances du site. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Consultez « Utiliser un espace de stockage d''objets pour les envois » pour en savoir plus</a>.'
-      image_magick: 'Le serveur est configuré pour créer des aperçus des grandes images, mais ImageMagick n''est pas installé. Installez ImageMagick en utilisant votre gestionnaire de paquets favori ou <a href="https://www.imagemagick.org/script/download.php" target="_blank">téléchargez directement la dernière version</a>.'
       failing_emails: 'Il y a %{num_failed_jobs} tâches d''envoi d''e-mail échouées. Vérifiez votre fichier app.yml et assurez-vous de la conformité des paramètres du serveur de messagerie. <a href="%{base_path}/sidekiq/retries" target="_blank">Consultez également les processus en échec dans Sidekiq</a>.'
       subfolder_ends_in_slash: "Votre configuration de sous-répertoire est erronée ; DISCOURSE_RELATIVE_URL_ROOT se termine avec une barre oblique."
       translation_overrides: "Certaines de vos modifications de traduction ne sont pas à jour. Veuillez vérifier vos <a href='%{base_path}/admin/customize/site_texts?outdated=true'>personnalisations de texte</a>."
@@ -1819,7 +1819,6 @@ fr:
     censored_words: "Mots qui seront automatiquement remplacés par &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Supprimer automatiquement les messages masqués pendant plus de 30 jours."
     default_locale: "La langue par défaut de cette instance Discourse. Vous pouvez remplacer le texte des catégories et des sujets générés par le système dans <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Personnaliser/texte</a> ."
-    allow_user_locale: "Autoriser les utilisateurs à choisir la langue de l'interface dans leurs préférences"
     set_locale_from_accept_language_header: "Définissez la langue de l'interface pour les utilisateurs anonymes à partir des en-têtes de langue de leur navigateur Web"
     set_locale_from_cookie: "Permet de définir les paramètres régionaux d'un utilisateur anonyme via le cookie du navigateur « locale »"
     set_locale_from_param: "Permet de définir les paramètres régionaux d'un utilisateur anonyme via le paramètre d'URL « tl », par exemple ?tl=es"
@@ -2199,7 +2198,6 @@ fr:
     composer_media_optimization_image_resize_dimensions_threshold: "Largeur d'image minimale pour déclencher le redimensionnement côté client"
     composer_media_optimization_image_resize_width_target: "Les images dont la largeur est supérieure à {{setting:composer_media_optimization_image_resize_dimensions_threshold}} seront redimensionnées à cette largeur. La valeur doit être supérieure ou égale à {{setting:composer_media_optimization_image_resize_dimensions_threshold}}."
     composer_media_optimization_image_encode_quality: "Qualité d'encodage JPG utilisée dans le processus de réencodage."
-    composer_media_optimization_image_convert_enabled: "Active la conversion côté client des images JXL, HEIC et GIF animées avant leur téléversement. Les images JXL et HEIC sont converties au format JPEG, et les GIF animés dépassant le seuil sont convertis au format WEBP animé."
     composer_media_optimization_gif_conversion_threshold: "Taille minimale d'un fichier GIF, en octets, pour déclencher sa conversion côté client au format WEBP animé."
     video_conversion_enabled: "Activez la conversion vidéo pour les fichiers vidéo téléversés. Cela permet de convertir les vidéos dans des formats compatibles avec le Web."
     video_conversion_service: "Le service de conversion vidéo à utiliser pour traiter les vidéos téléversées."
@@ -2645,7 +2643,6 @@ fr:
     allow_changing_staged_user_tracking: "Permettre aux administrateurs de modifier les préférences de notification relatives aux catégories et aux étiquettes, pour les comptes provisoires."
     use_email_for_username_and_name_suggestions: "Utilisez la première partie des adresses e-mail pour suggérer des noms d'utilisateur et des noms de famille. Attention : cela peut faciliter la découverte de l'adresse e-mail de vos membres par des personnes malintentionnées (car de nombreuses personnes utilisent des fournisseurs de messagerie courants comme « gmail.com »)."
     use_name_for_username_suggestions: "Utilise le nom complet d'un utilisateur pour suggérer des noms d'utilisateur lors des processus d'inscription via SSO et OAuth."
-    suggest_weekends_in_date_pickers: "Inclure les week-ends dans les suggestions du sélectionneur de date (désactivez ce paramètre si vous n'utilisez Discourse que les jours de semaine)."
     show_bottom_topic_map: "Affiche la carte du sujet en bas du sujet lorsqu'il contient 10 réponses ou plus."
     show_topic_map_in_topics_without_replies: "Affiche la carte du sujet même si le sujet ne comprend aucune réponse."
     enable_site_owner_onboarding: "Affiche sur la page d'accueil un panneau destiné aux nouveaux administrateurs afin de les aider à démarrer. Réactivez ce paramètre pour afficher à nouveau les étapes d'intégration."
@@ -2679,7 +2676,6 @@ fr:
     default_composition_mode: "Définir le mode par défaut de l'éditeur de rédaction de votre communauté. Le mode texte enrichi offre une expérience de rédaction plus moderne et familière pour la plupart des utilisateurs, tandis que le mode Markdown peut convenir à un public plus technique. Les membres peuvent utiliser un bouton dans la barre d'outils de l'éditeur pour basculer entre les modes."
     reviewable_ui_refresh: "Groupes pouvant utiliser la nouvelle interface utilisateur expérimentale dans la file d'attente de révision."
     content_localization_enabled: "Affiche du contenu localisé aux utilisateurs en fonction des préférences linguistiques de leur navigateur ou de leur compte. Ce contenu peut inclure des catégories, des étiquettes, des publications et des sujets. Les langues prises en charge sont définies dans {{setting:content_localization_supported_locales}}."
-    content_localization_supported_locales: "Liste des langues vers lesquelles le contenu des utilisateurs peut être traduit. La langue par défaut du site est toujours incluse. Nécessite {{setting:content_localization_enabled}}."
     content_localization_allowed_groups: "Groupes autorisés à mettre à jour le contenu localisé. Nécessite {{setting:content_localization_enabled}}."
     content_localization_language_switcher: "Affiche un sélecteur de langue dans l'en-tête, permettant aux visiteurs de passer d'une version traduite de Discourse et du contenu publié par les utilisateurs à une autre. Utilise les langues définies dans {{setting:content_localization_supported_locales}}."
     content_localization_crawler_param: "Fournit du contenu localisé aux robots d'exploration Web lorsque {{setting:content_localization_enabled}} et {{setting:set_locale_from_param}} sont activés. La liste des langues prises en charge est définie dans {{setting:content_localization_supported_locales}}."
@@ -2762,7 +2758,6 @@ fr:
       pop3_polling_authentication_failed: "Échec de l'authentification POP3. Veuillez vérifier vos identifiants POP3."
       reply_by_email_address_is_empty: "Vous devez configurer le paramètre « reply by email address » avant d'activer les réponses par e-mail."
       email_polling_disabled: "Vous devez activer l'interrogation POP3 manuelle ou activer un observateur de messagerie personnalisé avant d'activer la réponse par e-mail."
-      user_locale_not_enabled: "Vous devez d'abord activer « allow user locale » avant d'activer ce paramètre."
       at_least_one_group_required: "Vous devez spécifier au moins un groupe pour ce paramètre."
       invalid_regex: "L'expression régulière est invalide ou non autorisée."
       invalid_regex_with_message: "L'expression régulière « %{regex} » est erronée : %{message}"
@@ -4656,7 +4651,6 @@ fr:
     file_missing: "Nous sommes désolés, vous devez fournir un fichier à envoyer."
     empty: "Nous sommes désolés, mais le fichier que vous avez fourni est vide."
     failed: "Le téléversement a échoué. Nous vous prions de réessayer."
-    png_to_jpg_conversion_failure_message: "Une erreur est survenue lors de la conversion du format PNG en JPG."
     optimize_failure_message: "Une erreur est survenue lors de l'optimisation de l'image envoyée."
     download_failure: "Le téléchargement du fichier depuis la source externe a échoué."
     size_mismatch_failure: "La taille du fichier chargé vers S3 ne correspondait pas à la taille prévue pour le téléversement externe. %{additional_detail}"

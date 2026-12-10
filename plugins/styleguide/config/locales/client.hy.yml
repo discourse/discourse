@@ -55,6 +55,9 @@ hy:
             never: "Երբեք"
           tree:
             components: "Բաղադրիչներ"
+        pill:
+          neutral: "Վաղը"
+          category_name: "Անձնակազմ"
         tooltips:
           description: "Նկարագրությունը"
           header: "Վերնամաս"

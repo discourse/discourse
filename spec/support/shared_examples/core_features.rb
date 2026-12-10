@@ -66,7 +66,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
       sidebar.find_section("categories").click_link(category.name)
       expect(topic_list).to have_topics(count: 3)
 
-      click_logo
+      visit("/")
       expect(topic_list).to have_topics(count: 4)
       click_on(topics.first.title)
       expect(topic_page).to have_topic_title(topics.first.title)
@@ -89,7 +89,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
         expect(topic_list).to have_topics(count: 4)
         sidebar.find_section("categories").click_link(category.name)
         expect(topic_list).to have_topics(count: 3)
-        click_logo
+        visit("/")
         expect(topic_list).to have_topics(count: 4)
       end
 
@@ -146,7 +146,9 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
         sign_in(active_user)
         visit("/u/#{user.username}/summary")
         expect(page).to have_content(user.name)
-        expect(page).to have_content("Message")
+        expect(page).to have_css(
+          ".compose-pm[aria-label='#{I18n.t("js.user.private_message_user", username: user.username)}']",
+        )
 
         user_menu.open.click_profile_tab.click_summary
         expect(page).to have_current_path("/u/#{active_user.username}/summary")
@@ -183,7 +185,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
           end
 
           if quick_search
-            click_logo if full_page_search
+            visit("/") if full_page_search
             search_page.click_search_icon
             search_page.type_in_search_menu(topics.first.title)
             search_page.click_search_menu_link

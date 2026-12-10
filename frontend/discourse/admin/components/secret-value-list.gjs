@@ -1,8 +1,6 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action, set } from "@ember/object";
 import { trackedSet } from "@ember/reactive/collections";
 import { isEmpty } from "@ember/utils";

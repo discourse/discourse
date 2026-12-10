@@ -5,20 +5,105 @@
 # https://translate.discourse.org/
 
 sv:
-  js:
+  admin_js:
     admin:
+      site_settings:
+        categories:
+          discourse_rss_polling: "Discourse RSS-hämtning"
+  js:
+    rss_polling:
+      title: RSS-hämtning
+    admin:
+      logs:
+        staff_actions:
+          actions:
+            create_rss_polling_feed: skapa RSS-flöde
+            update_rss_polling_feed: uppdatera RSS-flöde
+            destroy_rss_polling_feed: ta bort RSS-flöde
+            enable_rss_polling_feed: aktivera RSS-flöde
+            disable_rss_polling_feed: inaktivera RSS-flöde
+            poll_rss_polling_feed: hämta RSS-flöde nu
       rss_polling:
+        feed_settings: Flödesinställningar
+        discourse_settings: Inställningar för Discourse
         author: Författare
         feed_url: URL
+        feed_url_must_be_http: Ange en giltig flödesadress som börjar med http:// eller https://.
         discourse_category: Kategori
         discourse_tags: Taggar
+        required_tags_hint: "Den här kategorin kräver en av följande taggar – lägg till en, annars avvisas importerade ämnen:"
+        required_tag_error: 'Lägg till taggar från gruppen "%{tag_group}" (minst %{count}); annars avvisas importerade ämnen.'
+        feed_category_filter: Flödeskategorifilter
+        feed_category_filter_description: Importera bara poster där kategorin i flödet innehåller den här texten (skiftlägesokänsligt). Lämna fältet tomt för att importera allt.
+        showing: "Visar de första %{count} av %{total} poster."
         feeds:
+          title: Flöden
+          nav_description: Hantera RSS-/Atom-flöden som importeras till Discourse.
+          description: Konfigurera RSS-/Atom-flöden som hämtas regelbundet och importeras som ämnen.
+          add: Lägg till flöde
+          add_header: Nytt flöde
+          edit_header: Redigera flöde
+          empty: Du har inte lagt till några flöden än.
           edit: Redigera
           delete: Radera
+          enable: Aktivera flöde
+          disable: Inaktivera flöde
+          back: Tillbaka till flöden
           save: Spara
+          confirm_delete: "Är du säker på att du vill ta bort det här flödet?"
+          delete_success: Flödet har tagits bort
+          save_success: Flödet har sparats
+          enable_success: Flödet har aktiverats
+          disable_success: Flödet har inaktiverats
         test:
-          title: Förhandsgranska
-          dismiss: Avfärda
+          button: Testa flödet
+          title: Förhandsvisning
+          empty: Flödet innehöll inga poster.
+          dismiss: Stäng
+          would_import: Skulle importeras
+          summary:
+            would_import: "%{count} skulle importeras"
+            already_imported: "%{count} redan importerade"
+            skipped: "%{count} skulle hoppas över"
+          already_imported: "Importerad sedan tidigare – en ny hämtning skulle uppdatera det <a href='%{topic_url}' target='_blank' rel='noopener noreferrer'>befintliga ämnet</a>."
+          already_imported_plain: "Importerad sedan tidigare – en ny hämtning skulle uppdatera det befintliga ämnet."
+          skip_reasons:
+            missing_content: Hoppades över – posten saknar innehåll.
+            missing_title: Hoppades över – posten saknar rubrik.
+            invalid_url: Hoppades över – posten saknar en giltig länk att importera från.
+            category_filter_mismatch: "Hoppades över – kategorier i flödet: %{categories}"
+            category_filter_mismatch_none: Hoppades över – posten saknar kategorier.
+          errors:
+            fetch_failed: Det gick inte att hämta flödet. Kontrollera att adressen är korrekt och går att nå.
+            parse_failed: Svaret verkar inte innehålla ett giltigt flöde i RSS-format eller Atom-format.
+            invalid_feed: Flödet kunde inte läsas eftersom det är felaktigt formaterat.
+            blank_feed_url: Ange en flödesadress att testa.
+            category_deleted: Kategorin som flödet importerar till finns inte längre. Redigera flödet och välj en ny kategori.
+            unknown: Det gick inte att läsa flödet. Det kan tillfälligt vara otillgängligt eller innehålla oväntade data. Testa flödet för att felsöka eller granska felloggen.
         status:
           enabled: Aktiverad
           disabled: Inaktiverad
+          disabled_note: Hämtas inte automatiskt enligt schema
+        history:
+          recent: Senaste hämtningarna
+          show_older: "Visa %{count} äldre hämtningar"
+          poll_now: Hämta nu
+          poll_now_dirty: Spara ändringarna innan du hämtar flödet.
+          poll_now_disabled: Aktivera flödet innan du hämtar det.
+          poll_confirm: Om du hämtar flödet nu importeras eller uppdateras ämnen. Vill du fortsätta?
+          poll_started: Hämtningen har startat – den senaste hämtningen visas här inom kort.
+          empty: Flödet har inte hämtats ännu.
+          no_items: Inga poster behandlades vid den här hämtningen.
+          no_changes: Inga ändringar
+          imported_count: "%{count} importerades"
+          updated_count: "%{count} uppdaterades"
+          skipped_count: "%{count} hoppades över"
+          failed_count: "%{count} misslyckades"
+          imported: "Importerades som ett nytt <a href='%{topic_url}' target='_blank' rel='noopener noreferrer'>ämne</a>."
+          imported_plain: "Importerades som ett nytt ämne."
+          updated: "Det befintliga <a href='%{topic_url}' target='_blank' rel='noopener noreferrer'>ämnet</a> uppdaterades."
+          updated_plain: "Det befintliga ämnet uppdaterades."
+          failed: Kunde inte importera.
+          failed_reasons:
+            import_rejected: "Kunde inte importeras – posten saknar en giltig länk."
+            import_error: "Kunde inte importeras: %{error}"

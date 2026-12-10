@@ -507,12 +507,12 @@ class CategoriesController < ApplicationController
         break if words.size >= MAX_CATEGORY_SEARCH_WORDS
       end
 
+      # Wildcards are escaped after normalization, which can turn a character into `%` or `_`.
+      literal_pattern =
+        "'%' || replace(replace(replace(#{Category.normalize_sql("?")}, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%'"
       words.each do |word|
         categories =
-          categories.where(
-            "#{Category.normalize_sql("name")} ILIKE #{Category.normalize_sql("?")}",
-            "%#{word}%",
-          )
+          categories.where("#{Category.normalize_sql("name")} ILIKE #{literal_pattern}", word)
       end
     end
 

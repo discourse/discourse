@@ -1730,7 +1730,6 @@ zh_TW:
       ram: "您的服務器運行的總內存不足 1 GB。建議使用至少 1 GB 的內存。"
       github_onebox_backoff: "GitHub 正在對伺服器套用速率限制，因此在限制重設前，GitHub 連結可能無法顯示預覽。設定 {{setting:github_onebox_access_tokens}} 可大幅提高上限。"
       s3_cdn: '伺服器已設定將檔案上傳至 S3，但未設定 S3 CDN。這可能導致高昂的 S3 費用及較慢的網站效能。<a href="https://meta.discourse.org/t/-/148916" target="_blank">請參閱「使用物件儲存空間上傳」以瞭解詳情</a>。'
-      image_magick: '服務器被配置為創建大圖片縮略圖，但是未安裝 ImageMagick。使用您喜愛的軟件包管理器安裝 ImageMagick 或<a href="https://www.imagemagick.org/script/download.php" target="_blank">下載最新版</a>。'
       failing_emails: '%{num_failed_jobs} 個電子郵件作業失敗。請檢查您的 app.yml 并確保郵件服務器設置正確。<a href="%{base_path}/sidekiq/retries" target="_blank">在 Sidekiq 中查看失敗的作業</a>。'
       subfolder_ends_in_slash: "您的子目錄設置不正確；DISCOURSE_RELATIVE_URL_ROOT 以斜杠結尾。"
       translation_overrides: "您的部分翻譯覆寫已過期。請檢查<a href='%{base_path}/admin/customize/site_texts?outdated=true'>文字自訂內容</a>。"
@@ -1762,7 +1761,6 @@ zh_TW:
     censored_words: "將被自動替換為 &#9632;&#9632;&#9632;&#9632; 的字詞"
     delete_old_hidden_posts: "自動刪除被隱藏超過 30 天的貼文。"
     default_locale: "此 Discourse 執行個體的預設語言。您可以在<a href='%{base_path}/admin/customize/site_texts' target='_blank'>自訂／文字</a>中替換系統產生之分類與主題的文字。"
-    allow_user_locale: "允許使用者選擇他們自己的語言界面偏好設置"
     set_locale_from_accept_language_header: "依匿名使用者網頁瀏覽器的語言標頭設定介面語言"
     set_locale_from_cookie: "允許透過「locale」瀏覽器 Cookie 設定匿名使用者的語言區域"
     set_locale_from_param: "允許透過「tl」URL 參數設定匿名使用者的語言區域，例如 ?tl=es"
@@ -2151,7 +2149,6 @@ zh_TW:
     composer_media_optimization_image_resize_dimensions_threshold: "觸發用戶端調整尺寸的圖片寬度下限"
     composer_media_optimization_image_resize_width_target: "寬度大於 {{setting:composer_media_optimization_image_resize_dimensions_threshold}} 的圖片會調整為此寬度。此值必須大於或等於 {{setting:composer_media_optimization_image_resize_dimensions_threshold}}。"
     composer_media_optimization_image_encode_quality: "重新編碼程序使用的 JPG 編碼品質。"
-    composer_media_optimization_image_convert_enabled: "啟用上傳前在用戶端轉換 JXL、HEIC 與動畫 GIF 圖片。JXL 與 HEIC 會轉換為 JPEG；大於門檻的動畫 GIF 會轉換為動畫 WEBP。"
     composer_media_optimization_gif_conversion_threshold: "觸發用戶端轉換為動畫 WEBP 的 GIF 檔案大小下限（位元組）。"
     video_conversion_enabled: "啟用上傳影片檔案的影片轉換，讓影片可轉換為與網頁相容的格式。"
     video_conversion_service: "用於處理上傳影片的影片轉換服務。"
@@ -2600,7 +2597,6 @@ zh_TW:
     allow_changing_staged_user_tracking: "允許管理員變更暫存使用者的分類與標籤通知偏好設定。"
     use_email_for_username_and_name_suggestions: "使用電子郵件地址的第一部分建議使用者名稱與姓名。警告：這可能讓惡意人士更容易推測成員的電子郵件地址（因為許多人使用 `gmail.com` 等常見電子郵件提供者）。"
     use_name_for_username_suggestions: "在 SSO 與 OAuth 註冊流程中建議使用者名稱時，使用使用者的全名。"
-    suggest_weekends_in_date_pickers: "在日期選擇器建議中包含週末（星期六與星期日；若您只在平日星期一至星期五使用 Discourse，請停用）。"
     show_bottom_topic_map: "主題有 10 則以上回覆時，在主題底部顯示主題地圖。"
     show_topic_map_in_topics_without_replies: "即使主題沒有回覆，也顯示主題地圖。"
     enable_site_owner_onboarding: "在首頁向新管理員顯示面板，協助他們開始使用。重新啟用此設定可再次查看入門步驟。"
@@ -2634,7 +2630,6 @@ zh_TW:
     default_composition_mode: "設定社群編輯器的預設模式。豐富文字模式為多數使用者提供較現代且熟悉的撰寫體驗；Markdown 模式則可能適合技術性較高的使用者。成員可使用編輯器工具列中的切換按鈕在模式間切換。"
     reviewable_ui_refresh: "可在審核佇列中使用實驗性新版介面的群組。"
     content_localization_enabled: "依使用者的瀏覽器或使用者語言偏好顯示在地化內容。這類內容可能包括分類、標籤、貼文與主題。支援的語言區域設定於 {{setting:content_localization_supported_locales}}。"
-    content_localization_supported_locales: "使用者內容可翻譯成的支援語言區域清單。網站預設語言區域一律包含。需要 {{setting:content_localization_enabled}}。"
     content_localization_allowed_groups: "允許更新在地化內容的群組。需要 {{setting:content_localization_enabled}}。"
     content_localization_language_switcher: "在標頭顯示語言切換器，讓訪客在 Discourse 與使用者貢獻內容的翻譯版本間切換。使用 {{setting:content_localization_supported_locales}} 中定義的語言"
     content_localization_crawler_param: "啟用 {{setting:content_localization_enabled}} 與 {{setting:set_locale_from_param}} 時，向網路爬蟲提供在地化內容。支援語言區域清單定義於 {{setting:content_localization_supported_locales}}。"
@@ -2716,7 +2711,6 @@ zh_TW:
       pop3_polling_authentication_failed: "POP3 身份驗證失敗。請驗證您的 pop3 憑據。"
       reply_by_email_address_is_empty: "在啟用通過電子郵件回復之前，您必須先設置 'reply by email address'。"
       email_polling_disabled: "啟用電子郵件回覆前，您必須啟用手動處理、POP3 輪詢或自訂郵件輪詢器其中一項。"
-      user_locale_not_enabled: "在啟用此設置之前，您必須先啟用 'allow user locale'。"
       at_least_one_group_required: "此設定必須指定至少一個群組。"
       invalid_random_username_word_list: "此清單至少須包含一個詞彙，且每個詞彙都必須可單獨用於使用者名稱。"
       invalid_regex: "正則表達式無效或不被允許。"
@@ -2756,7 +2750,6 @@ zh_TW:
       invalid_uncategorized_category_setting: '若未啟用「允許未分類主題」，便無法選擇「未分類」分類。'
       invalid_search_ranking_weights: "search_ranking_weights 網站設定的值無效。例如：'{0.1,0.2,0.3,1.0}'。請注意，每個權重的最大值為 1.0。"
       content_localization_locale_limit: "支援的語言區域數量不能超過 %{max}。"
-      content_localization_language_switcher_requirements: "語言切換器需要啟用 {{setting:allow_user_locale}}，且 {{setting:content_localization_supported_locales}} 至少要有一種語言。{{settings:content_localization_language_switcher,allow_user_locale,content_localization_supported_locales|所有必要設定}}"
       content_localization_crawler_param_requirements: "啟用此設定前，必須先啟用「set locale from param」。"
       mediaconvert_role_arn_required: "使用 AWS MediaConvert 進行影片轉換時，必須提供 AWS IAM 角色 ARN。"
       mediaconvert_output_subdirectory_required: "必須提供 MediaConvert 輸出子目錄。"
@@ -4585,7 +4578,6 @@ zh_TW:
     file_missing: "抱歉，您必須提供要上傳的文件。"
     empty: "抱歉，您提供的文件是空的。"
     failed: "抱歉，上傳失敗。請再試一次。"
-    png_to_jpg_conversion_failure_message: "從 PNG 轉換為 JPG 時出錯。"
     optimize_failure_message: "最佳化上傳圖片時發生錯誤。"
     download_failure: "從外部提供者下載檔案失敗。"
     size_mismatch_failure: "上傳到 S3 的文件大小與外部上傳文件的預期大小不匹配。%{additional_detail}"

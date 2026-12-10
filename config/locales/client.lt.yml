@@ -8,6 +8,8 @@ lt:
   js:
     dsa_notice:
       choice_title: "Tai neteisėta"
+      choice_description: "Pateikite išsamią ataskaitą, kurioje paaiškintumėte, kodėl šis turinys yra neteisėtas."
+      go_back: "Grįžti atgal"
       title: "Pranešti apie neteisėtą turinį"
       content_url: "Tikslus turinio URL adresas"
       explanation: "Kodėl manote, kad šis turinys yra neteisėtas?"
@@ -15,6 +17,7 @@ lt:
       name: "Pilnas vardas arba organizacijos pavadinimas"
       email: "El. pašto adresas"
       declaration_section: "Deklaracija"
+      declaration: "Aš nuoširdžiai tikiu, kad šioje ataskaitoje pateikti faktai ir teiginiai yra teisingi ir išsamūs."
       submit: "Pateikti pranešimą"
       get_email_code: "Gaukite el. pašto kodą"
       resend_email_code: "Išsiųsti kodą dar kartą"
@@ -32,14 +35,38 @@ lt:
       resize: "Keisti kodo redaktoriaus dydį"
     code_editor:
       resize: "Keisti kodo redaktoriaus dydį"
+      load_failed: "Nepavyko įkelti kodo redaktoriaus. Perkraukite puslapį iš naujo ir bandykite dar kartą."
+      tab_hint: "Paspauskite „Escape“, tada „Tab“, kad perkeltumėte fokusą iš redaktoriaus."
+      completions: "Užbaigimai"
       search:
+        find: "Rasti"
         replace: "Pakeisti"
         next: "Kitas"
         previous: "Buvęs"
+        all: "Pasirinkti visus atitikmenis"
+        match_case: "Ieškoti sutapimų"
+        regexp: "Įprasta išraiška"
+        by_word: "Visi žodžiai"
+        replace_all: "Pakeisti visus"
         close: "Uždaryti"
+        go_to_line: "Eiti į eilutę"
         go: "Eiti"
+        current_match: "Dabartinis atitikmuo"
+        on_line: "eilutėje"
+        replaced_match: "Pakeistas atitikmuo eilutėje %{line}"
+        replaced_all: "Pakeisti atitikmenys: %{matches}"
       fold:
+        fold_line: "Sutraukti eilutę"
+        unfold_line: "Išskleisti eilutę"
+        folded_code: "Sutrauktas kodas"
+        unfold: "Išskleisti"
+        folded_lines: "Sutrauktos eilutės"
+        unfolded_lines: "Išskleistos eilutės"
         to: "kam"
+      liquid:
+        sections:
+          tags: "žymos"
+          filters: "Filtrai"
     user_api_key:
       title: 'Suteikti leidimą „%{application_name}“'
       authorize: "Leisti"
@@ -472,6 +499,7 @@ lt:
       move_down: "Judėti žemyn"
       move_to_top: "Judėti į viršų"
       move_to_bottom: "Judėti į apačią"
+      move_to: "perkelti į"
       move_to_list: "Pereiti į %{list}"
       position: "%{position} iš %{total}"
       at_start: "%{label} jau yra pirmas"
@@ -650,12 +678,16 @@ lt:
       dismiss: "Atšaukti nustatymus"
       select_theme:
         title: "Pritaikyti savo svetainę"
+        description: "Suasmeninkite savo svetainę naudodami logotipą, spalvas ir išdėstymą."
         action: "Peržiūrėti parinktis"
         completed: "Keisti parinktis"
         show_light_screenshot: "Rodyti šviesią ekrano kopiją"
         show_dark_screenshot: "Rodyti tamsaus režimo ekrano kopiją"
       create_category:
+        title: "Sukurti kategoriją"
+        description: "Suteikite pokalbiams vietą, kur jie galėtų vykti."
         action: "Sukurti kategoriją"
+        completed: "Sukurti kitą"
       invite_collaborators:
         title: "Pakviesti bendradarbius"
         description: "Pirmieji nariai suteikia jai gyvybę."
@@ -664,6 +696,11 @@ lt:
     design_wizard:
       title: "Pritaikykite savo svetainę"
       step_label: "Eikite į veiksmą %{index}"
+      step_progress: "Žingsnis %{current}/%{total}"
+      minimize: "Sumažinti dizaino vedlį"
+      restore: "Atkurti dizaino vedlį"
+      collapse: "Sutraukti dizaino vedlį"
+      expand: "Išskleisti dizaino vedlį"
       save: "Išsaugoti ir baigti"
       back: "Atgal"
       next: "Kitas"
@@ -675,6 +712,16 @@ lt:
         keep: "Išsaugoti pakeitimus"
         revert: "Atšaukti pakeitimus"
         continue_editing: "Tęsti redagavimą"
+      steps:
+        theme:
+          title: "Pasirinkite temą"
+          description: "Pasirinkite bendrą savo svetainės išvaizdą. Galite ją redaguoti atlikdami tolesnius veiksmus."
+        colors:
+          title: "Suasmeninkite"
+          description: "Pridėkite savo logotipą ir pasirinkite savo svetainės spalvas."
+        homepage:
+          title: "Išvaizda ir pojūtis"
+          description: "Pasirinkite šriftus ir tai, ką nariai mato pirmiausia."
       sections:
         fonts: "Šriftai"
         logo: "Logotipas"
@@ -683,8 +730,15 @@ lt:
         selected: "Pasirinkta"
         applying: "Pritaikoma…"
         custom_theme_notice: "Jūsų svetainėje šiuo metu kaip numatytoji tema naudojama „ %{name} “. Pasirinkite temą iš žemiau pateiktų variantų, kad galėtumėte peržiūrėti jos pavyzdį. Išsaugojus bus pakeista jūsų dabartinė tema."
+      colors:
+        modes:
+          label: "Spalvų režimai"
+          both: "Šviesi ir tamsi"
+          light: "Tik šviesi"
+          dark: "Tik tamsi"
       fonts:
         base_font: "Tekstas"
+        heading_font: "Antraštės"
       homepage:
         topics: "Temos"
         categories: "Kategorijos"
@@ -1002,7 +1056,10 @@ lt:
         placeholder: "čia įveskite pranešimo pavadinimą, URL ar ID"
     dsa_statements:
       title: "DSA klasifikacija"
+      help_title: "Apie ES skaitmeninių paslaugų akto klasifikaciją"
+      help: "ES skaitmeninių paslaugų akte platformų reikalaujama užfiksuoti, kodėl turinys buvo moderuojamas.<br><a href='https://digital-strategy.ec.europa.eu/en/policies/dsa-impact-platforms' rel='noopener noreferrer' target='_blank'>Sužinokite daugiau…</a>"
       rule: "Bendruomenės taisyklė"
+      rule_help: "Pasirinkite bendruomenės taisyklę, kuria grindžiamas šis moderavimo sprendimas."
       rule_prompt: "Pasirinkite bendruomenės taisyklę"
       category: "Kategorija"
       category_prompt: "Pasirinkite kategoriją"
@@ -1030,26 +1087,6 @@ lt:
         enable_plugins: "Įjungti papildinius"
         delete_confirm: "Ar tikrai norite ištrinti visus peržiūros eilėje esančius elementus, kuriuos sukūrė išjungti įskiepiai?"
         ignore_success: "Visi peržiūros eilėje esantys elementai, kuriuos sukūrė išjungti įskiepiai, buvo ištrinti."
-      explain:
-        why: "paaiškinkite, kodėl šis elementas atsidūrė eilėje"
-        title: "Peržiūros eilės elementų vertinimas"
-        formula: "Formulė"
-        subtotal: "Tarpinė suma"
-        total: "Viso"
-        min_score_visibility: "Minimalus matomumo balas"
-        score_to_hide: "Balas paslėpti įrašą"
-        take_action_bonus:
-          name: "ėmėsi veiksmų"
-          title: "Kai darbuotojas nusprendžia imtis veiksmų, vėliavai suteikiama premija."
-        user_accuracy_bonus:
-          name: "vartotojo tikslumas"
-          title: "Naudotojams, kurių vėliavoms istoriškai pritarta, suteikiama premija."
-        trust_level_bonus:
-          name: "patikimumo lygis"
-          title: "Vartotojų, kuriems suteiktas aukštesnis pasitikėjimo lygis, pažymėti pranešimai gauna aukštesnį įvertinimą."
-        type_bonus:
-          name: "tipo premija"
-          title: "Tam tikrų tipų pranešimams galima priskirti papildomą balą, kad jiems būtų suteiktas didesnis prioritetas."
       revise_and_reject_post:
         title: "Pataisyti"
         reason: "Priežastis"
@@ -1119,27 +1156,6 @@ lt:
           reason_placeholder: "Priežastis..."
           confirm_button: "Patvirtinti pašalinimą"
           cancel_button: "Atšaukti"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (paskutinio pažymėjimo)"
-          few: "%{agreed}, %{disagreed}, %{ignored} (iš paskutinių %{count} pažymėjimų)"
-          many: "%{agreed}, %{disagreed}, %{ignored} (iš paskutinių %{count} pažymėjimų)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (iš paskutinių %{count} pažymėjimų)"
-        agreed:
-          one: "%{count}% sutinka"
-          few: "%{count}% sutinka"
-          many: "%{count}% sutinka"
-          other: "%{count}% sutinka"
-        disagreed:
-          one: "%{count}% nesutinka"
-          few: "%{count}% nesutinka"
-          many: "%{count}% nesutinka"
-          other: "%{count}% nesutinka"
-        ignored:
-          one: "%{count}% ignoruoja"
-          few: "%{count}% ignoruoja"
-          many: "%{count}% ignoruoja"
-          other: "%{count}% ignoruoja"
       topics:
         topic: "Tema"
         reviewable_count: "Skaičiuoti"
@@ -1233,6 +1249,8 @@ lt:
         approve_post: "Patvirtinti šį įrašą?"
         approve_topic: "Patvirtinti šią temą?"
       types:
+        reviewable_flagged_profile:
+          noun: "profilis"
         reviewable_flagged_post:
           title: "Pažymėtas pranešimas"
           flagged_by: "Pažymėjo"
@@ -1412,6 +1430,8 @@ lt:
       this_weekend: "Šį savaitgalį"
       start_of_next_business_week: "Pirmadienis"
       start_of_next_business_week_alt: "Kitą pirmadienį"
+      start_of_next_business_week_saturday: "Šeštadienis"
+      start_of_next_business_week_sunday: "Sekmadienis"
       next_week: "Kitą savaitę"
       two_weeks: "Dvi savaitės"
       next_month: "Kitą mėnesį"
@@ -1936,7 +1956,6 @@ lt:
         perm_default: "Įjungti pranešimus"
         perm_denied_btn: "Leidimas nesuteiktas"
         perm_denied_expl: "Jūs nesuteikėte leidimo gauti pranešimus. Įjunkite pranešimus naršyklės nustatymuose."
-        disable: "Išjungti pranešimus"
         enable: "Įjungti pranešimus"
         enable_failed: "Nepavyko įjungti pranešimų. Jūsų naršyklė užblokavo užklausą arba jos iššokančių pranešimų paslauga nepasiekiama."
         each_browser_note: "Pastaba: šį nustatymą turite pakeisti kiekvienoje naudojamoje naršyklėje. Visi pranešimai bus išjungti, kai yra „netrukdyti“ režimas, neatsižvelgiant į šį nustatymą."
@@ -2379,7 +2398,6 @@ lt:
         never_used: "Niekada nenaudota"
         not_allowed_error: "Slaptažodžio registracijos procesas arba baigėsi, arba buvo atšauktas, arba neleidžiamas."
         already_added_error: "Šį prieigos raktą jau užregistravote. Jums nereikia jo registruoti dar kartą."
-        confirm_button: "arba naudokite prieigos raktą"
       change_about:
         title: "Keisti Apie Mane"
         error: "Rasta klaida bandant pakeisti reikšmę. Prašom patikslinti veiksmus."
@@ -2789,6 +2807,10 @@ lt:
         cannot_send_password_reset_email: "Nepavyko išsiųsti slaptažodžio atkūrimo el. laiško."
         instructions: "Norėdami užbaigti šį veiksmą, patvirtinkite savo tapatybę."
         fine_print: "Prašome patvirtinti savo tapatybę, nes tai gali būti konfidencialus veiksmas. Po tapatybės patvirtinimo jums bus paprašyta vėl patvirtinti tapatybę tik po kelių valandų neveikimo."
+        confirm_code: "Patvirtinti"
+        resend_code: "Išsiųsti kodą dar kartą"
+        resend_code_countdown: "Išsiųsti kodą dar kartą (%{count}s)"
+        code_resent: "Išsiuntėme naują kodą."
       password:
         title: "Slaptažodis"
         too_short:
@@ -3219,7 +3241,6 @@ lt:
       use_password_instead: "Prisijunkite naudodami savo slaptažodį"
       email_me_code: "Atsiųskite man vienkartinį prisijungimo kodą el. paštu"
       signup_title: "Sukurti naują paskyrą"
-      signup_instructions: "Įveskite savo el. pašto adresą, kad prisijungtumėte prie šios bendruomenės. Atsiųsime jums patvirtinimo kodą ir galėsite tęsti!"
       user_fields_title: "Beveik baigta"
       user_fields_instructions: "Liko tik keletas detalių, kad galėtumėte užbaigti savo paskyros kūrimą."
       signup_details_title: "Pasirinkite savo vartotojo vardą ir avatarą"
@@ -3563,77 +3584,9 @@ lt:
       bad_api_key: "Trūksta „Klipy“ API rakto arba jis negalioja. Patikrinkite GIF API rakto nustatymus."
       error_rate_limit: "Pasiekėme GIF API apimties ribas. Prašome palaukti akimirką ir pabandyti dar kartą."
       error_search_too_long: "Sutrumpinkite paieškos užklausą iki mažiau nei 50 simbolių ir bandykite dar kartą."
-    codemirror:
-      expression:
-        sections:
-          recommended: "Rekomenduojama"
-          properties: "Savybės"
-          methods: "Metodai"
-          metadata: "Metaduomenys"
-          globals: "Visuotiniai kintamieji"
-        methods:
-          string:
-            length: "Simbolių skaičius eilutėje."
-            includes: "Grąžina „true“, jei eilutėje yra poeilutė."
-            startsWith: "Grąžina „true“, jei eilutė prasideda nurodytais simboliais."
-            endsWith: "Grąžina „true“, jei eilutė baigiasi nurodytais simboliais."
-            split: "Padalija eilutę į dalinių eilučių masyvą."
-            replaceAll: "Pakeičia visus paieškos frazės pasikartojimus."
-            replace: "Pakeičia pirmąjį paieškos eilutės pasikartojimą."
-            trim: "Pašalina tarpus iš abiejų eilutės galų."
-            trimStart: "Pašalina tarpus nuo eilutės pradžios."
-            trimEnd: "Pašalina tarpus nuo eilutės galo."
-            toLowerCase: "Konvertuoja eilutę į mažąsias raides."
-            toUpperCase: "Konvertuoja eilutę į didžiąsias raides."
-            slice: "Ištraukia eilutės dalį."
-            substring: "Grąžina eilutės dalį tarp dviejų indeksų."
-            indexOf: "Grąžina pirmojo pasikartojimo indeksą arba -1, jei nerasta."
-            match: "Palygina eilutę su reguliariąja išraiška."
-            concat: "Sujungia vieną ar daugiau eilučių."
-          number:
-            toFixed: "Formatuoja skaičių su fiksuotu dešimtainių vietų skaičiumi."
-            toString: "Grąžina skaičių kaip tekstą."
-            toPrecision: "Skaitmenį suformatuoja pagal nurodytą tikslumą."
-            toLocaleString: "Grąžina nuo lokalės priklausomą eilutės atvaizdą."
-          boolean:
-            toString: "Konvertuoja true į 'true', o false – į 'false'."
-          array:
-            length: "Masyvo elementų skaičius."
-            map: "Sukuria naują masyvą su kiekvieno elemento funkcijos iškvietimo rezultatais."
-            filter: "Sukuria naują masyvą su elementais, kurie išlaikė testą."
-            find: "Grąžina pirmąjį elementą, kuris tenkina testavimo funkciją."
-            includes: "Grąžina „true“, jei masyve yra nurodyta reikšmė."
-            join: "Sujungia visus elementus į eilutę."
-            slice: "Grąžina \"Shallow\" masyvo dalies kopiją."
-            sort: "Rūšiuoja masyvo elementus vietoje."
-            reverse: "Apverčia elementų tvarką."
-            reduce: "Sumažina masyvą iki vienos reikšmės."
-            indexOf: "Grąžina pirmąjį reikšmės indeksą arba -1, jei nerandama."
-            concat: "Sujungia masyvus ir/arba reikšmes į naują masyvą."
-          date:
-            toISOString: "Grąžina datą kaip ISO 8601 eilutę."
-            toLocaleDateString: "Grąžina nuo lokalės priklausomą datos eilutę."
-            getTime: "Grąžina milisekundes nuo Unix epochos pradžios."
-            getFullYear: "Grąžina keturženklį metų skaičių."
-            getMonth: "Grąžina mėnesį (0–11)."
-            getDate: "Grąžina mėnesio dieną (1–31)."
-            getHours: "Grąžina valandą (0–23)."
-            getMinutes: "Grąžina minutes (0–59)."
-            toLocaleString: "Grąžina nuo lokalės priklausomą datos ir laiko eilutę."
-        globals:
-          Math: "Matematinės konstantos ir funkcijos (Math.round, Math.random ir kt.)"
-          JSON: "JSON parsing and serialization (JSON.parse, JSON.stringify)."
-          Object: "Object utilities (Object.keys, Object.values, Object.entries)."
-          Array: "masyvo funkcijos (Array.isArray, Array.from)."
-          String: "String konstruktorius ir pagalbinės funkcijos."
-          Number: "Skaitmenų funkcijos (Number.isInteger, Number.parseFloat)."
-          Date: "Datos konstruktorius. Naudokite „new Date()“ datoms kurti."
-          parseInt: "Analizuoja eilutę ir grąžina sveikąjį skaičių."
-          parseFloat: "Analizuoja eilutę ir grąžina skaičių su kableliu."
-          encodeURIComponent: "Koduoja URI komponentą pakeisdamas specialiuosius simbolius."
-          decodeURIComponent: "Dekoduoja užkoduotą URI komponentą."
-          isNaN: "Grąžina „true“, jei reikšmė yra NaN."
-          isFinite: "Grąžina „true“, jei reikšmė yra baigtinis skaičius."
+    composer_picker:
+      tabs:
+        gifs: "GIF"
     composer:
       autocomplete:
         username_missing: "Pasirinktame automatinio užbaigimo rezultate trūksta vartotojo vardo."
@@ -4494,8 +4447,6 @@ lt:
         convert_to_public_topic: "Padaryti temas viešas"
         convert_to_private_message: "Rašykite asmenines žinutes"
         notification_level: "Atnaujinkite pranešimus"
-        change_notification_level: "Keisti pranešimo lygį"
-        choose_new_category: "Pasirinkti naują kategoriją temoms:"
         selected_count:
           one: "%{count} pasirinktas"
           few: "%{count} pasirinkti"
@@ -4751,11 +4702,6 @@ lt:
       add_to_reply: "Pridėti prie atsakymo"
       added_to_reply: "Išsaugota. Turinys bus pridėtas kitą kartą atidarius atsakymą."
     topic:
-      filter_to:
-        one: "temoje %{count} įrašas"
-        few: "temoje %{count} įrašai"
-        many: "temoje %{count} įrašų"
-        other: "temoje %{count} įrašai"
       create: "Nauja Tema"
       create_shared_draft: "Naujas bendrinamas juodraštis"
       create_long: "Sukurti naują temą"
@@ -5982,6 +5928,8 @@ lt:
           few: "Liko %{count}"
           many: "Liko %{count}"
           other: "Liko %{count}"
+    flagging_profile:
+      action: "Pažymėti"
     flagging_topic:
       title: "Ačiū, kad palaikote mūsų bendruomenę mandagią!"
       action: "Pažymėtos temos"
@@ -7125,6 +7073,7 @@ lt:
         change_disabled: "Jūs atsisakėte šio pakeitimo"
         depends_on_notice: "Šiam pakeitimui atlikti reikia įjungti %{dependencyLinks}."
         permanent_notice: "Šis pakeitimas dabar yra nuolatinis ir netrukus bus pašalintas. Jūs nebegalėsite atsisakyti."
+        permanent_soon_notice: "Šis pakeitimas netrukus taps nuolatiniu. Atsisakyti negalėsite."
         permanent_no_group_selection: "N/A, nuolatiniai pakeitimai taikomi visoms grupėms."
         no_changes: "Šiuo metu nėra jokių būsimų pakeitimų."
         preview: "Peržiūrėti"
@@ -7132,6 +7081,7 @@ lt:
         default_warning_short: "Šio nustatymo numatytoji reikšmė pasikeitė, daugiau apie tai skaitykite <a href='%{basePath}/admin/config/upcoming-changes?changeNamesFilter=%{changeNamesFilter}'>būsimų pakeitimų</a> puslapyje."
         enabled_for_options:
           no_one: "Niekas"
+          eligible_users: "Paveikiami naudotojai"
           staff: "tik %{staffGroupName}"
           specific_groups: "Konkreti(-ios) grupė(-ės)"
           specific_groups_with_group_names:
@@ -7187,6 +7137,7 @@ lt:
           impact_role_all_members: "Visi nariai"
           impact_role_developers: "Kūrėjai"
         sort:
+          recently_updated: "Neseniai atnaujinta"
           status: "Statusas"
           name: "Vardas"
       config:
@@ -8603,42 +8554,60 @@ lt:
         save: "Išsaugoti"
         cancel: "Atšaukti"
         continue: "Tęsti"
-        copy_key: "Kopijuoti"
+        key_copied_to_clipboard: "API raktas nukopijuotas į iškarpinę"
+        back: "Grįžti prie API raktų"
         revoke: "Pašalinti"
+        undo_revoke: "Atšaukti atšaukimą"
         revoked: "Atšauktas"
+        delete: Ištrinti visam laikui
+        no_api_keys: "Dar neturite jokių API raktų."
       api:
         generate_master: "Generuoti pagrindinį API raktą"
         none: "Šiuo metu nėra jokių aktyvių API raktų."
         user: "Vartotojas"
         title: "API"
         key: "Raktas"
+        keys: "Raktai"
         created: Sukurta
         scope: Apimtis
         updated: Atnaujinta
+        last_used: Paskutinį kartą naudotas
         never_used: Niekada
         generate: "Generuoti"
+        undo_revoke: "Atšaukti atšaukimą"
         revoke: "Pašalinti"
+        all_users: "Visi vartotojai"
         active_keys: "Aktyvūs API raktai"
         manage_keys: Tvarkyti raktus
         show_details: Detalės
         description: Aprašymas
         no_description: (Nėra aprašymo)
         all_api_keys: Visi API raktai
+        user_mode: Vartotojo lygis
         scope_mode: Apimtis
         impersonate_all_users: Apsimesti bet kokiu vartotoju
+        single_user: "Vienas vartotojas"
         user_placeholder: Įveskite vartotojo vardą
         description_placeholder: Kam bus naudojamas šis raktas?
         save: Saugoti
-        new_key: Naujas API raktas
         revoked: Atšauktas
+        delete: Ištrinti visam laikui
         not_shown_again: Šis raktas daugiau nebus rodomas. Prieš tęsdami būtinai nukopijuokite.
         continue: Tęsti
         scopes:
+          description: |
+            Naudodami taikymo sritis, galite apriboti API raktą iki konkretaus galinių taškų rinkinio.
+            Taip pat galite apibrėžti, kurie parametrai bus leidžiami. Kelias reikšmes atskirkite kableliais.
+          title: Taikymo sritys
+          one_or_more: Turi būti pasirinkta bent viena taikymo sritis.
+          granular: Granular
           read_only: Tik skaityti
           global: Pasaulinis
           global_description: API raktas neturi apribojimų ir visi galiniai taškai yra prieinami.
           resource: Ištekliai
           action: Veiksmas
+          allowed_parameters: Leidžiami parametrai
+          optional_allowed_parameters: Leidžiami parametrai (neprivaloma)
           any_parameter: (bet koks parametras)
           allowed_urls: Leidžiami URL
           descriptions:
@@ -8647,21 +8616,54 @@ lt:
             topics:
               read: Perskaitykite temą ar konkretų įrašą. RSS taip pat palaikomas.
               write: Sukurkite naują temą arba paskelbkite esamą.
+              update: Atnaujinti temą. Pakeisti pavadinimą, kategoriją, žymas, būseną, archetipą, nuorodą į temą ir kt.
+              delete: Ištrinti temą.
+              recover: Atkurti temą.
               read_lists: 'Skaitykite temų sąrašus, pvz.: populiariausias, naujas, naujausias ir t.t. RSS taip pat palaikomas.'
+              status: "Atnaujinti temos būseną. Būsena: uždaryta, archyvuota, matoma, prisegta. Įjungta: true, false. Čia ir užklausos apkrovoje nurodykite kategorijos ID, kad būtų leidžiami tik tos kategorijos temų būsenos pakeitimai."
+              change_owner: Pakeisti temos įrašų savininką.
             posts:
               edit: Redaguoti bet kokį įrašą arba konkretų.
+              delete: Ištrinti įrašą.
+              recover: Atkurti įrašą.
+              list: Rodomi naujausi ir privatūs įrašai. Taip pat palaikomas RSS.
+            revisions:
+              read: "Gaukite naujausią arba konkrečią versiją."
+              modify: "Slėpti, rodyti, neįtraukti į sąrašą, vėl įtraukti į sąrašą arba atšaukti pataisymus."
+              permanently_delete: "Galutinai ištrinti versiją."
+            tags:
+              list: Sąrašo žymos.
+            tag_groups:
+              list: Gaukite žymų grupių sąrašą.
+              show: Gaukite vieną žymų grupę pagal ID.
+              create: Sukuria žymų grupę.
+              update: Atnaujina žymų grupę, nurodytą pagal id.
+            categories:
+              list: Gaukite kategorijų sąrašą.
+              show: Gaukite vieną kategoriją pagal ID.
+            uploads:
+              create: Įkelkite naują failą arba pradėkite tiesioginį vieno ar kelių dalių įkėlimą į išorinę atmintinę.
             users:
               bookmarks: Sąrašas vartotojo žymių. Naudojant ICS formatą, jis grąžina priminimus apie žymes.
               sync_sso: Sinchronizuokite vartotoją naudodami DiscourseConnect.
+              show: Gaukite informaciją apie vartotoją.
               check_emails: Vartotojų el. paštų sąrašas
               update: Atnaujinti vartotojo profilio informaciją.
               log_out: Atjungti visus seansus vartotojui.
               anonymize: Anonimizuokite vartotojų paskyras.
+              suspend: Sustabdyti vartotojų paskyras.
               delete: Ištrinti vartotojų paskyras.
               list: Gaukite vartotojų sąrašą.
+              create: Sukurkite naują vartotoją.
+            user_status:
+              read: Skaityti vartotojo būseną.
+              update: Atnaujinti naudotojo būseną.
             email:
               receive_emails: Sujunkite šią taikymo sritį su pašto gavėju, kad apdorotumėte gaunamus el. laiškus.
+            invites:
+              create: Siųskite kvietimus el. paštu arba generuokite kvietimų nuorodas.
             badges:
+              list: Gaukite ženklelių sąrašą.
               create: Sukurkite naują ženklelį.
               show: Gaukite informacijos apie ženklelį.
               update: Atnaujinkite ženklelį.
@@ -8669,6 +8671,11 @@ lt:
               list_user_badges: Pateikite vartotojų ženklelių sąrašą.
               assign_badge_to_user: Priskirkite ženklelį vartotojui.
               revoke_badge_from_user: Atšaukti vartotojo ženklelį.
+            groups:
+              manage_groups: Peržiūrėkite, pridėkite ir pašalinkite grupės narius.
+              administer_groups: Peržiūrėti, rodyti, kurti, atnaujinti ir ištrinti grupes.
+            search:
+              show: Ieškoti naudojant galinį tašką `/search.json?q=term`.
       web_hooks:
         detailed_instruction: "POST užklausa bus išsiųsta nurodytu URL, kai įvyks pasirinktas įvykis."
         create: "Sukurti"
@@ -8781,7 +8788,6 @@ lt:
           delete: "Pašalinti"
         themes_and_components:
           breadcrumb_title: "Pakeisti"
-          install: "diegti"
           themes:
             title: "Temos"
             install: "diegti"
@@ -8926,8 +8932,6 @@ lt:
           theme_name: "Temos pavadinimas"
           component_name: "Komponento pavadinimas"
           themes_intro: "Norėdami pradėti, pasirinkite esamą temą arba įdiekite naują"
-          beginners_guide_title: "Pradedančiųjų vadovas, kaip naudoti Discourse temas"
-          browse_themes: "Naršyti bendruomenės temas"
           customize_desc: "Pakeisti:"
           title: "Temos"
           create: "Sukurti"
@@ -8963,16 +8967,7 @@ lt:
           inactive_themes: "Neaktyvios temos:"
           inactive_components: "Nepanaudoti komponentai:"
           cancel: "Atšaukti"
-          broken_theme_tooltip: "Ši tema turi klaidų savo CSS, HTML arba YAML"
-          disabled_component_tooltip: "Šis komponentas buvo išjungtas"
-          default_theme_tooltip: "Ši tema yra numatytoji svetainės tema"
           updates_available_tooltip: "Galimi šios temos atnaujinimai"
-          and_x_more:
-            one: "ir %{count} daugiau."
-            few: "ir %{count} daugiau."
-            many: "ir %{count} daugiau."
-            other: "ir %{count} daugiau."
-          collapse: Suskleisti
           uploads: "Įkėlimai"
           no_uploads: "Galite įkelti su tema susietus išteklius, pvz., šriftus ir vaizdus"
           add_upload: "Pridėti įkėlimą"
@@ -9469,7 +9464,6 @@ lt:
         admin: "Administratorius?"
         suspended: "Sustabdytas?"
         staged: "Inscenizuotas?"
-        show_admin_profile: "Administravimas"
         show_public_profile: "Rodyti viešą profilį"
         action_logs: "Veiksmų įrašai"
         ip_lookup: "IP Peržiūra"
@@ -9574,9 +9568,8 @@ lt:
         suspend_modal_title: "Sustabdyti vartotoją"
         trust_level_2_users: "Vartotojai su 2 Pasitikėjimo Statusu "
         trust_level_3_requirements: "3 pasitikėjimo lygio reikalavimai"
-        trust_level_locked_tip: "pasitikėjimo statusas užrakintas, sistema nereklamuos ir nežemins vartotojo"
-        lock_trust_level: "Užrakinti pasitikėjimo lygį"
-        unlock_trust_level: "Atrakinti pasitikėjimo lygį"
+        trust_level_locked: "Užrakinta"
+        trust_level_automatic: "Automatinis"
         silenced_count: "Nutildytas"
         suspended_count: "Suspenduotas"
         last_six_months: "Paskutiniai 6 mėnesiai"
@@ -9698,6 +9691,54 @@ lt:
             label: "Pridėti jaustukus"
         nav_title: "Nustatymai"
         no_results: "Nerasta jokių rezultatų."
+        sections:
+          ungrouped: "Kiti"
+        units:
+          days:
+            one: "diena"
+            few: "dienų"
+            many: "dienų"
+            other: "dienų"
+          hours:
+            one: "valanda"
+            few: "valandų"
+            many: "valandų"
+            other: "valandų"
+          minutes:
+            one: "minutė"
+            few: "minučių"
+            many: "minučių"
+            other: "minučių"
+          months:
+            one: "mėnesį"
+            few: "mėnesius"
+            many: "mėnesius"
+            other: "mėnesius"
+          percent:
+            one: "procentas"
+            few: "procentas"
+            many: "procentas"
+            other: "procentas"
+          posts:
+            one: "įrašai"
+            few: "žinutės"
+            many: "žinutės"
+            other: "žinutės"
+          tags:
+            one: "žymėti"
+            few: "žymos"
+            many: "žymos"
+            other: "žymos"
+          topics:
+            one: "tema"
+            few: "temos"
+            many: "temos"
+            other: "temos"
+          users:
+            one: "narys"
+            few: "vartotojų"
+            many: "vartotojų"
+            other: "vartotojų"
         clear_filter: "Išvalyti"
         add_url: "pridėti URL"
         add_host: "pridėti šeimininką"

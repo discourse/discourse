@@ -356,6 +356,7 @@ module Chat
         data[:unread_thread_overview] = ::Chat::TrackingStateReportQuery.call(
           guardian: user.guardian,
           channel_ids: [channel.id],
+          include_channels: false,
           include_threads: true,
           include_read: false,
           include_last_reply_details: true,
@@ -572,7 +573,7 @@ module Chat
           channel.allowed_group_ids.map do |group_id|
             Chat.restricted_category_message_bus_audience_id(group_id)
           end
-        return { group_ids: }
+        return { group_ids:, user_ids: channel.allowed_user_ids.presence }.compact
       end
 
       group_ids = channel.allowed_group_ids.presence

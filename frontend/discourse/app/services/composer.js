@@ -1,7 +1,9 @@
 /* eslint-disable ember/no-observers */
 import { tracked } from "@glimmer/tracking";
 import EmberObject, { action, computed } from "@ember/object";
+import { dependentKeyCompat } from "@ember/object/compat";
 import { getOwner } from "@ember/owner";
+import { trackedSet } from "@ember/reactive/collections";
 import { cancel, next, scheduleOnce } from "@ember/runloop";
 import Service, { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
@@ -19,16 +21,16 @@ import {
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { customPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
-import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
 import { isRailsTesting } from "discourse/lib/environment";
-import prepareFormTemplateData, {
+import renderFormTemplate, {
   getFormTemplateObject,
 } from "discourse/lib/form-template-validation";
 import { shortDate } from "discourse/lib/formatter";
 import getURL from "discourse/lib/get-url";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 import { wantsNewWindow } from "discourse/lib/intercept-click";
+import discourseLater from "discourse/lib/later";
 import { buildQuote } from "discourse/lib/quote";
 import { emojiUnescape } from "discourse/lib/text";
 import { applyValueTransformer } from "discourse/lib/transformer";
@@ -105,6 +107,7 @@ export function addComposerSaveErrorCallback(callback) {
 @disableImplicitInjections
 export default class ComposerService extends Service {
   @service appEvents;
+
   @service capabilities;
   @service composerActionState;
   @service currentUser;
@@ -124,6 +127,7 @@ export default class ComposerService extends Service {
 
   /** @type {number | null} */
   messageCount = null;
+
   showEditReason = false;
 
   /** @type {string | null} */
@@ -140,6 +144,7 @@ export default class ComposerService extends Service {
 
   /** @type {number | null} */
   lastValidatedAt = null;
+
   isUploading = false;
   isProcessingUpload = false;
   isCancellable;
@@ -150,6 +155,9 @@ export default class ComposerService extends Service {
 
   /** @type {import("discourse/lib/link-lookup").default | null} */
   linkLookup = null;
+
+  #formTemplateUploads = trackedSet();
+  #renderingForm = false;
 
   #onSaved = null;
 
@@ -209,9 +217,7 @@ export default class ComposerService extends Service {
   }
 
   set allowPreview(value) {
-    // the editor confirms the prediction during render; skipping the no-op
-    // write avoids dirtying an already-consumed tag
-    if (this.allowPreview === value) {
+    if (this._allowPreview === value) {
       return;
     }
 
@@ -222,6 +228,7 @@ export default class ComposerService extends Service {
     "model.loading",
     "isUploading",
     "isProcessingUpload",
+    "hasPendingFormTemplateUploads",
     "_disableSubmit"
   )
   get disableSubmit() {
@@ -229,6 +236,7 @@ export default class ComposerService extends Service {
       this.model?.loading ||
       this.isUploading ||
       this.isProcessingUpload ||
+      this.hasPendingFormTemplateUploads ||
       this._disableSubmit
     );
   }
@@ -350,6 +358,16 @@ export default class ComposerService extends Service {
       !this.get("model.replyingToTopic") &&
       !this.get("model.editingPost")
     );
+  }
+
+  @dependentKeyCompat
+  get hasPendingFormTemplateUploads() {
+    for (const upload of this.#formTemplateUploads) {
+      if (upload.uploading || upload.processing) {
+        return true;
+      }
+    }
+    return false;
   }
 
   get replyingToUserId() {
@@ -797,8 +815,14 @@ export default class ComposerService extends Service {
   }
 
   @action
-  onSelectFormTemplate(formTemplate) {
+  onSelectFormTemplate(formTemplate, id) {
     this.selectedFormTemplate = formTemplate;
+    this.model.set("formTemplateId", id);
+  }
+
+  registerFormTemplateUpload(upload) {
+    this.#formTemplateUploads.add(upload);
+    return () => this.#formTemplateUploads.delete(upload);
   }
 
   @observes("showPreview")
@@ -1295,8 +1319,8 @@ export default class ComposerService extends Service {
     this.toolbarEvent.formatCode();
   }
 
-  save(force, options = {}) {
-    if (this.disableSubmit) {
+  async save(force, options = {}) {
+    if (this.disableSubmit || this.#renderingForm) {
       return;
     }
 
@@ -1313,15 +1337,42 @@ export default class ComposerService extends Service {
       this.set("showPreview", false);
     }
 
+    this.model.set("formTemplateData", null);
     if (this.hasFormTemplate) {
-      const formTemplateData = prepareFormTemplateData(
-        document.querySelector("#form-template-form"),
-        this.selectedFormTemplate
-      );
-      if (formTemplateData) {
-        this.model.set("reply", formTemplateData);
-      } else {
+      const model = this.model;
+      const categoryId = model.categoryId;
+      const templateId = model.formTemplateId;
+      this.#renderingForm = true;
+      try {
+        const result = await renderFormTemplate(
+          document.querySelector("#form-template-form"),
+          this.selectedFormTemplate,
+          templateId,
+          categoryId
+        );
+        if (
+          model !== this.model ||
+          categoryId !== model.categoryId ||
+          templateId !== model.formTemplateId
+        ) {
+          return;
+        }
+        if (!result) {
+          this.set("lastValidatedAt", Date.now());
+          this.appEvents.trigger("composer-service:last-validated-at-updated", {
+            model,
+          });
+          return;
+        }
+        model.setProperties({
+          reply: result.raw,
+          formTemplateData: result.payload,
+        });
+      } catch (error) {
+        popupAjaxError(error);
         return;
+      } finally {
+        this.#renderingForm = false;
       }
     }
 
@@ -2117,7 +2168,7 @@ export default class ComposerService extends Service {
     }
 
     if (this.model.draftSaving) {
-      this._saveDraftDebounce = discourseDebounce(this, this._saveDraft, 2000);
+      this._saveDraftDebounce = discourseLater(this, this._saveDraft, 2000);
     } else {
       // This is a temporary solution to avoid losing the current form template state
       // until we have a proper draft system for these forms
@@ -2167,8 +2218,9 @@ export default class ComposerService extends Service {
       ) {
         this._saveDraft();
       } else {
-        // Opt in only when waiting for autosave, not when testing explicit save or draft counts.
-        this._saveDraftDebounce = discourseDebounce(
+        // Preserve the window for explicit save, discard, and beforeunload.
+        cancel(this._saveDraftDebounce);
+        this._saveDraftDebounce = discourseLater(
           this,
           this._saveDraft,
           isRailsTesting() && globalThis.__discourseSystemTestFastDraftAutosave

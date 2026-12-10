@@ -320,12 +320,41 @@ vi:
           deleted_stage: "Đã xóa"
           save: "Lưu lại"
       ai_agent:
+        external:
+          replies: "Lượt trả lời:"
+          access: "Truy cập"
+          title_model: "Mô hình"
+          status: "Trạng thái"
+          no_groups: "Không"
+          list_status:
+            disabled: "Vô hiệu hóa"
+            active: "Hoạt động"
+          notice:
+            no_one: "không ai"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          content: "Nội dung"
+          categories_tags: "Chuyên mục & thẻ"
+          moderation: "Người kiểm duyệt"
+          site_settings: "Cài đặt trang web"
+          appearance: "Ngoại hình"
+          users: "Thành viên"
+        tool_summary:
+          more: "+%{count} khác"
+          fewer: "Hiển thị ít hơn"
+        tools_modal:
+          group: "Nhóm"
+          selected: "đã chọn (%{count})"
+          all_groups: "Các nhóm"
+          group_count: "%{name} (%{count})"
+          configure: "Cấu hình"
         name: "Tên"
         edit: "Sửa"
         export: "Xuất"
         import: "Nhập"
         description: "Mô tả"
-        compression_threshold: "Ngưỡng nén (Compression threshold)"
         user: Thành viên
         save: "Lưu lại"
         enabled: "Kích hoạt"
@@ -403,6 +432,15 @@ vi:
           primary: "Chính"
           relevance: "Độ phù hợp"
         primary_badge: "Chính"
+        promote_to_tag:
+          tag_name: "Tên thẻ"
+        views:
+          list: "Danh sách"
+        hierarchy:
+          topics_count:
+            other: "%{count} chủ đề"
+          tree:
+            preset_label: "Xem"
       decision_models:
         no_preset: "Không"
         display_name: "Tên"
@@ -550,7 +588,7 @@ vi:
             total_count: "Tổng số"
       summarization:
         chat:
-          summarize: "Tóm tắt"
+          panel_title: "Tóm tắt"
         topic:
           title: "Tóm tắt chủ đề"
           regenerate_gists_started: "Đang tạo lại tóm tắt cho bài viết…"

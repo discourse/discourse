@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ThemeSettingEditor from "discourse/admin/components/theme-setting-editor";
@@ -66,5 +65,30 @@ module("Integration | Component | ThemeSettingEditor", function (hooks) {
         "aria-label",
         i18n("admin.customize.theme.setting_link_label", { name: "cards" })
       );
+  });
+
+  test("a color list setting edits its colors in a color list", async function (assert) {
+    const setting = ThemeSettings.create({
+      setting: "brand_colors",
+      humanized_name: "Brand colors",
+      type: "list",
+      list_type: "color",
+      value: "FF0000|00FF00",
+      default: "",
+    });
+
+    await render(
+      <template>
+        <ThemeSettingEditor @model={{hash id=1}} @setting={{setting}} />
+      </template>
+    );
+
+    assert.deepEqual(
+      [
+        ...document.querySelectorAll(".color-list__row .d-color-input__hex"),
+      ].map((input) => input.value),
+      ["ff0000", "00ff00"]
+    );
+    assert.dom(".select-string-list").doesNotExist();
   });
 });

@@ -49,6 +49,9 @@ sw:
             weekly: "Kila wiki"
             monthly: "Klla mwezi"
             never: "Kamwe"
+        pill:
+          neutral: "Kesho"
+          category_name: "Wasaidizi"
         tooltips:
           description: "Elezo"
           header: "Kichwa"

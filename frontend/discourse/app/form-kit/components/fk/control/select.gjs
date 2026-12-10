@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { isBlank } from "@ember/utils";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 import DNativeSelect, {

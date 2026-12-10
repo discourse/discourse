@@ -1,6 +1,8 @@
+import ColorListControl from "discourse/admin/components/setting-field/color-list";
 import EmojiListControl from "discourse/admin/components/setting-field/emoji-list";
 import FileSizeRestrictionControl from "discourse/admin/components/setting-field/file-size-restriction";
 import FileTypesListControl from "discourse/admin/components/setting-field/file-types-list";
+import MobileFooterTabsControl from "discourse/admin/components/setting-field/mobile-footer-tabs";
 import SecretListControl from "discourse/admin/components/setting-field/secret-list";
 import SimpleListControl from "discourse/admin/components/setting-field/simple-list";
 import UploadControl from "discourse/admin/components/setting-field/upload";
@@ -21,7 +23,9 @@ for (const type of Object.keys(VALUE_LIST_VARIANTS)) {
 }
 
 const RENDERERS = {
+  mobile_footer_tabs_list: MobileFooterTabsControl,
   simple_list: SimpleListControl,
+  color_list: ColorListControl,
   emoji_list: EmojiListControl,
   secret_list: SecretListControl,
   upload: UploadControl,

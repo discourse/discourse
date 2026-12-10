@@ -231,6 +231,8 @@ class Invite < ActiveRecord::Base
       Jobs.enqueue(:invite_email, invite_id: invite.id, invite_to_topic: opts[:invite_to_topic])
     end
 
+    AdminOnboarding.complete_step("invite_collaborators", invited_by)
+
     invite.reload
   end
 

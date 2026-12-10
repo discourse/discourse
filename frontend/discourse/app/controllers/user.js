@@ -151,6 +151,10 @@ export default class UserController extends Controller {
     );
   }
 
+  get isProfileRedesign() {
+    return this.siteSettings.user_profile_redesign;
+  }
+
   @computed("viewingSelf", "model.profile_hidden")
   get canExpandProfile() {
     return !this.model?.profile_hidden && this.viewingSelf;

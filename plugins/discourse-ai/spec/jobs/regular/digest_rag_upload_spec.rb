@@ -30,11 +30,89 @@ describe Jobs::DigestRagUpload do
 
     WebMock.stub_request(:post, cloudflare_embedding_def.url).to_return(
       status: 200,
-      body: JSON.dump(expected_embedding),
+      body: JSON.dump(result: { data: [expected_embedding] }),
     )
   end
 
   describe "#execute" do
+    it "uses the latest chunk settings when an agent is saved during the download" do
+      agent.update!(rag_chunk_tokens: 400, rag_chunk_overlap_tokens: 1)
+      source =
+        RagDocumentSource.create!(
+          target: agent,
+          url: "https://example.com/docs",
+          pending_upload: upload,
+        )
+      body = ("board game " * 120).strip
+      Tempfile.create(%w[pending-upload .txt]) do |file|
+        file.write(body)
+        file.flush
+        store = Object.new
+        store.define_singleton_method(:download) do |*_args, **_opts|
+          source.target.update!(rag_chunk_tokens: 40)
+          file.path
+        end
+        Discourse.stubs(:store).returns(store)
+
+        args = { upload_id: upload.id, target_id: agent.id, target_type: "AiAgent" }
+        expect_enqueued_with(job: :digest_rag_upload, args:) { job.execute(args) }
+        expect(RagDocumentFragment.where(target: agent, upload:)).to be_empty
+
+        described_class.new.execute(args)
+      end
+
+      fragments = RagDocumentFragment.where(target: agent, upload:)
+      expect(fragments.count).to be > 1
+      tokenizer = DiscourseAi::Embeddings::Vector.instance.tokenizer
+      expect(fragments.pluck(:fragment).map { |text| tokenizer.tokenize(text).length }).to all(
+        be <= 41,
+      )
+      Jobs::GenerateRagEmbeddings.new.execute(fragment_ids: fragments.pluck(:id))
+      expect(source.reload).to have_attributes(upload_id: upload.id, pending_upload_id: nil)
+    end
+
+    it "lets an admin lock the agent while its fragments are being written" do
+      agent_id = DiscourseAi::Agents::Agent.system_agents.fetch(DiscourseAi::Agents::General)
+      FileStore::LocalStore.any_instance.stubs(:download).returns(document_with_metadata.path)
+
+      PG.connect(AiAgent.connection.raw_connection.conninfo_hash.compact_blank) do |observer|
+        checked = false
+        probe =
+          lambda do |event|
+            next if checked || !event.payload[:sql].include?('INSERT INTO "rag_document_fragments"')
+            expect(
+              observer.exec_params(
+                "SELECT id FROM ai_agents WHERE id = $1 FOR UPDATE NOWAIT",
+                [agent_id],
+              ).ntuples,
+            ).to eq(1)
+            checked = true
+          end
+        ActiveSupport::Notifications.subscribed(probe, "sql.active_record") do
+          job.execute(upload_id: upload.id, target_id: agent_id, target_type: "AiAgent")
+        end
+        expect(checked).to eq(true)
+      end
+    end
+
+    it "reuses fragments committed by another digest during the download" do
+      path = document_with_metadata.path
+      args = { upload_id: upload.id, target_id: agent.id, target_type: "AiAgent" }
+      winner = Fabricate.build(:rag_document_fragment, target: agent, upload:, fragment_number: 1)
+      store = Object.new
+      store.define_singleton_method(:download) do |*_args, **_opts|
+        winner.save!
+        path
+      end
+      Discourse.stubs(:store).returns(store)
+
+      expect_enqueued_with(job: :digest_rag_upload, args:) { job.execute(args) }
+      expect(RagDocumentFragment.where(target: agent, upload:)).to contain_exactly(winner)
+      expect_enqueued_with(job: :generate_rag_embeddings, args: { fragment_ids: [winner.id] }) do
+        described_class.new.execute(args)
+      end
+    end
+
     context "when processing an image upload" do
       it "rejects indexing if the site setting is disabled" do
         SiteSetting.ai_rag_images_enabled = false

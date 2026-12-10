@@ -21,6 +21,7 @@ RSpec.describe LanguageSwitcherSettingValidator do
     end
 
     it "requires allowed_user_locales" do
+      SiteSetting.content_localization_supported_locales = "en"
       SiteSetting.allowed_user_locales = ""
 
       expect(validator.valid_value?("all")).to eq(false)

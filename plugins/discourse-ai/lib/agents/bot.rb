@@ -208,6 +208,9 @@ module DiscourseAi
 
         final_answer_requested = false
         tool_invocation_budget_exhausted = false
+        recovering_tool_discovery = false
+        tool_discovery_correction_used = false
+        tool_discovery_failed = false
 
         while ongoing_chain
           if final_answer_requested
@@ -239,6 +242,12 @@ module DiscourseAi
           end
           if !final_answer_requested && budget_exhausted
             self.class.inject_token_budget_final_answer_hint(prompt)
+            prompt.tool_choice = :none
+            final_answer_requested = true
+          end
+
+          if tool_discovery_failed && !final_answer_requested
+            prompt.push(type: :user, content: TOOL_DISCOVERY_FINAL_ANSWER_HINT)
             prompt.tool_choice = :none
             final_answer_requested = true
           end
@@ -332,6 +341,10 @@ module DiscourseAi
             )
           break if !reservation
           tool_batch_count = 0
+          unavailable_tool_names = Set.new
+          batch_start = prompt.messages.length
+          raw_batch_start = raw_context.length
+          batch_evidence = []
 
           begin
             result =
@@ -386,6 +399,7 @@ module DiscourseAi
                       prompt: prompt,
                       context: context,
                       current_thinking: current_thinking,
+                      batch_evidence: batch_evidence,
                     )
 
                   tool_invocation_budget_exhausted ||=
@@ -405,6 +419,9 @@ module DiscourseAi
                   next if tool_halted
                   needs_newlines = true
                   if partial.is_a?(DiscourseAi::Completions::ToolCall)
+                    if context.tool_discovery && !partial.partial?
+                      unavailable_tool_names << partial.name
+                    end
                     Rails.logger.warn("DiscourseAi: Tool not found: #{partial.name}")
                   else
                     if partial.is_a?(DiscourseAi::Completions::Thinking)
@@ -437,20 +454,79 @@ module DiscourseAi
               end
           ensure
             work_budget.release_output(reservation)
+            cap_tool_batch!(
+              DiscourseAi::Completions::ToolResultGuard.new(current_llm, **capacity_options),
+              prompt.messages.drop(batch_start),
+              raw_context.drop(raw_batch_start),
+              batch_evidence,
+              context.execution_context.work_budget,
+            )
+            if tool_batch_count > 1 && current_llm.llm_model.provider == "gemini_interactions"
+              # Gemini reads a result as the end of the signed model step.
+              prompt.messages[batch_start..] = prompt
+                .messages
+                .drop(batch_start)
+                .partition { |message| message[:type] == :tool_call }
+                .flatten(1)
+              raw_context[raw_batch_start..] = raw_context
+                .drop(raw_batch_start)
+                .partition { |entry| !entry.is_a?(Array) || entry[2] != "tool" }
+                .flatten(1)
+            end
+          end
+
+          if !tool_found && defer_forced_tool && !fallback_force_required && !final_answer_requested
+            fallback_force_required = true
+            prompt.tool_choice = nil
+            ongoing_chain = true
+            next
+          end
+
+          discovery_retry_hint =
+            if ongoing_chain && !final_answer_requested && prompt.tool_choice.nil? &&
+                 unavailable_tool_names.present?
+              if context.tool_discovery.load_requested_tools(unavailable_tool_names)
+                TOOL_DISCOVERY_LOADED_RETRY_HINT
+              elsif !tool_found && !tool_discovery_correction_used
+                tool_discovery_correction_used = true
+                TOOL_DISCOVERY_CORRECTION_HINT
+              end
+            end
+          text = DiscourseAi::Completions::Llm.text_from_response(result) if !tool_found
+          if discovery_retry_hint
+            recovering_tool_discovery = true
+          elsif tool_found
+            recovering_tool_discovery = false unless final_answer_requested
+          elsif !final_answer_requested &&
+                (unavailable_tool_names.present? || (recovering_tool_discovery && text.blank?))
+            tool_discovery_failed = true
+          else
+            ongoing_chain = false
           end
 
           if !tool_found
-            if defer_forced_tool && !fallback_force_required && !final_answer_requested
-              fallback_force_required = true
-              prompt.tool_choice = nil
-              ongoing_chain = true
-            else
-              ongoing_chain = false
-              # we must strip out thinking and other types of blocks
-              text = DiscourseAi::Completions::Llm.text_from_response(result)
+            if ongoing_chain
+              raw_context.slice!(raw_batch_start..)
+              if text.present?
+                prompt.push(type: :model, content: text)
+                update_blk.call("\n\n")
+                needs_newlines = false
+              end
+            end
+            if text.present? || !(tool_discovery_failed || recovering_tool_discovery)
               raw_context << [text, bot_user&.username]
             end
           end
+
+          prompt.push(type: :user, content: discovery_retry_hint) if discovery_retry_hint
+        end
+
+        if (tool_discovery_failed || recovering_tool_discovery) &&
+             !context.cancel_manager.cancelled? &&
+             DiscourseAi::Completions::Llm.text_from_response(result).blank?
+          text = I18n.t("discourse_ai.ai_bot.tool_discovery_failed")
+          update_blk.call(text)
+          raw_context << [text, bot_user&.username]
         end
 
         result = embed_thinking(raw_context)
@@ -579,6 +655,7 @@ module DiscourseAi
               llm_model_id: @model&.id,
               chat_message_id: context.message_id,
               context_post_ids: context.context_post_ids,
+              visibility_user_id: context.guardian&.user&.id || context.user&.id,
             },
           )
 
@@ -641,6 +718,7 @@ module DiscourseAi
         prompt:,
         context:,
         current_thinking:,
+        batch_evidence:,
         execute: true
       )
         tool_call_id = tool.tool_call_id
@@ -705,11 +783,7 @@ module DiscourseAi
 
         prompt.push(**tool_call_message)
         prompt.push(**tool_message)
-        evidence = tool.work_evidence(invocation_result)
-        context.execution_context.work_budget.debit(
-          current_llm.tokenizer.size(evidence),
-          event_id: "tool:#{SecureRandom.uuid}",
-        )
+        batch_evidence << tool.work_evidence(invocation_result)
 
         raw_context << [
           tool_call_message[:content],
@@ -721,6 +795,27 @@ module DiscourseAi
         ]
         raw_context << [invocation_result_json, tool_call_id, "tool", tool.name]
         invocation_result
+      end
+
+      # Results are capped once the whole batch is known, so they can share its budget,
+      # and the work budget is charged for what the model will see, not the raw output.
+      def cap_tool_batch!(guard, messages, raw_entries, evidence, work_budget)
+        messages = messages.select { |message| message[:type] == :tool }
+        return if messages.empty?
+
+        raw_entries = raw_entries.select { |entry| entry.is_a?(Array) && entry[2] == "tool" }
+        guard
+          .cap(messages.map { |message| message[:content] })
+          .each_with_index do |content, index|
+            messages[index][:content] = content
+            raw_entry = raw_entries[index]
+            raw_entry[0] = content if raw_entry && raw_entry[1] == messages[index][:id]
+            next if !evidence[index]
+            work_budget.debit(
+              [guard.capped_size(evidence[index]), guard.capped_size(content)].min,
+              event_id: "tool:#{SecureRandom.uuid}",
+            )
+          end
       end
 
       def extract_tool_image_references(value, references = [])
@@ -819,6 +914,7 @@ module DiscourseAi
         show_placeholder = !context.skip_show_thinking && !tool.class.allow_partial_tool_calls?
 
         update_blk.call("", build_placeholder(tool.summary, ""), :thinking) if show_placeholder
+        context.tool_started_callback&.call(tool)
 
         result =
           tool.invoke do |progress, render_raw|

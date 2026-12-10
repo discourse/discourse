@@ -14,6 +14,9 @@ bs_BA:
         close: "Zatvori"
       fold:
         to: "za"
+      liquid:
+        sections:
+          tags: "oznake"
     user_api_key:
       deny: "Odustani"
       copied: "Kopirano!"
@@ -199,6 +202,7 @@ bs_BA:
     topic_admin_menu: "akcije u vezi teme"
     reorder:
       removed: "Ukloljen %{label}"
+      move_to: "idi kod"
       position: "%{position} od %{total}"
     emails_are_disabled: "Sve odlazeće email poruke su globalno onemogućene od strane administratora. Ni jedna notifikacija bilo koje vrste neće biti poslana."
     software_update_prompt:
@@ -422,23 +426,6 @@ bs_BA:
     review:
       order_by: "Pordeak po"
       in_reply_to: "odgovori na"
-      explain:
-        why: "objasnite zašto je ovaj objekat završio na listi za čekanje"
-        formula: "Formula"
-        subtotal: "Podsuma"
-        total: "Suma"
-        min_score_visibility: "Minimalni skor za Vidljivost"
-        score_to_hide: "Skor za skrivanje objave"
-        take_action_bonus:
-          name: "preduzeo akciju"
-          title: "Kada član uprave odluči da poduzme akciju, zastavici je dodijeljen bonus."
-        user_accuracy_bonus:
-          name: "korisnička preciznost"
-          title: "Korisnicima čije su zastave prethodno bivale usaglašene dobivaju bonus."
-        trust_level_bonus:
-          name: "nivo povjerenja"
-        type_bonus:
-          name: "bonus tip"
       revise_and_reject_post:
         reason: "Reason"
         optional: "opciono"
@@ -480,19 +467,6 @@ bs_BA:
         scrub_record:
           reason_placeholder: "Razlog..."
           cancel_button: "Odustani"
-      user_percentage:
-        agreed:
-          one: "%{count}% slaže"
-          few: "%{count}% slaže"
-          other: "%{count}% se slaže"
-        disagreed:
-          one: "%{count}% se ne slažu"
-          few: "%{count}% se ne slažu"
-          other: "%{count}% se ne slažu"
-        ignored:
-          one: "%{count}% ignore"
-          few: "%{count}% ignore"
-          other: "%{count}% ignorišu"
       topics:
         topic: "Topic"
         reviewable_count: "Broji"
@@ -555,6 +529,8 @@ bs_BA:
       context_question:
         delimiter: "ili"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Kažnjen post"
           flagged_by: "Kaznio je"
@@ -2041,7 +2017,6 @@ bs_BA:
         toggle: "preklopi masovno označavanje tema"
         actions: "Masovno odrađene akcije"
         move_messages_to_inbox: "Idi u inbox"
-        choose_new_category: "Izaberi novu kategoriju za temu:"
         error_topic_count:
           one: "%{count} tema"
           few: "%{count} teme"
@@ -2089,10 +2064,6 @@ bs_BA:
     share_target:
       new_message: "Nova poruka"
     topic:
-      filter_to:
-        one: "%{count} objava u temi"
-        few: "%{count} objave u temi"
-        other: "%{count} objava u temi"
       create: "Nova tema"
       open_draft: "Otvori skicu"
       private_message: "Piši poruku"
@@ -2720,6 +2691,8 @@ bs_BA:
           one: "%{count} preostalo"
           few: "%{count} preostalo"
           other: "%{count} preostalo"
+    flagging_profile:
+      action: "Prijavi"
     flagging_topic:
       action: "Prijavi temu"
       notify_action: "Privatna poruka"
@@ -3590,7 +3563,6 @@ bs_BA:
         save: "Save"
         cancel: "Odustani"
         continue: "Nastavi"
-        copy_key: "Copy"
         revoke: "Revoke"
       api:
         generate_master: "Generate Master API Key"
@@ -3741,7 +3713,6 @@ bs_BA:
           delete: "Delete"
         themes_and_components:
           breadcrumb_title: "Customize"
-          install: "Instaliraj"
           themes:
             title: "Teme"
             install: "Instaliraj"
@@ -3886,9 +3857,6 @@ bs_BA:
           theme_name: "Ime teme"
           component_name: "Naziv komponenta"
           themes_intro: "Izaberite postojeću temu ili instalirajte novu da biste započeli"
-          beginners_guide_title: "Vodič za početnike za korištenje tema diskursa"
-          developers_guide_title: "Vodič za programera za teme diskursa"
-          browse_themes: "Pregledajte teme zajednice"
           customize_desc: "Prilagodi:"
           title: "Teme"
           create: "napravi"
@@ -3916,15 +3884,7 @@ bs_BA:
           inactive_themes: "Neaktivne teme:"
           inactive_components: "Neiskorištene komponente:"
           cancel: "Odustani"
-          broken_theme_tooltip: "Ova tema ima greške u CSS-u, HTML-u ili YAML-u"
-          disabled_component_tooltip: "Ova komponenta je onemogućena"
-          default_theme_tooltip: "Ova tema je podrazumevana tema sajta"
           updates_available_tooltip: "Ažuriranja su dostupna za ovu temu"
-          and_x_more:
-            one: "i %{count} više."
-            few: "i %{count} više."
-            other: "i %{count} više."
-          collapse: Spusti
           uploads: "Uploads"
           no_uploads: "Možete prenijeti sredstva povezana s vašom temom, kao što su fontovi i slike"
           variable_name: "SCSS var ime:"
@@ -4363,7 +4323,6 @@ bs_BA:
         admin: "Admin?"
         suspended: "Suspended?"
         staged: "Staged?"
-        show_admin_profile: "Admin"
         show_public_profile: "Show Public Profile"
         action_logs: "Logovi akcija"
         ip_lookup: "IP Lookup"
@@ -4442,9 +4401,7 @@ bs_BA:
         suspend_modal_title: "Suspend User"
         trust_level_2_users: "Trust Level 2 Users"
         trust_level_3_requirements: "Trust Level 3 Requirements"
-        trust_level_locked_tip: "trust level is locked, system will not promote or demote user"
-        lock_trust_level: "Lock Trust Level"
-        unlock_trust_level: "Unlock Trust Level"
+        trust_level_automatic: "Automatsko"
         silenced_count: "Stišano"
         suspended_count: "Suspended"
         other_matches_list:
@@ -4537,6 +4494,25 @@ bs_BA:
       site_settings:
         nav_title: "Postavke"
         no_results: "No results found."
+        sections:
+          ungrouped: "Other"
+        units:
+          days:
+            one: "day"
+            few: "days"
+            other: "days"
+          posts:
+            one: "objava"
+            few: "objave"
+            other: "objave"
+          topics:
+            one: "topic"
+            few: "topics"
+            other: "topics"
+          users:
+            one: "user"
+            few: "korisnika"
+            other: "korisnika"
         clear_filter: "Clear"
         add_url: "add URL"
         add_host: "add host"

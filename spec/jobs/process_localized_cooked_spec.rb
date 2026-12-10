@@ -128,6 +128,20 @@ describe Jobs::ProcessLocalizedCooked do
       expect(post_localization.cooked).not_to include("古いHTML")
     end
 
+    it "keeps a cached onebox resolving to media as a link when the localizer can't embed media" do
+      url = "https://image.com/picture"
+      onebox = Onebox::Engine::ImageOnebox.new(url).to_html
+      Oneboxer.stubs(:cached_onebox).with(url).returns(onebox)
+      Oneboxer.stubs(:onebox).with(url, anything).returns(onebox)
+      SiteSetting.embedded_media_post_allowed_groups = Group::AUTO_GROUPS[:trust_level_4]
+      post_localization.update_columns(raw: url, localizer_user_id: post.user_id)
+      stub_image_size
+
+      job.execute(post_localization_id: post_localization.id, recook: true)
+
+      expect(Nokogiri::HTML5.fragment(post_localization.reload.cooked).css("img")).to be_empty
+    end
+
     it "uses the stored cooked when recook is not set" do
       post_localization.update!(raw: "新しい本文です。", cooked: "<p>古いHTML</p>")
 

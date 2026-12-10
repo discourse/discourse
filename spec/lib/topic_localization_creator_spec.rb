@@ -10,6 +10,7 @@ describe TopicLocalizationCreator do
 
   before do
     SiteSetting.content_localization_enabled = true
+    SiteSetting.content_localization_supported_locales = "ja"
     SiteSetting.content_localization_allowed_groups = group.id.to_s
     group.add(user)
   end
@@ -33,8 +34,32 @@ describe TopicLocalizationCreator do
     )
   end
 
+  it "rejects a title longer than max_topic_title_length" do
+    expect {
+      described_class.create(
+        topic:,
+        locale:,
+        title: "a" * (SiteSetting.max_topic_title_length + 1),
+        user:,
+      )
+    }.to raise_error(Discourse::InvalidParameters)
+
+    expect(TopicLocalization.where(topic:).count).to eq(0)
+  end
+
+  it "accepts a title of exactly max_topic_title_length" do
+    expect {
+      described_class.create(
+        topic:,
+        locale:,
+        title: "a" * SiteSetting.max_topic_title_length,
+        user:,
+      )
+    }.to change { TopicLocalization.where(topic:).count }.by(1)
+  end
+
   context "with author localization" do
-    fab!(:author, :user)
+    fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
     fab!(:author_topic) { Fabricate(:topic, user: author) }
     fab!(:other_topic, :topic)
 

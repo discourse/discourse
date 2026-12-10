@@ -633,6 +633,10 @@ Discourse::Application.routes.draw do
       collection { post "forgot_password" }
     end
 
+    get "session-become-admin",
+        to: "session#become_admin",
+        constraints: -> { Rails.env.development? }
+
     get "review" => "reviewables#index" # For ember app
     get "review/:reviewable_id" => "reviewables#show", :constraints => { reviewable_id: /\d+/ }
     get "review/:reviewable_id/explain" => "reviewables#explain",
@@ -745,6 +749,12 @@ Discourse::Application.routes.draw do
       get "#{root_path}/trusted-session" => "users#trusted_session"
       post "#{root_path}/confirm-session" => "users#confirm_session"
       post "#{root_path}/confirm-session/email-code" => "users#send_confirm_session_email_code"
+      post(
+        **{
+          "#{root_path}/confirm-session/second-factor" =>
+            "users#complete_confirm_session_second_factor",
+        }.merge(index == 1 ? { as: :confirm_session_second_factor } : {}),
+      )
 
       post "#{root_path}/second_factors" => "users#list_second_factors"
       put "#{root_path}/second_factor" => "users#update_second_factor"
@@ -1765,6 +1775,7 @@ Discourse::Application.routes.draw do
     get "/posts/:id/expand-embed" => "posts#expand_embed"
     get "/posts/:id/raw" => "posts#markdown_id"
     get "/posts/:id/raw-email" => "posts#raw_email"
+    get "/posts/:id/raw-email/preview" => "posts#raw_email_preview"
     get "raw/:topic_id(/:post_number)" => "posts#markdown_num"
 
     resources :invites, only: %i[create update destroy]
@@ -2118,6 +2129,7 @@ Discourse::Application.routes.draw do
     put "/sidebar_sections/:id/reorder" => "sidebar_sections#reorder"
     put "/sidebar_sections/:id/move_link" => "sidebar_sections#move_link"
 
+    post "/form-templates/render" => "form_templates#render_output"
     get "/form-templates/:id" => "form_templates#show"
     get "/form-templates" => "form_templates#index"
 

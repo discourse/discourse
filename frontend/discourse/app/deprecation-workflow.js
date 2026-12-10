@@ -317,10 +317,35 @@ const workflows = [
     handler: "silence",
     matchId: "deprecate-import-meta-from-ember",
   },
+  // A patch on a select-kit class that core has stopped rendering silently does nothing, so
+  // development fails loudly. Keep these above any broader `discourse.select-kit-rollout.*`
+  // entry: the first match wins.
+  {
+    handler: "throw",
+    matchId: "discourse.select-kit-rollout.modify-class",
+    env: "development",
+  },
+  // Production only logs retired select-kit patches and renders, so themes and plugins have time
+  // to migrate before admins are told.
+  {
+    handler: "log",
+    matchId: "discourse.select-kit-rollout.modify-class",
+    env: "production",
+  },
+  {
+    handler: "log",
+    matchId: "discourse.select-kit-rollout.legacy-render",
+    env: ["development", "production"],
+  },
   // The component is deprecated but still under test until it is removed.
   {
     handler: "silence",
     matchId: "discourse.ace-editor",
+    env: "qunit-test",
+  },
+  {
+    handler: "silence",
+    matchId: "discourse.d-time-input",
     env: "qunit-test",
   },
   // CRITICAL DEPRECATIONS that should trigger admin warnings,

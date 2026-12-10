@@ -670,8 +670,8 @@ export default class LocalVideoManager {
         track.contentHint = "motion";
       });
       return { manager, processed };
-    } catch {
-      liveLog.warn("[live] failed to start background blur");
+    } catch (error) {
+      liveLog.warn("[live] failed to start background blur", error);
       manager.teardown();
       return null;
     }

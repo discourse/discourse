@@ -25,6 +25,10 @@ ur:
         close: "بند کریں"
       fold:
         to: "کیلئے"
+      liquid:
+        sections:
+          tags: "ٹیگز"
+          filters: "فِلٹر"
     user_api_key:
       title: '"%{application_name} " کو مجاز بنائیں'
       authorize: "مجاز بنائیں"
@@ -394,6 +398,7 @@ ur:
       move_down: "نیچے جائیں"
       move_to_top: "اوپر جائیں"
       move_to_bottom: "نیچے جائیں"
+      move_to: "میں منتقل کریں"
       move_to_list: "%{list} میں منتقل کریں"
       position: "%{total} میں سے %{position}"
       at_start: "%{label} پہلے ہی پہلا ہے"
@@ -884,23 +889,6 @@ ur:
         reviewable_known_source: "%{reviewableType} ('%{pluginName}' اضافی سہولت سے)"
         ignore_all: "سب کو نظر انداز کریں"
         enable_plugins: "اضافی سہولتوں کو فعال کریں"
-      explain:
-        why: "وضاحت کریں کہ یہ شے آخر میں قطار میں کیوں داخل ہو گئی"
-        formula: "فارمولا"
-        subtotal: "جزوی میزان"
-        total: "حاصل جمع"
-        min_score_visibility: "نموداری کیلئے کم از کم اسکور"
-        score_to_hide: "دھاگے چھپانے کیلئے اسکور"
-        take_action_bonus:
-          name: "کارروائی کی"
-          title: "جب سٹاف کا ایک ممبر کارروائی کرنے کا انتخاب کرتا ہے تو فلَیگ کو بَونَس دیا جاتا ہے۔"
-        user_accuracy_bonus:
-          name: "صارف کی درستگی"
-          title: "جن اراکین کے فلَیگز کے ساتھ تاریخی طور پر اتفاق کیا گیا ہو انہیں بَونَس دیا جاتا ہے۔"
-        trust_level_bonus:
-          name: "اعتماد کی سطح"
-        type_bonus:
-          name: "قِسم بَونَس"
       revise_and_reject_post:
         title: "نظر ثانی"
         reason: "وجہ"
@@ -966,19 +954,6 @@ ur:
           reason_placeholder: "وجہ..."
           confirm_button: "ہٹانے کی تصدیق کریں"
           cancel_button: "منسوخ"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (آخری فلیگ)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (آخری %{count} فلیگ)"
-        agreed:
-          one: "%{count}٪ متفق"
-          other: "%{count}٪ متفق"
-        disagreed:
-          one: "%{count}٪ عدم اتفاق"
-          other: "%{count}٪ عدم اتفاق"
-        ignored:
-          one: "%{count}٪ نظر انداز"
-          other: "%{count}٪ نظر انداز"
       topics:
         topic: "موضوع"
         reviewable_count: "شمار"
@@ -1068,6 +1043,8 @@ ur:
         approve_post: "اس دھاگے کو منظور کریں؟"
         approve_topic: "اس موضوع کو منظور کریں؟"
       types:
+        reviewable_flagged_profile:
+          noun: "پروفائل"
         reviewable_flagged_post:
           title: "نشان زدہ دھاگہ"
           flagged_by: "کی طرف سے نشان دہی"
@@ -1213,6 +1190,8 @@ ur:
       this_weekend: "اس ہفتے کے آخر میں"
       start_of_next_business_week: "پیر"
       start_of_next_business_week_alt: "اگلے پیر"
+      start_of_next_business_week_saturday: "ہفتہ"
+      start_of_next_business_week_sunday: "اتوار"
       next_week: "اگلے ہفتے"
       two_weeks: "دو ہفتے"
       next_month: "اگلے ماہ"
@@ -1711,7 +1690,6 @@ ur:
         perm_default: "اطلاعات دکھائیں"
         perm_denied_btn: "اجازت نامنظور"
         perm_denied_expl: "آپ نے اطلاعات کے لئے اجازت دینے سے انکار کر دیا۔ اپنے براؤزر کی ترتیبات سے اطلاعات کی اجازت دیں۔"
-        disable: "اطلاعات کو غیر فعال کریں"
         enable: "اطلاعات کو فعال کریں"
         each_browser_note: "نوٹ: آپ کو اپنے استعمال کردہ ہر براؤزر پر اس ترتیب کو تبدیل کرنا ہوگا۔ اگر آپ اس ترتیب سے قطع نظر رکن مینو سے اطلاعات کو روکتے ہیں تو تمام اطلاعات غیر فعال ہو جائیں گی۔"
         consent_prompt: "جب لوگ آپ کے دھاگوں کا جواب دیں تو کیا آپ براہ راست اطلاعات چاہتے ہیں؟"
@@ -2093,7 +2071,6 @@ ur:
         never_used: "کبھی استعمال نہیں ہوا"
         not_allowed_error: "پاسکی رجسٹریشن کا عمل یا تو وقت ختم ہو گیا، منسوخ کر دیا گیا یا اس کی اجازت نہیں ہے۔"
         already_added_error: "آپ اس پاسکی کو پہلے ہی رجسٹر کر چکے ہیں۔ آپ کو اسے دوبارہ رجسٹر کرنے کی ضرورت نہیں ہے۔"
-        confirm_button: "یا پاسکی کا استعمال"
       change_about:
         title: "میرے بارے میں، کو تبدیل کریں"
         error: "اِس کو تبدیل کرنے میں ایک خرابی کا سامنا کرنا پڑا۔"
@@ -2492,6 +2469,10 @@ ur:
         cannot_send_password_reset_email: "پاس ورڈ ری سیٹ ای میل نہیں بھیجی جا سکی۔"
         instructions: "اس کارروائی کو مکمل کرنے کے لیے براہ کرم اپنی شناخت کی تصدیق کریں۔"
         fine_print: "ہم آپ سے اپنی شناخت کی تصدیق کرنے کے لیے کہہ رہے ہیں کیونکہ یہ ممکنہ طور پر حساس کارروائی ہے۔ ایک بار تصدیق ہو جانے کے بعد، آپ سے صرف چند گھنٹوں کی غیرفعالیت کے بعد دوبارہ تصدیق کرنے کے لیے کہا جائے گا۔"
+        confirm_code: "تصدیق کریں"
+        resend_code: "کوڈ دوبارہ بھیجیں"
+        resend_code_countdown: "کوڈ دوبارہ بھیجیں (%{count}س)"
+        code_resent: "ہم نے ایک نیا کوڈ بھیجا۔"
       password:
         title: "پاسورڈ"
         too_short:
@@ -2862,7 +2843,6 @@ ur:
       use_password_instead: "اس کے بجائے اپنےپاس ورڈ سے لاگ ان کریں"
       email_me_code: "مجھے ایک مرتبہ استعمال ہونے والا لاگ ان کوڈ ای میل کریں"
       signup_title: "اپنا اکاؤنٹ بنائیں"
-      signup_instructions: "اس فورم میں شمولیت کے لیے اپنا ای میل درج کریں۔ ہم آپ کو تصدیق کے لیے ایک کوڈ بھیجیں گے جس سے آپ کی شروعات ہو جائے گی!"
       user_fields_title: "تقریباً مکمل"
       user_fields_instructions: "چند مزید تفصیلات، آپ کے اکاؤنٹ کی تخلیق کو انجام دینے کے لیے۔"
       account_ready_continue: "جاری رکھیں"
@@ -3162,25 +3142,9 @@ ur:
       powered_by: "بدولت Klipy"
       no_results: "GIFs کی تلاش کے لیے اوپر ایک لفظ درج کریں۔"
       browse_categories: "زمرہ کے مطابق براؤز کریں"
-    codemirror:
-      expression:
-        sections:
-          recommended: "تجویز کردہ"
-          properties: "خصوصیات"
-          methods: "طریقہ ہائے کار"
-          metadata: "میٹا ڈیٹا"
-          globals: "عناصر العامہ"
-        methods:
-          string:
-            length: "سٹرنگ میں حروف کی تعداد۔"
-          array:
-            join: "تمام عناصر کی اسٹرنگ بناتا ہے"
-          date:
-            getFullYear: "یہ سال کو چار ہندسوں کی شکل میں لوٹاتا ہے۔"
-            getMonth: "مہینہ واپس کریں (0-11)۔"
-            getDate: "مہینہ کے دن (1-31) واپس کریں۔"
-            getHours: "گھنٹہ (0-23) واپس کریں۔"
-            getMinutes: "منٹ (0-59) واپس کریں۔"
+    composer_picker:
+      tabs:
+        gifs: "GIFs"
     composer:
       autocomplete:
         username_missing: "منتخب کردہ خودکار تکمیل کا نتیجہ اسمِ صارف سے عاری ہے۔"
@@ -3873,8 +3837,6 @@ ur:
         convert_to_public_topic: "عوامی موضوعات بنائیں"
         convert_to_private_message: "ذاتی پیغامات بنائیں"
         notification_level: "اطلاعات کو اپ ڈیٹ کریں"
-        change_notification_level: "نوٹیفیکیشن لیول تبدیل کریں"
-        choose_new_category: "موضوعات کیلئے نئے زمرہ کا انتخاب کریں:"
         selected_count:
           one: "%{count} کا انتخاب"
           other: "%{count} کا انتخاب"
@@ -4051,9 +4013,6 @@ ur:
       new_message: "نیا پیغام"
       add_to_reply: "جواب میں شامل کریں"
     topic:
-      filter_to:
-        one: "موضوع میں %{count} پوسٹ"
-        other: "ٹاپک میں %{count} پوسٹس"
       create: "نیا موضوع"
       create_shared_draft: "نیا مشترکہ مسودہ"
       create_long: "ایک نیا موضوع بنائیں"
@@ -5127,6 +5086,8 @@ ur:
         left:
           one: "%{count} باقی رہتا ہے..."
           other: "%{count} باقی رہتے ہیں..."
+    flagging_profile:
+      action: "نشان دہی"
     flagging_topic:
       title: "ہماری کمیونٹی کو با تہذیب رکھنے کا شکریہ!"
       action: "ٹاپک فلَیگ کریں"
@@ -6688,7 +6649,7 @@ ur:
             trust_level_pipeline:
               title: "فعالیت کے درجات کا کھاتہ"
               trust_levels:
-                "0": "نوارد"
+                "0": "نووارد"
                 "1": "آشنا"
                 "2": "معتمد"
                 "3": "معتبر"
@@ -7015,7 +6976,6 @@ ur:
         save: "محفوظ کریں"
         cancel: "منسوخ"
         continue: "جاری رکھی"
-        copy_key: "کاپی"
         back: "اے پی آئی کلیدیں پر واپس جائیں"
         revoke: "منسوخ کریں"
         undo_revoke: "منسوخی واپس لیں"
@@ -7051,7 +7011,6 @@ ur:
         user_placeholder: رکن نام درج کریں۔
         description_placeholder: اس چابی کو کس کام کے لیے استعمال کیا جائے گا؟
         save: محفوظ کریں
-        new_key: نئی API چابی
         revoked: منسوخ
         delete: مستقل طور پر حذف کریں
         not_shown_again: یہ چابی دوبارہ نہیں دکھائی جائے گی۔ یقینی بنائیں کہ آپ جاری رکھنے سے پہلے ایک کاپی کرلیں۔
@@ -7429,20 +7388,15 @@ ur:
             title: "مزید اختیارات"
         themes_and_components:
           breadcrumb_title: "مرضی کے مطابق بنائیں"
-          install: "انسٹال"
           theme_site_settings:
             title: "سائٹ تھیم کی ترتیبات"
           themes:
             title: "تِھیمز"
-            themes_intro: "شروع کرنے کے لیے ایک نئی تھیم انسٹال کریں، یا ان وسائل کا استعمال کرتے ہوئے شروع سے اپنی تخلیق کریں۔"
-            new_theme: "نئی تھیم"
             back: "تھیمز پر واپسی"
             install: "انسٹال"
           components:
             title: "اجزاء"
             description: "تبدیلیاں جو آپ کے فورم کے ڈیزائن کے سطحی عناصر کو تبدیل، یا اضافی فرنٹ اینڈ خصوصیات شامل کرتی ہیں۔"
-            components_intro: "شروع کرنے کے لیے ایک نیا جزو انسٹال کریں، یا ان وسائل کا استعمال کرتے ہوئے شروع سے اپنا تخلیق کریں۔"
-            new_component: "نیا جزو"
             back: "اجزاء پر واپسی"
             install: "انسٹال"
             name: "نام"
@@ -7630,7 +7584,6 @@ ur:
         install: "انسٹال"
         delete: "حذف کریں"
         delete_confirm: 'کیا آپ واقعی "%{theme_name}" مٹانا چاہتے ہیں؟'
-        bulk_delete: "کیا آپ پر یقین ہیں؟"
         color: "رنگ"
         opacity: "دھندلاپن"
         copy: "نقل"
@@ -7669,9 +7622,6 @@ ur:
           themes_intro: " شروعات کیلئے، ایک موجودہ تھیم منتخب کریں یا ایک نئی انسٹال کریں"
           themes_intro_new: "شروع کرنے کے لیے ایک نئی تھیم انسٹال کریں، یا ان وسائل کا استعمال کرتے ہوئے ابتداء سے اپنی تخلیق کریں۔"
           components_intro_new: "شروع کرنے کے لیے ایک نیا جزو انسٹال کریں، یا ان وسائل کا استعمال کرتے ہوئے شروع سے اپنا تخلیق کریں۔"
-          beginners_guide_title: "Discourse تِھیمز کا استعمال کرنے کیلئے ابتدائی رہنمائی"
-          developers_guide_title: "Discourse تِھیمز کیلئے ڈویلپر رہنمائی"
-          browse_themes: "کمیونٹی تِھیمز دیکھیں"
           install_more_themes: "مزید تھیمز انسٹال کریں"
           customize_desc: "مرضی کے مطابق بنائیں:"
           title: "تِھیمز"
@@ -7723,16 +7673,9 @@ ur:
           setting_was_saved: "تھیم کی سیٹنگ محفوظ ہو گئی"
           inactive_components: "غیر استعمال شدہ کمپنَینٹ:"
           cancel: "منسوخ"
-          broken_theme_tooltip: "اِس تِھیم کے CSS، HTML یا YAML میں غلطیاں موجود ہیں"
           broken_theme: "خراب تھیم کو غیر فعال کریں"
-          disabled_component_tooltip: "یہ کمپنَینٹ غیر فعال کردیا گیا ہے"
-          default_theme_tooltip: "یہ تِھیم سائٹ کی ڈیفالٹ تِھیم ہے"
           updates_available_tooltip: "اِس تِھیم کیلئے اَپ ڈیٹس دستیاب ہیں۔"
           update_available: "اپ ڈیٹ کی ضرورت ہے"
-          and_x_more:
-            one: "اور %{count} مزید۔"
-            other: "اور %{count} مزید۔"
-          collapse: بند کریں
           uploads: "اَپ لوڈز"
           no_uploads: "آپ اپنی تِھیم کے ساتھ منسلک اثاثے، جیسے کہ فونٹ اور تصاویر، اَپ لوڈ کر سکتے ہیں"
           add_upload: "اَپ لوڈ شامل کریں"
@@ -8468,7 +8411,6 @@ ur:
         admin: "منتظم؟"
         suspended: "معطل کردہ؟"
         staged: "عارضی؟"
-        show_admin_profile: "منتظم"
         manage_user: "صارف کا نظم کریں"
         show_public_profile: "پبلک پروفائل دکھائیں"
         action_logs: "عوامل کے لاگز"
@@ -8614,10 +8556,7 @@ ur:
         confirm_cancel_penalty: "کیا آپ واقعی جرمانہ رد کرنا چاہتے ہیں؟"
         trust_level_2_users: "فعالیت کے درجہ 2 پہ اراکین"
         trust_level_3_requirements: "فعالیت کے درجہ 3 تقاضے"
-        trust_level_locked_tip: "فعالیت کا درجہ مقفل ہے، سسٹم رکن کو فروغ یا تنزلی نہیں کرے گا"
-        trust_level_unlocked_tip: "فعالیت کا درجہ غیر مقفل ہے، سسٹم رکن کو فروغ یا تنزلی کر سکتا ہے۔"
-        lock_trust_level: "فعالیت کا درجہ بند"
-        unlock_trust_level: "فعالیت کا درجہ کھولیں"
+        trust_level_automatic: "خود کار طریقے سے"
         silenced_count: "خاموش"
         suspended_count: "معطل کردہ"
         last_six_months: "گزشتہ 6 ماہ"
@@ -8744,6 +8683,36 @@ ur:
             label: "ایموجی شامل کریں"
         nav_title: "ترتیبات"
         no_results: "کوئی نتائج نہیں پائے گئے۔"
+        sections:
+          ungrouped: "دیگر"
+        units:
+          days:
+            one: "دن"
+            other: "دن"
+          hours:
+            one: "گھنٹہ"
+            other: "گھنٹے"
+          minutes:
+            one: "منٹ"
+            other: "منٹ"
+          months:
+            one: "ماہ"
+            other: "مہینے"
+          percent:
+            one: "فیصد"
+            other: "فیصد"
+          posts:
+            one: "دھاگہ"
+            other: "پوسٹ`"
+          tags:
+            one: "ٹیگ"
+            other: "ٹیگز"
+          topics:
+            one: "موضوع"
+            other: "موضوعات"
+          users:
+            one: "رکن"
+            other: "اراکین"
         clear_filter: "صاف کریں"
         add_url: "URL شامل کریں"
         add_host: "ہَوسٹ شامل کریں"

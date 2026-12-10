@@ -634,6 +634,33 @@ RSpec.describe PostsController do
         expect(post2.reload.deleted_at).to be_present
       end
 
+      context "when the author can no longer see the topic" do
+        fab!(:author) { Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true) }
+        fab!(:restricted_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+        fab!(:author_topic) do
+          Fabricate(:topic, user: author, category: Fabricate(:category), created_at: 1.hour.ago)
+        end
+        fab!(:author_post) { Fabricate(:post, topic: author_topic, user: author, post_number: 1) }
+
+        before do
+          author_topic.update!(posts_count: 1)
+          sign_in(admin)
+          put "/t/#{author_topic.id}.json", params: { category_id: restricted_category.id }
+          sign_in(author)
+        end
+
+        it "does not delete the first post of the topic" do
+          original_raw = author_post.reload.raw
+
+          delete "/posts/destroy_many.json", params: { post_ids: [author_post.id] }
+
+          expect(response.status).to eq(403)
+          expect(author_post.reload.user_deleted).to eq(false)
+          expect(author_post.raw).to eq(original_raw)
+          expect(author_topic.reload.closed?).to eq(false)
+        end
+      end
+
       # bookmark
       it "triggers DiscourseEvent with :posts_destroyed and correct params" do
         sign_in(poster)
@@ -1070,6 +1097,27 @@ RSpec.describe PostsController do
         expect(response.status).to eq(200), response.body
         expect(response.parsed_body["post"]["raw"]).to eq("x")
         expect(small_action.reload.edit_reason).to eq("a" * 1000)
+      end
+
+      it "runs other Post validations while allowing blank small action edits" do
+        small_action = Fabricate(:small_action, user: user, raw: "some custom reason")
+        Post.define_method(:custom_small_action_check) do
+          errors.add(:base, "blocked") if raw == "blocked"
+        end
+        Post.validate(:custom_small_action_check)
+
+        put "/posts/#{small_action.id}.json", params: { post: { raw: "blocked" } }
+        expect(response.status).to eq(422)
+        expect(small_action.reload.raw).to eq("some custom reason")
+
+        put "/posts/#{small_action.id}.json", params: { post: { raw: "" } }
+        expect(response.status).to eq(200)
+        expect(small_action.reload.raw).to eq("")
+      ensure
+        Post.skip_callback(:validate, :before, :custom_small_action_check)
+        if Post.method_defined?(:custom_small_action_check)
+          Post.undef_method(:custom_small_action_check)
+        end
       end
 
       it "supports updating posts in deleted topics" do
@@ -5563,6 +5611,93 @@ RSpec.describe PostsController do
     end
   end
 
+  describe "#raw_email_preview" do
+    let(:html) { "<p>Received by email.</p>" }
+    let(:raw) { "Content-Type: text/html; charset=UTF-8\r\n\r\n#{html}" }
+
+    it "serves the decoded HTML as an isolated printable document" do
+      post = Fabricate(:post, raw_email: raw)
+      sign_in(moderator)
+
+      get "/posts/#{post.id}/raw-email/preview"
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("text/html")
+      expect(Nokogiri::HTML5.parse(response.body).at_css("body[tabindex='0'] p").text).to eq(
+        "Received by email.",
+      )
+      expect(response.headers["Content-Security-Policy"].split("; ")).to include(
+        "sandbox allow-modals",
+        "default-src 'none'",
+        "img-src data:",
+        "style-src 'unsafe-inline'",
+        "frame-ancestors 'self'",
+      )
+      expect(response.headers["Cache-Control"]).to include("no-store")
+      expect(response.headers["Referrer-Policy"]).to eq("no-referrer")
+      expect(response.headers["X-DNS-Prefetch-Control"]).to eq("off")
+    end
+
+    it "returns 404 for an email without an HTML part" do
+      post = Fabricate(:post, raw_email: "Content-Type: text/plain\r\n\r\nPlain text only")
+      sign_in(moderator)
+
+      get "/posts/#{post.id}/raw-email/preview"
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "expands embedded images only in the HTML preview and preserves the source for download" do
+      image = file_from_fixtures("smallest.png", "images").read
+      mail = Mail.new
+      mail.attachments.inline["map.png"] = {
+        content: image,
+        mime_type: "image/png",
+        content_id: "map@example.test",
+      }
+      mail.html_part =
+        Mail::Part.new(
+          content_type: "text/html",
+          body: '<img src="CID:map%40example.test"><img src="cid:missing">',
+        )
+      post = Fabricate(:post, raw_email: mail.encoded)
+      sign_in(moderator)
+
+      get "/posts/#{post.id}/raw-email.json"
+      expect(response).to have_http_status(:ok)
+      json = response.parsed_body
+      expect(json["raw_email"]).to eq(post.raw_email)
+      expect(json["html_part"]).to eq(mail.html_part.decoded)
+
+      get "/posts/#{post.id}/raw-email/preview"
+      expect(response).to have_http_status(:ok)
+      expect(Nokogiri::HTML5.parse(response.body).css("img").pluck("src")).to eq(
+        ["data:image/png;base64,#{Base64.strict_encode64(image)}", "cid:missing"],
+      )
+    end
+
+    it "requires permission to view raw email" do
+      post = Fabricate(:post, raw_email: raw)
+      sign_in(user)
+
+      get "/posts/#{post.id}/raw-email/preview"
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).not_to include(html)
+    end
+
+    it "requires access to the post even when the viewer can read raw emails" do
+      post =
+        Fabricate(:private_message_post, user: user, recipient: Fabricate(:user), raw_email: raw)
+      sign_in(moderator)
+
+      get "/posts/#{post.id}/raw-email/preview"
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).not_to include(html)
+    end
+  end
+
   describe "#locked" do
     before { sign_in(moderator) }
 
@@ -5749,6 +5884,17 @@ RSpec.describe PostsController do
             request
             expect(pending_posts.pluck("id")).to contain_exactly(*owner_pending_posts.map(&:id))
             expect(pending_posts).to all include(*expected_keys)
+          end
+
+          it "omits the author's name when `enable_names` is false" do
+            SiteSetting.enable_names = false
+
+            request
+
+            expect(pending_posts.pluck("id")).to contain_exactly(*owner_pending_posts.map(&:id))
+            expect(pending_posts).to all include(*(expected_keys - %w[name]))
+            expect(pending_posts.pluck("username")).to all eq(user.username)
+            expect(pending_posts.pluck("name")).to all be_nil
           end
         end
 

@@ -43,6 +43,7 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       payload: {
         agent_name: ai_agent.name,
         llm_model_id: llm_model.id,
+        visibility_user_id: requester.id,
       },
     )
   end
@@ -82,7 +83,7 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       expect(prompts.size).to eq(1)
       decision = JSON.parse(prompts.first.messages.last[:content])
       expect(decision).to include(
-        "tool" => "create_category",
+        "tool" => "discourse_create_category",
         "decision" => "approved",
         "result" =>
           include(
@@ -133,7 +134,7 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       reviewable.perform(admin, :approve, post_id: approval_post.id)
       next_tool_call =
         DiscourseAi::Completions::ToolCall.new(
-          name: "create_category",
+          name: "discourse_create_category",
           id: "create-next-category",
           parameters: {
             name: "Feature requests",
@@ -148,6 +149,7 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       next_reviewable = ReviewableAiToolAction.order(:id).last
       next_approval_post = topic.posts.order(:post_number).last
       expect(next_reviewable).to be_pending
+      expect(next_reviewable.payload["visibility_user_id"]).to eq(requester.id)
       expect(next_approval_post.id).to eq(approval_post.id)
       expect(next_approval_post.raw).to include(
         "data-ai-tool-approval-reviewable-id='#{reviewable.id}'",
@@ -203,6 +205,72 @@ RSpec.describe Jobs::ResumeAiToolApproval do
 
       expect { job.execute(reviewable_id: reviewable.id) }.not_to change { topic.posts.count }
       expect(reviewable.reload.payload["continuation_started_at"]).to be_nil
+    end
+
+    it "skips continuation when the recorded visibility user cannot see the post" do
+      stranger = Fabricate(:user)
+      reviewable.update!(payload: reviewable.payload.merge("visibility_user_id" => stranger.id))
+      reviewable.perform(admin, :reject, post_id: approval_post.id)
+
+      expect(stranger.guardian.can_see?(approval_post)).to eq(false)
+      expect { job.execute(reviewable_id: reviewable.id) }.not_to change { topic.posts.count }
+      expect(reviewable.reload.payload["continuation_started_at"]).to be_nil
+    end
+
+    it "skips continuation for approvals without a recorded visibility user" do
+      approval_post.custom_fields[
+        DiscourseAi::AiBot::POST_AI_AGENT_AUTHORIZATION_USER_ID_FIELD
+      ] = admin.id
+      approval_post.save_custom_fields
+      reviewable.update!(payload: reviewable.payload.except("visibility_user_id"))
+      reviewable.perform(admin, :reject, post_id: approval_post.id)
+
+      DiscourseAi::Completions::Llm.with_prepared_responses(["Noted."]) do
+        expect { job.execute(reviewable_id: reviewable.id) }.not_to change {
+          approval_post.reload.raw
+        }
+      end
+      expect(reviewable.reload.payload["continuation_started_at"]).to be_nil
+    end
+
+    context "with a hidden post in the topic" do
+      fab!(:hidden_post) do
+        Fabricate(:post, topic: topic, user: admin, raw: "HIDDEN-CANARY is the door code")
+      end
+
+      before do
+        Group.refresh_automatic_groups_for_user!(ai_agent.user)
+        hidden_post.hide!(PostActionType.types[:inappropriate])
+      end
+
+      def continuation_prompt_text
+        prompts = nil
+        DiscourseAi::Completions::Llm.with_prepared_responses(["Noted."]) do |_, _, captured|
+          job.execute(reviewable_id: reviewable.id)
+          prompts = captured
+        end
+        prompts.first.messages.map { |message| message[:content].to_s }.join("\n")
+      end
+
+      it "builds the continuation prompt with the requester's visibility" do
+        reviewable.perform(admin, :reject, post_id: approval_post.id)
+        expect(ai_agent.user.guardian.can_see?(hidden_post)).to eq(true)
+
+        prompt_text = continuation_prompt_text
+        expect(prompt_text).to include(source_post.raw)
+        expect(prompt_text).not_to include("HIDDEN-CANARY")
+      end
+
+      it "filters by the recorded visibility user rather than the authorization user" do
+        approval_post.custom_fields[
+          DiscourseAi::AiBot::POST_AI_AGENT_AUTHORIZATION_USER_ID_FIELD
+        ] = admin.id
+        approval_post.save_custom_fields
+        reviewable.perform(admin, :reject, post_id: approval_post.id)
+        expect(admin.guardian.can_see?(hidden_post)).to eq(true)
+
+        expect(continuation_prompt_text).not_to include("HIDDEN-CANARY")
+      end
     end
 
     it "skips continuation when the agent is no longer available to the requester" do
@@ -301,7 +369,7 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       tool_calls =
         ["First category", "Second category"].map do |name|
           DiscourseAi::Completions::ToolCall.new(
-            name: "create_category",
+            name: "discourse_create_category",
             id: name.parameterize,
             parameters: {
               name: name,

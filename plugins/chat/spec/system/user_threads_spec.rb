@@ -153,9 +153,7 @@ RSpec.describe "User threads" do
 
       expect(user_threads_page).to have_threads(count: 10)
 
-      page.execute_script(
-        "document.querySelector('.chat-drawer-content').scrollTo(0, document.querySelector('.chat-drawer-content').scrollHeight)",
-      )
+      user_threads_page.scroll_to_last_thread
 
       expect(user_threads_page).to have_threads(count: 11)
     end

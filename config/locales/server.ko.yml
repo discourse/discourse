@@ -1292,7 +1292,6 @@ ko:
       queue_size: "큐 작업의 수가 %{queue_size} 개 입니다. 작업의 수가 너무 많습니다. Sidekiq에 문제가 있을 수 있습니다. Sidekiq Worker를 더 추가하세요."
       ram: "서버가 총 메모리 1 GB 미만으로 구동 중입니다. 최소 1 GB의 메모리를 권장합니다."
       s3_cdn: '서버가 S3에 파일을 업로드하도록 구성되어 있지만 S3 CDN이 구성되어 있지 않습니다. 이로 인해 S3 비용이 많이 들고 사이트 성능이 저하 될 수 있습니다. <a href="https://meta.discourse.org/t/-/148916" target="_blank">자세한 내용은 "Using Object Storage for Uploads"을 참조하십시오</a>.'
-      image_magick: '서버가 큰 이미지의 축소판을 만들도록 구성되었지만 ImageMagick이 설치되지 않았습니다. 자주 사용하는 패키지 관리자를 사용하여 ImageMagick을 설치하거나 <a href="https://www.imagemagick.org/script/download.php" target="_blank">최신 릴리스를 다운로드하십시오</a> .'
       failing_emails: '실패한 %{num_failed_jobs} 이메일 작업이 있습니다. app.yml을 확인하고 메일 서버 설정이 올바른지 확인하십시오. <a href="%{base_path}/sidekiq/retries" target="_blank">Sidekiq의 실패한 작업을 참조하십시오</a> .'
       subfolder_ends_in_slash: "서브폴더 설정이 정확하지 않습니다. DISCOURSE_RELATIVE_URL_ROOT 다음에 슬래시가 있습니다."
       email_polling_errored_recently:
@@ -1310,7 +1309,6 @@ ko:
     censored_words: "&#9632;&#9632;&#9632;&#9632;로 자동 대체되는 단어"
     delete_old_hidden_posts: "30일 이상 숨겨진 게시물은 자동으로 삭제됩니다."
     default_locale: "이 Discourse 인스턴스의 디폴트 언어입니다. <a href='%{base_path}/admin/customize/site_texts' target='_blank'>사용자 지정 / 텍스트</a>에서 시스템 생성 카테고리 및 주제의 텍스트를 대체할 수 있습니다."
-    allow_user_locale: "사용자가 자체 인터페이스 환경설정을 선택하도록 허용"
     support_mixed_text_direction: "왼쪽에서 오른쪽 및 오른쪽에서 왼쪽으로 혼합 된 텍스트 방향을 지원합니다"
     max_post_length: "게시물에 허용되는 최대 문자 수"
     show_topic_featured_link_in_digest: "다이제스트 메일에 주제 추천 링크를 표시합니다."
@@ -1815,7 +1813,6 @@ ko:
       pop3_polling_password_is_empty: "POP3 폴링을 활성화하기 전에 'pop3 폴링 비밀번호'를 설정해야 합니다."
       pop3_polling_authentication_failed: "POP3 인증에 실패했습니다. POP3 크리덴셜을 확인하세요."
       reply_by_email_address_is_empty: "이메일로 회신을 활성화하기 전에 '이메일 주소로 회신'을 설정해야 합니다."
-      user_locale_not_enabled: "이 설정을 활성화하기 전에 먼저 '사용자 로캘 허용'을 활성화해야 합니다."
       invalid_regex: "허용되지 않거나 유효하지 않은 정규식입니다."
       email_editable_enabled: "이 설정을 활성화하기 전에 '이메일 편집 가능'을 비활성화해야 합니다."
       staged_users_disabled: "이 설정을 활성화하기 전에 먼저 '스테이징된 사용자'를 활성화해야 합니다."
@@ -3115,7 +3112,6 @@ ko:
     file_missing: "업로드할 파일을 제공해야 합니다."
     empty: "파일이 비어 있습니다."
     failed: "업로드하지 못했습니다. 다시 시도하세요."
-    png_to_jpg_conversion_failure_message: "PNG에서 JPG로 변환 중에 오류가 발생했습니다."
     optimize_failure_message: "업로드된 이미지를 최적화하는 중에 오류가 발생했습니다."
     download_failure: "외부 공급자로부터 파일을 다운로드하지 못했습니다."
     create_multipart_failure: "외부 저장소에서 멀티파트 업로드를 생성하지 못했습니다."

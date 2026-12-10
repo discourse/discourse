@@ -35,7 +35,7 @@ module JsonApiKit
         end
       end
 
-      def links = { self: urls.for(record).to_s }
+      def links = RecordAddress.for(record, urls:).resource_links
     end
   end
 end

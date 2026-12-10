@@ -66,6 +66,28 @@ RSpec.describe SystemMessage do
       expect(UserArchivedMessage.where(user_id: system_user.id, topic_id: topic.id).count).to eq(0)
     end
 
+    it "renders email_preview in the recipient locale" do
+      SiteSetting.allowed_user_locales = "all"
+      user_de = Fabricate(:user, locale: "de")
+      I18n.exists?("system_messages.welcome_invite.preview", :de)
+      I18n.backend.store_translations(
+        :de,
+        system_messages: {
+          welcome_invite: {
+            text_body_template: "Preview: %{email_preview}",
+          },
+        },
+      )
+
+      post = SystemMessage.create_from_system_user(user_de, :welcome_invite)
+
+      expect(post.raw).to eq(
+        "Preview: #{I18n.t("system_messages.welcome_invite.preview", locale: :de, site_name: SiteSetting.title)}",
+      )
+    ensure
+      I18n.reload!
+    end
+
     it "allows message_title and message_raw ops to override content" do
       user = Fabricate(:user)
       system_user = Discourse.system_user

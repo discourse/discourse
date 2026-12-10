@@ -830,6 +830,7 @@ describe "MCP transport" do
   end
 
   it "records at most one rate-limit audit event per client each minute" do
+    freeze_time
     SiteSetting.mcp_global_rate_limit_per_minute = 10
     RateLimiter.enable
 

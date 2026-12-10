@@ -15,6 +15,10 @@ pt:
         close: "Fechar"
       fold:
         to: "para"
+      liquid:
+        sections:
+          tags: "etiquetas"
+          filters: "Filtros"
     user_api_key:
       authorize: "Autorizar"
       deny: "Cancelar"
@@ -328,6 +332,7 @@ pt:
       removed: "Removeu %{label}"
       move_up: "Mover para cima"
       move_down: "Mover para baixo"
+      move_to: "mover para"
       position: "%{position} de %{total}"
     emails_are_disabled: "Todas as mensagens a enviar foram globalmente desativadas por um administrador. Não será enviada nenhuma mensagem de notificações."
     emails_are_disabled_non_staff: "Mensagem a enviar foi desativado para os utilizadores que não são funcionários."
@@ -706,23 +711,6 @@ pt:
         reviewable_known_source: "%{reviewableType} (do plugin '%{pluginName}')"
         ignore_all: "Ignora tudo"
         enable_plugins: "Ativar os plugins"
-      explain:
-        why: "explique por que este item acabou na fila"
-        formula: "Fórmula"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Pontuação Mínima para Visibilidade"
-        score_to_hide: "Pontuação para Ocultar Post"
-        take_action_bonus:
-          name: "tomou medidas"
-          title: "Quando um membro da equipa decide atuar, a sinalização recebe um bónus."
-        user_accuracy_bonus:
-          name: "precisão do utilizador"
-          title: "Os utilizadores com um histórico de sinalizações concordantes obtêm um bónus."
-        trust_level_bonus:
-          name: "nível de confiança"
-        type_bonus:
-          name: "tipo de bónus"
       revise_and_reject_post:
         title: "Rever"
         reason: "Motivo"
@@ -776,19 +764,6 @@ pt:
           reason_placeholder: "Motivo..."
           confirm_button: "Confirmar a remoção"
           cancel_button: "Cancelar"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (da última sinalização)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (das últimas %{count} sinalizações)"
-        agreed:
-          one: "%{count}% concorda"
-          other: "%{count}% concordam"
-        disagreed:
-          one: "%{count}% discorda"
-          other: "%{count}% discordam"
-        ignored:
-          one: "%{count}% ignora"
-          other: "%{count}% ignoram"
       topics:
         topic: "Tópico"
         reviewable_count: "Contagem"
@@ -874,6 +849,8 @@ pt:
         delimiter: "ou"
         something_else_wrong: "Há algum problema com este %{reviewable_type}?"
       types:
+        reviewable_flagged_profile:
+          noun: "perfil"
         reviewable_flagged_post:
           title: "Publicação Sinalizada"
           flagged_by: "Sinalizado por"
@@ -987,6 +964,8 @@ pt:
       this_weekend: "Este fim de semana"
       start_of_next_business_week: "Segunda-feira"
       start_of_next_business_week_alt: "Próxima Segunda-feira"
+      start_of_next_business_week_saturday: "Sábado"
+      start_of_next_business_week_sunday: "Domingo"
       next_week: "Próxima semana"
       two_weeks: "Duas semanas"
       next_month: "Próximo mês"
@@ -1817,7 +1796,6 @@ pt:
         never_used: "Nunca usado"
         not_allowed_error: "O processo de registo da senha expirou, foi cancelado ou não é permitido."
         already_added_error: "Já registou esta senha. Não precisa de a registar novamente."
-        confirm_button: "ou utilize uma senha"
       change_about:
         title: "Modificar Sobre Mim"
         error: "Ocorreu um erro ao modificar este valor."
@@ -2188,6 +2166,7 @@ pt:
         cannot_send_password_reset_email: "Não foi possível enviar o e-mail de redefinição da senha."
         instructions: "Por favor, confirme a sua identidade para completar esta ação."
         fine_print: "Pedimos que confirme a sua identidade, pois esta é uma ação potencialmente sensível. Após a autenticação, só será solicitado a autenticar-se novamente após algumas horas de inatividade."
+        confirm_code: "Confirmar"
       password:
         title: "Palavra-passe"
         too_short:
@@ -3256,8 +3235,6 @@ pt:
         toggle: "ativar seleção em massa de tópicos"
         actions: "Ações em Massa"
         move_messages_to_inbox: "Mover para a Caixa de Entrada"
-        change_notification_level: "Alterar Nível de Notificação"
-        choose_new_category: "Escolha a nova categoria para os tópicos:"
         progress:
           one: "Progresso: <strong>%{count}</strong> tópico"
           other: "Progresso: <strong>%{count}</strong> tópicos"
@@ -3314,9 +3291,6 @@ pt:
       new_topic: "Novo tópico"
       new_message: "Nova mensagem"
     topic:
-      filter_to:
-        one: "%{count} publicação no tópico"
-        other: "%{count} publicações no tópico"
       create: "Novo Tópico"
       create_long: "Criar um novo tópico"
       open_draft: "Abrir Rascunho"
@@ -4108,6 +4082,8 @@ pt:
         left:
           one: "%{count} restante"
           other: "%{count} restantes"
+    flagging_profile:
+      action: "Sinalizar"
     flagging_topic:
       action: "Denunciar Tópico"
       notify_action: "Mensagem"
@@ -5085,7 +5061,6 @@ pt:
         save: "Guardar"
         cancel: "Cancelar"
         continue: "Continuar"
-        copy_key: "Copiar"
         revoke: "Revogar"
         revoked: "Revogado"
       api:
@@ -5108,7 +5083,6 @@ pt:
         user_placeholder: Digite o nome de usuário
         description_placeholder: Para que essa chave será usada?
         save: Guardar
-        new_key: Nova Chave de API
         revoked: Revogado
         not_shown_again: Esta chave não será exibida novamente. Certifique-se de tirar uma cópia antes de continuar.
         continue: Continuar
@@ -5261,7 +5235,6 @@ pt:
           delete: "Eliminar"
         themes_and_components:
           breadcrumb_title: "Personalizar"
-          install: "Instalar"
           themes:
             title: "Temas"
             install: "Instalar"
@@ -5410,9 +5383,6 @@ pt:
           theme_name: "Nome do tema"
           component_name: "Nome do componente"
           themes_intro: "Selecione um tema existente ou instale um novo para começar"
-          beginners_guide_title: "Guia para iniciantes ao uso de Temas do Discourse"
-          developers_guide_title: "Guia para desenvolvedores de Temas do Discourse"
-          browse_themes: "Navegue pelos temas da comunidade"
           customize_desc: "Personalizar:"
           title: "Temas"
           create: "Criar"
@@ -5447,7 +5417,6 @@ pt:
           convert_theme_alert: "Tem certeza de que deseja converter este tema em componente? Ele será removido como superior de %{relatives}."
           convert_theme_alert_generic: "Tem certeza de que deseja converter este tema em componente?"
           cancel: "Cancelar"
-          collapse: Colapsar
           uploads: "Uploads"
           upload: "Carregar"
           discard: "Descartar"
@@ -5846,7 +5815,6 @@ pt:
         admin: "Administração?"
         suspended: "Suspendido?"
         staged: "Temporário?"
-        show_admin_profile: "Administração"
         show_public_profile: "Mostrar Perfil Público"
         ip_lookup: "Pesquisa de IP"
         log_out: "Sair"
@@ -5933,9 +5901,7 @@ pt:
         suspend_modal_title: "Utilizador Suspenso"
         trust_level_2_users: "Utilizadores no Nível de Confiança 2"
         trust_level_3_requirements: "Requisitos do Nível de Confiança 3"
-        trust_level_locked_tip: "o Nível de Confiança está bloqueado, o sistema não irá promover ou despromover o utilizador"
-        lock_trust_level: "Bloquear Nível de Confiança"
-        unlock_trust_level: "Desbloquear Nível de Confiança"
+        trust_level_automatic: "Automático"
         silenced_count: "Silenciado"
         suspended_count: "Suspenso"
         other_matches_list:
@@ -6030,6 +5996,33 @@ pt:
       site_settings:
         nav_title: "Configurações"
         no_results: "Não foi encontrado nenhum resultado."
+        sections:
+          ungrouped: "Outro"
+        units:
+          days:
+            one: "dia"
+            other: "dias"
+          hours:
+            one: "hora"
+            other: "horas"
+          minutes:
+            one: "minuto"
+            other: "minutos"
+          months:
+            one: "mês"
+            other: "meses"
+          posts:
+            one: "publicação"
+            other: "mensagens"
+          tags:
+            one: "etiqueta"
+            other: "etiquetas"
+          topics:
+            one: "tópico"
+            other: "tópicos"
+          users:
+            one: "utilizador"
+            other: "utilizadores"
         clear_filter: "Remover"
         add_url: "adicionar URL"
         add_host: "adicionar host"

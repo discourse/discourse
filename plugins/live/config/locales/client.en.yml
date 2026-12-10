@@ -470,7 +470,7 @@ en:
           remove: "Remove"
           creator: "Creator"
       call:
-        button: "Call"
+        call_user: "Call %{username}"
         calling: "Calling %{username}…"
         incoming_title: "Incoming call"
         incoming_state: "is calling you…"
@@ -621,3 +621,8 @@ en:
       types:
         reviewable_live_user:
           title: "Flagged live room participant"
+    keyboard_shortcuts_help:
+      live:
+        title: "Live"
+        toggle_mute: "Mute or unmute microphone"
+        toggle_camera: "Turn camera on or off"
