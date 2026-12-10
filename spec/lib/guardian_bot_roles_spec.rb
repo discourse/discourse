@@ -41,5 +41,26 @@ RSpec.describe Guardian do
       expect(guardian.can_revoke_moderation?(human)).to eq(false)
       expect(Discourse.system_user.guardian.can_revoke_admin?(admin)).to eq(true)
     end
+
+    it "does not allow bots other than system to manage external ids or strip auth factors" do
+      SiteSetting.discourse_connect_url = "https://www.example.com/sso"
+      SiteSetting.discourse_connect_secret = "x" * 10
+      SiteSetting.enable_discourse_connect = true
+
+      bot.grant_admin!
+      bot_guardian = bot.guardian
+
+      expect(bot_guardian.can_manage_external_ids?).to eq(false)
+      expect(bot_guardian.can_disable_second_factor?(human)).to eq(false)
+      expect(bot_guardian.can_delete_sso_record?(human)).to eq(false)
+      expect(bot_guardian.can_delete_user_associated_accounts?(human)).to eq(false)
+
+      [admin.guardian, Discourse.system_user.guardian].each do |privileged_guardian|
+        expect(privileged_guardian.can_manage_external_ids?).to eq(true)
+        expect(privileged_guardian.can_disable_second_factor?(human)).to eq(true)
+        expect(privileged_guardian.can_delete_sso_record?(human)).to eq(true)
+        expect(privileged_guardian.can_delete_user_associated_accounts?(human)).to eq(true)
+      end
+    end
   end
 end

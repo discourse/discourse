@@ -186,5 +186,19 @@ RSpec.describe BotAdminConfirmationsController do
       expect(response.body).to include(I18n.t("bot_roles.confirm.expired"))
       expect(bot.reload).not_to be_admin
     end
+
+    it "rejects confirmation if the actor is demoted after loading the confirmation" do
+      sign_in(admin)
+      link = request_admin(timeframe: "week")
+      sign_out
+      token = link.split("/").last
+      confirmation = BotAdminConfirmation.find!(token)
+      BotAdminConfirmation.stubs(:find!).with(token).returns(confirmation)
+      User.where(id: admin.id).update_all(admin: false)
+
+      post "#{link}.json"
+      expect(response).to have_http_status(:forbidden)
+      expect(bot.reload).not_to be_admin
+    end
   end
 end

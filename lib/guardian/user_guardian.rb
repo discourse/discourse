@@ -197,7 +197,7 @@ module UserGuardian
   end
 
   def can_disable_second_factor?(user)
-    user && can_administer_user?(user)
+    human_or_system_actor? && user && can_administer_user?(user)
   end
 
   def can_see_user?(_user)
@@ -371,11 +371,11 @@ module UserGuardian
   end
 
   def can_delete_sso_record?(user)
-    SiteSetting.enable_discourse_connect && user && is_admin?
+    SiteSetting.enable_discourse_connect && user && is_admin? && human_or_system_actor?
   end
 
   def can_delete_user_associated_accounts?(user)
-    user && is_admin?
+    user && is_admin? && human_or_system_actor?
   end
 
   def can_change_tracking_preferences?(user)
