@@ -38,6 +38,42 @@ describe CategoryUpdater do
       expect(category.topic.first_post.reload.raw).to eq("Updated **description**")
     end
 
+    it "validates definition revisions as the editor and rolls back rejected updates" do
+      SiteSetting.moderators_manage_categories = true
+      category = Fabricate(:category_with_definition, user: admin)
+      editors = []
+      validation = proc do |post|
+        editors << post.acting_user
+        post.errors.add(:base, "Description rejected") if post.raw == "Updated description"
+      end
+      Post.validate(validation)
+
+      expect(described_class.update(moderator.guardian, category, description: "Hi")).to eq(true)
+      definition_post = category.topic.first_post
+      expect(definition_post.reload).to have_attributes(raw: "Hi", last_editor_id: moderator.id)
+      original_name = category.name
+      original_description = category.reload.description
+
+      expect(
+        described_class.update(
+          moderator.guardian,
+          category,
+          name: "Updated name",
+          description: "Updated description",
+        ),
+      ).to eq(false)
+
+      expect(editors).to eq([moderator, moderator])
+      expect(category.errors.full_messages).to include("Description rejected")
+      expect(category.reload).to have_attributes(
+        name: original_name,
+        description: original_description,
+      )
+      expect(definition_post.reload.raw).to eq("Hi")
+    ensure
+      Post.skip_callback(:validate, :before, validation) if validation
+    end
+
     it "moves a category under an existing parent" do
       category = Fabricate(:category, user: admin)
       parent_category = Fabricate(:category)

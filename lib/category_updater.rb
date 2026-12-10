@@ -75,7 +75,10 @@ class CategoryUpdater
 
     return false unless self.class.valid_description?(category, attributes[:description])
 
-    Category.transaction do
+    category.acting_user = guardian.user
+    updated = false
+
+    Category.transaction(requires_new: true) do
       begin
         updated = category.update(attributes)
       rescue ArgumentError => error
@@ -90,10 +93,12 @@ class CategoryUpdater
           old_permissions:,
           old_custom_fields:,
         )
+      else
+        raise ActiveRecord::Rollback
       end
-
-      updated
     end
+
+    updated
   end
 
   private

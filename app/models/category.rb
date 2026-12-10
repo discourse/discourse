@@ -314,6 +314,12 @@ class Category < ActiveRecord::Base
   # Allows us to skip creating the category definition topic in tests.
   attr_accessor :skip_category_definition, :skip_publish
 
+  attr_writer :acting_user
+
+  def acting_user
+    @acting_user || user
+  end
+
   enum :style_type, { square: 0, icon: 1, emoji: 2 }
 
   def self.normalize_sql(expr)
@@ -649,7 +655,13 @@ class Category < ActiveRecord::Base
 
     # NOTE: Revising the first post will also update the category description,
     # see PostRevisor#update_category_description
-    topic.first_post.revise(user, { raw: description }, skip_validations: true)
+    post = topic.first_post
+    # Category descriptions bypass core body rules, not plugin validations.
+    post.skip_validation = true
+    return if post.revise(acting_user, { raw: description }) || post.errors.blank?
+
+    errors.merge!(post.errors)
+    raise ActiveRecord::RecordInvalid.new(self)
   end
 
   def trash_category_definition
