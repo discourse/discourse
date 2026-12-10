@@ -701,7 +701,13 @@ export default class DVirtualizer<T> extends Modifier<
       );
     }
     if (this.#element) {
-      this.#element.style.scrollPaddingTop = `${stickyHeight}px`;
+      // A row scrolled into view keeps clear of the scroller's own padding, and sticky rows stick
+      // below the top padding, so the hidden zone starts at the edge. The engine's offsets already
+      // start inside that padding, so its option leaves it out.
+      const style = getComputedStyle(this.#element);
+      const paddingTop = parseFloat(style.paddingTop) || 0;
+      this.#element.style.scrollPaddingTop = `${stickyHeight + paddingTop}px`;
+      this.#element.style.scrollPaddingBottom = `${parseFloat(style.paddingBottom) || 0}px`;
     }
     const totalSize = this.#virtualizer.getTotalSize();
     const range = this.#virtualizer.range;
