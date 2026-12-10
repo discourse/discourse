@@ -1,6 +1,26 @@
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
-import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+
+/** The caret's markup by glyph and turn, so a caret re-rendered unchanged keeps its element. */
+const CARET_MARKUP = new Map<string, ReturnType<typeof dIcon>>();
+
+/**
+ * The caret's markup. The trigger's arguments are recomputed whenever the value changes, and
+ * fresh markup would replace the element, replaying the stylesheet's entrance animation.
+ *
+ * @param caret - The caret's icon ID.
+ * @param turn - The modifier class that turns it while the list is open, if any.
+ * @returns The same markup for the same glyph and turn.
+ */
+function caretMarkup(caret: string, turn: string | undefined) {
+  const key = `${caret} ${turn ?? ""}`;
+  let markup = CARET_MARKUP.get(key);
+  if (!markup) {
+    markup = dIcon(caret, { class: `d-select__caret ${turn ?? ""}`.trim() });
+    CARET_MARKUP.set(key, markup);
+  }
+  return markup;
+}
 
 interface TriggerFrameSignature {
   /** The component's arguments. */
@@ -99,7 +119,7 @@ const TriggerFrame: TemplateOnlyComponent<TriggerFrameSignature> = <template>
   {{#if @pending}}
     {{dIcon "spinner" class="d-select__pending-icon"}}
   {{else if @showCaret}}
-    {{dIcon @caret class=(dConcatClass "d-select__caret" @caretTurn)}}
+    {{caretMarkup @caret @caretTurn}}
   {{/if}}
 </template>;
 

@@ -582,6 +582,24 @@ module(
       });
     }
 
+    test("a value change keeps the caret element, so it never replays its entrance", async function (assert) {
+      await render(
+        <template>
+          <FrameHost @multiple={{true}} @value={{array 1 2}} />
+        </template>
+      );
+      const caret = find(".d-select__caret");
+
+      await click(".d-select__chip .d-select__chip-remove");
+
+      assert.dom(".d-select__chip").exists({ count: 1 }, "a chip was removed");
+      assert.strictEqual(
+        find(".d-select__caret"),
+        caret,
+        "the caret is the same element"
+      );
+    });
+
     test("a quarter turn goes the other way in a right-to-left layout", async function (assert) {
       const caretIcon = { open: "angle-down", closed: "angle-right" };
       await render(
