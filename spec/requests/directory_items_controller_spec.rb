@@ -411,7 +411,7 @@ RSpec.describe DirectoryItemsController do
                 period: "all",
                 group: group.name,
                 order: field.name,
-                asc: ascending,
+                asc: ascending ? true : nil,
               }
 
           expect(response.status).to eq(200)
@@ -432,7 +432,8 @@ RSpec.describe DirectoryItemsController do
         expect(response.parsed_body["directory_items"].map { |item| item["id"] }).to eq(
           [stage_user.id, walter_white.id, evil_trout.id],
         )
-        sign_out
+        delete "/session/#{user.encoded_username}"
+        expect(response).to redirect_to("/")
       end
     end
 
