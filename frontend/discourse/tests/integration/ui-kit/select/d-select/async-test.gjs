@@ -27,6 +27,10 @@ import {
   ITEMS,
   probedEngine,
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
+import {
+  normalMotion,
+  slowMotion,
+} from "discourse/tests/helpers/ui-kit/select/d-select-motion";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 
@@ -492,6 +496,58 @@ module("Integration | ui-kit | select | DSelect | async", function (hooks) {
       [2],
       "only the value missing from @valueRecords is resolved"
     );
+  });
+
+  test("with motion on, chips dropped while the held labels load never come back to exit", async function (assert) {
+    slowMotion();
+    const pending = [];
+    const releaseAll = () => pending.splice(0).forEach((release) => release());
+    try {
+      const resolveValues = (values) =>
+        new Promise((resolve) =>
+          pending.push(() =>
+            resolve(values.map((id) => ({ id, name: `Item ${id}` })))
+          )
+        );
+      const held = tracked([1, 2]);
+      // Not awaited: the render settles only once the labels are released.
+      const rendering = render(
+        <template>
+          <DSelect
+            @multiple={{true}}
+            @options={{(array)}}
+            @resolveValues={{resolveValues}}
+            @value={{held.value}}
+          />
+        </template>
+      );
+      await waitFor(".d-select__chip.--loading");
+      releaseAll();
+      await rendering;
+      assert.dom(".d-select__chip").exists({ count: 2 }, "two chips are held");
+
+      held.value = [3];
+      await waitFor(".d-select__chip.--loading");
+      assert
+        .dom(".d-select__chip.--exiting")
+        .doesNotExist("nothing exits beside the placeholders");
+
+      releaseAll();
+      await settled();
+      assert.deepEqual(
+        findAll(".d-select__chip").map(
+          (chip) =>
+            `${chip.dataset.name}${chip.classList.contains("--exiting") ? " (exiting)" : ""}`
+        ),
+        ["Item 3"],
+        "only the newly held chip shows once the labels arrive"
+      );
+    } finally {
+      // Settles anything still waiting, so a failure stays in this test.
+      releaseAll();
+      await settled();
+      normalMotion();
+    }
   });
 
   test("createUnresolvedRecord names the fallback in the plain input", async function (assert) {

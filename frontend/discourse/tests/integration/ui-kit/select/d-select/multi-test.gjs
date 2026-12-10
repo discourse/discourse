@@ -8,13 +8,11 @@ import {
   find,
   findAll,
   focus,
-  getRootElement,
   render,
   rerender,
   settled,
   triggerKeyEvent,
   waitFor,
-  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -29,6 +27,11 @@ import {
   ITEMS,
   optionWithText,
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
+import {
+  finishExits,
+  normalMotion,
+  slowMotion,
+} from "discourse/tests/helpers/ui-kit/select/d-select-motion";
 import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import {
   disableVirtualization,
@@ -37,6 +40,14 @@ import {
 import DSelect from "discourse/ui-kit/select/d-select";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
+
+/** The chips in field order, each marked when it is exiting. */
+function chipStates() {
+  return findAll(".d-select__chip").map(
+    (chip) =>
+      `${chip.dataset.name}${chip.classList.contains("--exiting") ? " (exiting)" : ""}`
+  );
+}
 
 class MultiHost extends Component {
   @tracked value = this.args.value ?? [];
@@ -188,9 +199,8 @@ module(
       assert.dom(".d-select__chip").exists({ count: 1 }, "one chip removed");
     });
 
-    test("with motion on, a removed chip leaves out of reach of keys and assistive technology", async function (assert) {
-      // The tests' stylesheet turns the select's motion off on the root.
-      getRootElement().style.setProperty("--d-select-motion", "1");
+    test("with motion on, a removed chip stays out of reach of keys and assistive technology until its exit ends", async function (assert) {
+      slowMotion();
       try {
         await render(<template><MultiHost @value={{array 1 2 3}} /></template>);
         await click(
@@ -198,16 +208,19 @@ module(
         );
 
         assert
-          .dom(".d-select__chip:not(.--leaving)")
+          .dom(".d-select__chip:not(.--exiting)")
           .exists({ count: 2 }, "two chips are held");
-        const leaving = find(".d-select__chip.--leaving");
+        const exiting = find(".d-select__chip.--exiting");
         assert
-          .dom(leaving)
-          .hasAttribute("data-name", "Banana", "the removed chip is leaving");
-        assert.true(leaving.inert, "nothing in it can be reached");
+          .dom(exiting)
+          .hasAttribute("data-name", "Banana", "the removed chip is exiting");
+        assert.true(exiting.inert, "nothing in it can be reached");
         assert
-          .dom(leaving)
+          .dom(exiting)
           .hasAttribute("aria-hidden", "true", "and it is not announced");
+        assert
+          .dom("[id]", exiting)
+          .doesNotExist("it has no ids that a held chip could share");
         assert.true(
           accessibleName(
             find(
@@ -226,12 +239,61 @@ module(
           .dom(document.activeElement.closest(".d-select__chip"))
           .hasAttribute("data-name", "Cherry pie", "arrow keys pass over it");
 
-        await waitUntil(() => !find(".d-select__chip.--leaving"), {
-          timeout: 2000,
-        });
-        assert.dom(".d-select__chip").exists({ count: 2 }, "it is gone");
+        await finishExits();
+        assert.dom(".d-select__chip").exists({ count: 2 }, "then it is gone");
       } finally {
-        getRootElement().style.removeProperty("--d-select-motion");
+        normalMotion();
+      }
+    });
+
+    test("with motion on, a value set from outside lets only the dropped chips exit, in their places", async function (assert) {
+      slowMotion();
+      try {
+        const held = tracked([1, 2, 3]);
+        const onChange = (next) => (held.value = next);
+        await render(
+          <template>
+            <DSelect
+              @multiple={{true}}
+              @onChange={{onChange}}
+              @options={{ITEMS}}
+              @value={{held.value}}
+            />
+          </template>
+        );
+
+        held.value = [3];
+        await settled();
+        assert.deepEqual(
+          chipStates(),
+          ["Apple (exiting)", "Banana (exiting)", "Cherry pie"],
+          "the kept chip shows once, after the two exiting"
+        );
+
+        held.value = [];
+        await settled();
+        assert.deepEqual(
+          chipStates(),
+          ["Apple (exiting)", "Banana (exiting)", "Cherry pie (exiting)"],
+          "chips removed one after another exit in their original order"
+        );
+
+        held.value = [1, 2, 3];
+        await settled();
+        assert.deepEqual(
+          chipStates(),
+          ["Apple", "Banana", "Cherry pie"],
+          "values set back while exiting are present again, each once"
+        );
+
+        await finishExits();
+        assert.deepEqual(
+          chipStates(),
+          ["Apple", "Banana", "Cherry pie"],
+          "and nothing exits afterwards"
+        );
+      } finally {
+        normalMotion();
       }
     });
 

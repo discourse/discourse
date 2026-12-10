@@ -16,9 +16,12 @@ import dRovingFocus, {
   type DRovingFocusApi,
   type DRovingFocusAxis,
 } from "discourse/ui-kit/modifiers/d-roving-focus";
+import AnimatedPresence, {
+  exited,
+  type PresenceEntry,
+} from "discourse/ui-kit/select/-internals/animated-presence";
 import type SelectPresenterBase from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
 import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
-import keepLeaving from "discourse/ui-kit/select/-internals/modifiers/keep-leaving";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
 import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
 import { LabelSink } from "discourse/ui-kit/select/-internals/parts/trigger-frame";
@@ -140,6 +143,14 @@ export default class MultiChips extends Component<MultiChipsSignature> {
   @service declare capabilities: CapabilitiesService;
 
   /**
+   * Placeholders show while the held labels load, and chips that go meanwhile must not come
+   * back only to exit.
+   */
+  resetPresence = createModifier(() => {
+    this.#presence.reset();
+  });
+
+  /**
    * Keeps the focused chip or caret line in view. Its positionals, the held values and their
    * resolved labels, only make it re-run when either changes.
    */
@@ -161,6 +172,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
   });
 
   #element: HTMLElement | null = null;
+  #presence = new AnimatedPresence<SelectHeldRow>();
 
   /** Whether the chips are hidden behind a count while the overlay is open. */
   get summarized(): boolean {
@@ -241,6 +253,19 @@ export default class MultiChips extends Component<MultiChipsSignature> {
       this.args.presenter.maxVisibleChips === undefined
       ? (chips ?? [])
       : (chips ?? []).slice(0, this.args.presenter.maxVisibleChips);
+  }
+
+  /**
+   * The visible chips, plus removed ones kept on screen while they exit.
+   *
+   * @param chips - Every held chip.
+   * @returns The chips to render, in order.
+   */
+  @action
+  chipEntries(
+    chips: readonly SelectHeldRow[] | undefined
+  ): PresenceEntry<SelectHeldRow>[] {
+    return this.#presence.withExits(this.visibleChips(chips), chips);
   }
 
   /**
@@ -422,12 +447,15 @@ export default class MultiChips extends Component<MultiChipsSignature> {
             onRegisterApi=@onRegisterChipRoving
           )
         )}}
-        {{keepLeaving ".d-select__chip:not(.--loading)"}}
       >
         <DAsyncContent @asyncData={{@selection}}>
           <:loading>
             {{#each (this.visibleChips this.chipSkeletons) key="key" as |row|}}
-              <li class="d-select__chip --loading" data-key={{row.key}}>
+              <li
+                class="d-select__chip --loading"
+                data-key={{row.key}}
+                {{this.resetPresence}}
+              >
                 {{#if @hasSelectionLoadingBlock}}
                   {{yield to="selectionLoading"}}
                 {{else}}
@@ -437,19 +465,31 @@ export default class MultiChips extends Component<MultiChipsSignature> {
             {{/each}}
           </:loading>
           <:content as |chips|>
-            {{#each (this.visibleChips chips) key="key" as |chip index|}}
-              {{#let (this.isLockedChip chip) as |locked|}}
+            {{#each (this.chipEntries chips) key="key" as |entry|}}
+              {{#let
+                entry.item entry.index (this.isLockedChip entry.item)
+                as |chip index locked|
+              }}
+                {{! An exiting chip is only a picture of one, out of reach until its exit ends. }}
                 <li
-                  class="d-select__chip {{if locked '--locked'}}"
+                  aria-hidden={{if entry.exiting "true"}}
+                  class="d-select__chip
+                    {{if locked '--locked'}}
+                    {{if entry.exiting '--exiting'}}"
                   data-name={{@engine.getSelectionLabel chip.record}}
                   data-value={{this.chipValue chip}}
+                  inert={{entry.exiting}}
+                  {{exited entry.done}}
                 >
                   {{! Interactive chips are named through the remove button; display-only
                   chips expose their own label text. }}
                   <span
                     aria-hidden={{if @triggerChipsInteractive "true"}}
                     class="d-select__chip-label"
-                    id="{{this.chipIdPrefix}}-{{index}}-label"
+                    id={{unless
+                      entry.exiting
+                      (concat this.chipIdPrefix "-" index "-label")
+                    }}
                   >
                     <HeldValue
                       @engine={{@engine}}
@@ -481,7 +521,10 @@ export default class MultiChips extends Component<MultiChipsSignature> {
                           (hash item=(@engine.getSelectionLabel chip.record))
                         )
                       }}
-                      aria-labelledby={{this.removeLabelledBy index locked}}
+                      aria-labelledby={{unless
+                        entry.exiting
+                        (this.removeLabelledBy index locked)
+                      }}
                       class="d-select__chip-remove"
                       tabindex="-1"
                       type="button"
@@ -490,7 +533,10 @@ export default class MultiChips extends Component<MultiChipsSignature> {
                     >
                       <span
                         class="sr-only"
-                        id="{{this.chipIdPrefix}}-{{index}}-remove"
+                        id={{unless
+                          entry.exiting
+                          (concat this.chipIdPrefix "-" index "-remove")
+                        }}
                       >
                         {{#if locked}}
                           {{@engine.text

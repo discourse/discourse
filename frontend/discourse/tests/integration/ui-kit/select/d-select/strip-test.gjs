@@ -7,7 +7,6 @@ import {
   find,
   findAll,
   focus,
-  getRootElement,
   render,
   settled,
   triggerKeyEvent,
@@ -23,6 +22,11 @@ import {
   ITEMS,
   optionWithText,
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
+import {
+  finishExits,
+  normalMotion,
+  slowMotion,
+} from "discourse/tests/helpers/ui-kit/select/d-select-motion";
 import DSelect from "discourse/ui-kit/select/d-select";
 
 /**
@@ -969,6 +973,57 @@ module(
       );
     });
 
+    test("with motion on, a pick made while other items exit scrolls the strip to the pick", async function (assert) {
+      slowMotion();
+      try {
+        const items = Array.from({ length: 14 }, (_, index) => ({
+          id: index + 1,
+          name: `A fairly long held item name ${index + 1}`,
+        }));
+        const picked = tracked(items.slice(0, 12).map((item) => item.id));
+        const onChange = (value) => (picked.value = value);
+        await render(
+          <template>
+            <div style="width: 240px">
+              <DSelect
+                @maxVisibleChips={{1}}
+                @multiple={{true}}
+                @onChange={{onChange}}
+                @options={{items}}
+                @value={{picked.value}}
+              />
+            </div>
+          </template>
+        );
+        await click("[role='combobox']");
+        const strip = find(".d-select__strip");
+
+        // The pick follows the removals while the removed items are still exiting.
+        for (const value of [1, 2, 3]) {
+          await click(
+            `.d-select__strip-item[data-value='${value}'] .d-select__strip-remove`
+          );
+        }
+        strip.scrollTop = 0;
+        await click("[role='option'][data-value='13']");
+
+        assert
+          .dom(".d-select__strip-item.--exiting")
+          .exists({ count: 3 }, "the removed items are still exiting");
+        const box = strip.getBoundingClientRect();
+        const chip = find(
+          ".d-select__strip-item[data-value='13']"
+        ).getBoundingClientRect();
+        assert.true(chip.top >= box.top - 0.5, "the pick's top is in view");
+        assert.true(
+          chip.bottom <= box.bottom + 0.5,
+          "the pick's bottom is in view"
+        );
+      } finally {
+        normalMotion();
+      }
+    });
+
     test("a mobile trigger compacts too", async function (assert) {
       forceMobile();
       await render(
@@ -1014,24 +1069,26 @@ module(
       return held;
     }
 
-    test("with motion on, a removed strip item leaves out of reach of keys and assistive technology", async function (assert) {
-      // The tests' stylesheet turns the select's motion off on the root.
-      getRootElement().style.setProperty("--d-select-motion", "1");
+    test("with motion on, a removed strip item stays out of reach of keys and assistive technology until its exit ends", async function (assert) {
+      slowMotion();
       try {
         await renderLocked({ value: [1, 2, 3], locked: [] });
         await click("[role='combobox']");
         await click(stripButton(2));
 
         assert
-          .dom(".d-select__strip-item:not(.--leaving)")
+          .dom(".d-select__strip-item:not(.--exiting)")
           .exists({ count: 2 }, "two items are held");
-        const leaving = find(".d-select__strip-item.--leaving");
+        const exiting = find(".d-select__strip-item.--exiting");
         assert
-          .dom(leaving)
-          .hasAttribute("data-value", "2", "the removed item is leaving");
-        assert.true(leaving.inert, "nothing in it can be reached");
+          .dom(exiting)
+          .hasAttribute("data-value", "2", "the removed item is exiting");
+        assert.true(exiting.inert, "nothing in it can be reached");
         assert
-          .dom(leaving)
+          .dom("[id]", exiting)
+          .doesNotExist("it has no ids that a held item could share");
+        assert
+          .dom(exiting)
           .hasAttribute("aria-hidden", "true", "and it is not announced");
         assert.true(
           nameOf(stripButton(3)).startsWith("Cherry pie"),
@@ -1046,12 +1103,12 @@ module(
           "arrow keys pass over it"
         );
 
-        await waitUntil(() => !find(".d-select__strip-item.--leaving"), {
-          timeout: 2000,
-        });
-        assert.dom(".d-select__strip-item").exists({ count: 2 }, "it is gone");
+        await finishExits();
+        assert
+          .dom(".d-select__strip-item")
+          .exists({ count: 2 }, "then it is gone");
       } finally {
-        getRootElement().style.removeProperty("--d-select-motion");
+        normalMotion();
       }
     });
 

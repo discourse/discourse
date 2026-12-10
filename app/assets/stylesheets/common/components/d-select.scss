@@ -1192,8 +1192,8 @@
     }
   }
 
-  // A removed chip's copy, kept while it shrinks away.
-  :is(&__chip, &__strip-item).--leaving {
+  // A removed chip, still rendered while it shrinks away.
+  :is(&__chip, &__strip-item).--exiting {
     pointer-events: none;
 
     @media (prefers-reduced-motion: no-preference) {
