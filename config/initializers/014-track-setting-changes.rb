@@ -21,13 +21,15 @@ DiscourseEvent.on(:site_setting_changed) do |name, old_value, new_value|
     before = "/images/emoji/#{old_value}/"
     after = "/images/emoji/#{new_value}/"
 
-    Scheduler::Defer.later("Fix Emoji Links") do
-      DB.exec(
-        "UPDATE posts SET cooked = REPLACE(cooked, :before, :after) WHERE cooked LIKE :like",
-        before: before,
-        after: after,
-        like: "%#{before}%",
-      )
+    DB.after_commit do
+      Scheduler::Defer.later("Fix Emoji Links") do
+        DB.exec(
+          "UPDATE posts SET cooked = REPLACE(cooked, :before, :after) WHERE cooked LIKE :like",
+          before: before,
+          after: after,
+          like: "%#{before}%",
+        )
+      end
     end
   end
 

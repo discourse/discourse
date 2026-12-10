@@ -1,6 +1,40 @@
 # frozen_string_literal: true
 
 RSpec.describe "Setting changes" do
+  describe "#emoji_set" do
+    around do |example|
+      test_provider = SiteSetting.provider
+      SiteSetting.provider = SiteSettings::DbProvider.new(SiteSetting)
+      SiteSetting.refresh!
+      SiteSetting.emoji_set = "twitter"
+      example.run
+    ensure
+      SiteSetting.provider = test_provider
+      SiteSetting.refresh!
+    end
+
+    it "queues the emoji link rewrite only after commit" do
+      Scheduler::Defer
+        .expects(:later)
+        .once
+        .with do |description|
+          expect(DB.transaction_open?).to eq(false)
+          description == "Fix Emoji Links"
+        end
+
+      SiteSetting.transaction(requires_new: true) { SiteSetting.emoji_set = "noto_3d" }
+    end
+
+    it "discards the emoji link rewrite on rollback" do
+      Scheduler::Defer.expects(:later).with("Fix Emoji Links").never
+
+      SiteSetting.transaction(requires_new: true) do
+        SiteSetting.emoji_set = "noto_3d"
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
   describe "#must_approve_users" do
     before { SiteSetting.must_approve_users = false }
 
