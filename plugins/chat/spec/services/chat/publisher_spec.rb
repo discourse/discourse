@@ -361,10 +361,28 @@ describe Chat::Publisher do
 
         expect(published_message.user_ids).to eq(nil)
         expect(published_message.group_ids).to contain_exactly(
-          *restricted_channel.allowed_group_ids.map do |group_id|
-            "chat-restricted-category-group-#{group_id}"
-          end,
+          "chat-restricted-category-group-#{category_group.id}",
+          "chat-restricted-category-group-#{Group::AUTO_GROUPS[:admins]}",
         )
+      end
+
+      it "keeps restricted category publications bounded when no groups can post" do
+        SiteSetting.suppress_secured_categories_from_admin = true
+        category = Fabricate(:private_category)
+        category.category_groups.update_all(
+          permission_type: CategoryGroup.permission_types[:readonly],
+        )
+        restricted_channel = Fabricate(:category_channel, chatable: category)
+        message = Fabricate(:chat_message, chat_channel: restricted_channel)
+
+        messages =
+          MessageBus.track_publish do
+            described_class.publish_new!(restricted_channel, message, staged_id)
+          end
+
+        expect(messages).to be_present
+        expect(messages.map(&:user_ids).uniq).to eq([[Discourse::SYSTEM_USER_ID]])
+        expect(messages.map(&:group_ids).uniq).to eq([nil])
       end
 
       shared_examples "delivering messages to eligible logged in users" do |enabled:|
@@ -389,9 +407,7 @@ describe Chat::Publisher do
               .first
 
           expect(published_message.group_ids).to contain_exactly(
-            *Chat::CategoryChannel::STAFF_GROUP_IDS.map do |group_id|
-              "chat-restricted-category-group-#{group_id}"
-            end,
+            "chat-restricted-category-group-#{Group::AUTO_GROUPS[:admins]}",
             "chat-restricted-category-group-#{Group::AUTO_GROUPS[:logged_in_users]}",
           )
           expect(

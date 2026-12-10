@@ -77,9 +77,9 @@ describe Chat::ChannelMembershipsQuery do
             )
           end
 
-          it "returns the membership if the user still has access through a staff group" do
+          it "returns the membership if the user still has administrator access" do
             user_1.update!(admin: true)
-            Group.find_by(id: Group::AUTO_GROUPS[:staff]).add(user_1)
+            Group.find_by(id: Group::AUTO_GROUPS[:admins]).add(user_1)
 
             chatters_group.remove(user_1)
 

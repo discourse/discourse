@@ -55,7 +55,6 @@ RSpec.describe Chat::CategoryChannel do
     end
 
     context "when channel is not public" do
-      let(:staff_groups) { Group::AUTO_GROUPS.values_at(:staff, :moderators, :admins) }
       let(:group) { Fabricate(:group) }
       let(:private_category) { Fabricate(:private_category, group: group) }
       let(:channel) { Fabricate(:category_channel, chatable: private_category) }
@@ -67,7 +66,17 @@ RSpec.describe Chat::CategoryChannel do
           permission_type: CategoryGroup.permission_types[:readonly],
         )
 
-        expect(allowed_group_ids).to contain_exactly(*staff_groups, group.id)
+        expect(allowed_group_ids).to contain_exactly(Group::AUTO_GROUPS[:admins], group.id)
+      end
+
+      it "includes explicitly permitted staff groups when administrator access is suppressed" do
+        SiteSetting.suppress_secured_categories_from_admin = true
+        private_category.category_groups.create!(
+          group_id: Group::AUTO_GROUPS[:staff],
+          permission_type: CategoryGroup.permission_types[:create_post],
+        )
+
+        expect(allowed_group_ids).to contain_exactly(group.id, Group::AUTO_GROUPS[:staff])
       end
     end
   end

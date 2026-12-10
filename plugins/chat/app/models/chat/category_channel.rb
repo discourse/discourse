@@ -11,12 +11,10 @@ module Chat
       define_method(name) { true }
     end
 
-    STAFF_GROUP_IDS = Group::AUTO_GROUPS.values_at(:admins, :moderators, :staff)
-
     def allowed_group_ids
       return if !read_restricted?
 
-      STAFF_GROUP_IDS |
+      group_ids =
         category
           .category_groups
           .where(
@@ -26,6 +24,11 @@ module Chat
             ],
           )
           .pluck(:group_id)
+
+      if !SiteSetting.suppress_secured_categories_from_admin
+        group_ids |= [Group::AUTO_GROUPS[:admins]]
+      end
+      group_ids
     end
 
     def title(_ = nil)
