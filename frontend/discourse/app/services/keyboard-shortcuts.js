@@ -114,12 +114,10 @@ const DEFAULT_BINDINGS = {
   "mod+p": { handler: "printTopic", anonymous: true },
   [`${PLATFORM_KEY_MODIFIER}+k`]: {
     handler: "openCommandCenter",
-    anonymous: true,
     global: true,
   },
   [`${PLATFORM_KEY_MODIFIER}+alt+k`]: {
     handler: "openCommandCenter",
-    anonymous: true,
     global: true,
   },
   d: { postAction: "deletePostWithConfirmation" },
@@ -647,7 +645,7 @@ export default class KeyboardShortcutLib extends Service {
   }
 
   openCommandCenter(event) {
-    if (!this.siteSettings.enable_command_center) {
+    if (!this.currentUser || !this.siteSettings.enable_command_center) {
       return;
     }
 

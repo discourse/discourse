@@ -1,3 +1,9 @@
+export const MATCH_TIER = {
+  PARTIAL: 1,
+  WORD: 2,
+  DIRECT: 3,
+};
+
 /**
  * Merges overlapping or adjacent half-open [start, end) ranges.
  *
@@ -37,7 +43,7 @@ export function mergeRanges(ranges) {
 export function fuzzyMatch(query, text, { allowSubsequence = true } = {}) {
   const normalizedQuery = query?.trim().toLowerCase();
   if (!normalizedQuery) {
-    return { score: 1, ranges: [] };
+    return { score: 1, ranges: [], matchType: "exact" };
   }
 
   if (!text) {
@@ -47,13 +53,14 @@ export function fuzzyMatch(query, text, { allowSubsequence = true } = {}) {
   const textLower = text.toLowerCase();
   const lengthPenalty = Math.min(textLower.length * 0.1, 50);
   if (textLower === normalizedQuery) {
-    return { score: 1000, ranges: [[0, text.length]] };
+    return { score: 1000, ranges: [[0, text.length]], matchType: "exact" };
   }
 
   if (textLower.startsWith(normalizedQuery)) {
     return {
       score: 850 - lengthPenalty,
       ranges: [[0, normalizedQuery.length]],
+      matchType: "prefix",
     };
   }
 
@@ -62,6 +69,7 @@ export function fuzzyMatch(query, text, { allowSubsequence = true } = {}) {
     return {
       score: 700 - boundaryIndex * 0.5 - lengthPenalty,
       ranges: [[boundaryIndex, boundaryIndex + normalizedQuery.length]],
+      matchType: "boundary",
     };
   }
 
@@ -70,6 +78,7 @@ export function fuzzyMatch(query, text, { allowSubsequence = true } = {}) {
     return {
       score: 550 - substringIndex * 0.5 - lengthPenalty,
       ranges: [[substringIndex, substringIndex + normalizedQuery.length]],
+      matchType: "substring",
     };
   }
 
@@ -113,6 +122,7 @@ export function fuzzyMatch(query, text, { allowSubsequence = true } = {}) {
   return {
     score: Math.max(score, 1),
     ranges: indicesToRanges(indices),
+    matchType: "subsequence",
   };
 }
 
@@ -153,29 +163,47 @@ export function highlightSegments(text, ranges) {
   return segments;
 }
 
+function isDirectMatchType(matchType) {
+  return matchType === "exact" || matchType === "prefix";
+}
+
+function isWordMatchType(matchType) {
+  return isDirectMatchType(matchType) || matchType === "boundary";
+}
+
 /**
  * Scores a command item against a multi-token query across label, subtitle, and keywords.
  *
  * @param {{ label?: string, subtitle?: string, keywords?: string | string[] }} item
  * @param {string} query
- * @returns {{ score: number, labelRanges: Array<[number, number]> } | null}
+ * @returns {{ score: number, labelRanges: Array<[number, number]>, matchTier: number } | null}
  */
 export function scoreCommandItem(item, query) {
   const trimmed = query?.trim();
   if (!trimmed) {
-    return { score: 0, labelRanges: [] };
+    return { score: 0, labelRanges: [], matchTier: 0 };
   }
 
   const tokens = trimmed.split(/\s+/).filter(Boolean);
+  const label = item.label || "";
+  const leafSeparatorIndex = label.lastIndexOf(" › ");
+  const leafLabel =
+    leafSeparatorIndex !== -1
+      ? label.slice(leafSeparatorIndex + 3).trim()
+      : null;
   const keywordsText = Array.isArray(item.keywords)
     ? item.keywords.join(" ")
     : item.keywords || "";
 
   let totalScore = 0;
+  let matchTier = MATCH_TIER.DIRECT;
   const labelRanges = [];
 
   for (const token of tokens) {
-    const labelMatch = fuzzyMatch(token, item.label || "");
+    const labelMatch = fuzzyMatch(token, label);
+    const leafMatch = leafLabel
+      ? fuzzyMatch(token, leafLabel, { allowSubsequence: false })
+      : null;
     const subtitleMatch = fuzzyMatch(token, item.subtitle || "", {
       allowSubsequence: false,
     });
@@ -202,12 +230,42 @@ export function scoreCommandItem(item, query) {
       return null;
     }
 
+    let tokenTier = MATCH_TIER.PARTIAL;
+    if (
+      isDirectMatchType(labelMatch?.matchType) ||
+      isDirectMatchType(leafMatch?.matchType)
+    ) {
+      tokenTier = MATCH_TIER.DIRECT;
+    } else if (
+      labelMatch?.matchType === "boundary" ||
+      isWordMatchType(subtitleMatch?.matchType)
+    ) {
+      tokenTier = MATCH_TIER.WORD;
+    }
+
+    matchTier = Math.min(matchTier, tokenTier);
     totalScore += bestScore;
+  }
+
+  if (tokens.length > 1) {
+    const fullLabelMatch = fuzzyMatch(trimmed, label, {
+      allowSubsequence: false,
+    });
+    const fullLeafMatch = leafLabel
+      ? fuzzyMatch(trimmed, leafLabel, { allowSubsequence: false })
+      : null;
+    if (
+      isDirectMatchType(fullLabelMatch?.matchType) ||
+      isDirectMatchType(fullLeafMatch?.matchType)
+    ) {
+      matchTier = MATCH_TIER.DIRECT;
+    }
   }
 
   return {
     score: totalScore / tokens.length,
     labelRanges: mergeRanges(labelRanges),
+    matchTier,
   };
 }
 
@@ -217,7 +275,7 @@ function isWordBoundary(text, index) {
   }
 
   const prev = text[index - 1];
-  return /[\s\-_\/.›:]/.test(prev);
+  return /[\s\-_\/.›:@]/.test(prev);
 }
 
 function findWordBoundarySubstring(text, query) {

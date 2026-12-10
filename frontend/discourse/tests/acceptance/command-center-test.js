@@ -54,6 +54,7 @@ acceptance("Command Center - Enabled", function (needs) {
       helper.response({
         users: [
           {
+            id: 42,
             username: "alice",
             name: "Alice Example",
             avatar_template:
@@ -279,6 +280,14 @@ acceptance("Command Center - Enabled", function (needs) {
       .dom('[data-command-id="group:alice-team"]')
       .exists("loads matching groups in main flow");
 
+    const aliceGroupKeys = findAll(".command-center__group").map(
+      (element) => element.dataset.group
+    );
+    assert.true(
+      aliceGroupKeys.indexOf("users") < aliceGroupKeys.indexOf("search"),
+      "ranks direct user matches ahead of search fallback"
+    );
+
     await fillIn(".command-center__input", "vagrant");
     assert
       .dom('[data-group="topics"] .command-center__item')
@@ -295,6 +304,65 @@ acceptance("Command Center - Enabled", function (needs) {
         "Open command center",
         "lists command center in keyboard shortcuts help modal"
       );
+  });
+
+  test("drills down into quick actions for matched users and groups", async function (assert) {
+    await visit("/latest");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    await fillIn(".command-center__input", "alice");
+    assert
+      .dom('[data-command-id="user:alice"] img.command-center__item-image')
+      .exists("renders user avatar prefix on matched user item");
+    assert
+      .dom('[data-command-id="user:alice"] .command-center__item-arrow')
+      .exists("shows sub-menu arrow on matched user item");
+
+    await click('[data-command-id="user:alice"]');
+    assert
+      .dom(".command-center__scope-label")
+      .hasText("alice", "opens quick-actions sub-menu for selected user");
+    assert
+      .dom('[data-command-id="user:profile:alice"]')
+      .hasAttribute("href", "/u/alice", "includes user profile action");
+    assert
+      .dom('[data-command-id="user:message:alice"]')
+      .exists("includes private message action for user");
+    assert
+      .dom('[data-command-id="user:admin:alice"]')
+      .hasAttribute(
+        "href",
+        "/admin/users/42/alice",
+        "includes admin user link for staff"
+      );
+
+    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
+    await fillIn(".command-center__input", "alice");
+    await click('[data-command-id="group:alice-team"]');
+    assert
+      .dom(".command-center__scope-label")
+      .hasText("Alice Team", "opens quick-actions sub-menu for selected group");
+    assert
+      .dom('[data-command-id="group:view:alice-team"]')
+      .hasAttribute("href", "/g/alice-team", "includes group page action");
+    assert
+      .dom('[data-command-id="group:message:alice-team"]')
+      .exists("includes private message action for group");
+    assert
+      .dom('[data-command-id="group:manage:alice-team"]')
+      .hasAttribute(
+        "href",
+        "/g/alice-team/manage",
+        "includes manage group action for admin"
+      );
+
+    await fillIn(".command-center__input", "manage");
+    assert
+      .dom('[data-command-id="group:manage:alice-team"]')
+      .exists("filters group quick actions inside sub-menu");
+    assert
+      .dom('[data-command-id="group:view:alice-team"]')
+      .doesNotExist("hides non-matching actions when filtering sub-menu");
   });
 });
 
@@ -579,5 +647,36 @@ acceptance("Command Center - Non-Staff Navigation", function (needs) {
       ["nav:home", "nav:latest", "nav:new", "nav:categories"],
       "pins Home, Latest, New, and Categories first for non-staff users"
     );
+  });
+});
+
+acceptance("Command Center - Anonymous", function (needs) {
+  needs.settings({ enable_command_center: true });
+
+  test("does not open on shortcut or show in help modal for anonymous visitors", async function (assert) {
+    await visit("/latest");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("keeps command center closed on mod+K when anonymous");
+
+    await triggerKeyEvent(document, "keydown", "K", {
+      ...metaModifier,
+      altKey: true,
+    });
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("keeps command center closed on mod+alt+K when anonymous");
+
+    await triggerKeyEvent(document, "keypress", "?".charCodeAt(0));
+    assert
+      .dom(".keyboard-shortcuts-modal")
+      .exists("opens keyboard shortcuts help modal");
+    assert
+      .dom(".keyboard-shortcuts-modal")
+      .doesNotContainText(
+        "Open command center",
+        "hides command center shortcut from anonymous users"
+      );
   });
 });

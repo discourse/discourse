@@ -4,6 +4,7 @@ import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 
 @disableImplicitInjections
 export default class CommandCenter extends Service {
+  @service currentUser;
   @service modal;
   @service siteSettings;
 
@@ -34,7 +35,11 @@ export default class CommandCenter extends Service {
   }
 
   async open({ scope = null, initialQuery = "" } = {}) {
-    if (!this.siteSettings.enable_command_center || this.#opening) {
+    if (
+      !this.currentUser ||
+      !this.siteSettings.enable_command_center ||
+      this.#opening
+    ) {
       return null;
     }
 

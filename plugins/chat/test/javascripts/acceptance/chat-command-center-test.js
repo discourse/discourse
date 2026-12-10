@@ -1,5 +1,6 @@
 import { getOwner } from "@ember/owner";
 import {
+  click,
   fillIn,
   find,
   findAll,
@@ -154,23 +155,18 @@ acceptance("Chat | Command center (anonymous)", function (needs) {
     });
   });
 
-  test("matches public chat channels for anonymous users without querying chatables", async function (assert) {
+  test("does not open Command Center or query chatables for anonymous users", async function (assert) {
     chatablesCalled = false;
     await visit("/latest");
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
 
-    await fillIn(".command-center__input", "lounge");
-
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("does not open Command Center modal when anonymous");
     assert.false(
       chatablesCalled,
       "does not request /chat/api/chatables when anonymous"
     );
-    assert
-      .dom('[data-group="chat"] [data-command-id="chat:channel:11"]')
-      .exists("matches public chat channel for anonymous visitor");
-    assert
-      .dom('[data-group="chat"] [data-command-id="chat:new-message"]')
-      .doesNotExist("omits new-message command for anonymous visitor");
   });
 });
 
@@ -675,5 +671,138 @@ acceptance("Chat | Command center prefixes", function (needs) {
     assert
       .dom('[data-command-id="chat:toggle-drawer"] .d-icon-d-chat')
       .exists("renders d-chat icon for toggle drawer action");
+  });
+});
+
+acceptance("Chat | Command center entity quick actions", function (needs) {
+  needs.user({ has_chat_enabled: true });
+  needs.settings({ chat_enabled: true, enable_command_center: true });
+
+  let dmPayload = null;
+
+  needs.pretender((server, helper) => {
+    server.get("/u/search/users", () =>
+      helper.response({
+        users: [
+          {
+            id: 42,
+            username: "alice",
+            name: "Alice Example",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/a/8c91f0/{size}.png",
+          },
+        ],
+        groups: [{ id: 10, name: "designers", full_name: "Designers" }],
+      })
+    );
+
+    server.get("/search/query", () =>
+      helper.response(searchFixtures["search/query"])
+    );
+
+    server.get("/chat/api/me/channels", () =>
+      helper.response({
+        direct_message_channels: [],
+        public_channels: [],
+        meta: { message_bus_last_ids: {} },
+        tracking: { channel_tracking: {}, thread_tracking: {} },
+      })
+    );
+
+    server.get("/chat/api/chatables", () =>
+      helper.response({
+        users: [],
+        groups: [],
+        direct_message_channels: [],
+        category_channels: [],
+      })
+    );
+
+    server.post("/chat/api/direct-message-channels.json", (request) => {
+      dmPayload = request.requestBody;
+      return helper.response({
+        channel: {
+          id: 99,
+          title: "@alice",
+          slug: "alice",
+          chatable_id: 99,
+          chatable_type: "DirectMessage",
+          meta: { message_bus_last_ids: {} },
+          current_user_membership: { following: true },
+          last_message: { id: 1, created_at: "2026-12-01T00:00:00Z" },
+          chatable: {
+            users: [{ id: 42, username: "alice", name: "Alice Example" }],
+            group: false,
+          },
+        },
+      });
+    });
+
+    server.get("/chat/api/channels/99", () =>
+      helper.response({
+        channel: {
+          id: 99,
+          title: "@alice",
+          slug: "alice",
+          chatable_id: 99,
+          chatable_type: "DirectMessage",
+          meta: { message_bus_last_ids: {} },
+          current_user_membership: { following: true },
+          last_message: { id: 1, created_at: "2026-12-01T00:00:00Z" },
+          chatable: {
+            users: [{ id: 42, username: "alice", name: "Alice Example" }],
+            group: false,
+          },
+        },
+      })
+    );
+
+    server.get("/chat/api/channels/99/messages", () =>
+      helper.response({ messages: [], meta: {} })
+    );
+
+    server.post("/chat/api/channels/99/drafts", () => helper.response({}));
+  });
+
+  test("adds Chat DM quick action to user and group sub-menus", async function (assert) {
+    dmPayload = null;
+    await visit("/latest");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    await fillIn(".command-center__input", "designers");
+    await click('[data-command-id="group:designers"]');
+
+    assert.deepEqual(
+      findAll('[data-group="actions"] .command-center__item')
+        .slice(0, 2)
+        .map((element) => element.dataset.commandId),
+      ["group:view:designers", "chat:dm:group:designers"],
+      "places Chat with Designers right after Go to group"
+    );
+
+    await click('[data-command-id="chat:dm:group:designers"]');
+    assert.true(
+      decodeURIComponent(dmPayload).includes("target_groups[]=designers"),
+      "creates group DM channel when selecting Chat DM action"
+    );
+
+    dmPayload = null;
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await fillIn(".command-center__input", "alice");
+    await click('[data-command-id="user:alice"]');
+
+    assert.deepEqual(
+      findAll('[data-group="actions"] .command-center__item')
+        .slice(0, 2)
+        .map((element) => element.dataset.commandId),
+      ["user:profile:alice", "chat:dm:user:alice"],
+      "places Chat with @alice right after Go to profile"
+    );
+
+    await click('[data-command-id="chat:dm:user:alice"]');
+    assert.true(
+      decodeURIComponent(dmPayload).includes("target_usernames[]=alice"),
+      "creates user DM channel when selecting Chat DM action"
+    );
   });
 });

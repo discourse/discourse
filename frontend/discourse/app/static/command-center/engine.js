@@ -7,6 +7,7 @@ import { isUserRoute } from "discourse/lib/sidebar/user-nav-sidebar";
 import DiscourseURL from "discourse/lib/url";
 import {
   highlightSegments,
+  MATCH_TIER,
   scoreCommandItem,
 } from "discourse/static/command-center/fuzzy-match";
 import { actionsProvider } from "discourse/static/command-center/providers/actions-provider";
@@ -66,6 +67,9 @@ const ADMIN_GROUP_ORDER = [
 
 const CORE_GROUP_SET = new Set(GROUP_ORDER);
 const NON_DEDUP_GROUPS = new Set(["recent", "contextual", "search"]);
+const MAX_GROUP_MATCH_TIER = {
+  topics: MATCH_TIER.WORD,
+};
 const SCOPE_FALLBACK_GROUPS = {
   commands: "actions",
   entities: "categories",
@@ -262,6 +266,15 @@ function matchesScope(item, scope) {
   }
 
   return item.group === SCOPE_FALLBACK_GROUPS[scope];
+}
+
+function effectiveMatchTier(item, matchTier) {
+  if (!matchTier) {
+    return 0;
+  }
+
+  const cap = MAX_GROUP_MATCH_TIER[item.group];
+  return cap ? Math.min(matchTier, cap) : matchTier;
 }
 
 function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
@@ -585,6 +598,7 @@ export function getSyncItems({
     scored.push({
       ...item,
       score: match.score + bonus,
+      matchTier: effectiveMatchTier(item, match.matchTier),
       labelSegments: highlightSegments(item.label, match.labelRanges),
     });
   }
@@ -674,6 +688,7 @@ export async function getAsyncItems({
             (match?.score || 100) +
             frecencyBonus(item.id, store.counts) +
             (item.prioritized ? 20 : 0),
+          matchTier: match ? effectiveMatchTier(item, match.matchTier) : 0,
           labelSegments: match
             ? highlightSegments(item.label, match.labelRanges)
             : [{ text: item.label || "", match: false }],
@@ -747,27 +762,49 @@ export function groupItems(items, { isAdmin = false } = {}) {
     }
   }
 
-  for (const groupKey of prioritizedGroups) {
-    groupsMap
-      .get(groupKey)
-      .items.sort(
-        (a, b) =>
-          Number(Boolean(b.prioritized)) - Number(Boolean(a.prioritized))
-      );
+  for (const [groupKey, group] of groupsMap.entries()) {
+    const isPrioritized = prioritizedGroups.has(groupKey);
+    const hasScoredItem = group.items.some(
+      (entry) => typeof entry.score === "number"
+    );
+
+    if (isPrioritized || hasScoredItem) {
+      group.items.sort((a, b) => {
+        if (isPrioritized) {
+          const prioDiff =
+            Number(Boolean(b.prioritized)) - Number(Boolean(a.prioritized));
+          if (prioDiff !== 0) {
+            return prioDiff;
+          }
+        }
+        return (b.score || 0) - (a.score || 0);
+      });
+    }
   }
 
   const groupOrder = isAdmin ? ADMIN_GROUP_ORDER : GROUP_ORDER;
   const unknownGroupOrder = groupOrder.indexOf("tags") + 0.5;
   const groupIndex = (key) => {
-    if (prioritizedGroups.has(key)) {
-      return -1;
-    }
     const idx = groupOrder.indexOf(key);
     return idx === -1 ? unknownGroupOrder : idx;
   };
+  const groupPinBucket = (key) => {
+    if (prioritizedGroups.has(key)) {
+      return 0;
+    }
+    if (key === "search") {
+      return 2;
+    }
+    return 1;
+  };
+  const maxMatchTier = (group) =>
+    group.items.reduce((best, item) => Math.max(best, item.matchTier || 0), 0);
 
   return Array.from(groupsMap.values()).sort(
-    (a, b) => groupIndex(a.key) - groupIndex(b.key)
+    (a, b) =>
+      groupPinBucket(a.key) - groupPinBucket(b.key) ||
+      maxMatchTier(b) - maxMatchTier(a) ||
+      groupIndex(a.key) - groupIndex(b.key)
   );
 }
 

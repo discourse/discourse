@@ -13,9 +13,33 @@ module("Unit | Lib | command-center-fuzzy-match", function (hooks) {
     const exact = fuzzyMatch("latest", "Latest");
     const prefix = fuzzyMatch("late", "Latest topics");
     const boundary = fuzzyMatch("topic", "New topic");
+    const handle = fuzzyMatch("alice", "@alice");
     const substring = fuzzyMatch("opic", "New topic");
     const acronym = fuzzyMatch("nt", "New topic");
     const noMatch = fuzzyMatch("xyz", "New topic");
+
+    assert.strictEqual(exact.matchType, "exact", "tags exact matchType");
+    assert.strictEqual(prefix.matchType, "prefix", "tags prefix matchType");
+    assert.strictEqual(
+      boundary.matchType,
+      "boundary",
+      "tags boundary matchType"
+    );
+    assert.strictEqual(
+      handle.matchType,
+      "boundary",
+      "treats @ as a word boundary for handle matches"
+    );
+    assert.strictEqual(
+      substring.matchType,
+      "substring",
+      "tags substring matchType"
+    );
+    assert.strictEqual(
+      acronym.matchType,
+      "subsequence",
+      "tags subsequence matchType"
+    );
 
     assert.true(
       exact.score > prefix.score,
@@ -169,6 +193,72 @@ module("Unit | Lib | command-center-fuzzy-match", function (hooks) {
       subtitleSubstringHit,
       null,
       "matches contiguous substring inside subtitle or keywords"
+    );
+  });
+
+  test("assigns direct, word, and partial matchTier across labels, breadcrumbs, subtitles, and tokens", function (assert) {
+    assert.strictEqual(
+      scoreCommandItem({ label: "elena", subtitle: "Elena" }, "elena")
+        .matchTier,
+      3,
+      "assigns direct tier for exact label match"
+    );
+    assert.strictEqual(
+      scoreCommandItem({ label: "elena_m", subtitle: "Elena M" }, "elena")
+        .matchTier,
+      3,
+      "assigns direct tier for prefix label match"
+    );
+    assert.strictEqual(
+      scoreCommandItem(
+        { label: "Preferences › Security", subtitle: "Account" },
+        "security"
+      ).matchTier,
+      3,
+      "assigns direct tier for prefix match on composite breadcrumb leaf"
+    );
+    assert.strictEqual(
+      scoreCommandItem({ label: "erossi", subtitle: "Elena Rossi" }, "elena")
+        .matchTier,
+      2,
+      "assigns word tier when query directly matches subtitle"
+    );
+    assert.strictEqual(
+      scoreCommandItem({ label: "Meet Elena today", subtitle: "" }, "elena")
+        .matchTier,
+      2,
+      "assigns word tier for word-boundary label match"
+    );
+    assert.strictEqual(
+      scoreCommandItem({ label: "Helena", subtitle: "" }, "elena").matchTier,
+      1,
+      "assigns partial tier for mid-word substring match"
+    );
+    assert.strictEqual(
+      scoreCommandItem({ label: "Site Logo", keywords: ["elena"] }, "elena")
+        .matchTier,
+      1,
+      "assigns partial tier for keyword-only match"
+    );
+    assert.strictEqual(
+      scoreCommandItem({ label: "Watched words", subtitle: "" }, "wrd")
+        .matchTier,
+      1,
+      "assigns partial tier for subsequence match"
+    );
+    assert.strictEqual(
+      scoreCommandItem({ label: "New topic", subtitle: "" }, "new topic")
+        .matchTier,
+      3,
+      "assigns direct tier when multi-token query prefixes full label"
+    );
+    assert.strictEqual(
+      scoreCommandItem(
+        { label: "New topic", keywords: ["compose"] },
+        "new compose"
+      ).matchTier,
+      1,
+      "uses lowest token tier when second token only matches keywords"
     );
   });
 });

@@ -869,6 +869,8 @@ en:
         dm_subtitle: "Direct message"
         new_message: "New chat message"
         toggle_drawer: "Toggle chat drawer"
+        chat_with_user: "Chat with @%{username}"
+        chat_with_group: "Chat with %{group}"
     notifications:
       chat_invitation: "invited you to join a chat channel"
       chat_invitation_html: "<span>%{username}</span> <span>invited you to join a chat channel</span>"

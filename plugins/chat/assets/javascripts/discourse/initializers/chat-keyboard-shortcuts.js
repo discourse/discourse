@@ -441,6 +441,69 @@ export default {
         return;
       }
 
+      api.registerValueTransformer(
+        "command-center-entity-actions",
+        ({ value, context: transformerContext }) => {
+          if (!chatService.userCanChat || !chatService.userCanDirectMessage) {
+            return value;
+          }
+
+          const { type, entity } = transformerContext || {};
+          const actions = [...value];
+
+          if (type === "user" && entity?.username) {
+            actions.splice(Math.min(1, actions.length), 0, {
+              id: `chat:dm:user:${entity.username}`,
+              label: i18n("chat.command_center.chat_with_user", {
+                username: entity.username,
+              }),
+              icon: "d-chat",
+              keywords: [
+                "chat",
+                "dm",
+                "direct message",
+                entity.username,
+                entity.name,
+              ].filter(Boolean),
+              perform: async () => {
+                const channel = await chatService.upsertDmChannel({
+                  usernames: [entity.username],
+                });
+                if (channel) {
+                  router.transitionTo("chat.channel", ...channel.routeModels);
+                }
+              },
+            });
+          } else if (type === "group" && entity?.name) {
+            const displayName = entity.fullName || entity.name;
+            actions.splice(Math.min(1, actions.length), 0, {
+              id: `chat:dm:group:${entity.name}`,
+              label: i18n("chat.command_center.chat_with_group", {
+                group: displayName,
+              }),
+              icon: "d-chat",
+              keywords: [
+                "chat",
+                "dm",
+                "direct message",
+                entity.name,
+                displayName,
+              ].filter(Boolean),
+              perform: async () => {
+                const channel = await chatService.upsertDmChannel({
+                  groups: [entity.name],
+                });
+                if (channel) {
+                  router.transitionTo("chat.channel", ...channel.routeModels);
+                }
+              },
+            });
+          }
+
+          return actions;
+        }
+      );
+
       api.addKeyboardShortcut(
         `${PLATFORM_KEY_MODIFIER}+k`,
         openQuickChannelSelector,

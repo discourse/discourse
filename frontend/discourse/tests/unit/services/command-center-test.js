@@ -6,8 +6,11 @@ import {
   registerCommandCenterProvider,
 } from "discourse/lib/command-center/registry";
 import { restoreBaseUri, setPrefix } from "discourse/lib/get-url";
+import { withPluginApi } from "discourse/lib/plugin-api";
 import { addUserNavSidebarLink } from "discourse/lib/sidebar/user-nav-sidebar";
+import { resetTransformers } from "discourse/lib/transformer";
 import DiscourseURL from "discourse/lib/url";
+import { resetUserSearchCache } from "discourse/lib/user-search";
 import Category from "discourse/models/category";
 import { addNavItem, clearNavItems } from "discourse/models/nav-item";
 import {
@@ -18,6 +21,7 @@ import {
   getSyncItems,
   groupItems,
 } from "discourse/static/command-center/engine";
+import { MATCH_TIER } from "discourse/static/command-center/fuzzy-match";
 import { resetAdminProviderCache } from "discourse/static/command-center/providers/admin-provider";
 import {
   buildTagUrl,
@@ -1561,6 +1565,278 @@ module("Unit | Service | command-center", function (hooks) {
       groupedNew[navigationIndex].items[0].id,
       "nav:new",
       "ranks primary nav:new first inside navigation for query 'new'"
+    );
+  });
+
+  test("promotes groups with direct matches ahead of partial admin matches and caps topics at word tier", async function (assert) {
+    resetUserSearchCache();
+    updateCurrentUser({ id: 500, admin: true, moderator: false });
+
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [
+          {
+            id: 77,
+            username: "elena",
+            name: "Elena Rossi",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/e/8c91f0/{size}.png",
+          },
+        ],
+        groups: [],
+      })
+    );
+    pretender.get("/search/query", () =>
+      response({
+        posts: [],
+        topics: [
+          {
+            id: 901,
+            title: "Elena onboarding guide",
+            fancy_title: "Elena onboarding guide",
+            slug: "elena-onboarding-guide",
+          },
+        ],
+        users: [],
+        groups: [],
+      })
+    );
+
+    const context = buildContext(this.owner);
+    const asyncResults = await getAsyncItems({ query: "elena", context });
+    const topicResult = asyncResults.find((item) => item.id === "topic:901");
+    const userResult = asyncResults.find((item) => item.id === "user:elena");
+
+    assert.strictEqual(
+      userResult.matchTier,
+      MATCH_TIER.DIRECT,
+      "assigns DIRECT matchTier to exact username match"
+    );
+    assert.strictEqual(
+      topicResult.matchTier,
+      MATCH_TIER.WORD,
+      "caps topic prefix matches at WORD matchTier"
+    );
+
+    const grouped = groupItems([
+      {
+        id: "admin_settings:partial",
+        label: "Elena helper text",
+        keywords: ["elena"],
+        url: "/admin/config/x",
+        group: "admin_settings",
+        score: 600,
+        matchTier: MATCH_TIER.PARTIAL,
+      },
+      {
+        id: "admin:partial",
+        label: "Helena page",
+        url: "/admin/helena",
+        group: "admin",
+        score: 1400,
+        matchTier: MATCH_TIER.PARTIAL,
+      },
+      ...asyncResults,
+    ]);
+
+    const keys = grouped.map((group) => group.key);
+    assert.strictEqual(
+      keys[0],
+      "users",
+      "places direct user match ahead of topic and partial admin groups"
+    );
+    assert.true(
+      keys.indexOf("topics") < keys.indexOf("admin"),
+      "keeps word-tier topic match ahead of partial admin match"
+    );
+    assert.strictEqual(
+      keys[keys.length - 1],
+      "search",
+      "keeps search fallback pinned last regardless of matchTier"
+    );
+
+    const tiedGroups = groupItems([
+      {
+        id: "action:new-topic",
+        label: "New topic",
+        url: "/new-topic",
+        group: "actions",
+        matchTier: MATCH_TIER.DIRECT,
+      },
+      {
+        id: "nav:new",
+        label: "New",
+        url: "/new",
+        group: "navigation",
+        matchTier: MATCH_TIER.DIRECT,
+      },
+    ]);
+    assert.deepEqual(
+      tiedGroups.map((group) => group.key),
+      ["navigation", "actions"],
+      "uses GROUP_ORDER as tie-breaker when match tiers are equal"
+    );
+  });
+
+  test("builds drill-down quick actions for users and groups and supports entity-actions transformer", async function (assert) {
+    resetUserSearchCache();
+    updateCurrentUser({
+      id: 1,
+      username: "adminuser",
+      admin: true,
+      moderator: false,
+      can_send_private_messages: true,
+    });
+
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [
+          {
+            id: 42,
+            username: "elena",
+            name: "Elena Rossi",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/e/8c91f0/{size}.png",
+          },
+        ],
+        groups: [{ id: 10, name: "team-elena", full_name: "Team Elena" }],
+      })
+    );
+    pretender.get("/search/query", () =>
+      response({ posts: [], topics: [], users: [], groups: [] })
+    );
+
+    const context = buildContext(this.owner);
+    const pmSpy = sinon.stub(context.composer, "open");
+
+    try {
+      withPluginApi((api) => {
+        api.registerValueTransformer(
+          "command-center-entity-actions",
+          ({ value, context: transformerContext }) => {
+            if (transformerContext.type === "user") {
+              return [
+                ...value,
+                {
+                  id: `custom:user:${transformerContext.entity.username}`,
+                  label: "Custom user action",
+                  url: `/custom/${transformerContext.entity.username}`,
+                },
+              ];
+            }
+            return value;
+          }
+        );
+      });
+
+      const items = await getAsyncItems({ query: "elena", context });
+      const userItem = items.find((item) => item.id === "user:elena");
+      const groupItem = items.find((item) => item.id === "group:team-elena");
+
+      assert.strictEqual(
+        userItem.url,
+        undefined,
+        "uses drill-down children rather than direct url when user has multiple quick actions"
+      );
+      assert.strictEqual(
+        userItem.prefixType,
+        "image",
+        "attaches user avatar as image prefix"
+      );
+      assert.deepEqual(
+        userItem.children.map((child) => child.id),
+        [
+          "user:profile:elena",
+          "user:message:elena",
+          "user:admin:elena",
+          "custom:user:elena",
+        ],
+        "includes profile, PM, admin profile, and transformed actions on user item"
+      );
+      assert.strictEqual(
+        userItem.children.find((child) => child.id === "user:admin:elena").url,
+        "/admin/users/42/elena",
+        "builds admin user URL from returned user id and username"
+      );
+
+      await userItem.children
+        .find((child) => child.id === "user:message:elena")
+        .perform();
+      assert.true(
+        pmSpy.calledOnceWithMatch({ recipients: "elena" }),
+        "opens PM composer for matched user"
+      );
+
+      assert.strictEqual(
+        groupItem.url,
+        undefined,
+        "uses drill-down children for group with multiple quick actions"
+      );
+      assert.deepEqual(
+        groupItem.children.map((child) => child.id),
+        [
+          "group:view:team-elena",
+          "group:message:team-elena",
+          "group:manage:team-elena",
+        ],
+        "includes view, message, and manage actions on group item"
+      );
+      assert.strictEqual(
+        groupItem.children.find(
+          (child) => child.id === "group:manage:team-elena"
+        ).url,
+        "/g/team-elena/manage",
+        "builds manage group URL"
+      );
+    } finally {
+      resetTransformers();
+    }
+
+    resetUserSearchCache();
+    updateCurrentUser({
+      id: 42,
+      username: "elena",
+      admin: false,
+      moderator: false,
+      can_send_private_messages: false,
+    });
+    const singleActionItems = await getAsyncItems({
+      query: "elena",
+      context: buildContext(this.owner),
+    });
+    const selfUserItem = singleActionItems.find(
+      (item) => item.id === "user:elena"
+    );
+    assert.strictEqual(
+      selfUserItem.url,
+      "/u/elena",
+      "falls back to direct profile URL when only one user action applies"
+    );
+    assert.strictEqual(
+      selfUserItem.children,
+      undefined,
+      "omits sub-menu when only one action applies"
+    );
+  });
+
+  test("does not open command center via service when currentUser is absent", async function (assert) {
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.enable_command_center = true;
+
+    this.owner.unregister("service:current-user");
+    this.owner.register("service:current-user", null, { instantiate: false });
+
+    const commandCenter = this.owner.lookup("service:command-center");
+    const result = await commandCenter.open();
+
+    assert.strictEqual(
+      result,
+      null,
+      "returns null when currentUser is not logged in"
+    );
+    assert.false(
+      commandCenter.isOpen,
+      "keeps command center closed for anonymous users"
     );
   });
 });

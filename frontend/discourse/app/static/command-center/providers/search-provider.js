@@ -1,7 +1,10 @@
+import { avatarUrl } from "discourse/lib/avatar-utils";
 import { search as searchCategoryTag } from "discourse/lib/category-tag-search";
 import getURL from "discourse/lib/get-url";
 import { isValidSearchTerm, searchForTerm } from "discourse/lib/search";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import userSearch from "discourse/lib/user-search";
+import Composer from "discourse/models/composer";
 import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
 import { buildTagUrl } from "discourse/static/command-center/url-utils";
 import { CANCELLED_STATUS } from "discourse/ui-kit/modifiers/d-autocomplete";
@@ -9,7 +12,154 @@ import { i18n } from "discourse-i18n";
 
 let activeSearchPromise = null;
 
-function mapUsersAndGroups(result) {
+function openPrivateMessage(composer, recipients) {
+  return composer.open({
+    action: Composer.PRIVATE_MESSAGE,
+    archetypeId: "private_message",
+    draftKey: composer.privateMessageDraftKey,
+    draftSequence: 0,
+    recipients,
+  });
+}
+
+function buildUserActions(user, context) {
+  const { composer, currentUser } = context || {};
+  const url = getURL(`/u/${encodeURIComponent(user.username)}`);
+  const actions = [
+    {
+      id: `user:profile:${user.username}`,
+      label: i18n("command_center.actions.go_to_profile"),
+      icon: "user",
+      url,
+      keywords: ["profile", "user", user.username, user.name].filter(Boolean),
+    },
+  ];
+
+  if (
+    currentUser?.can_send_private_messages &&
+    composer &&
+    currentUser.username?.toLowerCase() !== user.username.toLowerCase()
+  ) {
+    actions.push({
+      id: `user:message:${user.username}`,
+      label: i18n("command_center.actions.message_user", {
+        username: user.username,
+      }),
+      icon: "envelope",
+      keywords: [
+        "message",
+        "pm",
+        "private message",
+        user.username,
+        user.name,
+      ].filter(Boolean),
+      perform: () => openPrivateMessage(composer, user.username),
+    });
+  }
+
+  if (currentUser?.staff && user.id != null) {
+    actions.push({
+      id: `user:admin:${user.username}`,
+      label: i18n("command_center.actions.manage_user"),
+      icon: "wrench",
+      url: getURL(
+        `/admin/users/${user.id}/${encodeURIComponent(user.username.toLowerCase())}`
+      ),
+      keywords: ["admin", "manage", "user", user.username].filter(Boolean),
+    });
+  }
+
+  return applyValueTransformer("command-center-entity-actions", actions, {
+    type: "user",
+    entity: user,
+    context,
+  });
+}
+
+function buildGroupActions(group, context) {
+  const { composer, currentUser } = context || {};
+  const name = group.name;
+  const displayName = group.fullName || group.full_name || name;
+  const url = group.url || getURL(`/g/${encodeURIComponent(name)}`);
+  const actions = [
+    {
+      id: `group:view:${name}`,
+      label: i18n("command_center.actions.go_to_group"),
+      icon: "users",
+      url,
+      keywords: ["group", "view", name, displayName].filter(Boolean),
+    },
+  ];
+
+  if (currentUser?.can_send_private_messages && composer) {
+    actions.push({
+      id: `group:message:${name}`,
+      label: i18n("command_center.actions.message_group", {
+        group: displayName,
+      }),
+      icon: "envelope",
+      keywords: ["message", "pm", "private message", name, displayName].filter(
+        Boolean
+      ),
+      perform: () => openPrivateMessage(composer, name),
+    });
+  }
+
+  if (currentUser?.admin) {
+    actions.push({
+      id: `group:manage:${name}`,
+      label: i18n("command_center.actions.manage_group"),
+      icon: "wrench",
+      url: getURL(`/g/${encodeURIComponent(name)}/manage`),
+      keywords: ["admin", "manage", "group", name, displayName].filter(Boolean),
+    });
+  }
+
+  return applyValueTransformer("command-center-entity-actions", actions, {
+    type: "group",
+    entity: { id: group.id, name, fullName: displayName },
+    context,
+  });
+}
+
+function buildUserItem(user, context, modes) {
+  const imageUrl = avatarUrl(user.avatar_template, "tiny");
+  const children = buildUserActions(user, context);
+  const hasMultipleActions = Array.isArray(children) && children.length > 1;
+  const url = getURL(`/u/${encodeURIComponent(user.username)}`);
+
+  return {
+    id: `user:${user.username}`,
+    label: user.username,
+    subtitle: user.name || i18n("command_center.subtitles.user"),
+    icon: "user",
+    ...(imageUrl ? { prefixType: "image", prefixValue: imageUrl } : {}),
+    group: "users",
+    modes,
+    keywords: [user.username, user.name].filter(Boolean),
+    ...(hasMultipleActions ? { children } : { url }),
+  };
+}
+
+function buildGroupItem(group, context, modes) {
+  const displayName = group.full_name || group.fullName || group.name;
+  const children = buildGroupActions(group, context);
+  const hasMultipleActions = Array.isArray(children) && children.length > 1;
+  const url = group.url || getURL(`/g/${encodeURIComponent(group.name)}`);
+
+  return {
+    id: `group:${group.name}`,
+    label: displayName,
+    subtitle: i18n("command_center.subtitles.group"),
+    icon: "users",
+    group: "groups",
+    modes,
+    keywords: [group.name, displayName].filter(Boolean),
+    ...(hasMultipleActions ? { children } : { url }),
+  };
+}
+
+function mapUsersAndGroups(result, context) {
   if (!result || result === CANCELLED_STATUS) {
     return [];
   }
@@ -17,29 +167,15 @@ function mapUsersAndGroups(result) {
   const items = [];
 
   for (const user of (result.users || []).slice(0, 8)) {
-    items.push({
-      id: `user:${user.username}`,
-      label: user.username,
-      subtitle: user.name || i18n("command_center.subtitles.user"),
-      icon: "user",
-      url: getURL(`/u/${encodeURIComponent(user.username)}`),
-      group: "users",
-      modes: ["default", "users"],
-      keywords: [user.username, user.name].filter(Boolean),
-    });
+    if (user?.username) {
+      items.push(buildUserItem(user, context, ["default", "users"]));
+    }
   }
 
   for (const group of (result.groups || []).slice(0, 5)) {
-    items.push({
-      id: `group:${group.name}`,
-      label: group.full_name || group.name,
-      subtitle: i18n("command_center.subtitles.group"),
-      icon: "users",
-      url: getURL(`/g/${encodeURIComponent(group.name)}`),
-      group: "groups",
-      modes: ["default", "users"],
-      keywords: [group.name, group.full_name].filter(Boolean),
-    });
+    if (group?.name) {
+      items.push(buildGroupItem(group, context, ["default", "users"]));
+    }
   }
 
   return items;
@@ -93,7 +229,7 @@ async function fetchMatchingTags(term, siteSettings, signal) {
   }
 }
 
-async function fetchMatchingUsersAndGroups(term, signal) {
+async function fetchMatchingUsersAndGroups(term, context, signal) {
   if (!term) {
     return [];
   }
@@ -106,7 +242,7 @@ async function fetchMatchingUsersAndGroups(term, signal) {
       return [];
     }
 
-    return mapUsersAndGroups(result).filter((item) =>
+    return mapUsersAndGroups(result, context).filter((item) =>
       scoreCommandItem(item, term)
     );
   } catch {
@@ -114,7 +250,8 @@ async function fetchMatchingUsersAndGroups(term, signal) {
   }
 }
 
-async function fetchFullTextResults(term, siteSettings, signal) {
+async function fetchFullTextResults(term, context, signal) {
+  const { siteSettings } = context;
   if (term.length < 2 || !isValidSearchTerm(term, siteSettings)) {
     return [];
   }
@@ -174,29 +311,15 @@ async function fetchFullTextResults(term, siteSettings, signal) {
     }
 
     for (const user of (results.users || []).slice(0, 3)) {
-      items.push({
-        id: `user:${user.username}`,
-        label: user.username,
-        subtitle: user.name || i18n("command_center.subtitles.user"),
-        icon: "user",
-        url: getURL(`/u/${encodeURIComponent(user.username)}`),
-        group: "users",
-        modes: ["default"],
-        keywords: [user.username, user.name].filter(Boolean),
-      });
+      if (user?.username) {
+        items.push(buildUserItem(user, context, ["default"]));
+      }
     }
 
     for (const group of (results.groups || []).slice(0, 2)) {
-      items.push({
-        id: `group:${group.name}`,
-        label: group.fullName || group.name,
-        subtitle: i18n("command_center.subtitles.group"),
-        icon: "users",
-        url: group.url || getURL(`/g/${encodeURIComponent(group.name)}`),
-        group: "groups",
-        modes: ["default"],
-        keywords: [group.name, group.fullName].filter(Boolean),
-      });
+      if (group?.name) {
+        items.push(buildGroupItem(group, context, ["default"]));
+      }
     }
 
     return items;
@@ -236,7 +359,7 @@ export const searchProvider = {
     }
 
     if (scope === "users" || isUserPrefix) {
-      return fetchMatchingUsersAndGroups(cleanTerm, signal);
+      return fetchMatchingUsersAndGroups(cleanTerm, context, signal);
     }
 
     const fallbackItem = {
@@ -259,9 +382,9 @@ export const searchProvider = {
 
     const [fullTextSettled, tagsSettled, usersSettled] =
       await Promise.allSettled([
-        fetchFullTextResults(cleanTerm, siteSettings, signal),
+        fetchFullTextResults(cleanTerm, context, signal),
         fetchMatchingTags(cleanTerm, siteSettings, signal),
-        fetchMatchingUsersAndGroups(cleanTerm, signal),
+        fetchMatchingUsersAndGroups(cleanTerm, context, signal),
       ]);
 
     if (signal?.aborted) {
