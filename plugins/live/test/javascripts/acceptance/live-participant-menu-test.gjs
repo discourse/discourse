@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/owner";
-import { click, triggerEvent, visit } from "@ember/test-helpers";
+import { click, focus, triggerEvent, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -65,10 +65,14 @@ acceptance("Live participant context menu", function (needs) {
     assert
       .dom(PARTICIPANT_ROW + " .sidebar-section-hover-button")
       .isVisible("the participant button is available");
+    await focus(roomRow);
     await triggerEvent(roomRow, "contextmenu");
     assert
       .dom(".fk-d-menu[data-identifier='live-room-menu']")
       .exists("right-click opens the room menu");
+    assert
+      .dom(".live-room-sidebar-context-menu button:focus")
+      .exists("focus moves from the room link into its menu");
 
     await triggerEvent(PARTICIPANT_ROW, "contextmenu");
 

@@ -402,11 +402,22 @@ module("Component | ChatChannelRow", function (hooks) {
 
     const event = new Event("touchstart", { bubbles: true });
     event.touches = [{}];
-    find(".chat-channel-row").dispatchEvent(event);
+    const row = find(".chat-channel-row");
+    row.dispatchEvent(event);
     await settled();
 
     assert
       .dom('.fk-d-menu[data-identifier="chat-direct-message-channel-menu"]')
       .exists("long-press opens the channel menu");
+
+    const release = sinon.spy();
+    row.parentElement.addEventListener("touchend", release, { once: true });
+    row.dispatchEvent(new Event("touchmove", { bubbles: true }));
+    row.dispatchEvent(new Event("touchend", { bubbles: true }));
+    assert.true(
+      release.notCalled,
+      "moving after the hold still consumes the release"
+    );
+    row.parentElement.removeEventListener("touchend", release);
   });
 });

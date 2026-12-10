@@ -70,12 +70,14 @@ export default class OnLongPress extends Modifier {
 
   @bind
   handleTouchMove(event) {
+    if (this.#pressTriggered) {
+      return;
+    }
     if (this.suppressLinkActivation) {
       const touch = event.touches[0];
       if (
-        this.#pressTriggered ||
         Math.hypot(touch.clientX - this.#startX, touch.clientY - this.#startY) <
-          10
+        10
       ) {
         return;
       }

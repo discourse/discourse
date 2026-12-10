@@ -51,7 +51,11 @@ export function showSidebarLinkMenu(menu, event, options) {
       contextElement: link,
       getBoundingClientRect: () => link.getBoundingClientRect(),
     },
-    { ...options, focusTarget: () => link }
+    {
+      autofocus: event.type === "contextmenu",
+      ...options,
+      focusTarget: () => link,
+    }
   );
 }
 
