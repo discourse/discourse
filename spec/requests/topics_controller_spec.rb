@@ -5692,6 +5692,53 @@ RSpec.describe TopicsController do
         end
       end
 
+      it "only allows visible legacy tag names in bulk tag operations" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        hidden_tag = Fabricate(:tag, name: "staff-only")
+        Fabricate(:tag_group, permissions: { "staff" => 1 }, tag_names: [hidden_tag.name])
+        SiteSetting.max_tag_length = 5
+        target_topic = Fabricate(:topic_with_op, user: user)
+
+        %w[change_tags append_tags].each do |type|
+          [hidden_tag.name, "unknown-tag"].each do |name|
+            put "/topics/bulk.json",
+                params: {
+                  topic_ids: [target_topic.id],
+                  operation: {
+                    type: type,
+                    tags: [name],
+                  },
+                },
+                as: :json
+
+            expect(response.status).to eq(422)
+            expect(response.parsed_body["errors"]).to contain_exactly(
+              I18n.t("tags.bulk_create.tag_too_long", count: 5),
+            )
+            expect(target_topic.reload.tags).to be_empty
+          end
+        end
+      end
+
+      it "ignores unused tag names in bulk operations" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.max_tag_length = 5
+        target_topic = Fabricate(:topic_with_op, user: user)
+
+        put "/topics/bulk.json",
+            params: {
+              topic_ids: [target_topic.id],
+              operation: {
+                type: "dismiss_posts",
+                tags: ["unused-tag"],
+              },
+            },
+            as: :json
+
+        expect(response.status).to eq(200)
+      end
+
       it "appends tags by id and by name" do
         SiteSetting.tagging_enabled = true
         SiteSetting.max_tags_per_topic = 1

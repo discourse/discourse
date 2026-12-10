@@ -1169,17 +1169,20 @@ class TopicsController < ApplicationController
     operation_params = params.require(:operation)
     return if reject_too_many_tags!(:tags, :tag_ids, :add_tag_ids, from: operation_params)
 
-    if operation_params[:tags].is_a?(Array)
+    if %w[change_tags append_tags].include?(operation_params[:type]) &&
+         operation_params[:tag_ids].blank? && operation_params[:tags].is_a?(Array)
       long_names =
         operation_params[:tags]
           .grep(String)
           .select { |name| name.length > SiteSetting.max_tag_length }
           .map(&:downcase)
           .uniq
+      visible_tags = Tag.visible(guardian)
       if long_names.present? &&
            (
-             long_names.map(&:length).max > Tag.maximum(Arel.sql("length(tags.name)")).to_i ||
-               Tag.where_name(long_names).count != long_names.size
+             long_names.map(&:length).max >
+               visible_tags.maximum(Arel.sql("length(tags.name)")).to_i ||
+               visible_tags.where_name(long_names).count != long_names.size
            )
         render_json_error(
           I18n.t("tags.bulk_create.tag_too_long", count: SiteSetting.max_tag_length),
