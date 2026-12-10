@@ -47,8 +47,13 @@ RSpec.describe ReviewablesController do
         raw = "An <em>ordinary</em> post & discussion"
         reviewable = Fabricate(:reviewable_queued_post, payload: { "raw" => raw })
         other_reviewable = Fabricate(:reviewable_queued_post)
-        PrettyText.stubs(:cook).returns(PrettyText.cook(other_reviewable.payload["raw"]))
+        other_cooked = PrettyText.cook(other_reviewable.payload["raw"])
+        PrettyText.stubs(:cook).returns(other_cooked)
         PrettyText.stubs(:cook).with(raw).raises(MiniRacer::RuntimeError, "Cooking failed")
+        Discourse.expects(:warn_exception).with(
+          instance_of(MiniRacer::RuntimeError),
+          message: "Failed to cook queued post #{reviewable.id}",
+        )
 
         get "/review.json"
 
@@ -1654,6 +1659,10 @@ RSpec.describe ReviewablesController do
       it "returns escaped content when an edited queued post cannot be cooked" do
         raw = "An <em>updated</em> post & discussion"
         PrettyText.stubs(:cook).with(raw).raises(ArgumentError, "Cooking failed")
+        Discourse.expects(:warn_exception).with(
+          instance_of(ArgumentError),
+          message: "Failed to cook queued post #{reviewable_post.id}",
+        )
 
         put "/review/#{reviewable_post.id}.json?version=#{reviewable_post.version}",
             params: {
