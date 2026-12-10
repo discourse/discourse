@@ -3,6 +3,10 @@
 RSpec.describe DiscourseChatIntegration::Provider::GroupmeProvider do
   let(:post) { Fabricate(:post) }
 
+  it "classifies bot IDs as a secret setting" do
+    expect(SiteSetting.secret_settings).to include(:chat_integration_groupme_bot_ids)
+  end
+
   describe ".trigger_notifications" do
     before do
       SiteSetting.chat_integration_groupme_enabled = true
