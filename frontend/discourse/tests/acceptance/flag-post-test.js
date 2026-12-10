@@ -56,6 +56,8 @@ acceptance(`flagging`, function (needs) {
         membership_request_template: "Please add me",
         can_be_deleted: true,
         can_delete_all_posts: true,
+        email: "help&copy;@example.com",
+        ip_address: "192.0.2.1",
       });
     });
     server.get("/admin/users/5.json", () => {
@@ -206,6 +208,18 @@ acceptance(`flagging`, function (needs) {
     await click("#radio_spam");
 
     assert.dom(".delete-spammer").exists();
+
+    await click(".delete-spammer");
+
+    assert
+      .dom(".dialog-body")
+      .includesText(
+        "help&copy;@example.com",
+        "preserves the email address as text"
+      );
+    assert
+      .dom(".dialog-body")
+      .includesText("192.0.2.1", "preserves the IP address");
   });
 
   test("Gets dismissable warning from canceling incomplete silence from take action", async function (assert) {
