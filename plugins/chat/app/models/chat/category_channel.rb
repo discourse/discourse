@@ -11,6 +11,8 @@ module Chat
       define_method(name) { true }
     end
 
+    STAFF_GROUP_IDS = Group::AUTO_GROUPS.values_at(:admins, :moderators, :staff)
+
     def allowed_group_ids
       return if !read_restricted?
 

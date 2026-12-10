@@ -368,7 +368,7 @@ describe Chat::Publisher do
 
       it "keeps restricted category publications bounded when no groups can post" do
         SiteSetting.suppress_secured_categories_from_admin = true
-        category = Fabricate(:private_category)
+        category = Fabricate(:private_category, group: Fabricate(:group))
         category.category_groups.update_all(
           permission_type: CategoryGroup.permission_types[:readonly],
         )
