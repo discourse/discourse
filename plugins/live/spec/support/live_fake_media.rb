@@ -15,8 +15,7 @@ module LiveFakeMedia
     feeds_json = JSON.generate(video_feeds)
     mic_failure_json = JSON.generate(mic_failure)
 
-    page.driver.with_playwright_page do |playwright_page|
-      playwright_page.add_init_script(script: <<~JS)
+    page.driver.with_browser_page { |browser_page| browser_page.add_init_script(script: <<~JS) }
         (() => {
           if (window.__liveFakeMediaInstalled) {
             return;
@@ -166,7 +165,6 @@ module LiveFakeMedia
           };
         })();
       JS
-    end
   end
 
   def allow_live_fake_mic

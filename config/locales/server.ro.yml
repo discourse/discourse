@@ -390,6 +390,8 @@ ro:
         category_id: "Categorie"
       post:
         raw: "Corp"
+      post_localization:
+        raw: "Corp"
       user_profile:
         bio_raw: "Despre mine"
       user:

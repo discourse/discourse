@@ -517,6 +517,7 @@ pt_BR:
           other: "<span>%{commaSeparatedUsernames} e mais %{count} reagiram com </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Ativar/desativar barra de ferramentas"
+        rich_text: "Rich text"
         italic_text: "texto enfatizado"
         bold_text: "texto forte"
         code_text: "texto do código"

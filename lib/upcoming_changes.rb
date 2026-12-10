@@ -43,12 +43,6 @@ module UpcomingChanges
       Themes::Action::HorizonHighContextTopicCardsToggled.should_display_upcoming_change?
     end
 
-    # Only relevant on sites that currently allow uncategorized topics, and must
-    # stay visible after being enabled (which disables that setting).
-    def self.should_display_remove_and_replace_uncategorized?
-      SiteSetting::Action::RemoveAndReplaceUncategorizedToggled.should_display_upcoming_change?
-    end
-
     # Code login is a delivery variant of email login (see
     # EnableLocalLoginsViaCodeValidator), so the change is only actionable when
     # local logins via email are possible. Must stay visible once enabled so
@@ -280,7 +274,10 @@ module UpcomingChanges
     else
       # Otherwise use the default value, which for upcoming changes
       # is false.
-      settings_provider.defaults[change_setting_name]
+      if !settings_provider.current.key?(change_setting_name) && !settings_provider.mutex.owned?
+        settings_provider.refresh!
+      end
+      settings_provider.current[change_setting_name]
     end
   end
 

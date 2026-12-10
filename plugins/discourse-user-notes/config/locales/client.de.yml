@@ -12,6 +12,10 @@ de:
       attach_note_description: "Füge eine Notiz zu diesem Benutzer hinzu, die nur das Team sehen kann"
       remove: "Benutzer-Notiz entfernen"
       show: "Benutzer-Notizen (%{count})"
+      title_for_user: "Benutzer-Notizen für %{username}"
+      show_for_user:
+        one: "%{count} Benutzer-Notiz für %{username}"
+        other: "%{count} Benutzer-Notizen für %{username}"
       delete_confirm: "Bist du sicher, dass du diese Benutzer-Notiz löschen möchtest?"
       show_post: "Beitrag anzeigen"
       show_flag: "Meldung anzeigen"

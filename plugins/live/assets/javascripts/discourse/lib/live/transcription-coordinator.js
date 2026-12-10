@@ -9,6 +9,7 @@ import {
   isSttModel,
   preferredSttModel,
   setPreferredSttModel,
+  sttModelEngine,
   sttModelUrl,
 } from "./stt-models.js";
 import SubtitlesManager from "./subtitles.js";
@@ -115,6 +116,7 @@ export default class TranscriptionCoordinator {
     this.enabled = this.available && this.#subtitles.isPreferred();
     this.#subtitles.setEnabled(this.enabled, {
       modelBaseUrl: this.#modelBaseUrl,
+      engine: this.#modelEngine,
     });
   }
 
@@ -130,6 +132,10 @@ export default class TranscriptionCoordinator {
       this.sttModel,
       this.#siteSettings.live_stt_model_base_url
     );
+  }
+
+  get #modelEngine() {
+    return sttModelEngine(this.sttModel);
   }
 
   get recording() {
@@ -326,6 +332,7 @@ export default class TranscriptionCoordinator {
     const enabled = this.enabled || this.recording;
     this.#subtitles.setEnabled(enabled, {
       modelBaseUrl: this.#modelBaseUrl,
+      engine: this.#modelEngine,
     });
 
     if (!enabled) {

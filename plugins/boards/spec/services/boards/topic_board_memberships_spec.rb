@@ -42,6 +42,18 @@ RSpec.describe Boards::TopicBoardMemberships do
     it "returns an empty membership list" do
       expect(result[:single_topic_memberships]).to eq([])
     end
+
+    it "skips board ACL queries when the topic has no cards" do
+      topic_without_memberships
+      reader
+
+      acl_queries =
+        track_sql_queries { expect(result[:cards_map]).to eq({}) }.select do |q|
+          q.include?("access_control_lists") || q.include?("discourse_kanban_boards")
+        end
+
+      expect(acl_queries).to be_empty
+    end
   end
 
   context "when the board is not readable" do

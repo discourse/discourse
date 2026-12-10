@@ -139,6 +139,11 @@ lt:
           footer: "Modalinė poraštė"
         header_icons:
           title: "Antraštės piktogramos"
+        pill:
+          neutral: "Rytoj"
+          danger: "Nepasiekiama"
+          locked: "Tik skaityti"
+          category_name: "Personalas"
         tooltips:
           description: "Aprašymas"
           header: "Viršus"

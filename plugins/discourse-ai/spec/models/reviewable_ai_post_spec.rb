@@ -520,6 +520,21 @@ describe ReviewableAiPost do
         )
       end
 
+      it "includes the selected community rule in the account deletion email" do
+        email = target.user.email
+        rule = JSON.parse(SiteSetting.dsa_community_rules).first
+        classification = {
+          community_rule: rule,
+          category: DsaStatementOfRecord::TERMS_VIOLATION_CATEGORY,
+        }
+
+        reviewable.perform(admin, :delete_user_block, dsa_classification: classification)
+
+        mail = ActionMailer::Base.deliveries.sole
+        expect(mail.to).to eq([email])
+        expect(mail.text_part.decoded).to include(rule.fetch("ground"), rule.fetch("explanation"))
+      end
+
       it "records a statement when delete_user_block handles the AI post reviewable" do
         content_date = reviewable.target_created_by.created_at.to_date.iso8601
 

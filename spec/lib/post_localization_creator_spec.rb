@@ -10,6 +10,7 @@ describe PostLocalizationCreator do
 
   before do
     SiteSetting.content_localization_enabled = true
+    SiteSetting.content_localization_supported_locales = "ja"
     SiteSetting.content_localization_allowed_groups = group.id.to_s
     group.add(user)
   end
@@ -40,6 +41,32 @@ describe PostLocalizationCreator do
     localization = described_class.create(post:, locale:, raw: url, user:)
 
     expect(Nokogiri::HTML5.fragment(localization.cooked).css("img")).to be_empty
+  end
+
+  it "rejects a locale in the post's own language" do
+    post.update!(locale: "ja_JP")
+
+    expect { described_class.create(post:, locale:, raw:, user:) }.to raise_error(
+      Discourse::InvalidParameters,
+    )
+    expect(PostLocalization.where(post:)).to be_empty
+  end
+
+  it "rejects raw longer than max_post_length before cooking it" do
+    allow(PrettyText).to receive(:cook).and_call_original
+
+    expect {
+      described_class.create(post:, locale:, raw: "a" * (SiteSetting.max_post_length + 1), user:)
+    }.to raise_error(Discourse::InvalidParameters)
+
+    expect(PrettyText).not_to have_received(:cook)
+    expect(PostLocalization.where(post:).count).to eq(0)
+  end
+
+  it "accepts raw of exactly max_post_length" do
+    expect {
+      described_class.create(post:, locale:, raw: "a" * SiteSetting.max_post_length, user:)
+    }.to change { PostLocalization.where(post:).count }.by(1)
   end
 
   context "with author localization" do

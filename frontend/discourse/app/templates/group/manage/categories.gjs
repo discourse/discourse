@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import GroupManageSaveButton from "discourse/components/group-manage-save-button";
 import CategorySelector from "discourse/select-kit/components/category-selector";
 import dIcon from "discourse/ui-kit/helpers/d-icon";

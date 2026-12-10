@@ -1,0 +1,35 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+sl:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategorija"
+  js:
+    documentation:
+      move_selection:
+        position: "Pozicija"
+      category_settings:
+        sidebar_structure_editor:
+          mode_none: "Onemogočeno"
+          mode_direct: "Urednik"
+          add_menu:
+            label: "Dodaj..."
+            topic: "Tema"
+            link: "Povezava"
+          save: "Shrani"
+          batch_select_all: "izberi vse"
+          batch_delete: "izbriši izbrano"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Išči"
+            shown: "%{shown} od %{total}"
+            clear: "Počisti"
+            dismiss: "Opusti"

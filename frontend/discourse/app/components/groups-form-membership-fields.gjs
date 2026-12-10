@@ -1,7 +1,5 @@
 /* eslint-disable ember/no-classic-components */
 import Component, { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { tagName } from "@ember-decorators/component";
 import GroupFlairInputs from "discourse/components/group-flair-inputs";

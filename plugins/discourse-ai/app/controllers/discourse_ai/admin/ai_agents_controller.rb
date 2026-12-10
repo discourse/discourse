@@ -37,6 +37,7 @@ module DiscourseAi
                 ),
               token_count:
                 DiscourseAi::Tokenizer::OpenAiCl100kTokenizer.size(tool.signature.to_json),
+              deferable: tool.deferable?,
             }
           end
 
@@ -53,6 +54,7 @@ module DiscourseAi
         mcp_servers =
           AiMcpServer
             .where(enabled: true)
+            .includes(:oauth_token)
             .order(:name)
             .map { |server| serialize_mcp_server(server) }
 
@@ -66,6 +68,13 @@ module DiscourseAi
                    mcp_servers: mcp_servers,
                    settings: {
                      rag_images_enabled: SiteSetting.ai_rag_images_enabled,
+                     tool_discovery: {
+                       minimum_tools: DiscourseAi::Agents::ToolDiscovery::MINIMUM_SELECTED_TOOLS,
+                       token_count:
+                         DiscourseAi::Tokenizer::OpenAiCl100kTokenizer.size(
+                           DiscourseAi::Agents::Tools::ToolDiscovery.signature.to_json,
+                         ),
+                     },
                    },
                  },
                }
@@ -130,7 +139,9 @@ module DiscourseAi
           if mcp_server_ids
             sync_mcp_server_assignments(ai_agent, mcp_server_ids, mcp_server_tool_names)
           end
-          RagDocumentFragment.link_target_and_uploads(ai_agent, attached_upload_ids(ai_agent))
+          ai_agent.with_lock do
+            RagDocumentFragment.link_target_and_uploads(ai_agent, attached_upload_ids(ai_agent))
+          end
           log_ai_agent_creation(ai_agent)
 
           render_ai_agent_resource(ai_agent, status: :created)
@@ -158,13 +169,20 @@ module DiscourseAi
         initial_spam_settings = AiModerationSetting.spam if params.key?(:default_llm_id)
 
         if @ai_agent.update(params.except(:rag_uploads))
+          queued_upload_ids = @ai_agent.pending_rag_upload_ids_queued_on_save
           ensure_ai_agent_user(@ai_agent)
           if mcp_server_ids
             sync_mcp_server_assignments(@ai_agent, mcp_server_ids, mcp_server_tool_names)
           end
           if params.key?(:rag_uploads) || params.key?(:rag_chunk_tokens) ||
                params.key?(:rag_chunk_overlap_tokens)
-            RagDocumentFragment.update_target_uploads(@ai_agent, attached_upload_ids(@ai_agent))
+            @ai_agent.with_lock do
+              RagDocumentFragment.update_target_uploads(
+                @ai_agent,
+                attached_upload_ids(@ai_agent),
+                already_queued: queued_upload_ids,
+              )
+            end
           end
           log_ai_agent_update(@ai_agent, initial_attributes)
           log_ai_spam_model_update(initial_spam_settings)
@@ -829,6 +847,7 @@ module DiscourseAi
           token_count: server.token_count,
           last_health_status: server.last_health_status,
           last_checked_at: server.last_checked_at,
+          available_for_agent: server.available_for_agent?,
           tools: server.tools_for_serialization,
         }
       end

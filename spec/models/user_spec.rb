@@ -2184,6 +2184,17 @@ RSpec.describe User do
     end
   end
 
+  describe "#post_count" do
+    it "uses the stats row created after the association was loaded as missing" do
+      user.user_stat.delete
+      expect(user.reload.user_stat).to be_nil
+      stats = UserStat.create!(user_id: user.id, new_since: Time.current, post_count: 5)
+
+      expect(user.post_count).to eq(5)
+      expect(user.user_stat).to eq(stats)
+    end
+  end
+
   describe "#new_user_posting_on_first_day?" do
     it "is true for a user who has never posted" do
       expect(Fabricate(:user, created_at: Time.zone.now).new_user_posting_on_first_day?).to eq(true)
@@ -4018,6 +4029,25 @@ RSpec.describe User do
             "https://#{Discourse.current_hostname}/%E0%A4%AC%E0%A4%B9%E0%A5%81%E0%A4%A4.png",
           )
         end
+
+        it "does not resolve hostname when template omits {hostname}" do
+          allow(Discourse).to receive(:current_hostname).and_call_original
+
+          expect(User.system_avatar_template("falco")).to match(
+            %r|/letter_avatar_proxy/v\d/letter/f/[0-9a-f]{6}/\{size\}\.png|,
+          )
+          expect(Discourse).not_to have_received(:current_hostname)
+        end
+
+        it "handles single-character and multi-codepoint grapheme clusters" do
+          expect(User.system_avatar_template("a")).to match(
+            %r|/letter_avatar_proxy/v\d/letter/a/[0-9a-f]{6}/\{size\}\.png|,
+          )
+          zwj_cluster = "👨‍👩‍👧‍👦abc"
+          expect(User.system_avatar_template(zwj_cluster)).to include(
+            "/letter/#{UrlHelper.encode_component(zwj_cluster.grapheme_clusters.first)}/",
+          )
+        end
       end
     end
   end
@@ -4915,6 +4945,74 @@ RSpec.describe User do
       user.update!(locale: "fr")
       SiteSetting.allowed_user_locales = ""
       expect(user.effective_locale).to eq(SiteSetting.default_locale)
+    end
+  end
+
+  describe "#ignored_user_ids" do
+    it "returns an empty array without querying for an unsaved user" do
+      unsaved_user = Fabricate.build(:user)
+
+      queries = track_sql_queries { expect(unsaved_user.ignored_user_ids).to eq([]) }
+
+      expect(queries).to be_empty
+    end
+
+    it "returns ignored user IDs, memoizes the result, and clears on reload" do
+      target = Fabricate(:user)
+      other = Fabricate(:user)
+      Fabricate(:ignored_user, user:, ignored_user: target)
+
+      queries = track_sql_queries { expect(user.ignored_user_ids).to eq([target.id]) }
+      expect(queries.length).to eq(1)
+
+      Fabricate(:ignored_user, user:, ignored_user: other)
+      expect(user.ignored_user_ids).to eq([target.id])
+
+      expect(user.reload.ignored_user_ids).to contain_exactly(target.id, other.id)
+    end
+
+    it "uses the loaded ignored users without querying" do
+      target = Fabricate(:user)
+      Fabricate(:ignored_user, user:, ignored_user: target)
+      loaded_user = User.includes(:ignored_users).find(user.id)
+
+      queries = track_sql_queries { expect(loaded_user.ignored_user_ids).to eq([target.id]) }
+
+      expect(queries).to be_empty
+    end
+  end
+
+  describe "#muted_user_ids" do
+    it "returns an empty array without querying for an unsaved user" do
+      unsaved_user = Fabricate.build(:user)
+
+      queries = track_sql_queries { expect(unsaved_user.muted_user_ids).to eq([]) }
+
+      expect(queries).to be_empty
+    end
+
+    it "returns muted user IDs, memoizes the result, and clears on reload" do
+      target = Fabricate(:user)
+      other = Fabricate(:user)
+      Fabricate(:muted_user, user:, muted_user: target)
+
+      queries = track_sql_queries { expect(user.muted_user_ids).to eq([target.id]) }
+      expect(queries.length).to eq(1)
+
+      Fabricate(:muted_user, user:, muted_user: other)
+      expect(user.muted_user_ids).to eq([target.id])
+
+      expect(user.reload.muted_user_ids).to contain_exactly(target.id, other.id)
+    end
+
+    it "uses the loaded muted users without querying" do
+      target = Fabricate(:user)
+      Fabricate(:muted_user, user:, muted_user: target)
+      loaded_user = User.includes(:muted_users).find(user.id)
+
+      queries = track_sql_queries { expect(loaded_user.muted_user_ids).to eq([target.id]) }
+
+      expect(queries).to be_empty
     end
   end
 

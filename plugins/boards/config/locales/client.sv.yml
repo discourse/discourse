@@ -112,6 +112,7 @@ sv:
         title_placeholder: "Korttitel…"
         notes: "Anteckningar"
         notes_placeholder: "Lägg till anteckningar…"
+        notes_files_unsupported: "Det går inte att lägga till bilder och filer i kortanteckningar."
         tags: "Taggar"
         assigned_to: "Tilldelat till"
         view_topic: "Visa ämne"
@@ -119,6 +120,9 @@ sv:
         topic_reply_count:
           one: "%{count} svar"
           other: "%{count} svar"
+        topic_reply_summary:
+          one: "%{count} svar, senast av %{username} den %{date}"
+          other: "%{count} svar, senast av %{username} den %{date}"
         assign: "Tilldela"
         assign_card: "Tilldela kort"
         reassign: "Tilldela om"

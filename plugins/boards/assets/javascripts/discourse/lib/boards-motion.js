@@ -1,8 +1,8 @@
 const REORDER_ANIMATION = Symbol("boards-reorder-animation");
 
 // Keep in sync with the matching CSS vars in boards-board.scss.
-export const KANBAN_REORDER_DURATION = 180;
-export const KANBAN_MOTION_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
+export const KANBAN_REORDER_DURATION = 280;
+export const KANBAN_MOTION_EASING = "cubic-bezier(0.2, 0, 0, 1)";
 
 export function boardsMotionEnabled() {
   if (typeof window === "undefined") {
@@ -48,58 +48,103 @@ export function animateCardReorder(
   }
 
   const skipIds = new Set(skipCardIds.map(String));
+  const animations = [];
+  const cardElements = [
+    ...container.querySelectorAll(".discourse-boards-card"),
+  ];
 
-  container
-    .querySelectorAll(".discourse-boards-card")
-    .forEach((cardElement) => {
-      const cardId = cardElement.dataset.cardId;
-      if (!cardId || skipIds.has(cardId)) {
-        return;
-      }
+  // Measure settled layout: leftover offsets from an interrupted slide would
+  // skew both the new deltas and the scrollability check below.
+  cardElements.forEach((cardElement) =>
+    cardElement[REORDER_ANIMATION]?.cancel()
+  );
+  const wasScrollable = container.scrollHeight > container.clientHeight + 1;
 
-      const previousRect = previousRects.get(cardId);
-      if (!previousRect) {
-        return;
-      }
+  cardElements.forEach((cardElement) => {
+    const cardId = cardElement.dataset.cardId;
+    if (!cardId || skipIds.has(cardId)) {
+      return;
+    }
 
-      const currentRect = cardElement.getBoundingClientRect();
-      const deltaX = previousRect.left - currentRect.left;
-      const deltaY = previousRect.top - currentRect.top;
+    const previousRect = previousRects.get(cardId);
+    if (!previousRect) {
+      return;
+    }
 
-      if (Math.abs(deltaX) < 1 && Math.abs(deltaY) < 1) {
-        return;
-      }
+    const currentRect = cardElement.getBoundingClientRect();
+    const deltaX = previousRect.left - currentRect.left;
+    const deltaY = previousRect.top - currentRect.top;
 
-      if (!cardElement.animate) {
-        return;
-      }
+    if (Math.abs(deltaX) < 1 && Math.abs(deltaY) < 1) {
+      return;
+    }
 
-      cardElement[REORDER_ANIMATION]?.cancel();
+    if (!cardElement.animate) {
+      return;
+    }
 
-      const animation = cardElement.animate(
-        [
-          {
-            transform: `translate3d(${deltaX}px, ${deltaY}px, 0)`,
-          },
-          {
-            transform: "translate3d(0, 0, 0)",
-          },
-        ],
+    const animation = cardElement.animate(
+      [
         {
-          duration: KANBAN_REORDER_DURATION,
-          easing: KANBAN_MOTION_EASING,
-        }
-      );
+          transform: `translate3d(${deltaX}px, ${deltaY}px, 0)`,
+        },
+        {
+          transform: "translate3d(0, 0, 0)",
+        },
+      ],
+      {
+        duration: KANBAN_REORDER_DURATION,
+        easing: KANBAN_MOTION_EASING,
+      }
+    );
 
-      cardElement[REORDER_ANIMATION] = animation;
+    cardElement[REORDER_ANIMATION] = animation;
+    animations.push(animation);
 
-      const clearAnimation = () => {
-        if (cardElement[REORDER_ANIMATION] === animation) {
-          cardElement[REORDER_ANIMATION] = null;
-        }
-      };
+    const clearAnimation = () => {
+      if (cardElement[REORDER_ANIMATION] === animation) {
+        cardElement[REORDER_ANIMATION] = null;
+      }
+    };
 
-      animation.onfinish = clearAnimation;
-      animation.oncancel = clearAnimation;
-    });
+    animation.onfinish = clearAnimation;
+    animation.oncancel = clearAnimation;
+  });
+
+  hideOverflowWhileSettling(container, animations, wasScrollable);
+}
+
+const SETTLING_CLASS = "discourse-boards-column__cards--settling";
+const SETTLING_TOKEN = Symbol("boards-settling-token");
+
+// Cards slide from where they were, and transforms count as scrollable
+// overflow: a column that just shrank would flash a scrollbar until they
+// land. Columns that already scroll keep theirs. The latest reorder owns the
+// class, so an interrupted one cannot leave it behind or clear it early.
+function hideOverflowWhileSettling(container, animations, wasScrollable) {
+  if (wasScrollable) {
+    container[SETTLING_TOKEN] = null;
+    container.classList.remove(SETTLING_CLASS);
+    return;
+  }
+
+  if (!animations.length) {
+    if (!container[SETTLING_TOKEN]) {
+      container.classList.remove(SETTLING_CLASS);
+    }
+    return;
+  }
+
+  const token = Symbol();
+  container[SETTLING_TOKEN] = token;
+  container.classList.add(SETTLING_CLASS);
+
+  Promise.allSettled(animations.map((animation) => animation.finished)).then(
+    () => {
+      if (container[SETTLING_TOKEN] === token) {
+        container[SETTLING_TOKEN] = null;
+        container.classList.remove(SETTLING_CLASS);
+      }
+    }
+  );
 }

@@ -17,15 +17,16 @@ export default function replaySlideIn(element) {
     return;
   }
 
-  // Runs before the first frame that has the channels in it, while the
-  // panel's animations still read as of that frame's (stale) start.
-  requestAnimationFrame(() => {
-    const transform = getComputedStyle(panel).transform;
-    const from = transform === "none" ? 0 : new DOMMatrix(transform).m41;
-    if (!from) {
-      return;
-    }
+  // Animations read as of the last frame until the next one starts, so this
+  // is where the list was last drawn. By the first frame that has the
+  // channels in it, a slow render may have let the slide run on unseen.
+  const transform = getComputedStyle(panel).transform;
+  const from = transform === "none" ? 0 : new DOMMatrix(transform).m41;
+  if (!from) {
+    return;
+  }
 
+  requestAnimationFrame(() => {
     const slide = panel.animate(
       [
         { transform: `translate3d(${from}px, 0, 0)` },

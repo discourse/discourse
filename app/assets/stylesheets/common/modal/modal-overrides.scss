@@ -749,58 +749,64 @@
 }
 
 .incoming-email-modal {
-  .btn {
-    background-color: transparent;
-    margin-right: 5px;
+  .d-modal__container {
+    height: min(36rem, 85dvh);
 
-    &:hover,
-    &.active {
-      color: var(--primary);
-    }
-
-    &.active {
-      font-weight: bold;
-    }
-
-    &:focus {
-      outline: 2px solid var(--primary-low);
+    @include viewport.from(sm) {
+      --modal-max-height: calc(100dvh - 2rem);
+      --modal-max-width: calc(100% - 2rem);
+      --modal-min-height: min(18rem, var(--modal-max-height));
+      width: 48rem;
+      resize: both;
+      overflow: hidden;
     }
   }
 
-  .incoming-email-tabs {
-    margin-bottom: 15px;
+  &__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
   }
 
-  .incoming-email-content {
-    max-width: 100%;
-    height: 300px;
+  &__tabs {
+    flex: 1;
+    min-height: 0;
+    gap: var(--space-3);
 
-    .incoming-email-html-part {
-      border: none;
-      border-top: 1px solid var(--content-border-color);
-      padding-top: 10px;
-      width: 100%;
-      height: 100%;
-      box-sizing: border-box;
+    .d-tabs__panel {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
     }
+  }
 
-    .incoming-email-raw {
-      font-family: var(--d-font-family--monospace);
-      margin: 0;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
+  &__toolbar,
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
 
-    .incoming-email-html-part {
-      width: calc(100% - 36px);
-      padding: 10px 4px 4px 4px;
-    }
+  .incoming-email-html-part,
+  .incoming-email-raw {
+    box-sizing: border-box;
+    flex: 1;
+    min-height: 4rem;
+    width: 100%;
+    margin: 0;
+  }
 
-    @media screen and (width <= 760px) {
-      .incoming-email-html-part {
-        width: calc(100% - 10px);
-      }
-    }
+  .incoming-email-html-part {
+    border: 0;
+  }
+
+  .incoming-email-raw {
+    color: var(--d-input-text-color);
+    background: var(--d-input-bg-color);
+    border: var(--d-input-border);
+    cursor: text;
+    font-family: var(--d-font-family--monospace);
+    resize: none;
   }
 }
 

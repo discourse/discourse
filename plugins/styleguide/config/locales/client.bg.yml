@@ -45,6 +45,9 @@ bg:
             weekly: "Седмично"
             monthly: "Месечно"
             never: "Никога"
+        pill:
+          neutral: "Утре"
+          category_name: "Персонал"
         tooltips:
           description: "Описание"
           header: "Хедър"

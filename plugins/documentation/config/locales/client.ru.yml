@@ -1,0 +1,48 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ru:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Категория"
+  js:
+    documentation:
+      move_selection:
+        destination: "Назначения"
+        position: "Порядковый номер"
+      simple_mode:
+        updated: "Обновлена"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "Остаться"
+          mode_none: "Отключен"
+          mode_direct: "Редактор"
+          add_menu:
+            label: "Добавить…"
+            topic: "Тема"
+            link: "Ссылки"
+          section_title_placeholder: "Заголовок раздела"
+          edit_link_title: "Редактировать %{title}"
+          all_topics_section: "Все темы"
+          save: "Сохранить"
+          batch_select_all: "выбрать всё"
+          batch_delete: "удалить выбранные"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Искать"
+            shown: "%{shown} из %{total}"
+            selected:
+              one: "Выбрано %{count}"
+              few: "Выбрано %{count}"
+              many: "Выбрано %{count}"
+              other: "Выбрано %{count}"
+            clear: "Очистить"
+            retry: "Повторить"
+            dismiss: "Закрыть"

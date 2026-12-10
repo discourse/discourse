@@ -2209,6 +2209,8 @@ RSpec.describe Post do
       end
 
       it "resets the topic's bumped_at when unhiding the last visible reply" do
+        # The setup bumped the topic through a different Topic instance.
+        last_reply.topic.reload
         last_reply.unhide!
 
         expect(topic.reload.bumped_at).to eq_time(last_reply.created_at)
@@ -3051,6 +3053,28 @@ RSpec.describe Post do
       pt_localization = Fabricate(:post_localization, post: post, locale: "pt")
 
       expect(post.get_localization).to eq(pt_localization)
+    end
+  end
+
+  describe "#destroy_same_language_localizations" do
+    it "destroys localizations sharing the post's base language" do
+      post = Fabricate(:post, locale: "pt-BR")
+      Fabricate(:post_localization, post:, locale: "pt")
+      Fabricate(:post_localization, post:, locale: "pt_BR")
+      es_localization = Fabricate(:post_localization, post:, locale: "es")
+
+      post.destroy_same_language_localizations
+
+      expect(post.localizations.reload).to contain_exactly(es_localization)
+    end
+
+    it "treats SQL wildcards in the post's locale literally" do
+      post = Fabricate(:post, locale: "%")
+      localization = Fabricate(:post_localization, post:, locale: "es")
+
+      post.destroy_same_language_localizations
+
+      expect(post.localizations.reload).to contain_exactly(localization)
     end
   end
 

@@ -34,9 +34,10 @@
       "problemMatcher": []
     },
     {
-      "label": "deps/playwright",
+      "label": "deps/chromium",
       "type": "shell",
-      "command": "pnpm playwright-install && sudo pnpm exec playwright install-deps chromium",
+      "command": "bundle exec mini_capybara_driver install chromium",
+      "dependsOn": "deps/bundle",
       "presentation": {
         "reveal": "always",
         "group": "deps",
@@ -102,7 +103,7 @@
     {
       "label": "deps/testing",
       "dependsOn": [
-        "deps/playwright",
+        "deps/chromium",
         "spec/migrate"
       ],
       "dependsOrder": "sequence",

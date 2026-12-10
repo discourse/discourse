@@ -10,6 +10,7 @@ fr:
       title: "Politique"
       accepted_tooltip: "Utilisateurs ayant accepté cette politique"
       not_accepted_tooltip: "Utilisateurs qui n'ont pas accepté cette politique"
+      accepted_count: "Accepté : %{count}"
       accept_policy: "Accepter la politique"
       revoke_policy: "Refuser la politique"
       edit_reason: "Les paramètres de la politique ont été modifiés"

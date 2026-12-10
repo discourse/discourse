@@ -63,6 +63,10 @@ sv:
         folded_lines: "Dolda rader"
         unfolded_lines: "Utfällda rader"
         to: "till"
+      liquid:
+        sections:
+          tags: "taggar"
+          filters: "Filter"
     user_api_key:
       title: 'Auktorisera ”%{application_name}”'
       authorize: "Godkänn"
@@ -119,6 +123,7 @@ sv:
         access_permission_remove: "Ta bort"
         access_permission_remove_description: "Ta bort behörigheten för den här mottagaren"
         add_group: "Lägg till användare eller grupp"
+        grantee_removed: "Borttagna %{name}"
         mandatory_acl_tooltip: "Den här behörigheten är obligatorisk för %{name} och kan inte tas bort"
         mandatory: "Obligatorisk"
         disallowed: "Ej tillåten"
@@ -336,8 +341,6 @@ sv:
         name: Polska
       pt:
         name: Portugisiska från Portugal
-      pt_BR:
-        name: Portugisiska från Brasilien
       ro:
         name: Rumänska
       ru:
@@ -431,6 +434,8 @@ sv:
       announcement: "Flyttade %{label} till plats %{position} av %{total}"
       announcement_cross_list: "Flyttade %{label} till %{list}, plats %{position} av %{total}"
       handle: "Ändra ordning på %{label}"
+      actions: "Åtgärder för %{label}"
+      actions_description: "Använd piltangenterna för att flytta mellan raderna. Tryck på Retur för att visa åtgärder."
       handle_description: "Använd piltangenterna för att flytta mellan raderna. Tryck på Retur för att visa flyttalternativ."
       handle_description_drag_only: "Dra för att flytta raden."
       remove: "Ta bort %{label}"
@@ -439,6 +444,7 @@ sv:
       move_down: "Flytta ned"
       move_to_top: "Flytta längst upp"
       move_to_bottom: "Flytta längst ned"
+      move_to: "flytta till"
       move_to_list: "Flytta till %{list}"
       position: "%{position} av %{total}"
       at_start: "%{label} ligger redan först"
@@ -605,18 +611,6 @@ sv:
       expand: "Visa konfigurationsstegen"
       collapse: "Dölj konfigurationsstegen"
       dismiss: "Stäng introduktionen"
-      tabs_label: "Så konfigurerar du din gemenskap"
-      step_by_step: "Steg för steg"
-      agent:
-        tab: "Med en AI-agent"
-        intro: "Klistra in den här instruktionen i din AI-agent. Den ansluter till webbplatsen, frågar vad du vill göra och visar en plan innan den ändrar något."
-        prompt: "Hjälp mig att konfigurera min Discourse-webbplats på %{site_url}. Anslut till dess MCP-server på %{mcp_url} (instruktioner: %{instructions_url}) och anropa discourse_get_setup_guide. Visa mig sedan en plan innan du ändrar något."
-        copy_prompt: "Kopiera instruktionen"
-        prompt_copied: "Instruktionen har kopierats"
-        safety_note: "Klistra aldrig in ett lösenord eller en token i chatten. Du kan när som helst koppla från agenter under MCP-appar i <a href='%{preferences_url}'>säkerhetsinställningarna</a>."
-        connected: "Din AI-agent är ansluten. Fortsätt chatta med den."
-        show_prompt: "Visa instruktionen"
-        hide_prompt: "Dölj instruktionen"
       select_theme:
         title: "Anpassa webbplatsen"
         description: "Ge webbplatsen en egen prägel med logotyp, färger och layout."
@@ -1735,7 +1729,30 @@ sv:
         rate_limit_error: "Kontoarkiv kan laddas ner en gång per dag, försök igen imorgon."
       new_private_message: "Nytt meddelande"
       private_message: "Meddelande"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Besök"
+        visit_days:
+          one: "%{formatted_number} dag"
+          other: "%{formatted_number} dagar"
+        topics_started: "Startade ämnen"
+        replies: "Svar"
+        more_groups: "+%{count} till"
+        trust_level: "Förtroendenivå"
+        featured_topic_replies:
+          one: "%{formatted_number} svar"
+          other: "%{formatted_number} svar"
+        featured_topic_likes:
+          one: "%{formatted_number} gilla-markering"
+          other: "%{formatted_number} gilla-markeringar"
+      private_message_user: "Skicka ett personligt meddelande till %{username}"
       private_messages: "Meddelanden"
+      filter_posts_in_topic:
+        one: "Visa %{count} inlägg av %{username} i det här ämnet"
+        other: "Visa %{count} inlägg av %{username} i det här ämnet"
+      delete_user: "Radera %{username}"
       upcoming_changes:
         title: "Kommande ändringar"
         for_user:
@@ -1768,6 +1785,7 @@ sv:
         mute_option: "Tystad"
         mute_option_title: "Du får inga aviseringar, privata meddelanden eller direktmeddelanden i chatten från den här användaren."
         normal_option: "Normal"
+        notification_level_for_user: "Aviseringar från %{username}: %{level}"
         normal_option_title: "Du kommer att aviseras om denna användare svarar dig, citerar dig eller nämner dig."
       notification_schedule:
         title: "Aviseringsschema"
@@ -3369,77 +3387,9 @@ sv:
       bad_api_key: "Åtkomstnyckeln för Klipy saknas eller är ogiltig. Kontrollera inställningen för GIF-tjänstens nyckel."
       error_rate_limit: "Webbplatsen har nått gränsen för GIF-sökningar via API:t. Vänta en stund och försök igen."
       error_search_too_long: "Korta sökningen till färre än 50 tecken och försök igen."
-    codemirror:
-      expression:
-        sections:
-          recommended: "Rekommenderat"
-          properties: "Egenskaper"
-          methods: "Metoder"
-          metadata: "Metadata"
-          globals: "Globala variabler"
-        methods:
-          string:
-            length: "Antalet tecken i strängen."
-            includes: "Returnerar true om strängen innehåller delsträngen."
-            startsWith: "Returnerar true om strängen börjar med de angivna tecknen."
-            endsWith: "Returnerar true om strängen slutar med de angivna tecknen."
-            split: "Delar upp strängen i en array med delsträngar."
-            replaceAll: "Ersätter alla förekomster av en söksträng."
-            replace: "Ersätter den första förekomsten av en söksträng."
-            trim: "Tar bort blanktecken i början och slutet av strängen."
-            trimStart: "Tar bort blanktecken från början av strängen."
-            trimEnd: "Tar bort blanktecken från slutet av strängen."
-            toLowerCase: "Omvandlar strängen till gemener."
-            toUpperCase: "Omvandlar strängen till versaler."
-            slice: "Returnerar en del av strängen."
-            substring: "Returnerar delen av strängen mellan två index."
-            indexOf: "Returnerar indexet för den första förekomsten, eller -1 om den inte hittas."
-            match: "Matchar strängen mot ett reguljärt uttryck."
-            concat: "Slår ihop en eller flera strängar."
-          number:
-            toFixed: "Formaterar talet med ett fast antal decimaler."
-            toString: "Returnerar en strängrepresentation av talet."
-            toPrecision: "Formaterar talet med angiven precision."
-            toLocaleString: "Returnerar en strängrepresentation som följer lokalinställningarna."
-          boolean:
-            toString: "Omvandlar true till 'true' och false till 'false'."
-          array:
-            length: "Antalet element i arrayen."
-            map: "Skapar en ny array med resultaten av att anropa en funktion på varje element."
-            filter: "Skapar en ny array med de element som uppfyller villkoret."
-            find: "Returnerar det första element som uppfyller villkoret."
-            includes: "Returnerar true om arrayen innehåller det angivna värdet."
-            join: "Slår ihop alla element till en sträng."
-            slice: "Returnerar en ytlig kopia av en del av arrayen."
-            sort: "Sorterar arrayens element på plats."
-            reverse: "Vänder på elementens ordning."
-            reduce: "Reducerar arrayen till ett enda värde."
-            indexOf: "Returnerar värdets första index, eller -1 om det inte hittas."
-            concat: "Slår ihop arrayer och/eller värden till en ny array."
-          date:
-            toISOString: "Returnerar datumet som en ISO 8601-sträng."
-            toLocaleDateString: "Returnerar en datumsträng som följer lokalinställningarna."
-            getTime: "Returnerar antalet millisekunder sedan Unix-epoken."
-            getFullYear: "Returnerar året med fyra siffror."
-            getMonth: "Returnerar månaden (0-11)."
-            getDate: "Returnerar dagen i månaden (1-31)."
-            getHours: "Returnerar timmen (0-23)."
-            getMinutes: "Returnerar minuterna (0-59)."
-            toLocaleString: "Returnerar en datum- och tidssträng som följer lokalinställningarna."
-        globals:
-          Math: "Matematiska konstanter och funktioner (Math.round, Math.random med flera)"
-          JSON: "JSON-tolkning och serialisering (JSON.parse, JSON.stringify)."
-          Object: "Verktyg för objekt (Object.keys, Object.values, Object.entries)."
-          Array: "Array-verktyg (Array.isArray, Array.from)."
-          String: "Konstruktorn String och dess verktyg."
-          Number: "Number-verktyg (Number.isInteger, Number.parseFloat)."
-          Date: "Konstruktorn Date. Använd new Date() för att skapa datum."
-          parseInt: "Tolkar en sträng och returnerar ett heltal."
-          parseFloat: "Tolkar en sträng och returnerar ett flyttal."
-          encodeURIComponent: "Kodar en URI-komponent genom att ersätta specialtecken."
-          decodeURIComponent: "Avkodar en kodad URI-komponent."
-          isNaN: "Returnerar true om värdet är NaN."
-          isFinite: "Returnerar true om värdet är ett ändligt tal."
+    composer_picker:
+      tabs:
+        gifs: "GIF-bilder"
     composer:
       autocomplete:
         username_missing: "Det valda förslaget saknar användarnamn."
@@ -5552,6 +5502,7 @@ sv:
           other: "%{count} kvar"
     flagging_profile:
       action: "Flagga"
+      flag_user: "Flagga %{username}"
       anonymous_description: 'Om du vill anmäla olagligt innehåll i den här profilen skickar du e-post till <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>.'
       by_you:
         spam: "Du har flaggat den här profilen som skräppost. Moderatorerna har meddelats."
@@ -6434,6 +6385,7 @@ sv:
       select_template: "Välj formulärmallar"
     form_templates:
       upload_field:
+        type_and_extension_required: "Välj en fil av typen %{types} med något av följande filnamnstillägg: %{extensions}."
         upload: "Bild"
         uploading: "Laddar upp"
       errors:
@@ -8038,13 +7990,19 @@ sv:
         save: "Spara"
         cancel: "Avbryt"
         continue: "Fortsätt"
+        copy_key: "Kopiera API-nyckel"
         key_copied_to_clipboard: "API-nyckeln har kopierats till urklipp"
+        key_copy_failed: "Det gick inte att kopiera API-nyckeln"
         back: "Tillbaka till API-nycklar"
         revoke: "Upphäv"
         undo_revoke: "Återställ nyckeln"
         revoked: "Återkallad"
         delete: Radera permanent
         no_api_keys: "Du har inga API-nycklar än."
+        filtered_by_username: "Visar API-nycklar för %{username}"
+        show_all: "Visa alla nycklar"
+        no_keys_for_user: "Det finns inga API-nycklar för det här kontot."
+        load_more: "Läs in fler nycklar"
       api:
         generate_master: "Generera API-huvudnyckel"
         none: "Det finns inga aktiva API-nycklar just nu."
@@ -8074,6 +8032,7 @@ sv:
         user_placeholder: Ange användarnamn
         description_placeholder: Vad används denna nyckel till?
         save: Spara
+        new_key: Skapa ny nyckel
         revoked: Upphävd
         delete: Radera permanent
         not_shown_again: Denna nyckel kommer inte att visas igen. Försäkra dig om att du har tagit en kopia innan du fortsätter.
@@ -8111,6 +8070,8 @@ sv:
               delete: Ta bort ett inlägg.
               recover: Återställ ett inlägg.
               list: Lista över senaste inlägg och privata inlägg. RSS stöds också.
+            private_messages:
+              list: Lista personliga meddelanden i en användares listor för Inkorg, Skickat, Nya, Olästa och Arkiv. Nycklar som gäller alla användare måste begränsas till specifika användarnamn.
             revisions:
               read: "Hämta den senaste eller en viss inläggsversion."
               modify: "Dölja eller visa inläggsversioner, ta bort dem från listan, lägga tillbaka dem eller återställa dem."
@@ -9628,6 +9589,7 @@ sv:
           help: "Botar är användarkonton som inte kan logga in och som används för integrationer och automatiserade inlägg."
           interactive_bot: "Interaktiv"
           interactive_column: "Interaktiv?"
+          interactive_bot_description: "Meddela boten när någon omnämner den, svarar på den eller skickar ett personligt meddelande. Visa den i listan för direktmeddelanden i Chat."
           generate_api_key: "Generera API-nyckel"
           generate_api_key_description: "Det behövs bara för externa tjänster som agerar som den här boten. Discourse-insticksmoduler behöver ingen API-nyckel."
           scope_mode_description: "Nyckeln har bara den här botens behörigheter."
@@ -9732,6 +9694,7 @@ sv:
         admin: "Administratör?"
         suspended: "Avstängd?"
         staged: "Arrangerad?"
+        show_admin_profile_for_user: "Administrationssida för %{username}"
         manage_user: "Hantera användare"
         show_public_profile: "Visa offentlig profil"
         action_logs: "Åtgärdslogg"
@@ -9896,6 +9859,10 @@ sv:
         trust_level_3_requirements: "Krav för förtroendenivå 3"
         trust_level_locked: "Låst"
         trust_level_automatic: "Automatisk"
+        trust_level_locked_tip: "Automatisk höjning och sänkning av förtroendenivån är inaktiverad."
+        trust_level_unlocked_tip: "Discourse kan automatiskt höja eller sänka den här användarens förtroendenivå."
+        lock_trust_level: "Lås förtroendenivån"
+        unlock_trust_level: "Lås upp förtroendenivån"
         silenced_count: "Tystad"
         suspended_count: "Avstängd"
         last_six_months: "Senaste 6 månaderna"

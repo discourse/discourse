@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { array, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import formatUsername from "discourse/helpers/format-username";

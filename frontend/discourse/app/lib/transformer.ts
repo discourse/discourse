@@ -399,23 +399,12 @@ export function applyBehaviorTransformer<
       });
     }
 
-    try {
-      return currentCallback({ context: appliedContext, next: nextCallback });
-    } catch (error) {
-      document.dispatchEvent(
-        new CustomEvent("discourse-error", {
-          detail: { messageKey: "broken_transformer_alert", error },
-        })
-      );
-
-      if (isTesting() && !skipApplyExceptionOnTests) {
-        throw error;
-      }
-
-      // if the current callback failed keep processing the callback queue
-      // hopefully the application won't be left in a broken state
-      return nextCallback();
-    }
+    // If the current callback fails, keep processing the callback queue so the
+    // application isn't left in a broken state.
+    return withTransformerErrorHandling(
+      () => currentCallback({ context: appliedContext, next: nextCallback }),
+      () => nextCallback()
+    );
   }
 
   return nextCallback();
@@ -491,26 +480,53 @@ export function applyValueTransformer<
   for (let i = 0; i < transformerPoolSize; i++) {
     const valueCallback = transformers[i];
 
-    try {
-      const value = valueCallback({ value: newValue, context });
-
-      if (!mutable) {
-        newValue = value;
-      }
-    } catch (error) {
-      document.dispatchEvent(
-        new CustomEvent("discourse-error", {
-          detail: { messageKey: "broken_transformer_alert", error },
-        })
-      );
-
-      if (isTesting() && !skipApplyExceptionOnTests) {
-        throw error;
-      }
-    }
+    const previousValue = newValue;
+    newValue = withTransformerErrorHandling(
+      () => {
+        const value = valueCallback({ value: previousValue, context });
+        return mutable ? previousValue : value;
+      },
+      () => previousValue
+    );
   }
 
   return newValue;
+}
+
+/**
+ * Runs an extension callback with transformer error reporting and test rethrowing.
+ * To report a rejected promise, call it from the rejection handler with a callback that rethrows.
+ *
+ * @param callback - The extension code to run.
+ * @param fallback - Supplies the result when the callback throws outside tests.
+ * @internal
+ */
+export function withTransformerErrorHandling<T>(
+  callback: () => T
+): T | undefined;
+export function withTransformerErrorHandling<T, F>(
+  callback: () => T,
+  fallback: () => F
+): T | F;
+export function withTransformerErrorHandling<T, F>(
+  callback: () => T,
+  fallback?: () => F
+): T | F | undefined {
+  try {
+    return callback();
+  } catch (error) {
+    document.dispatchEvent(
+      new CustomEvent("discourse-error", {
+        detail: { messageKey: "broken_transformer_alert", error },
+      })
+    );
+
+    if (isTesting() && !skipApplyExceptionOnTests) {
+      throw error;
+    }
+
+    return fallback?.();
+  }
 }
 
 /**

@@ -10,6 +10,7 @@ hu:
       title: "Szabályzat"
       accepted_tooltip: "Azok a felhasználók, akik elfogadták ezt a szabályzatot"
       not_accepted_tooltip: "Azok a felhasználók, akik nem fogadták el ezt a szabályzatot"
+      accepted_count: "Elfogadva: %{count}"
       accept_policy: "Elfogadom a szabályzatot"
       revoke_policy: "Szabályzat elutasítása"
       edit_reason: "A házirend-beállítások módosultak"

@@ -76,6 +76,80 @@ RSpec.describe UserSummary do
     expect(summary.top_categories.first[:id]).to eq(top_category.id)
   end
 
+  describe "#top_categories with content localization" do
+    fab!(:user)
+    fab!(:category) { Fabricate(:category, name: "Original Name", locale: "en") }
+    fab!(:topic) { Fabricate(:topic, category:, user:) }
+    fab!(:post) { Fabricate(:post, topic:, user:) }
+
+    let(:summary) { UserSummary.new(user, user.guardian) }
+
+    before { SiteSetting.content_localization_enabled = true }
+
+    it "returns the localized category name for the reader's locale" do
+      CategoryLocalization.create!(category:, locale: "ja", name: "日本語名")
+
+      I18n.with_locale("ja") { expect(summary.top_categories.map(&:name)).to eq(["日本語名"]) }
+    end
+
+    it "returns the stored category name when content localization is disabled" do
+      CategoryLocalization.create!(category:, locale: "ja", name: "日本語名")
+      SiteSetting.content_localization_enabled = false
+
+      I18n.with_locale("ja") { expect(summary.top_categories.map(&:name)).to eq([category.name]) }
+    end
+
+    it "returns the stored category name when a localization is unavailable" do
+      I18n.with_locale("ja") { expect(summary.top_categories.map(&:name)).to eq([category.name]) }
+    end
+
+    it "returns the stored category name when the category is in the reader's locale" do
+      category.update!(locale: "ja")
+      CategoryLocalization.create!(category:, locale: "ja", name: "日本語名")
+
+      I18n.with_locale("ja") { expect(summary.top_categories.map(&:name)).to eq([category.name]) }
+    end
+
+    it "returns the translated uncategorized name" do
+      SiteSetting.allow_uncategorized_topics = true
+      uncategorized = Category.find(SiteSetting.uncategorized_category_id)
+      topic.update!(category: uncategorized)
+
+      I18n.with_locale("ja") do
+        translated_name = I18n.t("uncategorized_category_name")
+        expect(translated_name).not_to eq(uncategorized.name)
+        expect(summary.top_categories.map(&:name)).to eq([translated_name])
+      end
+    end
+
+    it "uses a constant number of queries for localized categories" do
+      CategoryLocalization.create!(category:, locale: "ja", name: "日本語名")
+
+      I18n.with_locale("ja") do
+        expect(summary.top_categories.size).to eq(1)
+        queries_for_one =
+          ActiveRecord::Base.uncached { track_sql_queries { summary.top_categories } }
+
+        2.times do |index|
+          additional_category = Fabricate(:category, locale: "en")
+          CategoryLocalization.create!(
+            category: additional_category,
+            locale: "ja",
+            name: "日本語名#{index}",
+          )
+          additional_topic = Fabricate(:topic, category: additional_category, user:)
+          Fabricate(:post, topic: additional_topic, user:)
+        end
+
+        expect(summary.top_categories.size).to eq(3)
+        queries_for_three =
+          ActiveRecord::Base.uncached { track_sql_queries { summary.top_categories } }
+
+        expect(queries_for_three.size).to eq(queries_for_one.size)
+      end
+    end
+  end
+
   it "excludes moderator action posts" do
     topic = create_post.topic
     user = topic.user

@@ -171,6 +171,16 @@ describe TopicLocalizationsController do
       expect(first_post.reload.locale).to eq("fr")
     end
 
+    it "destroys localizations in the topic's new language" do
+      Fabricate(:topic_localization, topic:, locale: "ja")
+      es_localization = Fabricate(:topic_localization, topic:, locale: "es")
+
+      put "/topic_localizations/#{topic.id}/locale.json", params: { locale: "ja" }
+
+      expect(response.status).to eq(200)
+      expect(topic.localizations.reload).to contain_exactly(es_localization)
+    end
+
     it "returns forbidden when the user cannot localize the topic" do
       group.remove(user)
 
@@ -282,6 +292,62 @@ describe TopicLocalizationsController do
                }
         }.not_to change { TopicLocalization.count }
         expect(response.status).to eq(403)
+      end
+
+      it "rejects an oversized localized title and never serves it to readers" do
+        SiteSetting.content_localization_allow_author_localization = true
+        sign_in(author)
+
+        put "/topic_localizations/#{author_topic.id}/locale.json", params: { locale: "ja" }
+        expect(response.status).to eq(200)
+
+        oversized_title = "a" * (SiteSetting.max_topic_title_length + 1)
+
+        expect {
+          post "/topic_localizations/create_or_update.json",
+               params: {
+                 topic_id: author_topic.id,
+                 locale: SiteSetting.default_locale,
+                 title: oversized_title,
+               }
+        }.not_to change { TopicLocalization.count }
+
+        expect(response.status).to eq(400)
+        expect(response.parsed_body["errors"].first).to include("Title is too long")
+
+        sign_out
+        get "/latest"
+
+        expect(response.status).to eq(200)
+        expect(response.body).not_to include(oversized_title)
+      end
+
+      it "only accepts locales the site localizes into" do
+        SiteSetting.content_localization_allow_author_localization = true
+        sign_in(author)
+
+        %w[x1 fr].each do |rejected_locale|
+          expect {
+            post "/topic_localizations/create_or_update.json",
+                 params: {
+                   topic_id: author_topic.id,
+                   locale: rejected_locale,
+                   title: "Translated title",
+                 }
+          }.not_to change { TopicLocalization.count }
+
+          expect(response.status).to eq(400)
+        end
+
+        expect {
+          post "/topic_localizations/create_or_update.json",
+               params: {
+                 topic_id: author_topic.id,
+                 locale: SiteSetting.default_locale,
+                 title: "Translated title",
+               }
+        }.to change { TopicLocalization.count }.by(1)
+        expect(response.status).to eq(201)
       end
     end
 

@@ -649,20 +649,30 @@ es:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "Herramientas"
+        tool_groups:
+          content: "Contenido"
+          categories_tags: "Categorías y etiquetas"
+          moderation: "Moderación"
+          site_settings: "Ajustes del sitio"
+          appearance: "Aspecto"
+          users: "Usuarios"
+        tool_summary:
+          more: "+%{count} más"
+          fewer: "Mostrar menos"
+        tools_modal:
+          configured_status: "Configurado"
+          description: "Descripción"
+          group: "Grupo"
+          tool: "Herramienta"
+          selected: "seleccionados (%{count})"
+          all_groups: "Todos los grupos"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "seleccionado"
+          mcp_server_assigned: "Asignada"
+          mcp_server_unassigned: "Sin asignar"
+          configure: "Configurar"
+          back: "Volver a las herramientas"
         mcp_servers: "Servidores MCP"
-        mcp_server_tools_help: "Los servidores MCP seleccionados exponen todas sus herramientas por defecto. Limítalas por agente para reducir el uso de tokens y mantener centrada la elección de herramientas."
-        mcp_server_tool_count:
-          one: "%{count} herramienta"
-          other: "%{count} herramientas"
-        mcp_server_enabled_tool_count:
-          one: "%{count} herramienta activada"
-          other: "%{count} herramientas activadas"
-        mcp_server_all_tools_enabled: "Todas las herramientas activadas"
-        mcp_server_enabled_tools:
-          one: "%{count} de %{total} herramienta activada"
-          other: "%{count} de %{total} herramientas activadas"
-        mcp_server_choose_tools: "Seleccionar herramientas"
-        mcp_server_edit_tools: "Editar herramientas"
         tool_strategies:
           all: "Aplicar a todas las respuestas"
           replies:
@@ -678,7 +688,6 @@ es:
         description: "Descripción"
         no_llm_selected: "No se ha seleccionado ningún modelo de idioma"
         use_parent_llm: "Usar modelo de idioma del agente"
-        compression_threshold_help: "Porcentaje de uso del contexto (20-99) a partir del cual se activa la compresión automática. Los valores más bajos activan la compresión antes, preservando más espacio libre."
         vision_max_pixel_sizes:
           low: 'Baja calidad: más barato (256x256)'
           medium: Calidad media (512x512)
@@ -708,32 +717,14 @@ es:
         saved: "Agente guardado"
         enabled: "¿Activado?"
         tools: "Herramientas activadas"
-        tokens: "tokens"
-        context_cost: "Coste del contexto"
-        token_usage: "Uso del token"
-        tool_count: "Recuento de herramientas"
         tool_count_value:
           one: "%{count} herramienta"
           other: "%{count} herramientas"
-        tool_tokens_total: "~%{tokens} tokens"
         mcp_server_cost_name: "%{name} (servidor MCP)"
         mcp_server_cost_value:
           one: "~%{tokens} tokens, %{count} herramienta"
           other: "~%{tokens} tokens, %{count} herramientas"
         mcp_server_tokens_only: "~%{tokens} tokens"
-        mcp_tools_modal:
-          title: "Herramientas de %{name}"
-          summary: "Por defecto, este agente puede utilizar todas las herramientas de este servidor. Selecciona un conjunto más pequeño para limitar el acceso y reducir el coste del prompt."
-          filter_placeholder: "Filtrar herramientas"
-          select_all: "Seleccionar todo"
-          clear_all: "Limpiar todo"
-          selection_summary:
-            one: "%{count} de %{total} herramienta seleccionada"
-            other: "%{count} de %{total} herramientas seleccionadas"
-          empty: "No se han encontrado herramientas que coincidan con este filtro."
-        tool_severity_medium: "Capacidad moderada"
-        tool_severity_high: "Capacidad alta"
-        tool_severity_too_many: "Demasiadas herramientas"
         tool_tokens_warning: "El exceso de herramientas degrada el rendimiento de la IA al ocupar una valiosa memoria de conversación. Considera la posibilidad de eliminar las herramientas no esenciales."
         tool_count_warning: "La definición de cada herramienta se envía al modelo en cada solicitud. Tener muchas herramientas aumenta el uso de tokens y puede confundir al modelo, lo que lleva a una peor selección de herramientas. Conserva solo las herramientas que este agente necesite realmente."
         forced_tools: "Herramientas forzadas"

@@ -85,6 +85,7 @@ de:
     comment:
       errors:
         post_voting_not_enabled: "Das Kommentieren eines Beitrags, der sich nicht in einem Beitragsabstimmungsthema befindet, ist nicht gestattet."
+        requires_approval: "Dieser Kommentar erfordert die Zustimmung eines Moderators und wurde nicht gesendet."
         not_permitted: "Das Kommentieren von zugehörigen Beiträgen ist nicht gestattet."
         limit_exceeded: "Das Limit von %{limit} Kommentaren pro Beitrag wurde erreicht."
         perform: "Beitragsabstimmungskommentar wurde mit einer Punktzahl gemeldet, die hoch genug ist, um den Benutzer stummzuschalten."

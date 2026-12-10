@@ -131,7 +131,9 @@ module PageObjects
       end
 
       def select_topic_search_result(topic_id)
-        find(".internal-link-results a[data-topic-id='#{topic_id}']").click
+        locator(".internal-link-results a[data-topic-id='#{topic_id}']").click(
+          timeout: page.config.default_max_wait_time * 1000,
+        )
         self
       end
 
@@ -168,9 +170,7 @@ module PageObjects
       end
 
       def open_card_actions(card_title)
-        within(find(".discourse-boards-card", text: card_title)) do
-          find(".discourse-boards-card__actions-trigger", visible: :all).click
-        end
+        find(".discourse-boards-card", text: card_title).right_click
         self
       end
 

@@ -95,6 +95,7 @@ pl_PL:
         move_left: "Przesuń w lewo"
         move_right: "Przesuń w prawo"
         column_controls: "Sterowanie kolumnami"
+        card_actions: "Działania kart"
         board_settings: "Ustawienia tablic"
         confirm_delete_column: "Czy na pewno chcesz usunąć tę kolumnę? Wszystkie karty w tej kolumnie zostaną usunięte i nie będzie można ich odzyskać. Tematy bazowe dla kart tematycznych nie zostaną usunięte."
         confirm_delete_column_with_cards: "Czy na pewno chcesz usunąć tę kolumnę? Wszystkie %{count} kart(y) w tej kolumnie zostaną usunięte i nie będzie można ich odzyskać. Tematy bazowe dla kart tematycznych nie zostaną usunięte."

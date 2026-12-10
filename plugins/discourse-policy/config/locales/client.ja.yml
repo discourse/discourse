@@ -10,6 +10,7 @@ ja:
       title: "ポリシー"
       accepted_tooltip: "このポリシーに同意したユーザー"
       not_accepted_tooltip: "このポリシーに同意していないユーザー"
+      accepted_count: "利用可能な形式: %{count}"
       accept_policy: "ポリシーに同意"
       revoke_policy: "ポリシーへの同意を取り消す"
       edit_reason: "ポリシーの設定が変更されました"

@@ -20,6 +20,10 @@ hu:
         go: "Ugrás"
       fold:
         to: "–"
+      liquid:
+        sections:
+          tags: "címkék"
+          filters: "Szűrők"
     user_api_key:
       title: '"%{application_name}" engedélyezése'
       authorize: "Engedélyezés"
@@ -56,6 +60,7 @@ hu:
         access_permission_editor: "Szerkesztő"
         access_permission_owner: "Tulajdonos"
         access_permission_remove: "Eltávolítás"
+        grantee_removed: "Eltávolítva %{name}"
     carousel:
       go_to_slide: "%{index} elemre ugrás"
       previous: "Előző elem"
@@ -263,8 +268,6 @@ hu:
         name: Lengyel
       pt:
         name: Portugál
-      pt_BR:
-        name: Portugál
       ro:
         name: Román
       ru:
@@ -358,6 +361,7 @@ hu:
       removed: "Eltávolítva %{label}"
       move_up: "Mozgatás fel"
       move_down: "Mozgatás le"
+      move_to: "áthelyezés ide:"
       position: "%{position} / %{total}"
     emails_are_disabled: "Egy adminisztrátor letiltotta a kimenő e-maileket. Semmilyen értesítő e-mail nem lesz elküldve."
     emails_are_disabled_no_smtp: "Minden kimenő e-mail le van tiltva, mivel nincs beállítva SMTP-szerver. Semmiféle e-mailt nem lehet kiküldeni."
@@ -1483,6 +1487,24 @@ hu:
         rate_limit_error: "A fiókarchívumokat naponta egyszer lehet letölteni, kérjük, próbálja meg holnap újra."
       new_private_message: "Új üzenet"
       private_message: "Üzenet"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Látogatás"
+        visit_days:
+          one: "%{formatted_number} nap"
+          other: "%{formatted_number} nap"
+        topics_started: "Elindított témák"
+        replies: "Válaszok"
+        more_groups: "+%{count} további"
+        trust_level: "Bizalmi szint"
+        featured_topic_replies:
+          one: "%{formatted_number} válasz"
+          other: "%{formatted_number} válasz"
+        featured_topic_likes:
+          one: "%{formatted_number} kedvelés"
+          other: "%{formatted_number} kedvelés"
       private_messages: "Üzenetek"
       upcoming_changes:
         title: "Közelgő változások"
@@ -2902,10 +2924,6 @@ hu:
       publish: "Megosztott vázlat közzététele"
       confirm_publish: "Biztos, hogy közzéteszi ezt a vázlatot?"
       publishing: "Téma közzététele…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Metaadat"
     composer:
       autocomplete:
         username_missing: "A kiválasztott automatikus kiegészítési találatból hiányzik a felhasználónév."
@@ -4369,6 +4387,7 @@ hu:
     category:
       none: "(nincs kategória)"
       all: "Összes kategória"
+      choose: "Kategória…"
       edit: "Szerkesztés"
       edit_title: "Kategória szerkesztése"
       edit_dialog_title: "Szerkesztés: %{categoryName}"

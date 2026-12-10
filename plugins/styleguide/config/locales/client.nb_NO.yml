@@ -108,6 +108,9 @@ nb_NO:
           title: "Toppikoner"
         spinners:
           title: "Spinnere"
+        pill:
+          neutral: "I morgen"
+          category_name: "Stab"
         tooltips:
           description: "Beskrivelse"
           header: "Hode"

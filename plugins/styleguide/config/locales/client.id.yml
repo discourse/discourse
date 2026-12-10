@@ -101,6 +101,9 @@ id:
           title: "Ikon Header"
         spinners:
           title: "Spinners"
+        pill:
+          neutral: "Besok"
+          category_name: "Staf"
         empty_state:
           title: "Keadaan Kosong"
         tooltips:

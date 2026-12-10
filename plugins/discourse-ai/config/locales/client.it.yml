@@ -491,6 +491,28 @@ it:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "Strumenti"
+        tool_groups:
+          content: "Contenuto"
+          categories_tags: "Categorie ed etichette"
+          moderation: "Moderazione"
+          site_settings: "Impostazioni del sito"
+          appearance: "Aspetto"
+          users: "Utenti"
+        tool_summary:
+          more: "+%{count} altri"
+          fewer: "Mostrane di meno"
+        tools_modal:
+          configured_status: "Configurate"
+          description: "Descrizione"
+          group: "Gruppo"
+          tool: "Strumento"
+          selected: "selezionati (%{count})"
+          all_groups: "Tutti i gruppi"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "selezionato"
+          mcp_server_assigned: "Assegnato"
+          mcp_server_unassigned: "Non assegnato"
+          configure: "Configura"
         tool_strategies:
           all: "Applica a tutte le risposte"
           replies:
@@ -521,8 +543,6 @@ it:
         save: "Salva"
         enabled: "Abilitato?"
         tools: "Strumenti abilitati"
-        mcp_tools_modal:
-          clear_all: "Deseleziona tutto"
         forced_tools: "Strumenti forzati"
         allowed_groups: "Gruppi ammessi"
         duplicate: "Duplica"

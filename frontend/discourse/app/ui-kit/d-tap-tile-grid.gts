@@ -1,5 +1,4 @@
 import type { TOC } from "@ember/component/template-only";
-import { hash } from "@ember/helper";
 import type { DTapTileId } from "discourse/ui-kit/d-tap-tile";
 
 interface DTapTileGridSignature {
