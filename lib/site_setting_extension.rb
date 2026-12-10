@@ -687,11 +687,9 @@ module SiteSettingExtension
         client_settings_jsons.delete(provider.current_site)
         @parsed_settings_cache&.delete(provider.current_site)
 
-        active_upcoming_change_targets = []
         upcoming_change_default_overrides.each do |setting_name, override|
           if UpcomingChanges.enabled?(override[:upcoming_change])
             defaults.activate_upcoming_change_override(override[:upcoming_change])
-            active_upcoming_change_targets << setting_name
             if !setting_modified_from_default?(setting_name)
               set_current(
                 setting_name,
@@ -704,12 +702,25 @@ module SiteSettingExtension
         end
 
         if DiscoursePluginRegistry.has_modifier?(:site_setting_defaults)
-          active_upcoming_change_targets.each do |setting_name|
+          effective_defaults = defaults.all(new_current_hash[:default_locale])
+          upcoming_change_default_overrides.each_key do |setting_name|
             if !setting_modified_from_default?(setting_name)
-              set_current(
-                setting_name,
-                defaults.get(setting_name, new_current_hash[:default_locale]),
-              )
+              set_current(setting_name, effective_defaults[setting_name])
+            end
+          end
+
+          upcoming_change_default_overrides.each_value do |override|
+            if UpcomingChanges.enabled?(override[:upcoming_change])
+              defaults.activate_upcoming_change_override(override[:upcoming_change])
+            else
+              defaults.deactivate_upcoming_change_override(override[:upcoming_change])
+            end
+          end
+
+          effective_defaults = defaults.all(new_current_hash[:default_locale])
+          upcoming_change_default_overrides.each_key do |setting_name|
+            if !setting_modified_from_default?(setting_name)
+              set_current(setting_name, effective_defaults[setting_name])
             end
           end
         end

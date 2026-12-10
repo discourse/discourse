@@ -338,6 +338,57 @@ RSpec.describe SiteSettings::DefaultsProvider do
       expect(settings.prereq_setting).to eq(true)
       expect(settings.dependent_target).to eq(20)
     end
+
+    it "reconciles dependent upcoming changes when a legacy :site_setting_defaults modifier changes a prerequisite" do
+      settings.setting(:prereq_setting, false)
+      settings.setting(:dependent_target, 10)
+      settings.setting(:other_target, 50)
+      settings.setting(:prereq_change, false)
+      settings.setting(:dependent_change, false)
+      settings.setting(:other_change, false)
+      settings.instance_variable_set(
+        :@upcoming_change_default_overrides,
+        {
+          prereq_setting: {
+            new_default: true,
+            upcoming_change: :prereq_change,
+          },
+          dependent_target: {
+            new_default: 20,
+            upcoming_change: :dependent_change,
+          },
+          other_target: {
+            new_default: 100,
+            upcoming_change: :other_change,
+          },
+        },
+      )
+
+      block =
+        proc do |defaults|
+          defaults[:other_target] == 100 ? defaults.merge(prereq_setting: false) : defaults
+        end
+      plugin_instance.register_modifier(:site_setting_defaults, &block)
+      registered_modifiers << [plugin_instance, :site_setting_defaults, block]
+
+      UpcomingChanges.stubs(:enabled?).with(:prereq_change).returns(true)
+      UpcomingChanges.stubs(:enabled?).with(:other_change).returns(true)
+      UpcomingChanges
+        .stubs(:enabled?)
+        .with { |name| name == :dependent_change && !settings.prereq_setting }
+        .returns(false)
+      UpcomingChanges
+        .stubs(:enabled?)
+        .with { |name| name == :dependent_change && settings.prereq_setting }
+        .returns(true)
+
+      settings.refresh!
+
+      expect(settings.prereq_setting).to eq(false)
+      expect(settings.other_target).to eq(100)
+      expect(settings.dependent_target).to eq(10)
+      expect(settings.defaults.get(:dependent_target)).to eq(10)
+    end
   end
 
   describe "#get" do
