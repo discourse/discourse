@@ -124,7 +124,7 @@ module(
         await waitUntil(() => pending.length === 2);
 
         pending[0].reject(new Error("Superseded request"));
-        await settled();
+        await pending[0].promise.catch(() => null);
 
         assert.true(
           loadingSlider.loading,
