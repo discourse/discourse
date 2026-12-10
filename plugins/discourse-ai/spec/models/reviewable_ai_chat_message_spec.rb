@@ -10,7 +10,7 @@ RSpec.describe ReviewableAiChatMessage, type: :model do
   before { enable_current_plugin }
 
   describe "#build_actions" do
-    it "requests classification for keeping a deleted message removed" do
+    it "requests classification only for account penalties when the message is deleted" do
       chat_message.trash!
       actions = reviewable.actions_for(moderator.guardian).to_a
 

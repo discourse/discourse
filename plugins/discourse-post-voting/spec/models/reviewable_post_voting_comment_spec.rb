@@ -60,7 +60,7 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
   end
 
   describe "#build_actions" do
-    it "requests classification for keeping a deleted comment removed" do
+    it "requests classification only for account penalties when the comment is deleted" do
       comment.trash!
       actions = reviewable.actions_for(moderator.guardian).to_a
 
