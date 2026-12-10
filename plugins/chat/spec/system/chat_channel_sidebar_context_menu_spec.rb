@@ -80,6 +80,20 @@ RSpec.describe "Chat channel sidebar context menu" do
       expect(page).to have_current_path(post.topic.relative_url)
     end
 
+    it "dismisses the context menu when the same channel opens in the drawer" do
+      page.current_window.resize_to(700, 800)
+      visit(post.topic.url)
+      find(".btn-sidebar-toggle").click
+      link = chat_sidebar_page.channels_section.find(".channel-#{channel_1.id}")
+      link.right_click
+      expect(page).to have_css(".chat-channel-sidebar-link-menu")
+
+      link.click
+
+      expect(page).to have_css(".chat-drawer.is-expanded")
+      expect(page).to have_no_css(".chat-channel-sidebar-link-menu")
+    end
+
     it "stars a channel with a right-click on narrow desktop" do
       page.current_window.resize_to(700, 800)
       visit(post.topic.url)

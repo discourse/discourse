@@ -3,6 +3,7 @@ import { avatarUrl } from "discourse/lib/avatar-utils";
 import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { prioritizeNameInUx } from "discourse/lib/settings";
+import { showSidebarLinkMenu } from "discourse/lib/sidebar/helpers";
 import { i18n } from "discourse-i18n";
 import LiveParticipantSidebarContextMenu from "discourse/plugins/live/discourse/components/live-participant-sidebar-context-menu";
 import LiveParticipantSidebarSuffix from "discourse/plugins/live/discourse/components/live-participant-sidebar-suffix";
@@ -118,10 +119,7 @@ export default {
               }
 
               return (event, onMenuClose) => {
-                const anchor =
-                  event.target.closest(".sidebar-section-link") || event.target;
-
-                this.menuService.show(anchor, {
+                showSidebarLinkMenu(this.menuService, event, {
                   identifier: "live-room-menu",
                   component: LiveRoomSidebarContextMenu,
                   placement: "right",
@@ -323,10 +321,7 @@ export default {
               }
 
               return (event, onMenuClose) => {
-                const anchor =
-                  event.target.closest(".sidebar-section-link") || event.target;
-
-                this.menuService.show(anchor, {
+                showSidebarLinkMenu(this.menuService, event, {
                   identifier: "live-participant-menu",
                   component: LiveParticipantSidebarContextMenu,
                   placement: "right",

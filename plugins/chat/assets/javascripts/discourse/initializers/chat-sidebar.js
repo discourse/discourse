@@ -11,6 +11,7 @@ import EmbedMode from "discourse/lib/embed-mode";
 import { helperContext } from "discourse/lib/helpers";
 import { routeWithin } from "discourse/lib/mobile-tab-bar";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import { showSidebarLinkMenu } from "discourse/lib/sidebar/helpers";
 import { emojiUnescape } from "discourse/lib/text";
 import { escapeExpression } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
@@ -28,22 +29,17 @@ const CHAT_STARRED_CHANNELS_SECTION = "chat-starred-channels";
 
 function channelMenuAction(menuService, channel) {
   return (event, onClose) =>
-    menuService.show(
-      event.type === "click"
-        ? event.currentTarget
-        : event.target.closest(".sidebar-section-link") || event.target,
-      {
-        identifier: channel.isDirectMessageChannel
-          ? "chat-direct-message-channel-menu"
-          : "chat-channel-menu",
-        ariaLabel: i18n("chat.open_channel_menu"),
-        component: ChatChannelSidebarContextMenu,
-        modalForMobile: true,
-        placement: "right",
-        data: { channel },
-        onClose,
-      }
-    );
+    showSidebarLinkMenu(menuService, event, {
+      identifier: channel.isDirectMessageChannel
+        ? "chat-direct-message-channel-menu"
+        : "chat-channel-menu",
+      ariaLabel: i18n("chat.open_channel_menu"),
+      component: ChatChannelSidebarContextMenu,
+      modalForMobile: true,
+      placement: "right",
+      data: { channel },
+      onClose,
+    });
 }
 
 function createChannelLink(BaseCustomSidebarSectionLink, options = {}) {
