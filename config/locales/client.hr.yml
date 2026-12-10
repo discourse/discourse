@@ -4353,6 +4353,7 @@ hr:
     category:
       none: "(nema kategorije)"
       all: "Sve kategorije"
+      choose: "Kategorija…"
       edit: "Izmijeni"
       edit_title: "Uredite ovu kategoriju"
       edit_dialog_title: "Uredi: %{categoryName}"

@@ -932,6 +932,8 @@ ar:
         category_id: "الفئة"
       post:
         raw: "النص الأساسي"
+      post_localization:
+        raw: "النص الأساسي"
       user_profile:
         bio_raw: "نبذة عني"
       user:

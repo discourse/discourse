@@ -735,6 +735,8 @@ fr:
         category_id: "Catégorie"
       post:
         raw: "Corps"
+      post_localization:
+        raw: "Corps"
       user_profile:
         bio_raw: "À propos de moi"
       user:

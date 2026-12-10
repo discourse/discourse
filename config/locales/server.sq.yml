@@ -241,6 +241,8 @@ sq:
         category_id: "Kategori"
       post:
         raw: "Trupi"
+      post_localization:
+        raw: "Trupi"
       user_profile:
         bio_raw: "Rreth Meje"
       user:
