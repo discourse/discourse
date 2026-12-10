@@ -237,15 +237,6 @@ module Discourse
       # Load plugins
       Plugin.initialization_guard { Discourse.plugins.each(&:notify_after_initialize) }
 
-      if !GlobalSetting.skip_redis? &&
-           DiscoursePluginRegistry.site_setting_default_override_providers.any?
-        RailsMultisite::ConnectionManagement.safe_each_connection do
-          SiteSetting.refresh!
-        rescue ActiveRecord::StatementInvalid
-          # This will happen when migrating a new database
-        end
-      end
-
       # we got to clear the pool in case plugins connect
       ActiveRecord::Base.connection_handler.clear_active_connections!
 

@@ -326,10 +326,53 @@ RSpec.describe SiteSettings::DefaultsProvider do
       expect(settings.suggested_topics_max_days_old).to eq(1000)
       expect(settings.defaults.get(:suggested_topics_max_days_old)).to eq(1000)
       expect(
+        settings.defaults.upcoming_change_override_metadata(:suggested_topics_max_days_old),
+      ).to eq(
+        old_default: "90",
+        new_default: "1000",
+        change_setting_name: :increase_suggested_topics_max_days_old_default,
+      )
+      expect(
         settings.defaults.all(include_upcoming_changes_overrides: false)[
           :suggested_topics_max_days_old
         ],
       ).to eq(90)
+    end
+
+    it "isolates active upcoming change overrides per site when plugin overrides are present" do
+      site_provider = TestLocalProcessProvider.new
+      site_provider.current_site = "site_a"
+      site_settings = new_settings(site_provider)
+      site_settings.setting(:suggested_topics_max_days_old, 365)
+      site_settings.instance_variable_set(
+        :@upcoming_change_default_overrides,
+        {
+          suggested_topics_max_days_old: {
+            new_default: 1000,
+            upcoming_change: :increase_suggested_topics_max_days_old_default,
+          },
+        },
+      )
+
+      register_override_provider { { suggested_topics_max_days_old: 90 } }
+
+      UpcomingChanges
+        .stubs(:enabled?)
+        .with(:increase_suggested_topics_max_days_old_default)
+        .returns(false)
+      site_settings.refresh!
+      expect(site_settings.defaults.get(:suggested_topics_max_days_old)).to eq(90)
+
+      site_provider.current_site = "site_b"
+      UpcomingChanges
+        .stubs(:enabled?)
+        .with(:increase_suggested_topics_max_days_old_default)
+        .returns(true)
+      site_settings.refresh!
+      expect(site_settings.defaults.get(:suggested_topics_max_days_old)).to eq(1000)
+
+      site_provider.current_site = "site_a"
+      expect(site_settings.defaults.get(:suggested_topics_max_days_old)).to eq(90)
     end
   end
 

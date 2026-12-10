@@ -255,8 +255,9 @@ class Plugin::Instance
     DiscoursePluginRegistry.register_modifier(self, modifier_name, &blk)
   end
 
-  # Overrides default values for site settings. Evaluated during
-  # SiteSetting.refresh! and cached per site.
+  # Overrides default values for site settings. Must be called at the top level
+  # of plugin.rb (outside after_initialize) so the initial boot refresh picks
+  # it up. Evaluated during SiteSetting.refresh! and cached per site.
   # Applies to all sites in a multisite environment. Ignores plugin.enabled?.
   # The block runs while SiteSetting is refreshing and must not read
   # SiteSetting or plugin.enabled?.
