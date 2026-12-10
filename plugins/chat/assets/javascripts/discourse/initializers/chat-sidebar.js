@@ -36,6 +36,7 @@ function channelMenuAction(menuService, channel) {
         identifier: channel.isDirectMessageChannel
           ? "chat-direct-message-channel-menu"
           : "chat-channel-menu",
+        ariaLabel: i18n("chat.open_channel_menu"),
         component: ChatChannelSidebarContextMenu,
         modalForMobile: true,
         placement: "right",
@@ -289,7 +290,9 @@ function channelListOptionsAction(section, menuService) {
     id: "channelListOptions",
     title: i18n("chat.channel_list.options.title"),
     action: (event) => {
+      event.stopPropagation();
       menuService.show(event.currentTarget, {
+        ariaLabel: i18n("chat.channel_list.options.title"),
         component: ChatChannelListSidebarMenu,
         contentRole: "menu",
         identifier: "chat-channel-list-options-menu",
