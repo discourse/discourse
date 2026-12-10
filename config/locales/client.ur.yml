@@ -4865,6 +4865,7 @@ ur:
     category:
       none: "(کوئی زمرہ نہیں)"
       all: "تمام زمرہ جات"
+      choose: "زمرہ…"
       edit: "ترمیم"
       edit_title: "اس زمرے میں ترمیم"
       edit_dialog_title: "ترمیم: %{categoryName}"

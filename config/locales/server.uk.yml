@@ -1120,6 +1120,8 @@ uk:
         category_id: "Розділ"
       post:
         raw: "Тіло"
+      post_localization:
+        raw: "Тіло"
       user_profile:
         bio_raw: "Про мене"
       user:

@@ -1125,6 +1125,8 @@ pl_PL:
         category_id: "Kategoria"
       post:
         raw: "Treść"
+      post_localization:
+        raw: "Treść"
       user_profile:
         bio_raw: "O mnie"
       user:

@@ -478,6 +478,8 @@ da:
         category_id: "Kategori"
       post:
         raw: "Brødtekst"
+      post_localization:
+        raw: "Brødtekst"
       user_profile:
         bio_raw: "Om mig"
       user:

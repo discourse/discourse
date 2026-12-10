@@ -1009,6 +1009,8 @@ sv:
         category_id: "Kategori"
       post:
         raw: "Inlägg"
+      post_localization:
+        raw: "Huvuddel"
       user_profile:
         bio_raw: "Om mig"
       user:

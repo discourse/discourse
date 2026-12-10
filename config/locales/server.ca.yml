@@ -386,6 +386,8 @@ ca:
         category_id: "Categoria"
       post:
         raw: "Cos"
+      post_localization:
+        raw: "Cos"
       user_profile:
         bio_raw: "Quant a mi"
       user:
