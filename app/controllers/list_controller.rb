@@ -213,6 +213,7 @@ class ListController < ApplicationController
     when :private_messages_warnings
       guardian.ensure_can_see_warnings!(target_user)
     when :private_messages_group, :private_messages_group_archive
+      raise Discourse::NotFound unless guardian.can_see_private_messages?(target_user.id)
       group = Group.find_by("LOWER(name) = ?", params[:group_name].downcase)
       raise Discourse::NotFound if !group
       raise Discourse::NotFound unless guardian.can_see_group_messages?(group)
