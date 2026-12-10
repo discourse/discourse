@@ -12,7 +12,6 @@ describe "Doc category legacy settings" do
   before do
     SiteSetting.documentation_enabled = true
     SiteSetting.documentation_index_editor = false
-    SiteSetting.enable_simplified_category_creation = true
     sign_in(admin)
   end
 
