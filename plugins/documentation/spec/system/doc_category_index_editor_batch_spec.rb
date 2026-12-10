@@ -63,15 +63,24 @@ describe "Doc Category Index Editor | batch mode" do
     it "moves a selection using the keyboard and returns focus to the toolbar" do
       editor.select_link("First")
       editor.select_link("Second")
-      trigger = find_button("Move…")
+      trigger = find_button(I18n.t("js.documentation.move_selection.title"))
       trigger.send_keys(:enter)
       within(".d-modal") do
-        expect(page).to have_select("Destination", selected: "Spare")
-        expect(page).to have_select("Position", selected: "At the end")
-        find_button("Move selected").send_keys(:enter)
+        expect(page).to have_select(
+          I18n.t("js.documentation.move_selection.destination"),
+          selected: "Spare",
+        )
+        expect(page).to have_select(
+          I18n.t("js.documentation.move_selection.position"),
+          selected: I18n.t("js.documentation.move_selection.end"),
+        )
+        find_button(I18n.t("js.documentation.move_selection.move")).send_keys(:enter)
       end
       expect(editor.links_in_section("Spare")).to eq(%w[First Second])
-      expect(page).to have_css(".doc-category-index-editor__batch-bar button:focus", text: "Move…")
+      expect(page).to have_css(
+        ".doc-category-index-editor__batch-bar button:focus",
+        text: I18n.t("js.documentation.move_selection.title"),
+      )
       editor.save_category
       expect(editor).to have_no_pending_changes
       expect(index.sidebar_sections.find_by!(title: "Spare").sidebar_links.pluck(:title)).to eq(
@@ -81,12 +90,15 @@ describe "Doc Category Index Editor | batch mode" do
 
     it "can position a selection inside its current section" do
       editor.select_link("Second")
-      click_button("Move…")
+      click_button(I18n.t("js.documentation.move_selection.title"))
       within(".d-modal") do
-        select("Spare", from: "Destination")
-        select("Guides", from: "Destination")
-        expect(page).to have_select("Position", selected: "Before First")
-        click_button("Move selected")
+        select("Spare", from: I18n.t("js.documentation.move_selection.destination"))
+        select("Guides", from: I18n.t("js.documentation.move_selection.destination"))
+        expect(page).to have_select(
+          I18n.t("js.documentation.move_selection.position"),
+          selected: I18n.t("js.documentation.move_selection.before", item: "First"),
+        )
+        click_button(I18n.t("js.documentation.move_selection.move"))
       end
       expect(editor.links_in_section("Guides")).to eq(%w[Second First])
     end

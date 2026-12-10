@@ -90,7 +90,17 @@ module PageObjects
 
       def has_link_only_add_menu?
         menu = find(".section-add-menu-content")
-        menu.has_button?("Topic") && menu.has_button?("Link") && menu.has_no_button?("Subsection")
+        menu.has_button?(
+          I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_menu.topic"),
+        ) &&
+          menu.has_button?(
+            I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_menu.link"),
+          ) &&
+          menu.has_no_button?(
+            I18n.t(
+              "js.documentation.category_settings.sidebar_structure_editor.add_menu.subsection",
+            ),
+          )
       end
 
       def add_manual_link(title:, url:)
@@ -243,7 +253,7 @@ module PageObjects
       end
 
       def hold_section_grip_with_touch(title)
-        grip = find_button("Reorder #{title}", exact: true).native
+        grip = find_button(I18n.t("js.reorder.handle", label: title), exact: true).native
         grip.scroll_into_view_if_needed
         box = grip.bounding_box
         x = box["x"] + box["width"] / 2
@@ -279,7 +289,13 @@ module PageObjects
       end
 
       def edit_link(title)
-        click_button("Edit #{title}", exact: true)
+        click_button(
+          I18n.t(
+            "js.documentation.category_settings.sidebar_structure_editor.edit_link_title",
+            title:,
+          ),
+          exact: true,
+        )
         self
       end
 

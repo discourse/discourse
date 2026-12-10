@@ -27239,6 +27239,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261210044650'),
 ('20261207185209'),
 ('20261207180000'),
 ('20261203194424'),

@@ -137,12 +137,16 @@ describe "Doc Category Index Editor" do
       editor.visit_doc_index_tab(category)
 
       editor.edit_link("Reference")
-      expect(page).to have_no_button("Reset title")
-      click_button("Remove Reference")
-      expect(page).to have_no_button("Remove Reference")
+      expect(page).to have_no_button(
+        I18n.t("js.documentation.category_settings.sidebar_structure_editor.reset_title"),
+      )
+      click_button(I18n.t("js.reorder.remove", label: "Reference"))
+      expect(page).to have_no_button(I18n.t("js.reorder.remove", label: "Reference"))
 
       editor.edit_link("Quick start")
-      click_button("Reset title")
+      click_button(
+        I18n.t("js.documentation.category_settings.sidebar_structure_editor.reset_title"),
+      )
       expect(page).to have_field(with: topic_1.title)
       expect(page).to have_css(".doc-category-index-editor__link-title:focus")
       expect(page).to have_no_css(".doc-category-index-editor__item-badge")
@@ -155,10 +159,12 @@ describe "Doc Category Index Editor" do
       expect(editor).to have_no_pending_changes
       page.refresh
 
-      expect(page).to have_no_button("Remove Reference")
+      expect(page).to have_no_button(I18n.t("js.reorder.remove", label: "Reference"))
       editor.edit_link("Updated installation guide")
-      expect(page).to have_button("Remove Updated installation guide")
-      expect(page).to have_no_button("Reset title")
+      expect(page).to have_button(I18n.t("js.reorder.remove", label: topic_1.title))
+      expect(page).to have_no_button(
+        I18n.t("js.documentation.category_settings.sidebar_structure_editor.reset_title"),
+      )
     end
 
     it "aligns topic rows and their controls with the section title on desktop and mobile" do
@@ -175,7 +181,10 @@ describe "Doc Category Index Editor" do
 
       row = find(".doc-category-index-editor__link")
       title = find(".doc-category-index-editor__section-title")
-      expect(row).to have_css(".doc-category-index-editor__item-badge", text: "Custom title")
+      expect(row).to have_css(
+        ".doc-category-index-editor__item-badge",
+        text: I18n.t("js.documentation.category_settings.sidebar_structure_editor.custom_title"),
+      )
 
       [1280, 375, 320].each do |width|
         resize_window(width:) do
@@ -195,11 +204,13 @@ describe "Doc Category Index Editor" do
           expect(card).to match_style(height)
           expect(grip).to match_style(height)
           expect(inline_edges(grip)).to eq(grip_edges)
-          remove = card.find_button("Remove Quick start")
+          remove = card.find_button(I18n.t("js.reorder.remove", label: "Quick start"))
           card_edges = inline_edges(card)
           remove_edges = inline_edges(remove)
           expect(card_edges).to eq(title_edges)
-          expect(remove_edges).to eq(inline_edges(find_button("Remove Guides")))
+          expect(remove_edges).to eq(
+            inline_edges(find_button(I18n.t("js.reorder.remove", label: "Guides"))),
+          )
           expect(remove_edges.first).to be > card_edges.first
           expect(remove_edges.last).to be < card_edges.last
 
@@ -210,8 +221,16 @@ describe "Doc Category Index Editor" do
           expect(panel).to match_style(title.style("background-color"))
           expect(panel.style("padding-top")["padding-top"].to_f).to be_positive
           expect(inline_edges(field)).to eq(card_edges)
-          expect(inline_edges(row.find_button("Remove Quick start"))).to eq(remove_edges)
-          expect(inline_edges(row.find_button("Reset title")).last).to be <= remove_edges.first
+          expect(
+            inline_edges(row.find_button(I18n.t("js.reorder.remove", label: "Quick start"))),
+          ).to eq(remove_edges)
+          expect(
+            inline_edges(
+              row.find_button(
+                I18n.t("js.documentation.category_settings.sidebar_structure_editor.reset_title"),
+              ),
+            ).last,
+          ).to be <= remove_edges.first
           expect(inline_edges(grip)).to eq(grip_edges)
           picker = row.find(".topic-chooser .select-kit-header")
           expect(inline_edges(picker)).to eq(card_edges)
@@ -219,18 +238,31 @@ describe "Doc Category Index Editor" do
           expect(row).to have_css(".doc-category-index-editor__edit-link:focus")
 
           %i[enter space].each do |key|
-            row.find_button("Edit Quick start").send_keys(key)
+            row.find_button(
+              I18n.t(
+                "js.documentation.category_settings.sidebar_structure_editor.edit_link_title",
+                title: "Quick start",
+              ),
+            ).send_keys(key)
             expect(row).to have_css(".doc-category-index-editor__link-title:focus")
             row.find(".doc-category-index-editor__link-title").send_keys(:escape)
           end
 
-          click_button("Add…", exact: true)
-          within(".section-add-menu-content") { click_button("Topic", exact: true) }
+          click_button(
+            I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_menu.label"),
+            exact: true,
+          )
+          within(".section-add-menu-content") do
+            click_button(
+              I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_menu.topic"),
+              exact: true,
+            )
+          end
           chooser = find(".doc-category-index-editor__inline-topic-chooser")
           picker = chooser.find(".select-kit-header")
           expect(inline_edges(picker)).to eq(title_edges)
           chooser.find(".filter-input:focus").send_keys(:escape)
-          chooser.find_button("Cancel").click
+          chooser.find_button(I18n.t("js.cancel")).click
         end
       end
     end
@@ -253,11 +285,21 @@ describe "Doc Category Index Editor" do
 
       editor.edit_link("Configure")
       expect(find(".doc-category-index-editor__link-title").value).to eq("Configure")
-      expect(page).to have_button("Edit Installation")
+      expect(page).to have_button(
+        I18n.t(
+          "js.documentation.category_settings.sidebar_structure_editor.edit_link_title",
+          title: "Installation",
+        ),
+      )
 
       find(".doc-category-index-editor__section").click(x: 2, y: 2)
       expect(page).to have_no_css(".doc-category-index-editor__link-title")
-      expect(page).to have_button("Edit Configure")
+      expect(page).to have_button(
+        I18n.t(
+          "js.documentation.category_settings.sidebar_structure_editor.edit_link_title",
+          title: "Configure",
+        ),
+      )
       expect(editor).to have_pending_changes
     end
 
@@ -267,14 +309,42 @@ describe "Doc Category Index Editor" do
       parent = find(".doc-category-index-editor__section")
       border = parent.style("border-top-color", "border-top-style", "border-top-width")
 
-      parent.click_button("Add…", exact: true)
-      within(".section-add-menu-content") { click_button("Subsection") }
-      within(parent) { find_field("Section title", with: "").fill_in(with: "Setup") }
+      parent.click_button(
+        I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_menu.label"),
+        exact: true,
+      )
+      within(".section-add-menu-content") do
+        click_button(
+          I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_menu.subsection"),
+        )
+      end
+      within(parent) do
+        find_field(
+          I18n.t(
+            "js.documentation.category_settings.sidebar_structure_editor.section_title_placeholder",
+          ),
+          with: "",
+        ).fill_in(with: "Setup")
+      end
 
       child = parent.find(".doc-category-index-editor__section")
-      child.click_button("Add…", exact: true)
-      within(".section-add-menu-content") { click_button("Subsection") }
-      within(child) { find_field("Section title", with: "").fill_in(with: "Linux") }
+      child.click_button(
+        I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_menu.label"),
+        exact: true,
+      )
+      within(".section-add-menu-content") do
+        click_button(
+          I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_menu.subsection"),
+        )
+      end
+      within(child) do
+        find_field(
+          I18n.t(
+            "js.documentation.category_settings.sidebar_structure_editor.section_title_placeholder",
+          ),
+          with: "",
+        ).fill_in(with: "Linux")
+      end
       grandchild = child.find(".doc-category-index-editor__section")
       expect(border["border-top-style"]).to eq("solid")
       expect(border["border-top-color"]).not_to eq("rgba(0, 0, 0, 0)")
@@ -286,23 +356,48 @@ describe "Doc Category Index Editor" do
         resize_window(width:) do
           sections = [parent, child, grandchild]
           section_end = inline_edges(parent).last
-          title_end = inline_edges(parent.find_field("Section title", with: "Guides")).last
+          title_end =
+            inline_edges(
+              parent.find_field(
+                I18n.t(
+                  "js.documentation.category_settings.sidebar_structure_editor.section_title_placeholder",
+                ),
+                with: "Guides",
+              ),
+            ).last
           parent_header = parent.find(":scope > .doc-category-index-editor__section-header")
-          grip_edges = inline_edges(parent_header.find_button("Reorder Guides"))
-          remove_edges = inline_edges(parent_header.find_button("Remove Guides"))
+          grip_edges =
+            inline_edges(parent_header.find_button(I18n.t("js.reorder.handle", label: "Guides")))
+          remove_edges =
+            inline_edges(parent_header.find_button(I18n.t("js.reorder.remove", label: "Guides")))
           sections.each_with_index do |section, level|
             header = section.find(":scope > .doc-category-index-editor__section-header")
-            input = header.find_field("Section title")
+            input =
+              header.find_field(
+                I18n.t(
+                  "js.documentation.category_settings.sidebar_structure_editor.section_title_placeholder",
+                ),
+              )
             expect(header.all(":scope > button")).to all(match_style(input.style("height")))
-            expect(inline_edges(header.find_button("Remove #{input.value}"))).to eq(remove_edges)
+            expect(
+              inline_edges(header.find_button(I18n.t("js.reorder.remove", label: input.value))),
+            ).to eq(remove_edges)
             expect(remove_edges.last).to be < title_end
             expect(inline_edges(section).last).to eq(section_end)
             expect(inline_edges(input).last).to eq(title_end)
-            expect(inline_edges(header.find_button("Reorder #{input.value}"))).to eq(grip_edges)
+            expect(
+              inline_edges(header.find_button(I18n.t("js.reorder.handle", label: input.value))),
+            ).to eq(grip_edges)
 
             body = section.find(":scope > .doc-category-index-editor__section-body")
             actions = body.find(":scope > .doc-category-index-editor__section-actions")
-            add = actions.find_button("Add…", exact: true)
+            add =
+              actions.find_button(
+                I18n.t(
+                  "js.documentation.category_settings.sidebar_structure_editor.add_menu.label",
+                ),
+                exact: true,
+              )
             leading_edge = inline_edges(input).first
             expect(inline_edges(add).first).to eq(leading_edge)
             if (subsection = sections[level + 1])
@@ -328,13 +423,17 @@ describe "Doc Category Index Editor" do
       editor.visit_doc_index_tab(category)
       dialog = PageObjects::Components::Dialog.new
 
-      click_button("Remove Setup")
-      expect(dialog).to have_content("Remove this section and all its content?")
+      click_button(I18n.t("js.reorder.remove", label: setup.title))
+      expect(dialog).to have_content(
+        I18n.t(
+          "js.documentation.category_settings.sidebar_structure_editor.confirm_remove_section",
+        ),
+      )
       dialog.click_no
       expect(editor).to have_link_in_section(topic_1.title, "Linux")
       expect(editor).to have_no_pending_changes
 
-      click_button("Remove Setup")
+      click_button(I18n.t("js.reorder.remove", label: setup.title))
       dialog.click_danger
       expect(editor).to have_no_section_title("Setup")
       expect(editor).to have_no_section_title("Linux")
@@ -362,7 +461,7 @@ describe "Doc Category Index Editor" do
 
       [1280, 420, 320].each do |width|
         resize_window(width:) do
-          root_grip = find_button("Reorder Guides")
+          root_grip = find_button(I18n.t("js.reorder.handle", label: "Guides"))
           grip_edges = inline_edges(root_grip)
           section = find(".doc-category-index-editor__section[aria-label='Setup']")
           expect(inline_edges(section.find(".doc-category-index-editor__drag-handle"))).to eq(
@@ -375,16 +474,34 @@ describe "Doc Category Index Editor" do
           count_start, count_end = inline_edges(count)
           gap = count_start - inline_edges(batch_grip).last
           expect(gap).to be_positive
-          expect(inline_edges(find_button("Delete selected")).first - count_end).to eq(gap)
+          expect(
+            inline_edges(
+              find_button(
+                I18n.t("js.documentation.category_settings.sidebar_structure_editor.batch_delete"),
+              ),
+            ).first - count_end,
+          ).to eq(gap)
           expect(batch_grip.evaluate_script("this.getBoundingClientRect().top")).to be <=
             count.evaluate_script("this.getBoundingClientRect().top")
           expect(batch_grip.evaluate_script("this.getBoundingClientRect().bottom")).to be >=
             count.evaluate_script("this.getBoundingClientRect().bottom")
-          title = section.find_field("Section title")
+          title =
+            section.find_field(
+              I18n.t(
+                "js.documentation.category_settings.sidebar_structure_editor.section_title_placeholder",
+              ),
+            )
           card = section.find(".doc-category-index-editor__link-card")
           expect(inline_edges(card)).to eq(inline_edges(title))
           expect(inline_edges(title).last).to eq(
-            inline_edges(find_field("Section title", with: "Guides")).last,
+            inline_edges(
+              find_field(
+                I18n.t(
+                  "js.documentation.category_settings.sidebar_structure_editor.section_title_placeholder",
+                ),
+                with: "Guides",
+              ),
+            ).last,
           )
           expect(page.evaluate_script("document.documentElement.scrollWidth")).to be <= width
 
@@ -406,7 +523,9 @@ describe "Doc Category Index Editor" do
           expect(border_width).to be_positive
           expect(section).to match_style("border-inline-end-width" => "0px")
           expect(inline_edges(section).last).to eq(inline_edges(parent).last - border_width)
-          click_button("Exit bulk selection")
+          click_button(
+            I18n.t("js.documentation.category_settings.sidebar_structure_editor.batch_close"),
+          )
         end
       end
     end

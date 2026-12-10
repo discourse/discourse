@@ -154,7 +154,7 @@ describe "Documentation simple mode" do
     expect(page).to have_css(".topic-list.doc-simple-mode")
     expect(page).to have_no_css(".topic-list .posters")
     expect(page).to have_no_css(".topic-list .replies")
-    expect(page).to have_css(".topic-list th", text: "Updated")
+    expect(page).to have_css(".topic-list th", text: I18n.t("js.documentation.simple_mode.updated"))
   end
 
   it "does not simplify the topic list for other categories" do
