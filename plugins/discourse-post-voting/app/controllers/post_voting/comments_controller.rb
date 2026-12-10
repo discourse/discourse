@@ -82,7 +82,7 @@ module PostVoting
       @guardian.ensure_can_see!(comment.post)
       raise Discourse::InvalidAccess if !@guardian.can_delete_comment?(comment)
 
-      comment.trash!
+      comment.trash!(current_user)
 
       Scheduler::Defer.later("Publish trash post voting comment") do
         comment.post.publish_change_to_clients!(

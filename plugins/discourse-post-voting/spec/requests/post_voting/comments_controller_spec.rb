@@ -529,12 +529,7 @@ RSpec.describe PostVoting::CommentsController do
       delete "/post_voting/comments.json", params: { comment_id: comment.id }
 
       expect(response.status).to eq(200)
-      expect(
-        PostVotingComment
-          .with_deleted
-          .where("deleted_at IS NOT NULL AND id = ?", comment.id)
-          .exists?,
-      ).to eq(true)
+      expect(PostVotingComment.only_deleted.find(comment.id).deleted_by_id).to eq(moderator.id)
     end
 
     it "deletes the user's own comment and publishes the change" do
@@ -554,12 +549,7 @@ RSpec.describe PostVoting::CommentsController do
       expect(message.data[:comment_id]).to eq(comment.id)
       expect(message.data[:comments_count]).to eq(2)
 
-      expect(
-        PostVotingComment
-          .with_deleted
-          .where("deleted_at IS NOT NULL AND id = ?", comment.id)
-          .exists?,
-      ).to eq(true)
+      expect(PostVotingComment.only_deleted.find(comment.id).deleted_by_id).to eq(comment.user.id)
     end
   end
 
