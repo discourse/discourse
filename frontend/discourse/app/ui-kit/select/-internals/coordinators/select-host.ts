@@ -184,8 +184,7 @@ export default class SelectHost {
     });
     this.feedback = new LoadFeedbackTracker({
       engine: this.engine,
-      getFilterDebounceDelay: () =>
-        this.#init.getPresenter().filterDebounceDelay,
+      getFilterDebounceDelay: () => this.engine.filterDebounceDelay,
       getSkeletonCountArg: () => this.#init.args.skeletonCount,
     });
 

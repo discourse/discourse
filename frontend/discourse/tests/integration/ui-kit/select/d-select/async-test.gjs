@@ -1435,6 +1435,52 @@ module(
       );
     });
 
+    test("while a new query loads, the earlier rows narrow to what was typed", async function (assert) {
+      const answers = {};
+      const load = (filter) => {
+        if (!filter) {
+          return [
+            { id: 1, name: "Apple" },
+            { id: 2, name: "Banana" },
+            { id: 3, name: "Blueberry" },
+          ];
+        }
+        return new Promise((resolve) => (answers[filter] = resolve));
+      };
+      const names = () =>
+        findAll("[role='option']").map((option) => option.textContent.trim());
+      await render(
+        <template><DSelect @debounce={{false}} @load={{load}} /></template>
+      );
+      await click("[role='combobox']");
+
+      let typing = fillIn("[role='combobox']", "b");
+      await waitUntil(() => answers.b);
+      await rerender();
+      assert.deepEqual(
+        names(),
+        ["Banana", "Blueberry"],
+        "the earlier rows that match the new query stay"
+      );
+      answers.b([{ id: 4, name: "Bilberry" }]);
+      await typing;
+      assert.deepEqual(names(), ["Bilberry"], "the answer replaces them");
+
+      typing = fillIn("[role='combobox']", "bx");
+      await waitUntil(() => answers.bx);
+      await rerender();
+      assert.deepEqual(
+        names(),
+        ["Bilberry"],
+        "when none match, the earlier rows stay as they were"
+      );
+      assert
+        .dom(".d-select__empty")
+        .doesNotExist("no empty state shows before the answer");
+      answers.bx([]);
+      await typing;
+    });
+
     test("retained rows hold keyboard activation before the skeleton", async function (assert) {
       let resolve;
       let requested = false;

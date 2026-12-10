@@ -160,6 +160,12 @@ export class PagedQuery {
   /** The query's loader, reused by its reveals and retries. */
   load?: NonNullable<SelectEngineInit["load"]>;
 
+  /**
+   * The loader's answer when {@link PagedSource#loadNow} got a promise or a throw. The query's
+   * first request reports it instead of asking again.
+   */
+  started?: () => ReturnType<NonNullable<SelectEngineInit["load"]>>;
+
   /** The request in flight, released when it settles or is aborted. */
   request?: Promise<SelectLoadResult>;
 
@@ -391,6 +397,32 @@ export class PagedSource {
     this.#state.query = new PagedQuery();
   }
 
+  /**
+   * Asks the loader for the current query's first page now, outside render. A synchronous answer
+   * is stored at once, so the list renders it instead of the previous query's rows. A promise or
+   * a throw is left for the list's own request, so the loader is never asked twice.
+   */
+  loadNow(): void {
+    const query = this.#state.query;
+    const filter = this.#state.filter;
+    let answer: ReturnType<NonNullable<SelectEngineInit["load"]>>;
+    try {
+      answer = this.#callLoad(query, filter, {});
+    } catch (error) {
+      query.started = () => {
+        throw error;
+      };
+      return;
+    }
+    if (!this.#answeredSynchronously) {
+      query.started = () => answer;
+      return;
+    }
+    this.#acceptPage(query, answer as SelectLoadResult);
+    this.#state.completed = { query, filter, reveal: query.reveal };
+    query.settledReveal = query.reveal;
+  }
+
   /** The current query's reveal count, which changes with each reveal. */
   revealToken(): number {
     return this.#state.query.reveal;
@@ -412,7 +444,8 @@ export class PagedSource {
     }
 
     const key: CompletedLoad = { query, filter, reveal: query.reveal };
-    const { offset, cursor, page, pageSize: limit } = query;
+    const started = query.started;
+    query.started = undefined;
     // Started after the current task rather than inside it: this runs during render, where a
     // loader writing tracked state would fail the render and its tracked reads would turn into
     // reload triggers. A request abandoned or reset before it starts is never sent.
@@ -420,17 +453,7 @@ export class PagedSource {
       if (opts.signal?.aborted || query !== this.#state.query) {
         return [];
       }
-      query.load ??= this.#resolveLoad(filter);
-      const result = query.load(filter, {
-        ...opts,
-        offset,
-        limit,
-        cursor,
-        page,
-      });
-      this.#answeredSynchronously =
-        typeof (result as PromiseLike<unknown>)?.then !== "function";
-      return result;
+      return started ? started() : this.#callLoad(query, filter, opts);
     });
     query.request = request;
     query.latestRequest = request;
@@ -462,46 +485,7 @@ export class PagedSource {
         return this.#state.query.options.slice(0, this.#getMaxLoaded());
       }
 
-      const { options, total, hasMore, cursor } =
-        this.#unwrapLoadResult(response);
-      const knownTotal = total ?? query.total;
-      const before = query.options.length;
-      query.pageSize ??= options.length || undefined;
-      const truncated = this.#appendServerOptions(query, options);
-      query.offset += options.length;
-      query.cursor = cursor;
-      query.page++;
-      const added = query.options.length - before;
-
-      // Only a source that keeps declaring more (`hasMore: true`, or a `total` above what is
-      // loaded) gets here. One barren page is tolerated for overlapping pages; the second
-      // stops paging.
-      query.barrenPages = added === 0 ? query.barrenPages + 1 : 0;
-
-      // Against *deduped* rows: the raw cursor outruns them whenever pages overlap, and
-      // comparing it here would strand the tail.
-      const ceilingReached =
-        knownTotal != null && query.options.length >= knownTotal;
-
-      // Another page needs `hasMore: true`, or no `hasMore` and a total above the loaded count.
-      // `hasMore: false` always ends paging, whatever `total` says.
-      const moreDeclared =
-        hasMore === true ||
-        (hasMore == null &&
-          knownTotal != null &&
-          query.options.length < knownTotal);
-
-      query.total = knownTotal;
-      // Silence is an assertion of completeness, so it may size the set. The extra guard is
-      // narrower than it looks: it only catches a source that replayed pages and *then*
-      // declared completeness, which has already proven it cannot be trusted to count.
-      query.complete = !moreDeclared && query.barrenPages < 2;
-      // Assigned rather than accumulated: filling the cap stops the next fetch outright, so
-      // no page can follow a truncating one within a query.
-      query.truncated = truncated;
-      query.exhausted =
-        !moreDeclared || ceilingReached || query.barrenPages >= 2;
-      query.loadedCount = query.options.length;
+      this.#acceptPage(query, response);
       settled = true;
 
       return query.options.slice(0, this.#getMaxLoaded());
@@ -520,6 +504,63 @@ export class PagedSource {
         }
       }
     }
+  }
+
+  /** Calls the query's loader for its next page and notes whether it answered synchronously. */
+  #callLoad(
+    query: PagedQuery,
+    filter: string,
+    opts: SelectLoadRequest
+  ): ReturnType<NonNullable<SelectEngineInit["load"]>> {
+    query.load ??= this.#resolveLoad(filter);
+    const { offset, cursor, page, pageSize: limit } = query;
+    const result = query.load(filter, { ...opts, offset, limit, cursor, page });
+    this.#answeredSynchronously =
+      typeof (result as PromiseLike<unknown>)?.then !== "function";
+    return result;
+  }
+
+  /** Adds a loaded page to the query and updates its paging facts. */
+  #acceptPage(query: PagedQuery, response: SelectLoadResult): void {
+    const { options, total, hasMore, cursor } =
+      this.#unwrapLoadResult(response);
+    const knownTotal = total ?? query.total;
+    const before = query.options.length;
+    query.pageSize ??= options.length || undefined;
+    const truncated = this.#appendServerOptions(query, options);
+    query.offset += options.length;
+    query.cursor = cursor;
+    query.page++;
+    const added = query.options.length - before;
+
+    // Only a source that keeps declaring more (`hasMore: true`, or a `total` above what is
+    // loaded) gets here. One barren page is tolerated for overlapping pages; the second
+    // stops paging.
+    query.barrenPages = added === 0 ? query.barrenPages + 1 : 0;
+
+    // Against *deduped* rows: the raw cursor outruns them whenever pages overlap, and
+    // comparing it here would strand the tail.
+    const ceilingReached =
+      knownTotal != null && query.options.length >= knownTotal;
+
+    // Another page needs `hasMore: true`, or no `hasMore` and a total above the loaded count.
+    // `hasMore: false` always ends paging, whatever `total` says.
+    const moreDeclared =
+      hasMore === true ||
+      (hasMore == null &&
+        knownTotal != null &&
+        query.options.length < knownTotal);
+
+    query.total = knownTotal;
+    // Silence is an assertion of completeness, so it may size the set. The extra guard is
+    // narrower than it looks: it only catches a source that replayed pages and *then*
+    // declared completeness, which has already proven it cannot be trusted to count.
+    query.complete = !moreDeclared && query.barrenPages < 2;
+    // Assigned rather than accumulated: filling the cap stops the next fetch outright, so
+    // no page can follow a truncating one within a query.
+    query.truncated = truncated;
+    query.exhausted = !moreDeclared || ceilingReached || query.barrenPages >= 2;
+    query.loadedCount = query.options.length;
   }
 
   #appendServerOptions(

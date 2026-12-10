@@ -842,7 +842,8 @@ module(
             `${name}: the outgoing rows are showing`
           );
 
-        const querying = fillIn("[role='combobox']", "Item 4");
+        // Matches none of the outgoing rows, so all of them stay on screen until the skeleton.
+        const querying = fillIn("[role='combobox']", "Zzz");
         await waitUntil(query.asked);
         await waitUntil(() => find(".d-select__skeleton"));
 
@@ -1083,15 +1084,13 @@ module(
       const input = find(".d-select__filter");
       input.value = "tw";
       input.dispatchEvent(new Event("input", { bubbles: true }));
-      await rerender();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      await rerender();
-
       assert.true(filters.includes("tw"), "the query is asked at once");
+
+      await rerender();
       assert.deepEqual(
         findAll("[role='option']").map((option) => option.dataset.value),
         ["2"],
-        "the list already shows its answer"
+        "the first render after the keystroke shows its answer"
       );
       await settled();
     });
