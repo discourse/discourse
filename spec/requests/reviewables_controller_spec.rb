@@ -1071,6 +1071,35 @@ RSpec.describe ReviewablesController do
         expect(response).to have_http_status(:ok)
         expect(flagged.reload).to be_approved
         expect(flagged_post.user.reload.suspended_till).to eq(expiry)
+        expect(flagged_post.user.suspend_record.details).to eq("Repeated spam")
+        expect(flagged_post.reload).to be_trashed
+        expect(response.parsed_body.dig("reviewable_perform_result", "success")).to eq(true)
+      end
+
+      it "suspends a flagged post's author and deletes the post with a preset reason" do
+        flagged_post = Fabricate(:post)
+        flagged =
+          Fabricate(
+            :reviewable_flagged_post,
+            target: flagged_post,
+            target_created_by: flagged_post.user,
+          )
+        expiry = 2.days.from_now.change(usec: 0)
+
+        put "/review/#{flagged.id}/perform/agree_and_suspend.json",
+            params: {
+              version: flagged.version,
+              reason_key: "combative",
+              suspend_until: expiry.iso8601,
+              post_action: "delete",
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(flagged.reload).to be_approved
+        expect(flagged_post.user.reload.suspended_till).to eq(expiry)
+        expect(flagged_post.user.suspend_record.details).to eq(
+          I18n.t("admin_js.admin.user.suspend_reasons.combative"),
+        )
         expect(flagged_post.reload).to be_trashed
         expect(response.parsed_body.dig("reviewable_perform_result", "success")).to eq(true)
       end

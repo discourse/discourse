@@ -135,6 +135,16 @@ class UserSilencer
         )
       end
 
+    if @opts[:reason_key]
+      reason =
+        StaffMessageFormat.format_preset(
+          :silence,
+          @opts[:reason_key],
+          @opts[:message_body],
+          locale:,
+        )
+    end
+
     { decision:, reason:, from_system: true }
   end
 
