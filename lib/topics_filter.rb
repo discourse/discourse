@@ -683,7 +683,7 @@ class TopicsFilter
 
       value
         .scan(
-          /\A(?<category_slugs>([\p{L}\p{N}\-:]+)(?<delimiter>[,])?([\p{L}\p{N}\-:]+)?(\k<delimiter>[\p{L}\p{N}\-:]+)*)\z/,
+          /\A(?<category_slugs>[\p{L}\p{N}\-:]+(?:(?<delimiter>[,])[\p{L}\p{N}\-:]*(?:\k<delimiter>[\p{L}\p{N}\-:]+)*)?)\z/,
         )
         .each do |category_slugs_match, delimiter|
           slugs = category_slugs_match.split(delimiter)
@@ -965,7 +965,7 @@ class TopicsFilter
       break if key_prefix && key_prefix != "-"
 
       value.scan(
-        /\A(?<tag_names>([\p{N}\p{L}\-_.]+)(?<delimiter>[,+])?([\p{N}\p{L}\-_.]+)?(\k<delimiter>[\p{N}\p{L}\-_.]+)*)\z/,
+        /\A(?<tag_names>[\p{N}\p{L}\-_.]+(?:(?<delimiter>[,+])[\p{N}\p{L}\-_.]*(?:\k<delimiter>[\p{N}\p{L}\-_.]+)*)?)\z/,
       ) do |tag_names, delimiter|
         match_all = delimiter != ","
 
