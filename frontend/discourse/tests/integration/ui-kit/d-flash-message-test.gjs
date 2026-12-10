@@ -1,3 +1,4 @@
+import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";
 import { render, settled } from "@ember/test-helpers";
@@ -134,7 +135,11 @@ module("Integration | ui-kit | DFlashMessage", function (hooks) {
   });
 
   test("the same message set again is announced again", async function (assert) {
-    const state = trackedObject({ flash: "Wrong password" });
+    // A @tracked field, as on the login page: setting the same text again is still a change.
+    class State {
+      @tracked flash = "Wrong password";
+    }
+    const state = new State();
     const announce = sinon.spy(
       getOwner(this).lookup("service:a11y"),
       "announce"
