@@ -51,6 +51,8 @@ class Reporter extends TapReporter {
   deprecationCounts = new Map();
   deprecationCountsByOrigin = new Map();
   deprecationDetails = new Map();
+  #pageTestTotals = new Map();
+  #printedTestTotal = null;
 
   constructor() {
     super(...arguments);
@@ -92,6 +94,20 @@ class Reporter extends TapReporter {
       }
     } else if (tag === "summary-line") {
       this.out.write(`\n${metadata.message}\n`);
+    } else if (tag === "test-total") {
+      // Parallel test pages each report their own total. A page that reports
+      // again replaces its earlier one.
+      this.#pageTestTotals.set(metadata.page, metadata.total);
+      let total = 0;
+      for (const pageTotal of this.#pageTestTotals.values()) {
+        total += pageTotal;
+      }
+
+      // A TAP comment, because a second `1..N` plan would break TAP consumers.
+      if (total !== this.#printedTestTotal) {
+        this.#printedTestTotal = total;
+        this.out.write(`# total ${total}\n`);
+      }
     } else {
       super.reportMetadata(...arguments);
     }
