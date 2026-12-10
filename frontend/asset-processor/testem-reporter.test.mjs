@@ -43,6 +43,8 @@ test("prints the sum of the test totals each page reports when it changes", () =
     { write: (text) => (written += text) },
     { get() {} }
   );
+  // On GitHub Actions the constructor opens an output group first.
+  written = "";
 
   reporter.reportMetadata("test-total", { page: "/tests?theme=1", total: 3 });
   reporter.reportMetadata("test-total", { page: "/tests?theme=2", total: 4 });
