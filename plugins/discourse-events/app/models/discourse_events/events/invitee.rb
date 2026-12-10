@@ -3,6 +3,9 @@
 module DiscourseEvents
   module Events
     class Invitee < ActiveRecord::Base
+      class EventFullError < StandardError
+      end
+
       self.table_name = "discourse_post_event_invitees"
 
       belongs_to :event, foreign_key: :post_id
@@ -40,17 +43,19 @@ module DiscourseEvents
         status = status.to_sym
         event = Event.find(post_id)
 
-        if status == :going && event.at_capacity?
-          existing = event.invitees.with_status(:going).find_by(user_id:)
-          return existing if existing
-          raise Discourse::InvalidParameters.new(:max_attendees)
-        end
-
         # Isolate a duplicate RSVP from the transaction recording attendance.
         invitee =
-          transaction(requires_new: true) do
+          event.with_lock(requires_new: true) do
+            if status == :going && event.at_capacity?
+              existing_invitee = find_by(post_id:, user_id:)
+              return existing_invitee if existing_invitee&.going?
+
+              raise EventFullError
+            end
+
             create!(post_id:, user_id:, status: statuses[status], recurring:)
           end
+
         ActiveRecord.after_all_transactions_commit do
           invitee.publish_attendance_change!(acting_user:)
         end
@@ -61,12 +66,15 @@ module DiscourseEvents
 
       def update_attendance!(status, recurring: false, acting_user: nil)
         status = status&.to_sym
+        event = self.event
 
-        if status == :going && event.at_capacity? && !going?
-          raise Discourse::InvalidParameters.new(:max_attendees)
+        event.with_lock do
+          reload
+          raise EventFullError if status == :going && !going? && event.at_capacity?
+
+          update!(status: self.class.statuses[status], recurring:)
         end
 
-        update!(status: self.class.statuses[status], recurring:)
         ActiveRecord.after_all_transactions_commit { publish_attendance_change!(acting_user:) }
         self
       end

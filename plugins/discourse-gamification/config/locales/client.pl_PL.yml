@@ -21,6 +21,7 @@ pl_PL:
     gamification_score: "Pochwały"
     gamification:
       score: "Pochwały"
+      profile_rank: "#%{position} wszech czasów"
       you: "Ty"
       leaderboard:
         title: "Tabele wyników"

@@ -848,6 +848,90 @@ acceptance("Search - Full Page", function (needs) {
     assert.strictEqual(tagSelector.header().value(), null);
   });
 
+  test("removing several tags also resets the all tags option", async function (assert) {
+    await visit("/search?q=none%20tags%3Amonkey%2Bgazelle&expanded=true");
+
+    const tagSelector = selectKit("#search-with-tags");
+    assert.dom("input.all-tags").isVisible("all tags checkbox is visible");
+    assert.dom("input.all-tags").isChecked("all tags checkbox is checked");
+    assert
+      .dom(".advanced-filters__toggle .badge-notification")
+      .hasText("2", "counts the tags filter and all tags option");
+
+    await fillIn(".search-query", "none");
+
+    assert.strictEqual(
+      tagSelector.header().value(),
+      null,
+      "has no tags selected"
+    );
+    assert.dom("input.all-tags").isNotVisible("all tags checkbox is hidden");
+    assert
+      .dom(".advanced-filters__toggle .badge-notification")
+      .doesNotExist("has no active filters");
+
+    await tagSelector.expand();
+    await tagSelector.selectRowByName("monkey");
+
+    assert
+      .dom(".search-query")
+      .hasValue("none tags:monkey", "has the new tag filter");
+    assert.strictEqual(
+      tagSelector.header().value(),
+      "monkey",
+      "has the new tag selected"
+    );
+
+    await tagSelector.selectRowByName("gazelle");
+
+    assert
+      .dom(".search-query")
+      .hasValue("none tags:monkey,gazelle", "matches any of the selected tags");
+    assert
+      .dom("input.all-tags")
+      .isVisible("all tags checkbox is visible again");
+    assert.dom("input.all-tags").isNotChecked("all tags checkbox is unchecked");
+    assert.strictEqual(
+      tagSelector.header().value(),
+      "monkey,gazelle",
+      "has both tags selected"
+    );
+  });
+
+  test("deselecting all tags through the picker preserves other filters and resets the all tags option", async function (assert) {
+    await visit(
+      "/search?q=none%20status%3Aopen%20tags%3Amonkey%2Bgazelle&expanded=true"
+    );
+
+    const tagSelector = selectKit("#search-with-tags");
+    await tagSelector.expand();
+    await tagSelector.deselectItemByName("monkey");
+    await tagSelector.deselectItemByName("gazelle");
+
+    assert
+      .dom(".search-query")
+      .hasValue("none status:open", "preserves the status filter");
+    assert.strictEqual(
+      tagSelector.header().value(),
+      null,
+      "has no tags selected"
+    );
+    assert.dom("input.all-tags").isNotVisible("all tags checkbox is hidden");
+    assert
+      .dom(".advanced-filters__toggle .badge-notification")
+      .hasText("1", "counts only the status filter");
+
+    await tagSelector.selectRowByName("monkey");
+    await tagSelector.selectRowByName("gazelle");
+
+    assert
+      .dom(".search-query")
+      .hasValue(
+        "none status:open tags:monkey,gazelle",
+        "preserves the status filter and matches any selected tag"
+      );
+  });
+
   test("search for users", async function (assert) {
     await visit("/search");
 

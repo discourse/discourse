@@ -111,6 +111,19 @@ RSpec.describe TopicView do
       tv.reset_post_collection(posts: [post1, post2])
       expect(tv.posts).to eq([post1, post2])
     end
+
+    it "skips post loading for skip_post_loading_if_nested only when topic is nested" do
+      SiteSetting.nested_replies_enabled = true
+
+      flat_tv = TopicView.new(topic.id, evil_trout, skip_post_loading_if_nested: true)
+      expect(flat_tv.skip_post_loading).to be_falsey
+      expect(flat_tv.posts).to eq([post1, post2, post3])
+
+      Fabricate(:nested_topic, topic: topic)
+      nested_tv = TopicView.new(topic.id, evil_trout, skip_post_loading_if_nested: true)
+      expect(nested_tv.skip_post_loading).to eq(true)
+      expect(nested_tv.posts).to eq([])
+    end
   end
 
   describe "#reset_post_collection (memoize_for_posts)" do

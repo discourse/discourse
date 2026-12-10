@@ -10,6 +10,7 @@ zh_TW:
       title: "政策"
       accepted_tooltip: "已接受此政策的使用者"
       not_accepted_tooltip: "尚未接受此政策的使用者"
+      accepted_count: "接受的格式：%{count}"
       accept_policy: "接受政策"
       revoke_policy: "撤回政策"
       edit_reason: "政策設定已修改"

@@ -30,12 +30,16 @@ bg:
     solved:
       accepted_answer: "Решение"
       solution: "Решение"
+      solution_summary:
+        one: "решение"
+        other: "решени"
       accepted_answer_post_number: "публикация %{post_number} "
       topic_status_filter:
         all: "всички подкатегории"
       move_post_cancel: "Отмени"
       confirm_solved_removal_cancel: "Отмени"
       shared_issue:
+        label: "Аз също"
         label_with_count: "%{label} (%{count})"
     admin:
       reports:

@@ -109,6 +109,11 @@ hr:
           title: "Ikone zaglavlja"
         spinners:
           title: "Spinneri"
+        pill:
+          neutral: "Sutra"
+          success: "Dostavljeno"
+          locked: "Samo za čitanje"
+          category_name: "Osoblje"
         empty_state:
           title: "Prazno stanje"
         tooltips:

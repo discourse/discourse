@@ -10,6 +10,8 @@ zh_CN:
       title: "策略"
       accepted_tooltip: "已接受此策略的用户"
       not_accepted_tooltip: "未接受此策略的用户"
+      accepted: "已接受"
+      accepted_count: "已接受：%{count}"
       accept_policy: "接受策略"
       revoke_policy: "撤销策略"
       edit_reason: "策略设置已被修改"

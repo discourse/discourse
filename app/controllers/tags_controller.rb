@@ -44,7 +44,9 @@ class TagsController < ::ApplicationController
                   destroy_synonym
                 ]
 
-  after_action :add_noindex_header, except: %i[index show]
+  # A block: redeclaring `add_noindex_header` by name would replace the
+  # inherited callback, dropping the site-wide noindex on index and show.
+  after_action(except: %i[index show]) { add_noindex_header }
 
   def index
     @description_meta = I18n.t("tags.title")

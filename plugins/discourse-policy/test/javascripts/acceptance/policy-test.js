@@ -1,4 +1,4 @@
-import { click, fillIn, visit } from "@ember/test-helpers";
+import { click, fillIn, find, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import postFixtures from "discourse/tests/fixtures/post";
@@ -9,6 +9,7 @@ import pretender, {
 } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
+  currentUser,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
@@ -27,6 +28,15 @@ acceptance("post", function (needs) {
 
     post.topic_id = topic.id;
     post.policy_can_accept = true;
+    post.policy_stats = true;
+    post.policy_accepted_by_count = 0;
+    post.policy_not_accepted_by_count = 1;
+    const member = currentUser().getProperties(
+      "id",
+      "username",
+      "avatar_template"
+    );
+    post.policy_not_accepted_by = [member];
     post.cooked = `<div class=\"policy\" data-group=\"everyone\" data-version=\"1\">\n<p>test</p>\n</div>`;
 
     topic.post_stream = {
@@ -35,8 +45,27 @@ acceptance("post", function (needs) {
     };
 
     server.get("/t/130.json", () => helper.response(topic));
-    server.put("/policy/accept", () => helper.response(200, {}));
-    server.put("/policy/unaccept", () => helper.response(200, {}));
+    let accepted = false;
+    server.put("/policy/accept", () => {
+      accepted = true;
+      return helper.response(200, {});
+    });
+    server.put("/policy/unaccept", () => {
+      accepted = false;
+      return helper.response(200, {});
+    });
+    server.get(`/posts/${post.id}.json`, () =>
+      helper.response({
+        ...post,
+        policy_can_accept: !accepted,
+        policy_can_revoke: accepted,
+        policy_accepted: accepted,
+        policy_accepted_by: accepted ? [member] : [],
+        policy_accepted_by_count: accepted ? 1 : 0,
+        policy_not_accepted_by: accepted ? [] : [member],
+        policy_not_accepted_by_count: accepted ? 0 : 1,
+      })
+    );
   });
 
   test("insert a policy", async function (assert) {
@@ -119,11 +148,20 @@ acceptance("post", function (needs) {
     assert.dom(".edit-policy-settings-btn").exists();
   });
 
-  test("accept a policy", async function (assert) {
+  test("accept a policy without shifting the post footer", async function (assert) {
     await visit("/t/-/130");
+
+    const footer = find(".policy-footer");
+    const heightBeforeAccepting = footer.getBoundingClientRect().height;
+
     await click(".btn-accept-policy");
 
-    assert.dom(".btn-revoke-policy").exists();
+    assert.dom(".btn-revoke-policy").exists("the policy can now be revoked");
+    assert.strictEqual(
+      footer.getBoundingClientRect().height,
+      heightBeforeAccepting,
+      "accepting keeps the policy footer the same height"
+    );
   });
 
   test("revoke a policy", async function (assert) {

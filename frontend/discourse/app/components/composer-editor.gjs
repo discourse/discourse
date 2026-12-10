@@ -4,7 +4,7 @@ import Component from "@ember/component";
 import EmberObject, { action, computed } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
-import { schedule, throttle } from "@ember/runloop";
+import { cancel, schedule, throttle } from "@ember/runloop";
 import { service } from "@ember/service";
 import { classNameBindings } from "@ember-decorators/component";
 import { observes, on } from "@ember-decorators/object";
@@ -19,7 +19,7 @@ import { tinyAvatar } from "discourse/lib/avatar-utils";
 import { setupComposerPosition } from "discourse/lib/composer/composer-position";
 import { decorateImageControls } from "discourse/lib/composer/image-controls";
 import { bind, debounce } from "discourse/lib/decorators";
-import prepareFormTemplateData from "discourse/lib/form-template-validation";
+import renderFormTemplate from "discourse/lib/form-template-validation";
 import {
   fetchUnseenHashtagsInContext,
   linkSeenHashtagsInContext,
@@ -111,7 +111,7 @@ export default class ComposerEditor extends Component {
 
   fileUploadElementId = "file-uploader";
 
-  #formPreviewRevision = 0;
+  #formPreviewSequence = 0;
 
   init() {
     super.init(...arguments);
@@ -130,13 +130,10 @@ export default class ComposerEditor extends Component {
 
   @computed("composer.formTemplateIds")
   get selectedFormTemplateId() {
-    if (this._selectedFormTemplateId) {
-      return this._selectedFormTemplateId;
-    }
-
-    return (
-      this.composer.model.formTemplateId || this.composer.formTemplateIds?.[0]
-    );
+    const ids = this.composer.formTemplateIds || [];
+    const selectedId =
+      this._selectedFormTemplateId || this.composer.model.formTemplateId;
+    return ids.find((id) => String(id) === String(selectedId)) ?? ids[0];
   }
 
   set selectedFormTemplateId(value) {
@@ -356,7 +353,9 @@ export default class ComposerEditor extends Component {
 
     input.addEventListener("scroll", this._throttledSyncEditorAndPreviewScroll);
 
-    this.composer.set("allowPreview", this.textManipulation.allowPreview);
+    const previewUpdate = schedule("afterRender", () => {
+      this.composer.set("allowPreview", textManipulation.allowPreview);
+    });
 
     if (
       // Focus on the editor unless we have a title
@@ -372,6 +371,7 @@ export default class ComposerEditor extends Component {
     });
 
     return () => {
+      cancel(previewUpdate);
       destroyComposerPosition();
 
       input.removeEventListener(
@@ -425,6 +425,15 @@ export default class ComposerEditor extends Component {
     );
 
     this.resetImageControls(buttonWrapper);
+  }
+
+  @action
+  showMentionWarning(body) {
+    this.appEvents.trigger("composer-messages:create", {
+      extraClass: "custom-body",
+      templateName: "education",
+      body,
+    });
   }
 
   @action
@@ -562,25 +571,9 @@ export default class ComposerEditor extends Component {
   }
 
   @action
-  async updateFormPreview() {
-    const revision = ++this.#formPreviewRevision;
-    const formTemplateData = prepareFormTemplateData(
-      document.querySelector("#form-template-form"),
-      this.composer.selectedFormTemplate,
-      false
-    );
-
-    this.composer.model.set("reply", formTemplateData);
-
-    const preview = await this.cachedCookAsync(
-      formTemplateData,
-      this.markdownOptions
-    );
-
-    // Overlapping cooks can finish out of order while the Markdown engine loads.
-    if (revision === this.#formPreviewRevision) {
-      this.preview = preview;
-    }
+  updateFormPreview() {
+    this.#formPreviewSequence++;
+    this._updateFormPreview();
   }
 
   async cachedCookAsync(text, options) {
@@ -590,12 +583,74 @@ export default class ComposerEditor extends Component {
 
   @action
   updateSelectedFormTemplateId(formTemplateId) {
-    this.selectedFormTemplateId = formTemplateId;
+    const id = Array.isArray(formTemplateId)
+      ? formTemplateId[0]
+      : formTemplateId;
+    this.composer.onSelectFormTemplate(null, id);
+    this.selectedFormTemplateId = id ?? [];
   }
 
   @action
   showUploadModal() {
     document.getElementById(this.fileUploadElementId).click();
+  }
+
+  #formPreviewRequest() {
+    const model = this.composer.model;
+    if (!model || this.isDestroying) {
+      return null;
+    }
+    return {
+      sequence: this.#formPreviewSequence,
+      model,
+      categoryId: model.categoryId,
+      templateId: this.selectedFormTemplateId,
+    };
+  }
+
+  #isCurrentFormPreview({ sequence, model, categoryId, templateId }) {
+    return (
+      sequence === this.#formPreviewSequence &&
+      !this.isDestroying &&
+      model === this.composer.model &&
+      categoryId === model.categoryId &&
+      templateId === this.selectedFormTemplateId
+    );
+  }
+
+  @debounce(300)
+  async _updateFormPreview() {
+    const request = this.#formPreviewRequest();
+    if (!request) {
+      return;
+    }
+    try {
+      const result = await renderFormTemplate(
+        document.querySelector("#form-template-form"),
+        this.composer.selectedFormTemplate,
+        request.templateId,
+        request.categoryId,
+        false
+      );
+      if (!result || !this.#isCurrentFormPreview(request)) {
+        return;
+      }
+      const preview = await this.cachedCookAsync(
+        result.raw,
+        this.markdownOptions
+      );
+      if (!this.#isCurrentFormPreview(request)) {
+        return;
+      }
+      request.model.set("reply", result.raw);
+      this.preview = preview;
+    } catch (error) {
+      // the preview runs on every keystroke, so a rejected render keeps the
+      // last good preview and leaves reporting to the save
+      if (!error?.jqXHR) {
+        throw error;
+      }
+    }
   }
 
   @on("didInsertElement")
@@ -1108,6 +1163,7 @@ export default class ComposerEditor extends Component {
         @forcePreview={{this.forcePreview}}
         @loading={{this.composer.loading}}
         @markdownOptions={{this.markdownOptions}}
+        @onMentionWarning={{this.showMentionWarning}}
         @onPopupMenuAction={{this.composer.onPopupMenuAction}}
         @onSetup={{this.setupEditor}}
         @outletArgs={{lazyHash

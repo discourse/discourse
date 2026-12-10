@@ -14,6 +14,7 @@ bg:
     about: Относно
     community: Общност
     preview: Преглед
+    last_author_separator: " и "
     search: Търсене
     replies:
       one: "%{count} отговор"

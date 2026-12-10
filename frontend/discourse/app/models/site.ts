@@ -1,4 +1,5 @@
 import { cached, tracked } from "@glimmer/tracking";
+import { tagFor, valueForTag } from "@glimmer/validator";
 import EmberObject, { computed, get, set } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import { trackedArray } from "@ember/reactive/collections";
@@ -460,7 +461,10 @@ export default class Site extends RestModel {
   }
 
   @dependentKeyCompat
+  @cached
   get categoriesById() {
+    // Preserve classic invalidation before the cache replaces its dependency tag.
+    valueForTag(tagFor(this, "categoriesById"));
     return new Map(this.categories.map((c) => [c.id, c]));
   }
 

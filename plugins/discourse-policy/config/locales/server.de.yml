@@ -17,6 +17,7 @@ de:
       no_policy: "Keine Richtlinie für Beitrag vorhanden"
       staff_only: "Richtlinien dürfen nur auf Team-Beiträge angewendet werden"
       policy_group_inaccessible: "Diese Richtlinie kann derzeit nicht akzeptiert werden. Bitte kontaktiere einen Website-Administrator."
+      policy_cannot_be_wiki: "Beiträge mit Richtlinien können keine Wiki-Beiträge sein."
       no_policy_permission: "Du bist nicht berechtigt, die Richtlinien in diesem Beitrag zu ändern."
     error:
       no_permission: "Nicht autorisiert"

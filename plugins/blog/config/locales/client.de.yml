@@ -6,74 +6,384 @@
 
 de:
   admin_js:
+    admin:
+      logs:
+        staff_actions:
+          actions:
+            blog_submit: Blog-Überarbeitung einreichen
+            blog_approve: Blog-Überarbeitung genehmigen
+            blog_schedule: Blog-Veröffentlichung planen
+            blog_review_create: Überprüfungslink für Entwurf erstellen
+            blog_review_revoke: Überprüfungslink für Entwurf widerrufen
+            blog_theme_save: Blog-Theme-Entwurf speichern
+            blog_theme_activate: Blog-Theme aktivieren
+            blog_theme_delete: Blog-Theme löschen
+      site_settings:
+        categories:
+          blog: Blog
     blog:
       admin:
+        title: Blog
+        go_to_editor: Zum Editor
+        view_blog: Blog ansehen
+        open_blog: Blog öffnen
+        safe_mode: Ohne benutzerdefinierten Code öffnen
+        blog_title: Blog-Name
+        tagline: Untertitel
+        accent: Akzentfarbe
+        paper: Papierfarbe
+        ink: Tintenfarbe
+        about: Über-uns-Seite
         authoring_design: Design
+        authoring_sections: Bereiche des Theme-Editors
+        template_builtin_state: Integrierte Vorlage. Passe sie an, um Änderungen vorzunehmen.
+        template_custom_state: Benutzerdefinierte Vorlage. Stelle den Standard wieder her, um deine Änderungen zu verwerfen.
         overridden: Benutzerdefiniert
+        customize_template: Diese Vorlage anpassen
+        restore_default: Standard wiederherstellen
+        restore_confirm: Diese Template-Überschreibung verwerfen und das integrierte Template verwenden? Speichere das Theme, um diese Änderung beizubehalten.
+        variable_reference: Variablen und Beispiele
+        find_variable: Variable suchen
+        no_variables: Keine Variablen entsprechen dieser Suche.
         insert: Einfügen
+        sample_article: Beispiel für einen veröffentlichten Artikel
+        no_published_articles: Keine veröffentlichten Artikel
         array_value: Auflisten
+        trusted_html: Vertrauenswürdiges HTML
+        escaped_text: Maskierter Wert
+        layout_content: Die dargestellte Seite und ihre Diskussion. Verwende dies einmal innerhalb des Hauptelements des Layouts.
+        insert_hint: Die Beispiele verwenden nur öffentliche Inhalte. „Einfügen“ hängt das Liquid-Snippet an diese Vorlage an. Normale Werte werden maskiert; vertrauenswürdige HTML-Fragmente werden als Markup dargestellt.
+        retry_reference: Authoring-Referenz neu laden
+        working_preview_hint: Sieh dir eine Vorschau deiner nicht gespeicherten Änderungen an, ohne sie zu speichern oder zu aktivieren. Wenn du die Seite oder den Beispielartikel wechselst, wird die Vorschau aktualisiert.
+        preview_article_unavailable: Für Artikelvorschauen wird ein veröffentlichter Artikel benötigt.
+        preview_page_unavailable: Für Seitenvorschauen wird eine veröffentlichte eigenständige Seite benötigt.
+        preview_page: Seite für die Vorschau
         preview_home: Homepage
         preview_archive: Archiv
+        preview_article: Artikel
+        preview_size: Vorschaugröße
         desktop: Desktop
         mobile: Mobil
+        open_working_preview: Vorschau in einer neuen Registerkarte öffnen
+        template_layout: Website-Layout
+        template_index: Startseite und Archiv
+        template_article: Artikel
+        template_page: Eigenständige Seite
+        template_about: Über-uns-Seite
+        template_not_found: Seite „Nicht gefunden“
+        code_warning: "Füge nur Code hinzu, dem du vertraust: Er wird mit den Berechtigungen des Blog-Origins ausgeführt und ist öffentlich herunterladbar. In authentifizierten Vorschauen in der Community wird er nie ausgeführt."
+        css: Benutzerdefiniertes CSS
+        css_description: Reines CSS, bis zu 65.536 Byte. Wird nach dem Basis-Stylesheet geladen.
+        js: Benutzerdefiniertes JavaScript
+        js_description: Reines JavaScript, bis zu 65.536 Byte. Script-Tags werden nicht geparst – um ein weiteres Skript zu laden, hänge ein Script-Element an (document.createElement("script")).
         save: Speichern
+        saved: Blog-Einstellungen gespeichert. Lade den Blog neu, um deine Änderungen zu sehen.
         about_tab: Details
+        about_tab_description: Lege den Namen und den Slogan fest, mit denen sich dieser Blog seinen Leserinnen und Lesern vorstellt
+        back_to_blogs: Zurück zu den Blogs
+        blogs_tab: Blogs
+        blogs_tab_description: Bearbeite einen Blog, um Name, Theme und Einstellungen zu ändern
+        themes_tab_description: Durchsuche und verwalte die Themes, die für deinen Blog verfügbar sind
+        add_blog: Blog hinzufügen
+        setup_title: "Hallo %{name}, lass uns deinen Blog einrichten"
+        setup_description: Gib ihm einen Namen und einen Slogan, wähle ein Theme und schreibe dann deinen ersten Artikel
+        setup_button: Meinen Blog einrichten
+        new_blog: Neuer Blog
+        new_blog_description: Der Blog startet unveröffentlicht, sodass du ihn einrichten kannst, bevor Leser ihn sehen.
+        create_blog: Blog erstellen
         blog_slug: Sprechender Name für URL
+        blog_slug_description: "Wird in der Adresse in der Community verwendet: /blog/<slug>."
+        blog_slug_locked: Dieser Blog hat veröffentlichte Artikel, daher ist der Slug festgelegt, damit deren Adressen weiterhin funktionieren.
+        blog_url: Benutzerdefinierte Domain
+        blog_url_description: Den Blog über eine eigene Domain ausliefern. Die Domain muss bereits auf diese Website verweisen.
+        blog_category: Diskussionskategorie
+        blog_category_description: Jeder veröffentlichte Artikel erhält hier ein Diskussionsthema.
+        blog_category_locked: Dieser Blog hat veröffentlichte Artikel, daher kann seine Diskussionskategorie nicht geändert werden.
+        posts_per_page: Artikel pro Seite
+        show_discussion: Diskussion unter Artikeln anzeigen
+        show_discussion_description: Leser können unter jedem Artikel mit ihrem Community-Konto lesen und antworten. Wenn deaktiviert, haben Artikel keinen Diskussionsbereich.
+        show_discussion_needs_full_app: Artikel verlinken auf ihre Diskussion, anstatt sie anzuzeigen, da die Einbettung der vollständigen App deaktiviert ist. Aktiviere sie in den <a href="%{url}">Einbettungseinstellungen</a>. Dies gilt für alle Einbettungs-Hosts auf dieser Website.
         settings_tab: Einstellungen
+        settings_tab_description: Lege fest, unter welcher Adresse dieser Blog erreichbar ist und wie die Adressen seiner Artikel aufgebaut sind
         theme_tab: Theme
+        theme_tab_description: Wähle ein passendes Theme für deinen Blog aus
+        add_or_edit_themes: Themes hinzufügen oder bearbeiten
+        published_status: Veröffentlicht
+        unpublished_status: Nicht veröffentlicht
+        publish_blog: Blog veröffentlichen
+        unpublish_blog: Veröffentlichung des Blogs aufheben
+        publish_blog_confirm: '„%{name}“ veröffentlichen? Seine Seiten, sein Feed und seine Sitemap werden öffentlich.'
+        unpublish_blog_confirm: '„%{name}“ nicht mehr veröffentlichen? Leser verlieren den Zugriff auf die Seiten, die Artikel bleiben jedoch erhalten.'
+        delete_blog: Blog löschen
+        delete_blog_confirm: '„%{name}“ löschen? Die zugehörige Diskussionskategorie bleibt erhalten.'
+        blog_deleted: Blog gelöscht.
         column_name: Name
+        column_address: Webadresse
         column_category: Kategorie
         column_status: Status
         needs_attention: Aufmerksamkeit erforderlich
         select_theme: Theme auswählen
+        update_to_revision: Auf Überarbeitung %{revision} aktualisieren
+        active_on: Aktiv in %{blogs}
+        path_format: Adressformat
+        path_format_description: Gilt für neue Artikel. Veröffentlichte Artikel behalten ihre Adressen.
+        path_format_sample_slug: mein-artikel
         path_formats:
+          slug: Artikelname
+          year_month_slug: Monat und Name
+          year_month_day_slug: Datum und Name
           custom: Benutzerdefiniert
+        custom_path_format: Benutzerdefiniertes Format
+        custom_path_format_description: "Verwende {year}, {month}, {day}, {slug} und {id} und füge {slug} oder {id} hinzu, damit jede Adresse eindeutig ist."
+        custom_path_format_invalid: "Beginne mit / und füge {slug} oder {id} hinzu. Es können nur {year}, {month}, {day}, {slug} und {id} verwendet werden."
+        thumbnail:
+          journal: Das Journal
+          headline: Bleib neugierig.
+          excerpt: Gedanken über das Selbermachen, das Neugierigbleiben und den Sinn im Alltäglichen.
+          palette: Theme-Palette
         back_to_themes: Zurück zu Themes
+        editor_description: Bearbeite dieses Theme, speichere einen Entwurf und sieh dir dann die Vorschau an oder aktiviere es.
+        preview_short: Entwurf in der Vorschau anzeigen
         new_theme_short: Neues Theme
+        git_source: Git-Quelle
         themes: Themes
+        themes_description: Behalte mehrere Designs und iteriere, ohne den Live-Blog zu verändern. Leser sehen den zuletzt aktivierten Snapshot, nicht deine Entwurfsänderungen oder Git-Updates.
         theme_name: Theme-Name
         edit: Bearbeiten
         activate: Aktivieren
         preview: Vorschau
+        theme_actions: Theme-Aktionen
+        local_edits_badge: Lokale Änderungen
+        preset_description: Im Blog enthalten
         customize: Anpassen
         customized_theme_name: "%{name} (benutzerdefiniert)"
+        new_theme_name: Neues Blog-Theme
+        start_from: Starten mit
+        start_from_included: Enthaltene Themes
+        start_from_drafts: Gespeicherte Entwürfe
+        start_from_confirm: "Neu mit %{name} beginnen? Deine Änderungen auf dieser Seite gehen verloren."
         import: Importieren
+        import_description: "Importiere ein Theme aus einem Git-Repository oder einer ZIP-Datei. Beim Import werden neue Entwürfe erstellt, ohne das aktive Theme zu ändern."
+        import_source: Importieren aus
+        import_file: ZIP-Datei
+        theme_file: Theme-Datei
+        choose_theme_file: ZIP-Datei auswählen
+        import_file_description: "Wähle eine exportierte Blog-Theme-ZIP-Datei (bis zu 2 MB). Exporte von Discourse-Forum-Themes werden nicht unterstützt."
         export: Exportieren
+        export_description: "Lade die zuletzt gespeicherte Version als ZIP-Datei herunter. Speichere alle Änderungen vor dem Exportieren."
+        import_git: Git-Repository
+        git_description: "Importiere ein öffentliches HTTPS-Repository, das blog-theme.json (version, name, accent_color, paper_color, ink_color), optional blog.css und blog.js sowie, für Version 2, optionale templates/*.liquid-Überschreibungen in seinem Stammverzeichnis enthält. Die Dateien sind einfach gehalten, ohne Build-Schritt. Beim Import werden nur Entwürfe erstellt."
+        repository: URL des öffentlichen Git-Repositorys
+        branch: Branch (leer lassen für den Standard)
+        active_theme: "Aktives Design: %{name} · Überarbeitung %{revision}"
         active: Aktiv
+        revision: Entwurfsüberarbeitung
+        save_draft: Entwurf speichern
+        draft_saved: Theme-Entwurf gespeichert. Der Live-Blog bleibt unverändert.
+        save_before_activate: Speichere deine Änderungen, bevor du diesen Entwurf aktivierst.
+        activate_theme: Gespeicherten Entwurf aktivieren
+        activate_confirm: "%{name} aktivieren? Dadurch wird das Design ersetzt, das Leser sehen. Deine anderen gespeicherten Themes bleiben verfügbar."
+        activated: Theme aktiviert. Leser sehen jetzt dieses Design.
+        pull_git: Neueste Version aus Git abrufen
+        pull_confirm: Den neuesten Commit abrufen? Dadurch wird der gespeicherte Entwurf einschließlich lokaler Änderungen ersetzt. Das aktive Design bleibt unverändert.
+        local_edits: Dieser Entwurf wurde seit dem letzten Git-Import lokal bearbeitet.
+        delete_theme: Theme löschen
+        delete_confirm: "%{name} und den gespeicherten Entwurf löschen? Dies kann nicht rückgängig gemacht werden."
   js:
     blog:
+      homepage_option: Blog
       panel:
+        aria_label: Blog-Veröffentlichung
         badge:
           draft: Entwurf
+          live: Live
+          changes_pending: Änderungen ausstehend
+          scheduled: Geplant
+          unpublished: Nicht veröffentlicht
+        headline:
+          draft: Noch nicht im Blog
+          live: Live im Blog
+          changes_pending: Live-Artikel ist veraltet
+          scheduled: "Wird veröffentlicht am %{date}"
+          unpublished: Aus dem Blog entfernt
+        last_updated: "Zuletzt aktualisiert %{age}"
+        published_as: "Veröffentlicht am %{date}"
+        view_live: Live ansehen ↗
+        edits_since:
+          one: "%{count} Bearbeitung seitdem"
+          other: "%{count} Bearbeitungen seitdem"
+        scheduled_revision: "Genehmigt von %{user}"
+        scheduled_notice: Änderungen, die du jetzt vornimmst, werden nicht berücksichtigt, es sei denn, du planst erneut
+        last_published: "Zuletzt veröffentlicht am %{date}"
+        unpublished_notice: Die öffentliche Diskussion bleibt geöffnet
         preview: Vorschau
+        preview_scheduled: Vorschau der geplanten Version
+        share_for_review: Vorschau-Link erstellen
+        share_for_review_hint: Privates Feedback zum Entwurf einholen
+        publish_changes: Änderungen veröffentlichen
+        publish_now: Jetzt veröffentlichen
+        more_options: Weitere Veröffentlichungsoptionen
+        schedule: Planen…
+        schedule_hint: Datum und Uhrzeit wählen
+        schedule_title: Veröffentlichung planen
+        schedule_notice: Plant den Artikel so, wie er jetzt ist. Spätere Änderungen werden nicht berücksichtigt, es sei denn, du planst erneut.
+        schedule_time: Veröffentlichungszeitpunkt
+        schedule_time_hint: Verwendet deine lokale Zeitzone. Wähle eine Zeit, die mindestens eine Minute in der Zukunft liegt.
+        schedule_submit: Planen
+        submit: Zur Genehmigung einreichen
+        submit_hint: Zuerst einen anderen Veröffentlicher um Freigabe bitten
+        needs_approval: Benötigt Genehmigung
+        unpublish_hint: Aus dem Blog entfernen; die Diskussion bleibt öffentlich
+        cancel_schedule: Planung abbrechen
+        published: Veröffentlicht – der Artikel ist jetzt im Blog live.
+        published_closed_links:
+          one: Veröffentlicht – der Artikel ist jetzt im Blog live. Sein Vorschau-Link wurde geschlossen.
+          other: Veröffentlicht – der Artikel ist jetzt im Blog live. Seine %{count} Vorschau-Links wurden geschlossen.
+        publish_confirm: "„%{title}“ jetzt im Blog veröffentlichen? Nur der Artikel wird kopiert; dieses Thema und die Antworten darin bleiben privat."
+        publish_correction_confirm: "Den veröffentlichten Artikel durch den aktuellen Entwurf ersetzen? Der Artikel behält seine URL und die öffentliche Diskussion."
+        changes_title: Was sich im Blog geändert hat
+        changed: "Geändert: %{fields}"
         change:
           title: titel
           body: body
+          path: Pfad
+          excerpt: Auszug
+          meta_description: Meta-Beschreibung
+          canonical_url: kanonische URL
+          cover: Titelbild
+          co_authors: Mitverfasser
+          featured: Hervorhebung
+          page: eigenständige Seite
           tags: Schlagwörter
+          published_at: Veröffentlichungsdatum
+        show_diff: Diff anzeigen
+        hide_diff: Diff ausblenden
+        diff_error: Die Änderung ist zu umfangreich, um sie als Diff anzuzeigen. Verwende stattdessen die Vorschau.
+        settings: Artikeleinstellungen
+        page_settings: Seiteneinstellungen
         settings_button: Einstellungen
+        feedback:
+          none: Noch kein privates Feedback
+          show: Feedback anzeigen
+          hide: Feedback ausblenden
+          show_older:
+            one: '%{count} frühere Rückmeldung anzeigen'
+            other: '%{count} frühere Rückmeldungen anzeigen'
+          hide_older: Frühere Rückmeldungen ausblenden
+          no_new: Kein neues Feedback seit der letzten Veröffentlichung.
+          manage_links: Überprüfungslinks
+        discussion:
+          live: Im Blog live
+          not_live: Nicht im Blog
+          intro: Dies ist die öffentliche Diskussion. Antworten hier erscheinen im Blog.
+          intro_not_live: Dieses Thema ist nicht im Blog veröffentlicht.
+          no_working_copy: Bearbeite privat, um Änderungen in einer privaten Arbeitskopie vorzubereiten, ohne dieses Thema zu verändern.
+          edit_privately: Privat bearbeiten
       review:
+        anonymous: Anonymer Prüfer
+        page_title: Entwurfsprüfung
+        expires: "Gültig bis: %{date}"
+        manage: Zur Überprüfung und für Feedback teilen
+        intro: Jeder mit dem Link kann den Entwurf lesen und privates Feedback hinterlassen.
+        label: Bezeichnung
+        label_placeholder: 'Zum Beispiel: Redaktionsrunde'
         create: Link erstellen
+        untitled: Überprüfungslink ohne Titel
         copy: Kopieren
+        copied: Überprüfungslink kopiert
+        copy_failed: "Das Kopieren wurde von deinem Browser blockiert. Kopiere stattdessen diesen Link: %{url}"
         open: Offen
+        links: Überprüfungslinks
         status:
           active: Aktiv
           expired: Abgelaufen
           revoked: Widerrufen
+          published: Bei Veröffentlichung geschlossen
           inactive: Inaktiv
+        expired_on: "Abgelaufen am %{date}"
+        revoked_on: "Widerrufen am %{date}"
         closed_on: "Geschlossen, %{date}"
         revoke: Widerrufen
+        revoke_confirm: Diesen Überprüfungslink widerrufen? Er nimmt sofort keine neuen Aufrufe und kein neues Feedback mehr an. Vorhandenes Feedback bleibt privat und hier verfügbar.
+        feedback_count: "Feedback lesen (%{count})"
+        no_links: Noch keine Überprüfungslinks.
+        unverified: Nur für Redakteure sichtbar. Namen und E-Mail-Adressen werden nicht überprüft.
+        no_feedback: Noch kein Feedback
+        unavailable: Dieser Link zur Überprüfung ist abgelaufen, wurde widerrufen oder ist nicht mehr verfügbar.
+        published_title: Dieser Entwurf wurde veröffentlicht
+        published_body: Der Vorschau-Link wurde geschlossen, als der Artikel veröffentlicht wurde.
+        read_article: Artikel lesen
+        reader_badge: "Entwurfsversion %{version} zur Überprüfung"
+        leave_feedback: Feedback hinterlassen
+        feedback_privacy: Dein Feedback ist nur für die Redakteure des Artikels sichtbar. Ein Konto ist nicht erforderlich. Name und E-Mail-Adresse sind optional; gib eine E-Mail-Adresse an, wenn die Redaktion dich kontaktieren soll.
         message: Feedback
+        name: Dein Name
+        email: Deine E-Mail-Adresse
+        send_feedback: Privates Feedback senden
+        thanks: Danke! Dein Feedback wurde privat für die Redaktion gespeichert.
+      article_summary:
+        from_blog: "Aus dem Blog „%{blog}“"
+        read: Artikel lesen
+        expand: Artikel hier erweitern
+        collapse: Artikel einklappen
+      editor_search_hint: Nach Titel oder Artikelpfad suchen
+      editor_no_results: Keine passenden Artikel
+      editor_no_results_hint: Probiere eine andere Suche oder einen anderen Statusfilter aus oder beginne einen neuen Entwurf.
+      editor_title: Blog-Editor
+      editor_description: Entwürfe bleiben privat, bis du sie veröffentlichst. Bearbeite einen Artikel, um ihn zu veröffentlichen, zu planen oder zu korrigieren.
       editor_table:
+        blog: Blog
         edit: Bearbeiten
         status: Status
+        published: Veröffentlicht am
         replies: Antworten
         title: Titel
+        edits_pending: Änderungen ausstehend
+        edits_need_approval: Änderungen müssen genehmigt werden
+        more_actions: Weitere Aktionen
         page: Seite
+        preview_changes: Vorschau der Änderungen
+        view_on_blog: Im Blog ansehen
+      new_draft: Neuer Entwurf
+      new_page: Neue Seite
+      settings: Blog-Einstellungen konfigurieren
       all: Alle
+      all_blogs: Alle Blogs
       drafts: Entwürfe
+      published: Veröffentlicht
+      visit_blog: Blog besuchen
+      public_discussion: Öffentliche Diskussion
+      not_published: Nicht im Blog
       pages: Seiten
       preview: Vorschau
+      load_more: Mehr laden
+      unpublish_confirm: Diesen Artikel aus dem Blog entfernen? Das Thema und seine Antworten bleiben in der Community öffentlich. Vorhandene Kopien in Feeds und Suchmaschinen können nicht zurückgerufen werden.
       article_settings:
+        kind_article: Artikel
         kind_page: Seite
+        search: Suchmaschinen
+        options: Verfasser und Optionen
+        discard_confirm: Deine nicht gespeicherten Änderungen verwerfen?
+      blog_field: Blog
+      blog_field_hint: Bis zur ersten Veröffentlichung kann ein Artikel in einen anderen Blog verschoben werden.
+      path: Artikelpfad
+      path_hint: Wird bis zur Veröffentlichung an den Titel angepasst.
+      path_hint_dated: Wird bis zur Veröffentlichung an Titel und Datum angepasst.
+      excerpt: Auszug
+      excerpt_hint: Eine kurze Einführung für Artikelkarten und Suchvorschauen.
+      cover: Titelbild
+      cover_hint: Wird oberhalb des Artikels angezeigt und für die Karte und die Link-Vorschau verwendet.
+      cover_alt: Alternativtext des Titelbilds
+      cover_alt_hint: Beschreibt das Titelbild für Menschen, die es nicht sehen können.
+      co_authors: Mitverfasser
+      co_authors_hint: Werden in der Verfasserzeile neben dem Verfasser genannt und der Artikel erscheint auf ihren eigenen Verfasserseiten.
+      meta_description: Meta-Beschreibung
+      meta_description_hint: Die Zusammenfassung, die Suchmaschinen und Link-Vorschauen anzeigen.
+      canonical_url: Kanonische URL
+      canonical_url_hint: Die ursprüngliche URL, falls dieser Artikel zuerst an anderer Stelle veröffentlicht wurde.
+      date: Veröffentlichungsdatum
+      date_hint: Leer lassen, um den Zeitpunkt der ersten Veröffentlichung zu verwenden. Datumsangaben beziehen sich auf die UTC-Zeitzone.
+      featured: Auf der Startseite hervorheben
+      save: Einstellungen speichern
       unpublish: Veröffentlichung aufheben
       appearance_link: Erscheinungsbild

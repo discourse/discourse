@@ -15,7 +15,14 @@ RSpec.describe Search do
 
   it "excludes private messages from every search mode when requested" do
     message = Fabricate(:private_message_post, user: admin, raw: "scopeboundaryneedle private")
-    public_post = Fabricate(:post, raw: "scopeboundaryneedle public")
+    # Searching for the excluded PM's id falls back to full-text search, which would
+    # match a sequenced title like "This is a test topic 48".
+    public_post =
+      Fabricate(
+        :post,
+        topic: Fabricate(:topic, title: "Public topic without any numbers"),
+        raw: "scopeboundaryneedle public",
+      )
     [message, public_post].each { |post| SearchIndexer.index(post, force: true) }
     options = { guardian: admin.guardian, exclude_private_messages: true }
 

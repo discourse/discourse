@@ -50,18 +50,7 @@ module DiscourseAi
         # writes their replies: external bots read conversations with their own
         # API keys.
         def self.available_for_context?(context)
-          return false if !context&.user&.admin?
-
-          member_ids = FindCategory.conversation_member_ids(context)
-          return false if member_ids.nil?
-
-          trusted_ids = [
-            context.user.id,
-            Discourse::SYSTEM_USER_ID,
-            *AiAgent.with_llm_replies.with_user.pluck(:user_id),
-            *LlmModel.with_user.pluck(:user_id),
-          ]
-          (member_ids - trusted_ids).empty?
+          !!context&.user&.admin? && McpAppSetup.private_conversation?(context)
         end
 
         def invoke
@@ -172,7 +161,7 @@ module DiscourseAi
               .limit(MAX_CONNECTIONS)
               .to_a
           statuses = DiscourseMcp::AuthorizationStatus.for(listed)
-          with_credentials = ids_with_credentials(listed.map(&:id))
+          with_credentials = McpAppSetup.ids_with_credentials(listed.map(&:id))
 
           {
             connections:
@@ -190,26 +179,6 @@ module DiscourseAi
             total_connections: total,
             has_more_connections: total > listed.length,
           }
-        end
-
-        def ids_with_credentials(authorization_ids)
-          now = ::Time.zone.now
-          access =
-            McpOauthAccessToken.where(
-              mcp_oauth_authorization_id: authorization_ids,
-              revoked_at: nil,
-            ).where("expires_at > ?", now)
-          refresh =
-            McpOauthRefreshToken.where(
-              mcp_oauth_authorization_id: authorization_ids,
-              revoked_at: nil,
-              consumed_at: nil,
-            ).where("expires_at > ?", now)
-
-          (
-            access.distinct.pluck(:mcp_oauth_authorization_id) +
-              refresh.distinct.pluck(:mcp_oauth_authorization_id)
-          ).to_set
         end
 
         def app_name(client)

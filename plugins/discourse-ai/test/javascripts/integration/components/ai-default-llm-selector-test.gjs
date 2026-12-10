@@ -8,28 +8,42 @@ import AiDefaultLlmSelector from "discourse/plugins/discourse-ai/discourse/compo
 module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
   setupRenderingTest(hooks);
 
-  hooks.beforeEach(function () {
-    pretender.get("/admin/plugins/discourse-ai/ai-llms.json", () => {
-      return response({
-        ai_llms: [
-          { id: 1, display_name: "GPT-5" },
-          { id: 2, display_name: "Claude" },
-        ],
-      });
-    });
+  let requests;
+  let value;
 
-    pretender.get("/admin/config/site_settings.json", () => {
+  hooks.beforeEach(function () {
+    requests = [];
+    value = "";
+    pretender.get("/admin/config/site_settings.json", (request) => {
+      requests.push(request.queryParams);
       return response({
         site_settings: [
           {
             setting: "ai_default_llm_model",
-            value: "",
+            value,
             default: "",
             type: "enum",
+            valid_values: [
+              { name: "GPT-5", value: 1 },
+              { name: "Claude", value: 2 },
+            ],
           },
         ],
       });
     });
+  });
+
+  test("asks for the setting and its models once", async function (assert) {
+    pretender.get("/admin/plugins/discourse-ai/ai-llms.json", () => {
+      requests.push("ai-llms.json");
+      return response({ ai_llms: [] });
+    });
+
+    await render(<template><AiDefaultLlmSelector /></template>);
+
+    assert.deepEqual(requests, [
+      { plugin: "discourse-ai", filter_names: ["ai_default_llm_model"] },
+    ]);
   });
 
   test("renders dropdown with None option and models", async function (assert) {
@@ -46,13 +60,13 @@ module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
     );
     assert.strictEqual(
       selector.rowByIndex(1).name(),
-      "GPT-5",
-      "second option is GPT-5"
+      "Claude",
+      "the models are in order of name"
     );
     assert.strictEqual(
       selector.rowByIndex(2).name(),
-      "Claude",
-      "third option is Claude"
+      "GPT-5",
+      "the models are in order of name"
     );
   });
 
@@ -70,18 +84,7 @@ module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
   });
 
   test("displays selected model when value is set", async function (assert) {
-    pretender.get("/admin/config/site_settings.json", () => {
-      return response({
-        site_settings: [
-          {
-            setting: "ai_default_llm_model",
-            value: "1",
-            default: "",
-            type: "enum",
-          },
-        ],
-      });
-    });
+    value = "1";
 
     await render(<template><AiDefaultLlmSelector /></template>);
 

@@ -1042,6 +1042,8 @@ sv:
         category_id: "Kategori"
       post:
         raw: "Inlägg"
+      post_localization:
+        raw: "Huvuddel"
       user_profile:
         bio_raw: "Om mig"
       user:
@@ -2564,7 +2566,6 @@ sv:
     composer_media_optimization_image_resize_dimensions_threshold: "Minsta bildbredd för att utlösa storleksändring på klientsidan"
     composer_media_optimization_image_resize_width_target: "Bilder som är bredare än {{setting:composer_media_optimization_image_resize_dimensions_threshold}} ändras till den här bredden. Värdet måste vara större än eller lika med {{setting:composer_media_optimization_image_resize_dimensions_threshold}}."
     composer_media_optimization_image_encode_quality: "JPG-kodningskvalitet som används i omkodningsprocessen."
-    composer_media_optimization_image_convert_enabled: "Aktiverar konvertering i webbläsaren av JXL-, HEIC- och animerade GIF-bilder före uppladdning. JXL och HEIC konverteras till JPEG, och animerade GIF-bilder som är större än gränsvärdet konverteras till animerade WEBP-bilder."
     composer_media_optimization_gif_conversion_threshold: "Minsta GIF-filstorlek i byte för att utlösa konvertering i webbläsaren till animerad WEBP."
     video_conversion_enabled: "Aktivera videokonvertering för uppladdade videofiler. Då kan videor konverteras till format som fungerar på webben."
     video_conversion_service: "Videokonverteringstjänst som ska användas."
@@ -3869,8 +3870,6 @@ sv:
     private_topic_title: "Ämne #%{id}"
     contents_hidden: "Gå till inlägget för att se dess innehåll."
     moderation_appeal_instructions: "Om du vill överklaga beslutet kontaktar du %{email}"
-    moderation_reason: "Mer specifikt bröt ditt inlägg mot följande regel för gemenskapen: **%{ground}**. %{explanation}"
-    moderation_reason_for_responders: "Mer specifikt bröt inlägget som du svarade på mot följande regel för gemenskapen: **%{ground}**. %{explanation}"
     post_hidden:
       title: "Inlägget dolt"
       preview: "Inlägget har dolts efter flaggningar från medlemmar i gemenskapen."

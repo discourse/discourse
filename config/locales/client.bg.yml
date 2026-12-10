@@ -13,6 +13,9 @@ bg:
         close: "Затвори"
       fold:
         to: "до"
+      liquid:
+        sections:
+          tags: "Етикети"
     user_api_key:
       deny: "Отмени"
       copied: "Копирано!"
@@ -28,8 +31,9 @@ bg:
     access_control:
       manage:
         access_permission_editor: "Редактор"
-        access_permission_owner: "Собественик"
+        access_permission_owner: "Притежател"
         access_permission_remove: "Премахване"
+        grantee_removed: "Премахнат %{name}"
     number:
       format:
         separator: ","
@@ -47,27 +51,27 @@ bg:
             tb: ТБ
       percent: "%{count}%"
       short:
-        thousands: "%{number}k "
-        millions: "%{number}M "
+        thousands: "%{number}хил."
+        millions: "%{number}млн."
     dates:
-      time: "HH:mm"
-      time_short: "ч:мм"
+      time: "H:mm"
+      time_short: "H:mm"
       time_with_zone: "HH:mm (z)"
-      time_short_day: "ddd, HH:mm"
+      time_short_day: "ddd, H:mm"
       timeline_date: "MMM YYYY"
       long_no_year: "D MMM, HH:mm"
       long_no_year_no_time: "D MMM"
       full_no_year_no_time: "Do MMMM"
       long_with_year: "D MMM YYYY HH:mm"
       long_with_year_no_time: "D MMM YYYY"
-      full_with_year_no_time: "MMMM Do, YYYY "
+      full_with_year_no_time: "D MMMM YYYY"
       long_date_without_year: "MMM D, LT"
       long_date_with_year_without_time: "D MMM YYYY"
       long_date_without_year_with_linebreak: "MMM D <br/>LT"
       wrap_ago: "преди %{date}"
       wrap_on: "на %{date}"
       tiny:
-        half_a_minute: "< 1 мин."
+        half_a_minute: "< 1мин"
         less_than_x_seconds:
           one: "< %{count}сек"
           other: "< %{count}сек"
@@ -75,11 +79,12 @@ bg:
           one: "%{count}сек"
           other: "%{count}сек"
         less_than_x_minutes:
-          one: "< %{count}м"
-          other: "< %{count}м"
+          one: "< %{count}мин"
+          other: "< %{count}мин"
         x_minutes:
           one: "%{count}мин"
           other: "%{count}мин"
+        x_minutes_seconds: "%{minutes}мин %{seconds}сек"
         about_x_hours:
           one: "%{count}ч"
           other: "%{count}ч"
@@ -87,8 +92,8 @@ bg:
           one: "%{count}д"
           other: "%{count}д"
         x_months:
-          one: "%{count}месец"
-          other: "%{count}месеца"
+          one: "%{count}мес"
+          other: "%{count}мес"
         about_x_years:
           one: "%{count}г"
           other: "%{count}г"
@@ -144,7 +149,7 @@ bg:
           other: "преди %{count} месеца"
         x_years:
           one: "преди %{count} година"
-          other: "преди %{count} години "
+          other: "преди %{count} години"
       later:
         x_days:
           one: "%{count} ден по-късно"
@@ -165,6 +170,11 @@ bg:
       presets:
         last_7_days: "Последните 7 дни"
         last_30_days: "Последните 30 дни"
+    languages:
+      bg:
+        name: български
+      tr_TR:
+        name: турски
     share:
       post: "публикация #%{postNumber} от @%{username}"
       close: "затвори"
@@ -258,7 +268,7 @@ bg:
     clear_input: "Изчистване на полето"
     edit: "Редактирай"
     edit_topic: "редактирайте заглавието и категорията на тази тема"
-    expand: "Разшири"
+    expand: "Разгъване"
     not_implemented: "Тази функционалност все още не е добавена."
     no_value: "Не"
     yes_value: "Да"
@@ -278,8 +288,8 @@ bg:
     show_help: "Опции"
     links: "Връзки"
     links_lowercase:
-      one: "Линк"
-      other: "Линкове"
+      one: "връзка"
+      other: "връзки"
     faq: "FAQ"
     guidelines: "Насоки"
     privacy_policy: "Декларация за поверителност"
@@ -631,7 +641,7 @@ bg:
           one: "Имате <strong>%{count}</strong> чакаща публикация."
           other: "Имате <strong>%{count}</strong> чакащи публикации."
         ok: "Ок"
-      example_username: "потребителско име "
+      example_username: "потребителско име"
       reject_reason:
         title: "Защо отхвърляте този потребител?"
         send_email: "Изпратете имейл за отхвърляне"
@@ -644,7 +654,7 @@ bg:
         other: "часа"
       days:
         one: "ден"
-        other: "дни "
+        other: "дни"
       relative: "Относителна"
     time_shortcut:
       now: "Сега"
@@ -815,7 +825,7 @@ bg:
           acting_user: "Действащ потребител"
           target_user: "Целеви потребител"
           subject: "Тема"
-          details: "Детайли "
+          details: "Подробности"
           from: "От"
           to: "До"
       permissions:
@@ -865,12 +875,12 @@ bg:
         my_groups: "Моите групи"
         group_type: "Тип група"
         is_group_user: "Член"
-        is_group_owner: "Собественик"
+        is_group_owner: "Притежател"
         search_results: "Резултатите от търсенето ще се появят по-долу."
       title:
         one: "група"
         other: "Групи"
-      activity: "Активност"
+      activity: "Дейност"
       members:
         title: "Членове"
         filter_placeholder_admin: "потребителско име или имейл"
@@ -896,7 +906,7 @@ bg:
         remove_all_primary: "Премахване като Основна"
         remove_all_primary_description: "Премахнете тази група като основна"
         status: "Статус"
-        owner: "Собественик"
+        owner: "Притежател"
         primary: "Основен"
         forbidden: "Нямате право да преглеждате потребителите."
         no_filter_matches: "Няма потребители, отговарящи на това търсене."
@@ -962,7 +972,7 @@ bg:
       "15": "Чернови"
       "17": "Връзки"
     categories:
-      categories_label: "категории"
+      categories_label: "Категории"
       subcategories_label: "подкатегории"
       remove_filter: "премахни филтъра"
       plus_more_count:
@@ -971,7 +981,7 @@ bg:
       category: "Категории"
       category_list: "Покажи списък с категориите"
       reorder:
-        title: "Пренареди Категориите"
+        title: "Пренареждане на категориите"
         title_long: "Реорганизирай списъка с категориите"
         save: "Запази реда"
         apply_all: "Приложи"
@@ -1036,6 +1046,18 @@ bg:
         rate_limit_error: "Архивите на акаунта могат да се изтеглят веднъж на ден, моля, опитайте отново утре."
       new_private_message: "Ново Съобщение"
       private_message: "Съобщение"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Посещения "
+        visit_days:
+          one: "%{formatted_number} ден"
+          other: "%{formatted_number} дни"
+        replies: "Отговори"
+        featured_topic_replies:
+          one: "%{formatted_number} отговор"
+          other: "%{formatted_number} отговори"
       private_messages: "Съобщения"
       upcoming_changes:
         for_user:
@@ -1071,7 +1093,7 @@ bg:
         saturday: "Събота"
         sunday: "Неделя"
         to: "до"
-      activity_stream: "Активност"
+      activity_stream: "Дейност"
       read: "Прочетени"
       read_help: "Наскоро прочетени теми"
       preferences:
@@ -1087,9 +1109,9 @@ bg:
       use_current_timezone: "Използвайте текущата часова зона"
       profile_hidden: "Публичният профил на този потребител е скрит."
       inactive_user: "Този потребител вече не е активен."
-      expand_profile: "Разшири"
+      expand_profile: "Разгъване"
       sr_expand_profile: "Разгънете подробностите за профила"
-      collapse_profile: "Намали"
+      collapse_profile: "Сгъване"
       sr_collapse_profile: "Свиване на подробностите за профила"
       bookmarks: "Отметки"
       bio: "За мен"
@@ -1135,17 +1157,20 @@ bg:
         description: "Пропуснете съвети и значки за въвеждане на нови потребители"
       reset_seen_user_tips: "Показване на потребителски съвети отново"
       theme_default_on_all_devices: "Направи тази тема стандарт на всичките ми устройства"
+      color_scheme: "Цветова палитра"
       color_schemes:
         default_description: "Темата по подразбиране"
         undo: "Нулиране"
         dark: "Тъмен режим"
         picker:
-          active: "Активни"
+          active: "Активен"
       dark_mode: "Тъмен режим"
       text_size_default_on_all_devices: "Направете това размерът на текста по подразбиране на всички мои устройства"
       allow_private_messages: "Позволете на други потребители да ми изпращат лични съобщения"
       external_links_in_new_tab: "Отваряй всички външни връзки в нов раздел."
       enable_quoting: "Включи отговор с цитат при маркиран текст."
+      content_languages:
+        title: "Езици на съдържанието"
       experimental_sidebar:
         enable: "Активиране на страничната лента"
         options: "Опции"
@@ -1165,7 +1190,7 @@ bg:
       silenced_permanently: "Този потребител е заглушен."
       silenced_reason: "Причина:"
       github_profile: "GitHub"
-      email_activity_summary: "Сумарна активност"
+      email_activity_summary: "Обобщена дейност"
       mailing_list_mode:
         label: "Режим Бюлетин"
         enabled: "Включи режим Бюлетин"
@@ -1199,7 +1224,7 @@ bg:
       regular_categories: "Нормален"
       regular_categories_instructions: "Ще видите тези категории в списъците с теми „Последни“ и „Топ“."
       no_category_access: "Като модератор имате ограничен достъп до категориите, запазването е изключено."
-      delete_account: "Изтрий моя профил"
+      delete_account: "Изтриване на моя профил"
       delete_account_confirm: "Сигурни ли сте, че искате да изтриете вашия акаунт? Акаунтът не може да бъде възстановен !"
       deleted_yourself: "Вашият профил беше изтрит успешно."
       delete_yourself_not_allowed: "Моля, свържете се с член на екипа, ако искате профилът Ви да бъде изтрит."
@@ -1269,7 +1294,7 @@ bg:
         move_to_archive: "Архив"
         failed_to_move: "Грешка при преместването на съобщенията (може би интернета ви спря?)"
         tags: "Етикети"
-        all_tags: "Всички тагове"
+        all_tags: "Всички етикети"
         warnings: "Официални предупреждения"
         read_more_in_group: "Искате ли да прочетете повече? Разгледайте други съобщения в %{groupLink}."
         read_more: "Искате ли да прочетете повече? Разгледайте други съобщения в <a href='%{basePath}/u/%{username}/messages'>лични съобщения</a>."
@@ -1285,6 +1310,8 @@ bg:
         tags: "Етикети"
         interface: "Интерфейс"
         apps: "Апликации"
+        navigation_menu: "Навигационно меню"
+        calendar_subscriptions: "Календар"
       calendar_subscriptions:
         copied: "Копирано!"
       change_password:
@@ -1296,6 +1323,7 @@ bg:
         choose_new: "Избери нова парола"
         choose: "Избери парола"
         title: "Възстановяване на парола"
+        remove: "Премахване на паролата"
       second_factor_backup:
         title: "Двуфакторни резервни кодове"
         regenerate: "Регенерирай"
@@ -1370,6 +1398,7 @@ bg:
         save: "Запазване"
         title: "Ключове за достъп"
         added_date: "Добавен %{date}"
+        never_used: "Не е ползван"
       change_about:
         title: "Смяна на За мен"
         error: "Имаше грешка при промяна на тази стойност."
@@ -1425,6 +1454,7 @@ bg:
         add_email: "Добавете алтернативен имейл"
         auth_override_instructions: "Имейлът може да бъде актуализиран от доставчика на удостоверяване."
         no_secondary: "Няма вторични имейли"
+        instructions: "Не е публичен"
         admin_note: "Забележка: Администратор, който променя имейла на друг потребител, който не е администратор, показва, че потребителят е загубил достъп до първоначалния си имейл акаунт, така че имейл за нулиране на паролата ще бъде изпратен на новия му адрес. Имейлът на потребителя няма да се промени, докато не завърши процеса на нулиране на паролата."
         ok: "Ще Ви изпратим имейл за потвърждение."
         required: "Моля, въведете имейл адрес"
@@ -1484,7 +1514,7 @@ bg:
         instructions: "Регистрацията на акаунт изисква код за покана"
       auth_tokens:
         title: "Наскоро използвани устройства"
-        details: "Детайли "
+        details: "Подробности"
         log_out_all: "Излезте от всички"
         not_you: "Не си ти?"
         show_all: "Покажи всички (%{count})"
@@ -1504,6 +1534,7 @@ bg:
       location: "Локация"
       website: "Уеб сайт"
       email_settings: "Имейл "
+      hide_profile: "Скриване на публичния ми профил"
       enable_physical_keyboard: "Активирайте поддръжката на физическа клавиатура на iPad"
       text_size:
         title: "Размер на текста"
@@ -1832,7 +1863,7 @@ bg:
       one: отговор
       other: отговори
     signup_cta:
-      sign_up: "Регистрирай се"
+      sign_up: "Регистрирайте се"
       hide_session: "Може би по-късно"
       hide_forever: "не благодаря"
       hidden_for_session: "Добре, ще те попитаме утре. Винаги можете да използвате „Вход“ и за създаване на акаунт."
@@ -1878,12 +1909,13 @@ bg:
     create_account:
       header_title: "Добре дошли!"
       disclaimer: "С регистрацията си се съгласявате с <a href='%{privacy_link}' target='blank'>политиката за повелителност</a> и <a href='%{tos_link}' target='blank'>условията за ползване</a>."
-      title: "Регистрирай се"
+      title: "Регистрирайте се"
       failed: "Нещо се случи, вероятно вече има регистрация с този имейл адрес, опитайте с линка за забравена парола."
       associate: "Вече имате акаунт? <a href='%{associate_link}'>Влезте</a> да свържете вашите %{provider} акаунти."
       already_have_account: "Вече имате акаунт?"
+      no_account_yet: "Нямате ли профил?"
       progress_bar:
-        signup: "Регистрирай се"
+        signup: "Регистрирайте се"
         approve: "Одобри"
         login: "Вход"
     forgot_password:
@@ -1919,6 +1951,7 @@ bg:
       email_label: "Имейл"
       continue_button: "Напред"
       verify_button: "Напред"
+      email_me_code: "Изпрати ми имейл с еднократен код за вход"
       signup_title: "Създайте своя акаунт"
       account_ready_continue: "Напред"
       username_label: "Потребителско име"
@@ -2250,7 +2283,7 @@ bg:
       invitee_accepted_your_invitation: "прие поканата ви"
       moved_post: "<span>%{username}</span> преместен %{description}"
       linked: "<span>%{username}</span> %{description}"
-      granted_badge: "Спечелена \"%{description}\""
+      granted_badge: "Спечелихте „%{description}“"
       topic_reminder: "<span>%{username}</span> %{description}"
       watching_first_post: "<span>Нова тема</span> %{description}"
       membership_request_accepted: "Прието членство в '%{group_name}'"
@@ -2361,7 +2394,7 @@ bg:
         topic: "Търсете тази тема"
         private_messages: "Търси съобщения"
       tips:
-        category_tag: "филтри по категория или таг"
+        category_tag: "филтри по категория или етикет"
         author: "филтри по автор на публикацията"
         in: "филтри по метаданни (напр. in:title, in:personal, in:pinned)"
         status: "филтри по статус на темата"
@@ -2379,7 +2412,7 @@ bg:
           label: Със значка
         with_tags:
           label: Тагнат
-          aria_label: Филтрирайте с помощта на тагове
+          aria_label: Филтрирайте по етикети
         filters:
           title: Съвпадение само в заглавието
           likes: Аз харесах
@@ -2407,6 +2440,7 @@ bg:
           placeholder: минимум
         max_views:
           placeholder: максимум
+    hamburger_menu: "Навигационно меню"
     header_panel: "Хедър"
     new_item: "нови"
     go_back: "Назад "
@@ -2466,8 +2500,8 @@ bg:
         top: "Топ"
         new: "Нов"
       load_more_children:
-        one: "още един отговор"
-        other: "%{count} повече отговори"
+        one: "още %{count} отговор"
+        other: "още %{count} отговора"
       collapsed_replies:
         one: "%{count} отговор"
         other: "%{count} отговора"
@@ -2808,11 +2842,11 @@ bg:
       follow_quote: "отиди на цитираната публикация "
       show_hidden: "Преглед на игнорираното съдържание."
       deleted_by_author_simple: "(публикацията е изтрита от автора)"
-      collapse: "намали"
+      collapse: "сгъване"
       sr_expand_replies:
         one: "Тази публикация има %{count} отговор"
         other: "Тази публикация има %{count} отговора"
-      expand_collapse: "разшири/намали "
+      expand_collapse: "разгъване/сгъване"
       locked: "служител е блокирал тази публикация от редактиране"
       gap:
         one: "покажи %{count} скрит отговор"
@@ -2999,6 +3033,7 @@ bg:
       description_expand: "Покажи повече"
       description_collapse: "Покажи по-малко"
       already_used: "Този цвят вече е използван за друга категория. "
+      color_palette: "Цветова палитра"
       security: "Сигурност"
       permissions:
         group: "Група"
@@ -3049,7 +3084,7 @@ bg:
         likes: "Харесвания"
         views: "Преглеждания"
         posts: "Публикации"
-        activity: "Активност"
+        activity: "Дейност"
         posters: "Автори"
         category: "Категория"
         created: "Създадени"
@@ -3135,7 +3170,7 @@ bg:
       one: "преглед"
       other: "прегледа"
     replies: "Отговори"
-    activity: "Активност"
+    activity: "Дейност"
     likes: "Харесвания"
     likes_lowercase:
       one: "харесване"
@@ -3198,6 +3233,7 @@ bg:
         topics: "Теми"
         replies: "Отговори"
       posted:
+        title: "Моите публикации"
         help: "теми в които сте публикували"
       bookmarks:
         title: "Отметки"
@@ -3305,15 +3341,17 @@ bg:
         posting:
           name: Публикуване
     download_calendar:
+      calendar: "Календар"
       download: "Изтегли"
     tagging:
-      other_tags: "Други тагове"
-      selector_tags: "тагове"
-      selector_no_tags: "няма тагове"
+      other_tags: "Други етикети"
+      selector_tags: "Етикети"
+      selector_no_tags: "Без етикети"
       selector_remove_filter: "премахни филтъра"
-      tags: "Тагове"
+      tags: "Етикети"
+      synonyms: "Синоними"
       add_synonyms: "Добави"
-      delete_tag: "Изтрийте таг"
+      delete_tag: "Изтриване на етикета"
       description: "Описание"
       settings:
         title: "Настройки"
@@ -3440,7 +3478,7 @@ bg:
             unread_with_count: "Непрочетен (%{count})"
             archive: "Архив"
         tags:
-          header_link_text: "Тагове"
+          header_link_text: "Етикети"
         categories:
           header_link_text: "Категории"
         community:
@@ -3465,6 +3503,8 @@ bg:
               content: "Групи"
             users:
               content: "Потребители"
+            my_posts:
+              content: "Моите публикации"
             review:
               content: "Преглед"
             invite:
@@ -3545,7 +3585,7 @@ bg:
         mcp:
           tabs:
             access: "Достъп"
-            activity: "Активност"
+            activity: "Дейност"
           overview:
             status: "Статус"
           access:
@@ -3980,7 +4020,7 @@ bg:
           uploading: "Качване…"
         settings: "Настройки"
         operations:
-          failed: "Задачата се провали. Моля проверете логовете."
+          failed: "%{operation} се провали. Моля проверете логовете."
           cancel:
             label: "Прекрати"
             title: "Прекрати моментната задача"
@@ -4049,6 +4089,7 @@ bg:
           edit: "Редактирай"
           mobile: "Мобилен"
           preview: "Преглед"
+          color_scheme: "Цветова палитра"
           cancel: "Прекрати"
           upload: "Качване"
           discard: "Отхвърляне"
@@ -4214,8 +4255,8 @@ bg:
             grant_moderation: "позволи модерация"
             revoke_moderation: "отмени модерация"
             backup_create: "Създай бекъп"
-            deleted_tag: "изтрит таг"
-            renamed_tag: "преименуван таг"
+            deleted_tag: "изтрит етикет"
+            renamed_tag: "преименуван етикет"
             lock_trust_level: "заключи нивото на доверие"
             unlock_trust_level: "отключи нивото на доверие"
             activate_user: "активиране на потребителя"
@@ -4406,7 +4447,7 @@ bg:
         suspend: "Отстрани "
         reputation: Репутация
         permissions: Позволения
-        activity: Активност
+        activity: Дейност
         like_count: Харесвания Дадени / Получени
         last_100_days: "В последните 100 дни "
         posts_read_count: Прочетени публикации
@@ -4564,6 +4605,9 @@ bg:
           posts:
             one: "публикация"
             other: "публикации"
+          tags:
+            one: "етикет"
+            other: "етикети"
           topics:
             one: "тема"
             other: "теми"

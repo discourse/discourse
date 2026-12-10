@@ -72,6 +72,9 @@ ko:
       edit_category:
         errors:
           not_found: "카테고리를 찾을수 없습니다."
+      get_category:
+        errors:
+          not_found: "카테고리를 찾을수 없습니다."
       set_category_permissions:
         errors:
           not_found: "카테고리를 찾을수 없습니다."

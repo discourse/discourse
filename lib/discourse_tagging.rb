@@ -942,7 +942,9 @@ module DiscourseTagging
     if guardian.can_create_tag?
       tag_names += (tags_arg - tag_names).map { |t| clean_tag(t) }
       tag_names.delete_if { |t| t.blank? }
-      tag_names.uniq!
+      # cleaned input may match an existing tag case-insensitively; use its stored name
+      existing = Tag.where_name(tag_names).pluck(:name).index_by(&:downcase)
+      tag_names = tag_names.map { |t| existing[t.downcase] || t }.uniq
     end
 
     saving_tags = opts[:unlimited] ? tag_names : tag_names[0...SiteSetting.max_tags_per_topic]

@@ -573,6 +573,42 @@ RSpec.describe "Nested view" do
     end
   end
 
+  describe "single-request loading" do
+    fab!(:root_reply) { Fabricate(:post, topic: topic, user: Fabricate(:user), raw: "Root reply") }
+
+    it "renders a cold page load from preloaded HTML without an extra /n/ JSON request" do
+      nested_view.visit_nested(topic)
+
+      expect(nested_view).to have_nested_view
+      expect(nested_view).to have_root_post(root_reply)
+
+      resource_urls =
+        page.evaluate_script("performance.getEntriesByType('resource').map((entry) => entry.name)")
+      expect(resource_urls.select { |url| url.include?("/n/") }).to be_empty
+      expect(resource_urls.select { |url| url.include?("/t/#{topic.id}.json") }).to be_empty
+    end
+
+    it "loads a nested topic from /latest in a single /t/:id.json request without hitting /n/" do
+      visit("/latest")
+      expect(page).to have_css("tr[data-topic-id='#{topic.id}'] a.raw-topic-link")
+
+      page.execute_script("performance.clearResourceTimings()")
+      find("tr[data-topic-id='#{topic.id}'] a.raw-topic-link").click
+
+      expect(nested_view).to have_nested_view
+      expect(nested_view).to have_root_post(root_reply)
+
+      resource_urls =
+        page.evaluate_script("performance.getEntriesByType('resource').map((entry) => entry.name)")
+      topic_json_urls = resource_urls.select { |url| url.include?("/t/#{topic.id}.json") }
+      nested_json_urls = resource_urls.select { |url| url.include?("/n/") }
+
+      expect(topic_json_urls.size).to eq(1)
+      expect(topic_json_urls.first).to include("nested_view=true")
+      expect(nested_json_urls).to be_empty
+    end
+  end
+
   describe "plugin disabled" do
     it "renders the flat topic route when nested replies are disabled" do
       SiteSetting.nested_replies_enabled = false

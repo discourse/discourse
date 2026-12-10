@@ -44,7 +44,6 @@ export default class FullCalendar extends Component {
   @tracked isRendered = false;
 
   calendar = null;
-
   // TODO: remove this workaround when updating to fullcalendar v7
   forceUpdateSize = modifierFn((element) => {
     const observer = new ResizeObserver(() => {
@@ -57,6 +56,8 @@ export default class FullCalendar extends Component {
       observer.disconnect();
     };
   });
+
+  #eventLoadId = 0;
 
   willDestroy() {
     this.calendar?.destroy?.();
@@ -121,13 +122,18 @@ export default class FullCalendar extends Component {
       selectable: true,
       events: async (info, successCallback, failureCallback) => {
         if (this.args.onLoadEvents) {
+          const loadId = ++this.#eventLoadId;
+
           try {
             this.loadingSlider.transitionStarted();
             const events = await this.args.onLoadEvents(info);
             successCallback(events);
-            this.loadingSlider.transitionEnded();
           } catch (error) {
             failureCallback(error);
+          } finally {
+            if (loadId === this.#eventLoadId) {
+              this.loadingSlider.transitionEnded();
+            }
           }
         }
       },

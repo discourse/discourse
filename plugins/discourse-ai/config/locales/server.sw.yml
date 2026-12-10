@@ -66,6 +66,9 @@ sw:
       edit_category:
         errors:
           not_found: "Kategoria haijapatikana."
+      get_category:
+        errors:
+          not_found: "Kategoria haijapatikana."
       set_category_permissions:
         errors:
           not_found: "Kategoria haijapatikana."

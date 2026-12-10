@@ -1,0 +1,45 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+te:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "వర్గం"
+  js:
+    documentation:
+      move_selection:
+        destination: "గమ్యం"
+        position: "స్థానం"
+      simple_mode:
+        updated: "నవీకరించబడింది"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "ఉండండి"
+          mode_none: "నిలిపివేయబడింది"
+          mode_direct: "ఎడిటరు"
+          add_menu:
+            label: "జోడించండి…"
+            topic: "విషయం"
+            link: "లింక్"
+          section_title_placeholder: "విభాగం శీర్షిక"
+          edit_link_title: "%{title}ని సవరించండి"
+          all_topics_section: "అన్ని విషయాలు"
+          save: "సేవ్ చేయండి"
+          batch_select_all: "అన్ని ఎంచుకోండి"
+          batch_delete: "ఎంచుకున్నవాటిని తొలగించండి"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "వెతుకు"
+            shown: "%{total} లో %{shown}"
+            selected:
+              one: "%{count} ఎంచుకోబడింది"
+              other: "%{count} ఎంచుకోబడింది"
+            clear: "క్లియర్"
+            dismiss: "రద్దుచేయండి"
