@@ -44,6 +44,7 @@ sk:
         access_permission_editor: "Editor"
         access_permission_owner: "Vlastník"
         access_permission_remove: "Odstrániť"
+        grantee_removed: "Odstránené %{name}"
     number:
       format:
         separator: ","
@@ -1420,6 +1421,29 @@ sk:
         rate_limit_error: "Archívy účtov je možné stiahnuť raz za deň, skúste to znova zajtra."
       new_private_message: "Nová správa"
       private_message: "Správa"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Návštev"
+        visit_days:
+          one: "%{formatted_number} deň"
+          few: "%{formatted_number} dni"
+          many: "%{formatted_number} dní"
+          other: "%{formatted_number} dní"
+        replies: "Odpovede"
+        more_groups: "+%{count} ďalší"
+        trust_level: "Úroveň dôvery"
+        featured_topic_replies:
+          one: "%{formatted_number} odpoveď"
+          few: "%{formatted_number} odpovede"
+          many: "%{formatted_number} odpovedí"
+          other: "%{formatted_number} odpovedí"
+        featured_topic_likes:
+          one: "%{formatted_number} lajk"
+          few: "%{formatted_number} lajkov"
+          many: "%{formatted_number} lajky"
+          other: "%{formatted_number} lajky"
       private_messages: "Správy"
       upcoming_changes:
         for_user:
@@ -4420,6 +4444,7 @@ sk:
     category:
       none: "(Bez kategórie)"
       all: "Všetky kategórie"
+      choose: "Kategória…"
       edit: "Upraviť"
       edit_title: "Upraviť túto kategóriu"
       edit_dialog_title: "Úprava: %{categoryName}"

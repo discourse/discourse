@@ -481,6 +481,8 @@ hr:
         category_id: "Kategorija"
       post:
         raw: "Tijelo"
+      post_localization:
+        raw: "Tijelo"
       user_profile:
         bio_raw: "O meni"
       user:

@@ -33,6 +33,7 @@ sr:
         access_permission_editor: "Urednik"
         access_permission_owner: "Vlasnik"
         access_permission_remove: "Ukloni"
+        grantee_removed: "Уклања групу %{name}"
     number:
       format:
         separator: ","
@@ -1154,6 +1155,22 @@ sr:
       edit: "Uredi postavke"
       new_private_message: "Nova privatna poruka"
       private_message: "Privatna poruka"
+      profile_page:
+        visits: "Poseta"
+        visit_days:
+          one: "%{formatted_number} дан"
+          few: "%{formatted_number} дана"
+          other: "%{formatted_number} дана"
+        replies: "Odgovori"
+        trust_level: "Nivo poverenja"
+        featured_topic_replies:
+          one: "%{formatted_number} odgovor"
+          few: "%{formatted_number} odgovora"
+          other: "%{formatted_number} odgovora"
+        featured_topic_likes:
+          one: "%{formatted_number} sviđanje"
+          few: "%{formatted_number} sviđanja"
+          other: "%{formatted_number} sviđanja"
       private_messages: "Poruke"
       upcoming_changes:
         for_user:

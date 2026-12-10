@@ -15,6 +15,7 @@ describe "Affiliate links on localized posts" do
     Jobs.run_immediately!
     SiteSetting.affiliate_amazon_de = "discourse-21"
     SiteSetting.content_localization_enabled = true
+    SiteSetting.content_localization_supported_locales = "ja"
     SiteSetting.content_localization_allowed_groups = localizer_group.id.to_s
   end
 

@@ -1,0 +1,19 @@
+{
+  "extends": "discourse/tsconfig-plugin",
+  "include": ["assets/javascripts/**/*", "test/javascripts/**/*", "type-tests/**/*.ts"],
+  "compilerOptions": {
+    "paths": {
+      "discourse/plugins/documentation/*": [
+        "./assets/javascripts/*",
+        "./assets/javascripts/*.gjs",
+        "./test/javascripts/*",
+        "./test/javascripts/*.gjs"
+      ]
+    }
+  },
+  "references": [
+    {
+      "path": "../../frontend/discourse"
+    }
+  ]
+}
