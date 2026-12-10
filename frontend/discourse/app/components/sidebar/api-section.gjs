@@ -93,7 +93,6 @@ export default class SidebarApiSection extends Component {
                   )
                 }}
                 @contentCSSClass={{link.contentCSSClass}}
-                @contextMenu={{link.contextMenu}}
                 @currentWhen={{link.currentWhen}}
                 @didInsert={{link.didInsert}}
                 @hideHoverButton={{link.hideHoverButton}}

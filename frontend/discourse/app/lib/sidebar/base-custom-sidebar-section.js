@@ -29,8 +29,6 @@ export default class BaseCustomSidebarSection {
   /**
    * Render actions as separate buttons instead of a menu. Each action may
    * specify an icon (falling back to actionsIcon), id, and disabled state.
-   * Set ariaHasPopup to "menu" on an action that opens a menu to make it
-   * accessible from a right-click on the heading.
    * @returns {boolean}
    */
   get actionsInline() {

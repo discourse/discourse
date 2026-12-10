@@ -145,10 +145,8 @@ export default class BaseCustomSidebarSectionLink {
    */
   get hideHoverButton() {}
 
-  /** Float Kit menu options for the row’s ellipsis button and context menu. */
-  get contextMenu() {}
-
   /**
+   * A row with an ellipsis-vertical hover icon also invokes this action on contextmenu.
    * @returns {Function} Action for hover button
    */
   get hoverAction() {}
