@@ -365,6 +365,7 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
 
     const state = EditorState.create({ schema: this.schema, plugins });
 
+    let pendingEdit: ProsemirrorState.Transaction | undefined;
     this.view = new EditorView(container, {
       state,
       nodeViews: extractNodeViews(this.extensions, params),
@@ -382,12 +383,17 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
       editable: () => this.args.disabled !== true,
       dispatchTransaction: (tr) => {
         const nextState = this.view.state.apply(tr);
-        this.view.updateState(nextState);
-
         const lastEdit = tr.steps.findLastIndex(
           (step) => !(step instanceof OneboxRenderStep)
         );
         if (lastEdit >= 0 && tr.getMeta("addToHistory") !== false) {
+          pendingEdit = tr;
+        }
+
+        // A plugin can dispatch a newer edit while the view updates.
+        this.view.updateState(nextState);
+        if (pendingEdit === tr) {
+          pendingEdit = undefined;
           // Redo can replay a user edit followed by a preview in the same transaction.
           const lastStep = tr.steps.at(-1);
           const doc =
