@@ -28,7 +28,7 @@ RSpec.describe TopicViewDetailsSerializer do
 
       participant_group.update!(members_visibility_level: Group.visibility_levels[:owners])
       serializer =
-        described_class.new(TopicView.new(pm, participant), scope: Guardian.new(participant))
+        described_class.new(TopicView.new(pm.reload, participant), scope: Guardian.new(participant))
       allowed_users = serializer.as_json.dig(:topic_view_details, :allowed_users).map { |u| u[:id] }
 
       expect(allowed_users).to contain_exactly(participant.id, another_participant.id)
