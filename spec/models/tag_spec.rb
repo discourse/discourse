@@ -93,6 +93,21 @@ RSpec.describe Tag do
           *tags.map { |t| { id: t.id, name: t.name, slug: t.slug } },
         )
       end
+
+      it "adds a tag's description when it has one, up to 201 characters" do
+        tags[0].update!(description: "x" * 300)
+        tags[1].update!(description: "Loud music")
+        expected = [
+          { id: tags[0].id, name: tags[0].name, slug: tags[0].slug, description: "x" * 201 },
+          { id: tags[1].id, name: tags[1].name, slug: tags[1].slug, description: "Loud music" },
+          { id: tags[2].id, name: tags[2].name, slug: tags[2].slug },
+        ]
+
+        expect(Tag.top_tags).to contain_exactly(*expected)
+
+        SiteSetting.content_localization_enabled = true
+        expect(Tag.top_tags).to contain_exactly(*expected)
+      end
     end
 
     context "with categories" do

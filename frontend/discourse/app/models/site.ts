@@ -94,10 +94,12 @@ export interface SiteTopTag {
   id: number;
   name: string;
   slug: string;
+  /** The tag's description, when it has one, cut to 201 characters. */
+  description?: string;
 }
 
 /** A tag as the navigation menu lists it. */
-export interface SiteSidebarTag extends SiteTopTag {
+export interface SiteSidebarTag extends Omit<SiteTopTag, "description"> {
   description: string | null;
   pm_only: boolean;
 }
