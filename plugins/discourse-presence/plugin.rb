@@ -11,26 +11,8 @@ enabled_site_setting :presence_enabled
 register_asset "stylesheets/presence.scss"
 
 after_initialize do
-  register_presence_channel_prefix("discourse-presence") do |channel_name|
-    staff_groups = [::Group::AUTO_GROUPS[:admins], ::Group::AUTO_GROUPS[:moderators]]
-
-    if topic_id = channel_name[%r{/discourse-presence/reply/(\d+)}, 1]
-      topic = Topic.find(topic_id)
-      config = PresenceChannel::Config.new
-
-      if topic.private_message?
-        config.allowed_user_ids = topic.allowed_users.pluck(:id)
-        config.allowed_group_ids = topic.allowed_groups.pluck(:group_id) + staff_groups
-      elsif secure_group_ids = topic.secure_group_ids
-        config.allowed_group_ids = secure_group_ids + [::Group::AUTO_GROUPS[:admins]]
-      else
-        # config.public=true would make data available to anon, so use the tl0 group instead
-        config.allowed_group_ids = [::Group::AUTO_GROUPS[:trust_level_0]]
-      end
-
-      config
-    elsif topic_id = channel_name[%r{/discourse-presence/whisper/(\d+)}, 1]
-      topic = Topic.find(topic_id)
+  whisper_config =
+    lambda do |topic|
       whisper_allowed_group_ids = SiteSetting.whispers_allowed_groups_map
 
       if !topic.private_message? && topic.shared_draft?
@@ -95,7 +77,7 @@ after_initialize do
         topic_allowed_group_ids = secure_group_ids.dup
         topic_allowed_user_ids = []
       else
-        next PresenceChannel::Config.new(allowed_group_ids: whisper_allowed_group_ids)
+        next(PresenceChannel::Config.new(allowed_group_ids: whisper_allowed_group_ids))
       end
 
       if !SiteSetting.suppress_secured_categories_from_admin
@@ -129,6 +111,29 @@ after_initialize do
         allowed_user_ids: allowed_user_ids.uniq.presence,
         allowed_group_ids: shared_group_ids.presence,
       )
+    end
+
+  register_presence_channel_prefix("discourse-presence") do |channel_name|
+    staff_groups = [::Group::AUTO_GROUPS[:admins], ::Group::AUTO_GROUPS[:moderators]]
+
+    if topic_id = channel_name[%r{/discourse-presence/reply/(\d+)}, 1]
+      topic = Topic.find(topic_id)
+      config = PresenceChannel::Config.new
+
+      if topic.private_message?
+        config.allowed_user_ids = topic.allowed_users.pluck(:id)
+        config.allowed_group_ids = topic.allowed_groups.pluck(:group_id) + staff_groups
+      elsif secure_group_ids = topic.secure_group_ids
+        config.allowed_group_ids = secure_group_ids + [::Group::AUTO_GROUPS[:admins]]
+      else
+        # config.public=true would make data available to anon, so use the tl0 group instead
+        config.allowed_group_ids = [::Group::AUTO_GROUPS[:trust_level_0]]
+      end
+
+      config
+    elsif topic_id = channel_name[%r{/discourse-presence/whisper/(\d+)}, 1]
+      topic = Topic.find(topic_id)
+      whisper_config.call(topic)
     elsif post_id = channel_name[%r{/discourse-presence/edit/(\d+)}, 1]
       post = Post.find(post_id)
       topic = Topic.find(post.topic_id)
@@ -141,14 +146,9 @@ after_initialize do
 
       # Whispers posts are for allowed whisper groups
       if post.whisper?
-        if topic.private_message?
-          config.allowed_user_ids = topic.allowed_users.pluck(:id)
-          config.allowed_group_ids += topic.allowed_groups.pluck(:group_id)
-        else
-          whisper_allowed_group_ids = SiteSetting.whispers_allowed_groups_map
-          whisper_allowed_group_ids &= topic.secure_group_ids if topic.secure_group_ids
-          config.allowed_group_ids += whisper_allowed_group_ids
-        end
+        audience = whisper_config.call(topic)
+        config.allowed_user_ids = audience.allowed_user_ids
+        config.allowed_group_ids |= audience.allowed_group_ids || []
         next config
       end
 
@@ -195,7 +195,11 @@ after_initialize do
       config.allowed_group_ids = staff_groups
       config.allowed_user_ids = []
 
-      if topic.private_message?
+      if post.whisper?
+        audience = whisper_config.call(topic)
+        config.allowed_user_ids += audience.allowed_user_ids || []
+        config.allowed_group_ids |= audience.allowed_group_ids || []
+      elsif topic.private_message?
         config.allowed_user_ids += topic.allowed_users.pluck(:id)
         config.allowed_group_ids += topic.allowed_groups.pluck(:group_id)
       elsif secure_group_ids = topic.secure_group_ids
@@ -204,7 +208,7 @@ after_initialize do
         config.allowed_group_ids += SiteSetting.content_localization_allowed_groups_map
       end
 
-      if SiteSetting.content_localization_allow_author_localization &&
+      if !post.whisper? && SiteSetting.content_localization_allow_author_localization &&
            post.user.guardian.can_see?(topic)
         config.allowed_user_ids ||= []
         config.allowed_user_ids << post.user_id
