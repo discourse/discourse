@@ -1330,7 +1330,7 @@ module(
       assert.dom(active).exists("an unheld option is active");
       await triggerKeyEvent(".d-select__input", "keydown", "ArrowLeft");
       assert.strictEqual(
-        getComputedStyle(active).outlineStyle,
+        getComputedStyle(active, "::after").outlineStyle,
         "none",
         "only the strip shows a focus indicator"
       );

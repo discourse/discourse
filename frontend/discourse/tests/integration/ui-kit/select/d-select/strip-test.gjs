@@ -429,7 +429,7 @@ module(
       assert.true(Boolean(option), "the query has an active result");
       find(".d-select__panel .d-select__chip-remove").focus();
       assert.strictEqual(
-        getComputedStyle(option).outlineStyle,
+        getComputedStyle(option, "::after").outlineStyle,
         "none",
         "only the strip shows the focus indicator"
       );
@@ -440,7 +440,8 @@ module(
       find(".fk-d-menu-modal .d-select__filter").focus();
       await triggerKeyEvent(".d-select__filter", "keydown", "ArrowDown");
       assert.notStrictEqual(
-        getComputedStyle(find(".d-select__option.--active")).outlineStyle,
+        getComputedStyle(find(".d-select__option.--active"), "::after")
+          .outlineStyle,
         "none",
         "the result indicator returns with query navigation"
       );
