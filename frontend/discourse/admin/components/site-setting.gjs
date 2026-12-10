@@ -310,6 +310,11 @@ export default class SiteSettingComponent extends Component {
     );
   }
 
+  // What the label's heading shows; subclasses can add line-break hints.
+  get settingHeading() {
+    return this.settingName;
+  }
+
   get type() {
     const setting = this.setting;
     if (setting.type === "list" && setting.list_type) {
@@ -808,7 +813,7 @@ export default class SiteSettingComponent extends Component {
         <div class="setting-label">
           <div class="setting-label__heading">
             <h3>
-              {{this.settingName}}
+              {{this.settingHeading}}
 
               {{#if this.staffLogFilter}}
                 <LinkTo

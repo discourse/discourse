@@ -1148,6 +1148,32 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert.dom(".setting textarea").hasValue("A theme");
   });
 
+  test("lets theme translation keys wrap after dots and underscores", async function (assert) {
+    this.translation = ThemeSettings.create({
+      key: "create_channel.types.<b>text</b>",
+      value: "Text",
+      default: "Text",
+    });
+    this.theme = { id: 1, locale: "en" };
+
+    await render(
+      <template>
+        <ThemeTranslation
+          @model={{this.theme}}
+          @translation={{this.translation}}
+        />
+      </template>
+    );
+
+    assert
+      .dom(".setting-label h3")
+      .hasText("create_channel.types.<b>text</b>", "shows the key as typed");
+    assert
+      .dom(".setting-label h3 wbr")
+      .exists({ count: 3 }, "adds a break hint after each dot and underscore");
+    assert.dom(".setting-label h3 b").doesNotExist("escapes HTML in the key");
+  });
+
   test("doesn't display the save/cancel buttons when the selected value is returned to the current value", async function (assert) {
     await renderSetting({
       setting: "some_enum",

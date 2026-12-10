@@ -1,5 +1,7 @@
 import { cached } from "@glimmer/tracking";
+import { trustHTML } from "@ember/template";
 import { ajax } from "discourse/lib/ajax";
+import escape from "discourse/lib/escape";
 import getURL from "discourse/lib/get-url";
 import SiteSettingComponent from "./site-setting.gjs";
 
@@ -19,6 +21,14 @@ export default class ThemeTranslation extends SiteSettingComponent {
 
   get settingName() {
     return this.args.translation.key;
+  }
+
+  // Translation keys have no spaces: let them wrap after dots and underscores
+  // instead of in the middle of a word.
+  get settingHeading() {
+    return trustHTML(
+      escape(this.args.translation.key).replace(/[._]/g, "$&<wbr>")
+    );
   }
 
   _save() {
