@@ -136,6 +136,7 @@ class UserSearch
       end
 
       in_topic
+        .where.not(users: { id: users.to_a })
         .order(last_seen_order)
         .limit(@limit - users.size)
         .pluck(:id)
@@ -192,6 +193,7 @@ class UserSearch
       end
 
       category_users
+        .where.not(users: { id: users.to_a })
         .order(last_seen_order)
         .limit(@limit - users.size)
         .pluck(:id)
@@ -203,6 +205,7 @@ class UserSearch
     # 4. global matches
     if @term.present?
       filtered_by_term_users
+        .where.not(users: { id: users.to_a })
         .order(last_seen_order)
         .limit(@limit - users.size)
         .pluck(:id)
@@ -214,6 +217,7 @@ class UserSearch
     # 5. last seen users (for search auto-suggestions)
     if @last_seen_users
       scoped_users
+        .where.not(users: { id: users.to_a })
         .order(last_seen_order)
         .limit(@limit - users.size)
         .pluck(:id)

@@ -70,6 +70,22 @@ RSpec.describe UserSearch do
     )
   end
 
+  it "fills mention results without counting exact matches again in later stages" do
+    SiteSetting.allow_users_to_hide_profile = true
+    SiteSetting.hide_new_user_profiles = false
+    [mr_b, mr_blue].each do |user|
+      user.user_option.update!(hide_profile: true)
+      user.update!(last_seen_at: 2.years.ago)
+    end
+
+    expect(search_for("mrb", topic_id: topic.id, limit: 2)).to eq([mr_b.username, mr_blue.username])
+
+    Fabricate(:post, topic: topic, user: mr_b)
+    Fabricate(:post, topic: topic, user: mr_blue)
+
+    expect(search_for("mrb", topic_id: topic.id, limit: 2)).to eq([mr_b.username, mr_blue.username])
+  end
+
   describe "#search with a scoped users modifier" do
     let(:plugin_instance) { Plugin::Instance.new }
     let(:modifier) { ->(users, _context) { users.where(id: [mr_blue.id, mr_brown.id]) } }
