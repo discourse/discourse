@@ -408,18 +408,21 @@
     }
 
     // Set while the panel eases to a new height. The list is briefly shorter or taller than its
-    // rows, so its scrollbar stays hidden, and its room is kept when the list will scroll.
+    // rows, so its scrollbar is hidden, but it still scrolls to follow the keyboard cursor. When
+    // the list will scroll once settled, its scrollbar keeps its room, unseen.
     &.--sizing {
       box-sizing: border-box;
       overflow: clip;
 
       > .d-virtual-list {
-        overflow-y: hidden;
+        scrollbar-width: none;
       }
     }
 
     &.--sizing-gutter > .d-virtual-list {
+      scrollbar-color: transparent transparent;
       scrollbar-gutter: stable;
+      scrollbar-width: auto;
     }
 
     &:has(> .d-select__strip:focus-within)

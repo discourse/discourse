@@ -20,3 +20,38 @@ export async function finishExits() {
   );
   await waitUntil(() => !find(".--exiting"), { timeout: 1000 });
 }
+
+/**
+ * Lifts the test page's rule that turns every transition off, so the stylesheet's own
+ * transitions run. Returns a function that puts the rule back; call it in a `finally`.
+ */
+export function allowTransitions() {
+  for (const sheet of document.styleSheets) {
+    let rules;
+    try {
+      rules = sheet.cssRules;
+    } catch {
+      continue;
+    }
+    for (let index = 0; index < rules.length; index++) {
+      const rule = rules[index];
+      if (
+        rule.selectorText === "#ember-testing *" &&
+        rule.style.getPropertyValue("transition") === "none"
+      ) {
+        const text = rule.cssText;
+        sheet.deleteRule(index);
+        return () => sheet.insertRule(text, index);
+      }
+    }
+  }
+  throw new Error("The test page's transition override was not found");
+}
+
+/** Ends the element's running transitions at once. */
+export function finishTransitions(element) {
+  element
+    .getAnimations()
+    .filter((animation) => animation.transitionProperty)
+    .forEach((animation) => animation.finish());
+}

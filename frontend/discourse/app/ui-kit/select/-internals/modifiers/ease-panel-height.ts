@@ -17,14 +17,17 @@ interface EasePanelHeightSignature {
  * error. A CSS transition cannot run between two `auto` heights, so the panel is held at its old
  * height in pixels and then set to the new one, and the stylesheet's height transition on
  * `.d-select__panel` does the rest. Its duration and curve live there, with the rest of the
- * select's motion. When that transition takes no time, because motion is off or reduced, a
- * change is left alone and nothing is measured.
+ * select's motion. Only a transition of `height` counts. When there is none, or it takes no time
+ * because motion is off or reduced, a change is left alone and nothing is measured.
  *
- * A change to the panel's content is checked in the next animation frame. That runs before the
- * frame is laid out and painted, so the new height is never shown before the ease starts, and
- * after a render's later passes, such as a list measuring its rows, so a passing state is never
- * eased to. A resize observer keeps the height the panel was painted at; it never changes it,
- * since resizing an observed element from its own callback is an error.
+ * A change to the panel's content is checked in the next animation frame. A change outside the
+ * list, such as the list giving way to a message, also holds the panel at the height it was
+ * painted at until then, so one made inside a frame callback is not shown at its new height
+ * before the ease starts. Checking in a frame comes after a render's later passes, such as a
+ * list measuring its rows, so a passing state is never eased to. A resize observer keeps the
+ * painted height; it never changes it, since resizing an observed element from its own callback
+ * is an error. Whether the panel eases is read from its style once per check, not on every
+ * change.
  *
  * While it eases the panel carries `--sizing`, and `--sizing-gutter` when the list will scroll
  * once settled.
@@ -32,15 +35,23 @@ interface EasePanelHeightSignature {
 export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> {
   #check: { frame: number; token: unknown } | null = null;
   #element: HTMLElement | null = null;
+
+  /** Whether the panel has a height transition that takes time, as of the last check. */
+  #eases = false;
   #height = 0;
   #mutations: MutationObserver | null = null;
   #resizes: ResizeObserver | null = null;
   #sizingTo: number | null = null;
 
-  #changed = (): void => {
-    if (!this.#check && this.#sizingTo === null && this.#animates()) {
-      this.#scheduleCheck();
+  #changed = (records: MutationRecord[]): void => {
+    if (this.#check || this.#sizingTo !== null || !this.#eases) {
+      return;
     }
+    // Rows swapping as the list scrolls leave the height alone, and are too frequent to hold for.
+    if (records.some((record) => !this.#inList(record.target))) {
+      this.#element!.style.height = `${this.#height}px`;
+    }
+    this.#scheduleCheck();
   };
 
   #checked = (): void => {
@@ -49,11 +60,12 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
     if (!element || this.#sizingTo !== null) {
       return;
     }
+    this.#eases = this.#readEases();
+    element.style.removeProperty("height");
     const height = element.offsetHeight;
     const from = this.#height;
     this.#height = height;
-    // Motion may have been turned off since the change was seen.
-    if (from && Math.abs(height - from) >= 1 && this.#animates()) {
+    if (from && Math.abs(height - from) >= 1 && this.#eases) {
       this.#ease(from, height);
     }
   };
@@ -99,7 +111,6 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
     this.#resizes.observe(element);
     this.#mutations = new MutationObserver(this.#changed);
     this.#mutations.observe(element, {
-      attributes: true,
       characterData: true,
       childList: true,
       subtree: true,
@@ -108,10 +119,23 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
     this.#scheduleCheck();
   }
 
-  /** Whether the stylesheet's height transition takes any time right now. */
-  #animates(): boolean {
-    const { transitionDuration } = getComputedStyle(this.#element!);
-    return transitionDuration.split(",").some((part) => parseFloat(part) > 0);
+  /** Whether a node is inside the panel's list, where rows come and go as it scrolls. */
+  #inList(node: Node): boolean {
+    const element = node instanceof Element ? node : node.parentElement;
+    return !!element?.closest(".d-select__panel > .d-virtual-list");
+  }
+
+  /** Whether the panel's style gives `height` a transition that takes any time. */
+  #readEases(): boolean {
+    const style = getComputedStyle(this.#element!);
+    const durations = style.transitionDuration.split(",").map(parseFloat);
+    return style.transitionProperty
+      .split(",")
+      .some(
+        (property, index) =>
+          ["all", "height"].includes(property.trim()) &&
+          durations[index % durations.length] > 0
+      );
   }
 
   #scheduleCheck(): void {
@@ -159,7 +183,7 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
 
     const now = element.offsetHeight;
     this.#height = now;
-    if (Math.abs(now - to) >= 1 && this.#animates()) {
+    if (Math.abs(now - to) >= 1 && this.#eases) {
       this.#ease(to, now);
     }
   }
@@ -178,6 +202,7 @@ export default class EasePanelHeight extends Modifier<EasePanelHeightSignature> 
       element.classList.remove("--sizing", "--sizing-gutter");
     }
     this.#element = null;
+    this.#eases = false;
     this.#height = 0;
     this.#sizingTo = null;
   }
