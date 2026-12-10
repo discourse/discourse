@@ -21262,6 +21262,20 @@ CREATE INDEX idx_live_sessions_orphaned ON public.live_sessions USING btree (lef
 
 
 --
+-- Name: idx_mcp_access_tokens_on_authorization_and_expiry; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_mcp_access_tokens_on_authorization_and_expiry ON public.mcp_oauth_access_tokens USING btree (mcp_oauth_authorization_id, revoked_at, expires_at);
+
+
+--
+-- Name: idx_mcp_access_tokens_on_authorization_and_last_used; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_mcp_access_tokens_on_authorization_and_last_used ON public.mcp_oauth_access_tokens USING btree (mcp_oauth_authorization_id, last_used_at);
+
+
+--
 -- Name: idx_mcp_active_authorizations_unique; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27240,6 +27254,7 @@ SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261210175707'),
+('20261210170944'),
 ('20261210044650'),
 ('20261209172544'),
 ('20261207185209'),
