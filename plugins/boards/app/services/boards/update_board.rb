@@ -64,7 +64,7 @@ module Boards
 
         on_failure do
           Rails.logger.warn(
-            "Failed to update ACL for board #{board.id} (#{flattened_acl.to_json}): #{result.inspect_steps}",
+            "Failed to update ACL for board #{board.id} (#{flattened_acl.size} ACL entries): #{result.inspect_steps}",
           )
           fail!(I18n.t("boards.board.errors.acl_update_failed"))
         end

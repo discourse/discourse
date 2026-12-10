@@ -22,6 +22,31 @@ RSpec.describe AccessControlList::Apply do
     it { is_expected.to allow_value([Discourse::SYSTEM_USER_ID]).for(:owner_user_ids) }
     it { is_expected.not_to allow_value([0]).for(:owner_user_ids) }
     it { is_expected.not_to allow_value([-2]).for(:owner_user_ids) }
+
+    it "bounds permission entries" do
+      stub_const(AccessControlList, :MAX_ENTRIES, 2) do
+        entries = Array.new(2) { { type: :group, id: 1, permission: "view" } }
+        contract = described_class.new(acl_entries: entries)
+        contract.validate
+        expect(contract.errors[:acl_entries]).to be_empty
+
+        contract.acl_entries = entries + [entries.first]
+        contract.validate
+        expect(contract.errors[:acl_entries]).to be_present
+      end
+    end
+
+    it "bounds owners" do
+      stub_const(AccessControlList, :MAX_OWNERS, 1) do
+        contract = described_class.new(owner_user_ids: [1])
+        contract.validate
+        expect(contract.errors[:owner_user_ids]).to be_empty
+
+        contract.owner_user_ids = [1, 2]
+        contract.validate
+        expect(contract.errors[:owner_user_ids]).to be_present
+      end
+    end
   end
 
   describe ".call" do

@@ -29,6 +29,8 @@ class AccessControlList::Apply
     validates :acl_target_type, presence: true
     validates :acl_target_id, numericality: { only_integer: true, greater_than: 0 }
     validates :source, presence: true, length: { maximum: 100 }
+    validates :acl_entries, length: { maximum: ->(_) { AccessControlList::MAX_ENTRIES } }
+    validates :owner_user_ids, length: { maximum: ->(_) { AccessControlList::MAX_OWNERS } }
     validate :owner_user_ids_are_valid
 
     private
