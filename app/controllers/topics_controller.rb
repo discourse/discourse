@@ -1169,28 +1169,6 @@ class TopicsController < ApplicationController
     operation_params = params.require(:operation)
     return if reject_too_many_tags!(:tags, :tag_ids, :add_tag_ids, from: operation_params)
 
-    if %w[change_tags append_tags].include?(operation_params[:type]) &&
-         operation_params[:tag_ids].blank? && operation_params[:tags].is_a?(Array)
-      long_names =
-        operation_params[:tags]
-          .grep(String)
-          .select { |name| name.length > SiteSetting.max_tag_length }
-          .map(&:downcase)
-          .uniq
-      visible_tags = Tag.visible(guardian)
-      if long_names.present? &&
-           (
-             long_names.map(&:length).max >
-               visible_tags.maximum(Arel.sql("length(tags.name)")).to_i ||
-               visible_tags.where_name(long_names).count != long_names.size
-           )
-        render_json_error(
-          I18n.t("tags.bulk_create.tag_too_long", count: SiteSetting.max_tag_length),
-        )
-        return
-      end
-    end
-
     %i[remove_tag_ids replace_tags].each do |param_name|
       next if tag_param_count(operation_params[param_name]) <= MAX_BULK_TAG_IDS
 
@@ -1220,6 +1198,28 @@ class TopicsController < ApplicationController
         )
         .to_h
         .deep_symbolize_keys
+
+    if %w[change_tags append_tags].include?(operation[:type]) && operation[:tag_ids].blank? &&
+         operation[:tags].is_a?(Array)
+      long_names =
+        operation[:tags]
+          .grep(String)
+          .select { |name| name.length > SiteSetting.max_tag_length }
+          .map(&:downcase)
+          .uniq
+      visible_tags = Tag.visible(guardian)
+      if long_names.present? &&
+           (
+             long_names.map(&:length).max >
+               visible_tags.maximum(Arel.sql("length(tags.name)")).to_i ||
+               visible_tags.where_name(long_names).count != long_names.size
+           )
+        render_json_error(
+          I18n.t("tags.bulk_create.tag_too_long", count: SiteSetting.max_tag_length),
+        )
+        return
+      end
+    end
 
     %i[silent pinned_globally remove_all_tags].each do |key|
       operation[key] = ActiveModel::Type::Boolean.new.cast(operation[key]) if operation.has_key?(

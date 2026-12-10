@@ -5692,6 +5692,34 @@ RSpec.describe TopicsController do
         end
       end
 
+      it "validates bulk tag names after filtering scalar tag IDs" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:staff]
+        existing_tag = Fabricate(:tag, name: "kept")
+        SiteSetting.max_tag_length = 5
+        target_topic = Fabricate(:topic_with_op, user: user, tags: [existing_tag])
+
+        %w[change_tags append_tags].each do |type|
+          put "/topics/bulk.json",
+              params: {
+                topic_ids: [target_topic.id],
+                operation: {
+                  type: type,
+                  tag_ids: existing_tag.id,
+                  tags: ["unknown-tag"],
+                },
+              },
+              as: :json
+
+          expect(response.status).to eq(422)
+          expect(response.parsed_body["errors"]).to contain_exactly(
+            I18n.t("tags.bulk_create.tag_too_long", count: 5),
+          )
+          expect(target_topic.reload.tags).to contain_exactly(existing_tag)
+        end
+      end
+
       it "only allows visible legacy tag names in bulk tag operations" do
         SiteSetting.tagging_enabled = true
         SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
