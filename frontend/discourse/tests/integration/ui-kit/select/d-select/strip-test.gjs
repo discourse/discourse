@@ -7,6 +7,7 @@ import {
   find,
   findAll,
   focus,
+  getRootElement,
   render,
   settled,
   triggerKeyEvent,
@@ -1012,6 +1013,47 @@ module(
       );
       return held;
     }
+
+    test("with motion on, a removed strip item leaves out of reach of keys and assistive technology", async function (assert) {
+      // The tests' stylesheet turns the select's motion off on the root.
+      getRootElement().style.setProperty("--d-select-motion", "1");
+      try {
+        await renderLocked({ value: [1, 2, 3], locked: [] });
+        await click("[role='combobox']");
+        await click(stripButton(2));
+
+        assert
+          .dom(".d-select__strip-item:not(.--leaving)")
+          .exists({ count: 2 }, "two items are held");
+        const leaving = find(".d-select__strip-item.--leaving");
+        assert
+          .dom(leaving)
+          .hasAttribute("data-value", "2", "the removed item is leaving");
+        assert.true(leaving.inert, "nothing in it can be reached");
+        assert
+          .dom(leaving)
+          .hasAttribute("aria-hidden", "true", "and it is not announced");
+        assert.true(
+          nameOf(stripButton(3)).startsWith("Cherry pie"),
+          "the next item is still named after its own label"
+        );
+
+        stripButton(1).focus();
+        await triggerKeyEvent(stripButton(1), "keydown", "ArrowRight");
+        assert.strictEqual(
+          document.activeElement,
+          stripButton(3),
+          "arrow keys pass over it"
+        );
+
+        await waitUntil(() => !find(".d-select__strip-item.--leaving"), {
+          timeout: 2000,
+        });
+        assert.dom(".d-select__strip-item").exists({ count: 2 }, "it is gone");
+      } finally {
+        getRootElement().style.removeProperty("--d-select-motion");
+      }
+    });
 
     test("a locked strip item is focusable, shows a lock and ignores removal", async function (assert) {
       const held = await renderLocked({ value: [1, 2] });

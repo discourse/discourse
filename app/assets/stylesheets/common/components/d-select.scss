@@ -1190,15 +1190,15 @@
         }
       }
     }
+  }
 
-    // A removed chip's copy, kept while it shrinks away.
-    &.--leaving {
-      pointer-events: none;
+  // A removed chip's copy, kept while it shrinks away.
+  :is(&__chip, &__strip-item).--leaving {
+    pointer-events: none;
 
-      @media (prefers-reduced-motion: no-preference) {
-        animation: d-select-chip-out calc(120ms * var(--d-select-motion, 1))
-          ease-in forwards;
-      }
+    @media (prefers-reduced-motion: no-preference) {
+      animation: d-select-chip-out calc(120ms * var(--d-select-motion, 1))
+        ease-in forwards;
     }
   }
 

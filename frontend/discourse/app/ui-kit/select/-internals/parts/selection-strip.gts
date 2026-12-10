@@ -15,6 +15,7 @@ import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 import dRovingFocus, {
   type DRovingFocusApi,
 } from "discourse/ui-kit/modifiers/d-roving-focus";
+import keepLeaving from "discourse/ui-kit/select/-internals/modifiers/keep-leaving";
 import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
 import SelectEngine, {
   type SelectHeldRow,
@@ -251,6 +252,7 @@ export default class SelectionStrip extends Component<SelectionStripSignature> {
             onRegisterApi=@onRegisterRoving
           }}
           {{this.revealAdded chips}}
+          {{keepLeaving ".d-select__strip-item"}}
           {{on "focusin" this.keepQueryFocus}}
         >
           {{#each chips key="key" as |chip index|}}
