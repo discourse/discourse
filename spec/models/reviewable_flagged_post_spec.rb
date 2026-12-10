@@ -1191,7 +1191,8 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
         expect(post.reload.user_deleted?).to eq(true)
       end
 
-      it "records a statement when agree_and_keep_deleted handles the flagged post reviewable" do
+      it "records a statement when staff trashed a post the author marked for deletion" do
+        post.update!(user_deleted: true)
         post.trash!(admin)
 
         expect { reviewable.perform(admin, :agree_and_keep_deleted) }.to change(
