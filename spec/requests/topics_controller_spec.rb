@@ -5662,7 +5662,10 @@ RSpec.describe TopicsController do
 
           expect(response.status).to eq(400)
           expect(response.parsed_body["errors"]).to contain_exactly(
-            I18n.t("topics_bulk_action.too_many_tag_ids", limit: 1),
+            I18n.t(
+              "invalid_params",
+              message: I18n.t("topics_bulk_action.too_many_tag_ids", limit: 1),
+            ),
           )
         end
       end
