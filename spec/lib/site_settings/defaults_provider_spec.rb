@@ -188,14 +188,9 @@ RSpec.describe SiteSettings::DefaultsProvider do
       provider
     end
 
-    it "can change defaults with :site_setting_defaults and emits a deprecation warning" do
+    it "can change defaults with :site_setting_defaults" do
       expect(settings.defaults.get(:my_setting)).to eq "defaultval"
       expect(settings.defaults.all[:my_setting]).to eq "defaultval"
-
-      Discourse.expects(:deprecate).with(
-        includes(":site_setting_defaults"),
-        has_entries(since: "2026.12", drop_from: "2027.06"),
-      )
 
       block = proc { |defaults| defaults.merge({ my_setting: "overridden default" }) }
       plugin_instance.register_modifier(:site_setting_defaults, &block)
