@@ -41,10 +41,10 @@ RSpec.describe "AI Bot conversation sidebar share" do
     sign_in(admin)
   end
 
-  it "offers Share and Star in the conversation menu and opens the share modal" do
+  it "opens the share modal from a right-click on the conversation" do
     page.visit(Topic.relative_url(pm.id, pm.slug))
 
-    ai_pm_homepage.open_conversation_menu(pm)
+    ai_pm_homepage.conversation_link(pm).right_click
 
     expect(ai_pm_homepage).to have_share_conversation_menu_item
     expect(ai_pm_homepage).to have_star_conversation_menu_item

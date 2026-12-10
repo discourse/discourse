@@ -179,6 +179,31 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     );
   });
 
+  test("a hover callback controls the click event", async function (assert) {
+    setTouch(this.owner, false);
+    const hoverAction = (event, onClose) => {
+      assert.false(
+        event.defaultPrevented,
+        "the callback receives an uncanceled click"
+      );
+      assert.false(event.cancelBubble, "the callback controls propagation");
+      event.preventDefault();
+      onClose();
+    };
+
+    await render(
+      <template>
+        <SectionLink
+          @hoverAction={{hoverAction}}
+          @hoverType="icon"
+          @hoverValue="pencil"
+          @href="/latest"
+        />
+      </template>
+    );
+    await click(".sidebar-section-hover-button");
+  });
+
   test("hover action is rendered on non-touch devices", async function (assert) {
     setTouch(this.owner, false);
 

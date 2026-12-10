@@ -213,9 +213,9 @@ export default class SectionLink extends Component {
 
   @action
   runHoverAction(event) {
-    event.preventDefault();
-    event.stopPropagation();
     if (this.args.contextMenu) {
+      event.preventDefault();
+      event.stopPropagation();
       this.#showMenu(event.currentTarget);
       return;
     }

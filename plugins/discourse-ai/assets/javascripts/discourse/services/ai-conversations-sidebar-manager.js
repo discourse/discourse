@@ -27,7 +27,6 @@ export default class AiConversationsSidebarManager extends Service {
   @service messageBus;
   @service routeHistory;
   @service router;
-  @service menu;
   @service capabilities;
 
   @tracked topics = [];
@@ -490,7 +489,6 @@ export default class AiConversationsSidebarManager extends Service {
 
   _conversationLink(topic) {
     const isStarred = !!topic.ai_conversation_starred;
-    const canShowConversationMenu = !this.capabilities.isIpadOS;
 
     return {
       key: topic.id,
@@ -506,25 +504,16 @@ export default class AiConversationsSidebarManager extends Service {
       suffixType: null,
       suffixValue: null,
       suffixCSSClass: null,
-      hoverType: canShowConversationMenu ? "icon" : null,
-      hoverValue: canShowConversationMenu ? "ellipsis-vertical" : null,
-      hoverTitle: canShowConversationMenu
-        ? i18n("discourse_ai.ai_bot.conversations.open_conversation_menu")
-        : null,
-      hoverAction: canShowConversationMenu
-        ? (event, onMenuClose) => {
-            event.preventDefault();
-            event.stopPropagation();
-
-            this.menu.show(event.target, {
-              identifier: "ai-conversation-menu",
-              component: AiConversationSidebarContextMenu,
-              placement: "right",
-              data: { topic, manager: this },
-              onClose: onMenuClose,
-            });
-          }
-        : null,
+      contextMenu: this.capabilities.isIpadOS
+        ? null
+        : {
+            identifier: "ai-conversation-menu",
+            ariaLabel: i18n(
+              "discourse_ai.ai_bot.conversations.open_conversation_menu"
+            ),
+            component: AiConversationSidebarContextMenu,
+            data: { topic, manager: this },
+          },
     };
   }
 
