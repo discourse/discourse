@@ -403,6 +403,7 @@ module SiteSettingExtension
   end
 
   def all_settings(
+    guardian: nil,
     include_hidden: false,
     include_locale_setting: true,
     only_overridden: false,
@@ -429,6 +430,7 @@ module SiteSettingExtension
     }
 
     include_locale_setting = false if filter_categories.present? || filter_plugin.present?
+    return [] if guardian && !guardian.is_admin?
 
     # There is a hidden_site_settings modifier in HiddenSettingsProvider
     # that can cause perf overhead, so instead of calling hidden_settings
@@ -438,6 +440,8 @@ module SiteSettingExtension
     defaults
       .all(default_locale)
       .reject do |setting_name, _|
+        next true if guardian && !guardian.can_manage_site_setting?(setting_name)
+
         plugin_name = plugins[setting_name]
         next false if !plugin_name
         next false if Discourse.plugins_by_name[plugin_name].configurable?

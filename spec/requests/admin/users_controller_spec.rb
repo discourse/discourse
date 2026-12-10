@@ -2798,6 +2798,25 @@ RSpec.describe Admin::UsersController do
       sso.sso_secret = sso_secret
     end
 
+    it "denies a bot admin before processing the sync request" do
+      key = Fabricate(:api_key, user: Fabricate(:bot, admin: true), scope_mode: :global)
+      post "/admin/users/sync_sso.json", headers: { HTTP_API_KEY: key.key }
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it "allows the system user to sync an identity" do
+      key = Fabricate(:api_key, user: Discourse.system_user, scope_mode: :global)
+      sso.external_id = "system-sync"
+      sso.email = user.email
+      post "/admin/users/sync_sso.json",
+           params: Rack::Utils.parse_query(sso.payload),
+           headers: {
+             HTTP_API_KEY: key.key,
+           }
+      expect(response).to have_http_status(:ok)
+      expect(user.reload.single_sign_on_record.external_id).to eq(sso.external_id)
+    end
+
     context "when logged in as an admin" do
       before { sign_in(admin) }
 

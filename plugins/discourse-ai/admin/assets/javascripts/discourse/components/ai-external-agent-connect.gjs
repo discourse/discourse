@@ -47,6 +47,22 @@ class AiExternalBotPicker extends ComboBox {
   }
 }
 
+const BotPickerHelp = <template>
+  <DInterpolatedTranslation
+    @key={{if
+      @hasSelectableBots
+      "discourse_ai.ai_agent.external.picker_hint"
+      "discourse_ai.ai_agent.external.no_candidates"
+    }}
+    as |Placeholder|
+  >
+    <Placeholder @name="link"><LinkTo
+        @model="bots"
+        @route="adminUsersList.show"
+      >{{t "manage_bots"}}</LinkTo></Placeholder>
+  </DInterpolatedTranslation>
+</template>;
+
 export default class AiExternalAgentConnect extends Component {
   @service externalAiAgentKey;
   @service router;
@@ -91,12 +107,6 @@ export default class AiExternalAgentConnect extends Component {
 
   get hasSelectableBots() {
     return this.botCandidates.some((bot) => !bot.disabled);
-  }
-
-  get feature() {
-    return this.featureEnabled
-      ? { ...this.args.model.feature, enabled: true }
-      : this.args.model.feature;
   }
 
   get trustLevels() {
@@ -193,17 +203,13 @@ export default class AiExternalAgentConnect extends Component {
         @descriptionLabel={{t "connect_description"}}
         @titleLabel={{t "connect"}}
       />
-      {{#if this.feature.enabled}}
-        {{#if (and this.featureEnabled this.feature.sidebar_link)}}
-          <p class="alert alert-info">{{t "notice.refresh"}}</p>
-        {{/if}}
-      {{else}}
+      {{#unless (or @model.feature.enabled this.featureEnabled)}}
         <AiExternalAgentNotice
           @connecting={{true}}
-          @feature={{this.feature}}
+          @feature={{@model.feature}}
           @onEnable={{this.markFeatureEnabled}}
         />
-      {{/if}}
+      {{/unless}}
 
       <Form
         @data={{this.formData}}
@@ -232,6 +238,10 @@ export default class AiExternalAgentConnect extends Component {
           {{#if (eq data.bot_source "existing")}}
             <form.Field
               @format="large"
+              @helpText={{component
+                BotPickerHelp
+                hasSelectableBots=this.hasSelectableBots
+              }}
               @name="user_id"
               @title={{t "bot_user"}}
               @type="custom"
@@ -240,6 +250,7 @@ export default class AiExternalAgentConnect extends Component {
             >
               <field.Control>
                 <AiExternalBotPicker
+                  aria-describedby={{field.describedBy}}
                   class="ai-external-agent-connect__picker"
                   @content={{this.botCandidates}}
                   @onChange={{field.set}}
@@ -251,21 +262,6 @@ export default class AiExternalAgentConnect extends Component {
                 />
               </field.Control>
             </form.Field>
-            <p class="ai-external-agent-connect__hint">
-              <DInterpolatedTranslation
-                @key={{if
-                  this.hasSelectableBots
-                  "discourse_ai.ai_agent.external.picker_hint"
-                  "discourse_ai.ai_agent.external.no_candidates"
-                }}
-                as |Placeholder|
-              >
-                <Placeholder @name="link"><LinkTo
-                    @model="bots"
-                    @route="adminUsersList.show"
-                  >{{t "manage_bots"}}</LinkTo></Placeholder>
-              </DInterpolatedTranslation>
-            </p>
           {{else}}
             <form.Field
               @format="large"
@@ -296,8 +292,8 @@ export default class AiExternalAgentConnect extends Component {
             </form.Field>
           {{/if}}
           <form.Field
-            @description={{t "generate_key_description"}}
             @format="large"
+            @helpText={{t "generate_key_description"}}
             @name="generate_api_key"
             @title={{t "generate_api_key"}}
             @type="checkbox"

@@ -62,5 +62,15 @@ RSpec.describe Guardian do
         expect(privileged_guardian.can_delete_user_associated_accounts?(human)).to eq(true)
       end
     end
+
+    it "reserves DiscourseConnect trust configuration for human admins and the system user" do
+      bot.grant_admin!
+      SiteSetting::DISCOURSE_CONNECT_TRUST_SETTINGS.each do |setting|
+        expect(bot.guardian.can_manage_site_setting?(setting)).to eq(false)
+        expect(admin.guardian.can_manage_site_setting?(setting)).to eq(true)
+        expect(Discourse.system_user.guardian.can_manage_site_setting?(setting)).to eq(true)
+      end
+      expect(bot.guardian.can_manage_site_setting?(:discourse_connect_overrides_bio)).to eq(true)
+    end
   end
 end

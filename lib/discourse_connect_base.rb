@@ -106,15 +106,7 @@ class DiscourseConnectBase
     expected_sig = sso.sign(parsed["sso"])
 
     if !ActiveSupport::SecurityUtils.secure_compare(expected_sig, parsed["sig"].to_s)
-      raise SignatureError, <<~MSG
-        Bad signature for payload
-
-        sso: #{parsed["sso"]}
-        
-        sig: #{parsed["sig"]}
-        
-        expected sig: #{expected_sig}
-        MSG
+      raise SignatureError, "Signature verification failed"
     end
 
     ACCESSORS.each do |k|

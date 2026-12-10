@@ -178,6 +178,8 @@ Discourse::Application.routes.draw do
     get "/ai-agents/:id/external" => "discourse_ai/admin/ai_agents#external",
         :as => :external_ai_agent
     post "/ai-agents/:id/api-key" => "discourse_ai/admin/ai_agents#generate_api_key"
+    put "/ai-agents/:id/instructions-copied" =>
+          "discourse_ai/admin/ai_agents#mark_instructions_copied"
     post "/ai-agents/stream-reply" => "discourse_ai/admin/ai_agents#stream_reply"
     post "/ai-agents/:id/create-user", to: "discourse_ai/admin/ai_agents#create_user"
     get "/ai-agents/:id/export", to: "discourse_ai/admin/ai_agents#export", format: :json

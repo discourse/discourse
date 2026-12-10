@@ -19,6 +19,7 @@ class Admin::SiteSettingsController < Admin::AdminController
     render_json_dump(
       site_settings:
         SiteSetting.all_settings(
+          guardian:,
           filter_categories: params[:categories],
           filter_plugin: params[:plugin],
           filter_names: params[:names],
@@ -56,6 +57,7 @@ class Admin::SiteSettingsController < Admin::AdminController
       },
     ) do
       on_success { head :no_content }
+      on_failed_policy(:can_manage_settings) { raise Discourse::InvalidAccess }
       on_exceptions do |e|
         raise e if e.is_a?(Discourse::InvalidParameters)
         raise Discourse::InvalidParameters, e.message

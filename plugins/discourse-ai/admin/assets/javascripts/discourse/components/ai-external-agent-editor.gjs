@@ -3,7 +3,6 @@ import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
-import GeneratedApiKey from "discourse/admin/components/generated-api-key";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
@@ -11,7 +10,6 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
-import dScrollIntoView from "discourse/ui-kit/modifiers/d-scroll-into-view";
 import { i18n } from "discourse-i18n";
 import {
   AGENTS_API,
@@ -24,7 +22,6 @@ import {
   ExternalAgentIdentity,
   ExternalAgentOptions,
 } from "./ai-external-agent-fields.gjs";
-import AiExternalAgentInstructions from "./ai-external-agent-instructions.gjs";
 import AiExternalAgentSetup from "./ai-external-agent-setup.gjs";
 import AiExternalAgentDisconnect from "./modal/ai-external-agent-disconnect.gjs";
 
@@ -178,29 +175,16 @@ export default class AiExternalAgentEditor extends Component {
       <BackButton @label="discourse_ai.ai_agent.back" @route={{AGENTS_ROUTE}} />
       <DPageSubheader @titleLabel={{this.agent.name}} />
       <div class="ai-external-agent-editor__cards">
-        {{#if this.apiKey}}
-          <AdminConfigAreaCard
-            class="ai-external-agent-editor__api-key"
-            @heading="discourse_ai.ai_agent.external.api_key"
-            {{dScrollIntoView this.apiKey (hash block="start")}}
-          >
-            <:content>
-              <GeneratedApiKey @apiKey={{this.apiKey}} />
-            </:content>
-          </AdminConfigAreaCard>
-        {{/if}}
         <AiExternalAgentSetup
           @agent={{this.agent}}
           @feature={{this.feature}}
+          @generatedApiKey={{this.apiKey}}
           @generatingKey={{this.generatingKey}}
           @groups={{@model.groups}}
           @onEnable={{this.refreshFeature}}
-          @oneTimeKeyVisible={{this.apiKey}}
           @onGenerateKey={{this.generateKey}}
           @onUpdateRoles={{this.refreshFeature}}
-          @showRefreshNote={{this.updatedFeature}}
         />
-        <AiExternalAgentInstructions @agent={{this.agent}} />
         <AdminConfigAreaCard
           class="ai-external-agent-settings"
           @heading="discourse_ai.ai_agent.external.settings"

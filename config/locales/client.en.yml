@@ -10051,7 +10051,7 @@ en:
         save_key_first: "Confirm you've saved the key before continuing."
         email_sent: "We've sent you an email to confirm admin access for @%{username}. Open it and follow the link within 3 hours or before the chosen end time, whichever is sooner. Nothing changes until you confirm."
         pending: "Waiting for email confirmation"
-        pending_detail: "@%{username} requested admin for %{timeframe}. The confirmation link expires at %{date}. A new request replaces this one."
+        pending_detail: "@%{username} requested admin for %{timeframe}. The confirmation link expires at %{date}. Making a new request will replace this one."
         until: "Until %{date}"
         expired: "Expired %{date}, removal pending"
         no_expiry: "No expiry"

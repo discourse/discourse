@@ -1,6 +1,21 @@
 # frozen_string_literal: true
 
 class SiteSetting < ActiveRecord::Base
+  DISCOURSE_CONNECT_TRUST_SETTINGS = %i[
+    enable_discourse_connect
+    discourse_connect_url
+    discourse_connect_secret
+    verbose_discourse_connect_logging
+    discourse_connect_csrf_protection
+    discourse_connect_allowed_redirect_domains
+    discourse_connect_not_approved_url
+    discourse_connect_overrides_groups
+    auth_overrides_email
+    enable_discourse_connect_provider
+    discourse_connect_provider_secrets
+    discourse_connect_provider_claims
+  ].to_set.freeze
+
   VALID_AREAS = %w[
     about
     analytics

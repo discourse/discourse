@@ -5,6 +5,7 @@ import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-ca
 import BotRoleActions from "discourse/admin/components/bot-role-actions";
 import BotRoleDetails from "discourse/admin/components/bot-role-details";
 import BotRoleKeyAuditLink from "discourse/admin/components/bot-role-key-audit-link";
+import GeneratedApiKey from "discourse/admin/components/generated-api-key";
 import {
   BOT_ROLES,
   botRoleText,
@@ -15,27 +16,15 @@ import { relativeAge } from "discourse/lib/formatter";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import dScrollIntoView from "discourse/ui-kit/modifiers/d-scroll-into-view";
 import { i18n } from "discourse-i18n";
 import {
   externalAgentText as t,
   formatExternalAgentGroups,
 } from "../lib/external-ai-agent.js";
+import AiExternalAgentInstructions from "./ai-external-agent-instructions.gjs";
 import AiExternalAgentNotice from "./ai-external-agent-notice.gjs";
-
-const SetupRow = <template>
-  <li class="ai-external-agent-setup__item" ...attributes>
-    <span class="ai-external-agent-setup__icon {{@state}}">{{dIcon
-        @icon
-      }}</span>
-    <div class="ai-external-agent-setup__body">
-      <div class="ai-external-agent-setup__title">{{@title}}</div>
-      <div class="ai-external-agent-setup__detail">{{yield to="detail"}}</div>
-    </div>
-    {{#if (has-block "actions")}}
-      <div class="ai-external-agent-setup__actions">{{yield to="actions"}}</div>
-    {{/if}}
-  </li>
-</template>;
+import SetupRow from "./ai-external-agent-setup-row.gjs";
 
 function timeAgo(timestamp) {
   return relativeAge(new Date(timestamp), {
@@ -111,14 +100,7 @@ export default class AiExternalAgentSetup extends Component {
               @state="--done"
               @title={{t "setup.feature_on"}}
             >
-              <:detail>
-                {{t "setup.feature_on_detail"}}
-                {{#if (and @showRefreshNote @feature.sidebar_link)}}
-                  <p class="ai-external-agent-setup__note">{{t
-                      "notice.refresh"
-                    }}</p>
-                {{/if}}
-              </:detail>
+              <:detail>{{t "setup.feature_on_detail"}}</:detail>
             </SetupRow>
           {{else}}
             <li class="ai-external-agent-setup__item">
@@ -183,7 +165,7 @@ export default class AiExternalAgentSetup extends Component {
                       <BotRoleActions
                         @activeKeys={{this.setup.api_keys.active}}
                         @bot={{@agent.user}}
-                        @oneTimeKeyVisible={{@oneTimeKeyVisible}}
+                        @oneTimeKeyVisible={{@generatedApiKey}}
                         @onUpdate={{@onUpdateRoles}}
                         @returnId={{@agent.id}}
                         @returnTo="ai_external_agent"
@@ -195,7 +177,7 @@ export default class AiExternalAgentSetup extends Component {
                           <BotRoleActions
                             @activeKeys={{this.setup.api_keys.active}}
                             @bot={{@agent.user}}
-                            @oneTimeKeyVisible={{@oneTimeKeyVisible}}
+                            @oneTimeKeyVisible={{@generatedApiKey}}
                             @onUpdate={{@onUpdateRoles}}
                             @returnId={{@agent.id}}
                             @returnTo="ai_external_agent"
@@ -221,7 +203,7 @@ export default class AiExternalAgentSetup extends Component {
                     <BotRoleActions
                       @activeKeys={{this.setup.api_keys.active}}
                       @bot={{@agent.user}}
-                      @oneTimeKeyVisible={{@oneTimeKeyVisible}}
+                      @oneTimeKeyVisible={{@generatedApiKey}}
                       @onUpdate={{@onUpdateRoles}}
                       @returnId={{@agent.id}}
                       @returnTo="ai_external_agent"
@@ -322,6 +304,16 @@ export default class AiExternalAgentSetup extends Component {
                 </LinkTo>
               {{/if}}
             </:actions>
+            <:below>
+              {{#if @generatedApiKey}}
+                <div
+                  class="ai-external-agent-setup__generated-key"
+                  {{dScrollIntoView @generatedApiKey (hash block="nearest")}}
+                >
+                  <GeneratedApiKey @apiKey={{@generatedApiKey}} />
+                </div>
+              {{/if}}
+            </:below>
           </SetupRow>
 
           <SetupRow
@@ -331,22 +323,24 @@ export default class AiExternalAgentSetup extends Component {
           >
             <:detail>
               <div class="ai-external-agent-setup__groups">
-                <div>
-                  {{t "setup.mention_or_message"}}
-                  {{or this.agentGroupNames (t "setup.no_access")}}
-                </div>
-                <div>
-                  {{t "setup.ai_conversations"}}
-                  {{#if (and this.agentGroupNames this.siteGroupNames)}}
-                    {{t
-                      "setup.combined_groups"
-                      agent_groups=this.agentGroupNames
-                      site_groups=this.siteGroupNames
-                    }}
-                  {{else}}
-                    {{t "setup.no_access"}}
-                  {{/if}}
-                </div>
+                {{#if this.agentGroupNames}}
+                  <div>{{t
+                      "setup.can_message"
+                      groups=this.agentGroupNames
+                    }}</div>
+                  <div>
+                    {{#if this.siteGroupNames}}
+                      {{t
+                        "setup.can_use_conversations"
+                        groups=this.siteGroupNames
+                      }}
+                    {{else}}
+                      {{t "setup.no_conversation_access"}}
+                    {{/if}}
+                  </div>
+                {{else}}
+                  {{t "setup.no_bot_access"}}
+                {{/if}}
               </div>
             </:detail>
             <:actions>
@@ -360,6 +354,8 @@ export default class AiExternalAgentSetup extends Component {
               </LinkTo>
             </:actions>
           </SetupRow>
+
+          <AiExternalAgentInstructions @agent={{@agent}} />
 
           <SetupRow
             class={{if this.setup.last_posted_at "is-posted"}}

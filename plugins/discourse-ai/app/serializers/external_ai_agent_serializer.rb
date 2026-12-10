@@ -32,7 +32,11 @@ class ExternalAiAgentSerializer < ApplicationSerializer
     user_ids = agents.filter_map(&:user_id)
     store_keys =
       agents.to_h { |agent| [agent.id, DiscourseAi::AiBot::ExternalBotConnection.store_key(agent)] }
-    tracked = PluginStore.get_all(DiscourseAi::PLUGIN_NAME, store_keys.values)
+    copied_keys =
+      agents.to_h do |agent|
+        [agent.id, DiscourseAi::AiBot::ExternalBotConnection.instructions_copied_key(agent)]
+      end
+    tracked = PluginStore.get_all(DiscourseAi::PLUGIN_NAME, store_keys.values + copied_keys.values)
     active_keys =
       ApiKey
         .active
@@ -75,6 +79,7 @@ class ExternalAiAgentSerializer < ApplicationSerializer
             last_used_at: keys.filter_map(&:last).max,
           },
           generated_keys: keys.count { |_, id| generated_ids.include?(id) },
+          instructions_copied: tracked.fetch(copied_keys[agent.id], false),
         },
       ]
     end

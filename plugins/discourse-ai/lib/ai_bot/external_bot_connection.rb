@@ -6,6 +6,10 @@ module DiscourseAi::AiBot
       "external_agent_api_keys:#{agent.id}"
     end
 
+    def self.instructions_copied_key(agent)
+      "external_agent_instructions_copied:#{agent.id}"
+    end
+
     def initialize(agent, guardian)
       @agent = agent
       @guardian = guardian
@@ -67,6 +71,11 @@ module DiscourseAi::AiBot
       end
     end
 
+    def mark_instructions_copied!
+      raise Discourse::NotFound unless @agent.external_bot?
+      @agent.with_lock { @store.set(self.class.instructions_copied_key(@agent), true) }
+    end
+
     def disconnect!(revoke_api_keys:, revoke_roles: false, cancel_pending_admin: true)
       @agent.with_lock do
         bot = @agent.user
@@ -80,6 +89,7 @@ module DiscourseAi::AiBot
         @agent.destroy!
         revoke_api_keys! if revoke_api_keys
         @store.remove(store_key)
+        @store.remove(self.class.instructions_copied_key(@agent))
         yield
       end
     end

@@ -8,7 +8,16 @@ module DiscourseAi
       requires_plugin PLUGIN_NAME
 
       before_action :find_ai_agent,
-                    only: %i[edit external update destroy create_user export generate_api_key]
+                    only: %i[
+                      edit
+                      external
+                      update
+                      destroy
+                      create_user
+                      export
+                      generate_api_key
+                      mark_instructions_copied
+                    ]
 
       def index
         agents =
@@ -125,6 +134,11 @@ module DiscourseAi
         render_ai_agent_resource(@ai_agent, status: :created, generated_api_key: key.key)
       rescue ActiveRecord::RecordInvalid => error
         render_json_error error.record
+      end
+
+      def mark_instructions_copied
+        AiBot::ExternalBotConnection.new(@ai_agent, guardian).mark_instructions_copied!
+        head :no_content
       end
 
       def bot_candidates

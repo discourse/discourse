@@ -176,20 +176,22 @@ module("Integration | Component | AiExternalAgentSetup", function (hooks) {
     assert
       .dom(".ai-external-agent-setup__groups > :first-child")
       .hasText(
-        "Mentions or direct messages: Trust level 0",
+        "Members of Trust level 0 can mention or message this bot.",
         "shows the bot's allowed groups on their own line"
       );
     assert
       .dom(".ai-external-agent-setup__groups > :last-child")
       .hasText(
-        "AI conversations page: Trust level 0 plus (Staff or customers)",
+        "They can also use it in AI conversations if they belong to Staff or customers.",
         "shows that the AI conversations page also requires one site-wide group"
       );
     assert
-      .dom(".ai-external-agent-setup__list")
+      .dom(
+        ".ai-external-agent-setup__list > .ai-external-agent-instructions + li"
+      )
       .includesText(
         "No posts since connecting",
-        "does not imply the bot has replied"
+        "the test-message step immediately follows the instructions"
       );
     await click(
       ".ai-external-agent-setup__actions button.btn-primary:not([disabled])"
@@ -252,7 +254,6 @@ module("Integration | Component | AiExternalAgentSetup", function (hooks) {
           @agent={{agent}}
           @feature={{FEATURE}}
           @groups={{GROUPS}}
-          @showRefreshNote={{true}}
         />
       </template>
     );
@@ -262,10 +263,6 @@ module("Integration | Component | AiExternalAgentSetup", function (hooks) {
     checklist.includesText(
       "API key last used",
       "shows when the key was last used"
-    );
-    checklist.includesText(
-      "Refresh this page",
-      "explains how to see the sidebar link after enabling"
     );
     checklist.includesText("Last post", "shows when the bot posted");
     assert

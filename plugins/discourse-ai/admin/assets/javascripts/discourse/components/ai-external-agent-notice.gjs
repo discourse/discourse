@@ -15,14 +15,6 @@ import {
 export default class AiExternalAgentNotice extends Component {
   @tracked enabling = false;
 
-  get aiAgents() {
-    const { allowed_groups, ai_agents } = this.args.feature;
-    return t("notice.ai_agents", {
-      count: ai_agents,
-      groups: formatExternalAgentGroups(allowed_groups, t("notice.no_one")),
-    });
-  }
-
   get modelNames() {
     return formatExternalAgentList(this.args.feature.models);
   }
@@ -48,9 +40,15 @@ export default class AiExternalAgentNotice extends Component {
       <div class="ai-external-agent-notice__text">
         <strong>{{t "notice.title"}}</strong>
         <p>{{if @connecting (t "notice.connecting") (t "notice.connected")}}</p>
-        <p>
-          {{#if @feature.ai_agents}}
-            {{this.aiAgents}}
+        {{#if (not @feature.allowed_groups.length)}}
+          <p>{{t "notice.no_conversation_groups"}}</p>
+        {{else if @feature.ai_agents}}
+          <p>
+            {{t
+              "notice.agents_for_audience"
+              count=@feature.ai_agents
+              groups=(formatExternalAgentGroups @feature.allowed_groups)
+            }}
             {{#if @feature.models.length}}
               {{t
                 "notice.models"
@@ -68,19 +66,33 @@ export default class AiExternalAgentNotice extends Component {
                   >{{t "notice.model"}}</LinkTo></Placeholder>
               </DInterpolatedTranslation>
             {{/if}}
-          {{else}}
-            {{t "notice.no_agents"}}
-          {{/if}}
-          {{#if @feature.bot_accounts_to_create}}
-            {{t "notice.bot_accounts" count=@feature.bot_accounts_to_create}}
-          {{/if}}
-          {{#if @feature.sidebar_link}}
-            {{t "notice.sidebar_link"}}
-          {{/if}}
-          {{#if @feature.header_button}}
-            {{t "notice.header_button"}}
-          {{/if}}
-        </p>
+          </p>
+          <ul>
+            {{#each @feature.agent_groups as |group|}}
+              <li>{{t
+                  "notice.agents_for_group"
+                  count=group.count
+                  group=(or group.full_name group.name)
+                }}</li>
+            {{/each}}
+          </ul>
+        {{else}}
+          <p>{{t "notice.no_agents"}}</p>
+        {{/if}}
+        {{#if
+          (and
+            @feature.allowed_groups.length
+            (or @feature.sidebar_link @feature.header_button)
+          )
+        }}
+          <p>{{t "notice.navigation_link"}}</p>
+        {{/if}}
+        {{#if @feature.bot_accounts_to_create}}
+          <p>{{t
+              "notice.bot_accounts"
+              count=@feature.bot_accounts_to_create
+            }}</p>
+        {{/if}}
       </div>
       <div class="ai-external-agent-notice__actions">
         {{#if @feature.can_enable}}
@@ -92,7 +104,6 @@ export default class AiExternalAgentNotice extends Component {
           />
         {{/if}}
         <LinkTo
-          class="btn btn-default"
           @query={{hash expandModule="bot"}}
           @route="adminPlugins.show.discourse-ai-features.index"
         >{{t "notice.review"}}</LinkTo>

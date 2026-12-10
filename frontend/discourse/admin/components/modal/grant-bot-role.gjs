@@ -121,6 +121,16 @@ export default class GrantBotRole extends Component {
           @validate={{this.validate}}
           as |form data|
         >
+          <form.Alert @icon="circle-info" @type="info">
+            {{t (concat "consequence." this.role) username=@model.bot.username}}
+            {{#if this.isAdmin}}
+              {{#if @model.activeKeys}}<p>{{t
+                    "key_consequence"
+                    count=@model.activeKeys
+                  }}</p>{{/if}}
+              <p>{{t "prompt_injection"}}</p>
+            {{/if}}
+          </form.Alert>
           {{#if this.warnAboutKey}}
             <form.Alert @icon="triangle-exclamation" @type="warning">{{t
                 "copy_key_warning"
@@ -137,12 +147,13 @@ export default class GrantBotRole extends Component {
           <form.Field
             @format="full"
             @name="timeframe"
+            @showTitle={{false}}
             @title={{t "duration"}}
             @type="radio-group"
             @validation="required"
             as |field|
           >
-            <field.Control as |group|>
+            <field.Control @title={{field.title}} as |group|>
               {{#each this.timeframes as |timeframe|}}
                 <group.Radio @value={{timeframe.value}} as |radio|>
                   <radio.Title>{{timeframe.title}}</radio.Title>
@@ -170,17 +181,7 @@ export default class GrantBotRole extends Component {
                 (concat "forever_warning." this.role)
               }}</form.Alert>
           {{/if}}
-          <form.Alert @icon="circle-info" @type="info">
-            {{t (concat "consequence." this.role) username=@model.bot.username}}
-            {{#if this.isAdmin}}
-              {{#if @model.activeKeys}}<p>{{t
-                    "key_consequence"
-                    count=@model.activeKeys
-                  }}</p>{{/if}}
-              <p>{{t "prompt_injection"}}</p>
-            {{/if}}
-          </form.Alert>
-          <p class="form-kit-text">{{t
+          <p class="grant-bot-role-modal__hint">{{t
               (if this.isAdmin "confirm_hint" "immediate_hint")
             }}</p>
           <form.Actions>

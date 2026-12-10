@@ -452,6 +452,14 @@ class Guardian
     is_admin? && human_or_system_actor?
   end
 
+  def can_manage_site_setting?(name)
+    is_admin? &&
+      (
+        SiteSetting::DISCOURSE_CONNECT_TRUST_SETTINGS.exclude?(name.to_sym) ||
+          human_or_system_actor?
+      )
+  end
+
   def can_view_bot_roles?(bot)
     is_admin? && bot&.bot?
   end

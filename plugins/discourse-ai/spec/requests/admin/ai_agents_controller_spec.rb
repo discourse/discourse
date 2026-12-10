@@ -15,6 +15,26 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
   end
 
   describe "external bots" do
+    it "tracks copied instructions for each external connection across admins" do
+      bot = Fabricate(:bot, interactive_bot: true)
+      agent = Fabricate(:ai_agent, user: bot, external_bot: true)
+      path = "/admin/plugins/discourse-ai/ai-agents"
+
+      put "#{path}/#{agent.id}/instructions-copied.json"
+      expect(response).to have_http_status(:no_content)
+      sign_in(admin_2)
+      get "#{path}/#{agent.id}/external.json"
+      expect(response.parsed_body.dig("ai_agent", "setup", "instructions_copied")).to eq(true)
+
+      delete "#{path}/#{agent.id}.json"
+      expect(response).to have_http_status(:no_content)
+      connect_external_bot(create_bot: false, user_id: bot.id, generate_api_key: false)
+      expect(response.parsed_body.dig("ai_agent", "setup", "instructions_copied")).to eq(false)
+
+      put "#{path}/#{ai_agent.id}/instructions-copied.json"
+      expect(response).to have_http_status(:not_found)
+    end
+
     it "connects an existing interactive bot, lists candidates, and keeps engine and user immutable" do
       bot = Fabricate(:bot, interactive_bot: true)
       replacement = Fabricate(:bot, interactive_bot: true)
