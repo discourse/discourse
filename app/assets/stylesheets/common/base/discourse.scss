@@ -436,6 +436,12 @@ input[type="search"] {
   display: inline;
 }
 
+// iOS WebKit fills an empty date input with a single space but, unlike other
+// WebKit platforms, doesn't preserve it, so the field collapses until a date is picked
+::-webkit-date-and-time-value {
+  white-space: pre;
+}
+
 // Fixes Webkit inconsistencies (Safari/Chrome)
 ::-webkit-datetime-edit-fields-wrapper,
 ::-webkit-datetime-edit-text,
