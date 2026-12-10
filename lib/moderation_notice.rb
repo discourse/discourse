@@ -1,10 +1,40 @@
 # frozen_string_literal: true
 
 class ModerationNotice
-  def self.enqueue(user:, message_type:, message_options:, post_action_type_id:, delay: 0)
+  def self.enqueue(
+    user:,
+    message_type:,
+    message_options:,
+    post_action_type_id:,
+    delay: 0,
+    automated_flag: false
+  )
     options = message_options.dup
     for_responders = message_type.to_s == "flags_agreed_and_post_deleted_for_responders"
-    options[:flag_reason] = flag_reason_for(post_action_type_id:, for_responders:)
+    if options.key?(:raw_content)
+      locale = user.effective_locale
+      flag_type = PostActionTypeView.new.flag_types[post_action_type_id]
+      flag_title = I18n.with_locale(locale) { ReviewableScore.type_title(flag_type) } if flag_type
+      raw_content = options.delete(:raw_content).to_s.gsub(/\r\n?/, "\n")
+
+      options[:flag_reason] = if automated_flag
+        I18n.t("flag_reasons.removal.automated", locale:)
+      elsif flag_title.present?
+        I18n.t("flag_reasons.removal.flagged_as", flag_type: flag_title, locale:)
+      else
+        I18n.t("flag_reasons.removal.unspecified", locale:)
+      end
+      decision = automated_flag ? :automated_decision : :decision
+      options[:decision] = I18n.t("system_messages.#{message_type}.#{decision}", locale:)
+      options[:removed_content] = raw_content
+        .lines(chomp: true)
+        .map { |line| "    #{line}" }
+        .join("\n")
+      options[:escape_markdown_params] = %w[context_name flag_reason]
+      options[:from_system] = true
+    else
+      options[:flag_reason] = flag_reason_for(post_action_type_id:, for_responders:)
+    end
     options[:community_rule_for_responders] = true if options[:community_rule] && for_responders
 
     Jobs.enqueue_in(
@@ -14,53 +44,6 @@ class ModerationNotice
       message_type:,
       message_options: options,
     )
-  end
-
-  def self.send_content_removal(
-    user:,
-    performed_by:,
-    decision_automation:,
-    content_type:,
-    raw_content:,
-    context_name:,
-    context_url:,
-    classification:,
-    post_action_type_id: nil,
-    kept_removed: false,
-    automated_flag: false
-  )
-    return if user.blank? || decision_automation == :full
-    return unless performed_by.human? && performed_by.staff?
-
-    outcome = kept_removed ? "kept_removed" : "removed"
-    message_type = "flagged_#{content_type}_#{outcome}"
-    flag_reasons = "flag_reasons.#{content_type}"
-    reason = automated_flag ? :automated : PostActionTypeView.new.types[post_action_type_id]
-    reason ||= :unspecified
-    locale = user.effective_locale
-    flag_reason =
-      I18n.t(
-        "#{flag_reasons}.#{reason}",
-        default: :"#{flag_reasons}.unspecified",
-        locale:,
-        base_path: Discourse.base_path,
-      )
-    decision = automated_flag ? :automated_decision : :decision
-    normalized_content = raw_content.to_s.gsub(/\r\n?/, "\n")
-
-    message_options = {
-      **Dsa::AppealInstructions.message_options,
-      community_rule: Dsa::ModerationGuideline.selected_rule(classification),
-      context_name:,
-      context_url:,
-      escape_markdown_params: [:context_name],
-      flag_reason:,
-      decision: I18n.t("system_messages.#{message_type}.#{decision}", locale:),
-      removed_content:
-        normalized_content.lines(chomp: true).map { |line| "    #{line}" }.join("\n"),
-    }
-
-    DB.after_commit { SystemMessage.create_from_system_user(user, message_type, message_options) }
   end
 
   def self.flag_reason_for(post_action_type_id:, for_responders:)

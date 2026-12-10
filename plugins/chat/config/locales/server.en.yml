@@ -31,16 +31,6 @@ en:
       direct_message_enabled_groups_invalid: "You must specify at least one group for this setting. If you do not want anyone except staff to send direct messages, choose the staff group."
       chat_upload_not_allowed_secure_uploads: "Chat uploads are not allowed when secure uploads site setting is enabled."
       allow_chat_in_anonymous_mode_invalid: "This setting requires the 'allow anonymous mode' setting to be enabled first."
-  flag_reasons:
-    chat_message:
-      off_topic: "Your chat message was flagged as **off-topic**: the community feels it does not fit the discussion."
-      inappropriate: "Your chat message was flagged as **inappropriate**: the community feels it is offensive, abusive, to be hateful conduct or a violation of [our community guidelines](%{base_path}/guidelines)."
-      illegal: "Your chat message was flagged as **illegal**: the community thinks it might be breaking the law."
-      spam: "Your chat message was flagged as **spam**: the community feels it is an advertisement, something that is overly promotional in nature instead of being useful or relevant to the discussion as expected."
-      notify_moderators: "Your chat message was flagged **for moderator attention**: the community feels it requires manual intervention by a staff member."
-      unspecified: "Your chat message was flagged for review."
-      automated: "Your chat message was flagged by an automated system."
-
   system_messages:
     flagged_chat_message_removed:
       title: "Flagged chat message removed by staff"

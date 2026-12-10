@@ -30,6 +30,8 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
   end
 
   it "lets staff resolve a message whose chat channel was already removed" do
+    Jobs.run_immediately!
+
     chat_channel.trash!(moderator)
 
     expect {
@@ -104,6 +106,8 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
       end
 
       it "classifies the removal and tells the author why the message was removed" do
+        Jobs.run_immediately!
+
         SiteSetting.dsa_moderation_appeal_email = "appeals@example.com"
         SiteSetting.site_contact_group_name = Fabricate(:group).id.to_s
         upload = Fabricate(:upload)
@@ -137,7 +141,7 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
         expect(cooked.at_css("pre code").text.chomp).to eq(
           "First line\nSecond line\n#{upload.original_filename}",
         )
-        expect(cooked.text).to include("Your chat message was flagged as inappropriate")
+        expect(cooked.text).to include("Flag reason: Inappropriate")
         expect(cooked.at_css("details summary").text).to eq("Be respectful")
         expect(cooked.at_css('a[href="mailto:appeals@example.com"]')).to be_present
       end

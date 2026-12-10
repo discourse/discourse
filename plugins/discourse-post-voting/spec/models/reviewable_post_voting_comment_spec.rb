@@ -85,6 +85,8 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
 
   describe "#perform" do
     it "notifies the author when staff decide a voting comment will stay removed" do
+      Jobs.run_immediately!
+
       comment.trash!(comment_poster)
 
       expect { reviewable.perform(moderator, :agree_and_keep_deleted) }.to change {
@@ -100,6 +102,8 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
     end
 
     it "notifies the comment author after the parent answer is removed" do
+      Jobs.run_immediately!
+
       answer = Fabricate(:post, topic:)
       comment.update!(post: answer)
       PostDestroyer.new(moderator, answer).destroy
