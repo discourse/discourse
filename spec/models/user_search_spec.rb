@@ -36,6 +36,22 @@ RSpec.describe UserSearch do
     UserSearch.new(*args).search.map(&:username)
   end
 
+  it "orders last-seen suggestions by visible activity with stable ties" do
+    SiteSetting.allow_users_to_hide_profile = true
+    SiteSetting.hide_new_user_profiles = false
+    mr_b.user_option.update!(hide_profile: true)
+    mr_blue.user_option.update!(hide_profile: true)
+    mr_brown.update!(last_seen_at: mr_pink.last_seen_at)
+    ids = [mr_b, mr_blue, mr_pink, mr_brown, mr_orange].map(&:id)
+
+    expect(search_for("", user_ids: ids, last_seen_users: true)).to eq(
+      [mr_pink, mr_brown, mr_orange, mr_b, mr_blue].map(&:username),
+    )
+    expect(search_for("", user_ids: ids, last_seen_users: true, searching_user: admin)).to eq(
+      [mr_pink, mr_brown, mr_orange, mr_blue, mr_b].map(&:username),
+    )
+  end
+
   describe "#search with a scoped users modifier" do
     let(:plugin_instance) { Plugin::Instance.new }
     let(:modifier) { ->(users, _context) { users.where(id: [mr_blue.id, mr_brown.id]) } }
@@ -294,7 +310,10 @@ RSpec.describe UserSearch do
     fab!(:post7) { Fabricate :post, user: staged, topic: topic4 }
     fab!(:post8) { Fabricate :post, user: mr_brown, topic: topic2, post_type: Post.types[:whisper] }
 
-    before { mr_white.update(suspended_at: 1.day.ago, suspended_till: 1.year.from_now) }
+    before do
+      mr_white.update(suspended_at: 1.day.ago, suspended_till: 1.year.from_now)
+      SiteSetting.hide_new_user_profiles = false
+    end
 
     it "can search by name and username" do
       # normal search

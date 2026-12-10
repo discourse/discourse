@@ -131,7 +131,7 @@ class UserSearch
       end
 
       in_topic
-        .order("last_seen_at DESC NULLS LAST")
+        .order(last_seen_order)
         .limit(@limit - users.size)
         .pluck(:id)
         .each { |id| users << id }
@@ -187,7 +187,7 @@ class UserSearch
       end
 
       category_users
-        .order("last_seen_at DESC NULLS LAST")
+        .order(last_seen_order)
         .limit(@limit - users.size)
         .pluck(:id)
         .each { |id| users << id }
@@ -198,7 +198,7 @@ class UserSearch
     # 4. global matches
     if @term.present?
       filtered_by_term_users
-        .order("last_seen_at DESC NULLS LAST")
+        .order(last_seen_order)
         .limit(@limit - users.size)
         .pluck(:id)
         .each { |id| users << id }
@@ -209,7 +209,7 @@ class UserSearch
     # 5. last seen users (for search auto-suggestions)
     if @last_seen_users
       scoped_users
-        .order("last_seen_at DESC NULLS LAST")
+        .order(last_seen_order)
         .limit(@limit - users.size)
         .pluck(:id)
         .each { |id| users << id }
@@ -268,6 +268,12 @@ class UserSearch
       )
       OR users.id IN (#{observable_participant_ids})
     SQL
+  end
+
+  def last_seen_order
+    Arel.sql(
+      "CASE WHEN #{@guardian.can_see_profile_sql} THEN users.last_seen_at END DESC NULLS LAST, users.id ASC",
+    )
   end
 
   # Filters `scoped_users` by matching `@term` against the `user_search_data`
