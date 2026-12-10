@@ -57,10 +57,11 @@ RSpec.describe "AI Bot conversation sidebar share" do
     expect(page).to have_no_css(".fk-d-menu[data-identifier='ai-conversation-menu']")
   end
 
-  it "offers Share and Star in the conversation menu and opens the share modal" do
+  it "opens Share from the conversation menu in the narrow desktop hamburger" do
+    page.current_window.resize_to(700, 800)
     page.visit(Topic.relative_url(pm.id, pm.slug))
-
-    ai_pm_homepage.open_conversation_menu(pm)
+    find(".btn-sidebar-toggle").click
+    ai_pm_homepage.conversation_link(pm).find(".sidebar-section-link").right_click
 
     expect(ai_pm_homepage).to have_share_conversation_menu_item
     expect(ai_pm_homepage).to have_star_conversation_menu_item
