@@ -83,21 +83,13 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
   end
 
   describe "#perform" do
-    it "notifies the author when staff decide a voting comment will stay removed" do
+    it "keeps the comment deleted without sending a removal notice" do
       Jobs.run_immediately!
-
       comment.trash!(comment_poster)
 
-      expect { reviewable.perform(moderator, :agree_and_keep_deleted) }.to change {
-        Topic.where(archetype: Archetype.private_message).count
-      }.by(1)
-
-      notice = Topic.find_by!(title: "Flagged comment will remain removed")
-      expect(notice.allowed_users).to include(comment_poster)
-      cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
-      expect(cooked.at_css("pre code").text.chomp).to eq(comment.raw)
-      expect(cooked.text).to include("a staff member opted to keep it removed")
-      expect(cooked.at_css("details")).to be_nil
+      expect {
+        expect(reviewable.perform(moderator, :agree_and_keep_deleted)).to be_success
+      }.not_to change { Topic.where(archetype: Archetype.private_message).count }
     end
 
     it "notifies the comment author after the parent answer is removed" do
@@ -111,7 +103,9 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
 
       notice = Topic.find_by!(title: "Flagged comment removed by staff")
       expect(notice.allowed_users).to include(comment_poster)
-      expect(notice.first_post.raw).to include(topic.url)
+      cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
+      link = cooked.css("a").find { |anchor| anchor.text == "your comment" }
+      expect(link&.[]("href")).to end_with(topic.relative_url)
     end
 
     it "suspends the author and deletes the flagged comment" do

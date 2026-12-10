@@ -141,7 +141,11 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
         expect(cooked.at_css("pre code").text.chomp).to eq(
           "First line\nSecond line\n#{upload.original_filename}",
         )
-        expect(cooked.text).to include("Flag reason: Inappropriate")
+        link = cooked.css("a").find { |anchor| anchor.text == "your chat message" }
+        expect(link&.[]("href")).to end_with(chat_message.url)
+        expect(cooked.text).to include(
+          "Your chat message was flagged as inappropriate: the community feels it is offensive",
+        )
         expect(cooked.at_css("details summary").text).to eq("Be respectful")
         expect(cooked.at_css('a[href="mailto:appeals@example.com"]')).to be_present
       end

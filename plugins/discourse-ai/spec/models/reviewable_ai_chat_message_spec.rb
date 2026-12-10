@@ -35,6 +35,7 @@ RSpec.describe ReviewableAiChatMessage, type: :model do
   describe "#perform" do
     it "notifies the author when staff remove a chat message flagged by automation" do
       Jobs.run_immediately!
+      reviewable.add_score(Discourse.system_user, ReviewableScore.types[:spam])
 
       expect { reviewable.perform(moderator, :agree_and_delete) }.to change {
         Topic.where(archetype: Archetype.private_message).count
@@ -42,7 +43,13 @@ RSpec.describe ReviewableAiChatMessage, type: :model do
 
       notice = Topic.find_by!(title: "Flagged chat message removed by staff")
       expect(notice.allowed_users).to include(user)
-      expect(notice.first_post.cooked).to include("This was flagged by an automated system.")
+      cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
+      link = cooked.css("a").find { |anchor| anchor.text == "your chat message" }
+      expect(link&.[]("href")).to end_with(chat_message.url)
+      expect(cooked.text).to include(
+        "Your chat message was flagged as spam: the community feels it is an advertisement",
+        "This chat message was flagged by the community and a staff member opted to remove it.",
+      )
     end
 
     it "removes the message without sending the staff notice when the decision is fully automated" do

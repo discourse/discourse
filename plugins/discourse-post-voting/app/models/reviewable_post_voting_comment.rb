@@ -12,7 +12,11 @@ class ReviewablePostVotingComment < Reviewable
   end
 
   def self.action_aliases
-    { agree_and_keep_hidden: :agree_and_delete, delete_and_agree: :agree_and_delete }
+    {
+      agree_and_keep_hidden: :agree_and_delete,
+      agree_and_keep_deleted: :agree_and_keep_comment,
+      delete_and_agree: :agree_and_delete,
+    }
   end
 
   def flagged_by_user_ids
@@ -126,10 +130,6 @@ class ReviewablePostVotingComment < Reviewable
     end
   end
 
-  def perform_agree_and_keep_deleted(performed_by, args)
-    agree { notify_comment_removal(performed_by:, args:, kept_removed: true) }
-  end
-
   def perform_disagree_and_restore(performed_by, args)
     disagree(performed_by) { comment.recover! }
   end
@@ -148,7 +148,7 @@ class ReviewablePostVotingComment < Reviewable
 
   private
 
-  def notify_comment_removal(performed_by:, args:, kept_removed: false)
+  def notify_comment_removal(performed_by:, args:)
     return unless performed_by.human? && performed_by.staff?
     return if args[:decision_automation] == :full
 
@@ -160,14 +160,13 @@ class ReviewablePostVotingComment < Reviewable
 
     ModerationNotice.enqueue(
       user:,
-      message_type:
-        kept_removed ? "flagged_voting_comment_kept_removed" : "flagged_voting_comment_removed",
+      message_type: "flagged_voting_comment_removed",
+      content_type: :comment,
       post_action_type_id: reviewable_scores.order(created_at: :desc).first&.reviewable_score_type,
       message_options: {
         **Dsa::AppealInstructions.message_options,
         community_rule: Dsa::ModerationGuideline.selected_rule(args[:dsa_classification]),
         raw_content: comment.raw,
-        context_name: context_topic.title,
         context_url: post&.full_url || context_topic.url,
       },
     )

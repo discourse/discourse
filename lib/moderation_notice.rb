@@ -7,30 +7,44 @@ class ModerationNotice
     message_options:,
     post_action_type_id:,
     delay: 0,
-    automated_flag: false
+    content_type: nil
   )
     options = message_options.dup
     for_responders = message_type.to_s == "flags_agreed_and_post_deleted_for_responders"
-    if options.key?(:raw_content)
+    if content_type
       locale = user.effective_locale
+      content = I18n.t("flag_reasons.removal.#{content_type}", locale:)
       flag_type = PostActionTypeView.new.flag_types[post_action_type_id]
-      flag_title = I18n.with_locale(locale) { ReviewableScore.type_title(flag_type) } if flag_type
-      raw_content = options.delete(:raw_content).to_s.gsub(/\r\n?/, "\n")
-
-      options[:flag_reason] = if automated_flag
-        I18n.t("flag_reasons.removal.automated", locale:)
-      elsif flag_title.present?
-        I18n.t("flag_reasons.removal.flagged_as", flag_type: flag_title, locale:)
-      else
-        I18n.t("flag_reasons.removal.unspecified", locale:)
+      if flag_type
+        flag_reason =
+          I18n.t(
+            "flag_reasons.removal.reasons.#{flag_type}",
+            default: nil,
+            content:,
+            base_path: Discourse.base_path,
+            locale:,
+          )
       end
-      decision = automated_flag ? :automated_decision : :decision
-      options[:decision] = I18n.t("system_messages.#{message_type}.#{decision}", locale:)
+
+      if flag_reason
+        options[:flag_reason] = flag_reason
+      elsif flag_type
+        flag_title = I18n.with_locale(locale) { ReviewableScore.type_title(flag_type) }
+        options[:flag_reason] = I18n.t(
+          "flag_reasons.removal.flagged_as",
+          flag_type: flag_title,
+          locale:,
+        )
+        options[:escape_markdown_params] = %i[flag_reason]
+      else
+        options[:flag_reason] = I18n.t("flag_reasons.removal.unspecified", content:, locale:)
+      end
+
+      raw_content = options.delete(:raw_content).to_s.gsub(/\r\n?/, "\n")
       options[:removed_content] = raw_content
         .lines(chomp: true)
         .map { |line| "    #{line}" }
         .join("\n")
-      options[:escape_markdown_params] = %w[context_name flag_reason]
       options[:from_system] = true
     else
       options[:flag_reason] = flag_reason_for(post_action_type_id:, for_responders:)

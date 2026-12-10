@@ -3,32 +3,14 @@ en:
     flagged_voting_comment_removed:
       title: "Flagged comment removed by staff"
       subject_template: "Flagged comment removed by staff"
-      decision: "This comment was flagged by the community and a staff member opted to remove it."
       text_body_template: |
         Hello,
 
-        This is an automated message from %{site_name} to let you know that your comment in [%{context_name}](%{context_url}) was removed.
+        This is an automated message from %{site_name} to let you know that [your comment](%{context_url}) was removed.
 
         %{flag_reason}
 
-        %{decision}
-
-        %{removed_content}
-
-        Please review our [community guidelines](%{base_url}/guidelines) for details.
-
-    flagged_voting_comment_kept_removed:
-      title: "Flagged comment will remain removed"
-      subject_template: "Flagged comment will remain removed"
-      decision: "This comment was flagged by the community and a staff member opted to keep it removed."
-      text_body_template: |
-        Hello,
-
-        This is an automated message from %{site_name} to let you know that your comment in [%{context_name}](%{context_url}) will remain removed.
-
-        %{flag_reason}
-
-        %{decision}
+        This comment was flagged by the community and a staff member opted to remove it.
 
         %{removed_content}
 

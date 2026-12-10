@@ -35,34 +35,14 @@ en:
     flagged_chat_message_removed:
       title: "Flagged chat message removed by staff"
       subject_template: "Flagged chat message removed by staff"
-      decision: "This chat message was flagged by the community and a staff member opted to remove it."
-      automated_decision: "A staff member reviewed the flagged chat message and opted to remove it."
       text_body_template: |
         Hello,
 
-        This is an automated message from %{site_name} to let you know that your chat message in [%{context_name}](%{context_url}) was removed.
+        This is an automated message from %{site_name} to let you know that [your chat message](%{context_url}) was removed.
 
         %{flag_reason}
 
-        %{decision}
-
-        %{removed_content}
-
-        Please review our [community guidelines](%{base_url}/guidelines) for details.
-
-    flagged_chat_message_kept_removed:
-      title: "Flagged chat message will remain removed"
-      subject_template: "Flagged chat message will remain removed"
-      decision: "This chat message was flagged by the community and a staff member opted to keep it removed."
-      automated_decision: "A staff member reviewed the flagged chat message and opted to keep it removed."
-      text_body_template: |
-        Hello,
-
-        This is an automated message from %{site_name} to let you know that your chat message in [%{context_name}](%{context_url}) will remain removed.
-
-        %{flag_reason}
-
-        %{decision}
+        This chat message was flagged by the community and a staff member opted to remove it.
 
         %{removed_content}
 

@@ -198,25 +198,22 @@ module Chat
     end
 
     def perform_agree_and_keep_deleted(performed_by, args)
-      agree { notify_chat_removal(performed_by:, args:, kept_removed: true) }
+      agree
     end
 
     private
 
-    def notify_chat_removal(performed_by:, args:, kept_removed: false)
+    def notify_chat_removal(performed_by:, args:)
       return unless performed_by.human? && performed_by.staff?
       return if args[:decision_automation] == :full
 
       user = chat_message_creator
-      return if user.blank?
-
-      channel = chat_message.chat_channel
-      return if channel.blank?
+      return if user.blank? || chat_message.chat_channel.blank?
 
       ModerationNotice.enqueue(
         user:,
-        message_type:
-          kept_removed ? "flagged_chat_message_kept_removed" : "flagged_chat_message_removed",
+        message_type: "flagged_chat_message_removed",
+        content_type: :chat_message,
         post_action_type_id:
           reviewable_scores.order(created_at: :desc).first&.reviewable_score_type,
         message_options: {
@@ -226,8 +223,7 @@ module Chat
             chat_message.message,
             *chat_message.uploads.pluck(:original_filename),
           ].compact_blank.join("\n"),
-          context_name: I18n.with_locale(user.effective_locale) { channel.title(user) },
-          context_url: channel.url,
+          context_url: chat_message.full_url,
         },
       )
     end
