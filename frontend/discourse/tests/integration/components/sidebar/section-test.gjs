@@ -122,6 +122,8 @@ module("Integration | Component | Sidebar | Section", function (hooks) {
     assert
       .dom('[data-sidebar-action-id="options"] .d-icon-ellipsis-vertical')
       .exists("the shared icon remains a fallback");
+    await triggerEvent(".sidebar-section-header", "contextmenu");
+    assert.verifySteps(["options"], "right-click opens the ellipsis action");
     await click('[data-sidebar-action-id="show"]');
     await click('[data-sidebar-action-id="options"]');
     assert.verifySteps(

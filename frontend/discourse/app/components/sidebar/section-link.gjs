@@ -149,8 +149,16 @@ export default class SectionLink extends Component {
     }
   }
 
+  get hasContextMenu() {
+    return (
+      this.args.hoverType === "icon" &&
+      this.args.hoverValue === "ellipsis-vertical" &&
+      !!this.args.hoverAction
+    );
+  }
+
   get shouldRenderHoverAction() {
-    if (!this.args.hoverValue) {
+    if (!this.args.hoverValue || this.args.hideHoverButton) {
       return false;
     }
 
@@ -176,7 +184,16 @@ export default class SectionLink extends Component {
   }
 
   @action
+  openContextMenu(event) {
+    if (this.hasContextMenu && !event.defaultPrevented) {
+      this.runHoverAction(event);
+    }
+  }
+
+  @action
   runHoverAction(event) {
+    event.preventDefault();
+    event.stopPropagation();
     this.hoverActionActive = true;
     this.args.hoverAction(event, () => {
       this.hoverActionActive = false;
@@ -251,6 +268,7 @@ export default class SectionLink extends Component {
           @scrollIntoView
           this.sidebarState.canScrollDownToActiveLink
         }}
+        {{on "contextmenu" this.openContextMenu}}
         {{on "mouseenter" this.hoveringSectionLink}}
         {{on "mouseleave" this.stopHoveringSectionLink}}
       >

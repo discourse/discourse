@@ -1,6 +1,7 @@
 import { getOwner } from "@ember/owner";
 import { click, triggerEvent, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 const PARTICIPANT_ROW = "[data-link-name='live-participant-1-2']";
@@ -46,6 +47,33 @@ acceptance("Live participant context menu", function (needs) {
     await triggerEvent(PARTICIPANT_ROW, "contextmenu");
 
     assert.dom(MENU).doesNotExist("right-click does not open the menu either");
+  });
+
+  test("iPadOS offers room and connected participant menus without hover buttons", async function (assert) {
+    const roomRow = "[data-link-name='live-room-1']";
+    sinon
+      .stub(getOwner(this).lookup("service:capabilities"), "isIpadOS")
+      .value(true);
+    getOwner(this).lookup("service:live-webrtc").connectionStateFor = () =>
+      "connected";
+    await visit("/latest");
+
+    assert
+      .dom(roomRow + " .sidebar-section-hover-button")
+      .doesNotExist("the room button is hidden");
+    assert
+      .dom(PARTICIPANT_ROW + " .sidebar-section-hover-button")
+      .doesNotExist("the participant button is hidden");
+    await triggerEvent(roomRow, "contextmenu");
+    assert
+      .dom(".fk-d-menu[data-identifier='live-room-menu']")
+      .exists("right-click opens the room menu");
+
+    await triggerEvent(PARTICIPANT_ROW, "contextmenu");
+
+    assert
+      .dom(MENU + " .live-participant-sidebar-context-menu__volume-slider")
+      .exists("the participant menu offers a volume control");
   });
 
   test("offers the menu for a room the user is connected to", async function (assert) {

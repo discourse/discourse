@@ -1,10 +1,8 @@
 import { later, next } from "@ember/runloop";
-import noop from "discourse/helpers/noop";
 import { avatarUrl } from "discourse/lib/avatar-utils";
 import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { prioritizeNameInUx } from "discourse/lib/settings";
-import virtualElementFromPoint from "discourse/lib/virtual-element-from-point";
 import { i18n } from "discourse-i18n";
 import LiveParticipantSidebarContextMenu from "discourse/plugins/live/discourse/components/live-participant-sidebar-context-menu";
 import LiveParticipantSidebarSuffix from "discourse/plugins/live/discourse/components/live-participant-sidebar-suffix";
@@ -18,7 +16,6 @@ import { sortStageAudience } from "../lib/live/stage-roles.js";
 const LINK_NAME_PREFIX = "live-room-";
 const CHAT_PANEL = "chat";
 let sidebarClickHandler;
-let sidebarContextMenuHandler;
 
 export default {
   name: "live-sidebar",
@@ -96,12 +93,16 @@ export default {
               this.menuService = menu;
             }
 
+            get hideHoverButton() {
+              return capabilities.isIpadOS;
+            }
+
             get hoverType() {
               return "icon";
             }
 
             get hoverValue() {
-              if (!this.currentUser || capabilities.isIpadOS) {
+              if (!this.currentUser) {
                 return null;
               }
               return "ellipsis-vertical";
@@ -112,14 +113,11 @@ export default {
             }
 
             get hoverAction() {
-              if (!this.currentUser || capabilities.isIpadOS) {
-                return noop;
+              if (!this.currentUser) {
+                return;
               }
 
               return (event, onMenuClose) => {
-                event.stopPropagation();
-                event.preventDefault();
-
                 const anchor =
                   event.target.closest(".sidebar-section-link") || event.target;
 
@@ -280,7 +278,6 @@ export default {
 
             get #showMenu() {
               return (
-                !capabilities.isIpadOS &&
                 !!this.currentUser &&
                 this.liveWebrtc.connectionStateFor(this.room.id) === "connected"
               );
@@ -304,6 +301,10 @@ export default {
               );
             }
 
+            get hideHoverButton() {
+              return capabilities.isIpadOS;
+            }
+
             get hoverType() {
               return this.#showMenu ? "icon" : null;
             }
@@ -318,13 +319,10 @@ export default {
 
             get hoverAction() {
               if (!this.#showMenu) {
-                return noop;
+                return;
               }
 
               return (event, onMenuClose) => {
-                event.stopPropagation();
-                event.preventDefault();
-
                 const anchor =
                   event.target.closest(".sidebar-section-link") || event.target;
 
@@ -726,110 +724,6 @@ export default {
       };
 
       document.addEventListener("click", sidebarClickHandler);
-
-      if (sidebarContextMenuHandler) {
-        document.removeEventListener("contextmenu", sidebarContextMenuHandler);
-      }
-
-      sidebarContextMenuHandler = (event) => {
-        const findAnchor = (selector) =>
-          event
-            .composedPath?.()
-            ?.find?.(
-              (node) => node instanceof HTMLElement && node.matches?.(selector)
-            ) || event.target?.closest?.(selector);
-
-        const participantAnchor = findAnchor(
-          ".sidebar-section-link[data-link-name^='live-participant-']"
-        );
-
-        if (participantAnchor) {
-          event.preventDefault();
-          event.stopPropagation();
-
-          const linkName = participantAnchor.dataset?.linkName;
-          const suffix = linkName?.replace("live-participant-", "");
-          const dashIdx = suffix?.indexOf("-");
-          if (!suffix || dashIdx < 1) {
-            return;
-          }
-
-          const roomId = parseInt(suffix.substring(0, dashIdx), 10);
-          const participantId = parseInt(suffix.substring(dashIdx + 1), 10);
-          const room = roomsService.roomById(roomId);
-          if (!room) {
-            return;
-          }
-
-          const participant = (room.active_participants || []).find(
-            (p) => p.id === participantId
-          );
-          if (!participant) {
-            return;
-          }
-
-          // The menu only offers audio controls for a call the user is in.
-          if (liveWebrtc.connectionStateFor(room.id) !== "connected") {
-            return;
-          }
-
-          menuService.show(
-            virtualElementFromPoint(event.clientX, event.clientY),
-            {
-              identifier: "live-participant-menu",
-              component: LiveParticipantSidebarContextMenu,
-              placement: "bottom-start",
-              data: {
-                room,
-                participant,
-                canManageRoom: room.can_manage,
-                isCurrentUser: participant.id === currentUser?.id,
-              },
-            }
-          );
-          return;
-        }
-
-        const roomAnchor = findAnchor(
-          ".sidebar-section-link[data-link-name^='live-room-']"
-        );
-
-        if (!roomAnchor) {
-          return;
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-
-        const linkName = roomAnchor.dataset?.linkName;
-        if (!linkName?.startsWith(LINK_NAME_PREFIX)) {
-          return;
-        }
-
-        const roomId = parseInt(
-          linkName.substring(LINK_NAME_PREFIX.length),
-          10
-        );
-        const room = Number.isNaN(roomId)
-          ? null
-          : roomsService.roomById(roomId);
-
-        if (!room) {
-          return;
-        }
-
-        menuService.show(
-          virtualElementFromPoint(event.clientX, event.clientY),
-          {
-            identifier: "live-room-menu",
-            component: LiveRoomSidebarContextMenu,
-            placement: "bottom-start",
-            data: { room },
-          }
-        );
-      };
-
-      document.addEventListener("contextmenu", sidebarContextMenuHandler);
     });
   },
 };

@@ -37,6 +37,19 @@ export function hasDefaultSidebarTags(siteSettings) {
   return siteSettings.default_navigation_menu_tags.length > 0;
 }
 
+export function openSidebarContextMenu(event) {
+  const trigger = event.currentTarget.querySelector(
+    "button[data-sidebar-context-menu]:enabled"
+  );
+  if (!trigger || event.defaultPrevented) {
+    return;
+  }
+
+  event.preventDefault();
+  event.stopPropagation();
+  trigger.click();
+}
+
 export function getSidebarSectionContentId(name) {
   return `sidebar-section-content-${name}`;
 }
