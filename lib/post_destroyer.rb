@@ -87,7 +87,7 @@ class PostDestroyer
     should_reset_bumped_at = @post.is_last_reply? && !@post.whisper?
 
     if delete_removed_posts_after < 1 || post_is_reviewable? || can_moderate_this_topic? ||
-         permanent?
+         can_immediately_delete_own_content? || permanent?
       perform_delete
     elsif @user.id == @post.user_id
       mark_for_deletion(delete_removed_posts_after)
@@ -123,14 +123,17 @@ class PostDestroyer
   end
 
   def recover
-    staff_recovery = (post_is_reviewable? || can_moderate_this_topic?) && @post.deleted_at.present?
-    user_recovery = !staff_recovery && (@user.staff? || @user.id == @post.user_id)
+    soft_delete_recovery =
+      ((post_is_reviewable? || can_moderate_this_topic?) && @post.deleted_at.present?) ||
+        guardian.can_recover_own_soft_deleted_post?(@post)
 
-    staff_recovered if staff_recovery
+    user_recovery = !soft_delete_recovery && (@user.staff? || @user.id == @post.user_id)
+
+    staff_recovered if soft_delete_recovery
     user_recovered if user_recovery
 
     @topic.update_column(:user_id, Discourse::SYSTEM_USER_ID) if !@topic.user_id
-    if (staff_recovery || user_recovery) && @post.is_first_post? && @post.deleted_at.nil?
+    if (soft_delete_recovery || user_recovery) && @post.is_first_post? && @post.deleted_at.nil?
       @topic.recover!(@user)
     end
     @topic.update_statistics!
@@ -340,6 +343,12 @@ class PostDestroyer
 
   def guardian
     @guardian ||= Guardian.new(@user)
+  end
+
+  def can_immediately_delete_own_content?
+    @user.id == @post.user_id &&
+      guardian.in_own_content_deletion_group? &&
+      guardian.can_delete_post_or_topic?(@post)
   end
 
   def can_moderate_this_topic?

@@ -156,6 +156,7 @@ module TopicGuardian
       topic.deleted_at?
     else
       original_post = topic.first_post_with_deleted
+      return true if can_recover_own_soft_deleted_post?(original_post)
       return false if original_post&.trashed? && !can_see_deleted_post?(original_post)
 
       can_recover_post?(original_post)
@@ -214,6 +215,11 @@ module TopicGuardian
     authenticated? && topic && @user.has_trust_level?(TrustLevel[1])
   end
 
+  def can_see_own_soft_deleted_topic?(topic)
+    topic&.trashed? && in_own_content_deletion_group? &&
+      is_my_own?(topic) && topic.deleted_by_id == user.id
+  end
+
   def can_see_deleted_topics?(category)
     is_category_group_moderator?(category) || can_delete_all_posts_and_topics?
   end
@@ -236,6 +242,9 @@ module TopicGuardian
 
     if deleted == :visible && !can_delete_all_posts_and_topics?
       visible = scope.where(deleted_at: nil)
+      if in_own_content_deletion_group?
+        visible = visible.or(scope.where(user_id: user.id, deleted_by_id: user.id))
+      end
       if category_group_moderation_allowed?
         visible = visible.or(scope.where(category_id: category_group_moderator_scope.select(:id)))
       end
@@ -254,7 +263,9 @@ module TopicGuardian
   def can_see_topic?(topic, hide_deleted = true)
     return false unless topic
     return true if is_admin? && !SiteSetting.suppress_secured_categories_from_admin
-    return false if hide_deleted && topic.deleted_at && !can_see_deleted_topics?(topic.category)
+    if hide_deleted && topic.deleted_at && !can_see_deleted_topics?(topic.category)
+      return false unless can_see_own_soft_deleted_topic?(topic)
+    end
 
     if topic.private_message?
       return authenticated? && topic.all_allowed_users.where(id: @user.id).exists?

@@ -283,6 +283,8 @@ module PostGuardian
 
     return true if can_delete_all_posts_and_topics?
 
+    return false if post.trashed?
+
     # Can't delete posts in archived topics unless you are staff
     return false if topic&.archived?
 
@@ -309,12 +311,35 @@ module PostGuardian
     true
   end
 
+  def can_recover_own_soft_deleted_post?(post)
+    return false unless post&.trashed?
+    return false unless is_my_own?(post)
+    return false unless post.deleted_by_id == @user.id
+    return false unless in_own_content_deletion_group?
+
+    return false if SiteSetting.max_post_deletions_per_minute < 1
+    return false if SiteSetting.max_post_deletions_per_day < 1
+
+    topic = post_topic_including_deleted(post)
+    return false unless topic && can_see_topic?(topic, false)
+    return false if visible_post_types.exclude?(post.post_type)
+
+    if topic.trashed?
+      return false unless post.is_first_post?
+      return false unless is_my_own?(topic)
+      return false unless topic.deleted_by_id == @user.id
+    end
+
+    true
+  end
+
   def can_recover_post?(post)
     return false unless post
 
     # PERF, vast majority of the time topic will not be deleted
     topic = post.topic || Topic.with_deleted.find(post.topic_id) if post.topic_id
     return true if can_moderate_topic?(topic) && !!post.deleted_at
+    return true if can_recover_own_soft_deleted_post?(post)
 
     if is_my_own?(post)
       if SiteSetting.max_post_deletions_per_minute < 1 || SiteSetting.max_post_deletions_per_day < 1
@@ -430,10 +455,22 @@ module PostGuardian
     reviewable_post_scope.exists?(id: post.id)
   end
 
+  def can_see_own_soft_deleted_post?(post)
+    return false unless post&.trashed?
+    return false unless in_own_content_deletion_group?
+    return false unless is_my_own?(post)
+    return false unless post.deleted_by_id == user.id
+    return false if visible_post_types.exclude?(post.post_type)
+
+    topic = post_topic_including_deleted(post)
+    topic.present? && can_see_topic?(topic)
+  end
+
   def can_see_deleted_post?(post)
     return false if !post.trashed?
     return false if @user.anonymous?
     return true if is_staff?
+    return true if can_see_own_soft_deleted_post?(post)
     post.deleted_by_id == @user.id && @user.has_trust_level?(TrustLevel[4])
   end
 
@@ -471,6 +508,7 @@ module PostGuardian
 
   def can_view_edit_history?(post)
     return false unless post
+    return false if post.trashed? && !can_see_post?(post)
 
     if !post.hidden
       return true if post.wiki || SiteSetting.edit_history_visible_to_public
@@ -583,6 +621,11 @@ module PostGuardian
     deleted = "posts.deleted_at IS NULL"
     if authenticated? && !user.anonymous? && user.has_trust_level?(TrustLevel[4])
       deleted = Post.sanitize_sql_array(["(#{deleted} OR posts.deleted_by_id = ?)", user.id])
+    elsif in_own_content_deletion_group?
+      deleted =
+        Post.sanitize_sql_array(
+          ["(#{deleted} OR (posts.user_id = ? AND posts.deleted_by_id = ?))", user.id, user.id],
+        )
     end
 
     return deleted if can_see_all_hidden_posts?

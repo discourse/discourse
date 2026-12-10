@@ -810,7 +810,13 @@ class TopicsController < ApplicationController
       force_destroy: force_destroy,
     ).destroy
 
-    render body: nil
+    if !force_destroy && guardian.in_own_content_deletion_group? &&
+         guardian.can_see_own_soft_deleted_topic?(topic.reload) &&
+         guardian.can_recover_topic?(topic)
+      render json: { can_recover_own_deleted_topic: true }
+    else
+      render body: nil
+    end
   rescue Discourse::InvalidAccess
     render_json_error I18n.t("delete_topic_failed")
   end

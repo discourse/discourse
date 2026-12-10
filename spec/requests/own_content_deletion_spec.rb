@@ -1,0 +1,541 @@
+# frozen_string_literal: true
+
+RSpec.describe "Immediate own-content deletion", type: :request do
+  fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
+  fab!(:ordinary_user) { Fabricate(:user, refresh_auto_groups: true) }
+  fab!(:trusted_peer) { Fabricate(:user, refresh_auto_groups: true) }
+  fab!(:trusted_group, :group)
+  fab!(:moderator)
+  fab!(:admin)
+
+  let(:topic) { create_post.topic }
+  let(:reply) { create_post(topic: topic, user: author) }
+
+  before do
+    SiteSetting.delete_removed_posts_after = 24
+    SiteSetting.edit_history_visible_to_public = true
+
+    trusted_group.add(author)
+    trusted_group.add(trusted_peer)
+
+    SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups =
+      trusted_group.id.to_s
+  end
+
+  it "allows an author to retrieve their personally deleted reply" do
+    PostDestroyer.new(author, reply).destroy
+
+    sign_in(author)
+
+    get "/posts/#{reply.id}.json"
+
+    expect(response.status).to eq(200)
+  end
+
+  it "allows an author to recover their personally deleted reply through the API" do
+    PostDestroyer.new(author, reply).destroy
+
+    sign_in(author)
+
+    put "/posts/#{reply.id}/recover.json"
+
+    expect(response.status).to eq(200)
+    expect(reply.reload).not_to be_trashed
+  end
+
+  it "includes an author's personally deleted reply in their own topic stream" do
+    PostDestroyer.new(author, reply).destroy
+
+    sign_in(author)
+
+    get "/t/#{topic.id}.json"
+
+    expect(response.status).to eq(200)
+    expect(response.parsed_body.dig("post_stream", "stream")).to include(reply.id)
+  end
+
+  it "allows an author to view and recover their personally deleted topic" do
+    first_post = create_post(user: author)
+    own_topic = first_post.topic
+
+    PostDestroyer.new(author, first_post).destroy
+
+    sign_in(author)
+
+    get "/t/#{own_topic.id}.json"
+
+    expect(response.status).to eq(200)
+
+    put "/t/#{own_topic.id}/recover.json"
+
+    expect(response.status).to eq(200)
+    expect(own_topic.reload).not_to be_trashed
+    expect(first_post.reload).not_to be_trashed
+  end
+
+  it "excludes deleted replies from ordinary users' topic streams" do
+    PostDestroyer.new(author, reply).destroy
+
+    sign_in(ordinary_user)
+
+    get "/t/#{topic.id}.json"
+
+    expect(response.status).to eq(200)
+    expect(response.parsed_body.dig("post_stream", "stream")).not_to include(reply.id)
+
+    get "/posts/#{reply.id}.json"
+
+    expect(response.status).to eq(404)
+  end
+
+  it "does not expose deleted replies to anonymous users" do
+    PostDestroyer.new(author, reply).destroy
+
+    get "/posts/#{reply.id}.json"
+
+    expect(response.status).to eq(404)
+  end
+
+  it "does not expose another author's deleted reply to members of the same trusted group" do
+    PostDestroyer.new(author, reply).destroy
+
+    sign_in(trusted_peer)
+
+    get "/posts/#{reply.id}.json"
+
+    expect(response.status).to eq(404)
+
+    put "/posts/#{reply.id}/recover.json"
+
+    expect(response.status).to eq(404)
+    expect(reply.reload).to be_trashed
+  end
+
+  it "does not allow authors to retrieve or recover replies deleted by moderators" do
+    PostDestroyer.new(moderator, reply).destroy
+
+    sign_in(author)
+
+    get "/posts/#{reply.id}.json"
+
+    expect(response.status).to eq(404)
+
+    put "/posts/#{reply.id}/recover.json"
+
+    expect(response.status).to eq(404)
+    expect(reply.reload).to be_trashed
+  end
+
+  context "when explicitly requesting topic stream posts" do
+    before do
+      PostDestroyer.new(author, reply).destroy
+      reply.reload
+    end
+
+    it "includes an author's withdrawn reply when explicitly requested" do
+      sign_in(author)
+
+      get "/t/#{topic.id}/posts.json",
+          params: { post_ids: [topic.first_post.id, reply.id] }
+
+      expect(response.status).to eq(200)
+
+      ids = response.parsed_body.dig("post_stream", "posts").map { |p| p["id"] }
+
+      expect(ids).to include(reply.id)
+    end
+
+    it "excludes withdrawn replies from ordinary users' explicit requests" do
+      sign_in(ordinary_user)
+
+      get "/t/#{topic.id}/posts.json",
+          params: { post_ids: [topic.first_post.id, reply.id] }
+
+      expect(response.status).to eq(200)
+
+      ids = response.parsed_body.dig("post_stream", "posts").map { |p| p["id"] }
+
+      expect(ids).to include(topic.first_post.id)
+      expect(ids).not_to include(reply.id)
+    end
+
+    it "does not allow trusted peers to bypass visibility using show_deleted" do
+      sign_in(trusted_peer)
+
+      get "/t/#{topic.id}/posts.json",
+          params: {
+            post_ids: [topic.first_post.id, reply.id],
+            show_deleted: true,
+          }
+
+      expect(response.status).to eq(200)
+
+      ids = response.parsed_body.dig("post_stream", "posts").map { |p| p["id"] }
+
+      expect(ids).to include(topic.first_post.id)
+      expect(ids).not_to include(reply.id)
+    end
+
+    it "excludes withdrawn replies from anonymous explicit requests" do
+      get "/t/#{topic.id}/posts.json",
+          params: { post_ids: [topic.first_post.id, reply.id] }
+
+      expect(response.status).to eq(200)
+
+      ids = response.parsed_body.dig("post_stream", "posts").map { |p| p["id"] }
+
+      expect(ids).not_to include(reply.id)
+    end
+  end
+
+  it "returns a recovery navigation flag when an eligible author deletes their topic" do
+    first_post = create_post(user: author)
+
+    sign_in(author)
+
+    delete "/t/#{first_post.topic_id}.json"
+
+    expect(response.status).to eq(200)
+    expect(first_post.topic.reload).to be_trashed
+    expect(response.parsed_body).to include("can_recover_own_deleted_topic" => true)
+  end
+
+  it "preserves the existing topic deletion response for ordinary authors" do
+    first_post = create_post(user: ordinary_user)
+
+    sign_in(ordinary_user)
+
+    delete "/t/#{first_post.topic_id}.json"
+
+    expect(response.status).to eq(200)
+    expect(response.body).to be_blank
+    expect(first_post.reload).not_to be_trashed
+    expect(first_post.user_deleted).to be_truthy
+  end
+
+  it "immediately soft-deletes an eligible author's reply through the API" do
+    original_raw = reply.raw
+    sign_in(author)
+
+    delete "/posts/#{reply.id}.json"
+
+    expect(response.status).to eq(200)
+    expect(reply.reload).to be_trashed
+    expect(reply.deleted_by_id).to eq(author.id)
+    expect(reply.raw).to eq(original_raw)
+  end
+
+  context "with personal messages" do
+    let(:pm) do
+      Fabricate(
+        :private_message_topic,
+        user: ordinary_user,
+        recipient: author,
+      )
+    end
+
+    let(:pm_reply) do
+      Fabricate(:post, topic: pm, user: ordinary_user)
+      create_post(topic: pm, user: author)
+    end
+
+    before do
+      PostDestroyer.new(author, pm_reply).destroy
+      pm_reply.reload
+      expect(pm_reply).to be_trashed
+    end
+
+    it "allows authors to access their own withdrawn private replies" do
+      sign_in(author)
+
+      get "/posts/#{pm_reply.id}.json"
+
+      expect(response.status).to eq(200)
+    end
+
+    it "does not expose withdrawn private replies to other participants" do
+      sign_in(ordinary_user)
+
+      get "/posts/#{pm_reply.id}.json"
+      expect(response.status).to eq(404)
+
+      get "/private-posts.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["private_posts"].map { |p| p["id"] })
+        .not_to include(pm_reply.id)
+    end
+
+    it "does not grant private message access to trusted peers" do
+      sign_in(trusted_peer)
+
+      get "/posts/#{pm_reply.id}.json"
+      expect(response.status).to eq(404)
+
+      put "/posts/#{pm_reply.id}/recover.json"
+      expect(response.status).to eq(404)
+
+      expect(pm_reply.reload).to be_trashed
+    end
+
+    it "revokes withdrawn reply access when the author loses message access" do
+      pm.topic_allowed_users.find_by!(user_id: author.id).destroy!
+      pm.reload
+      author.reload
+      pm_reply.reload
+
+      guardian = Guardian.new(author)
+
+      expect(guardian.can_see_post?(pm_reply)).to be_falsey
+      expect(guardian.can_recover_post?(pm_reply)).to be_falsey
+
+      sign_in(author)
+
+      get "/posts/#{pm_reply.id}.json"
+      expect(response.status).to eq(404)
+
+      put "/posts/#{pm_reply.id}/recover.json"
+      expect(response.status).to eq(404)
+
+      expect(pm_reply.reload).to be_trashed
+    end
+  end
+
+  context "with restricted categories" do
+    fab!(:private_group, :group)
+    fab!(:private_category) do
+      Fabricate(:private_category, group: private_group)
+    end
+
+    before do
+      private_group.add(author)
+      private_group.add(ordinary_user)
+    end
+
+    it "does not override category access restrictions for withdrawn replies" do
+      first_post = create_post(
+        user: ordinary_user,
+        category: private_category.id,
+      )
+
+      own_reply = create_post(
+        topic: first_post.topic,
+        user: author,
+      )
+
+      PostDestroyer.new(author, own_reply).destroy
+
+      expect(own_reply.reload).to be_trashed
+      expect(Guardian.new(author).can_see_post?(own_reply)).to be_truthy
+
+      private_group.remove(author)
+      author.reload
+
+      guardian = Guardian.new(author)
+
+      expect(guardian.can_see_post?(own_reply)).to be_falsey
+      expect(guardian.can_recover_post?(own_reply)).to be_falsey
+
+      sign_in(author)
+
+      get "/posts/#{own_reply.id}.json"
+      expect(response.status).to eq(404)
+
+      put "/posts/#{own_reply.id}/recover.json"
+      expect(response.status).to eq(404)
+
+      expect(own_reply.reload).to be_trashed
+    end
+
+    it "does not override category access restrictions for withdrawn topics" do
+      first_post = create_post(
+        user: author,
+        category: private_category.id,
+      )
+
+      own_topic = first_post.topic
+
+      PostDestroyer.new(author, first_post).destroy
+
+      expect(own_topic.reload).to be_trashed
+      expect(Guardian.new(author).can_see_topic?(own_topic)).to be_truthy
+
+      private_group.remove(author)
+      author.reload
+
+      guardian = Guardian.new(author)
+
+      expect(guardian.can_see_topic?(own_topic)).to be_falsey
+      expect(guardian.can_recover_topic?(own_topic)).to be_falsey
+
+      sign_in(author)
+
+      get "/t/#{own_topic.id}.json"
+      expect(response.status).to eq(404)
+
+      expect(own_topic.reload).to be_trashed
+    end
+  end
+
+  context "when content has been withdrawn" do
+    before do
+      PostDestroyer.new(author, reply).destroy
+      reply.reload
+    end
+
+    it "does not allow authors to delete their already withdrawn replies again" do
+      expect(Guardian.new(author).can_delete_post?(reply)).to be_falsey
+    end
+
+    it "does not allow authors to edit their withdrawn replies" do
+      expect(Guardian.new(author).can_edit_post?(reply)).to be_falsey
+    end
+
+    it "does not grant permanent deletion permission" do
+      SiteSetting.can_permanently_delete = true
+
+      expect(
+        Guardian.new(author).can_permanently_delete_post?(reply),
+      ).to be_falsey
+    end
+
+    it "does not allow withdrawn replies to be edited through the API" do
+      original_raw = reply.raw
+
+      sign_in(author)
+
+      put "/posts/#{reply.id}.json",
+          params: { post: { raw: "Unauthorized modification of withdrawn content." } }
+
+      expect(response.status).to eq(404)
+      expect(reply.reload.raw).to eq(original_raw)
+    end
+
+    it "revokes access and recovery when the author leaves the trusted group" do
+      trusted_group.remove(author)
+      author.reload
+
+      guardian = Guardian.new(author)
+
+      expect(guardian.can_see_post?(reply)).to be_falsey
+      expect(guardian.can_recover_post?(reply)).to be_falsey
+
+      sign_in(author)
+
+      get "/posts/#{reply.id}.json"
+      expect(response.status).to eq(404)
+
+      put "/posts/#{reply.id}/recover.json"
+      expect(response.status).to eq(404)
+
+      get "/t/#{topic.id}.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("post_stream", "stream")).not_to include(reply.id)
+
+      expect(reply.reload).to be_trashed
+    end
+  end
+
+  context "with revision history" do
+    let(:revision) do
+      reply.revise(
+        author,
+        { raw: "A revised version containing private withdrawn content." },
+        force_new_version: true,
+      )
+
+      reply.revisions.last
+    end
+
+    before do
+      revision
+      PostDestroyer.new(author, reply).destroy
+      reply.reload
+    end
+
+    it "does not expose withdrawn revision history to ordinary users" do
+      sign_in(ordinary_user)
+
+      get "/posts/#{reply.id}/revisions/#{revision.number}.json"
+
+      expect(response.status).to eq(404)
+    end
+
+    it "does not expose withdrawn revision history to trusted peers" do
+      sign_in(trusted_peer)
+
+      get "/posts/#{reply.id}/revisions/#{revision.number}.json"
+
+      expect(response.status).to eq(404)
+    end
+
+    it "does not expose withdrawn revision history to anonymous users" do
+      get "/posts/#{reply.id}/revisions/#{revision.number}.json"
+
+      expect(response.status).to eq(404)
+    end
+
+    it "allows authors to access their own withdrawn revision history" do
+      sign_in(author)
+
+      get "/posts/#{reply.id}/revisions/#{revision.number}.json"
+
+      expect(response.status).to eq(200)
+    end
+
+    it "does not grant ordinary users revision-history permission" do
+      guardian = Guardian.new(ordinary_user)
+
+      expect(guardian.can_view_edit_history?(reply)).to be_falsey
+      revision.reload
+      revision.post = reply
+
+      expect(guardian.can_see_post_revision?(revision)).to be_falsey
+    end
+
+    it "does not grant trusted peers revision-history permission" do
+      guardian = Guardian.new(trusted_peer)
+
+      expect(guardian.can_view_edit_history?(reply)).to be_falsey
+      revision.reload
+      revision.post = reply
+
+      expect(guardian.can_see_post_revision?(revision)).to be_falsey
+    end
+
+    it "preserves staff revision-history permission" do
+      guardian = Guardian.new(admin)
+
+      expect(guardian.can_view_edit_history?(reply)).to be_truthy
+      revision.reload
+      revision.post = reply
+
+      expect(guardian.can_see_post_revision?(revision)).to be_truthy
+    end
+  end
+
+  it "preserves revision records and staff access to deleted content" do
+    reply.revise(
+      author,
+      { raw: "This is a revised version of the original reply." },
+      force_new_version: true,
+    )
+
+    revision = reply.revisions.last
+
+    expect(revision).to be_present
+
+    PostDestroyer.new(author, reply).destroy
+
+    expect(PostRevision.exists?(revision.id)).to eq(true)
+
+    sign_in(admin)
+
+    get "/posts/#{reply.id}.json"
+
+    expect(response.status).to eq(200)
+
+    get "/posts/#{reply.id}/revisions/#{revision.number}.json"
+
+    expect(response.status).to eq(200)
+  end
+end

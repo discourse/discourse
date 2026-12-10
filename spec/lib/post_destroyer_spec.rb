@@ -148,6 +148,127 @@ RSpec.describe PostDestroyer do
     end
   end
 
+  describe "immediate own-content deletion" do
+    fab!(:trusted_author) { Fabricate(:user, refresh_auto_groups: true) }
+    fab!(:ordinary_author) { Fabricate(:user, refresh_auto_groups: true) }
+    fab!(:trusted_group, :group)
+
+    before do
+      SiteSetting.delete_removed_posts_after = 24
+      trusted_group.add(trusted_author)
+      SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups =
+        trusted_group.id.to_s
+    end
+
+    it "immediately soft-deletes an eligible author's own reply" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      original_raw = reply.raw
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(reply.deleted_by_id).to eq(trusted_author.id)
+      expect(reply.raw).to eq(original_raw)
+    end
+
+    it "immediately soft-deletes an eligible author's own topic" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      PostDestroyer.new(trusted_author, first_post).destroy
+
+      expect(first_post.reload.deleted_at).to be_present
+      expect(topic.reload.deleted_at).to be_present
+    end
+
+    it "allows an author to recover their immediately deleted reply" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      original_raw = reply.raw
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(Guardian.new(trusted_author).can_recover_post?(reply)).to be_truthy
+
+      PostDestroyer.new(trusted_author, reply).recover
+
+      expect(reply.reload.deleted_at).to be_nil
+      expect(reply.raw).to eq(original_raw)
+    end
+
+    it "allows an author to recover their immediately deleted topic" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      PostDestroyer.new(trusted_author, first_post).destroy
+
+      expect(topic.reload.deleted_at).to be_present
+      expect(Guardian.new(trusted_author).can_recover_topic?(topic)).to be_truthy
+
+      PostDestroyer.new(trusted_author, first_post).recover
+
+      expect(first_post.reload.deleted_at).to be_nil
+      expect(topic.reload.deleted_at).to be_nil
+    end
+
+    it "does not allow an author to recover their post deleted by a moderator" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+
+      PostDestroyer.new(moderator, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(reply.deleted_by_id).to eq(moderator.id)
+      expect(Guardian.new(trusted_author).can_recover_post?(reply)).to be_falsey
+    end
+
+    it "does not allow a trusted author to recover another author's deleted reply" do
+      reply = create_post(topic: post.topic, user: ordinary_author)
+
+      PostDestroyer.new(moderator, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(Guardian.new(trusted_author).can_recover_post?(reply)).to be_falsey
+    end
+
+    it "revokes additional recovery permission when the group setting is cleared" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = ""
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(Guardian.new(trusted_author).can_recover_post?(reply)).to be_falsey
+    end
+
+    it "preserves ordinary delayed deletion for other authors" do
+      reply = create_post(topic: post.topic, user: ordinary_author)
+
+      PostDestroyer.new(ordinary_author, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_nil
+      expect(reply.user_deleted?).to eq(true)
+      expect(reply.raw).to eq(I18n.t("js.post.deleted_by_author_simple"))
+    end
+
+    it "does not grant permission to delete another author's reply" do
+      reply = create_post(topic: post.topic, user: ordinary_author)
+      guardian = Guardian.new(trusted_author)
+
+      expect(guardian.can_delete_post?(reply)).to be_falsey
+      expect(guardian.can_delete_all_posts_and_topics?).to be_falsey
+    end
+
+    it "preserves restrictions on deleting topics containing other users' replies" do
+      first_post = create_post(user: trusted_author)
+      create_post(topic: first_post.topic, user: ordinary_author)
+
+      expect(
+        Guardian.new(trusted_author).can_delete_topic?(first_post.topic.reload),
+      ).to be_falsey
+    end
+  end
+
   describe "recovery and user actions" do
     it "recreates user actions" do
       reply = create_post(topic: post.topic)

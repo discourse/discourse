@@ -3101,6 +3101,11 @@ trust:
     default: false
     client: true
     area: "trust_levels"
+  immediately_delete_own_posts_and_topics_allowed_groups:
+    default: ""
+    type: group_list
+    disallowed_groups: "4"
+    area: "group_permissions"
   delete_all_posts_and_topics_allowed_groups:
     default: "1|2" # auto group admins, moderators
     mandatory_values: "1|2" # auto group admins, moderators
