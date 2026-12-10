@@ -39,6 +39,24 @@ RSpec.describe "Documentation sidebar organization" do
     expect(completed.map { |sections| sections.pluck("text") }).to eq([%w[Setup Reference]])
   end
 
+  it "publishes an empty documentation index once on category creation" do
+    messages =
+      MessageBus.track_publish("/categories") do
+        post "/categories.json",
+             params: {
+               name: "Empty guides",
+               category_type: "documentation",
+             },
+             as: :json
+      end
+
+    expect(response).to be_successful
+    created_category = Category.find_by!(name: "Empty guides")
+    expect(created_category.documentation_index).to be_mode_direct
+    published = messages.flat_map { |message| message.data.fetch(:categories, []) }
+    expect(published.count { |data| data[:id] == created_category.id }).to eq(1)
+  end
+
   it "rolls back category creation when the initial index is invalid" do
     expect {
       post "/categories.json",

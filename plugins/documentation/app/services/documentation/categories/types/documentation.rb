@@ -135,18 +135,30 @@ module Documentation
           private
 
           def initialize_index(category, sections, guardian)
+            # The category save already schedules a post-commit broadcast of the completed index.
             if sections.nil? || sections == []
               CategoryIndexManager.call!(
                 params: {
                   category_id: category.id,
                   topic_id: Index::INDEX_TOPIC_ID_DIRECT,
                 },
+                options: {
+                  publish_changes: false,
+                },
               )
             else
               unless guardian.is_admin? && guardian.can_see?(category)
                 raise Discourse::InvalidAccess
               end
-              IndexSaver.call(params: { category_id: category.id, sections: sections.as_json }) do
+              IndexSaver.call(
+                params: {
+                  category_id: category.id,
+                  sections: sections.as_json,
+                },
+                options: {
+                  publish_changes: false,
+                },
+              ) do
                 on_failed_step(:parse_and_validate_sections) do |step|
                   raise Discourse::InvalidParameters.new(step.error)
                 end

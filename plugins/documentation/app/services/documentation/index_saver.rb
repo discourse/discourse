@@ -4,6 +4,8 @@ module Documentation
   class IndexSaver
     include Service::Base
 
+    options { attribute :publish_changes, :boolean, default: true }
+
     params do
       attribute :category_id, :integer
       attribute :sections
@@ -262,7 +264,9 @@ module Documentation
       built_sections.present? || index&.destroyed?
     end
 
-    def publish_changes(category:)
+    def publish_changes(category:, options:)
+      return unless options.publish_changes
+
       Documentation::Action::PublishSidebarChanges.call(category_ids: [category.id])
     end
 
