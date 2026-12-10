@@ -24,13 +24,15 @@ import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import { bind } from "discourse/lib/decorators";
 import { isRailsTesting } from "discourse/lib/environment";
 import renderFormTemplate, {
-  getFormTemplateObject,
+  collectFormTemplateAnswers,
+  initializeFormTemplateAnswers,
 } from "discourse/lib/form-template-validation";
 import { shortDate } from "discourse/lib/formatter";
 import getURL from "discourse/lib/get-url";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 import { wantsNewWindow } from "discourse/lib/intercept-click";
 import discourseLater from "discourse/lib/later";
+import { deepEqual } from "discourse/lib/object";
 import { buildQuote } from "discourse/lib/quote";
 import { emojiUnescape } from "discourse/lib/text";
 import { applyValueTransformer } from "discourse/lib/transformer";
@@ -158,6 +160,7 @@ export default class ComposerService extends Service {
 
   #formTemplateUploads = trackedSet();
   #renderingForm = false;
+  #formTemplateReady = false;
 
   #onSaved = null;
 
@@ -246,7 +249,10 @@ export default class ComposerService extends Service {
   }
 
   get formTemplateInitialValues() {
-    return this._formTemplateInitialValues;
+    return (
+      this.model?.currentFormTemplateDraft?.answers ??
+      this._formTemplateInitialValues
+    );
   }
 
   set formTemplateInitialValues(values) {
@@ -343,8 +349,11 @@ export default class ComposerService extends Service {
     return NEW_PRIVATE_MESSAGE_KEY + "_" + new Date().getTime();
   }
 
-  @computed("model.category", "skipFormTemplate")
+  @computed("model.category", "model.formSubmission", "skipFormTemplate")
   get formTemplateIds() {
+    if (this.model?.formSubmission) {
+      return [this.model.formSubmission.template_id];
+    }
     if (!this.siteSettings.enable_form_templates || this.skipFormTemplate) {
       return null;
     }
@@ -356,7 +365,7 @@ export default class ComposerService extends Service {
     return (
       this.formTemplateIds?.length > 0 &&
       !this.get("model.replyingToTopic") &&
-      !this.get("model.editingPost")
+      (!this.get("model.editingPost") || !!this.model.formSubmission)
     );
   }
 
@@ -809,13 +818,57 @@ export default class ComposerService extends Service {
     return this.model?.composeState && this.model?.composeState !== "closed";
   }
 
+  get #untouchedForm() {
+    return (
+      this.hasFormTemplate &&
+      !this.model.anyDirty &&
+      !this.model.hasSavedFormTemplateDraft
+    );
+  }
+
   @observes("showPreview", "allowPreview")
   previewVisibilityChanged() {
     this.appEvents.trigger("composer:preview-toggled", this.isPreviewVisible);
   }
 
   @action
+  initializeFormTemplateDraft() {
+    initializeFormTemplateAnswers(
+      document.querySelector("#form-template-form"),
+      this.selectedFormTemplate,
+      this.model.currentFormTemplateDraft?.answers ?? null
+    );
+    this.#formTemplateReady = true;
+  }
+
+  captureFormTemplateDraft() {
+    if (
+      !this.#formTemplateReady ||
+      !this.hasFormTemplate ||
+      !this.selectedFormTemplate
+    ) {
+      return;
+    }
+    const values = collectFormTemplateAnswers(
+      document.querySelector("#form-template-form"),
+      this.selectedFormTemplate,
+      false
+    );
+    if (!values) {
+      return;
+    }
+    const draft = { id: this.model.formTemplateId, answers: values };
+    if (!this.model.currentFormTemplateDraft) {
+      this.model.set("originalFormTemplateDraft", draft);
+    }
+    if (!deepEqual(this.model.formTemplateDraft, draft)) {
+      this.model.set("formTemplateDraft", draft);
+    }
+  }
+
+  @action
   onSelectFormTemplate(formTemplate, id) {
+    this.#formTemplateReady = false;
     this.selectedFormTemplate = formTemplate;
     this.model.set("formTemplateId", id);
   }
@@ -1348,7 +1401,9 @@ export default class ComposerService extends Service {
           document.querySelector("#form-template-form"),
           this.selectedFormTemplate,
           templateId,
-          categoryId
+          categoryId,
+          true,
+          model.formSubmission ? model.post.id : undefined
         );
         if (
           model !== this.model ||
@@ -1869,6 +1924,7 @@ export default class ComposerService extends Service {
   }
 
   cancelComposer() {
+    this.captureFormTemplateDraft();
     this.skipAutoSave = true;
 
     cancel(this._saveDraftDebounce);
@@ -1915,6 +1971,7 @@ export default class ComposerService extends Service {
   }
 
   saveAndCloseComposer() {
+    this.captureFormTemplateDraft();
     if (!this.model.anyDirty) {
       return this.cancelComposer();
     }
@@ -1977,6 +2034,8 @@ export default class ComposerService extends Service {
       _allowPreview: null,
       formTemplateInitialValues: undefined,
     });
+    this.#formTemplateReady = false;
+    this.selectedFormTemplate = null;
 
     this.composerActionState.clear();
 
@@ -1991,6 +2050,11 @@ export default class ComposerService extends Service {
   @bind
   _beaconSaveDraft() {
     if (!this._saveDraftDebounce || !this.model || !this.model.canSaveDraft) {
+      return;
+    }
+
+    this.captureFormTemplateDraft();
+    if (this.#untouchedForm) {
       return;
     }
 
@@ -2170,13 +2234,9 @@ export default class ComposerService extends Service {
     if (this.model.draftSaving) {
       this._saveDraftDebounce = discourseLater(this, this._saveDraft, 2000);
     } else {
-      // This is a temporary solution to avoid losing the current form template state
-      // until we have a proper draft system for these forms
-      if (this.hasFormTemplate) {
-        const form = document.querySelector("#form-template-form");
-        if (form) {
-          this.set("formTemplateInitialValues", getFormTemplateObject(form));
-        }
+      this.captureFormTemplateDraft();
+      if (this.#untouchedForm) {
+        return;
       }
 
       this._saveDraftPromise = this.model
@@ -2198,7 +2258,7 @@ export default class ComposerService extends Service {
     }
   }
 
-  @observes("model.reply", "model.title")
+  @observes("model.reply", "model.title", "model.formTemplateDraft")
   _shouldSaveDraft() {
     if (
       this.model &&

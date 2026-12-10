@@ -11,6 +11,7 @@ import type DialogService from "discourse/dialog-holder/services/dialog";
 import type { AjaxError } from "discourse/lib/ajax";
 import { extractError, throwAjaxError } from "discourse/lib/ajax-error";
 import { tinyAvatar } from "discourse/lib/avatar-utils";
+import { deepEqual } from "discourse/lib/object";
 import { QUOTE_REGEXP } from "discourse/lib/quote";
 import { serializeTags } from "discourse/lib/serialize-tags";
 import { prioritizeNameFallback } from "discourse/lib/settings";
@@ -22,7 +23,10 @@ import { emailValid, escapeExpression } from "discourse/lib/utilities";
 import type Archetype from "discourse/models/archetype";
 import Category from "discourse/models/category";
 import Draft from "discourse/models/draft";
-import type Post from "discourse/models/post";
+import type {
+  default as Post,
+  PostFormSubmission,
+} from "discourse/models/post";
 import RestModel, {
   type RestModelAttrs,
   type RestModelClass,
@@ -68,6 +72,11 @@ export interface ComposerSaveOptions {
   editReason?: string | null;
 }
 
+export interface ComposerFormTemplateDraft {
+  id?: number;
+  answers: Record<string, unknown>;
+}
+
 /** Runtime-assigned data; plugins augment this interface with their own fields. */
 export interface ComposerFields {
   action?: string;
@@ -96,7 +105,12 @@ export interface ComposerFields {
   hasTargetGroups?: boolean;
   warningsDisabled?: boolean;
   formTemplateId?: number;
-  /** JSON of the form template id and answers, sent when creating the post. */
+  formTemplateDraft?: ComposerFormTemplateDraft | null;
+  originalFormTemplateDraft?: ComposerFormTemplateDraft | null;
+  originalFormDigest?: string | null;
+  hasSavedFormTemplateDraft?: boolean;
+  formSubmission?: PostFormSubmission | null;
+  /** The JSON-encoded answers sent as form_template_data. */
   formTemplateData?: string | null;
   composerHeight?: string | number;
   _hasTopicTemplates?: boolean;
@@ -137,6 +151,10 @@ export interface ComposerOpenOptions {
   original_text?: string | null;
   original_title?: string | null;
   original_tags?: ComposerTags | null;
+  formTemplateId?: number;
+  formTemplateDraft?: ComposerFormTemplateDraft | null;
+  originalFormTemplateDraft?: ComposerFormTemplateDraft | null;
+  originalFormDigest?: string | null;
   reply_to_post_number?: number | null;
   reply_to_user?: ComposerReplyToUser | null;
   [key: string]: unknown;
@@ -198,6 +216,9 @@ const CLOSED = "closed",
     locale: "locale",
   },
   _update_serializer: Record<string, string> = {
+    form_template_data: "formTemplateData",
+    original_form_answers: "originalFormAnswers",
+    original_form_digest: "originalFormDigest",
     raw: "reply",
     topic_id: "topic.id",
     original_text: "originalText",
@@ -213,6 +234,9 @@ const CLOSED = "closed",
     locale: "locale",
   },
   _draft_serializer: Record<string, string> = {
+    formTemplateDraft: "formTemplateDraft",
+    originalFormTemplateDraft: "originalFormTemplateDraft",
+    originalFormDigest: "originalFormDigest",
     reply: "reply",
     action: "action",
     title: "title",
@@ -552,9 +576,51 @@ export default class Composer extends RestModel {
     );
   }
 
-  @computed("reply", "originalText")
+  @computed(
+    "reply",
+    "originalText",
+    "formTemplateDraft",
+    "originalFormTemplateDraft",
+    "formSubmission",
+    "category"
+  )
   get replyDirty() {
+    const formDraft = this.activeFormTemplateDraft;
+    if (formDraft) {
+      return !deepEqual(formDraft, this.originalFormTemplateDraft);
+    }
     return (this.reply || "").trim() !== (this.originalText || "").trim();
+  }
+
+  /** The form draft, unless it belongs to a form the current category no longer offers. */
+  get activeFormTemplateDraft() {
+    const formDraft = this.formTemplateDraft;
+    if (
+      formDraft &&
+      (this.formSubmission ||
+        this.category?.form_template_ids?.some(
+          (id) => String(id) === String(formDraft.id)
+        ))
+    ) {
+      return formDraft;
+    }
+  }
+
+  get currentFormTemplateDraft() {
+    const draft = this.formTemplateDraft;
+    if (draft && String(draft.id) === String(this.formTemplateId)) {
+      return draft;
+    }
+  }
+
+  get originalFormAnswers() {
+    if (
+      !this.originalFormDigest &&
+      this.formSubmission &&
+      this.originalFormTemplateDraft
+    ) {
+      return JSON.stringify(this.originalFormTemplateDraft.answers);
+    }
   }
 
   @computed("title", "originalTitle")
@@ -1014,7 +1080,10 @@ export default class Composer extends RestModel {
     "reply",
     "titleLengthValid",
     "replyLength",
-    "minimumPostLength"
+    "minimumPostLength",
+    "formTemplateDraft",
+    "formSubmission",
+    "category"
   )
   get canSaveDraft() {
     if (this.action === Composer.ADD_TRANSLATION) {
@@ -1027,6 +1096,10 @@ export default class Composer extends RestModel {
 
     if (this.disableDrafts) {
       return false;
+    }
+
+    if (this.activeFormTemplateDraft) {
+      return true;
     }
 
     // Title is only edited when editing topic OP or making a new topic.
@@ -1215,6 +1288,13 @@ export default class Composer extends RestModel {
 
   clearState() {
     this.setProperties({
+      formTemplateDraft: null,
+      hasSavedFormTemplateDraft: false,
+      originalFormTemplateDraft: null,
+      originalFormDigest: null,
+      formTemplateData: null,
+      formSubmission: null,
+      formTemplateId: null,
       originalText: null,
       originalTitle: null,
       originalTags: null,
@@ -1305,6 +1385,8 @@ export default class Composer extends RestModel {
     // user clicked "overwrite edits" button
     if (this.editConflict) {
       delete props.original_text;
+      delete props.original_form_answers;
+      delete props.original_form_digest;
       delete props.original_title;
       delete props.original_tags;
     }
@@ -1525,7 +1607,12 @@ export default class Composer extends RestModel {
   }
 
   serializeDraftData() {
-    return this.serialize(_draft_serializer);
+    const data = this.serialize(_draft_serializer);
+    if (this.originalFormDigest) {
+      delete data.originalFormTemplateDraft;
+      delete data.original_text;
+    }
+    return data;
   }
 
   saveDraft() {
@@ -1546,6 +1633,9 @@ export default class Composer extends RestModel {
       { forceSave: this.draftForceSave }
     )
       .then((result) => {
+        if (this.formTemplateDraft) {
+          this.set("hasSavedFormTemplateDraft", true);
+        }
         if ("draft_sequence" in result) {
           this.set("draftSequence", result.draft_sequence);
         }
@@ -1651,6 +1741,13 @@ export default class Composer extends RestModel {
     }
 
     this.setProperties({
+      formSubmission: null,
+      formTemplateData: null,
+      formTemplateDraft: opts.formTemplateDraft,
+      hasSavedFormTemplateDraft: !!opts.formTemplateDraft,
+      originalFormTemplateDraft: opts.originalFormTemplateDraft,
+      originalFormDigest: opts.originalFormDigest,
+      formTemplateId: opts.formTemplateDraft?.id || opts.formTemplateId,
       draftKey: opts.draftKey,
       draftSequence: opts.draftSequence,
       composeState: opts.composerState || OPEN,
@@ -1740,6 +1837,9 @@ export default class Composer extends RestModel {
 
       promise = promise.then(async () => {
         // Legacy postId loading does not populate opts.post; preserve that edit-path assumption.
+        // A post that left form mode comes back without form_submission, and the store
+        // only merges keys it receives, so a cached copy would keep the stale form.
+        opts.post!.set("form_submission", undefined);
         const post = await this.store.find("post", opts.post!.id);
         // When a draft is being restored, `opts` already carries the
         // composer's saved `reply_to_*` state (see `_draft_serializer`).
@@ -1788,6 +1888,26 @@ export default class Composer extends RestModel {
       this.set("reply", opts.quote);
       this.set("originalText", opts.quote);
     }
+
+    promise = promise.then(() => {
+      if (isEdit(opts.action) && this.post?.form_submission) {
+        const submission = this.post.form_submission;
+        const draft = {
+          id: submission.template_id,
+          answers: submission.answers,
+        };
+        this.setProperties({
+          formSubmission: submission,
+          formTemplateId: submission.template_id,
+          formTemplateDraft: opts.formTemplateDraft || draft,
+          originalFormTemplateDraft: opts.originalFormTemplateDraft || draft,
+          // Older drafts carry the original answers for conflict detection.
+          originalFormDigest:
+            opts.originalFormDigest ||
+            (opts.originalFormTemplateDraft ? null : submission.digest),
+        });
+      }
+    });
 
     if (opts.title) {
       this.set("title", opts.title);

@@ -6,10 +6,7 @@ import { dasherize } from "@ember/string";
 import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
 import { bind } from "discourse/lib/decorators";
-import {
-  autoTrackedArray,
-  resettableTracked,
-} from "discourse/lib/tracked-tools";
+import { resettableTracked } from "discourse/lib/tracked-tools";
 import {
   authorizedExtensions,
   authorizesAllExtensions,
@@ -20,9 +17,15 @@ import {
   isVideo,
 } from "discourse/lib/uploads";
 import UppyUpload from "discourse/lib/uppy/uppy-upload";
+import DButton from "discourse/ui-kit/d-button";
+import DCookText from "discourse/ui-kit/d-cook-text";
 import DPickFilesButton from "discourse/ui-kit/d-pick-files-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+
+function mediaFilename(markdown) {
+  return /^!\[(.*)\|(?:\d+x\d+|audio|video)\]\(/u.exec(markdown)?.[1];
+}
 
 function matchesFieldType(file, types) {
   const name = file.name.toLowerCase();
@@ -47,7 +50,6 @@ export default class FormTemplateFieldUpload extends Component {
   @service siteSettings;
 
   @resettableTracked uploadValue = this.args.value || "";
-  @autoTrackedArray uploadedFiles = [];
   fileUploadElementId = `${dasherize(this.args.id.toString())}-uploader`;
 
   uppyUpload = new UppyUpload(this, {
@@ -113,6 +115,18 @@ export default class FormTemplateFieldUpload extends Component {
     return this.fieldTypes?.length === 0;
   }
 
+  get uploads() {
+    return this.uploadValue ? this.uploadValue.split("\n").filter(Boolean) : [];
+  }
+
+  @action
+  removeUpload(index) {
+    const uploads = this.uploads;
+    uploads.splice(index, 1);
+    this.uploadValue = uploads.join("\n");
+    schedule("afterRender", () => this.args.onChange?.());
+  }
+
   @action
   handleReplaceText(oldVal, newVal) {
     if (!this.uploadValue?.includes(oldVal)) {
@@ -120,12 +134,6 @@ export default class FormTemplateFieldUpload extends Component {
     }
 
     this.uploadValue = this.uploadValue.replace(oldVal, newVal ?? "");
-
-    if (!newVal) {
-      this.uploadedFiles = this.uploadedFiles.filter((file) => {
-        return !oldVal.includes(file.short_url);
-      });
-    }
 
     schedule("afterRender", () => {
       this.args.onChange?.();
@@ -177,11 +185,8 @@ export default class FormTemplateFieldUpload extends Component {
   uploadDone(upload) {
     // If re-uploading, clear the existing file if multiple aren't allowed
     if (!this.args.attributes?.allow_multiple && this.uploadValue) {
-      this.uploadedFiles = [];
       this.uploadValue = "";
     }
-
-    this.uploadedFiles.push(upload);
 
     const uploadMarkdown = this.buildMarkdown(upload);
     if (this.uploadValue && this.uppyUpload.allowMultipleFiles) {
@@ -255,17 +260,24 @@ export default class FormTemplateFieldUpload extends Component {
         />
       {{/if}}
 
-      {{#if this.uploadedFiles}}
+      {{#if this.uploads}}
         <ul class="form-template-field__uploaded-files">
-          {{#each this.uploadedFiles as |file|}}
+          {{#each this.uploads as |upload index|}}
             <li>
-              {{dIcon "file"}}
-              <a
-                href={{file.url}}
-                rel="noopener noreferrer"
-                target="_blank"
-              >{{file.file_name}}</a>
-              <span>{{file.human_filesize}}</span>
+              <DCookText
+                class="form-template-field__upload-preview"
+                @rawText={{upload}}
+              />
+              {{#let (mediaFilename upload) as |filename|}}
+                {{#if filename}}<span>{{filename}}</span>{{/if}}
+              {{/let}}
+              <DButton
+                class="form-template-field__remove-upload"
+                @action={{fn this.removeUpload index}}
+                @disabled={{this.disabled}}
+                @icon="xmark"
+                @label="form_templates.upload_field.remove"
+              />
             </li>
           {{/each}}
         </ul>

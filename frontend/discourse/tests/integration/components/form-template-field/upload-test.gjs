@@ -1,5 +1,12 @@
 import { getOwner } from "@ember/owner";
-import { render, triggerEvent, waitFor, waitUntil } from "@ember/test-helpers";
+import {
+  click,
+  find,
+  render,
+  triggerEvent,
+  waitFor,
+  waitUntil,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import FormUpload from "discourse/components/form-template-field/upload";
@@ -14,6 +21,44 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
+    test("removes saved uploads individually", async function (assert) {
+      const value =
+        "[first.pdf|attachment](https://example.com/first.pdf) (1 KB)\n[second.pdf|attachment](https://example.com/second.pdf) (2 KB)";
+      const attributes = { allow_multiple: true };
+      const changed = [];
+      const onChange = () =>
+        changed.push(find("input[name='test-upload']").value);
+      await render(
+        <template>
+          <FormUpload
+            @attributes={{attributes}}
+            @id="test-upload"
+            @onChange={{onChange}}
+            @value={{value}}
+          />
+        </template>
+      );
+      assert
+        .dom(".form-template-field__uploaded-files li")
+        .exists({ count: 2 }, "saved uploads have separate controls");
+      await click(".form-template-field__remove-upload");
+      assert
+        .dom("input[name='test-upload']")
+        .hasValue(
+          value.split("\n")[1],
+          "removing one preserves the other upload"
+        );
+      await click(".form-template-field__remove-upload");
+      assert
+        .dom("input[name='test-upload']")
+        .hasValue("", "all uploads can be removed");
+      assert.deepEqual(
+        changed,
+        [value.split("\n")[1], ""],
+        "each removal notifies the composer after updating the input"
+      );
+    });
+
     test("rejects unsupported files once with the effective field types", async function (assert) {
       this.siteSettings.authorized_extensions = "png|txt|mp3";
       this.siteSettings.authorized_extensions_for_staff = "";
@@ -23,6 +68,9 @@ module(
         "alert"
       );
 
+      pretender.post("/uploads/lookup-urls", () =>
+        response([{ short_url: "upload://abc.txt", url: "/uploads/abc.txt" }])
+      );
       const requests = [];
       pretender.post("/uploads.json", (request) => {
         const file = request.requestBody.get("file");
