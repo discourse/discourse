@@ -1251,8 +1251,102 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       end
     end
 
+    it "preserves RAG attachments during User API key updates" do
+      DiscourseAi::Embeddings.stubs(:enabled?).returns(false)
+      chunk_settings = {
+        rag_chunk_tokens: ai_agent.rag_chunk_tokens,
+        rag_chunk_overlap_tokens: ai_agent.rag_chunk_overlap_tokens,
+      }
+      upload = Fabricate(:upload)
+      source =
+        RagDocumentSource.create!(target: ai_agent, url: "https://example.com/docs", upload: upload)
+      UploadReference.ensure_exist!(target: ai_agent, upload_ids: [upload.id])
+      fragment = Fabricate(:rag_document_fragment, target: ai_agent, upload:)
+      key = Fabricate(:user_api_key, user: admin, scopes: [UserApiKeyScope.new(name: "write")])
+
+      put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+          params: {
+            ai_agent: {
+              name: "UpdatedByUserAPI",
+              rag_uploads: [],
+              rag_chunk_tokens: chunk_settings[:rag_chunk_tokens] + 1,
+              rag_chunk_overlap_tokens: chunk_settings[:rag_chunk_overlap_tokens] + 1,
+              rag_document_sources_attributes: [
+                { id: source.id, _destroy: true },
+                { url: "https://example.com/new" },
+              ],
+            },
+          },
+          headers: {
+            "User-Api-Key" => key.key,
+          }
+
+      expect(response).to have_http_status(:ok)
+      expect(ai_agent.reload.name).to eq("UpdatedByUserAPI")
+      expect(ai_agent.rag_document_sources.pluck(:id)).to eq([source.id])
+      expect(source.reload.upload_id).to eq(upload.id)
+      expect(ai_agent.uploads.pluck(:id)).to eq([upload.id])
+      expect(RagDocumentFragment.exists?(fragment.id)).to eq(true)
+      expect(ai_agent).to have_attributes(chunk_settings)
+    end
+
     context "with scoped api key" do
-      it "allows updates with a properly scoped API key" do
+      it "preserves URL-backed RAG sources during scoped updates" do
+        upload = Fabricate(:upload)
+        source =
+          RagDocumentSource.create!(
+            target: ai_agent,
+            url: "https://example.com/docs",
+            upload: upload,
+          )
+        other_source = RagDocumentSource.create!(target: ai_agent, url: "https://example.com/other")
+        UploadReference.ensure_exist!(target: ai_agent, upload_ids: [upload.id])
+        fragment = Fabricate(:rag_document_fragment, target: ai_agent, upload:)
+        api_key = Fabricate(:api_key, user: admin, created_by: admin)
+        ApiKeyScope.create!(resource: "ai", action: "update_agents", api_key_id: api_key.id)
+
+        put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+            params: {
+              ai_agent: {
+                name: "UpdatedByAPI",
+                rag_document_sources_attributes: [
+                  { id: source.id, _destroy: true },
+                  {
+                    id: other_source.id,
+                    url: "https://example.com/changed",
+                    refresh_interval_hours: 48,
+                  },
+                  { url: "https://example.com/new" },
+                ],
+              },
+            },
+            headers: {
+              "Api-Key" => api_key.key,
+              "Api-Username" => admin.username,
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(ai_agent.reload.name).to eq("UpdatedByAPI")
+        expect(ai_agent.rag_document_sources.pluck(:id)).to contain_exactly(
+          source.id,
+          other_source.id,
+        )
+        expect(source.reload.upload_id).to eq(upload.id)
+        expect(other_source.reload.url).to eq("https://example.com/other")
+        expect(other_source.refresh_interval_hours).to eq(24)
+        expect(ai_agent.uploads.pluck(:id)).to eq([upload.id])
+        expect(RagDocumentFragment.exists?(fragment.id)).to eq(true)
+      end
+
+      it "allows updates with a properly scoped API key while preserving RAG attachments" do
+        DiscourseAi::Embeddings.stubs(:enabled?).returns(false)
+        chunk_settings = {
+          rag_chunk_tokens: ai_agent.rag_chunk_tokens,
+          rag_chunk_overlap_tokens: ai_agent.rag_chunk_overlap_tokens,
+        }
+        upload = Fabricate(:upload)
+        UploadReference.ensure_exist!(target: ai_agent, upload_ids: [upload.id])
+        fragment = Fabricate(:rag_document_fragment, target: ai_agent, upload:)
         api_key = Fabricate(:api_key, user: admin, created_by: admin)
 
         scope =
@@ -1269,6 +1363,9 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
               ai_agent: {
                 name: "UpdatedByAPI",
                 description: "Updated via API key",
+                rag_uploads: [],
+                rag_chunk_tokens: chunk_settings[:rag_chunk_tokens] + 1,
+                rag_chunk_overlap_tokens: chunk_settings[:rag_chunk_overlap_tokens] + 1,
               },
             },
             headers: {
@@ -1280,6 +1377,9 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
         ai_agent.reload
         expect(ai_agent.name).to eq("UpdatedByAPI")
         expect(ai_agent.description).to eq("Updated via API key")
+        expect(ai_agent.uploads.pluck(:id)).to eq([upload.id])
+        expect(RagDocumentFragment.exists?(fragment.id)).to eq(true)
+        expect(ai_agent).to have_attributes(chunk_settings)
 
         scope.update!(action: "fake")
 
