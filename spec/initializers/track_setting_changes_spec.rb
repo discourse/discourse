@@ -2,14 +2,15 @@
 
 RSpec.describe "Setting changes" do
   describe "#emoji_set" do
-    around do |example|
-      test_provider = SiteSetting.provider
+    before do
+      @test_provider = SiteSetting.provider
       SiteSetting.provider = SiteSettings::DbProvider.new(SiteSetting)
       SiteSetting.refresh!
       SiteSetting.emoji_set = "twitter"
-      example.run
-    ensure
-      SiteSetting.provider = test_provider
+    end
+
+    after do
+      SiteSetting.provider = @test_provider
       SiteSetting.refresh!
     end
 
