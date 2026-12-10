@@ -1248,6 +1248,7 @@ export default class ComposerService extends Service {
 
     maxMentions = parseInt(maxMentions, 10);
     userCount = parseInt(userCount, 10);
+    name = escapeExpression(name);
 
     let body;
     const groupLink = getURL(`/g/${name}/members`);
@@ -1283,6 +1284,8 @@ export default class ComposerService extends Service {
   @action
   cannotSeeMention({ name, reason, notifiedCount, isGroup }) {
     notifiedCount = parseInt(notifiedCount, 10);
+    name = escapeExpression(name);
+    reason = escapeExpression(reason);
 
     let body;
     if (isGroup) {
