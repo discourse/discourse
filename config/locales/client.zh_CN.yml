@@ -123,6 +123,7 @@ zh_CN:
         access_permission_remove: "移除"
         access_permission_remove_description: "移除此授权对象的权限"
         add_group: "添加用户或群组"
+        grantee_removed: "移除了 %{name}"
         mandatory_acl_tooltip: "此权限是 %{name} 的必要权限，无法移除"
         mandatory: "必要"
         disallowed: "不允许"
@@ -311,8 +312,6 @@ zh_CN:
       pl_PL:
         name: 波兰语
       pt:
-        name: 葡萄牙语
-      pt_BR:
         name: 葡萄牙语
       ro:
         name: 罗马尼亚语
@@ -1628,6 +1627,20 @@ zh_CN:
         rate_limit_error: "帐户归档每天只能下载一次，请明天再试。"
       new_private_message: "新消息"
       private_message: "私信"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "访问量"
+        visit_days:
+          other: "%{formatted_number} 天"
+        replies: "回复"
+        more_groups: "+%{count}"
+        trust_level: "信任级别"
+        featured_topic_replies:
+          other: "%{formatted_number} 条回复"
+        featured_topic_likes:
+          other: "%{formatted_number} 个赞"
       private_messages: "消息"
       upcoming_changes:
         title: "即将推出的更改"
@@ -3169,6 +3182,9 @@ zh_CN:
       bad_api_key: "Klipy API 密钥缺失或无效。请检查 GIF API 密钥设置。"
       error_rate_limit: "我们已经达到 GIF API 速率限值。请稍等片刻，然后重试。"
       error_search_too_long: "请将关键字缩短至 50 个字符以内，然后重试。"
+    composer_picker:
+      tabs:
+        gifs: "GIF"
     composer:
       autocomplete:
         username_missing: "所选自动补全结果缺少用户名。"

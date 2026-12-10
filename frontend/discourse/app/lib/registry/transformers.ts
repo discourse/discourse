@@ -180,6 +180,7 @@ export const VALUE_TRANSFORMERS = Object.freeze([
   "user-menu-notification-item-acting-user-avatar",
   "user-notes-modal-subtitle",
   "user-path",
+  "user-profile-stats",
   "welcome-banner-display-for-route",
   "welcome-banner-location",
 ]);

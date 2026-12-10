@@ -123,6 +123,9 @@ de:
         access_permission_remove: "Entfernen"
         access_permission_remove_description: "Berechtigung für diesen Berechtigten entfernen"
         add_group: "Benutzer oder Gruppe hinzufügen"
+        grantee_added: "%{name} als „%{permission}“ hinzugefügt"
+        grantee_removed: "%{name} entfernt"
+        grantee_permission_changed: "%{name} hat jetzt die Berechtigung „%{permission}“"
         mandatory_acl_tooltip: "Diese Berechtigung ist für %{name} zwingend erforderlich und kann nicht entfernt werden"
         mandatory: "Erforderlich"
         disallowed: "Nicht erlaubt"
@@ -341,7 +344,7 @@ de:
       pt:
         name: Portugiesisch
       pt_BR:
-        name: Portugiesisch (BR)
+        name: Brasilianisches Portugiesisch
       ro:
         name: Rumänisch
       ru:
@@ -517,6 +520,7 @@ de:
       toggle_safe_mode: "Abgesicherten Modus umschalten"
       toggle_verbose_localization: "Erweiterte Lokalisierungshinweise umschalten"
       open_styleguide: "Styleguide öffnen"
+      become_admin: "Administrator werden"
       disable_dev_tools: "Entwicklertools deaktivieren"
       toggle_upcoming_changes_debug: "Debuggen von bevorstehenden Änderungen ein-/ ausschalten"
     s3:
@@ -615,19 +619,6 @@ de:
       expand: "Einrichtungsschritte erweitern"
       collapse: "Einrichtungsschritte einklappen"
       dismiss: "Einrichtung verwerfen"
-      tabs_label: "Möglichkeiten, deine Community einzurichten"
-      step_by_step: "Schritt für Schritt"
-      agent:
-        tab: "Mit einem KI-Agenten"
-        intro: "Füge diese Aufforderung in deinen KI-Agenten ein. Er verbindet sich mit dieser Website, fragt, was du möchtest, und zeigt dir einen Plan, bevor er etwas ändert."
-        restart_note: "Manche Agenten übernehmen eine neue Verbindung erst nach einem Neustart. Wenn dein Agent die Tools dieser Website nicht findet, nachdem du dich angemeldet hast, starte ihn neu oder beginne einen neuen Chat und füge den Prompt erneut ein."
-        prompt: "Hilf mir, meine Discourse-Website unter %{site_url} einzurichten. Verbinde dich mit dem MCP-Server unter %{mcp_url} (Anleitung: %{instructions_url}), rufe dann discourse_get_setup_guide auf und zeige mir einen Plan, bevor du etwas änderst."
-        copy_prompt: "Aufforderung kopieren"
-        prompt_copied: "Aufforderung kopiert"
-        safety_note: "Füge niemals ein Passwort oder einen Token in den Chat ein. Du kannst Agenten jederzeit unter „MCP-Apps“ in <a href='%{preferences_url}'>deinen Sicherheitseinstellungen</a> trennen."
-        connected: "Dein KI-Agent ist verbunden. Mach einfach in seinem Chat weiter."
-        show_prompt: "Prompt anzeigen"
-        hide_prompt: "Prompt ausblenden"
       select_theme:
         title: "Passe deine Website an"
         description: "Gestalte deine Website mit Logo, Farben und Layout nach deinen Vorstellungen."
@@ -1746,6 +1737,46 @@ de:
         rate_limit_error: "Kontoarchive können nur einmal pro Tag heruntergeladen werden, bitte versuche es morgen noch einmal."
       new_private_message: "Neue Nachricht"
       private_message: "Nachricht"
+      profile_badges:
+        favorite: "Favorit"
+        earned_on: "Verliehen am %{date}"
+        earned_times:
+          one: "%{number} Mal erhalten (zuletzt am %{date})"
+          other: "%{number} Mal erhalten (zuletzt am %{date})"
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+        more_badges_label:
+          one: "weiteres Abzeichen"
+          other: "weitere Abzeichen"
+      profile_page:
+        visits: "Aufrufe"
+        visits_per_week:
+          one: "%{formatted_number} Tag pro Woche"
+          other: "%{formatted_number} Tage pro Woche"
+        visits_per_month:
+          one: "%{formatted_number} Tag pro Monat"
+          other: "%{formatted_number} Tage pro Monat"
+        visits_less_than_monthly: "Weniger als 1 Tag pro Monat"
+        visit_days:
+          one: "%{formatted_number} Tag"
+          other: "%{formatted_number} Tage"
+        topics_started: "Erstellte Themen"
+        replies: "Antworten"
+        replies_per_visit: "Ungefähr %{formatted_number} pro Besuch"
+        visits_per_reply: "Etwa 1 pro %{formatted_number} Besuche"
+        likes_per_post: "„Gefällt mir“-Angaben pro Beitrag"
+        likes_total:
+          one: "%{formatted_number} „Gefällt mir“ insgesamt"
+          other: "%{formatted_number} „Gefällt mir“ insgesamt"
+        more_groups: "+%{count} weitere"
+        trust_level: "Vertrauensstufe"
+        trust_level_of: "Vertrauensstufe %{level} von %{max}"
+        featured_topic_replies:
+          one: "%{formatted_number} Antwort"
+          other: "%{formatted_number} Antworten"
+        featured_topic_likes:
+          one: "%{formatted_number} „Gefällt mir“"
+          other: "%{formatted_number} „Gefällt mir“"
       private_message_user: "%{username} eine Nachricht senden"
       private_messages: "Nachrichten"
       filter_posts_in_topic:
@@ -3387,6 +3418,11 @@ de:
       bad_api_key: "Der Klipy-API-Schlüssel fehlt oder ist ungültig. Bitte überprüfe die Einstellungen für den GIF-API-Schlüssel."
       error_rate_limit: "Wir haben die Ratenbegrenzung der GIF-API erreicht. Bitte warte einen Moment und versuche es erneut."
       error_search_too_long: "Bitte kürze deine Suchanfrage auf unter 50 Zeichen und versuche es erneut."
+    composer_picker:
+      label: "Emoji- und GIF-Auswahl"
+      tabs:
+        emoji: "Emojis"
+        gifs: "GIFs"
     composer:
       autocomplete:
         username_missing: "Das ausgewählte Autovervollständigungsergebnis enthält keinen Benutzernamen."
@@ -3542,6 +3578,8 @@ de:
       blockquote_title: "Blockzitat"
       blockquote_text: "Blockzitat"
       heading_text: "Überschrift"
+      strikethrough_title: "Durchgestrichen"
+      strikethrough_text: "durchgestrichener Text"
       code_title: "Vorformatierter Text"
       code_text: "vorformatierten Text mit 4 Leerzeichen einrücken"
       paste_code_text: "tippe oder füge den Code hier ein"
@@ -5620,6 +5658,10 @@ de:
     history: "Verlauf"
     raw_email:
       title: "Eingegangene E-Mail"
+      view: "Eingegangene E-Mail anzeigen"
+      formats: "E-Mail-Format"
+      download: "Herunterladen (.eml)"
+      open_html: "HTML öffnen"
       not_available: "Nicht verfügbar!"
     categories_list: "Liste der Kategorien"
     filters:
@@ -9427,6 +9469,9 @@ de:
           delete: "Löschen"
           toggle_preview: "Vorschau umschalten"
         new_template_form:
+          output:
+            label: "Ausgabevorlage"
+            description: "Optionales Markdown für den Beitrag. Füge eine Antwort mit der zugehörigen Feld-ID ein, zum Beispiel %{example}. Liquid-Schlagwörter sowie die Filter „join“ und „default“ werden unterstützt. Lass das Feld leer, um die Standardüberschriften und -antworten zu verwenden."
           submit: "Speichern"
           cancel: "Abbrechen"
           name:
@@ -10190,6 +10235,7 @@ de:
           add_document_types: "Dokumente"
           add_types_title: "Erweiterungen zulassen %{types}"
           add_types_toast: "%{types} Dateitypen hinzugefügt"
+          already_allowed: "Bereits erlaubt: %{types}"
         mandatory_group: "Gruppe ist obligatorisch"
         requires_confirmation_messages:
           default:

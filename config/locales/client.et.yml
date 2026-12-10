@@ -33,6 +33,7 @@ et:
       manage:
         access_permission_owner: "Omanik"
         access_permission_remove: "Eemalda"
+        grantee_removed: "Eemaldatud %{name}"
     number:
       format:
         separator: "."
@@ -846,6 +847,19 @@ et:
       edit: "Muuda eelistusi"
       new_private_message: "Uus sõnum"
       private_message: "Sõnum"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Külastusi"
+        visit_days:
+          one: "%{formatted_number} päev"
+          other: "%{formatted_number} päeva"
+        replies: "Vastused"
+        more_groups: "+%{count} veel"
+        featured_topic_replies:
+          one: "%{formatted_number} vastus"
+          other: "%{formatted_number} vastust"
       private_messages: "Sõnumid"
       upcoming_changes:
         for_user:
@@ -2259,6 +2273,7 @@ et:
     category:
       none: "(kategooria puudub)"
       all: "Kõik kategooriad"
+      choose: "Kategooria…"
       edit: "Muuda"
       edit_dialog_title: "Muuda: %{categoryName}"
       view: "Vaata teemasid kategoorias"

@@ -801,11 +801,15 @@ zh_TW:
           more: "+%{count} 更多"
           fewer: "顯示更少"
         tools_modal:
+          description: "描述"
           group: "群組"
           tool: "工具"
           selected: "選取了 (%{count})"
           all_groups: "所有群組"
           group_count: "%{name} (%{count})"
+          selected_count_label: "已選取"
+          mcp_server_assigned: "已分配"
+          mcp_server_unassigned: "未指派"
           configure: "設定"
           back: "返回工具"
         native_tools_help: "啟用“始終使用默認語言模型”且所選默認語言模型支持提供商原生工具時，這些工具（例如網絡搜尋或頁面獲取）將顯示。"
@@ -821,16 +825,6 @@ zh_TW:
         subagent_self: "代理程式不能選擇自己作為子代理程式"
         subagents_not_found: "以下所選的子代理程式 ID 不存在：%{ids}"
         subagent_tool_collision: "具有子代理程式的代理程式不能設定名為 spawn_agent 的工具"
-        mcp_server_tools_help: "所選 MCP 服務器默認會公開所有工具。您可以針對每個智能體篩選工具，以減少 token 使用量并專注于特定工具。"
-        mcp_server_tool_count:
-          other: "%{count} 個工具"
-        mcp_server_enabled_tool_count:
-          other: "已啟用 %{count} 個工具"
-        mcp_server_all_tools_enabled: "所有工具均已啟用"
-        mcp_server_enabled_tools:
-          other: "已啟用 %{total} 個工具中的 %{count} 個"
-        mcp_server_choose_tools: "選擇工具"
-        mcp_server_edit_tools: "編輯工具"
         tool_strategies:
           all: "應用于所有回復"
           replies:
@@ -885,15 +879,6 @@ zh_TW:
         mcp_server_cost_value:
           other: "約 %{tokens} 個權杖，%{count} 個工具"
         mcp_server_tokens_only: "~%{tokens} token"
-        mcp_tools_modal:
-          title: "%{name} 個工具"
-          summary: "默認情況下，此智能體可以使用此服務器上的所有工具。選擇較小的工具集可以限制訪問權限并降低請求成本。"
-          filter_placeholder: "篩選工具"
-          select_all: "全選"
-          clear_all: "全部清除"
-          selection_summary:
-            other: "已選取 %{total} 個工具中的 %{count} 個"
-          empty: "沒有工具符合此篩選條件。"
         tool_tokens_warning: "過多的工具會占用寶貴的對話內存，從而降低 AI 的性能。請考慮移除非必要的工具。"
         tool_count_warning: "每個工具的定義都會在每次請求時發送給模型。工具過多會增加 token 的使用量，并可能使模型感到困惑，從而導致工具選擇質量下降。因此，請僅保留此智能體實際需要的工具。"
         forced_tools: "強制工具"

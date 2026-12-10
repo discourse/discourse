@@ -457,8 +457,8 @@ class Plugin::Instance
   # If the callback raises an exception, the entire category update will be rolled back.
   #
   # Example usage:
-  #   register_category_update_param_with_callback(:doc_index_topic_id) do |category, value|
-  #     DocCategories::CategoryIndexManager.new(category).assign!(value)
+  #   register_category_update_param_with_callback(:custom_label) do |category, value|
+  #     category.upsert_custom_fields("custom_label" => value)
   #   end
   #
   def register_category_update_param_with_callback(param_name, &callback)

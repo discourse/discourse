@@ -79,6 +79,7 @@ ar:
         access_permission_remove: "إزالة"
         access_permission_remove_description: "إزالة الإذن لهذا المستفيد"
         add_group: "إضافة مستخدم أو مجموعة"
+        grantee_removed: "تمت إزالة %{name}"
         mandatory_acl_tooltip: "هذا الإذن إلزامي لـ %{name} ولا يمكن إزالته"
         mandatory: "إلزامي"
         disallowed: "غير مسموح به"
@@ -405,8 +406,6 @@ ar:
       pl_PL:
         name: البولندية
       pt:
-        name: البرتغالية
-      pt_BR:
         name: البرتغالية
       ro:
         name: الرومانية
@@ -1889,6 +1888,33 @@ ar:
         rate_limit_error: "يمكن تنزيل أرشيفات الحساب مرة واحدة يوميًا. يُرجى إعادة المحاولة غدًا."
       new_private_message: "رسالة جديدة"
       private_message: "رسالة"
+      profile_page:
+        visits: "الزيارات"
+        visit_days:
+          zero: "%{formatted_number} من الأيام"
+          one: "يوم واحد (%{formatted_number})"
+          two: "%{formatted_number} من الأيام"
+          few: "%{formatted_number} من الأيام"
+          many: "%{formatted_number} من الأيام"
+          other: "%{formatted_number} من الأيام"
+        topics_started: "الموضوعات المطروحة"
+        replies: "الردود"
+        more_groups: "+%{count} أكثر"
+        trust_level: "مستوى الثقة"
+        featured_topic_replies:
+          zero: "%{formatted_number} من الردود"
+          one: "رد واحد (%{formatted_number})"
+          two: "%{formatted_number} من الردود"
+          few: "%{formatted_number} من الردود"
+          many: "%{formatted_number} من الردود"
+          other: "%{formatted_number} من الردود"
+        featured_topic_likes:
+          zero: "%{formatted_number} إعجابًا"
+          one: "إعجاب واحد (%{formatted_number})"
+          two: "إعجابَين (%{formatted_number})"
+          few: "%{formatted_number} إعجابًا"
+          many: "%{formatted_number} إعجابًا"
+          other: "%{formatted_number} إعجابًا"
       private_messages: "الرسائل"
       upcoming_changes:
         title: "التغييرات القادمة"
@@ -3604,6 +3630,9 @@ ar:
       bad_api_key: "مفتاح واجهة برمجة تطبيقات Klipy مفقود أو غير صالح. يُرجى التحقُّق من إعداد مفتاح واجهة برمجة تطبيقات صور GIF."
       error_rate_limit: "لقد وصلنا إلى الحد الأقصى لمعدَّل استخدام واجهة برمجة تطبيقات GIF. يُرجى الانتظار لحظة ثم إعادة المحاولة."
       error_search_too_long: "يُرجى اختصار عبارة البحث إلى أقل من 50 حرفًا، ثم إعادة المحاولة."
+    composer_picker:
+      tabs:
+        gifs: "صور GIF"
     composer:
       autocomplete:
         username_missing: "النتيجة المختارة من الإكمال التلقائي تفتقد اسم المستخدم."
@@ -5767,6 +5796,7 @@ ar:
     category:
       none: "(بلا فئة)"
       all: "جميع الفئات"
+      choose: "الفئة…"
       edit: "تعديل"
       edit_title: "تعديل هذه الفئة"
       edit_dialog_title: "تعديل: %{categoryName}"

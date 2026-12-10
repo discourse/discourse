@@ -141,6 +141,8 @@ RSpec.describe UserCardSerializer do
         :fancy_title,
         :slug,
         :posts_count,
+        :category_id,
+        :like_count,
       )
     end
 

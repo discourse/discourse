@@ -1,0 +1,205 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+pl_PL:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategoria"
+            include_topic_from_subcategories:
+              label: "Uwzględnij tematy z podkategorii"
+      site_settings:
+        categories:
+          documentation: "Dokumentacja"
+  js:
+    documentation:
+      placement:
+        section_unavailable: "Wybrana sekcja jest pełna lub niedostępna. Twój temat zostanie opublikowany bez dodawania go do paska bocznego."
+        optional: "Sekcja opcjonalna"
+        no_section: "Brak sekcji"
+        selected_section: "Sekcja paska bocznego: %{section}"
+      move_selection:
+        title: "Przenieś…"
+        destination: "Miejsce docelowe"
+        position: "Pozycja"
+        before: "Przed %{item}"
+        end: "Na końcu"
+        move: "Przenieś zaznaczone"
+        moved: "Zaznaczenie przeniesiono do %{destination}."
+        no_destinations: "Nie ma dostępnych stanowisk odpowiadających temu wyborowi."
+      organize:
+        add_all: "Dodaj wszystkie brakujące tematy"
+        new_section: "(nowa sekcja)"
+        capacity: "Pasek boczny jest zbyt zatłoczony, żeby zmieścić wszystkie tematy. Skorzystaj z opcji „Przeglądaj tematy”, żeby wybrać mniejszy zestaw."
+        review: "Przejrzyj i zastosuj poniższe zmiany. Nadal możesz je edytować przed zapisaniem kategorii."
+        no_missing_topics: "Nie brakuje żadnych tematów do dodania."
+        apply: "Zastosuj do redaktora"
+        stale: "Pasek boczny uległ zmianie. Zamknij podgląd i spróbuj ponownie."
+      setup:
+        admin_only: "Administrator witryny może uporządkować ten pasek boczny dokumentacji."
+        include_topics: "Czy chcesz dodać wszystkie tematy z tej kategorii do indeksu na pasku bocznym? Możesz je uporządkować w sekcje w zakładce Dokumentacja kategorii po zapisaniu."
+        add_all: "Dodaj wszystkie tematy"
+        later: "Zorganizuj później"
+      simple_mode:
+        show_comments:
+          one: "Pokaż %{count} komentarz"
+          few: "Pokaż %{count} komentarze"
+          many: "Pokaż %{count} komentarzy"
+          other: "Pokaż %{count} komentarzy"
+        hide_comments: "Ukryj komentarze"
+        updated: "Zaktualizowane"
+      category_settings:
+        title: "Tryb dokumentacji"
+        tab_title: "Struktura paska bocznego"
+        index_topic:
+          label: "Temat indeksu"
+          errors:
+            topic_not_found: "Temat nie został znaleziony! Indeks nie zostanie wyświetlony"
+            mismatched_category: "Pasek boczny nie będzie wyświetlany, ponieważ temat należy do innej kategorii: %{category_name}"
+        sidebar_structure_editor:
+          select_mode: "Struktura paska bocznego: "
+          unsaved_navigation: "Masz niezapisane zmiany na pasku bocznym. Czy chcesz je odrzucić i opuścić tę kartę?"
+          discard_and_leave: "Odrzuć i wyjdź"
+          stay: "Zostań"
+          mode_topic: "Temat indeksu"
+          mode_topic_description: "Użyj zawartości tematu do zbudowania struktury paska bocznego"
+          topic_mode_help: 'Wybierz temat, który ma być źródłem struktury paska bocznego. Pasek boczny będzie automatycznie aktualizowany po każdej zmianie treści tematu. Sformatuj temat za pomocą nagłówków i linków, aby zdefiniować strukturę paska bocznego. <a href="https://meta.discourse.org/t/322376" target="_blank" rel="noopener noreferrer">Dowiedz się więcej</a>.'
+          mode_none: "Wyłączone"
+          mode_none_description: "Brak struktury paska bocznego dla tej kategorii"
+          none_mode_help: "Ta strona służy do organizowania linków do tematów dokumentacji w sekcjach na pasku bocznym. Funkcja ta jest obecnie wyłączona dla tej kategorii. Wybierz tryb powyżej, aby rozpocząć budowanie struktury..."
+          inherited_mode_help: "Indeks paska bocznego jest dziedziczony z %{category_name}. Wybierz tryb powyżej, aby utworzyć tryb dla tej kategorii."
+          mode_direct: "Edytor"
+          mode_direct_description: "Zbuduj strukturę paska bocznego za pomocą edytora wizualnego"
+          switch_to_direct_warning: "Spowoduje to odłączenie tematu indeksu. Zmiany wprowadzone przez edytora nie zostaną z nim zsynchronizowane."
+          add_section: "Dodaj sekcję"
+          add_menu:
+            label: "Dodaj…"
+            topic: "Temat"
+            subsection: "Podsekcja"
+            link: "Link"
+          remove_section: "Usuń sekcję"
+          optional_section_title: "Tytuł sekcji (opcjonalnie)"
+          section_title_placeholder: "Tytuł sekcji"
+          first_section_no_title: "Nie można zwinąć (bez tytułu)"
+          select_topic: "Wybierz temat..."
+          link_title_placeholder: "Tytuł linku"
+          custom_title: "Tytuł niestandardowy"
+          reset_title: "Zresetuj tytuł"
+          link_url_placeholder: "Adres URL (np. https://example.com)"
+          include_subcategories: "Uwzględnij podkategorie"
+          private_topics_help: "Tematy z innych kategorii prywatnych nie mogą zostać uwzględnione w tym indeksie."
+          add_missing_topics: "Dodaj brakujące tematy"
+          edit_link_title: "Edytuj %{title}"
+          switch_to_url: "Zamiast tego użyj adresu URL"
+          switch_to_topic: "Zamiast tego użyj tematu"
+          duplicate_warning: "Ten adres URL pojawia się więcej niż raz na pasku bocznym"
+          duplicate_title_warning: "Ten tytuł sekcji pojawia się więcej niż raz"
+          confirm_remove_link: "Czy na pewno chcesz usunąć ten link?"
+          section_depth_limit: "Sekcje można zagnieżdżać do %{count} poziomów głębokości."
+          drop_sections_inside: "Upuść sekcje tutaj"
+          top_level: "Najwyższy poziom"
+          automatic_section_placement: "Sekcja automatyczna znajduje się na najwyższym poziomie i może zawierać wyłącznie linki."
+          select_section: "Wybierz sekcję %{section}"
+          select_link: "Wybierz link %{title}"
+          expand_section: "Rozwiń %{section}"
+          collapse_section: "Zwiń %{section}"
+          invalid_section_destination: "Wybierz sekcję nazwaną spoza sekcji, którą przenosisz."
+          move_link_to_section: "Przenieś ten link do sekcji."
+          untitled_section_must_be_first: "Sekcja bez tytułu powinna znaleźć się na górze."
+          confirm_remove_section: "Czy usunąć tę sekcję i całą jej zawartość?"
+          all_topics_section: "Wszystkie tematy"
+          save: "Zapisz"
+          batch_edit: "Wybór zbiorczy"
+          batch_select_hint: "Wybierz elementy lub sekcje poniżej"
+          batch_selected_items:
+            one: "%{count} element zaznaczono"
+            few: "%{count} elementy zaznaczono"
+            many: "%{count} elementów zaznaczono"
+            other: "%{count} elementów zaznaczono"
+          batch_selected_sections:
+            one: "%{count} sekcję zaznaczono"
+            few: "%{count} sekcje zaznaczono"
+            many: "%{count} sekcji zaznaczono"
+            other: "%{count} sekcji zaznaczono"
+          batch_selected_mixed: "Zaznaczono %{items} elementów i %{sections} sekcji"
+          batch_select_all: "Wybierz wszystkie"
+          batch_clear_selection: "Wyczyść zaznaczenie"
+          batch_invert: "Odwróć zaznaczenie"
+          batch_delete: "usuń wybrane"
+          batch_delete_confirm: "Czy na pewno chcesz usunąć zaznaczone elementy?"
+          batch_close: "Zakończ zaznaczenie zbiorcze"
+          drag_selection: "Przeciągnij, żeby zmienić kolejność zaznaczonych elementów"
+          section_limit: "Pasek boczny może zawierać maksymalnie %{count} sekcji."
+          link_limit: "Sekcje mogą zawierać maksymalnie %{count} linków."
+          validation_empty_section: "Sekcje muszą zawierać co najmniej jeden element."
+          validation_empty_section_title: "Tytuł wymagany"
+          validation_empty_link_title: "Wszystkie elementy muszą mieć tytuł."
+          validation_empty_link_url: "Wszystkie elementy muszą mieć adres URL."
+          empty: "Brak zdefiniowanych sekcji. Dodaj sekcję, aby rozpocząć."
+          unindexed_topics:
+            count:
+              one: "%{count} temat w tej kategorii nie znajduje się na pasku bocznym."
+              few: "%{count} tematy w tej kategorii nie znajduje się na pasku bocznym."
+              many: "%{count} tematów w tej kategorii nie znajduje się na pasku bocznym."
+              other: "%{count} tematów w tej kategorii nie znajduje się na pasku bocznym."
+            subcategory_count:
+              one: "%{count} temat w podkategorii nie znajduje się na pasku bocznym."
+              few: "%{count} tematy w podkategorii nie znajduje się na pasku bocznym."
+              many: "%{count} tematów w podkategorii nie znajduje się na pasku bocznym."
+              other: "%{count} tematów w podkategorii nie znajduje się na pasku bocznym."
+            review_subcategories: "Przeglądaj tematy podkategorii"
+            checking: "Sprawdzanie tematów, których nie ma na pasku bocznym…"
+            review: "Tematy do przeglądu"
+            modal_title: "Dodaj tematy do paska bocznego"
+            modal_subtitle: "Wybrane tematy dodawane są jako linki do paska bocznego."
+            section_field: "Dodaj do sekcji"
+            new_section: "Nowa sekcja: %{title}"
+            numbered_section: "%{title} (%{count})"
+            search_field: "Szukaj"
+            search_placeholder: "Filtruj według tytułu"
+            topics_title: "Tematy nieznajdujące się na pasku bocznym"
+            open_topic: "Otwórz '%{title}' w nowej karcie"
+            shown: "%{shown} z %{total}"
+            selected:
+              one: "%{count} wybrano"
+              few: "%{count} wybrano"
+              many: "%{count} wybrano"
+              other: "%{count} wybrano"
+            select_shown: "Zaznacz wszystkie pokazane"
+            clear: "Wyczyść"
+            clear_selection: "Wyczyść zaznaczenie"
+            load_more: "Załaduj więcej"
+            retry: "Ponów"
+            none_found: "Każdy poruszany tu temat jest już widoczny na pasku bocznym."
+            none_match: "Brak tematów odpowiadających Twojemu wyszukiwaniu."
+            add_none: "Dodaj tematy"
+            add:
+              one: "Dodaj %{count} temat"
+              few: "Dodaj %{count} tematy"
+              many: "Dodaj %{count} tematów"
+              other: "Dodaj %{count} tematów"
+            section_full: "Sekcja „%{section}” jest pełna. Wybierz inną sekcję."
+            section_room:
+              one: "„%{section}” ma miejsce na %{count} kolejny temat."
+              few: "„%{section}” ma miejsce na %{count} kolejne tematy."
+              many: "„%{section}” ma miejsce na %{count} kolejnych tematów."
+              other: "„%{section}” ma miejsce na %{count} kolejnych tematów."
+            destination_missing: "Ta sekcja już nie istnieje. Wybierz inną."
+            too_many_sections: "Pasek boczny zawiera już tyle sekcji, ile jest w stanie pomieścić."
+            added:
+              one: "Dodano %{count} temat do „%{section}”."
+              few: "Dodano %{count} tematy do „%{section}”."
+              many: "Dodano %{count} tematów do „%{section}”."
+              other: "Dodano %{count} tematów do „%{section}”."
+            dismiss: "Odrzuć"
+      sidebar:
+        empty: "Brak linków na pasku bocznym"
+        filter:
+          no_results:
+            description: 'Nie znaleźliśmy niczego pasującego do ''%{filter}''.<br><br>Czy chcesz przeprowadzić <a class="docs-sidebar-suggested-category-search" href="%{content_search_url}">wyszukiwanie w tej kategorii</a> czy w <a class="docs-sidebar-suggested-site-search" href="%{site_search_url}">całej witrynie</a>?'

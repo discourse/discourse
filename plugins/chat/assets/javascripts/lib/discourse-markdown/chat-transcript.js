@@ -401,6 +401,7 @@ export function setup(helper) {
     }
 
     const chatAdditionalOpts = opts.discourse.additionalOptions.chat;
+    const featuresOverride = chatAdditionalOpts.limited_pretty_text_features;
 
     // We need to be able to quote images from chat, but the image rule is usually
     // banned for chat messages
@@ -410,7 +411,9 @@ export function setup(helper) {
     generateCookFunction(
       {
         lazy: true,
-        featuresOverride: chatAdditionalOpts.limited_pretty_text_features,
+        featuresOverride: opts.discourse.enableEmojiShortcuts
+          ? featuresOverride.concat("emojiShortcuts")
+          : featuresOverride,
         markdownItRules,
         hashtagLookup: opts.discourse.hashtagLookup,
         hashtagTypesInPriorityOrder:

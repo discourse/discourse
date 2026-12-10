@@ -1,0 +1,48 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+tr_TR:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategori"
+  js:
+    documentation:
+      move_selection:
+        destination: "Hedef"
+        position: "Konum"
+      simple_mode:
+        updated: "Güncellendi"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "Kal"
+          mode_none: "Devre Dışı"
+          mode_direct: "Düzenleyici"
+          add_menu:
+            label: "Ekle…"
+            topic: "Konu"
+            link: "Bağlantı"
+          section_title_placeholder: "Bölüm başlığı"
+          edit_link_title: "Düzenle: %{title}"
+          all_topics_section: "Tüm konular"
+          save: "Kaydet"
+          batch_edit: "Toplu seçim"
+          batch_select_all: "tümünü seç"
+          batch_delete: "seçilenleri sil"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Ara"
+            search_placeholder: "Başlığa göre filtrele"
+            shown: "%{shown} / %{total}"
+            selected:
+              one: "%{count} tane seçildi"
+              other: "%{count} tane seçildi"
+            clear: "Temizle"
+            retry: "Tekrar Dene"
+            dismiss: "Kapat"

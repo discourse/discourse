@@ -3,6 +3,7 @@ import { liveAssetAppUrl, liveAssetUrl } from "./live-assets.js";
 
 // Stable filenames in the discourse_voice_assets gem's stt/ directory.
 const STT_WORKER_FILE = "subtitles-worker.js";
+const COHERE_TOKENIZER_FILE = "cohere-tokenizer.json";
 const VAD_BUNDLE_FILE = "vad.js";
 const ORT_WASM_JS_FILE = "ort/ort-wasm-simd-threaded.asyncify.js";
 const ORT_WASM_BINARY_FILE = "ort/ort-wasm-simd-threaded.asyncify.wasm";
@@ -93,6 +94,7 @@ export default class SubtitlesManager {
   // arrive, since results lag speech by the transcription latency.
   #utteranceStarts = new Map();
   #modelBaseUrl = null;
+  #modelEngine = "parakeet";
   // Set while the worker reports it can't transcribe faster than realtime:
   // interim snapshots are optional work, so they are shed first.
   #interimsSuspended = false;
@@ -137,15 +139,17 @@ export default class SubtitlesManager {
     return false;
   }
 
-  setEnabled(enabled, { modelBaseUrl = null } = {}) {
-    const modelChanged = modelBaseUrl !== this.#modelBaseUrl;
+  setEnabled(enabled, { modelBaseUrl = null, engine = "parakeet" } = {}) {
+    const modelChanged =
+      modelBaseUrl !== this.#modelBaseUrl || engine !== this.#modelEngine;
     this.#modelBaseUrl = modelBaseUrl;
+    this.#modelEngine = engine;
     if (modelChanged && this.#worker) {
       // The worker holds one loaded model, so a different model needs a
       // fresh one. Existing taps keep running and feed it once it's ready.
       this.#terminateWorker();
       if (enabled && this.#taps.size) {
-        this.#ensureWorker(modelBaseUrl);
+        this.#ensureWorker(modelBaseUrl, engine);
       } else {
         this.#onLoadingChange();
       }
@@ -173,7 +177,7 @@ export default class SubtitlesManager {
 
     // The model (and its potentially long first download) only starts once
     // there is actually someone to transcribe — never on page load.
-    this.#ensureWorker(this.#modelBaseUrl);
+    this.#ensureWorker(this.#modelBaseUrl, this.#modelEngine);
 
     const key = this.#key(roomId, userId);
     const trackId = stream.getAudioTracks()[0]?.id;
@@ -314,7 +318,7 @@ export default class SubtitlesManager {
     }
   }
 
-  #ensureWorker(modelBaseUrl) {
+  #ensureWorker(modelBaseUrl, engine = "parakeet") {
     if (this.#worker) {
       return;
     }
@@ -354,7 +358,11 @@ export default class SubtitlesManager {
     worker.postMessage({
       type: "init",
       config: {
+        engine,
         modelBaseUrl,
+        ...(engine === "cohere"
+          ? { cohereTokenizerUrl: sttUrl(COHERE_TOKENIZER_FILE) }
+          : {}),
         ortWasmJsUrl: sttUrl(ORT_WASM_JS_FILE),
         ortWasmBinaryUrl: sttUrl(ORT_WASM_BINARY_FILE),
       },

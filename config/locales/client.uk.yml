@@ -123,6 +123,7 @@ uk:
         access_permission_remove: "Вилучити"
         access_permission_remove_description: "Видалити дозвіл для цього отримувача"
         add_group: "Додати користувача або групу"
+        grantee_removed: "Видалено %{name}"
         mandatory_acl_tooltip: "Цей дозвіл обов'язковий для %{name} і його не можна видалити"
         mandatory: "Обов’язкове"
         disallowed: "Заборонено"
@@ -395,8 +396,6 @@ uk:
       pl_PL:
         name: Польська
       pt:
-        name: Португальська
-      pt_BR:
         name: Португальська
       ro:
         name: Румунська
@@ -676,12 +675,6 @@ uk:
       expand: "Розгорнути кроки налаштування"
       collapse: "Згорнути кроки налаштування"
       dismiss: "Закрити налаштування"
-      tabs_label: "Способи створення своєї спільноти"
-      step_by_step: "Крок за кроком"
-      agent:
-        tab: "З агентом ШІ"
-        intro: "Скопіюйте цей запит у свій ШІ-агент. Він підключиться до цього сайту, запитає, що вам потрібно, і покаже план, перш ніж щось змінювати."
-        restart_note: "Деякі агенти встановлюють нове з'єднання лише після перезапуску. Якщо ваш агент не може знайти інструменти цього сайту після входу, перезапустіть його або розпочніть новий чат і вставте запит ще раз."
       select_theme:
         title: "Налаштуйте свій сайт"
         description: "Зробіть свій сайт унікальним за допомогою логотипу, кольорів та макета."
@@ -1898,6 +1891,30 @@ uk:
         rate_limit_error: "Архіви можна завантажувати один раз на добу, будь ласка, повторіть спробу завтра."
       new_private_message: "Нове повідомлення"
       private_message: "Повідомлення"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Відвідини"
+        visit_days:
+          one: "%{formatted_number} день"
+          few: "%{formatted_number} дні"
+          many: "%{formatted_number} днів"
+          other: "%{formatted_number} днів"
+        topics_started: "Розпочаті теми"
+        replies: "Відповіді"
+        more_groups: "+ще %{count}"
+        trust_level: "Рівень довіри"
+        featured_topic_replies:
+          one: "%{formatted_number} відповідь"
+          few: "%{formatted_number} відповіді"
+          many: "%{formatted_number} відповідей"
+          other: "%{formatted_number} відповідь"
+        featured_topic_likes:
+          one: "%{formatted_number} вподобання"
+          few: "%{formatted_number} вподобань"
+          many: "%{formatted_number} вподобання"
+          other: "%{formatted_number} вподобання"
       private_messages: "Повідомлення"
       upcoming_changes:
         title: "Майбутні зміни"
@@ -3637,6 +3654,9 @@ uk:
       bad_api_key: "Ключ API Klipy відсутній або недійсний. Будь ласка, перевірте налаштування ключа API GIF."
       error_rate_limit: "Ми досягли лімітів швидкості GIF API. Зачекайте хвилинку та спробуйте ще раз."
       error_search_too_long: "Будь ласка, скоротіть пошуковий запит до менше ніж 50 символів і спробуйте ще раз."
+    composer_picker:
+      tabs:
+        gifs: "GIF-файли"
     composer:
       autocomplete:
         username_missing: "У вибраному результаті автозаповнення відсутнє ім’я користувача."

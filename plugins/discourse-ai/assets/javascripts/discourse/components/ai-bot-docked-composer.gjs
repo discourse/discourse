@@ -1,21 +1,26 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import DockedComposer from "discourse/components/docked-composer";
 import bodyClass from "discourse/helpers/body-class";
 import { ajax } from "discourse/lib/ajax";
 import { buildQuote } from "discourse/lib/quote";
 import DButton from "discourse/ui-kit/d-button";
+import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import { agentForUser } from "../lib/ai-bot-helper.js";
+import AiBotKeyboardScroll from "../lib/ai-bot-keyboard-scroll.js";
 
+const SCROLL_TO_BOTTOM_THRESHOLD = 100;
 const DRAFT_KEY_PREFIX = "ai-bot-docked-draft-";
 
 /**
@@ -37,12 +42,13 @@ export default class AiBotDockedComposer extends Component {
   @service siteSettings;
   @service store;
 
-  @tracked keyboardOpen = false;
+  @tracked keyboardSpacerHeight = null;
   @tracked showToolbar = false;
   @tracked hasContentBelow = false;
   @tracked editingPost = null;
   @tracked pendingBotReply = false;
 
+  #keyboardScroll;
   #composerApi = null;
   #resizeObserver = null;
   #composerEl = null;
@@ -60,8 +66,10 @@ export default class AiBotDockedComposer extends Component {
       );
     }
 
-    const scrollH = document.documentElement.scrollHeight;
-    const totalScrollable = scrollH - window.innerHeight;
+    const stream = this.#keyboardScroll?.stream;
+    const viewportHeight = stream?.clientHeight ?? window.innerHeight;
+    const totalScrollable =
+      (stream ?? document.documentElement).scrollHeight - viewportHeight;
 
     if (totalScrollable <= 0) {
       if (this.hasContentBelow) {
@@ -70,8 +78,9 @@ export default class AiBotDockedComposer extends Component {
       return;
     }
 
-    const distFromBottom = scrollH - window.scrollY - window.innerHeight;
-    const hasContentBelow = distFromBottom > 100;
+    const distFromBottom =
+      totalScrollable - (stream?.scrollTop ?? window.scrollY);
+    const hasContentBelow = distFromBottom > SCROLL_TO_BOTTOM_THRESHOLD;
     if (hasContentBelow !== this.hasContentBelow) {
       this.hasContentBelow = hasContentBelow;
     }
@@ -108,6 +117,30 @@ export default class AiBotDockedComposer extends Component {
     }
   };
 
+  #onWindowScroll = () => {
+    this.#checkScroll();
+    if (this.keyboardSpacerHeight !== null && this.capabilities.isIOS) {
+      this.#positionAboveKeyboard();
+    }
+  };
+
+  #positionAboveKeyboard = () => {
+    const composerEl = this.#composerEl;
+    const viewport = window.visualViewport;
+    let top = viewport.offsetTop;
+    // WebKit defers visualViewport scroll events during a touch scroll. Measure
+    // the fixed containing block's origin in the visible viewport in that case.
+    if (
+      this.capabilities.isIOS &&
+      viewport.scale === 1 &&
+      composerEl.classList.contains("docked-composer--keyboard-open")
+    ) {
+      top = composerEl.offsetTop - composerEl.getBoundingClientRect().top;
+    }
+    composerEl.style.bottom = `calc(100% - ${top}px - var(--ai-composer-viewport-height))`;
+    composerEl.style.setProperty("--ai-composer-viewport-top", `${top}px`);
+  };
+
   #onViewportChange = () => {
     const composerEl = this.#composerEl;
     if (!composerEl) {
@@ -141,24 +174,29 @@ export default class AiBotDockedComposer extends Component {
     const keyboardOffset =
       document.documentElement.clientHeight - visibleHeight;
     const keyboardOpen = visibleHeight > 0 && keyboardOffset > 100;
-    if (this.keyboardOpen !== keyboardOpen) {
-      this.keyboardOpen = keyboardOpen;
-    }
-    if (this.keyboardOpen) {
+    if (keyboardOpen) {
+      // Keep the topic in place when the sticky composer leaves document flow.
+      this.keyboardSpacerHeight ??= composerEl.offsetHeight;
       // Resolve the inset against the fixed containing block. On iOS the
       // keyboard can resize window.innerHeight while that block stays taller.
       composerEl.style.left = `${viewport.offsetLeft}px`;
       composerEl.style.width = `${viewport.width}px`;
-      composerEl.style.bottom = `calc(100% - ${viewport.offsetTop + visibleHeight}px)`;
-      composerEl.style.setProperty(
-        "--ai-composer-viewport-top",
-        `${viewport.offsetTop}px`
-      );
+
       composerEl.style.setProperty(
         "--ai-composer-viewport-height",
         `${visibleHeight}px`
       );
+      this.#positionAboveKeyboard();
+      if (this.capabilities.isIOS && viewport.scale === 1) {
+        schedule("afterRender", this, this.#syncKeyboardScroll);
+      } else if (this.#keyboardScroll?.stream) {
+        this.#keyboardScroll.close(true);
+      }
     } else {
+      if (this.#keyboardScroll?.stream) {
+        this.#keyboardScroll.close(true);
+      }
+      this.keyboardSpacerHeight = null;
       composerEl.style.removeProperty("bottom");
       composerEl.style.removeProperty("left");
       composerEl.style.removeProperty("width");
@@ -211,7 +249,7 @@ export default class AiBotDockedComposer extends Component {
 
   get composerClass() {
     const classes = ["ai-bot-docked-composer"];
-    if (this.keyboardOpen) {
+    if (this.keyboardSpacerHeight !== null) {
       classes.push("docked-composer--keyboard-open");
     }
     if (!this.showToolbar) {
@@ -233,6 +271,10 @@ export default class AiBotDockedComposer extends Component {
 
   get botUser() {
     return this.topic?.details?.allowed_users?.find(agentForUser) ?? null;
+  }
+
+  get placeholderScrollRoot() {
+    return this.#keyboardScroll?.stream;
   }
 
   get showPlaceholder() {
@@ -313,6 +355,20 @@ export default class AiBotDockedComposer extends Component {
   registerPlaceholder(element) {
     this.#placeholderEl = element;
     this.#alignWithPost();
+
+    const stream = this.#keyboardScroll?.stream;
+    if (stream?.contains(element)) {
+      // When the keyboard reopens, the stream can reach its old bottom before
+      // Ember appends the waiting row. Keep readers at the end following it.
+      const remainingPosts =
+        stream.scrollHeight -
+        element.offsetHeight -
+        stream.clientHeight -
+        stream.scrollTop;
+      if (remainingPosts <= SCROLL_TO_BOTTOM_THRESHOLD) {
+        this.#scrollPostsToBottom();
+      }
+    }
   }
 
   @action
@@ -377,7 +433,7 @@ export default class AiBotDockedComposer extends Component {
         }, 10000);
       }
       schedule("afterRender", () => {
-        window.scrollTo({ top: document.documentElement.scrollHeight });
+        this.#scrollPostsToBottom();
       });
       if (result.post?.post_number) {
         this.appEvents.trigger("discourse-ai:post-submitted", {
@@ -392,8 +448,12 @@ export default class AiBotDockedComposer extends Component {
   @action
   setupScrollListener(element) {
     this.#composerEl = element;
-    window.addEventListener("scroll", this.#checkScroll, { passive: true });
-    this.#resizeObserver = new ResizeObserver(this.#checkScroll);
+    this.#keyboardScroll = new AiBotKeyboardScroll(element, this.#checkScroll);
+    window.addEventListener("scroll", this.#onWindowScroll, { passive: true });
+    this.#resizeObserver = new ResizeObserver(() => {
+      this.#checkScroll();
+      this.#keyboardScroll.fit();
+    });
     this.#resizeObserver.observe(document.body);
     this.#resizeObserver.observe(element);
     this.#checkScroll();
@@ -417,8 +477,10 @@ export default class AiBotDockedComposer extends Component {
 
   @action
   teardownScrollListener() {
+    this.#keyboardScroll?.close(false);
+    this.keyboardSpacerHeight = null;
     this.#composerEl = null;
-    window.removeEventListener("scroll", this.#checkScroll);
+    window.removeEventListener("scroll", this.#onWindowScroll);
     this.#resizeObserver?.disconnect();
     this.#resizeObserver = null;
     window.visualViewport?.removeEventListener(
@@ -456,10 +518,28 @@ export default class AiBotDockedComposer extends Component {
 
   @action
   scrollToBottom() {
-    window.scrollTo({
-      top: document.documentElement.scrollHeight,
-      behavior: "smooth",
-    });
+    this.#scrollPostsToBottom("smooth");
+  }
+
+  #syncKeyboardScroll() {
+    if (
+      !this.#composerEl ||
+      this.keyboardSpacerHeight === null ||
+      (!this.#keyboardScroll.stream &&
+        !this.#composerEl.contains(document.activeElement)) ||
+      window.visualViewport.scale !== 1
+    ) {
+      return;
+    }
+    this.#keyboardScroll.open(
+      this.#composerEl.closest("#topic")?.querySelector(".post-stream")
+    );
+    this.#keyboardScroll.fit();
+  }
+
+  #scrollPostsToBottom(behavior = "instant") {
+    const scroller = this.#keyboardScroll?.stream ?? document.scrollingElement;
+    scroller.scrollTo({ top: scroller.scrollHeight, behavior });
   }
 
   #swapPlaceholderForPost(postId) {
@@ -514,21 +594,33 @@ export default class AiBotDockedComposer extends Component {
       {{bodyClass "has-external-bot-pm"}}
     {{/if}}
     {{#if this.showPlaceholder}}
-      <div
-        class="ai-bot-reply-placeholder"
-        {{didInsert this.registerPlaceholder}}
+      <DConditionalInElement
+        @append={{true}}
+        @element={{this.placeholderScrollRoot}}
+        @inline={{not this.placeholderScrollRoot}}
       >
-        <div class="ai-bot-reply-placeholder__row">
-          <div class="ai-bot-reply-placeholder__avatar">
-            {{dAvatar this.botUser imageSize="large"}}
-          </div>
-          <div class="ai-bot-reply-placeholder__body">
-            <span
-              class="ai-bot-reply-placeholder__username"
-            >{{this.botUser.username}}</span>
+        <div
+          class="ai-bot-reply-placeholder"
+          {{didInsert this.registerPlaceholder}}
+        >
+          <div class="ai-bot-reply-placeholder__row">
+            <div class="ai-bot-reply-placeholder__avatar">
+              {{dAvatar this.botUser imageSize="large"}}
+            </div>
+            <div class="ai-bot-reply-placeholder__body">
+              <span
+                class="ai-bot-reply-placeholder__username"
+              >{{this.botUser.username}}</span>
+            </div>
           </div>
         </div>
-      </div>
+      </DConditionalInElement>
+    {{/if}}
+    {{#if (and this.isBotPm this.keyboardSpacerHeight)}}
+      <div
+        aria-hidden="true"
+        style={{trustHTML (concat "height: " this.keyboardSpacerHeight "px")}}
+      ></div>
     {{/if}}
     <DockedComposer
       @autoResize={{true}}

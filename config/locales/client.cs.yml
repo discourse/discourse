@@ -49,6 +49,7 @@ cs:
         access_permission_editor: "Uživatel"
         access_permission_owner: "Vlastník"
         access_permission_remove: "Smazat"
+        grantee_removed: "Odebráno %{name}"
     carousel:
       go_to_slide: "Přejít na snímek č. %{index}"
       previous: "Předchozí snímek"
@@ -311,8 +312,6 @@ cs:
       pl_PL:
         name: Polština
       pt:
-        name: Portugalština
-      pt_BR:
         name: Portugalština
       ro:
         name: Rumunština
@@ -1606,6 +1605,30 @@ cs:
         rate_limit_error: "Archivy účtu mohou být staženy jednou denně, zkuste to prosím zítra."
       new_private_message: "Nová zpráva"
       private_message: "Zpráva"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Návštěv"
+        visit_days:
+          one: "%{formatted_number} den"
+          few: "%{formatted_number} dny"
+          many: "%{formatted_number} dní"
+          other: "%{formatted_number} dní"
+        topics_started: "Zahájená témata"
+        replies: "Odpovědi"
+        more_groups: "+%{count} další"
+        trust_level: "Úroveň důvěry"
+        featured_topic_replies:
+          one: "%{formatted_number} odpověď"
+          few: "%{formatted_number} odpovědí"
+          many: "%{formatted_number} odpovědí"
+          other: "%{formatted_number} odpovědí"
+        featured_topic_likes:
+          one: "%{formatted_number} líbí se mi"
+          few: "%{formatted_number} líbí se mi"
+          many: "%{formatted_number} líbí se mi"
+          other: "%{formatted_number} líbí se mi"
       private_messages: "Zprávy"
       upcoming_changes:
         title: "Nadcházející změny"
@@ -4739,6 +4762,7 @@ cs:
     category:
       none: "(bez kategorie)"
       all: "Všechny kategorie"
+      choose: "Kategorie…"
       edit: "Upravit"
       edit_title: "Upravit tuto kategorii"
       edit_dialog_title: "Upravit: %{categoryName}"

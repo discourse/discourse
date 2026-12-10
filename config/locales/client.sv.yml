@@ -123,6 +123,7 @@ sv:
         access_permission_remove: "Ta bort"
         access_permission_remove_description: "Ta bort behörigheten för den här mottagaren"
         add_group: "Lägg till användare eller grupp"
+        grantee_removed: "Borttagna %{name}"
         mandatory_acl_tooltip: "Den här behörigheten är obligatorisk för %{name} och kan inte tas bort"
         mandatory: "Obligatorisk"
         disallowed: "Ej tillåten"
@@ -340,8 +341,6 @@ sv:
         name: Polska
       pt:
         name: Portugisiska från Portugal
-      pt_BR:
-        name: Portugisiska från Brasilien
       ro:
         name: Rumänska
       ru:
@@ -612,19 +611,6 @@ sv:
       expand: "Visa konfigurationsstegen"
       collapse: "Dölj konfigurationsstegen"
       dismiss: "Stäng introduktionen"
-      tabs_label: "Så konfigurerar du din gemenskap"
-      step_by_step: "Steg för steg"
-      agent:
-        tab: "Med en AI-agent"
-        intro: "Klistra in den här instruktionen i din AI-agent. Den ansluter till webbplatsen, frågar vad du vill göra och visar en plan innan den ändrar något."
-        restart_note: "Vissa agenter läser bara in en ny anslutning efter en omstart. Om din agent inte hittar webbplatsens verktyg när du har loggat in kan du starta om den eller öppna en ny chatt och klistra in instruktionen igen."
-        prompt: "Hjälp mig att konfigurera min Discourse-webbplats på %{site_url}. Anslut till dess MCP-server på %{mcp_url} (instruktioner: %{instructions_url}) och anropa discourse_get_setup_guide. Visa mig sedan en plan innan du ändrar något."
-        copy_prompt: "Kopiera instruktionen"
-        prompt_copied: "Instruktionen har kopierats"
-        safety_note: "Klistra aldrig in ett lösenord eller en token i chatten. Du kan när som helst koppla från agenter under MCP-appar i <a href='%{preferences_url}'>säkerhetsinställningarna</a>."
-        connected: "Din AI-agent är ansluten. Fortsätt chatta med den."
-        show_prompt: "Visa instruktionen"
-        hide_prompt: "Dölj instruktionen"
       select_theme:
         title: "Anpassa webbplatsen"
         description: "Ge webbplatsen en egen prägel med logotyp, färger och layout."
@@ -1743,6 +1729,24 @@ sv:
         rate_limit_error: "Kontoarkiv kan laddas ner en gång per dag, försök igen imorgon."
       new_private_message: "Nytt meddelande"
       private_message: "Meddelande"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Besök"
+        visit_days:
+          one: "%{formatted_number} dag"
+          other: "%{formatted_number} dagar"
+        topics_started: "Startade ämnen"
+        replies: "Svar"
+        more_groups: "+%{count} till"
+        trust_level: "Förtroendenivå"
+        featured_topic_replies:
+          one: "%{formatted_number} svar"
+          other: "%{formatted_number} svar"
+        featured_topic_likes:
+          one: "%{formatted_number} gilla-markering"
+          other: "%{formatted_number} gilla-markeringar"
       private_message_user: "Skicka ett personligt meddelande till %{username}"
       private_messages: "Meddelanden"
       filter_posts_in_topic:
@@ -3383,6 +3387,9 @@ sv:
       bad_api_key: "Åtkomstnyckeln för Klipy saknas eller är ogiltig. Kontrollera inställningen för GIF-tjänstens nyckel."
       error_rate_limit: "Webbplatsen har nått gränsen för GIF-sökningar via API:t. Vänta en stund och försök igen."
       error_search_too_long: "Korta sökningen till färre än 50 tecken och försök igen."
+    composer_picker:
+      tabs:
+        gifs: "GIF-bilder"
     composer:
       autocomplete:
         username_missing: "Det valda förslaget saknar användarnamn."

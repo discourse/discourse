@@ -177,10 +177,12 @@ th:
           more: "+อีก %{count}"
           fewer: "แสดงน้อยลง"
         tools_modal:
+          description: "รายละเอียด"
           group: "กลุ่ม"
           selected: "เลือกแล้ว (%{count})"
           all_groups: "กลุ่มทั้งหมด"
           group_count: "%{name} (%{count})"
+          selected_count_label: "เลือกแล้ว"
         name: "ชื่อ"
         edit: "แก้ไข"
         export: "ส่งออก"

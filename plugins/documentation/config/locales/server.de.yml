@@ -1,0 +1,62 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+de:
+  category_types:
+    documentation:
+      name: "Dokumentation"
+      description: "Organisiere Dokumentationsthemen mit einem Seitenleisten-Editor."
+  reports:
+    doc_categories_missing_topics:
+      title: "Dokumentation – Nicht indexierte Themen"
+      description: "Zeigt Themen aus den Dokumentationskategorien an, die nicht in der Seitenleiste indexiert sind"
+      labels:
+        index_category: "Index-Kategorie"
+        topic: "Thema"
+    doc_categories_extraneous_items:
+      title: "Dokumentation – Überzählige Einträge"
+      description: "Listet Einträge auf, die im Index der Dokumentationskategorien stehen, aber keinem Thema in der Kategorie entsprechen"
+      labels:
+        index_category: "Index-Kategorie"
+        item: "Eintrag"
+        reason: "Grund"
+  documentation:
+    initial_sections: "Anfängliche Seitenleistenbereiche"
+    include_topics: "Vorhandene Themen einbeziehen"
+    all_topics: "Alle Themen"
+    numbered_section: "%{title} (%{number})"
+    errors:
+      sidebar_changed: "Die Seitenleiste wurde geändert, während du sie bearbeitet hast. Lade die Kategorie neu, um die aktuelle Seitenleiste zu sehen, und wende deine Änderungen dann erneut an."
+      private_topic: "Themen aus anderen privaten Kategorien können nicht in diesen Index aufgenommen werden."
+      only_one_auto_index_section: "Pro Index ist nur ein Bereich mit automatischem Index erlaubt."
+      index_topic_managed: "Dieser Index wird über ein Thema verwaltet. Entferne zuerst das Indexthema, um ihn direkt zu bearbeiten."
+      section_depth_limit: "Bereiche können bis zu %{max} Ebenen tief verschachtelt werden."
+      too_many_sections: "Zu viele Bereiche. Maximal %{max}."
+      too_many_links: "Zu viele Links in einem Bereich. Maximal %{max}."
+      invalid_sections: "Bereiche müssen ein Array sein."
+      index_admin_required: "Nur Website-Administratoren können den Dokumentationsindex bearbeiten."
+      index_editor_unavailable: "Der Editor für den Dokumentationsindex ist für diese Kategorie nicht verfügbar."
+      index_section_not_found: "Bereich in diesem Dokumentationsindex nicht gefunden."
+      index_section_title_required: "Nur der erste Bereich der obersten Ebene darf ohne Titel sein, und er darf keine Unterbereiche haben."
+      index_topic_unavailable: "Ein Thema wurde nicht gefunden oder kann nicht verlinkt werden."
+      index_topic_link_not_found: "Der angegebene Bereich verlinkt nicht auf dieses Thema."
+      invalid_section_move: "Ein Bereich kann nicht relativ zu sich selbst oder in einen seiner untergeordneten Bereiche verschoben werden."
+      auto_index_section_must_be_at_root: "Der Bereich mit automatischem Index muss auf der obersten Ebene bleiben."
+      auto_index_section_cannot_have_subsections: "Der Bereich mit automatischem Index darf keine Unterbereiche haben."
+      index_patch_conflict: "Der Dokumentationsindex wurde während der Bearbeitung geändert. Lies ihn erneut ein, bevor du es noch einmal versuchst."
+      index_patch_failed: "Der Dokumentationsindex konnte nicht aktualisiert werden."
+      unindexed_topics_unavailable: "Nicht indexierte Themen konnten nicht aufgelistet werden."
+  site_settings:
+    documentation_enabled: "Aktiviere das Documentation-Plug-in."
+    documentation_simple_mode: "Aktiviere den einfachen Modus für Dokumentationskategorien. Vereinfacht Themenlisten und klappt Kommentare auf Themenseiten hinter einer Umschaltfläche zusammen."
+    documentation_index_editor: "Aktiviere den visuellen Index-Editor für Dokumentationskategorien. Ermöglicht es, Seitenleisten-Indizes direkt zu erstellen, anstatt ein Thema zu verwenden."
+    documentation_docs_legacy_enabled: "Aktiviere Weiterleitungen für alte URLs des Docs-Plug-ins. Diese Einstellung hat keine Wirkung, wenn das Docs-Plug-in installiert und aktiviert ist"
+    documentation_homepage: "Wenn {{setting:documentation_docs_legacy_enabled}} aktiviert ist, leitet die alte Docs-Startseite an diese Adresse weiter."
+  mcp_tools:
+    index_page_structured: "Die Seite des Dokumentationsindex befindet sich im strukturierten Ergebnis."
+    errors:
+      category_not_found: "Die Kategorie wurde nicht gefunden oder du hast keine Berechtigung, sie anzusehen."
+      index_entry_too_large: "Ein Eintrag im Dokumentationsindex ist zu groß, um ihn zurückzugeben."
