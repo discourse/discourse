@@ -1186,29 +1186,58 @@ RSpec.describe CategoriesController do
         cat.move_to(0)
         sibling.move_to(1)
         original_positions = Category.order(:id).pluck(:id, :position)
+        test_provider = SiteSetting.provider
+        SiteSetting.provider = SiteSettings::DbProvider.new(SiteSetting)
+        SiteSetting.refresh!
         original_setting = SiteSetting.max_category_nesting
+        original_persisted_setting = SiteSetting.find_by(name: "max_category_nesting")&.value
         Categories::Types::Discussion.stubs(:configuration_schema).returns(
           { site_settings: { max_category_nesting: 2 } },
         )
         validation = proc { |post| post.errors.add(:base, "Description rejected") }
         Post.validate(validation)
 
-        put "/categories/#{cat.id}.json",
-            params: {
-              position: 1,
-              description: "Updated description",
-              category_type_site_settings: {
-                "max_category_nesting" => 3,
-              },
-            }
+        messages =
+          MessageBus.track_publish(SiteSettingExtension::CLIENT_SETTINGS_CHANNEL) do
+            put "/categories/#{cat.id}.json",
+                params: {
+                  position: 1,
+                  description: "Updated description",
+                  category_type_site_settings: {
+                    "max_category_nesting" => 3,
+                  },
+                }
+          end
 
         expect(response).to have_http_status(:unprocessable_entity)
         expect(response.parsed_body["errors"]).to include("Description rejected")
         expect(Category.order(:id).pluck(:id, :position)).to eq(original_positions)
-        SiteSetting.refresh!
         expect(SiteSetting.max_category_nesting).to eq(original_setting)
+        expect(SiteSetting.find_by(name: "max_category_nesting")&.value).to eq(
+          original_persisted_setting,
+        )
+        expect(messages).to be_empty
       ensure
+        SiteSetting.provider = test_provider if test_provider
+        SiteSetting.refresh!
         Post.skip_callback(:validate, :before, validation) if validation
+      end
+
+      it "publishes category updates without the editor's viewer-specific fields" do
+        messages =
+          MessageBus.track_publish("/categories") do
+            put "/categories/#{category.id}.json", params: { name: "Renamed category" }
+          end
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["category"]["permission"]).to eq(
+          CategoryGroup.permission_types[:full],
+        )
+        published_category =
+          messages.last.data[:categories].find { |item| item[:id] == category.id }
+        expect(published_category[:name]).to eq("Renamed category")
+        expect(published_category[:permission]).to be_nil
+        expect(published_category).not_to have_key(:notification_level)
       end
 
       it "returns errors on a duplicate category name" do

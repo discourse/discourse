@@ -875,7 +875,7 @@ module SiteSettingExtension
     return if current[name] == old_val
 
     clear_uploads_cache(name)
-    notify_clients!(name) if client_settings.include?(name)
+    DB.after_commit { notify_clients!(name) } if client_settings.include?(name)
     clear_cache!
 
     if defined?(Rails::Console)

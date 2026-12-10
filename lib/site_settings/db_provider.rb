@@ -6,6 +6,7 @@ end
 class SiteSettings::DbProvider
   def initialize(model)
     model.after_commit { model.notify_changed! }
+    model.after_rollback { model.refresh! }
 
     @model = model
   end

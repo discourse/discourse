@@ -765,20 +765,23 @@ class Category < ActiveRecord::Base
   def publish_category
     return if skip_publish
 
-    if read_restricted
-      group_ids = groups.pluck(:id)
+    category = Category.find_by(id: id)
+    return unless category
+
+    if category.read_restricted
+      group_ids = category.groups.pluck(:id)
 
       if group_ids.present?
         MessageBus.publish(
           "/categories",
-          { categories: ActiveModel::ArraySerializer.new([self]).as_json },
+          { categories: ActiveModel::ArraySerializer.new([category]).as_json },
           group_ids: group_ids,
         )
       end
     else
       MessageBus.publish(
         "/categories",
-        { categories: ActiveModel::ArraySerializer.new([self]).as_json },
+        { categories: ActiveModel::ArraySerializer.new([category]).as_json },
       )
     end
   end
