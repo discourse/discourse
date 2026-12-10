@@ -250,8 +250,8 @@ async function lookUpNames(names: string[]): Promise<void> {
 }
 
 /**
- * The option settings a tag's server fields call for: it shows the tag's description, and a tag
- * the server refuses can't be picked and shows the server's reason instead.
+ * The option settings a tag's server fields call for: it shows the tag's description, cut at 200
+ * characters, and a tag the server refuses can't be picked and shows the server's reason instead.
  *
  * @param tag - A search row, or any tag carrying the server's fields.
  */
@@ -265,7 +265,9 @@ export function tagSettings(
   }
   const description = row.disabled ? row.title : row.description;
   if (typeof description === "string" && description) {
-    settings.description = description;
+    // Cut as a category's description is, so one long text can't fill the list.
+    settings.description =
+      description.length > 200 ? `${description.slice(0, 200)}…` : description;
   }
   return settings;
 }

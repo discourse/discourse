@@ -117,11 +117,16 @@ module("Unit | lib | tag-source", function (hooks) {
     });
   });
 
-  test("a tag's settings describe it with its own description", function (assert) {
+  test("a tag's settings describe it with its own description, cut at 200 characters", function (assert) {
     assert.deepEqual(
       tagSettings({ id: 1, name: "rock", description: "Loud music" }),
       { description: "Loud music" },
       "an allowed tag is described and can be picked"
+    );
+    assert.deepEqual(
+      tagSettings({ id: 4, name: "metal", description: "x".repeat(300) }),
+      { description: `${"x".repeat(200)}…` },
+      "a long description is cut, as a category's is"
     );
     assert.deepEqual(
       tagSettings({ id: 2, name: "pop", description: "" }),
