@@ -31,6 +31,7 @@ import SelectHost, {
   type SelectHostArgs,
 } from "discourse/ui-kit/select/-internals/coordinators/select-host";
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/types";
+import easePanelHeight from "discourse/ui-kit/select/-internals/modifiers/ease-panel-height";
 import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
 import SingleTriggerDisplay from "discourse/ui-kit/select/-internals/parts/d-select/single-trigger-display";
@@ -978,6 +979,7 @@ export default class DSelect extends Component<DSelectSignature> {
         <div
           class="d-select__panel"
           data-select-id={{this.listboxId}}
+          {{easePanelHeight}}
           {{on "focusout" this.interaction.handlePanelFocusOut}}
           {{this.watchSelectionStrip}}
           {{this.host.watchLoadContext}}

@@ -702,3 +702,118 @@ module(
     });
   }
 );
+
+module(
+  "Integration | ui-kit | select | DSelect | panel height",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    const MANY = Array.from({ length: 30 }, (_, index) => ({
+      id: index + 1,
+      name: `Gizmo ${index + 1}`,
+    }));
+    const PANEL = ".d-select__panel";
+    let transition = null;
+
+    hooks.afterEach(function () {
+      transition?.remove();
+      transition = null;
+    });
+
+    /**
+     * Gives the easing panel a height transition. The test page turns every transition off, so
+     * the stylesheet's own one never runs here.
+     */
+    function allowPanelTransition() {
+      transition = document.createElement("style");
+      transition.textContent =
+        "#ember-testing .d-select__panel { transition: height 200ms linear !important; }";
+      document.head.append(transition);
+    }
+
+    /** Opens a typeahead over many options. */
+    async function open() {
+      await render(
+        <template><DSelect @options={{MANY}} @variant="typeahead" /></template>
+      );
+      await click("[role='combobox']");
+    }
+
+    /** The height transition running on the panel, if any. */
+    function heightTransition() {
+      return find(PANEL).getAnimations()[0];
+    }
+
+    /** Waits until the panel is released from its held height. */
+    async function released() {
+      await waitUntil(() => !find(PANEL).classList.contains("--sizing"), {
+        timeout: 1000,
+      });
+    }
+
+    test("the panel eases between its old and new heights when the list gives way to a message", async function (assert) {
+      allowPanelTransition();
+      await open();
+      const before = find(PANEL).offsetHeight;
+
+      await fillIn("[role='combobox']", "zzz");
+      assert.dom(".d-select__empty").exists("the list gave way to a message");
+      const animation = heightTransition();
+      const [from, to] = animation.effect.getKeyframes();
+
+      assert.strictEqual(
+        from.height,
+        `${before}px`,
+        "it starts at the old height"
+      );
+      assert.dom(PANEL).hasClass("--sizing", "the panel clips while it eases");
+      assert
+        .dom(PANEL)
+        .doesNotHaveClass("--sizing-gutter", "no list will scroll afterwards");
+
+      await released();
+      assert.strictEqual(
+        to.height,
+        `${find(PANEL).offsetHeight}px`,
+        "it ends at the content's own height"
+      );
+      assert.strictEqual(
+        find(PANEL).style.height,
+        "",
+        "the panel takes its own height again"
+      );
+    });
+
+    test("a list that will scroll keeps its scrollbar's room while the panel eases", async function (assert) {
+      allowPanelTransition();
+      await open();
+      await fillIn("[role='combobox']", "zzz");
+      await released();
+
+      await fillIn("[role='combobox']", "");
+      assert
+        .dom(PANEL)
+        .hasClass(
+          "--sizing-gutter",
+          "the gutter is kept, so rows keep their width"
+        );
+    });
+
+    test("without a transition the panel takes its new height at once", async function (assert) {
+      await open();
+      await fillIn("[role='combobox']", "zzz");
+
+      assert.strictEqual(
+        find(PANEL).getAnimations().length,
+        0,
+        "nothing animates the height"
+      );
+      assert.dom(PANEL).doesNotHaveClass("--sizing", "nothing is clipped");
+      assert.strictEqual(
+        find(PANEL).style.height,
+        "",
+        "the panel is not held at a height"
+      );
+    });
+  }
+);

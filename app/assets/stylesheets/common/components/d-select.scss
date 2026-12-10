@@ -400,6 +400,28 @@
       flex-shrink: 0;
     }
 
+    // Runs only between the pixel heights the panel is held at while `--sizing`; its height is
+    // otherwise `auto`, which never transitions. With no duration the panel is never held.
+    @media (prefers-reduced-motion: no-preference) {
+      transition: height calc(90ms * var(--d-select-motion, 1))
+        var(--d-select-motion-easing, cubic-bezier(0.2, 0, 0, 1));
+    }
+
+    // Set while the panel eases to a new height. The list is briefly shorter or taller than its
+    // rows, so its scrollbar stays hidden, and its room is kept when the list will scroll.
+    &.--sizing {
+      box-sizing: border-box;
+      overflow: clip;
+
+      > .d-virtual-list {
+        overflow-y: hidden;
+      }
+    }
+
+    &.--sizing-gutter > .d-virtual-list {
+      scrollbar-gutter: stable;
+    }
+
     &:has(> .d-select__strip:focus-within)
       .d-select__option.--active:not(:hover)::after {
       opacity: 0;
