@@ -315,6 +315,7 @@ class Topic < ActiveRecord::Base
 
   after_update :clear_page_not_found_topics_cache, if: :access_became_restricted?
   after_save :regenerate_og_image
+  after_commit :destroy_same_language_localizations, on: :update, if: :saved_change_to_locale?
 
   # When we want to temporarily attach some data to a forum topic (usually before serialization)
   attr_accessor :user_data

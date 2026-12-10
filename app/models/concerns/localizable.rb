@@ -44,4 +44,12 @@ module Localizable
   def in_user_locale?
     LocaleNormalizer.is_same?(locale, I18n.locale)
   end
+
+  # A localization in the record's own language is never shown, and goes
+  # stale as soon as the record's language changes to match it.
+  def destroy_same_language_localizations
+    return if locale.blank?
+
+    localizations.matching_locale(locale).destroy_all
+  end
 end
