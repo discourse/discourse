@@ -1,4 +1,48 @@
 en:
+  flag_reasons:
+    voting_comment:
+      off_topic: "Your comment was flagged as **off-topic**: the community feels it does not fit the discussion."
+      inappropriate: "Your comment was flagged as **inappropriate**: the community feels it is offensive, abusive, to be hateful conduct or a violation of [our community guidelines](%{base_path}/guidelines)."
+      illegal: "Your comment was flagged as **illegal**: the community thinks it might be breaking the law."
+      spam: "Your comment was flagged as **spam**: the community feels it is an advertisement, something that is overly promotional in nature instead of being useful or relevant to the discussion as expected."
+      notify_moderators: "Your comment was flagged **for moderator attention**: the community feels it requires manual intervention by a staff member."
+      other: "Your comment was flagged for review."
+
+  system_messages:
+    flagged_voting_comment_removed:
+      title: "Flagged comment removed by staff"
+      subject_template: "Flagged comment removed by staff"
+      decision: "This comment was flagged by the community and a staff member opted to remove it."
+      text_body_template: |
+        Hello,
+
+        This is an automated message from %{site_name} to let you know that your comment in [%{context_name}](%{context_url}) was removed.
+
+        %{flag_reason}
+
+        %{decision}
+
+        %{removed_content}
+
+        Please review our [community guidelines](%{base_url}/guidelines) for details.
+
+    flagged_voting_comment_kept_removed:
+      title: "Flagged comment will remain removed"
+      subject_template: "Flagged comment will remain removed"
+      decision: "This comment was flagged by the community and a staff member opted to keep it removed."
+      text_body_template: |
+        Hello,
+
+        This is an automated message from %{site_name} to let you know that your comment in [%{context_name}](%{context_url}) will remain removed.
+
+        %{flag_reason}
+
+        %{decision}
+
+        %{removed_content}
+
+        Please review our [community guidelines](%{base_url}/guidelines) for details.
+
   post:
     post_voting:
       errors:

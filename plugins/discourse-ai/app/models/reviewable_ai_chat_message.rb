@@ -10,11 +10,7 @@ class ReviewableAiChatMessage < Reviewable
   end
 
   def self.action_aliases
-    {
-      agree_and_keep_hidden: :agree_and_delete,
-      agree_and_keep_deleted: :agree_and_keep_message,
-      delete_and_agree: :agree_and_delete,
-    }
+    { agree_and_keep_hidden: :agree_and_delete, delete_and_agree: :agree_and_delete }
   end
 
   def self.score_to_silence_user
@@ -122,18 +118,21 @@ class ReviewableAiChatMessage < Reviewable
     result = suspend_user(performed_by:, args:)
     return result unless result.success?
 
-    perform_agree_and_delete(performed_by, args)
+    agree { trash_message(performed_by) }
   end
 
   def perform_agree_and_silence(performed_by, args)
     result = silence_user(performed_by:, args:)
     return result unless result.success?
 
-    perform_agree_and_delete(performed_by, args)
+    agree { trash_message(performed_by) }
   end
 
   def perform_agree_and_delete(performed_by, args)
-    agree { trash_message(performed_by) }
+    agree do
+      trash_message(performed_by)
+      notify_chat_removal(args)
+    end
   end
 
   def perform_disagree_and_restore(performed_by, args)
@@ -152,7 +151,28 @@ class ReviewableAiChatMessage < Reviewable
     ignore { trash_message(performed_by) }
   end
 
+  def perform_agree_and_keep_deleted(performed_by, args)
+    agree { notify_chat_removal(args, kept_removed: true) }
+  end
+
   private
+
+  def notify_chat_removal(args, kept_removed: false)
+    user = chat_message_creator
+    return if user.blank?
+
+    channel = chat_message.chat_channel
+    ModerationNotice.enqueue_content_removal(
+      user:,
+      content_type: :chat_message,
+      raw_content: chat_message.message,
+      context_name: channel.title(user),
+      context_url: channel.url,
+      classification: args[:dsa_classification],
+      automated_flag: true,
+      kept_removed:,
+    )
+  end
 
   def trash_message(performed_by)
     chat_message.trash!(performed_by)

@@ -84,6 +84,22 @@ RSpec.describe ReviewablePostVotingComment, type: :model do
   end
 
   describe "#perform" do
+    it "notifies the author when staff decide a voting comment will stay removed" do
+      Jobs.run_later!
+      Jobs::SendSystemMessage.clear
+      comment.trash!(comment_poster)
+
+      reviewable.perform(moderator, :agree_and_keep_deleted)
+      Jobs::SendSystemMessage.drain
+
+      notice = Topic.find_by!(title: "Flagged comment will remain removed")
+      expect(notice.allowed_users).to include(comment_poster)
+      cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
+      expect(cooked.at_css("pre code").text.chomp).to eq(comment.raw)
+      expect(cooked.text).to include("a staff member opted to keep it removed")
+      expect(cooked.at_css("details")).to be_nil
+    end
+
     it "suspends the author and deletes the flagged comment" do
       reviewable.update!(target_created_by: comment_poster)
 

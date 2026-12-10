@@ -12,11 +12,7 @@ class ReviewablePostVotingComment < Reviewable
   end
 
   def self.action_aliases
-    {
-      agree_and_keep_hidden: :agree_and_delete,
-      agree_and_keep_deleted: :agree_and_keep_comment,
-      delete_and_agree: :agree_and_delete,
-    }
+    { agree_and_keep_hidden: :agree_and_delete, delete_and_agree: :agree_and_delete }
   end
 
   def flagged_by_user_ids
@@ -119,18 +115,25 @@ class ReviewablePostVotingComment < Reviewable
     result = suspend_user(performed_by:, args:)
     return result unless result.success?
 
-    perform_agree_and_delete(performed_by, args)
+    agree { comment.trash!(performed_by) }
   end
 
   def perform_agree_and_silence(performed_by, args)
     result = silence_user(performed_by:, args:)
     return result unless result.success?
 
-    perform_agree_and_delete(performed_by, args)
+    agree { comment.trash!(performed_by) }
   end
 
   def perform_agree_and_delete(performed_by, args)
-    agree { comment.trash!(performed_by) }
+    agree do
+      comment.trash!(performed_by)
+      notify_comment_removal(args)
+    end
+  end
+
+  def perform_agree_and_keep_deleted(performed_by, args)
+    agree { notify_comment_removal(args, kept_removed: true) }
   end
 
   def perform_disagree_and_restore(performed_by, args)
@@ -150,6 +153,19 @@ class ReviewablePostVotingComment < Reviewable
   end
 
   private
+
+  def notify_comment_removal(args, kept_removed: false)
+    ModerationNotice.enqueue_content_removal(
+      user: comment_creator,
+      content_type: :voting_comment,
+      raw_content: comment.raw,
+      context_name: post.topic.title,
+      context_url: post.full_url,
+      classification: args[:dsa_classification],
+      post_action_type_id: reviewable_scores.order(created_at: :desc).first&.reviewable_score_type,
+      kept_removed:,
+    )
+  end
 
   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
     case action_id

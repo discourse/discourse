@@ -164,18 +164,21 @@ module Chat
       result = suspend_user(performed_by:, args:)
       return result unless result.success?
 
-      perform_agree_and_delete(performed_by, args)
+      agree { trash_message(performed_by) }
     end
 
     def perform_agree_and_silence(performed_by, args)
       result = silence_user(performed_by:, args:)
       return result unless result.success?
 
-      perform_agree_and_delete(performed_by, args)
+      agree { trash_message(performed_by) }
     end
 
     def perform_agree_and_delete(performed_by, args)
-      agree { trash_message(performed_by) }
+      agree do
+        trash_message(performed_by)
+        notify_chat_removal(args)
+      end
     end
 
     def perform_disagree_and_restore(performed_by, args)
@@ -201,10 +204,28 @@ module Chat
     end
 
     def perform_agree_and_keep_deleted(performed_by, args)
-      agree
+      agree { notify_chat_removal(args, kept_removed: true) }
     end
 
     private
+
+    def notify_chat_removal(args, kept_removed: false)
+      user = chat_message_creator
+      return if user.blank?
+
+      channel = chat_message.chat_channel
+      ModerationNotice.enqueue_content_removal(
+        user:,
+        content_type: :chat_message,
+        raw_content: chat_message.message,
+        context_name: channel.title(user),
+        context_url: channel.url,
+        classification: args[:dsa_classification],
+        post_action_type_id:
+          reviewable_scores.order(created_at: :desc).first&.reviewable_score_type,
+        kept_removed:,
+      )
+    end
 
     def trash_message(performed_by)
       chat_message.trash!(performed_by)

@@ -34,6 +34,20 @@ RSpec.describe ReviewableAiChatMessage, type: :model do
   end
 
   describe "#perform" do
+    it "notifies the author when staff remove a chat message flagged by automation" do
+      Jobs.run_later!
+      Jobs::SendSystemMessage.clear
+
+      reviewable.perform(moderator, :agree_and_delete)
+      Jobs::SendSystemMessage.drain
+
+      notice = Topic.find_by!(title: "Flagged chat message removed by staff")
+      expect(notice.allowed_users).to include(user)
+      expect(notice.first_post.cooked).to include(
+        "Your chat message was flagged by an automated system.",
+      )
+    end
+
     it "suspends the author and deletes the flagged message" do
       reviewable.update!(target_created_by: user)
 

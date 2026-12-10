@@ -94,7 +94,12 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
         }.not_to change(DsaStatementOfRecord, :count)
       end
 
-      it "classifies the statement while deleting the flagged message" do
+      it "classifies the removal and tells the author why the message was removed" do
+        Jobs.run_later!
+        Jobs::SendSystemMessage.clear
+        SiteSetting.dsa_moderation_appeal_email = "appeals@example.com"
+        reviewable.add_score(moderator, ReviewableScore.types[:inappropriate])
+
         result =
           reviewable.perform(
             moderator,
@@ -116,6 +121,15 @@ RSpec.describe Chat::ReviewableMessage, type: :model do
         expect(statement).to be_ready
         expect(statement.classified_by_id).to eq(moderator.id)
         expect(statement.payload).to include("incompatible_content_ground" => "Be respectful")
+
+        Jobs::SendSystemMessage.drain
+        notice = Topic.find_by!(title: "Flagged chat message removed by staff")
+        expect(notice.allowed_users).to include(user)
+        cooked = Nokogiri::HTML5.fragment(notice.first_post.cooked)
+        expect(cooked.at_css("pre code").text.chomp).to eq(chat_message.message)
+        expect(cooked.text).to include("Your chat message was flagged as inappropriate")
+        expect(cooked.at_css("details summary").text).to eq("Be respectful")
+        expect(cooked.at_css('a[href="mailto:appeals@example.com"]')).to be_present
       end
 
       it "records a statement when agree_and_delete handles the chat message reviewable" do
