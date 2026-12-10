@@ -66,7 +66,7 @@ class SiteSettings::DefaultsProvider
     end
 
     overrides = plugin_default_overrides
-    result.merge!(overrides) if !overrides.empty?
+    overrides.each { |key, value| result[key.to_sym] = value } if !overrides.empty?
 
     DiscoursePluginRegistry.apply_modifier(:site_setting_defaults, result)
   end
@@ -94,7 +94,10 @@ class SiteSettings::DefaultsProvider
 
     name = name.to_sym
     overrides = plugin_default_overrides
-    return overrides[name] if overrides.key?(name)
+    if !overrides.empty?
+      return overrides[name] if overrides.key?(name)
+      return overrides[name.name] if overrides.key?(name.name)
+    end
 
     override = @site_setting.upcoming_change_default_overrides[name]
     if override && @active_upcoming_change_overrides.include?(override[:upcoming_change])
@@ -134,8 +137,14 @@ class SiteSettings::DefaultsProvider
 
   def plugin_default_overrides
     return EMPTY_HASH if !DiscoursePluginRegistry.has_modifier?(:site_setting_default_overrides)
+    return EMPTY_HASH if Thread.current[:resolving_site_setting_default_overrides]
 
-    DiscoursePluginRegistry.apply_modifier(:site_setting_default_overrides, EMPTY_HASH)
+    begin
+      Thread.current[:resolving_site_setting_default_overrides] = true
+      DiscoursePluginRegistry.apply_modifier(:site_setting_default_overrides, EMPTY_HASH)
+    ensure
+      Thread.current[:resolving_site_setting_default_overrides] = nil
+    end
   end
 
   def has_key?(name)

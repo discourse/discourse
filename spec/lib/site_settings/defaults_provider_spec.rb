@@ -249,6 +249,71 @@ RSpec.describe SiteSettings::DefaultsProvider do
       expect(settings.defaults.all[:my_setting]).to eq("from_overrides_and_defaults")
       expect(settings.defaults.all[:other_setting]).to eq("other_from_overrides")
     end
+
+    it "normalizes indifferent access and string keys consistently across #get and #all" do
+      indifferent_overrides = { my_setting: "indifferent_default" }.with_indifferent_access.freeze
+      string_overrides = { "other_setting" => "string_default" }.freeze
+
+      plugin_instance.register_modifier(:site_setting_default_overrides) do |current|
+        current.empty? ? indifferent_overrides : current.merge(indifferent_overrides)
+      end
+      plugin_instance.register_modifier(:site_setting_default_overrides) do |current|
+        current.merge(string_overrides)
+      end
+
+      expect(settings.defaults.get(:my_setting)).to eq("indifferent_default")
+      expect(settings.defaults.get(:other_setting)).to eq("string_default")
+
+      all_defaults = settings.defaults.all
+      expect(all_defaults[:my_setting]).to eq("indifferent_default")
+      expect(all_defaults[:other_setting]).to eq("string_default")
+      expect(all_defaults.key?("my_setting")).to eq(false)
+      expect(all_defaults.key?("other_setting")).to eq(false)
+    end
+
+    it "preserves plugin default overrides in SiteSettingExtension#refresh! and live toggles when an upcoming change is active" do
+      settings.setting(:my_upcoming_change, false)
+      settings.instance_variable_set(
+        :@upcoming_change_default_overrides,
+        { my_setting: { new_default: "upcoming_default", upcoming_change: :my_upcoming_change } },
+      )
+
+      overrides = { my_setting: "plugin_default" }.freeze
+      plugin_instance.register_modifier(:site_setting_default_overrides) do |current|
+        current.empty? ? overrides : current.merge(overrides)
+      end
+
+      UpcomingChanges.stubs(:enabled?).with(:my_upcoming_change).returns(true)
+      settings.refresh!
+      expect(settings.my_setting).to eq("plugin_default")
+
+      UpcomingChanges.stubs(:exists?).returns(false)
+      UpcomingChanges.stubs(:exists?).with(:my_upcoming_change).returns(true)
+      settings.my_upcoming_change = true
+      expect(settings.my_setting).to eq("plugin_default")
+    end
+
+    it "guards against recursive default lookups during plugin enabled? checks" do
+      reentrant_plugin =
+        Class
+          .new(Plugin::Instance) do
+            attr_accessor :defaults_provider
+
+            def enabled?
+              defaults_provider.get(:my_setting)
+              true
+            end
+          end
+          .new
+      reentrant_plugin.defaults_provider = settings.defaults
+
+      overrides = { my_setting: "reentrant_default" }.freeze
+      reentrant_plugin.register_modifier(:site_setting_default_overrides) do |current|
+        current.empty? ? overrides : current.merge(overrides)
+      end
+
+      expect(settings.defaults.get(:my_setting)).to eq("reentrant_default")
+    end
   end
 
   describe "#get" do
