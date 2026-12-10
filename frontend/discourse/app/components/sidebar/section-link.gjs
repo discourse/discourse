@@ -291,7 +291,6 @@ export default class SectionLink extends Component {
         {{onLongPress
           null
           this.openLongPressMenu
-          null
           enabled=this.handlesLongPress
           suppressLinkActivation=true
         }}

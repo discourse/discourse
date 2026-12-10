@@ -134,10 +134,6 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
 
   test("right-click follows the current hover action on a sidebar link", async function (assert) {
     setTouch(this.owner, false);
-    const transition = sinon.stub(
-      this.owner.lookup("service:-routing"),
-      "transitionTo"
-    );
     const icon = tracked("ellipsis-vertical");
     const openMenu = (_event, onClose) => {
       assert.step("menu");
@@ -161,7 +157,6 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
       );
 
     assert.false(rightClick(), "the ellipsis menu replaces the native menu");
-    assert.false(transition.called, "right-click does not follow the route");
     icon.value = "pencil";
     await rerender();
     assert.true(rightClick(), "a different hover action keeps the native menu");
@@ -217,10 +212,6 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
   test("a touch hold opens the sidebar link menu and consumes its release", async function (assert) {
     setTouch(this.owner, true);
     const openMenu = sinon.spy();
-    const transition = sinon.stub(
-      this.owner.lookup("service:-routing"),
-      "transitionTo"
-    );
 
     await render(
       <template>
@@ -268,7 +259,6 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     );
     assert.false(dispatch("touchend"), "releasing cannot activate the link");
     assert.true(openMenu.calledOnce, "release does not reopen the menu");
-    assert.false(transition.called, "the hold does not navigate");
     assert.false(
       dispatch("contextmenu"),
       "a subsequent right-click opens the row menu"

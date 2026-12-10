@@ -21,19 +21,14 @@ export default class OnLongPress extends Modifier {
     registerDestructor(this, (instance) => instance.cleanup());
   }
 
-  get enabled() {
-    return this.enabledByCaller && this.capabilities.touch;
-  }
-
   modify(
     element,
     [onLongPressStart, onLongPressEnd, onLongPressCancel],
     { enabled = true, suppressLinkActivation = false }
   ) {
-    this.enabledByCaller = enabled;
     this.suppressLinkActivation = suppressLinkActivation;
 
-    if (!this.enabled) {
+    if (!enabled || !this.capabilities.touch) {
       this.cleanup();
       return;
     }
