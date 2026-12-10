@@ -257,7 +257,11 @@ class Plugin::Instance
 
   # Overrides default values for site settings. Evaluated during
   # SiteSetting.refresh! and cached per site.
-  # Applies to all sites in a multisite environment. Ignores plugin.enabled?
+  # Applies to all sites in a multisite environment. Ignores plugin.enabled?.
+  # The block runs while SiteSetting is refreshing and must not read
+  # SiteSetting or plugin.enabled?.
+  # Active upcoming change default overrides take precedence over plugin
+  # default overrides.
   #
   # @yieldreturn [Hash<Symbol, Object>, nil] Setting names mapped to default values.
   #

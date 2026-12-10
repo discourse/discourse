@@ -266,6 +266,71 @@ RSpec.describe SiteSettings::DefaultsProvider do
       expect(settings.defaults.get(:my_setting)).to eq("from_overrides_and_modifier")
       expect(settings.defaults.get(:other_setting)).to eq("from_overrides")
     end
+
+    it "skips nil values returned by providers" do
+      register_override_provider { { my_setting: nil, int_setting: nil, bool_setting: nil } }
+
+      settings.refresh!
+
+      expect(settings.defaults.get(:my_setting)).to eq("defaultval")
+      expect(settings.defaults.get(:int_setting)).to eq(10)
+      expect(settings.defaults.get(:bool_setting)).to eq(true)
+    end
+
+    it "isolates cached overrides by provider.current_site" do
+      site_a_provider = TestLocalProcessProvider.new
+      site_a_provider.current_site = "site_a"
+      site_settings = new_settings(site_a_provider)
+      site_settings.setting(:my_setting, "yaml_default")
+
+      register_override_provider { { my_setting: "for_#{site_a_provider.current_site}" } }
+
+      site_settings.refresh!
+      expect(site_settings.defaults.get(:my_setting)).to eq("for_site_a")
+
+      site_a_provider.current_site = "site_b"
+      site_settings.refresh!
+      expect(site_settings.defaults.get(:my_setting)).to eq("for_site_b")
+
+      site_a_provider.current_site = "site_a"
+      expect(site_settings.defaults.get(:my_setting)).to eq("for_site_a")
+    end
+
+    it "applies active upcoming change default overrides after plugin default overrides" do
+      settings.setting(:suggested_topics_max_days_old, 365)
+      settings.instance_variable_set(
+        :@upcoming_change_default_overrides,
+        {
+          suggested_topics_max_days_old: {
+            new_default: 1000,
+            upcoming_change: :increase_suggested_topics_max_days_old_default,
+          },
+        },
+      )
+
+      register_override_provider { { suggested_topics_max_days_old: 90 } }
+
+      UpcomingChanges
+        .stubs(:enabled?)
+        .with(:increase_suggested_topics_max_days_old_default)
+        .returns(false)
+      settings.refresh!
+      expect(settings.suggested_topics_max_days_old).to eq(90)
+      expect(settings.defaults.get(:suggested_topics_max_days_old)).to eq(90)
+
+      UpcomingChanges
+        .stubs(:enabled?)
+        .with(:increase_suggested_topics_max_days_old_default)
+        .returns(true)
+      settings.refresh!
+      expect(settings.suggested_topics_max_days_old).to eq(1000)
+      expect(settings.defaults.get(:suggested_topics_max_days_old)).to eq(1000)
+      expect(
+        settings.defaults.all(include_upcoming_changes_overrides: false)[
+          :suggested_topics_max_days_old
+        ],
+      ).to eq(90)
+    end
   end
 
   describe "#get" do

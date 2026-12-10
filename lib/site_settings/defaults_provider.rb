@@ -52,9 +52,10 @@ class SiteSettings::DefaultsProvider
   end
 
   def refresh_plugin_overrides!
+    site = current_site
     providers = DiscoursePluginRegistry.site_setting_default_override_providers
     if providers.empty?
-      @plugin_overrides.delete(current_db)
+      @plugin_overrides.delete(site)
       return
     end
 
@@ -65,17 +66,21 @@ class SiteSettings::DefaultsProvider
 
       raw.each do |name, value|
         name = name.to_sym
-        next if !has_key?(name)
+        next if value.nil? || !has_key?(name)
 
         overrides[name] = @site_setting.type_supervisor.to_rb_value(name, value)
       end
     end
 
-    @plugin_overrides[current_db] = overrides.freeze
+    @plugin_overrides[site] = overrides.freeze
   end
 
   def all(locale = nil, include_upcoming_changes_overrides: true)
     result = all_clean(locale)
+
+    if (overrides = @plugin_overrides[current_site]) && !overrides.empty?
+      result.merge!(overrides)
+    end
 
     if include_upcoming_changes_overrides
       # Only support upcoming change default overrides on default locale for now,
@@ -85,10 +90,6 @@ class SiteSettings::DefaultsProvider
           override[:upcoming_change],
         )
       end
-    end
-
-    if (overrides = @plugin_overrides[current_db]) && !overrides.empty?
-      result.merge!(overrides)
     end
 
     DiscoursePluginRegistry.apply_modifier(:site_setting_defaults, result)
@@ -143,7 +144,7 @@ class SiteSettings::DefaultsProvider
     @defaults[DEFAULT_LOCALE_SYM].key?(name)
   end
 
-  def current_db
-    RailsMultisite::ConnectionManagement.current_db
+  def current_site
+    @site_setting.provider.current_site
   end
 end
