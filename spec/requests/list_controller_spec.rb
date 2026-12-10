@@ -850,6 +850,19 @@ RSpec.describe ListController do
   end
 
   describe "#private_messages_group" do
+    it "requires access to the target user's message list" do
+      other_member = Fabricate(:user)
+      group.add(user)
+      group.add(other_member)
+      sign_in(user)
+
+      get "/topics/private-messages-group/#{other_member.username}/#{group.name}.json"
+      expect(response.status).to eq(404)
+
+      get "/topics/private-messages-group/#{other_member.username}/#{group.name}/archive.json"
+      expect(response.status).to eq(404)
+    end
+
     describe "#private_messages_group_new and #private_messages_group_unread" do
       before do
         group.add(user)
