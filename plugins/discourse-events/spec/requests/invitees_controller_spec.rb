@@ -307,6 +307,43 @@ module DiscourseEvents::Events
           expect(response.parsed_body["errors"].join).to include("full")
         end
 
+        it "returns 422 when the last seat is taken after the capacity policy passes" do
+          sign_in(user_b)
+          Event.any_instance.stubs(:at_capacity?).returns(false, true)
+
+          post "/discourse-post-event/events/#{full_event.id}/invitees.json",
+               params: {
+                 invitee: {
+                   status: "going",
+                 },
+               }
+
+          expect(response.status).to eq(422)
+          expect(response.parsed_body["errors"]).to eq(["This event is full."])
+        end
+
+        it "returns 422 when an interested invitee tries to join as going" do
+          interested_invitee =
+            Fabricate(
+              :invitee,
+              post_id: full_event.id,
+              user_id: user_b.id,
+              status: Invitee.statuses[:interested],
+            )
+          sign_in(user_b)
+
+          post "/discourse-post-event/events/#{full_event.id}/invitees.json",
+               params: {
+                 invitee: {
+                   status: "going",
+                 },
+               }
+
+          expect(response.status).to eq(422)
+          expect(response.parsed_body["errors"]).to eq(["This event is full."])
+          expect(interested_invitee.reload.status).to eq(Invitee.statuses[:interested])
+        end
+
         it "allows interested when full" do
           sign_in(user_b)
 
@@ -411,6 +448,21 @@ module DiscourseEvents::Events
 
           expect(response.status).to eq(422)
           expect(response.parsed_body["errors"].join).to include("full")
+        end
+
+        it "returns 422 when the last seat is taken after the capacity policy passes" do
+          sign_in(user_b)
+          Event.any_instance.stubs(:at_capacity?).returns(false, true)
+
+          put "/discourse-post-event/events/#{full_event.id}/invitees/#{interested_invitee.id}.json",
+              params: {
+                invitee: {
+                  status: "going",
+                },
+              }
+
+          expect(response.status).to eq(422)
+          expect(response.parsed_body["errors"]).to eq(["This event is full."])
         end
 
         it "allows changing to interested" do
