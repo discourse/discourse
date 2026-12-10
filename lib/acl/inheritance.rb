@@ -78,15 +78,17 @@ module Acl
       targets_by_key = targets.index_by { |target| [target.class.polymorphic_name, target.id] }
       acls = AccessControlList.where(target: targets)
       entries =
-        acls.flattened_list.index_by do |entry|
-          [
-            entry[:target_type],
-            entry[:target_id],
-            entry[:permission],
-            entry[:type].to_s,
-            entry[:id],
-          ]
-        end
+        acls
+          .flattened_list(include_propagation: false)
+          .index_by do |entry|
+            [
+              entry[:target_type],
+              entry[:target_id],
+              entry[:permission],
+              entry[:type].to_s,
+              entry[:id],
+            ]
+          end
       groups = acls.flat_map(&:allowed_groups_preloaded).index_by(&:id)
 
       sources.filter_map do |type, id, source_permission, grantee_type, grantee_id, permission|
@@ -117,7 +119,7 @@ module Acl
 
       # Start at each target and walk up its parent chain, keeping track of
       # how permissions translate as we go. Collect grants from the target
-      # and from ancestors with Apply to children turned on. Ownership stays local.
+      # and from ancestors where the grant is set to propagate. Ownership stays local.
       #
       # Keep the closest grants for each user or group. When checking a user,
       # their closest direct grant also overrides group grants farther up.
@@ -157,9 +159,6 @@ module Acl
                  CASE WHEN ancestors.depth = 0 THEN acl.permission ELSE mapped.key END AS permission,
                  acl.permission::text AS source_permission, grantee.*
           FROM ancestors
-          LEFT JOIN access_control_policies AS policy
-            ON ancestors.depth > 0 AND policy.target_type = ancestors.target_type
-            AND policy.target_id = ancestors.target_id
           JOIN access_control_lists AS acl
             ON acl.target_type = ancestors.target_type AND acl.target_id = ancestors.target_id
           CROSS JOIN LATERAL (
@@ -170,7 +169,13 @@ module Acl
           ) AS grantee
           LEFT JOIN LATERAL jsonb_each_text(ancestors.permission_map) AS mapped
             ON mapped.value = acl.permission
-          WHERE (ancestors.depth = 0 OR (policy.apply_to_children AND acl.permission <> 'owner'))
+          WHERE (ancestors.depth = 0 OR (acl.permission <> 'owner' AND EXISTS (
+            SELECT 1
+            FROM access_control_list_propagations AS propagation
+            WHERE propagation.access_control_list_id = acl.id
+              AND propagation.grantee_type = grantee.grantee_type
+              AND propagation.grantee_id = grantee.grantee_id
+          )))
             #{"AND ancestors.depth > 0" if inherited_only || !local_acl.nil?}
           #{local_grants(Array(local_acl) + mandatory, model_type) unless inherited_only}
         ),

@@ -1137,9 +1137,22 @@ module("Integration | Component | DAccessControl", function (hooks) {
 module("Integration | Component | DAccessControlField", function (hooks) {
   setupRenderingTest(hooks);
 
-  test("submits propagation together with local assignments", async function (assert) {
+  test("submits propagation on the selected grant", async function (assert) {
     this.site.access_control = { acl_propagation: [aclTarget.type] };
-    const initial = { access_control: { acl: [], apply_to_children: false } };
+    const qa = {
+      type: "group",
+      id: 42,
+      permission: "view",
+      display_name: "QA",
+    };
+    const productLead = {
+      type: "user",
+      id: 7,
+      permission: "view",
+      display_name: "Product lead",
+    };
+    const initial = { acl: [qa, productLead] };
+    const expectedAcl = [qa, { ...productLead, apply_to_children: true }];
     let submitted;
     const onSubmit = (value) => (submitted = value);
 
@@ -1149,10 +1162,9 @@ module("Integration | Component | DAccessControlField", function (hooks) {
         {
           target_type: aclTarget.type,
           target_id: aclTarget.id,
-          new_acl: [],
-          apply_to_children: true,
+          new_acl: expectedAcl,
         },
-        "the proposed policy is included in evaluation"
+        "the proposed scope is sent on only the changed grant"
       );
       return response({});
     });
@@ -1163,23 +1175,24 @@ module("Integration | Component | DAccessControlField", function (hooks) {
           <DAccessControlField
             @aclTarget={{aclTarget}}
             @form={{form}}
-            @inheritance={{true}}
             @isNew={{true}}
-            @name="access_control"
-            @title={{i18n "category.access_control.title"}}
+            @title="Permissions"
           />
           <form.Submit />
         </Form>
       </template>
     );
 
-    await click(".d-access-control__propagation input");
+    await click('[data-row-id="7"] .d-access-control__grant-propagation');
+    assert
+      .dom('[data-row-id="42"] .d-access-control__grant-propagation')
+      .isNotChecked("leaves the other grantee's checkbox off");
     await click("button[type=submit]");
 
     assert.deepEqual(
-      submitted.access_control,
-      { acl: [], apply_to_children: true },
-      "the final form payload contains the checkbox and local ACL"
+      submitted.acl,
+      expectedAcl,
+      "the final form payload carries the grant scope"
     );
   });
 

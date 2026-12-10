@@ -115,13 +115,16 @@ RSpec.describe AccessControlListsController do
         permission: "owner",
         users: [current_user],
       )
-      Fabricate(
-        :access_control_list_with_groups,
-        target: parent,
-        permission: "view",
-        groups: [group, other_group],
+      local_group = Fabricate(:group)
+      AccessControlList.bulk_insert_flattened_acl!(
+        [
+          AccessControlList.flat_acl_for(group, "view", apply_to_children: true),
+          AccessControlList.flat_acl_for(other_group, "view", apply_to_children: true),
+          AccessControlList.flat_acl_for(local_group, "view"),
+        ],
+        parent,
+        "core",
       )
-      AccessControlPolicy.set_propagation!(parent, true)
       group.add(member)
       Guardian
         .any_instance

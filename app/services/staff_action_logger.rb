@@ -427,17 +427,6 @@ class StaffActionLogger
     )
   end
 
-  def log_access_control_list_propagation_change(target, apply_to_children)
-    UserHistory.create!(
-      params.merge(
-        action: UserHistory.actions[:change_access_control_list_permissions],
-        subject: "#{target.class.polymorphic_name} (#{target.id})",
-        previous_value: "apply_to_children: #{!apply_to_children}",
-        new_value: "apply_to_children: #{apply_to_children}",
-      ),
-    )
-  end
-
   def log_add_access_control_list_owner(target, user, opts = {})
     log_access_control_list_owner_change(:add_access_control_list_owner, target, user, opts)
   end

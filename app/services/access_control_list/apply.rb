@@ -10,6 +10,7 @@ class AccessControlList::Apply
       attribute :type, :symbol
       attribute :id, :integer
       attribute :permission, :string
+      attribute :apply_to_children, :boolean, strict: true
 
       validates :type, inclusion: { in: %i[group user] }
       validates :id, numericality: { only_integer: true, greater_than: 0 }
@@ -18,7 +19,6 @@ class AccessControlList::Apply
     attribute :source, :string
     attribute :initial_owner_user_id, :integer
     attribute :owner_user_ids, :array
-    attribute :apply_to_children, :boolean, strict: true
 
     before_validation do
       if owner_user_ids
@@ -33,6 +33,7 @@ class AccessControlList::Apply
     validates :acl_entries, length: { maximum: ->(_) { AccessControlList::MAX_ENTRIES } }
     validates :owner_user_ids, length: { maximum: ->(_) { AccessControlList::MAX_OWNERS } }
     validate :owner_user_ids_are_valid
+    validate :grant_propagation_is_consistent
 
     private
 
@@ -44,6 +45,22 @@ class AccessControlList::Apply
       return if all_ids_valid
 
       errors.add(:owner_user_ids, :invalid)
+    end
+
+    def grant_propagation_is_consistent
+      return errors.add(:acl_entries, :invalid) if acl_entries.nil?
+
+      scope_by_grant = {}
+      acl_entries.each do |entry|
+        next if entry.apply_to_children.nil?
+
+        key = [entry.type, entry.id, entry.permission]
+        if scope_by_grant.key?(key) && scope_by_grant[key] != entry.apply_to_children
+          errors.add(:acl_entries, :invalid)
+          break
+        end
+        scope_by_grant[key] = entry.apply_to_children
+      end
     end
   end
 
@@ -66,7 +83,6 @@ class AccessControlList::Apply
     policy :has_valid_permissions
     policy :has_no_banned_acl
     step :replace_permissions
-    only_if(:propagation_changed) { step :change_propagation }
     only_if(:ordinary_permissions_changed) { step :log_permission_change }
     only_if(:owners_added) { step :log_owner_additions }
     only_if(:owners_removed) { step :log_owner_removals }
@@ -83,28 +99,16 @@ class AccessControlList::Apply
   end
 
   def can_configure_propagation(params:, acl_target:)
-    params.apply_to_children.nil? || Acl::Inheritance.can_propagate_grants?(acl_target.class)
+    params.acl_entries.none?(&:apply_to_children) ||
+      Acl::Inheritance.can_propagate_grants?(acl_target.class)
   end
 
   def lock_target(acl_target:)
     acl_target.lock!
   end
 
-  def propagation_changed(params:, acl_target:)
-    !params.apply_to_children.nil? &&
-      params.apply_to_children != AccessControlPolicy.applies_to_children?(acl_target)
-  end
-
-  def change_propagation(params:, acl_target:, guardian:)
-    AccessControlPolicy.set_propagation!(acl_target, params.apply_to_children)
-    StaffActionLogger.new(guardian.user).log_access_control_list_propagation_change(
-      acl_target,
-      params.apply_to_children,
-    )
-  end
-
   def fetch_current_acl(acl_target:)
-    AccessControlList.where(target: acl_target).target_acl(acl_target)
+    AccessControlList.where(target: acl_target).target_acl(acl_target, include_propagation: true)
   end
 
   def fetch_initial_owner(params:, current_acl:)
@@ -139,7 +143,12 @@ class AccessControlList::Apply
     AccessControlList::Action::BuildReplacement.call(
       acl_entries:
         params.acl_entries.map do |entry|
-          { type: entry.type, id: entry.id, permission: entry.permission }
+          {
+            type: entry.type,
+            id: entry.id,
+            permission: entry.permission,
+            apply_to_children: entry.apply_to_children,
+          }
         end,
       initial_owner:,
       owner_user_ids: params.owner_user_ids,

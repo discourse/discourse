@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { action } from "@ember/object";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import DAccessControlPermissionMenu from "discourse/ui-kit/d-access-control-permission-menu";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
@@ -29,6 +30,9 @@ interface DAccessControlRowSignature {
     /** Called when the menu selects a role or the remove action. */
     onPermissionChange: (permission: string) => void;
 
+    /** Updates whether the local grant also applies to children. */
+    onPropagationChange?: (applyToChildren: boolean) => void;
+
     /** Resolves a role's label even if the role is unavailable in this row. */
     permissionName: (permission: string) => string;
 
@@ -40,6 +44,7 @@ interface DAccessControlRowSignature {
       id: number;
       type: "group" | "user";
       permission: string;
+      applyToChildren?: boolean;
       display_name?: string | null;
       username?: string | null;
       name?: string | null;
@@ -130,6 +135,20 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
     return options;
   }
 
+  get showPropagation() {
+    const { row, onPropagationChange } = this.args;
+    return (
+      onPropagationChange && !row.inherited && !row.owner && !row.mandatory
+    );
+  }
+
+  @action
+  onPropagationChange(event: Event) {
+    if (event.target instanceof HTMLInputElement) {
+      this.args.onPropagationChange?.(event.target.checked);
+    }
+  }
+
   <template>
     <div
       class={{dConcatClass
@@ -180,6 +199,18 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
         @options={{this.menuOptions}}
         @value={{@row.permission}}
       />
+      {{#if this.showPropagation}}
+        <input
+          aria-label={{i18n
+            "access_control.manage.propagate_grant"
+            name=@row.display_name
+          }}
+          checked={{@row.applyToChildren}}
+          class="d-access-control__grant-propagation"
+          type="checkbox"
+          {{on "change" this.onPropagationChange}}
+        />
+      {{/if}}
     </div>
   </template>
 }

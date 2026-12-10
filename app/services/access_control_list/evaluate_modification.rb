@@ -7,7 +7,6 @@ class AccessControlList::EvaluateModification
     attribute :new_acl, :array, default: -> { [] }
     attribute :target_id, :integer
     attribute :target_type, :string
-    attribute :apply_to_children, :boolean, strict: true
 
     validates :target_type, presence: true
   end

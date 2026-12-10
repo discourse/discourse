@@ -117,7 +117,7 @@ The key is `target_class.acl_target_key`, which defaults to the class name. If a
 
 `mandatory_acl` and `banned_acl` are both always present in the serialized `access_control` payload. Each map only includes target classes that define non-empty metadata for that ACL type.
 
-`acl_inheritance` lists the target keys that can receive inherited grants. `acl_propagation` lists the keys that can pass on grants. The saved `apply_to_children` value lives on the individual target's policy.
+`acl_inheritance` lists the target keys that can receive inherited grants. `acl_propagation` lists the keys that can pass on grants. In a target's serialized ACL, `apply_to_children: true` marks an individual grant that passes to descendants.
 
 ## Evaluating Permission Loss Before Save
 
@@ -131,7 +131,7 @@ The key is `target_class.acl_target_key`, which defaults to the class name. If a
 }
 ```
 
-The service resolves `target_type` from `Site.access_control_target_classes` and works out the current user's permissions from the proposed ACL, including mandatory grants. For an existing target with inheritance, `new_acl` supplies the proposed local grants. The shared lookup combines them with grants from ancestors. Pass the optional `apply_to_children` boolean for propagation-capable targets when editing the policy. The checkbox controls grants passed to descendants, while the preview checks the current user's proposed access on the target being saved.
+The service resolves `target_type` from `Site.access_control_target_classes` and works out the current user's permissions from the proposed ACL, including mandatory grants. For an existing target with inheritance, `new_acl` supplies the proposed local grants. The shared lookup combines them with grants from ancestors. Include `apply_to_children` on changed local entries. The flag controls grants passed to descendants, while the preview checks the current user's proposed access on the target being saved.
 
 Evaluation fails if either condition holds.
 

@@ -227,13 +227,11 @@ RSpec.describe Guardian do
         Struct.new(:enabled?).new(true),
       )
       group.add(user)
-      Fabricate(
-        :access_control_list_with_groups,
-        target: parent,
-        permission: "view",
-        groups: [group],
+      AccessControlList.bulk_insert_flattened_acl!(
+        [AccessControlList.flat_acl_for(group, "view", apply_to_children: true)],
+        parent,
+        "core",
       )
-      AccessControlPolicy.set_propagation!(parent, true)
     end
 
     after { DiscoursePluginRegistry.reset_register!(:acl_parent_providers) }
@@ -249,11 +247,17 @@ RSpec.describe Guardian do
     end
 
     it "uses the legacy everyone grant for anonymous inheritance until granular permissions are enabled" do
-      Fabricate(
-        :access_control_list,
-        target: parent,
-        permission: "edit",
-        allowed_group_ids: [Group::AUTO_GROUPS[:everyone]],
+      AccessControlList.bulk_insert_flattened_acl!(
+        [
+          {
+            type: :group,
+            id: Group::AUTO_GROUPS[:everyone],
+            permission: "edit",
+            apply_to_children: true,
+          },
+        ],
+        parent,
+        "core",
       )
 
       SiteSetting.granular_anonymous_and_logged_in_groups_permissions = false

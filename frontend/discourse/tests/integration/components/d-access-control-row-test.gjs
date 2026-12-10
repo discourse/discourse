@@ -52,6 +52,7 @@ async function renderRow(
     hasInheritedAssignments = false,
     isNew = false,
     onPermissionChange = () => {},
+    onPropagationChange,
   } = {}
 ) {
   const row = { ...GROUP_ROW, ...rowOverrides };
@@ -75,6 +76,7 @@ async function renderRow(
         @hasInheritedAssignments={{hasInheritedAssignments}}
         @isNew={{isNew}}
         @onPermissionChange={{onPermissionChange}}
+        @onPropagationChange={{onPropagationChange}}
         @permissionName={{permissionName}}
         @permissionOptions={{permissionOptions}}
         @row={{row}}
@@ -124,10 +126,13 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
   test("shows the source of a group's inherited role", async function (assert) {
     await renderRow(
       { inherited: true, inheritedEntry: INHERITED_GRANT },
-      { hasInheritedAssignments: true }
+      { hasInheritedAssignments: true, onPropagationChange: () => {} }
     );
 
     assert.dom(ROW).hasClass("--inherited", "marks the row as inherited");
+    assert
+      .dom(".d-access-control__grant-propagation")
+      .doesNotExist("the scope is configured on the inherited grant's source");
     assert.dom(INHERITANCE_SOURCE).hasText(
       i18n("access_control.manage.inherited_from", {
         permission: i18n("access_control.manage.access_permission_viewer"),
@@ -182,6 +187,26 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
     assert.verifySteps(
       ["remove"],
       "reports that the local grant should be removed"
+    );
+  });
+
+  test("reports a change to the local grant's propagation checkbox", async function (assert) {
+    await renderRow(
+      { applyToChildren: true },
+      {
+        onPropagationChange: (value) =>
+          assert.step(value ? "propagate" : "local"),
+      }
+    );
+
+    const checkbox = ".d-access-control__grant-propagation";
+    assert.dom(checkbox).isChecked("reflects the current scope of the grant");
+
+    await click(checkbox);
+
+    assert.verifySteps(
+      ["local"],
+      "reports that the grant should apply locally"
     );
   });
 

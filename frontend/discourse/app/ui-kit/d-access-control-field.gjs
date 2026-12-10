@@ -5,7 +5,7 @@ import { ajax } from "discourse/lib/ajax";
 import DAccessControl from "discourse/ui-kit/d-access-control";
 import { i18n } from "discourse-i18n";
 
-async function evaluateAclModification(aclTarget, acl, applyToChildren) {
+async function evaluateAclModification(aclTarget, acl) {
   try {
     await ajax("/access-control/evaluate.json", {
       type: "POST",
@@ -14,7 +14,6 @@ async function evaluateAclModification(aclTarget, acl, applyToChildren) {
         target_type: aclTarget.type,
         target_id: aclTarget.id,
         new_acl: acl,
-        apply_to_children: applyToChildren,
       }),
     });
   } catch (error) {
@@ -39,7 +38,7 @@ export default class DAccessControlField extends Component {
 
   @action
   async validateAccess(name, value, { addError, preventSubmit }) {
-    const acl = this.aclEntries(value);
+    const acl = value ?? [];
 
     if (this.args.mustHavePermissions) {
       if (
@@ -74,11 +73,7 @@ export default class DAccessControlField extends Component {
 
     let warning;
     try {
-      warning = await evaluateAclModification(
-        this.args.aclTarget,
-        acl,
-        value?.apply_to_children
-      );
+      warning = await evaluateAclModification(this.args.aclTarget, acl);
     } catch {
       addError(name, {
         title: this.args.title,
@@ -101,27 +96,7 @@ export default class DAccessControlField extends Component {
   }
 
   @action
-  aclEntries(value) {
-    return (this.args.inheritance ? value?.acl : value) ?? [];
-  }
-
-  @action
-  changeAcl(field, acl) {
-    this.#setValue(
-      field,
-      this.args.inheritance ? { ...field.value, acl } : acl
-    );
-  }
-
-  @action
-  changePropagation(field, applyToChildren) {
-    this.#setValue(field, {
-      ...field.value,
-      apply_to_children: applyToChildren,
-    });
-  }
-
-  #setValue(field, value) {
+  changeAcl(field, value) {
     if (this.args.onChange) {
       this.args.onChange(value);
     } else {
@@ -144,16 +119,11 @@ export default class DAccessControlField extends Component {
     >
       <field.Control>
         <DAccessControl
-          @acl={{this.aclEntries field.value}}
+          @acl={{field.value}}
           @aclTarget={{@aclTarget}}
-          @applyToChildren={{field.value.apply_to_children}}
           @canManageOwners={{@canManageOwners}}
           @groups={{this.site.groups}}
           @isNew={{@isNew}}
-          @onApplyToChildrenChange={{if
-            @inheritance
-            (fn this.changePropagation field)
-          }}
           @onChange={{fn this.changeAcl field}}
           @transformPermissionOptions={{@transformPermissionOptions}}
         />

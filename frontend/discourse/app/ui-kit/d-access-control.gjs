@@ -5,10 +5,13 @@ import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import { modifier } from "ember-modifier";
+import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { prioritizeNameFallback } from "discourse/lib/settings";
+import DButton from "discourse/ui-kit/d-button";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 import DAccessControlGranteeChooser, {
   granteeValue,
@@ -193,11 +196,8 @@ export default class DAccessControl extends Component {
   }
 
   get supportsPropagation() {
-    return (
-      this.args.onApplyToChildrenChange &&
-      this.site.access_control?.acl_propagation?.includes(
-        this.args.aclTarget?.key ?? this.args.aclTarget?.type
-      )
+    return this.site.access_control?.acl_propagation?.includes(
+      this.args.aclTarget?.key ?? this.args.aclTarget?.type
     );
   }
 
@@ -250,6 +250,7 @@ export default class DAccessControl extends Component {
         type: hydratedEntry.type,
         inherited: Boolean(entry.inherited_from),
         inheritedEntry,
+        applyToChildren: Boolean(entry.apply_to_children),
         mandatory:
           hydratedEntry.permission !== OWNER_PERMISSION &&
           Boolean(hydratedEntry.mandatory),
@@ -455,8 +456,16 @@ export default class DAccessControl extends Component {
   }
 
   @action
-  onPropagationChange(event) {
-    this.args.onApplyToChildrenChange(event.target.checked);
+  onGrantPropagationChange(row, applyToChildren) {
+    this.args.onChange(
+      this.acl.map((entry) =>
+        entry.type === row.type &&
+        entry.id === row.id &&
+        entry.permission === row.permission
+          ? { ...entry, apply_to_children: applyToChildren }
+          : entry
+      )
+    );
   }
 
   @action
@@ -514,6 +523,9 @@ export default class DAccessControl extends Component {
       delete localEntry.target_type;
       delete localEntry.group_name;
       delete localEntry.mandatory;
+    }
+    if (row.inherited || permission === OWNER_PERMISSION) {
+      delete localEntry.apply_to_children;
     }
 
     const entries = this.acl.filter((entry) => !match(entry));
@@ -597,7 +609,10 @@ export default class DAccessControl extends Component {
 
   <template>
     <div
-      class="d-access-control"
+      class={{dConcatClass
+        "d-access-control"
+        (if this.supportsPropagation "--can-propagate")
+      }}
       ...attributes
       {{this.registerRoot}}
       {{this.loadInheritedAcl
@@ -606,16 +621,6 @@ export default class DAccessControl extends Component {
         this.supportsInheritance
       }}
     >
-      {{#if this.supportsPropagation}}
-        <label class="d-access-control__propagation">
-          <input
-            checked={{@applyToChildren}}
-            type="checkbox"
-            {{on "change" this.onPropagationChange}}
-          />
-          {{i18n "access_control.manage.apply_to_children"}}
-        </label>
-      {{/if}}
       <DAccessControlGranteeChooser
         class="d-access-control__chooser"
         @filterPlaceholder="access_control.manage.add_group"
@@ -637,6 +642,41 @@ export default class DAccessControl extends Component {
       />
       {{#if (or this.rows.length (has-block "additionalRows"))}}
         <div class="d-access-control__rows">
+          {{#if this.supportsPropagation}}
+            <div class="d-access-control__column-headings">
+              <span>{{i18n "access_control.manage.grantee_column"}}</span>
+              <span>{{i18n "access_control.manage.role_column"}}</span>
+              <span class="d-access-control__propagation-heading">
+                {{i18n "access_control.manage.propagate_column"}}
+                <DTooltip
+                  role="presentation"
+                  @content={{i18n
+                    "access_control.manage.propagation_help"
+                    target=(or
+                      @aclTarget.name
+                      (i18n "access_control.manage.propagation_target")
+                    )
+                  }}
+                  @triggers={{hash
+                    desktop=(array "click")
+                    mobile=(array "click")
+                  }}
+                  @untriggers={{hash
+                    desktop=(array "click")
+                    mobile=(array "click")
+                  }}
+                >
+                  <:trigger>
+                    <DButton
+                      class="btn-flat"
+                      @ariaLabel="access_control.manage.propagation_help_label"
+                      @icon="circle-question"
+                    />
+                  </:trigger>
+                </DTooltip>
+              </span>
+            </div>
+          {{/if}}
           {{#each this.rows key="key" as |row|}}
             <DAccessControlRow
               @canManageOwners={{@canManageOwners}}
@@ -646,6 +686,10 @@ export default class DAccessControl extends Component {
                 this.onRowPermissionChange
                 row.type
                 row.id
+              }}
+              @onPropagationChange={{if
+                this.supportsPropagation
+                (fn this.onGrantPropagationChange row)
               }}
               @permissionName={{this.permissionName}}
               @permissionOptions={{this.excludeBannedPermissions

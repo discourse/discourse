@@ -54,7 +54,7 @@ end
 
 ## How grants apply
 
-**Apply to children** controls a parent's own grants. With the checkbox on for Support, Bugs can inherit the mapped roles granted on Support. An intermediate category with the checkbox off keeps its own grants local, and a farther ancestor can still pass down its grants. Ownership stays explicit on the target that grants it.
+**Propagate?** controls an individual grant. On Support, QA and the product lead can both have the Moderator role. Enable propagation only for the product lead and Bugs inherits only the product lead's role. A local-only grant on an intermediate category has no effect farther down, where a farther ancestor can still pass down its grants. Ownership stays explicit on the target that grants it.
 
 The nearest grant wins for each user or group. Give John a local role on Bugs and that supplies his role whether it gives him access for the first time or overrides an inherited role. Group grants at the same level still apply to him. The other members of his group can still inherit their role from Support. Resolve these overrides before filtering by permission so a farther grant can't reappear after the nearer one is filtered out.
 
@@ -62,6 +62,8 @@ Use [Guardian and the `AclTarget` scopes](backend-model.md#guardian-helpers) for
 
 ## Saving and editing
 
-Pass the target's local ACL and optional `apply_to_children` boolean to `AccessControlList::Apply`. Omitting the boolean preserves the saved policy. `false` turns propagation off. The service checks that the target type can propagate, then saves and audits the change in the ACL transaction. Authorise the edit at the caller boundary.
+Pass `apply_to_children: true` on each grant that should propagate in the local ACL submitted to `AccessControlList::Apply`. A missing or false flag makes the grant local. Mandatory grants and ownership stay local when saved. The service checks that the target type can propagate and saves and audits the change in the ACL transaction. Authorise the edit at the caller boundary.
+
+Each stored ACL row still groups grantees by target and role. `AccessControlListPropagation` holds one row for each grantee whose grant propagates, keyed by ACL ID, grantee type, and grantee ID. On replacement the ACL IDs change, so the writer recreates the join rows in the same transaction.
 
 See [the editor contract](frontend-d-access-control.md#inheritance) for the form value and inherited rows, and [the inheritance checks](testing-and-review.md#inheritance) for point, batch, list, and editor coverage.

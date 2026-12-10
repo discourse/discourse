@@ -24,8 +24,6 @@ module AclTarget
              class_name: "AccessControlList",
              dependent: :destroy
 
-    after_destroy :remove_access_control_policy
-
     scope :with_acl_permission,
           ->(guardian, permission) { with_any_acl_permissions(guardian, [permission]) }
 
@@ -97,11 +95,5 @@ module AclTarget
       has_loss_warning_permissions? &&
         loss_warning_permissions.any? { |permission| acl[:permission].to_s == permission.to_s }
     end
-  end
-
-  private
-
-  def remove_access_control_policy
-    AccessControlPolicy.where(target: self).delete_all
   end
 end

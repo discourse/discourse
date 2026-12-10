@@ -51,10 +51,23 @@ RSpec.describe Jobs::CleanupAclsForDeleted do
     end
 
     it "removes the group from associated access_control_list records when the group is destroyed" do
+      [group, other_group].each do |grantee|
+        AccessControlListPropagation.create!(
+          access_control_list: access_control_list_1,
+          grantee_type: "group",
+          grantee_id: grantee.id,
+        )
+      end
+
       group.destroy!
       described_class.new.execute(group_id: group.id)
       expect(access_control_list_1.reload.allowed_group_ids).to eq([other_group.id])
       expect(access_control_list_2.reload.allowed_group_ids).to eq([other_group.id, third_group.id])
+      expect(
+        AccessControlListPropagation.where(access_control_list: access_control_list_1).pluck(
+          :grantee_id,
+        ),
+      ).to eq([other_group.id])
     end
 
     it "destroys the ACL when the ACL record has no more allowed ids of users or groups" do

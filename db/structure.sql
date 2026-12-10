@@ -180,6 +180,40 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: access_control_list_propagations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.access_control_list_propagations (
+    id bigint NOT NULL,
+    access_control_list_id bigint NOT NULL,
+    grantee_type character varying(5) NOT NULL,
+    grantee_id bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT access_control_list_propagations_grantee_type_check CHECK (((grantee_type)::text = ANY ((ARRAY['group'::character varying, 'user'::character varying])::text[])))
+);
+
+
+--
+-- Name: access_control_list_propagations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.access_control_list_propagations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: access_control_list_propagations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.access_control_list_propagations_id_seq OWNED BY public.access_control_list_propagations.id;
+
+
+--
 -- Name: access_control_lists; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -214,17 +248,6 @@ CREATE SEQUENCE public.access_control_lists_id_seq
 --
 
 ALTER SEQUENCE public.access_control_lists_id_seq OWNED BY public.access_control_lists.id;
-
-
---
--- Name: access_control_policies; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.access_control_policies (
-    target_type character varying NOT NULL,
-    target_id bigint NOT NULL,
-    apply_to_children boolean DEFAULT false NOT NULL
-);
 
 
 --
@@ -14550,6 +14573,13 @@ ALTER SEQUENCE public.web_hooks_id_seq OWNED BY public.web_hooks.id;
 
 
 --
+-- Name: access_control_list_propagations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_control_list_propagations ALTER COLUMN id SET DEFAULT nextval('public.access_control_list_propagations_id_seq'::regclass);
+
+
+--
 -- Name: access_control_lists id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -17140,19 +17170,19 @@ ALTER TABLE ONLY public.web_hooks ALTER COLUMN id SET DEFAULT nextval('public.we
 
 
 --
+-- Name: access_control_list_propagations access_control_list_propagations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_control_list_propagations
+    ADD CONSTRAINT access_control_list_propagations_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: access_control_lists access_control_lists_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.access_control_lists
     ADD CONSTRAINT access_control_lists_pkey PRIMARY KEY (id);
-
-
---
--- Name: access_control_policies access_control_policies_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.access_control_policies
-    ADD CONSTRAINT access_control_policies_pkey PRIMARY KEY (target_type, target_id);
 
 
 --
@@ -20309,6 +20339,20 @@ CREATE INDEX idx_access_control_lists_allowed_group_ids ON public.access_control
 --
 
 CREATE INDEX idx_access_control_lists_allowed_user_ids ON public.access_control_lists USING gin (allowed_user_ids);
+
+
+--
+-- Name: idx_acl_propagations_by_grant; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_acl_propagations_by_grant ON public.access_control_list_propagations USING btree (access_control_list_id, grantee_type, grantee_id);
+
+
+--
+-- Name: idx_acl_propagations_by_grantee; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_acl_propagations_by_grantee ON public.access_control_list_propagations USING btree (grantee_type, grantee_id);
 
 
 --
@@ -26906,6 +26950,14 @@ ALTER TABLE ONLY public.user_security_keys
 
 
 --
+-- Name: access_control_list_propagations fk_rails_967363a4f6; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_control_list_propagations
+    ADD CONSTRAINT fk_rails_967363a4f6 FOREIGN KEY (access_control_list_id) REFERENCES public.access_control_lists(id) ON DELETE CASCADE;
+
+
+--
 -- Name: ask_ai_report_subject_asks fk_rails_969b09bee9; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -27080,6 +27132,8 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261210233743'),
+('20261210233740'),
 ('20261210175707'),
 ('20261210170944'),
 ('20261210000717'),

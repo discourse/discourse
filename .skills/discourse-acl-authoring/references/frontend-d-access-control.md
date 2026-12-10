@@ -169,9 +169,9 @@ Use low-level `DAccessControl` directly only when the surrounding UI is not a Fo
 
 For a target that accepts inherited grants, `DAccessControl` fetches `/access-control/inherited.json` when it has a target ID. `AccessControlList::ListInherited` checks whether the current user can edit the child's ACL, and the lookup only shows ancestor sources they can see. Changing an inherited role adds a local grant. **Use inherited setting** removes the local override and reveals the inherited role again. The editor fetches inherited rows separately, so the controlled ACL contains only local entries.
 
-Use `@inheritance={{true}}` on `DAccessControlField` to work with a form value shaped as `{ acl, apply_to_children }`. Initialise `acl` from the target's stored grants. Include `apply_to_children` for targets that can propagate grants and omit it for targets that only inherit. The site metadata and callback determine whether the checkbox is shown. When using `DAccessControl` directly, pass `@applyToChildren` and `@onApplyToChildrenChange` to control that checkbox.
+`DAccessControlField` uses a flat ACL array for the field value. The `acl_propagation` site metadata enables the **Propagate?** column. Each editable local row reports its checkbox value as `apply_to_children` on that grant through the existing ACL change callback. Inherited rows show their source. A new local override starts with propagation off.
 
-On the server, [save the local grants and optional policy through `AccessControlList::Apply`](inheritance.md#saving-and-editing). Keep owner changes in the dedicated ownership argument.
+On the server, [save local grants with their scope through `AccessControlList::Apply`](inheritance.md#saving-and-editing). Keep owner changes in the dedicated ownership argument.
 
 ## Testing
 
