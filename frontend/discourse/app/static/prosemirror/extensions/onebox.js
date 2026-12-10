@@ -214,6 +214,7 @@ const extension = {
 
   plugins({
     pmState: { Plugin },
+    pmHistory: { redoDepth, undoDepth },
     pmView: { Decoration, DecorationSet },
     getContext,
   }) {
@@ -386,7 +387,10 @@ const extension = {
             const decorations = plugin.getState(view.state);
 
             this.processNew(view, decorations);
-            this.processLoaded(view, decorations);
+            // Replacing a paragraph can invalidate the positions of redoable edits.
+            if (redoDepth(view.state) === 0) {
+              this.processLoaded(view, decorations);
+            }
           },
 
           processNew(view, allDecorations) {
@@ -565,7 +569,11 @@ const extension = {
 
             if (removeDecorations.length || tr.docChanged) {
               tr.setMeta(plugin, { removeDecorations });
-              view.dispatch(tr.setMeta("addToHistory", false));
+              tr.setMeta("skipSerialization", true);
+              if (undoDepth(view.state) === 0) {
+                tr.setMeta("addToHistory", false);
+              }
+              view.dispatch(tr);
             }
           },
         };

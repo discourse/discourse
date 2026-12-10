@@ -1,6 +1,7 @@
 import { click, settled } from "@ember/test-helpers";
 import { setLocalCache } from "pretty-text/oneboxer-cache";
 import { toggleMark } from "prosemirror-commands";
+import { closeHistory, redo, undo } from "prosemirror-history";
 import { EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import { module, test } from "qunit";
 import { buildEngine } from "discourse/static/markdown-it";
@@ -39,6 +40,71 @@ module(
   "Integration | Component | prosemirror-editor - onebox extension",
   function (hooks) {
     setupRenderingTest(hooks);
+
+    async function typePastOnebox(assert) {
+      const [editor] = await setupRichEditor(assert, "x");
+      const { view } = editor;
+      pretender.get("/onebox", () => [
+        200,
+        { "Content-Type": "text/html" },
+        '<aside class="onebox">Example</aside>',
+      ]);
+      view.dispatch(closeHistory(view.state.tr.insertText(URL, 1, 2)));
+      view.dom.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Enter",
+          keyCode: 13,
+          shiftKey: true,
+          bubbles: true,
+        })
+      );
+      assert.strictEqual(
+        view.state.doc.firstChild.lastChild.type.name,
+        "hard_break"
+      );
+      view.dispatch(closeHistory(view.state.tr.insertText("next")));
+      assert.strictEqual(editor.value, `${URL}\nnext`);
+      assert.dom(".onebox-wrapper").doesNotExist();
+      return editor;
+    }
+
+    test("Undo reaches the original text after a Shift+Enter onebox resolves", async function (assert) {
+      const editor = await typePastOnebox(assert);
+      const { view } = editor;
+      // A slow preview can arrive after the typing history group has closed.
+      view.dispatch(closeHistory(view.state.tr));
+      await settled();
+      assert.dom(".onebox-wrapper").exists();
+      undo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, `${URL}\nnext`);
+      assert.dom(".onebox-wrapper").doesNotExist();
+      undo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, `${URL}\n`);
+      undo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, "x");
+    });
+
+    test("Redo restores the next line when a Shift+Enter onebox resolves after Undo", async function (assert) {
+      const editor = await typePastOnebox(assert);
+      const { view } = editor;
+      undo(view.state, view.dispatch);
+      await settled();
+      assert.dom(".onebox-wrapper").doesNotExist();
+      assert.true(redo(view.state, view.dispatch));
+      assert.dom(".onebox-wrapper").exists();
+      assert.strictEqual(view.state.doc.lastChild.textContent, "next");
+      assert.strictEqual(editor.value, `${URL}\nnext`);
+      undo(view.state, view.dispatch);
+      assert.strictEqual(
+        editor.value,
+        `${URL}\nnext`,
+        "the deferred preview has its own undo step"
+      );
+      undo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, `${URL}\n`);
+      undo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, "x");
+    });
 
     // Oneboxes are parsed as links with "linkify" markup
     test("onebox can be omitted as a markdown-it feature", async function (assert) {

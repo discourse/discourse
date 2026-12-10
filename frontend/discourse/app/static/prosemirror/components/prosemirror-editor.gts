@@ -380,13 +380,17 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
       }),
       editable: () => this.args.disabled !== true,
       dispatchTransaction: (tr) => {
-        this.view.updateState(this.view.state.apply(tr));
+        const nextState = this.view.state.apply(tr);
+        this.view.updateState(nextState);
 
-        // serializing rewrites the whole document, so only the user's own
-        // edits, the ones they can undo, may replace the value
-        if (tr.docChanged && tr.getMeta("addToHistory") !== false) {
+        // Rendering a onebox is undoable but does not edit the Markdown.
+        if (
+          tr.docChanged &&
+          tr.getMeta("addToHistory") !== false &&
+          !tr.getMeta("skipSerialization")
+        ) {
           // If this gets expensive, we can debounce it
-          const value = this.convertToMarkdown(this.view.state.doc);
+          const value = this.convertToMarkdown(nextState.doc);
           this.#lastSerialized = value;
           this.args.change?.({ target: { value } });
         }
