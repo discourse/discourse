@@ -193,6 +193,38 @@ RSpec.describe "discourse-presence" do
       end
     end
 
+    it "publishes restricted whisper presence to actual members when admin visibility is suppressed" do
+      SiteSetting.whispers_allowed_groups = group.id.to_s
+      SiteSetting.suppress_secured_categories_from_admin = true
+      SiteSetting.shared_drafts_allowed_groups = group.id.to_s
+      SiteSetting.shared_drafts_category = category.id
+      draft_topic = Fabricate(:topic, category: category)
+      Fabricate(:shared_draft, topic: draft_topic, category: Fabricate(:category))
+
+      [private_topic, private_message, draft_topic].each do |topic|
+        post = Fabricate(:whisper, topic: topic, user: user)
+        channel_names = [
+          "/discourse-presence/whisper/#{topic.id}",
+          "/discourse-presence/edit/#{post.id}",
+          "/discourse-presence/translate/#{post.id}",
+        ]
+
+        channel_names.each do |name|
+          channel = PresenceChannel.new(name)
+          expect(channel.can_enter?(user_id: user.id)).to eq(true)
+          messages =
+            MessageBus.track_publish(channel.message_bus_channel_name) do
+              channel.present(user_id: user.id, client_id: "restricted-whisper")
+            end
+
+          expect(messages.size).to eq(1)
+          expect(messages.first.group_ids).to be_blank
+          expect(messages.first.user_ids).to include(user.id)
+          expect(messages.first.user_ids).not_to include(admin.id)
+        end
+      end
+    end
+
     it "requires both message participation and whisper access for post presence" do
       whisperers = Fabricate(:group)
       participants = Fabricate(:group)

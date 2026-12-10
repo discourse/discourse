@@ -11,6 +11,20 @@ enabled_site_setting :presence_enabled
 register_asset "stylesheets/presence.scss"
 
 after_initialize do
+  restricted_whisper_config =
+    lambda do |allowed_user_ids:, allowed_group_ids:|
+      if SiteSetting.suppress_secured_categories_from_admin
+        # MessageBus grants admins every group, so use actual membership for restricted audiences.
+        allowed_user_ids |= GroupUser.where(group_id: allowed_group_ids).distinct.pluck(:user_id)
+        allowed_group_ids = nil
+      end
+
+      PresenceChannel::Config.new(
+        allowed_user_ids: allowed_user_ids.uniq.presence,
+        allowed_group_ids: allowed_group_ids.presence,
+      )
+    end
+
   whisper_config =
     lambda do |topic|
       whisper_allowed_group_ids = SiteSetting.whispers_allowed_groups_map
@@ -59,9 +73,9 @@ after_initialize do
         end
 
         next(
-          PresenceChannel::Config.new(
-            allowed_user_ids: allowed_user_ids.uniq.presence,
-            allowed_group_ids: shared_group_ids.uniq.presence,
+          restricted_whisper_config.call(
+            allowed_user_ids: allowed_user_ids,
+            allowed_group_ids: shared_group_ids.uniq,
           )
         )
       end
@@ -107,9 +121,9 @@ after_initialize do
         )
       end
 
-      PresenceChannel::Config.new(
-        allowed_user_ids: allowed_user_ids.uniq.presence,
-        allowed_group_ids: shared_group_ids.presence,
+      restricted_whisper_config.call(
+        allowed_user_ids: allowed_user_ids,
+        allowed_group_ids: shared_group_ids,
       )
     end
 
