@@ -585,7 +585,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("multi rows draw an empty box unselected and a checked box selected", async function (assert) {
+    test("multi rows draw a box, and only a selected row shows its tick", async function (assert) {
       await render(
         <template>
           <DefaultHost @multiple={{true}} @value={{array 1}} />
@@ -593,19 +593,41 @@ module(
       );
       await click("[role='combobox']");
 
-      assert
-        .dom("[role='option'][aria-selected='true'] .d-icon-far-square-check")
-        .exists("the selected row draws a checked box");
+      const tick = (state) =>
+        find(
+          `[role='option'][aria-selected='${state}'] .d-select__option-selected-icon .d-icon-far-square-check`
+        );
       assert
         .dom("[role='option'][aria-selected='false'] .d-icon-far-square")
         .exists("an unselected row draws an empty box rather than a gap");
+      assert.strictEqual(
+        getComputedStyle(tick(true)).opacity,
+        "1",
+        "the selected row shows its tick"
+      );
+      assert.strictEqual(
+        getComputedStyle(tick(false)).opacity,
+        "0",
+        "an unselected row hides its tick"
+      );
       assert
-        .dom("svg.d-select__option-selected-icon")
+        .dom(".d-select__option-selected-icon svg")
         .hasAttribute(
           "aria-hidden",
           "true",
           "the glyphs stay hidden from assistive tech, leaving aria-selected as the state channel"
         );
+
+      const row = find("[role='option'][aria-selected='false']");
+      const unselected = tick(false);
+      await click(row);
+      assert.dom(row).hasAttribute("aria-selected", "true");
+      assert.strictEqual(
+        row.querySelector(".d-icon-far-square-check"),
+        unselected,
+        "selecting a row keeps its tick, so the tick can animate in and out"
+      );
+      assert.strictEqual(getComputedStyle(unselected).opacity, "1");
     });
 
     test("a consumer @selectedIcon keeps its show-when-selected behaviour", async function (assert) {

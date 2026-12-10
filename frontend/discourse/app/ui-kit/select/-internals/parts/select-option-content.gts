@@ -207,11 +207,12 @@ export default class SelectOptionContent extends Component<SelectOptionContentSi
             }}
           {{else}}
             {{! The hollow square pair reads as a checkbox, and the solid variant is absent from
-            the icon sprite. }}
-            {{dIcon
-              (if @descriptor.flags.selected "far-square-check" "far-square")
-              class="d-select__option-selected-icon --checkbox"
-            }}
+            the icon sprite. The checked glyph sits over the box and the stylesheet shows it, so
+            toggling keeps both and the tick can animate in and out. }}
+            <span class="d-select__option-selected-icon --checkbox">
+              {{dIcon "far-square"}}
+              {{dIcon "far-square-check" class="d-select__option-tick"}}
+            </span>
           {{/if}}
         {{/if}}
         {{#if @icon}}
