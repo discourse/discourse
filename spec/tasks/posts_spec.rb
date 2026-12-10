@@ -10,7 +10,7 @@ RSpec.describe "Post rake tasks" do
   before { STDOUT.stubs(:write) }
 
   describe "remap" do
-    it "should remap posts" do
+    it "remaps posts" do
       HighLine::Simulate.with("y") { invoke_rake_task("posts:remap", "brown", "red") }
 
       post.reload
@@ -54,7 +54,7 @@ RSpec.describe "Post rake tasks" do
     end
     let(:upload) { Fabricate(:upload, url: url) }
 
-    it "should create post custom field for missing upload" do
+    it "creates post custom field for missing upload" do
       post = Fabricate(:post, raw: "A sample post <img src='#{url}'>")
       upload.destroy!
 
@@ -64,7 +64,7 @@ RSpec.describe "Post rake tasks" do
       expect(post.custom_fields[Post::MISSING_UPLOADS]).to eq([url])
     end
 
-    it 'should skip all the posts with "ignored" custom field' do
+    it 'skips all the posts with "ignored" custom field' do
       post = Fabricate(:post, raw: "A sample post <img src='#{url}'>")
       post.custom_fields[Post::MISSING_UPLOADS_IGNORED] = true
       post.save_custom_fields
@@ -74,6 +74,43 @@ RSpec.describe "Post rake tasks" do
 
       post.reload
       expect(post.custom_fields[Post::MISSING_UPLOADS]).to be_nil
+    end
+  end
+
+  describe "recover_uploads_from_index" do
+    let(:uploads_url) { "/uploads/#{RailsMultisite::ConnectionManagement.current_db}" }
+    let(:index_path) { Rails.public_path.join("uploads/all_the_files") }
+
+    before { FileUtils.mkdir_p(index_path.dirname) }
+    after { FileUtils.rm_f(index_path) }
+
+    it "does not run shell commands embedded in an upload name" do
+      name = "`touch${IFS}injected`".ljust(40, "a")
+      Fabricate(:post, raw: "Broken image at #{uploads_url}/original/1X/#{name}.png")
+      File.write(index_path, "")
+
+      Dir.mktmpdir do |dir|
+        output =
+          Dir.chdir(dir) { capture_stdout { invoke_rake_task("posts:recover_uploads_from_index") } }
+
+        expect(Dir.children(dir)).to be_empty
+        expect(output).to include("invalid file name")
+      end
+    end
+
+    it "recovers an upload listed in the index" do
+      name = SecureRandom.hex(20)
+      indexed_file = Rails.public_path.join(Discourse.store.upload_path, "original/1X/#{name}.png")
+      FileUtils.mkdir_p(indexed_file.dirname)
+      FileUtils.cp(file_from_fixtures("logo.png").path, indexed_file)
+      File.write(index_path, "./#{indexed_file.relative_path_from(index_path.dirname)}\n")
+      post = Fabricate(:post, raw: "Broken image at #{uploads_url}/original/1X/#{name}.png")
+
+      invoke_rake_task("posts:recover_uploads_from_index")
+
+      expect(post.reload.raw).to eq("Broken image at #{Upload.last.url}")
+    ensure
+      FileUtils.rm_f(indexed_file)
     end
   end
 
