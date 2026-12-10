@@ -172,7 +172,7 @@ export default class SectionLink extends Component {
   }
 
   get shouldRenderHoverAction() {
-    if (!this.args.hoverValue || this.args.hideHoverButton) {
+    if (!this.args.hoverValue) {
       return false;
     }
 

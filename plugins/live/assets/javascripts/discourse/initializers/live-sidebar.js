@@ -79,7 +79,6 @@ export default {
       const routerService = owner.lookup("service:router");
       const menuService = owner.lookup("service:menu");
       const modalService = owner.lookup("service:modal");
-      const capabilities = owner.lookup("service:capabilities");
       const sidebarState = owner.lookup("service:sidebar-state");
 
       const buildRoomsSection =
@@ -92,10 +91,6 @@ export default {
               this.liveWebrtc = webrtcService;
               this.currentUser = user;
               this.menuService = menu;
-            }
-
-            get hideHoverButton() {
-              return capabilities.isIpadOS;
             }
 
             get hoverType() {
@@ -297,10 +292,6 @@ export default {
                 this.room.room_type === "stage" &&
                 !!this.participant.hand_raised_at
               );
-            }
-
-            get hideHoverButton() {
-              return capabilities.isIpadOS;
             }
 
             get hoverType() {

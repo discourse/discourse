@@ -141,11 +141,6 @@ export default class BaseCustomSidebarSectionLink {
   get hoverValue() {}
 
   /**
-   * @returns {boolean | undefined} Hide the hover button while keeping the row's context menu available.
-   */
-  get hideHoverButton() {}
-
-  /**
    * A row with an ellipsis-vertical hover icon also invokes this action on contextmenu.
    * @returns {Function} Action for hover button
    */

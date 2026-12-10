@@ -95,7 +95,6 @@ export default class SidebarApiSection extends Component {
                 @contentCSSClass={{link.contentCSSClass}}
                 @currentWhen={{link.currentWhen}}
                 @didInsert={{link.didInsert}}
-                @hideHoverButton={{link.hideHoverButton}}
                 @hoverAction={{link.hoverAction}}
                 @hoverTitle={{link.hoverTitle}}
                 @hoverType={{link.hoverType}}

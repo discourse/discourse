@@ -49,21 +49,22 @@ acceptance("Live participant context menu", function (needs) {
     assert.dom(MENU).doesNotExist("right-click does not open the menu either");
   });
 
-  test("iPadOS offers room and connected participant menus without hover buttons", async function (assert) {
+  test("wide touch layouts offer both the ellipsis and right-click on iPadOS", async function (assert) {
     const roomRow = "[data-link-name='live-room-1']";
-    sinon
-      .stub(getOwner(this).lookup("service:capabilities"), "isIpadOS")
-      .value(true);
+    const capabilities = getOwner(this).lookup("service:capabilities");
+    sinon.stub(capabilities, "touch").value(true);
+    sinon.stub(capabilities, "viewport").value({ sm: true });
+    sinon.stub(capabilities, "isIpadOS").value(true);
     getOwner(this).lookup("service:live-webrtc").connectionStateFor = () =>
       "connected";
     await visit("/latest");
 
     assert
       .dom(roomRow + " .sidebar-section-hover-button")
-      .doesNotExist("the room button is hidden");
+      .isVisible("the room button is available");
     assert
       .dom(PARTICIPANT_ROW + " .sidebar-section-hover-button")
-      .doesNotExist("the participant button is hidden");
+      .isVisible("the participant button is available");
     await triggerEvent(roomRow, "contextmenu");
     assert
       .dom(".fk-d-menu[data-identifier='live-room-menu']")

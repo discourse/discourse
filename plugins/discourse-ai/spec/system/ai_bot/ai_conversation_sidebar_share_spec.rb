@@ -41,6 +41,22 @@ RSpec.describe "AI Bot conversation sidebar share" do
     sign_in(admin)
   end
 
+  it "returns focus on Escape and dismisses the menu when the conversation is clicked" do
+    page.visit(Topic.relative_url(pm.id, pm.slug))
+    link = ai_pm_homepage.conversation_link(pm).find(".sidebar-section-link")
+    label = link.find(".sidebar-section-link-content-text")
+    label.right_click
+    expect(ai_pm_homepage).to have_share_conversation_menu_item
+
+    page.send_keys(:escape)
+    expect(link).to match_css(":focus")
+
+    label.right_click
+    expect(ai_pm_homepage).to have_share_conversation_menu_item
+    label.click
+    expect(page).to have_no_css(".fk-d-menu[data-identifier='ai-conversation-menu']")
+  end
+
   it "offers Share and Star in the conversation menu and opens the share modal" do
     page.visit(Topic.relative_url(pm.id, pm.slug))
 

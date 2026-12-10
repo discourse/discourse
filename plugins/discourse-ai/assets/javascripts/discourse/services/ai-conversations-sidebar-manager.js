@@ -8,6 +8,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { autoUpdatingRelativeAge } from "discourse/lib/formatter";
 import { discoveryHomepageRoute } from "discourse/lib/homepage-router-overrides";
+import { showSidebarLinkMenu } from "discourse/lib/sidebar/helpers";
 import { MAIN_PANEL } from "discourse/lib/sidebar/panels";
 import { defaultHomepage } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
@@ -28,7 +29,6 @@ export default class AiConversationsSidebarManager extends Service {
   @service routeHistory;
   @service router;
   @service menu;
-  @service capabilities;
 
   @tracked topics = [];
   @tracked sections = trackedArray();
@@ -490,7 +490,6 @@ export default class AiConversationsSidebarManager extends Service {
 
   _conversationLink(topic) {
     const isStarred = !!topic.ai_conversation_starred;
-    const canShowConversationMenu = !this.capabilities.isIpadOS;
 
     return {
       key: topic.id,
@@ -506,25 +505,19 @@ export default class AiConversationsSidebarManager extends Service {
       suffixType: null,
       suffixValue: null,
       suffixCSSClass: null,
-      hoverType: canShowConversationMenu ? "icon" : null,
-      hoverValue: canShowConversationMenu ? "ellipsis-vertical" : null,
-      hoverTitle: canShowConversationMenu
-        ? i18n("discourse_ai.ai_bot.conversations.open_conversation_menu")
-        : null,
-      hoverAction: canShowConversationMenu
-        ? (event, onMenuClose) => {
-            event.preventDefault();
-            event.stopPropagation();
-
-            this.menu.show(event.target, {
-              identifier: "ai-conversation-menu",
-              component: AiConversationSidebarContextMenu,
-              placement: "right",
-              data: { topic, manager: this },
-              onClose: onMenuClose,
-            });
-          }
-        : null,
+      hoverType: "icon",
+      hoverValue: "ellipsis-vertical",
+      hoverTitle: i18n(
+        "discourse_ai.ai_bot.conversations.open_conversation_menu"
+      ),
+      hoverAction: (event, onClose) =>
+        showSidebarLinkMenu(this.menu, event, {
+          identifier: "ai-conversation-menu",
+          component: AiConversationSidebarContextMenu,
+          placement: "right",
+          data: { topic, manager: this },
+          onClose,
+        }),
     };
   }
 
