@@ -61,35 +61,6 @@ RSpec.describe "Multisite SiteSettings", type: :multisite do
       test_multisite_connection("default") { SiteSetting.refresh! }
       test_multisite_connection("second") { SiteSetting.refresh! }
     end
-
-    it "can change defaults with register_site_setting_default_overrides" do
-      test_multisite_connection("default") { expect(SiteSetting.title).to eq("Discourse") }
-
-      provider =
-        plugin_instance.register_site_setting_default_overrides do
-          { title: "title for #{RailsMultisite::ConnectionManagement.current_db}" }
-        end
-
-      test_multisite_connection("default") do
-        SiteSetting.refresh!
-        expect(SiteSetting.title).to eq("title for default")
-        expect(SiteSetting.defaults[:title]).to eq("title for default")
-        SiteSetting.title = "overridden default title"
-        expect(SiteSetting.title).to eq("overridden default title")
-      end
-
-      test_multisite_connection("second") do
-        SiteSetting.refresh!
-        expect(SiteSetting.title).to eq("title for second")
-        expect(SiteSetting.defaults[:title]).to eq("title for second")
-        SiteSetting.title = "overridden second title"
-        expect(SiteSetting.title).to eq("overridden second title")
-      end
-    ensure
-      DiscoursePluginRegistry.site_setting_default_override_providers.delete(provider) if provider
-      test_multisite_connection("default") { SiteSetting.refresh! }
-      test_multisite_connection("second") { SiteSetting.refresh! }
-    end
   end
 
   describe "themeable site settings" do

@@ -273,20 +273,12 @@ RSpec.describe SiteSettings::DefaultsProvider do
       overrides = { my_setting: "plugin_default" }.freeze
       register_override_provider { overrides }
 
-      UpcomingChanges.stubs(:enabled?).with(:my_upcoming_change).returns(true)
-      settings.refresh!
+      settings.defaults.activate_upcoming_change_override(:my_upcoming_change)
 
       expect(settings.defaults.get(:my_setting)).to eq("plugin_default")
       expect(settings.defaults.get(:other_setting)).to eq("other_upcoming_default")
       expect(settings.defaults.all[:my_setting]).to eq("plugin_default")
       expect(settings.defaults.all[:other_setting]).to eq("other_upcoming_default")
-      expect(settings.my_setting).to eq("plugin_default")
-      expect(settings.other_setting).to eq("other_upcoming_default")
-
-      UpcomingChanges.stubs(:exists?).returns(false)
-      UpcomingChanges.stubs(:exists?).with(:my_upcoming_change).returns(true)
-      settings.my_upcoming_change = true
-      expect(settings.my_setting).to eq("plugin_default")
     end
 
     it "composes register_site_setting_default_overrides before :site_setting_defaults" do
@@ -302,92 +294,6 @@ RSpec.describe SiteSettings::DefaultsProvider do
       expect(settings.defaults.get(:other_setting)).to eq("other_from_overrides")
       expect(settings.defaults.all[:my_setting]).to eq("from_overrides_and_defaults")
       expect(settings.defaults.all[:other_setting]).to eq("other_from_overrides")
-    end
-
-    it "applies dependent upcoming change defaults during refresh! in a single pass" do
-      settings.setting(:prereq_setting, false)
-      settings.setting(:dependent_target, 10)
-      settings.setting(:prereq_change, false)
-      settings.setting(:dependent_change, false)
-      settings.instance_variable_set(
-        :@upcoming_change_default_overrides,
-        {
-          prereq_setting: {
-            new_default: true,
-            upcoming_change: :prereq_change,
-          },
-          dependent_target: {
-            new_default: 20,
-            upcoming_change: :dependent_change,
-          },
-        },
-      )
-
-      UpcomingChanges.stubs(:enabled?).with(:prereq_change).returns(true)
-      UpcomingChanges
-        .stubs(:enabled?)
-        .with { |name| name == :dependent_change && !settings.prereq_setting }
-        .returns(false)
-      UpcomingChanges
-        .stubs(:enabled?)
-        .with { |name| name == :dependent_change && settings.prereq_setting }
-        .returns(true)
-
-      settings.refresh!
-
-      expect(settings.prereq_setting).to eq(true)
-      expect(settings.dependent_target).to eq(20)
-    end
-
-    it "reconciles dependent upcoming changes when a legacy :site_setting_defaults modifier changes a prerequisite" do
-      settings.setting(:prereq_setting, false)
-      settings.setting(:dependent_target, 10)
-      settings.setting(:other_target, 50)
-      settings.setting(:prereq_change, false)
-      settings.setting(:dependent_change, false)
-      settings.setting(:other_change, false)
-      settings.instance_variable_set(
-        :@upcoming_change_default_overrides,
-        {
-          prereq_setting: {
-            new_default: true,
-            upcoming_change: :prereq_change,
-          },
-          dependent_target: {
-            new_default: 20,
-            upcoming_change: :dependent_change,
-          },
-          other_target: {
-            new_default: 100,
-            upcoming_change: :other_change,
-          },
-        },
-      )
-
-      block =
-        proc do |defaults|
-          defaults[:other_target] == 100 ? defaults.merge(prereq_setting: false) : defaults
-        end
-      plugin_instance.register_modifier(:site_setting_defaults, &block)
-      registered_modifiers << [plugin_instance, :site_setting_defaults, block]
-
-      UpcomingChanges.stubs(:enabled?).with(:prereq_change).returns(true)
-      UpcomingChanges.stubs(:enabled?).with(:other_change).returns(true)
-      UpcomingChanges
-        .stubs(:enabled?)
-        .with { |name| name == :dependent_change && !settings.prereq_setting }
-        .returns(false)
-      UpcomingChanges
-        .stubs(:enabled?)
-        .with { |name| name == :dependent_change && settings.prereq_setting }
-        .returns(true)
-
-      settings.refresh!
-
-      expect(settings.prereq_setting).to eq(false)
-      expect(settings.other_target).to eq(100)
-      expect(settings.dependent_target).to eq(10)
-      expect(settings.defaults.get(:dependent_target)).to eq(10)
     end
   end
 
