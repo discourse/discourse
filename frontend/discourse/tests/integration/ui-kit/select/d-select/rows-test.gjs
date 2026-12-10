@@ -2442,6 +2442,30 @@ module(
       const active = find(".fk-d-menu-modal .d-select__option.--active");
       assert.dom(active).exists("the arrow key moves the cursor");
       assert.true(showsCursor(active), "the row it reaches shows the cursor");
+      assert.strictEqual(
+        getComputedStyle(active).outlineStyle,
+        "none",
+        "the browser's own focus ring doesn't double the cursor"
+      );
+    });
+
+    test("a static sheet opened without a visible focus, as by a tap, shows the cursor only after a key", async function (assert) {
+      await render(
+        <template><DSelect @options={{ITEMS}} @variant="static" /></template>
+      );
+      await click(".d-select__trigger");
+      // Test clicks leave focus visible, so focus the row as a tap would.
+      const entry = document.activeElement;
+      entry.blur();
+      entry.focus({ focusVisible: false });
+
+      assert.dom(entry).hasClass("--active", "the sheet opens on the row");
+      assert.false(showsCursor(entry), "the row shows no cursor");
+
+      await triggerKeyEvent(entry, "keydown", "ArrowDown");
+      const active = find(".fk-d-menu-modal .d-select__option.--active");
+      assert.notStrictEqual(active, entry, "the arrow key moves the cursor");
+      assert.true(showsCursor(active), "the row it reaches shows the cursor");
     });
   }
 );

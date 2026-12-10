@@ -615,10 +615,22 @@
       opacity: 1;
     }
 
-    // The cursor adds a fine accent ring that carries the contrast, also on a selected row.
+    // The cursor adds a fine accent ring that carries the contrast, also on a selected row. A row
+    // holding focus draws no ring of its own, which would double it.
     &.--active::after {
       outline: 1px solid var(--tertiary);
       outline-offset: -1px;
+    }
+
+    &.--active:focus-visible {
+      outline: none;
+    }
+
+    // A row holding focus shows the cursor only where the browser would show focus, so a sheet
+    // opened by touch doesn't start on a highlighted row nobody chose. A key press shows it.
+    &.--active:focus:not(:focus-visible, :hover, :active)::after {
+      opacity: 0;
+      outline: none;
     }
 
     @media (prefers-reduced-motion: no-preference) {
