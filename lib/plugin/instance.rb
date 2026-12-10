@@ -255,14 +255,14 @@ class Plugin::Instance
     DiscoursePluginRegistry.register_modifier(self, modifier_name, &blk)
   end
 
-  # Registers a block returning a symbol-keyed Hash of site setting default
-  # overrides, or nil when no overrides apply. Looked up directly in
-  # SiteSettings::DefaultsProvider#get without duplicating all defaults.
+  # Overrides default values for site settings. The block must return a
+  # symbol-keyed Hash of setting names to default values, or nil when no
+  # overrides apply.
   # Applies to all sites in a multisite environment. Ignores plugin.enabled?
   #
   # Example:
   #   register_site_setting_default_overrides do
-  #     MyPlugin.cached_default_overrides # e.g. { title: "Custom Default" }
+  #     { title: "Custom Default" }
   #   end
   def register_site_setting_default_overrides(&block)
     raise ArgumentError, "register_site_setting_default_overrides requires a block" if !block
