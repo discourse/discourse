@@ -1,4 +1,10 @@
-export function buildAutoCloseBraces({ cmAutocomplete, cmView }) {
+import type { Extension } from "@codemirror/state";
+import type { CodeEditorParams } from "discourse/lib/code-editor-languages";
+
+export function buildAutoCloseBraces({
+  cmAutocomplete,
+  cmView,
+}: Pick<CodeEditorParams, "cmAutocomplete" | "cmView">): Extension {
   const { startCompletion } = cmAutocomplete;
   const { EditorView } = cmView;
 

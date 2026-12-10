@@ -1,11 +1,21 @@
+import type { Extension } from "@codemirror/state";
+import type { CodeEditorParams } from "discourse/lib/code-editor-languages";
+
+type EditorView = InstanceType<CodeEditorParams["cmView"]["EditorView"]>;
+
 // Clicks below the last line hit the scroller, which CodeMirror's pointer
 // handling ignores (it's wired to the content element). Listen here instead.
-export function buildFocusEmptyArea({ cmView }) {
+export function buildFocusEmptyArea({
+  cmView,
+}: Pick<CodeEditorParams, "cmView">): Extension {
   const { ViewPlugin } = cmView;
 
   return ViewPlugin.fromClass(
     class {
-      constructor(view) {
+      declare view: EditorView;
+      declare onMouseDown: (event: MouseEvent) => void;
+
+      constructor(view: EditorView) {
         this.view = view;
         this.onMouseDown = (event) => {
           // Scrollbar clicks also target the scroller, but outside its client box.

@@ -69,6 +69,7 @@ packages:
 - "plugins/discourse-templates"
 - "plugins/discourse-topic-voting"
 - "plugins/discourse-user-notes"
+- "plugins/discourse-workflows"
 - "plugins/discourse-zendesk-plugin"
 - "plugins/documentation"
 - "plugins/footnote"
