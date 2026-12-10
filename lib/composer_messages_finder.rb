@@ -23,36 +23,6 @@ class ComposerMessagesFinder
     nil
   end
 
-  # Determines whether to show the user education text
-  def check_education_message
-    return if @topic&.private_message?
-
-    education_key = creating_topic? ? "education.new-topic" : "education.new-reply"
-    count = @user.topic_count + @user.post_count
-
-    if count < SiteSetting.educate_until_posts
-      return(
-        {
-          id: "education",
-          templateName: "education",
-          wait_for_typing: true,
-          body:
-            PrettyText.cook(
-              I18n.t(
-                education_key,
-                education_posts_text:
-                  I18n.t("education.until_posts", count: SiteSetting.educate_until_posts),
-                site_name: SiteSetting.title,
-                base_path: Discourse.base_path,
-              ),
-            ),
-        }
-      )
-    end
-
-    nil
-  end
-
   # New users have a limited number of replies in a topic
   def check_new_user_many_replies
     return unless replying? && @user.posted_too_much_in_topic?(@topic&.id)
