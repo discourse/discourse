@@ -698,9 +698,10 @@ module DiscourseAi
           permitted[:examples] = permit_examples(examples)
         end
 
-        # Delegated agent updates cannot grant access to additional uploads.
+        # Delegated agent updates cannot change RAG attachments.
         if request.env[Auth::DefaultCurrentUserProvider::SCOPED_API_KEY_ENV]
           permitted.delete(:rag_uploads)
+          permitted.delete(:rag_document_sources_attributes)
         end
 
         permitted

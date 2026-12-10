@@ -1252,6 +1252,53 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
     end
 
     context "with scoped api key" do
+      it "preserves URL-backed RAG sources during scoped updates" do
+        upload = Fabricate(:upload)
+        source =
+          RagDocumentSource.create!(
+            target: ai_agent,
+            url: "https://example.com/docs",
+            upload: upload,
+          )
+        other_source = RagDocumentSource.create!(target: ai_agent, url: "https://example.com/other")
+        UploadReference.ensure_exist!(target: ai_agent, upload_ids: [upload.id])
+        fragment = Fabricate(:rag_document_fragment, target: ai_agent, upload:)
+        api_key = Fabricate(:api_key, user: admin, created_by: admin)
+        ApiKeyScope.create!(resource: "ai", action: "update_agents", api_key_id: api_key.id)
+
+        put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+            params: {
+              ai_agent: {
+                name: "UpdatedByAPI",
+                rag_document_sources_attributes: [
+                  { id: source.id, _destroy: true },
+                  {
+                    id: other_source.id,
+                    url: "https://example.com/changed",
+                    refresh_interval_hours: 48,
+                  },
+                  { url: "https://example.com/new" },
+                ],
+              },
+            },
+            headers: {
+              "Api-Key" => api_key.key,
+              "Api-Username" => admin.username,
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(ai_agent.reload.name).to eq("UpdatedByAPI")
+        expect(ai_agent.rag_document_sources.pluck(:id)).to contain_exactly(
+          source.id,
+          other_source.id,
+        )
+        expect(source.reload.upload_id).to eq(upload.id)
+        expect(other_source.reload.url).to eq("https://example.com/other")
+        expect(other_source.refresh_interval_hours).to eq(24)
+        expect(ai_agent.uploads.pluck(:id)).to eq([upload.id])
+        expect(RagDocumentFragment.exists?(fragment.id)).to eq(true)
+      end
+
       it "allows updates with a properly scoped API key while preserving RAG attachments" do
         upload = Fabricate(:upload)
         UploadReference.ensure_exist!(target: ai_agent, upload_ids: [upload.id])
