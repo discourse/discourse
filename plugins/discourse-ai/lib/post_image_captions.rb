@@ -33,7 +33,7 @@ module DiscourseAi
       agent.class_instance&.vision_enabled && llm_model&.vision_enabled?
     end
 
-    def process_cooked(doc, post, locale:)
+    def process_cooked(doc, post, locale:, localized: false)
       remove_existing_caption_metadata(doc)
       return if !enabled?
       return if !captionable_post?(post)
@@ -41,7 +41,10 @@ module DiscourseAi
       base62_sha1s = image_base62_sha1s(doc, post_id: post.id)
       base62_sha1s = capped_base62_sha1s(base62_sha1s)
 
-      delete_removed_captions(post, locale, base62_sha1s)
+      # Captions belong to the post's images. A translation can drop images, so
+      # pruning from its markup would delete captions that are regenerated on
+      # the next backfill run.
+      delete_removed_captions(post, base62_sha1s) if !localized
 
       return if base62_sha1s.blank?
 
@@ -100,9 +103,10 @@ module DiscourseAi
       current_base62_sha1s =
         image_base62_sha1s(Nokogiri::HTML5.fragment(post.cooked), post_id: post.id)
       current_base62_sha1s = capped_base62_sha1s(current_base62_sha1s)
-      current_base62_sha1s &= base62_sha1s if base62_sha1s.present?
-      if current_base62_sha1s.blank? && base62_sha1s.blank?
-        record_uncaptionable_backfill_candidate(post, locale)
+      if base62_sha1s.present?
+        current_base62_sha1s &= base62_sha1s
+      else
+        record_uncaptionable_backfill_candidate(post, locale, current_base62_sha1s)
       end
       return 0 if current_base62_sha1s.blank?
 
@@ -466,9 +470,13 @@ module DiscourseAi
         !post.topic.private_message?
     end
 
-    def record_uncaptionable_backfill_candidate(post, locale)
+    # Backfill selects posts by `image_upload_id`, which can point at an image
+    # that is never captioned (in a onebox or quote, or past the per-post
+    # limit). Without a recorded attempt the post would be selected forever.
+    def record_uncaptionable_backfill_candidate(post, locale, current_base62_sha1s)
       upload = Upload.find_by(id: post.image_upload_id)
       return if upload.blank?
+      return if current_base62_sha1s.include?(upload.base62_sha1)
 
       record_attempt(post, upload, upload.base62_sha1, locale, error: "no_post_image_nodes")
     end
@@ -641,9 +649,8 @@ module DiscourseAi
         Upload.sha1_from_short_path(path)
     end
 
-    def delete_removed_captions(post, locale, base62_sha1s)
+    def delete_removed_captions(post, base62_sha1s)
       scope = AiPostImageCaption.where(post_id: post.id)
-      scope = scope.where(locale: locale) if locale != original_locale(post)
       scope = scope.where.not(base62_sha1: base62_sha1s) if base62_sha1s.present?
       scope.delete_all
     end
