@@ -169,17 +169,14 @@ export default class SidebarSection extends Component {
 
   @action
   openHeaderMenu(event) {
-    if (
-      event.defaultPrevented ||
-      !this.dMenu?.triggerElement?.isConnected ||
-      this.dMenu.disabled
-    ) {
-      return;
+    const trigger = event.currentTarget.querySelector(
+      'button[aria-haspopup="menu"]:enabled, button.sidebar-section-header-dropdown:enabled'
+    );
+    if (trigger && !event.defaultPrevented) {
+      event.preventDefault();
+      event.stopPropagation();
+      trigger.click();
     }
-
-    event.preventDefault();
-    event.stopPropagation();
-    this.dMenu.show();
   }
 
   @action
@@ -418,36 +415,19 @@ export default class SidebarSection extends Component {
 
             {{#if this.showInlineHeaderActions}}
               {{#each @headerActions key="@index" as |headerAction|}}
-                {{#if headerAction.menu}}
-                  <DMenu
-                    class="sidebar-section-header-button btn-icon btn-flat"
-                    data-sidebar-action-id={{headerAction.id}}
-                    @ariaLabel={{headerAction.title}}
-                    @component={{headerAction.menu.component}}
-                    @contentRole="menu"
-                    @data={{headerAction.menu.data}}
-                    @disabled={{headerAction.disabled}}
-                    @icon={{or headerAction.icon @headerActionsIcon}}
-                    @identifier={{headerAction.menu.identifier}}
-                    @modalForMobile={{true}}
-                    @onRegisterApi={{this.onRegisterApi}}
-                    @placement="right-start"
-                    @title={{headerAction.title}}
-                  />
-                {{else}}
-                  <button
-                    aria-label={{headerAction.title}}
-                    class="sidebar-section-header-button btn-icon btn-flat"
-                    data-sidebar-action-id={{headerAction.id}}
-                    disabled={{headerAction.disabled}}
-                    title={{headerAction.title}}
-                    type="button"
-                    {{reflectExpandedMenu this.menu.registeredMenus}}
-                    {{on "click" headerAction.action}}
-                  >
-                    {{dIcon (or headerAction.icon @headerActionsIcon)}}
-                  </button>
-                {{/if}}
+                <button
+                  aria-haspopup={{headerAction.ariaHasPopup}}
+                  aria-label={{headerAction.title}}
+                  class="sidebar-section-header-button btn-icon btn-flat"
+                  data-sidebar-action-id={{headerAction.id}}
+                  disabled={{headerAction.disabled}}
+                  title={{headerAction.title}}
+                  type="button"
+                  {{reflectExpandedMenu this.menu.registeredMenus}}
+                  {{on "click" headerAction.action}}
+                >
+                  {{dIcon (or headerAction.icon @headerActionsIcon)}}
+                </button>
               {{/each}}
             {{/if}}
 

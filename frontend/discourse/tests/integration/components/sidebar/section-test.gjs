@@ -159,18 +159,28 @@ module("Integration | Component | Sidebar | Section", function (hooks) {
   });
 
   test("multiple header actions default to a dropdown", async function (assert) {
-    this.headerActions = [{ title: "First" }, { title: "Second" }];
+    const actions = tracked([
+      { id: "first", title: "First", action: () => assert.step("first") },
+    ]);
     await render(
       <template>
-        <Section @headerActions={{this.headerActions}} @sectionName="test" />
+        <Section @headerActions={{actions.value}} @sectionName="test" />
       </template>
     );
+    actions.value = [
+      ...actions.value,
+      { id: "second", title: "Second", action: () => assert.step("second") },
+    ];
+    await rerender();
     assert
       .dom(".sidebar-section-header-dropdown")
-      .exists("existing callers retain the dropdown");
-    assert
-      .dom(".sidebar-section-header-button")
-      .doesNotExist("inline buttons are opt-in");
+      .exists("adding a second action groups the buttons");
+    await triggerEvent(".sidebar-section-header", "contextmenu");
+    await click('[data-menu-option-id="first"]');
+    assert.verifySteps(
+      ["first"],
+      "the original action remains callable from the grouped menu"
+    );
   });
 
   test("default displaySection value for section", async function (assert) {

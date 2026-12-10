@@ -249,7 +249,7 @@ function createStarredChannelLink(BaseCustomSidebarSectionLink) {
   };
 }
 
-function channelListActions(section, preferences, links) {
+function channelListActions(section, menu, preferences, links) {
   const actions = [];
   const bypassed = preferences.isFilterBypassedFor(section);
   if (bypassed || (!preferences.isDefaultFilterFor(section) && !links.length)) {
@@ -268,10 +268,18 @@ function channelListActions(section, preferences, links) {
   actions.push({
     id: "channelListOptions",
     title: i18n("chat.channel_list.options.title"),
-    menu: {
-      component: ChatChannelListSidebarMenu,
-      identifier: "chat-channel-list-options-menu",
-      data: { section, ...CHANNEL_LIST_SECTION_OPTIONS[section] },
+    ariaHasPopup: "menu",
+    action: (event) => {
+      event.stopPropagation();
+      menu.show(event.currentTarget, {
+        ariaLabel: i18n("chat.channel_list.options.title"),
+        component: ChatChannelListSidebarMenu,
+        contentRole: "menu",
+        identifier: "chat-channel-list-options-menu",
+        modalForMobile: true,
+        placement: "right-start",
+        data: { section, ...CHANNEL_LIST_SECTION_OPTIONS[section] },
+      });
     },
   });
   return actions;
@@ -388,6 +396,7 @@ export default {
       const chatChannelsManager = container.lookup(
         "service:chat-channels-manager"
       );
+      const menu = container.lookup("service:menu");
       const chatStateManager = container.lookup("service:chat-state-manager");
 
       if (this.siteSettings.chat_search_enabled && this.currentUser) {
@@ -558,6 +567,7 @@ export default {
             get actions() {
               return channelListActions(
                 "starred",
+                menu,
                 this.chatChannelListPreferences,
                 this.sectionLinks
               );
@@ -737,6 +747,7 @@ export default {
 
                 return channelListActions(
                   "channels",
+                  menu,
                   this.chatChannelListPreferences,
                   this.sectionLinks
                 );
@@ -1014,6 +1025,7 @@ export default {
               get actions() {
                 return channelListActions(
                   "dms",
+                  menu,
                   this.chatChannelListPreferences,
                   this.sectionLinks
                 );
