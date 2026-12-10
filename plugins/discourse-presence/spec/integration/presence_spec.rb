@@ -142,8 +142,55 @@ RSpec.describe "discourse-presence" do
       p = Fabricate(:whisper, topic: public_topic, user: admin)
       c = PresenceChannel.new("/discourse-presence/edit/#{p.id}")
       expect(c.config.public).to eq(false)
-      expect(c.config.allowed_group_ids).to contain_exactly(group.id)
+      expect(c.config.allowed_group_ids).to contain_exactly(group.id, Group::AUTO_GROUPS[:admins])
       expect(c.config.allowed_user_ids).to eq(nil)
+    end
+
+    it "preserves admin whisper presence when whispers are enabled for a custom group" do
+      SiteSetting.whispers_allowed_groups = group.id.to_s
+      post = Fabricate(:whisper, topic: public_topic, user: user)
+      post.update!(locked_by_id: Discourse.system_user.id)
+      channels = [
+        "/discourse-presence/whisper/#{public_topic.id}",
+        "/discourse-presence/edit/#{post.id}",
+        "/discourse-presence/translate/#{post.id}",
+      ]
+
+      expect(admin.whisperer?).to eq(true)
+      channels.each do |name|
+        channel = PresenceChannel.new(name)
+        expect(channel.can_view?(user_id: admin.id)).to eq(true)
+        expect(channel.can_enter?(user_id: admin.id)).to eq(true)
+      end
+
+      SiteSetting.whispers_allowed_groups = ""
+      expect(admin.whisperer?).to eq(false)
+      channels.each do |name|
+        channel = PresenceChannel.new(name, use_cache: false)
+        expect(channel.can_view?(user_id: admin.id)).to eq(false)
+        expect(channel.can_enter?(user_id: admin.id)).to eq(false)
+      end
+    end
+
+    it "keeps admin whisper presence subject to suppressed category and shared draft access" do
+      SiteSetting.whispers_allowed_groups = group.id.to_s
+      SiteSetting.shared_drafts_allowed_groups = group.id.to_s
+      SiteSetting.shared_drafts_category = category.id
+      draft_topic = Fabricate(:topic, category: category)
+      Fabricate(:shared_draft, topic: draft_topic, category: Fabricate(:category))
+
+      [[false, true], [true, true], [false, false]].each do |suppress, whispers_enabled|
+        SiteSetting.suppress_secured_categories_from_admin = suppress
+        SiteSetting.whispers_allowed_groups = whispers_enabled ? group.id.to_s : ""
+        [private_topic, draft_topic].each do |topic|
+          post = Fabricate(:whisper, topic: topic, user: user)
+          %w[edit translate].each do |operation|
+            channel = PresenceChannel.new("/discourse-presence/#{operation}/#{post.id}")
+            expect(channel.can_view?(user_id: admin.id)).to eq(whispers_enabled && !suppress)
+            expect(channel.can_enter?(user_id: admin.id)).to eq(whispers_enabled && !suppress)
+          end
+        end
+      end
     end
 
     it "requires both message participation and whisper access for post presence" do
@@ -169,11 +216,11 @@ RSpec.describe "discourse-presence" do
 
       %w[edit translate].each do |operation|
         channel = PresenceChannel.new("/discourse-presence/#{operation}/#{post.id}")
-        [user, direct_whisperer, group_whisperer].each do |viewer|
+        [user, direct_whisperer, group_whisperer, admin].each do |viewer|
           expect(channel.can_view?(user_id: viewer.id)).to eq(true)
           expect(channel.can_enter?(user_id: viewer.id)).to eq(true)
         end
-        [user2, group_participant, outside_whisperer, admin].each do |viewer|
+        [user2, group_participant, outside_whisperer].each do |viewer|
           expect(channel.can_view?(user_id: viewer.id)).to eq(false)
           expect(channel.can_enter?(user_id: viewer.id)).to eq(false)
         end

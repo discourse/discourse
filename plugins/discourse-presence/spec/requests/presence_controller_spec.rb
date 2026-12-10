@@ -395,7 +395,7 @@ RSpec.describe PresenceController do
       ).to eq([nil])
       expect(
         channel_names.map { |name| PresenceChannel.new(name).config.allowed_group_ids }.uniq,
-      ).to eq([[shared_group.id]])
+      ).to eq([[shared_group.id, Group::AUTO_GROUPS[:admins]]])
     end
   end
 end

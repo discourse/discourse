@@ -14,6 +14,9 @@ after_initialize do
   whisper_config =
     lambda do |topic|
       whisper_allowed_group_ids = SiteSetting.whispers_allowed_groups_map
+      if whisper_allowed_group_ids.present?
+        whisper_allowed_group_ids |= [::Group::AUTO_GROUPS[:admins]]
+      end
 
       if !topic.private_message? && topic.shared_draft?
         shared_draft_group_ids = SiteSetting.shared_drafts_allowed_groups_map
@@ -51,21 +54,8 @@ after_initialize do
         allowed_user_ids = allowed_users.distinct.pluck(:user_id)
 
         # Admins bypass shared-draft visibility unless secured categories are suppressed.
-        if !SiteSetting.suppress_secured_categories_from_admin &&
-             !whisper_allowed_group_ids.include?(::Group::AUTO_GROUPS[:admins])
-          allowed_user_ids.concat(
-            GroupUser
-              .where(group_id: whisper_allowed_group_ids)
-              .where(
-                user_id: GroupUser.where(group_id: ::Group::AUTO_GROUPS[:admins]).select(:user_id),
-              )
-              .distinct
-              .pluck(:user_id),
-          )
-        else
-          if !SiteSetting.suppress_secured_categories_from_admin
-            shared_group_ids << ::Group::AUTO_GROUPS[:admins]
-          end
+        if whisper_allowed_group_ids.present? && !SiteSetting.suppress_secured_categories_from_admin
+          shared_group_ids << ::Group::AUTO_GROUPS[:admins]
         end
 
         next(
