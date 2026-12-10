@@ -12,38 +12,36 @@ he:
           filters:
             doc_category:
               label: "קטגוריה"
-            include_topic_from_subcategories:
-              label: "לכלול נושאים מתת־קטגוריות"
-      site_settings:
-        categories:
-          documentation: "קטגוריות תיעוד"
   js:
     documentation:
+      move_selection:
+        destination: "יעד"
+        position: "מיקום"
       simple_mode:
-        show_comments:
-          one: "הצגת תגובה"
-          two: "הצגת שתי תגובות"
-          other: "הצגת %{count} תגובות"
-        hide_comments: "הסתרת תגובות"
         updated: "עודכן"
       category_settings:
         sidebar_structure_editor:
           stay: "להישאר"
           mode_none: "כבוי"
           mode_direct: "עורכים"
+          add_menu:
+            label: "הוספה…"
+            topic: "נושא"
+            link: "קישור"
           section_title_placeholder: "כותרת מקטע"
-          remove_link: "הסרת קישור"
-          edit_link: "עריכת קישור"
+          edit_link_title: "עריכת %{title}"
           all_topics_section: "כל הנושאים"
           save: "שמירה"
+          batch_edit: "בחירה במרוכז"
           batch_select_all: "בחירה בהכול"
-          batch_delete: "מחיקת הנבחרים"
+          batch_delete: "מחק נבחרים"
           unindexed_topics:
             numbered_section: "%{title} (%{count})"
             search_field: "חיפוש"
+            shown: "%{shown} מתוך %{total}"
             selected:
               one: "%{count} נבחרו"
               two: "%{count} נבחרו"
               other: "%{count} נבחרו"
-            undo: "לבטל פעולה"
-            dismiss: "דחה"
+            clear: "ניקוי"
+            dismiss: "סילוק"

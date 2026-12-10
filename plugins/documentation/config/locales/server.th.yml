@@ -5,3 +5,10 @@
 # https://translate.discourse.org/
 
 th:
+  reports:
+    doc_categories_missing_topics:
+      labels:
+        topic: "หัวข้อ"
+    doc_categories_extraneous_items:
+      labels:
+        reason: "เหตุผล"

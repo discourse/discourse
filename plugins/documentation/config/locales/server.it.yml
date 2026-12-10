@@ -5,3 +5,12 @@
 # https://translate.discourse.org/
 
 it:
+  reports:
+    doc_categories_missing_topics:
+      labels:
+        topic: "Argomento"
+    doc_categories_extraneous_items:
+      labels:
+        reason: "Motivo"
+  documentation:
+    all_topics: "Tutti gli argomenti"

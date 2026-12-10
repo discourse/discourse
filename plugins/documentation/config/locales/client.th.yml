@@ -5,16 +5,30 @@
 # https://translate.discourse.org/
 
 th:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "หมวดหมู่"
   js:
     documentation:
+      move_selection:
+        position: "ตำแหน่ง"
       simple_mode:
         updated: "อัปเดตแล้ว"
       category_settings:
         sidebar_structure_editor:
           mode_none: "ปิดใช้งานแล้ว"
+          add_menu:
+            topic: "หัวข้อ"
+            link: "ลิงก์"
           save: "บันทึก"
+          batch_select_all: "เลือกทั้งหมด"
+          batch_delete: "ลบที่เลือก"
           unindexed_topics:
             numbered_section: "%{title} (%{count})"
             search_field: "ค้นหา"
-            undo: "เลิกทำ"
+            clear: "ล้าง"
             dismiss: "ซ่อน"

@@ -5,3 +5,13 @@
 # https://translate.discourse.org/
 
 uk:
+  reports:
+    doc_categories_missing_topics:
+      labels:
+        topic: "Тема"
+    doc_categories_extraneous_items:
+      labels:
+        item: "Елемент"
+        reason: "Причина"
+  documentation:
+    all_topics: "Всі теми"

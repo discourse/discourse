@@ -689,6 +689,8 @@ zh_TW:
         category_id: "分類"
       post:
         raw: "正文"
+      post_localization:
+        raw: "內文"
       user_profile:
         bio_raw: "自我介紹"
       user:

@@ -8,7 +8,9 @@ ur:
   reports:
     doc_categories_missing_topics:
       labels:
-        topic: "موضوع"
+        topic: "ٹاپک"
     doc_categories_extraneous_items:
       labels:
         reason: "وجہ"
+  documentation:
+    all_topics: "تمام موضوعات"

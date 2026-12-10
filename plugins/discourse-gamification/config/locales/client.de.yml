@@ -21,6 +21,7 @@ de:
     gamification_score: "Beifall"
     gamification:
       score: "Beifall"
+      profile_rank: "Platz %{position} insgesamt"
       you: "Du"
       leaderboard:
         title: "Ranglisten"
