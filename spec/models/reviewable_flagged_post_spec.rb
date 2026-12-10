@@ -1174,47 +1174,16 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
         )
       end
 
-      it "keeps a flagged post deleted by its author without DSA classification" do
-        post.update!(user_deleted: true)
+      it "keeps deleted content deleted without DSA classification" do
+        post.trash!(admin)
 
-        action =
-          reviewable
-            .actions_for(admin.guardian)
-            .to_a
-            .find { |review_action| review_action.server_action == "agree_and_keep_deleted" }
-        expect(action.dsa_classification_required).to eq(false)
+        actions = reviewable.actions_for(admin.guardian).to_a
+        keep_deleted = actions.find { |action| action.server_action == "agree_and_keep_deleted" }
+        expect(keep_deleted.dsa_classification_required).to eq(false)
 
         expect {
           expect(reviewable.perform(admin, :agree_and_keep_deleted)).to be_success
         }.not_to change(DsaStatementOfRecord, :count)
-
-        expect(post.reload.user_deleted?).to eq(true)
-      end
-
-      it "records a statement when staff trashed a post the author marked for deletion" do
-        post.update!(user_deleted: true)
-        post.trash!(admin)
-
-        expect { reviewable.perform(admin, :agree_and_keep_deleted) }.to change(
-          DsaStatementOfRecord,
-          :count,
-        ).by(1)
-
-        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
-
-        expect(statement).to be_pending
-        expect(statement.payload).to eq(
-          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
-          "decision_facts" => "The flagged post was removed.",
-          "source_type" => "SOURCE_VOLUNTARY",
-          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
-          "automated_detection" => "No",
-          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
-          "content_type" => ["CONTENT_TYPE_TEXT"],
-          "content_date" => post.created_at.to_date.iso8601,
-          "application_date" => Date.current.iso8601,
-          "decision_visibility" => ["DECISION_VISIBILITY_CONTENT_REMOVED"],
-        )
       end
 
       it "creates no statement when agree_and_restore handles the flagged post reviewable" do

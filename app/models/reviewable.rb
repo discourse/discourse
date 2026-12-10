@@ -1275,10 +1275,6 @@ class Reviewable < ActiveRecord::Base
     nil
   end
 
-  def deleted_by_author?(content)
-    content.deleted_by_id.present? && content.deleted_by_id == content.user_id
-  end
-
   def dsa_automated_detection
     automated =
       reviewable_scores.where(
