@@ -182,9 +182,12 @@ sw:
         tool_groups:
           users: "Watumiaji"
         tools_modal:
+          description: "Maelezo"
           group: "Kikundi"
           selected: "(%{count}) imechaguliwa"
           all_groups: "Vikundi vyote"
+          selected_count_label: "imechaguliwa"
+          mcp_server_assigned: "Kukabidhi"
         name: "Jina"
         edit: "Hariri"
         export: "Hamisha"

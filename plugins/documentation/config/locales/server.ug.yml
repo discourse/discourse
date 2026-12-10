@@ -5,3 +5,12 @@
 # https://translate.discourse.org/
 
 ug:
+  reports:
+    doc_categories_missing_topics:
+      labels:
+        topic: "تېما"
+    doc_categories_extraneous_items:
+      labels:
+        reason: "سەۋەبى"
+  documentation:
+    all_topics: "بارلىق تېما"

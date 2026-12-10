@@ -80,6 +80,7 @@ fr:
         access_permission_remove: "Supprimer"
         access_permission_remove_description: "Supprimer la permission pour ce bénéficiaire"
         add_group: "Ajouter un utilisateur ou un groupe"
+        grantee_removed: "Suppression de %{name}"
         mandatory_acl_tooltip: "Cette permission est obligatoire pour %{name} et ne peut pas être supprimée."
         mandatory: "Obligatoire"
         disallowed: "Interdit"
@@ -294,8 +295,6 @@ fr:
       pl_PL:
         name: Polonais
       pt:
-        name: Portugais
-      pt_BR:
         name: Portugais
       ro:
         name: Roumain
@@ -1581,6 +1580,20 @@ fr:
         rate_limit_error: "Les archives du compte peuvent être téléchargées une fois par jour, veuillez réessayer demain."
       new_private_message: "Créer un message direct"
       private_message: "Message direct"
+      profile_page:
+        visits: "Visites"
+        visit_days:
+          one: "%{formatted_number} jour"
+          other: "%{formatted_number} jours"
+        replies: "Réponses"
+        more_groups: "+%{count} autres"
+        trust_level: "Niveau de confiance"
+        featured_topic_replies:
+          one: "%{formatted_number} réponse"
+          other: "%{formatted_number} réponses"
+        featured_topic_likes:
+          one: "%{formatted_number} « j'aime »"
+          other: "%{formatted_number} « j'aime »"
       private_message_user: "Message %{username}"
       private_messages: "Messages directs"
       delete_user: "Supprimer %{username}"
@@ -4815,6 +4828,7 @@ fr:
     category:
       none: "(aucune catégorie)"
       all: "Toutes les catégories"
+      choose: "Catégorie…"
       edit: "Modifier"
       edit_title: "Modifier cette catégorie"
       edit_dialog_title: "Modifier : %{categoryName}"

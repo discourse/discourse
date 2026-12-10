@@ -5,3 +5,10 @@
 # https://translate.discourse.org/
 
 et:
+  reports:
+    doc_categories_missing_topics:
+      labels:
+        topic: "Teema"
+    doc_categories_extraneous_items:
+      labels:
+        reason: "Põhjus"

@@ -5,3 +5,10 @@
 # https://translate.discourse.org/
 
 ro:
+  reports:
+    doc_categories_missing_topics:
+      labels:
+        topic: "Subiect"
+    doc_categories_extraneous_items:
+      labels:
+        reason: "Motiv"

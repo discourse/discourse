@@ -258,9 +258,12 @@ ug:
           more: "+%{count} تېخىمۇ كۆپ"
           fewer: "ئازراق كۆرسەت"
         tools_modal:
+          description: "چۈشەندۈرۈش"
           group: "گۇرۇپپا"
           all_groups: "بارلىق گۇرۇپپىلار"
           group_count: "%{name} (%{count})"
+          selected_count_label: "تاللاندى"
+          mcp_server_assigned: "تەقسىملەنگەن"
           configure: "سەپلە"
         name: "ئىسمى"
         edit: "تەھرىر"
@@ -269,9 +272,6 @@ ug:
         user: ئىشلەتكۈچى
         save: "ساقلا"
         enabled: "قوزغىتىلدى؟"
-        mcp_tools_modal:
-          select_all: "ھەممىنى تاللا"
-          clear_all: "ھەممىنى تازىلا"
         duplicate: "كۆپەيت"
         copy_name: "%{name} نىڭ كۆچۈرۈلمىسى"
         delete: "ئۆچۈر"

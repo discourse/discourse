@@ -889,6 +889,8 @@ zh_CN:
         category_id: "类别"
       post:
         raw: "正文"
+      post_localization:
+        raw: "正文"
       user_profile:
         bio_raw: "自我介绍"
       user:

@@ -5,8 +5,18 @@
 # https://translate.discourse.org/
 
 sk:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategória"
   js:
     documentation:
+      move_selection:
+        destination: "Destinácia"
+        position: "Pozícia"
       simple_mode:
         updated: "Aktualizované"
       category_settings:
@@ -14,19 +24,25 @@ sk:
           stay: "Ponechať"
           mode_none: "Vypnuté"
           mode_direct: "Editor"
+          add_menu:
+            label: "Pridať…"
+            topic: "Téma"
+            link: "Odkaz"
           section_title_placeholder: "Názov sekcie"
-          remove_link: "Odstrániť odkaz"
-          edit_link: "Upraviť odkaz"
+          edit_link_title: "Upraviť %{title}"
           all_topics_section: "Všetky témy"
           save: "Uložiť"
+          batch_select_all: "označ všetko"
+          batch_delete: "zmaž označené"
           unindexed_topics:
             numbered_section: "%{title} (%{count})"
             search_field: "Hľadať"
+            shown: "%{shown} z %{total}"
             selected:
               one: "%{count} vybrané"
               few: "%{count} vybrané"
               many: "%{count} vybrané"
               other: "%{count} vybrané"
+            clear: "Vyčistiť"
             retry: "Skúsiť znova"
-            undo: "Späť"
             dismiss: "Zahodiť"

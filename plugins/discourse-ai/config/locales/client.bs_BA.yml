@@ -197,10 +197,12 @@ bs_BA:
           more: "+još %{count}"
           fewer: "Prikaži manje"
         tools_modal:
+          description: "Opis"
           group: "Grupa"
           selected: "selected (%{count})"
           all_groups: "Sve grupe"
           group_count: "%{name} (%{count})"
+          selected_count_label: "označeno"
         name: "Ime"
         edit: "Izmijeni"
         export: "Izvoz"

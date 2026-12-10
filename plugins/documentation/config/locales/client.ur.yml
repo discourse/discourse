@@ -11,11 +11,12 @@ ur:
         reports:
           filters:
             doc_category:
-              label: "زمرہ"
-            include_topic_from_subcategories:
-              label: "ذیلی زمرہ جات سے موضوعات شامل کریں"
+              label: "زُمرَہ"
   js:
     documentation:
+      move_selection:
+        destination: "منزل"
+        position: "ترتیب"
       simple_mode:
         updated: "اپ ڈیٹ"
       category_settings:
@@ -23,20 +24,25 @@ ur:
           stay: "ادھر رہیں"
           mode_none: "غیر فعال"
           mode_direct: "ایڈیٹر"
+          add_menu:
+            label: "شامل کریں۔۔۔"
+            topic: "ٹاپک"
+            link: "رابطہ"
           section_title_placeholder: "سیکشن کا عنوان"
-          remove_link: "لنک ہٹانا"
           include_subcategories: "ذیلی زمروں کو شامل کریں"
-          edit_link: "رابطہ میں ترمیم"
+          edit_link_title: "%{title} میں ترمیم"
           all_topics_section: "تمام موضوعات"
           save: "محفوظ"
-          batch_select_all: "سبھی منتخب کریں"
-          batch_delete: "منتخب کردہ کو مٹائیں"
+          batch_edit: "اکھٹے انتخاب کریں"
+          batch_select_all: "سب کو منتخب کریں"
+          batch_delete: "منتخب کو حذف کریں"
           unindexed_topics:
             numbered_section: "%{title} (%{count})"
-            search_field: "تلاش کریں"
+            search_field: "تلاش"
+            shown: "%{total} میں سے %{shown}"
             selected:
-              one: "%{count} منتخب کیا گیا"
-              other: "%{count} منتخب کیا گیا"
+              one: "%{count} کا انتخاب"
+              other: "%{count} کا انتخاب"
+            clear: "صاف"
             retry: "دوبارہ کوشش"
-            undo: "کالعدم کریں"
             dismiss: "بر خاست کریں"

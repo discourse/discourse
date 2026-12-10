@@ -60,6 +60,7 @@ tr_TR:
         access_permission_editor: "Düzenleyici"
         access_permission_owner: "Sahip"
         access_permission_remove: "Kaldır"
+        grantee_removed: "%{name} kaldırıldı"
     carousel:
       go_to_slide: "%{index} numaralı slayta git"
       previous: "Önceki slayt"
@@ -270,8 +271,6 @@ tr_TR:
       pl_PL:
         name: Lehçe
       pt:
-        name: Portekizce
-      pt_BR:
         name: Portekizce
       ro:
         name: Romence
@@ -1514,6 +1513,24 @@ tr_TR:
         rate_limit_error: "Hesap arşivleri günde bir kez indirilebilir, lütfen yarın tekrar deneyin."
       new_private_message: "Yeni Mesaj"
       private_message: "Mesaj"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Ziyaretler"
+        visit_days:
+          one: "%{formatted_number} gün"
+          other: "%{formatted_number} gün"
+        topics_started: "Başlatılan konular"
+        replies: "Yanıtlar"
+        more_groups: "+%{count} tane daha"
+        trust_level: "Güven seviyesi"
+        featured_topic_replies:
+          one: "%{formatted_number} yanıt"
+          other: "%{formatted_number} yanıt"
+        featured_topic_likes:
+          one: "%{formatted_number} beğeni"
+          other: "%{formatted_number} beğeni"
       private_messages: "Mesajlar"
       upcoming_changes:
         title: "Yaklaşan değişiklikler"
@@ -4554,6 +4571,7 @@ tr_TR:
     category:
       none: "(kategori yok)"
       all: "Tüm kategoriler"
+      choose: "Kategori…"
       edit: "Düzenle"
       edit_title: "Bu kategoriyi düzenle"
       edit_dialog_title: "Düzenle: %{categoryName}"

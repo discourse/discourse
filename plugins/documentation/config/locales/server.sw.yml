@@ -5,3 +5,10 @@
 # https://translate.discourse.org/
 
 sw:
+  reports:
+    doc_categories_missing_topics:
+      labels:
+        topic: "Mada"
+    doc_categories_extraneous_items:
+      labels:
+        reason: "Sababu"
