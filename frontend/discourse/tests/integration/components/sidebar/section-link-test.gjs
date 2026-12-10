@@ -1,5 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import {
+  clearRender,
   click,
   find,
   render,
@@ -132,23 +133,22 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     assert.dom("a").hasAttribute("target", "_blank");
   });
 
-  test("right-click follows the current hover action on a sidebar link", async function (assert) {
+  test("only links that declare a context menu intercept right-click", async function (assert) {
     setTouch(this.owner, false);
     const transition = sinon.stub(
       this.owner.lookup("service:-routing"),
       "transitionTo"
     );
-    const icon = tracked("ellipsis-vertical");
-    const openMenu = (_event, onClose) => {
-      assert.step("menu");
-      onClose();
-    };
+    const options = tracked({ identifier: "row-menu" });
+    const hoverAction = () => assert.step("hover");
+    const menu = this.owner.lookup("service:menu");
     await render(
       <template>
         <SectionLink
-          @hoverAction={{openMenu}}
+          @contextMenu={{options.value}}
+          @hoverAction={{hoverAction}}
           @hoverType="icon"
-          @hoverValue={{icon.value}}
+          @hoverValue="ellipsis-vertical"
           @linkName="test"
           @route="discovery.latest"
         />
@@ -162,10 +162,21 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
 
     assert.false(rightClick(), "the ellipsis menu replaces the native menu");
     assert.false(transition.called, "right-click does not follow the route");
-    icon.value = "pencil";
+    await settled();
+    assert.true(
+      menu.getByIdentifier("row-menu").expanded,
+      "the row menu opens"
+    );
+    options.value = null;
     await rerender();
     assert.true(rightClick(), "a different hover action keeps the native menu");
-    assert.verifySteps(["menu"], "only the ellipsis action ran");
+    assert.verifySteps([], "right-click never invokes a plain hover action");
+    await clearRender();
+    assert.strictEqual(
+      menu.getByIdentifier("row-menu"),
+      undefined,
+      "removing the row closes its menu"
+    );
   });
 
   test("hover action is rendered on non-touch devices", async function (assert) {
@@ -189,9 +200,28 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     assert.dom(".sidebar-section-link-wrapper").hasClass("--hovering");
   });
 
+  test("touching a plain link keeps its native context menu", async function (assert) {
+    setTouch(this.owner, true);
+    await render(
+      <template><SectionLink @route="discovery.latest" /></template>
+    );
+    const link = find(".sidebar-section-link");
+    await triggerEvent(link, "touchstart", {
+      touches: [{ clientX: 0, clientY: 0 }],
+    });
+    assert.true(
+      link.dispatchEvent(
+        new Event("contextmenu", { bubbles: true, cancelable: true })
+      ),
+      "the browser handles the gesture"
+    );
+    await triggerEvent(link, "touchend");
+  });
+
   test("a touch hold opens the sidebar link menu and consumes its release", async function (assert) {
     setTouch(this.owner, true);
-    const openMenu = sinon.spy();
+    const menu = this.owner.lookup("service:menu");
+    const openedMenu = () => menu.getByIdentifier("row-menu");
     const transition = sinon.stub(
       this.owner.lookup("service:-routing"),
       "transitionTo"
@@ -200,9 +230,7 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     await render(
       <template>
         <SectionLink
-          @hoverAction={{openMenu}}
-          @hoverType="icon"
-          @hoverValue="ellipsis-vertical"
+          @contextMenu={{hash identifier="row-menu"}}
           @longPressOpensMenu={{true}}
           @route="discovery.latest"
         />
@@ -221,8 +249,9 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     dispatch("touchstart");
     dispatch("touchmove", 30);
     await settled();
-    assert.true(
-      openMenu.notCalled,
+    assert.strictEqual(
+      openedMenu(),
+      undefined,
       "tapping and scrolling leave the menu closed"
     );
 
@@ -233,23 +262,32 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
       "the browser link menu is suppressed"
     );
     await settled();
+    const heldMenu = openedMenu();
+    assert.true(heldMenu.expanded, "the hold opened the menu");
     assert.false(
       dispatch("contextmenu"),
       "the native menu stays suppressed after the hold fires"
     );
-    assert.true(
-      openMenu.calledOnce,
+    assert.strictEqual(
+      openedMenu(),
+      heldMenu,
       "the hold and native contextmenu open the menu once"
     );
     assert.false(dispatch("touchend"), "releasing cannot activate the link");
-    assert.true(openMenu.calledOnce, "release does not reopen the menu");
+    assert.strictEqual(
+      openedMenu(),
+      heldMenu,
+      "release does not reopen the menu"
+    );
     assert.false(transition.called, "the hold does not navigate");
     assert.false(
       dispatch("contextmenu"),
       "a subsequent right-click opens the row menu"
     );
-    assert.true(
-      openMenu.calledTwice,
+    await settled();
+    assert.notStrictEqual(
+      openedMenu(),
+      heldMenu,
       "the independent right-click opens it once"
     );
   });
@@ -260,12 +298,10 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
       .stub(this.owner.lookup("service:capabilities"), "viewport")
       .value({ sm: false });
 
-    const openMenu = () => assert.step("menu");
+    const menu = this.owner.lookup("service:menu");
     const template = <template>
       <SectionLink
-        @hoverAction={{openMenu}}
-        @hoverType="icon"
-        @hoverValue="ellipsis-vertical"
+        @contextMenu={{hash identifier="row-menu"}}
         @linkName="test"
         @route="discovery.latest"
       />
@@ -277,8 +313,8 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
       .dom(".sidebar-section-hover-button")
       .doesNotExist("does not clutter the narrow layout with a button");
     await triggerEvent(".sidebar-section-link", "contextmenu");
-    assert.verifySteps(
-      ["menu"],
+    assert.true(
+      menu.getByIdentifier("row-menu").expanded,
       "the hidden action is available by right-click"
     );
   });

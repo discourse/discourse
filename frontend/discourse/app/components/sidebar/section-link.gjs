@@ -40,9 +40,11 @@ export function isHex(input) {
 export default class SectionLink extends Component {
   @service capabilities;
   @service currentUser;
+  @service menu;
   @service router;
   @service sidebarState;
 
+  @tracked rowMenu;
   @tracked hovering = false;
   @tracked hoverActionActive = false;
 
@@ -53,6 +55,7 @@ export default class SectionLink extends Component {
 
   willDestroy() {
     super.willDestroy(...arguments);
+    this.menu.close(this.rowMenu);
     this.args.willDestroy?.();
   }
 
@@ -71,7 +74,7 @@ export default class SectionLink extends Component {
       classNames.push("has-long-press-menu");
     }
 
-    if (this.hovering || this.hoverActionActive) {
+    if (this.hovering || this.hoverActionActive || this.rowMenu?.expanded) {
       classNames.push("--hovering");
     }
 
@@ -154,31 +157,20 @@ export default class SectionLink extends Component {
     }
   }
 
-  get hasContextMenu() {
-    return (
-      this.args.hoverType === "icon" &&
-      this.args.hoverValue === "ellipsis-vertical" &&
-      !!this.args.hoverAction
-    );
-  }
-
   get handlesLongPress() {
     return Boolean(
+      this.args.contextMenu &&
       this.args.longPressOpensMenu &&
-      this.args.hoverValue &&
-      this.args.hoverAction &&
       this.capabilities.touch
     );
   }
 
   get shouldRenderHoverAction() {
-    if (!this.args.hoverValue || this.args.hideHoverButton) {
-      return false;
-    }
-
-    // on narrow touch layouts the affordance exists elsewhere; rendering
-    // the button would only clutter the panel
-    return !this.capabilities.touch || this.capabilities.viewport.sm;
+    return (
+      (this.args.contextMenu || this.args.hoverValue) &&
+      !this.args.hideHoverButton &&
+      (!this.capabilities.touch || this.capabilities.viewport.sm)
+    );
   }
 
   @action
@@ -199,20 +191,34 @@ export default class SectionLink extends Component {
 
   @action
   openContextMenu(event) {
-    if (this.hasContextMenu && !event.defaultPrevented) {
-      this.runHoverAction(event);
+    if (this.args.contextMenu && !event.defaultPrevented) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.openRowMenu(event.currentTarget);
     }
   }
 
   @action
-  openLongPressMenu(_element, event) {
-    this.runHoverAction(event);
+  openRowMenu(row) {
+    const link = row.querySelector(".sidebar-section-link");
+    // A real trigger captures pointerdown and prevents the row from dismissing its menu.
+    this.#showMenu(
+      {
+        contextElement: link,
+        getBoundingClientRect: () => link.getBoundingClientRect(),
+      },
+      () => link
+    );
   }
 
   @action
   runHoverAction(event) {
     event.preventDefault();
     event.stopPropagation();
+    if (this.args.contextMenu) {
+      this.#showMenu(event.currentTarget);
+      return;
+    }
     this.hoverActionActive = true;
     this.args.hoverAction(event, () => {
       this.hoverActionActive = false;
@@ -228,6 +234,23 @@ export default class SectionLink extends Component {
   @bind
   revealActiveLink(element) {
     this.#revealLink(element, { force: true });
+  }
+
+  async #showMenu(trigger, focusTarget = this.args.contextMenu.focusTarget) {
+    if (this.rowMenu?.expanded && this.rowMenu.trigger === trigger) {
+      return this.rowMenu.close();
+    }
+
+    const instance = this.menu.newInstance(trigger, {
+      placement: "right",
+      ...this.args.contextMenu,
+      focusTarget,
+    });
+    this.rowMenu = instance;
+    await this.menu.show(instance);
+    if (this.isDestroying || this.rowMenu !== instance) {
+      this.menu.close(instance);
+    }
   }
 
   #revealLink(element, { force = false } = {}) {
@@ -290,7 +313,7 @@ export default class SectionLink extends Component {
         {{on "contextmenu" this.openContextMenu}}
         {{onLongPress
           null
-          this.openLongPressMenu
+          this.openRowMenu
           null
           enabled=this.handlesLongPress
           suppressLinkActivation=true
@@ -349,14 +372,17 @@ export default class SectionLink extends Component {
             {{#if this.shouldRenderHoverAction}}
               <span class="sidebar-section-link-hover">
                 <button
-                  aria-label={{@hoverTitle}}
+                  aria-label={{or @hoverTitle @contextMenu.ariaLabel}}
                   class="sidebar-section-hover-button btn-flat"
-                  title={{@hoverTitle}}
+                  title={{or @hoverTitle @contextMenu.ariaLabel}}
                   type="button"
                   {{on "click" this.runHoverAction}}
                 >
-                  {{#if (eq @hoverType "icon")}}
-                    {{dIcon @hoverValue class="hover-icon"}}
+                  {{#if (or @contextMenu (eq @hoverType "icon"))}}
+                    {{dIcon
+                      (or @hoverValue "ellipsis-vertical")
+                      class="hover-icon"
+                    }}
                   {{/if}}
                 </button>
               </span>
@@ -413,14 +439,17 @@ export default class SectionLink extends Component {
             {{#if this.shouldRenderHoverAction}}
               <span class="sidebar-section-link-hover">
                 <button
-                  aria-label={{@hoverTitle}}
+                  aria-label={{or @hoverTitle @contextMenu.ariaLabel}}
                   class="sidebar-section-hover-button btn-flat"
-                  title={{@hoverTitle}}
+                  title={{or @hoverTitle @contextMenu.ariaLabel}}
                   type="button"
                   {{on "click" this.runHoverAction}}
                 >
-                  {{#if (eq @hoverType "icon")}}
-                    {{dIcon @hoverValue class="hover-icon"}}
+                  {{#if (or @contextMenu (eq @hoverType "icon"))}}
+                    {{dIcon
+                      (or @hoverValue "ellipsis-vertical")
+                      class="hover-icon"
+                    }}
                   {{/if}}
                 </button>
               </span>

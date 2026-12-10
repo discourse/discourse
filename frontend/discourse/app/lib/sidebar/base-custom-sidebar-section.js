@@ -29,6 +29,8 @@ export default class BaseCustomSidebarSection {
   /**
    * Render actions as separate buttons instead of a menu. Each action may
    * specify an icon (falling back to actionsIcon), id, and disabled state.
+   * An inline menu action supplies menu { component, identifier, data } in
+   * place of a callback. Right-clicking the heading opens that menu.
    * @returns {boolean}
    */
   get actionsInline() {

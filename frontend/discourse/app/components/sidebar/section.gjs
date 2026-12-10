@@ -9,10 +9,7 @@ import { modifier } from "ember-modifier";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { bind } from "discourse/lib/decorators";
-import {
-  getSidebarSectionContentId,
-  openSidebarContextMenu,
-} from "discourse/lib/sidebar/helpers";
+import { getSidebarSectionContentId } from "discourse/lib/sidebar/helpers";
 import {
   linkDropEffectFor,
   WEB_LINK_ADOPTION,
@@ -168,6 +165,21 @@ export default class SidebarSection extends Component {
     if (!event.key) {
       document.activeElement.blur();
     }
+  }
+
+  @action
+  openHeaderMenu(event) {
+    if (
+      event.defaultPrevented ||
+      !this.dMenu?.triggerElement?.isConnected ||
+      this.dMenu.disabled
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    this.dMenu.show();
   }
 
   @action
@@ -372,7 +384,7 @@ export default class SidebarSection extends Component {
         {{#unless @hideSectionHeader}}
           <div
             class="sidebar-section-header-wrapper sidebar-row"
-            {{on "contextmenu" openSidebarContextMenu}}
+            {{on "contextmenu" this.openHeaderMenu}}
           >
             <SectionHeader
               @collapsable={{@collapsable}}
@@ -406,32 +418,42 @@ export default class SidebarSection extends Component {
 
             {{#if this.showInlineHeaderActions}}
               {{#each @headerActions key="@index" as |headerAction|}}
-                <button
-                  aria-label={{headerAction.title}}
-                  class="sidebar-section-header-button btn-icon btn-flat"
-                  data-sidebar-action-id={{headerAction.id}}
-                  data-sidebar-context-menu={{if
-                    (eq
-                      (or headerAction.icon @headerActionsIcon)
-                      "ellipsis-vertical"
-                    )
-                    "true"
-                  }}
-                  disabled={{headerAction.disabled}}
-                  title={{headerAction.title}}
-                  type="button"
-                  {{reflectExpandedMenu this.menu.registeredMenus}}
-                  {{on "click" headerAction.action}}
-                >
-                  {{dIcon (or headerAction.icon @headerActionsIcon)}}
-                </button>
+                {{#if headerAction.menu}}
+                  <DMenu
+                    class="sidebar-section-header-button btn-icon btn-flat"
+                    data-sidebar-action-id={{headerAction.id}}
+                    @ariaLabel={{headerAction.title}}
+                    @component={{headerAction.menu.component}}
+                    @contentRole="menu"
+                    @data={{headerAction.menu.data}}
+                    @disabled={{headerAction.disabled}}
+                    @icon={{or headerAction.icon @headerActionsIcon}}
+                    @identifier={{headerAction.menu.identifier}}
+                    @modalForMobile={{true}}
+                    @onRegisterApi={{this.onRegisterApi}}
+                    @placement="right-start"
+                    @title={{headerAction.title}}
+                  />
+                {{else}}
+                  <button
+                    aria-label={{headerAction.title}}
+                    class="sidebar-section-header-button btn-icon btn-flat"
+                    data-sidebar-action-id={{headerAction.id}}
+                    disabled={{headerAction.disabled}}
+                    title={{headerAction.title}}
+                    type="button"
+                    {{reflectExpandedMenu this.menu.registeredMenus}}
+                    {{on "click" headerAction.action}}
+                  >
+                    {{dIcon (or headerAction.icon @headerActionsIcon)}}
+                  </button>
+                {{/if}}
               {{/each}}
             {{/if}}
 
             {{#if this.isMultipleHeaderActions}}
               <DMenu
                 class="sidebar-section-header-dropdown btn-flat"
-                data-sidebar-context-menu
                 @icon="ellipsis-vertical"
                 @identifier="sidebar-section-header-dropdown-menu"
                 @onRegisterApi={{this.onRegisterApi}}

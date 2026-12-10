@@ -3,7 +3,6 @@ import { avatarUrl } from "discourse/lib/avatar-utils";
 import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { prioritizeNameInUx } from "discourse/lib/settings";
-import { showSidebarLinkMenu } from "discourse/lib/sidebar/helpers";
 import { i18n } from "discourse-i18n";
 import LiveParticipantSidebarContextMenu from "discourse/plugins/live/discourse/components/live-participant-sidebar-context-menu";
 import LiveParticipantSidebarSuffix from "discourse/plugins/live/discourse/components/live-participant-sidebar-suffix";
@@ -77,7 +76,6 @@ export default {
 
       const liveWebrtc = owner.lookup("service:live-webrtc");
       const routerService = owner.lookup("service:router");
-      const menuService = owner.lookup("service:menu");
       const modalService = owner.lookup("service:modal");
       const capabilities = owner.lookup("service:capabilities");
       const sidebarState = owner.lookup("service:sidebar-state");
@@ -86,46 +84,27 @@ export default {
         ({ sectionName, chatPanel } = {}) =>
         (BaseSection, BaseLink) => {
           const RoomsLink = class extends BaseLink {
-            constructor({ room, webrtcService, user, menu }) {
+            constructor({ room, webrtcService, user }) {
               super(...arguments);
               this.room = room;
               this.liveWebrtc = webrtcService;
               this.currentUser = user;
-              this.menuService = menu;
             }
 
             get hideHoverButton() {
               return capabilities.isIpadOS;
             }
 
-            get hoverType() {
-              return "icon";
-            }
-
-            get hoverValue() {
-              if (!this.currentUser) {
-                return null;
-              }
-              return "ellipsis-vertical";
-            }
-
-            get hoverTitle() {
-              return i18n("live.room.menu_title");
-            }
-
-            get hoverAction() {
+            get contextMenu() {
               if (!this.currentUser) {
                 return;
               }
 
-              return (event, onMenuClose) => {
-                showSidebarLinkMenu(this.menuService, event, {
-                  identifier: "live-room-menu",
-                  component: LiveRoomSidebarContextMenu,
-                  placement: "right",
-                  data: { room: this.room },
-                  onClose: onMenuClose,
-                });
+              return {
+                identifier: "live-room-menu",
+                ariaLabel: i18n("live.room.menu_title"),
+                component: LiveRoomSidebarContextMenu,
+                data: { room: this.room },
               };
             }
 
@@ -254,7 +233,6 @@ export default {
               participant,
               webrtcService,
               user,
-              menu,
               canManageRoom,
               isListener,
               isFirstListener,
@@ -264,7 +242,6 @@ export default {
               this.participant = participant;
               this.liveWebrtc = webrtcService;
               this.currentUser = user;
-              this.menuService = menu;
               this.canManageRoom = canManageRoom;
               this.isStageListener = isListener || false;
               this.isFirstListener = isFirstListener || false;
@@ -303,36 +280,21 @@ export default {
               return capabilities.isIpadOS;
             }
 
-            get hoverType() {
-              return this.#showMenu ? "icon" : null;
-            }
-
-            get hoverValue() {
-              return this.#showMenu ? "ellipsis-vertical" : null;
-            }
-
-            get hoverTitle() {
-              return i18n("live.participant.menu_title");
-            }
-
-            get hoverAction() {
+            get contextMenu() {
               if (!this.#showMenu) {
                 return;
               }
 
-              return (event, onMenuClose) => {
-                showSidebarLinkMenu(this.menuService, event, {
-                  identifier: "live-participant-menu",
-                  component: LiveParticipantSidebarContextMenu,
-                  placement: "right",
-                  data: {
-                    room: this.room,
-                    participant: this.participant,
-                    canManageRoom: this.canManageRoom,
-                    isCurrentUser: this.#isCurrentUser,
-                  },
-                  onClose: onMenuClose,
-                });
+              return {
+                identifier: "live-participant-menu",
+                ariaLabel: i18n("live.participant.menu_title"),
+                component: LiveParticipantSidebarContextMenu,
+                data: {
+                  room: this.room,
+                  participant: this.participant,
+                  canManageRoom: this.canManageRoom,
+                  isCurrentUser: this.#isCurrentUser,
+                },
               };
             }
 
@@ -512,7 +474,6 @@ export default {
                   room,
                   webrtcService: liveWebrtc,
                   user: currentUser,
-                  menu: menuService,
                 });
                 result.push(roomLink);
 
@@ -538,7 +499,6 @@ export default {
                         participant,
                         webrtcService: liveWebrtc,
                         user: currentUser,
-                        menu: menuService,
                         canManageRoom,
                       })
                     );
@@ -557,7 +517,6 @@ export default {
                         participant,
                         webrtcService: liveWebrtc,
                         user: currentUser,
-                        menu: menuService,
                         canManageRoom,
                         isListener: true,
                         isFirstListener: index === 0,
@@ -581,7 +540,6 @@ export default {
                         participant,
                         webrtcService: liveWebrtc,
                         user: currentUser,
-                        menu: menuService,
                         canManageRoom,
                       })
                     );
