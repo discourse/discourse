@@ -133,9 +133,10 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
       buildMapSpy.called,
       "never calls AdminSearchDataSource#buildMap"
     );
-    assert.false(
-      adminSearchDataSource._mapCached,
-      "leaves AdminSearchDataSource uncached"
+    assert.strictEqual(
+      adminSearchDataSource.pageDataSourceItems.length,
+      0,
+      "leaves AdminSearchDataSource unpopulated"
     );
     assert.true(
       syncResults.some((item) => item.id === "admin:page:admin_backups"),
