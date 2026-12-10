@@ -269,10 +269,17 @@
 
     // The popup keeps the widest width it has had, up to the content's max-width.
     &.--fits-options {
+      // The floors stop at the panel's room inside the ceiling; the trigger's width still wins.
       min-width: max(
         100%,
-        var(--d-select-menu-min-width, 12em),
-        min(var(--d-select-grown-width, 0px), var(--d-select-content-max-width))
+        min(
+          var(--d-select-menu-min-width, 12em),
+          var(--d-select-panel-max-width, 100dvw)
+        ),
+        min(
+          var(--d-select-grown-width, 0px),
+          var(--d-select-panel-max-width, 100dvw)
+        )
       );
 
       // Rows wrap at the room a popup at its ceiling leaves them, from the first frame.

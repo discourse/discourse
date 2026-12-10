@@ -352,12 +352,12 @@ holding one value is as wide as that value. The call site's stylesheet sets the 
 
 ### List width
 
-The list that opens below the trigger is never narrower than the trigger, nor than
-`--d-select-menu-min-width` (default `12em`). It widens to fit its widest option, description or
-block, such as the footer, up to `--d-select-menu-max-width` (default `400px`) and the screen's
-width. Past that, they wrap. It doesn't shrink as you type or scroll, and it keeps its width when
-it opens again. Set either variable on the select's `@contentClass` when a list needs a different
-floor or ceiling.
+The list that opens below the trigger is never narrower than the trigger. Nor is it narrower than
+`--d-select-menu-min-width` (default `12em`), unless that is past the ceiling. It widens to fit its
+widest option, description or block, such as the footer, up to `--d-select-menu-max-width`
+(default `400px`) and the screen's width. Past that, they wrap. It doesn't shrink as you type or
+scroll, and it keeps its width when it opens again. Set either variable on the select's
+`@contentClass` when a list needs a different floor or ceiling.
 
 ### Compact triggers
 
