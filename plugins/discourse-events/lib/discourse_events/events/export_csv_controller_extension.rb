@@ -4,13 +4,23 @@ module DiscourseEvents
   module Events
     module ExportCsvControllerExtension
       def export_entity
-        if post_event_export? && ensure_can_export_post_event
-          Jobs.enqueue(
-            :export_csv_file,
-            entity: export_params[:entity],
-            user_id: current_user.id,
-            args: export_params[:args],
-          )
+        if post_event_export? &&
+             guardian.can_export_entity?(params[:entity], nil, export_params[:args])
+          if params[:entity] == "event_registrations"
+            Jobs.enqueue(
+              :prepare_event_registration_export,
+              user_id: current_user.id,
+              event_id: export_params.dig(:args, :id),
+              include_email: current_user.admin?,
+            )
+          else
+            Jobs.enqueue(
+              :export_csv_file,
+              entity: export_params[:entity],
+              user_id: current_user.id,
+              args: export_params[:args],
+            )
+          end
           StaffActionLogger.new(current_user).log_entity_export(export_params[:entity])
           render json: success_json
         else
@@ -33,14 +43,7 @@ module DiscourseEvents
       end
 
       def post_event_export?
-        params[:entity] === "post_event"
-      end
-
-      def ensure_can_export_post_event
-        return if !SiteSetting.discourse_post_event_enabled
-
-        post_event = DiscourseEvents::Events::Event.find(export_params[:args][:id])
-        post_event && guardian.can_act_on_discourse_post_event?(post_event)
+        %w[post_event event_registrations].include?(params[:entity])
       end
     end
   end

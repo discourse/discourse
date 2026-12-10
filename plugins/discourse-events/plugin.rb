@@ -40,6 +40,7 @@ register_asset "stylesheets/common/livestream.scss"
 register_asset "stylesheets/desktop/livestream.scss", :desktop
 register_asset "stylesheets/mobile/livestream.scss", :mobile
 register_svg_icon "calendar-day"
+register_svg_icon "clipboard-list"
 register_svg_icon "clock"
 register_svg_icon "file-csv"
 register_svg_icon "star"
@@ -308,6 +309,7 @@ after_initialize do
   # DISCOURSE POST EVENT
 
   require_relative "app/jobs/regular/discourse_post_event_bulk_invite"
+  Rails.application.config.filter_parameters += ["invitee.registration"]
   require_relative "jobs/regular/discourse_post_event/bump_topic"
   require_relative "jobs/regular/discourse_post_event/send_reminder"
   require_relative "jobs/regular/discourse_post_event/warm_event_onebox"
@@ -326,6 +328,7 @@ after_initialize do
   require_relative "lib/discourse_events/events/export_csv_controller_extension"
   require_relative "lib/discourse_events/events/export_csv_report_extension"
   require_relative "lib/discourse_events/events/guardian_extensions"
+  require_relative "lib/discourse_events/events/registration_report_membership"
   require_relative "lib/discourse_events/events/post_extension"
   require_relative "lib/discourse_events/events/topic_extension"
   require_relative "lib/discourse_events/events/topics_filter"
@@ -377,6 +380,8 @@ after_initialize do
     Post.prepend(DiscourseEvents::Events::PostExtension)
     ::WebHook.prepend(DiscourseEvents::Events::WebHookExtension)
     Topic.prepend(DiscourseEvents::Events::TopicExtension)
+    TopicAllowedUser.include(DiscourseEvents::Events::RegistrationReportMembership)
+    TopicAllowedGroup.include(DiscourseEvents::Events::RegistrationReportMembership)
     Topic.prepend(DiscourseEvents::Livestream::TopicExtension)
     Chat::Channel.prepend(DiscourseEvents::Livestream::ChatChannelExtension)
     Chat::CategoryChannel.prepend(DiscourseEvents::Livestream::CategoryChannelExtension)
@@ -476,7 +481,12 @@ after_initialize do
   end
 
   sync_event_from_post = ->(post) do
-    DiscourseEvents::Events::Event::SyncFromPost.call(params: { post_id: post.id }) do |result|
+    DiscourseEvents::Events::Event::SyncFromPost.call(
+      params: {
+        post_id: post.id,
+      },
+      guardian: post.acting_user&.guardian || Guardian.new,
+    ) do |result|
       on_failure do
         Rails.logger.error("Failed to sync event from post #{post.id}: #{result.inspect_steps}")
       end
@@ -505,6 +515,37 @@ after_initialize do
       DiscourseEvents::Events::Event.handle_post_event_webhooks(post, event_before)
     end
   end
+
+  # Report PMs remain accessible after the plugin is disabled.
+  # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
+  DiscourseEvent.on(:post_owner_changed) do |post, _, _|
+    DiscourseEvents::Events::Event.where(id: post.id).sync_registration_topic_recipients
+  end
+
+  DiscourseEvent.on(:topic_category_changed) do |topic, _|
+    DiscourseEvents::Events::Event.where(
+      id: topic.posts.select(:id),
+    ).sync_registration_topic_recipients
+  end
+
+  DiscourseEvent.on(:category_updated) do |category|
+    next unless category.is_a?(Category)
+    DiscourseEvents::Events::Event
+      .joins(post: :topic)
+      .where(topics: { category_id: category.id })
+      .sync_registration_topic_recipients
+  end
+
+  %i[user_added_to_group user_removed_from_group].each do |event_name|
+    DiscourseEvent.on(event_name) do |user, _group, **|
+      DiscourseEvents::Events::Event.sync_registration_topics_for_hosts(user.id)
+    end
+  end
+
+  DiscourseEvent.on(:group_destroyed) do |_group, user_ids|
+    DiscourseEvents::Events::Event.sync_registration_topics_for_hosts(user_ids)
+  end
+  # rubocop:enable Discourse/Plugins/UsePluginInstanceOn
 
   on(:post_destroyed) do |post|
     if SiteSetting.discourse_post_event_enabled && post.event
@@ -644,6 +685,8 @@ after_initialize do
   require_relative "jobs/scheduled/create_holiday_events"
   require_relative "jobs/scheduled/delete_expired_event_posts"
   require_relative "jobs/scheduled/monitor_event_dates"
+  reloadable_patch { Jobs::RetryEventRegistrationReports }
+  reloadable_patch { Jobs::RetryEventRegistrationErasures }
   require_relative "jobs/scheduled/update_holiday_usernames"
 
   register_post_custom_field_type(DiscourseEvents::CALENDAR_CUSTOM_FIELD, :string)
@@ -877,6 +920,14 @@ after_initialize do
     DiscourseEvents::Events::EventHost.where(user_id: user.id).delete_all
   end
 
+  # Stored registration data must be erased even if the site has since disabled events.
+  # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
+  DiscourseEvent.on(:user_destroyed) { |user| Jobs::EraseEventRegistrations.enqueue_for(user.id) }
+  DiscourseEvent.on(:user_anonymized) do |user:, **|
+    Jobs::EraseEventRegistrations.enqueue_for(user.id)
+  end
+  # rubocop:enable Discourse/Plugins/UsePluginInstanceOn
+
   on(:user_removed_from_group) do |user, group|
     DiscourseEvents::Events::Event
       .where(id: DiscourseEvents::Events::Invitee.unscoped.where(user_id: user.id).select(:post_id))
@@ -988,6 +1039,13 @@ after_initialize do
   register_anonymous_action("rsvp_event") do |user, params|
     event_id = params["event_id"]
     recurring = ActiveModel::Type::Boolean.new.cast(params["recurring"])
+    if params["status"] == "going" &&
+         DiscourseEvents::Events::Event
+           .where(id: event_id)
+           .where.not(registration_form: nil)
+           .exists?
+      next
+    end
     existing_invitee = DiscourseEvents::Events::Invitee.find_by(post_id: event_id, user_id: user.id)
 
     if existing_invitee

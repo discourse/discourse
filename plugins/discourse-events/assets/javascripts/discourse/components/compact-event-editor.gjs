@@ -29,6 +29,7 @@ import {
   showRecordingField,
 } from "discourse/plugins/discourse-events/discourse/lib/raw-event-helper";
 import DiscoursePostEventEvent from "discourse/plugins/discourse-events/discourse/models/discourse-post-event-event";
+import EventRegistrationPicker from "./event-registration-picker.gjs";
 
 export default class CompactEventEditor extends Component {
   @service capabilities;
@@ -59,6 +60,9 @@ export default class CompactEventEditor extends Component {
   @tracked image;
   @tracked allowedGroups;
   @tracked hosts;
+  @tracked registrationForm;
+  @tracked registrationFormId;
+  @tracked registrationNotify = true;
   @tracked closed;
   @tracked customFields;
   @tracked linkify;
@@ -98,6 +102,9 @@ export default class CompactEventEditor extends Component {
       recording: this.recording,
       image: this.image,
       allowedGroups: this.allowedGroups,
+      registrationForm: this.registrationForm,
+      registrationFormId: this.registrationFormId,
+      registrationNotify: this.registrationNotify,
       hosts: this.hosts,
       closed: this.closed,
       customFields: this.customFields,
@@ -521,6 +528,14 @@ export default class CompactEventEditor extends Component {
   }
 
   @action
+  selectRegistration(id, definition) {
+    this.registrationFormId = id;
+    this.registrationForm = definition;
+    this.#emitChange();
+    this.args.onCommit?.();
+  }
+
+  @action
   openAdvanced() {
     const event = DiscoursePostEventEvent.create({
       name: this.name,
@@ -537,6 +552,9 @@ export default class CompactEventEditor extends Component {
       all_day: this.allDay,
       reminders: this.reminders,
       raw_invitees: this.allowedGroups?.split(",") || [],
+      registration_form: this.registrationForm,
+      registration_form_id: this.registrationFormId,
+      registration_notify: this.registrationNotify,
       hosts: this.hosts?.split(",").map((username) => ({ username })) || [],
       custom_fields: { ...this.customFields },
       starts_at: this.startsAt,
@@ -580,6 +598,9 @@ export default class CompactEventEditor extends Component {
           this.#startedWithUrl ||= !!this.url;
           this.allowedGroups =
             (updatedEvent.rawInvitees || []).join(",") || null;
+          this.registrationForm = updatedEvent.registrationForm;
+          this.registrationFormId = updatedEvent.registrationFormId;
+          this.registrationNotify = updatedEvent.registrationNotify;
           this.hosts =
             (updatedEvent.hosts || []).map((host) => host.username).join(",") ||
             null;
@@ -626,6 +647,9 @@ export default class CompactEventEditor extends Component {
     this.#startedWithUrl ||= !!s.url;
     this.image = s.image;
     this.allowedGroups = s.allowedGroups;
+    this.registrationForm = s.registrationForm;
+    this.registrationFormId = s.registrationFormId;
+    this.registrationNotify = s.registrationNotify;
     this.hosts = s.hosts;
     this.closed = s.closed;
     this.customFields = { ...s.customFields };
@@ -974,6 +998,17 @@ export default class CompactEventEditor extends Component {
         </span>
       {{/if}}
     </section>
+
+    {{#unless this.rsvpsDisabled}}
+      <EventRegistrationPicker
+        @definition={{this.registrationForm}}
+        @onPreview={{@onPreviewRegistration}}
+        @onSelect={{this.selectRegistration}}
+        @originalDefinition={{@initialState.registrationForm}}
+        @originalId={{@initialState.registrationFormId}}
+        @selectedId={{this.registrationFormId}}
+      />
+    {{/unless}}
 
     {{#each this.visibleReminders key="@index" as |entry|}}
       <section class="composer-event__reminder">

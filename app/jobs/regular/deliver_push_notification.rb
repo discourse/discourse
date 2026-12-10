@@ -29,7 +29,10 @@ module Jobs
         return
       end
 
-      if SiteSetting.content_localization_enabled
+      if payload[:private_preview]
+        post = Post.find_by(id: payload[:post_id])
+        return unless post&.topic && user.guardian.can_receive_post_notifications?(post)
+      elsif SiteSetting.content_localization_enabled
         post = Post.includes(:localizations).find_by(id: payload[:post_id]) if payload[:post_id]
         topic = post&.topic || (Topic.find_by(id: payload[:topic_id]) if payload[:topic_id])
 

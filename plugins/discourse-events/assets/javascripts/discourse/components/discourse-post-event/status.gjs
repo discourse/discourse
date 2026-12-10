@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
+import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import DMenu from "discourse/float-kit/components/d-menu";
@@ -15,6 +16,7 @@ import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 import promptAnonymousLivestreamJoin from "../../lib/prompt-anonymous-livestream-join.js";
+import { ACCOUNT_ONLY } from "../../lib/registration-forms.js";
 import CalendarPrompt from "./calendar-prompt.gjs";
 
 const statusButtonClass = (selected) =>
@@ -124,16 +126,29 @@ export default class DiscoursePostEventStatus extends Component {
     return this.args.event.atCapacity && !this.isGoing;
   }
 
+  get needsRegistration() {
+    const form = this.args.event.registrationForm;
+    return !!form && form.builtin !== ACCOUNT_ONLY && !this.isGoing;
+  }
+
   get goingTriggerIcon() {
-    return this.isGoingAllFollowing ? "arrows-rotate" : "check";
+    if (this.isGoingAllFollowing) {
+      return "arrows-rotate";
+    }
+    return this.needsRegistration ? "pencil" : "check";
+  }
+
+  get goingLabel() {
+    if (this.args.event.atCapacity) {
+      return "discourse_post_event.models.event.full";
+    }
+    return this.needsRegistration
+      ? "discourse_post_event.models.invitee.register"
+      : "discourse_post_event.models.invitee.status.going";
   }
 
   get goingTriggerLabel() {
-    return i18n(
-      this.args.event.atCapacity
-        ? "discourse_post_event.models.event.full"
-        : "discourse_post_event.models.invitee.status.going"
-    );
+    return i18n(this.goingLabel);
   }
 
   @action
@@ -219,6 +234,9 @@ export default class DiscoursePostEventStatus extends Component {
       }
 
       const event = this.args.event;
+      if (event.registrationForm && payload.status === "going") {
+        return getOwner(this).lookup("route:application").send("showLogin");
+      }
       const register = () =>
         deferAnonymousAction(this, "rsvp_event", {
           event_id: event.id,
@@ -237,18 +255,8 @@ export default class DiscoursePostEventStatus extends Component {
     const previousStatus = event.watchingInvitee?.status;
     let rsvpSuccess = false;
     try {
-      const data = { status: payload.status, postId: event.id };
       this.calendarPrompt = null;
-
-      if (event.watchingInvitee) {
-        await this.discoursePostEventApi.updateEventAttendance(event, payload);
-        this.appEvents.trigger("calendar:update-invitee-status", data);
-      } else {
-        await this.discoursePostEventApi.joinEvent(event, payload);
-        this.appEvents.trigger("calendar:create-invitee-status", data);
-      }
-
-      rsvpSuccess = true;
+      rsvpSuccess = await this.discoursePostEventApi.rsvp(event, payload);
     } catch (err) {
       popupAjaxError(err);
     }
@@ -323,11 +331,7 @@ export default class DiscoursePostEventStatus extends Component {
                       @ariaPressed={{this.isGoing}}
                       @disabled={{this.goingButtonDisabled}}
                       @icon={{this.goingTriggerIcon}}
-                      @label={{if
-                        @event.atCapacity
-                        "discourse_post_event.models.event.full"
-                        "discourse_post_event.models.invitee.status.going"
-                      }}
+                      @label={{this.goingLabel}}
                     />
                     <combo.Menu
                       @disabled={{this.goingButtonDisabled}}
@@ -347,12 +351,8 @@ export default class DiscoursePostEventStatus extends Component {
                   @action={{fn this.changeWatchingInviteeStatus "going"}}
                   @ariaPressed={{this.isGoing}}
                   @disabled={{this.goingButtonDisabled}}
-                  @icon="check"
-                  @label={{if
-                    @event.atCapacity
-                    "discourse_post_event.models.event.full"
-                    "discourse_post_event.models.invitee.status.going"
-                  }}
+                  @icon={{this.goingTriggerIcon}}
+                  @label={{this.goingLabel}}
                 />
               {{/if}}
             </PluginOutlet>

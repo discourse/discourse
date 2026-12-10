@@ -1581,6 +1581,36 @@ RSpec.describe DiscourseEvents::Events::Event do
     end
   end
 
+  describe "#enforce_private_invitees!" do
+    it "withdraws the registrations of attendees who are no longer invited" do
+      group = Fabricate(:group)
+      invited = Fabricate(:user)
+      group.add(invited)
+      removed = Fabricate(:user)
+      event =
+        Fabricate(
+          :event,
+          status: DiscourseEvents::Events::Event.statuses[:private],
+          raw_invitees: [group.name],
+        )
+      [invited, removed].each do |member|
+        DiscourseEvents::Events::Invitee.create!(
+          post_id: event.id,
+          user_id: member.id,
+          status: DiscourseEvents::Events::Invitee.statuses[:going],
+        )
+      end
+      kept = Fabricate(:event_registration, event:, member: invited)
+      dropped = Fabricate(:event_registration, event:, member: removed)
+
+      event.enforce_private_invitees!
+
+      expect(event.invitees.pluck(:user_id)).to contain_exactly(invited.id)
+      expect(dropped.reload.withdrawn_at).to be_present
+      expect(kept.reload.withdrawn_at).to be_nil
+    end
+  end
+
   describe "#missing_users" do
     fab!(:post_1, :post)
     fab!(:user_1, :user)

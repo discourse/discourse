@@ -82,35 +82,35 @@ module Jobs
         return
       end
 
-      post_id = @event.post.id
-
-      users.each do |user_id|
-        event_invitee =
-          @event.with_lock do
-            attendee = DiscourseEvents::Events::Invitee.find_or_initialize_by(user_id:, post_id:)
-
-            if attendance_status_name == "going" && @event.at_capacity? && !attendee.going?
-              save_log "Skipping '#{invitee["identifier"]}' due to max attendees reached"
-              @failed += 1
-              next
-            end
-
-            attendee.notified = false
-            attendee.status = status
-            attendee.recurring = @recurring && attendee.going?
-            attendee.save!
-            attendee
-          end
-
-        if event_invitee&.saved_change_to_status?
-          event_invitee.publish_status_changed!(acting_user: @current_user)
-        end
-      end
+      users.each { |user_id| invite_user(user_id, status, invitee["identifier"]) }
 
       @processed += 1
     rescue Exception => e
       save_log "Bulk Invite Process Failed -- '#{e.message}'"
       @failed += 1
+    end
+
+    def invite_user(user_id, status, identifier)
+      @event.with_lock do
+        invitee = @event.invitees.find_or_initialize_by(user_id:)
+        going = status == DiscourseEvents::Events::Invitee.statuses[:going]
+        if going
+          if @event.registration_form
+            invitee.save! if invitee.new_record?
+            next
+          end
+          if @event.at_capacity? && !invitee.going?
+            save_log "Skipping '#{identifier}' due to max attendees reached"
+            @failed += 1
+            next
+          end
+        end
+
+        invitee.update!(notified: false, status:, recurring: @recurring && going)
+        if invitee.saved_change_to_status?
+          DB.after_commit { invitee.publish_status_changed!(acting_user: @current_user) }
+        end
+      end
     end
 
     def save_log(message)

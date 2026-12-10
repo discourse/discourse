@@ -621,6 +621,29 @@ class UserNotifications < ActionMailer::Base
     notification_data = opts[:notification_data_hash]
     post = opts[:post]
 
+    if private_title = post&.topic&.private_notification_title(user)
+      return unless user.guardian.can_receive_post_notifications?(post)
+
+      TopicUser.change(user.id, post.topic_id, last_emailed_post_number: post.post_number)
+      return(
+        build_email(
+          user.email,
+          subject: private_title,
+          body:
+            I18n.t(
+              "user_notifications.visit_link_to_respond_pm_button_only",
+              base_url: Discourse.base_url,
+              url: post.url(without_slug: true),
+              locale: user_locale(user),
+            ),
+          # The topic header also tells the sender to attach files from the post.
+          post_id: post.id,
+          add_unsubscribe_link: !user.staged?,
+          unsubscribe_url: post.unsubscribe_url(user),
+        )
+      )
+    end
+
     unless String === notification_type
       notification_type = Notification.types[notification_type] if Numeric === notification_type
       notification_type = notification_type.to_s

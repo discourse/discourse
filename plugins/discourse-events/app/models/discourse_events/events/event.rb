@@ -30,6 +30,9 @@ module DiscourseEvents
       self.table_name = "discourse_post_event_events"
       self.ignored_columns = %w[starts_at ends_at]
 
+      has_many :registrations,
+               class_name: "DiscourseEvents::Events::Registration",
+               dependent: :delete_all
       has_many :event_dates, dependent: :destroy
       # this is a cross plugin dependency, only called if chat is enabled
       belongs_to :chat_channel, class_name: "Chat::Channel"
@@ -41,12 +44,22 @@ module DiscourseEvents
       has_many :upload_references, as: :target, dependent: :destroy
 
       scope :visible, -> { where(deleted_at: nil) }
+      scope :with_library_form,
+            -> { where.not(registration_form_id: nil).where.not(registration_form: nil) }
+      scope :with_account_only_registration,
+            -> do
+              where(
+                "discourse_post_event_events.registration_form->>'builtin' = ?",
+                RegistrationForm::ACCOUNT_ONLY,
+              )
+            end
       scope :open, -> { where(closed: false) }
 
       before_validation :reset_invalid_livestream
       before_save :chat_channel_sync
       # prepend so it runs before `dependent: :delete_all` wipes the invitees
       before_destroy :reset_invitees_topic_tracking, prepend: true
+      before_destroy :detach_registration_reports, if: :registration_topic_id?
       after_save :sync_hosts
       after_commit :create_livestream_chat_channel, on: %i[create update]
       after_commit :enqueue_warm_livestream_onebox, on: %i[create update]
@@ -80,9 +93,63 @@ module DiscourseEvents
 
       validate :raw_invitees_length
       validate :ends_before_start
+      validate :selected_registration_form_exists,
+               if: -> { registration_form_id && will_save_change_to_registration_form_id? }
       validate :allowed_custom_fields
       validate :url_is_a_uri, if: :url_changed?
       validate :hosts_are_valid
+      validate :valid_registration_form, if: :registration_form_changed?
+
+      def registration_revision
+        return unless registration_form
+        Digest::SHA256.hexdigest(
+          [registration_form, starts_at, recurrence, recurrence_until, timezone].to_json,
+        )
+      end
+
+      def registration_host_ids
+        (event_hosts.map(&:user_id) + [post.user_id]).uniq
+      end
+
+      def has_registration_data?
+        registration_form.present? || registration_topic_id.present? || registrations.exists?
+      end
+
+      def registration_recipient_ids
+        return [] unless post
+        User
+          .where(id: registration_host_ids)
+          .select { |host| host.guardian.can_see?(post) }
+          .map(&:id)
+      end
+
+      def self.sync_registration_topic_recipients
+        # A worker may be creating the first report PM while access changes.
+        where
+          .not(registration_topic_id: nil)
+          .or(where(id: Registration.unreported.select(:event_id)))
+          .find_each { |event| event.with_lock { event.sync_registration_topic_recipients } }
+      end
+
+      def self.sync_registration_topics_for_hosts(user_ids)
+        where(id: EventHost.where(user_id: user_ids).select(:post_id)).or(
+          where(id: Post.where(user_id: user_ids).select(:id)),
+        ).sync_registration_topic_recipients
+      end
+
+      def sync_registration_topic_recipients(recipient_ids = nil)
+        return unless registration_topic_id
+        topic_ids = registration_report_links.pluck(:topic_id)
+        ids = (recipient_ids || registration_recipient_ids) | [Discourse.system_user.id]
+        TopicAllowedGroup.where(topic_id: topic_ids).delete_all
+        TopicAllowedUser.where(topic_id: topic_ids).where.not(user_id: ids).delete_all
+        # Only host synchronization writes memberships for these PMs.
+        TopicAllowedUser.insert_all(
+          topic_ids.product(ids).map { |topic_id, user_id| { topic_id:, user_id: } },
+          unique_by: %i[topic_id user_id],
+        )
+        Topic.private_messages.find_by(id: registration_topic_id)
+      end
 
       def self.attributes_protected_by_default
         super - %w[id]
@@ -348,6 +415,21 @@ module DiscourseEvents
         end
       end
 
+      def valid_registration_form
+        return if registration_form.nil?
+        error =
+          RegistrationForm.definition_error(
+            registration_form,
+            allow_account_only: registration_form_id.nil?,
+          )
+        if error
+          errors.add(
+            :registration_form,
+            I18n.t("discourse_post_event.errors.models.event.#{error}"),
+          )
+        end
+      end
+
       def hosts_are_valid
         ids = host_user_ids
         return if ids.blank?
@@ -371,6 +453,16 @@ module DiscourseEvents
           errors.add(
             :base,
             I18n.t("discourse_post_event.errors.models.event.ends_at_before_starts_at"),
+          )
+        end
+      end
+
+      def selected_registration_form_exists
+        # Hold the form until this event is saved so removal sees any new use.
+        unless RegistrationForm.lock("FOR SHARE").exists?(registration_form_id)
+          errors.add(
+            :base,
+            I18n.t("discourse_post_event.errors.models.event.unknown_registration_form"),
           )
         end
       end
@@ -413,7 +505,11 @@ module DiscourseEvents
         invitees
           .where(notified: false)
           .find_each do |invitee|
-            create_notification!(invitee.user, post, predefined_attendance: predefined_attendance)
+            create_notification!(
+              invitee.user,
+              post,
+              predefined_attendance: predefined_attendance && !invitee.status.nil?,
+            )
             invitee.update!(notified: true)
           end
       end
@@ -523,6 +619,7 @@ module DiscourseEvents
         pruned = invitees.where.not(user_id: fetch_users.select(:id))
         pruned_user_ids = pruned.pluck(:user_id)
         pruned.delete_all
+        Registration.withdraw!(event: self, user_id: pruned_user_ids)
         Invitee.reset_topic_tracking!(user_ids: pruned_user_ids, topic_id: post.topic_id)
         unfollow_livestream_chat(pruned_user_ids)
       end
@@ -760,6 +857,18 @@ module DiscourseEvents
 
       private
 
+      def registration_report_links
+        # The value/name index only covers values shorter than 400 characters.
+        TopicCustomField.where(name: Registration::REPORT_EVENT_FIELD, value: id.to_s).where(
+          "char_length(value) < 400",
+        )
+      end
+
+      def detach_registration_reports
+        sync_registration_topic_recipients([])
+        registration_report_links.update_all(value: "deleted")
+      end
+
       # Diff-replaces the host rows so `position` mirrors the order the ids
       # arrived in, leaving rows that already match untouched.
       def sync_hosts
@@ -792,6 +901,9 @@ module DiscourseEvents
         EventHost.insert_all!(inserts) if inserts.present?
 
         association(:event_hosts).reset
+        if stale_ids.any? || inserts.any?
+          self.class.where(id: id).sync_registration_topic_recipients
+        end
       end
 
       def apply_params_for_status(params)
@@ -947,34 +1059,41 @@ end
 #
 # Table name: discourse_post_event_events
 #
-#  id                         :bigint           not null, primary key
-#  all_day                    :boolean          default(FALSE), not null
-#  allow_anonymous_livestream :boolean          default(FALSE), not null
-#  chat_enabled               :boolean          default(FALSE), not null
-#  closed                     :boolean          default(FALSE), not null
-#  custom_fields              :jsonb            not null
-#  deleted_at                 :datetime
-#  description                :string(1000)
-#  livestream                 :boolean          default(FALSE), not null
-#  location                   :string(1000)
-#  max_attendees              :integer
-#  minimal                    :boolean
-#  name                       :string
-#  original_ends_at           :datetime
-#  original_starts_at         :datetime         not null
-#  raw_invitees               :string           is an Array
-#  recording_url              :string(1000)
-#  recurrence                 :string
-#  recurrence_until           :datetime
-#  reminders                  :string
-#  show_local_time            :boolean          default(FALSE), not null
-#  status                     :integer          default(0), not null
-#  timezone                   :string
-#  url                        :string(1000)
-#  chat_channel_id            :bigint
-#  image_upload_id            :bigint
+#  id                           :bigint           not null, primary key
+#  all_day                      :boolean          default(FALSE), not null
+#  allow_anonymous_livestream   :boolean          default(FALSE), not null
+#  chat_enabled                 :boolean          default(FALSE), not null
+#  closed                       :boolean          default(FALSE), not null
+#  custom_fields                :jsonb            not null
+#  deleted_at                   :datetime
+#  description                  :string(1000)
+#  livestream                   :boolean          default(FALSE), not null
+#  location                     :string(1000)
+#  max_attendees                :integer
+#  minimal                      :boolean
+#  name                         :string
+#  original_ends_at             :datetime
+#  original_starts_at           :datetime         not null
+#  raw_invitees                 :string           is an Array
+#  recording_url                :string(1000)
+#  recurrence                   :string
+#  recurrence_until             :datetime
+#  registration_form            :jsonb
+#  registration_notify          :boolean          default(TRUE), not null
+#  registration_summary_pending :boolean          default(FALSE), not null
+#  reminders                    :string
+#  show_local_time              :boolean          default(FALSE), not null
+#  status                       :integer          default(0), not null
+#  timezone                     :string
+#  url                          :string(1000)
+#  chat_channel_id              :bigint
+#  image_upload_id              :bigint
+#  registration_form_id         :bigint
+#  registration_topic_id        :bigint
 #
 # Indexes
 #
-#  index_discourse_post_event_events_on_image_upload_id  (image_upload_id)
+#  idx_events_with_pending_registration_summary               (id) WHERE registration_summary_pending
+#  index_discourse_post_event_events_on_image_upload_id       (image_upload_id)
+#  index_discourse_post_event_events_on_registration_form_id  (registration_form_id) WHERE ((registration_form_id IS NOT NULL) AND (deleted_at IS NULL))
 #

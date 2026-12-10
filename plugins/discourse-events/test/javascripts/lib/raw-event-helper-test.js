@@ -84,6 +84,75 @@ module("Unit | Lib | raw-event-helper", function (hooks) {
     );
   });
 
+  test("registration settings round-trip through event markup", function (assert) {
+    const build = (event) =>
+      buildParams(
+        "2026-09-30T20:15:00",
+        null,
+        { timezone: "UTC", status: "public", ...event },
+        { discourse_post_event_allowed_custom_fields: "" }
+      );
+    const snapshot = {
+      title: "Workshop",
+      fields: [{ id: "team", type: "text", label: "Team", required: false }],
+    };
+    const selected = build({
+      registrationFormId: 3,
+      registrationForm: snapshot,
+      registrationNotify: false,
+    });
+    assert.strictEqual(
+      parseEventAttrs(selected).registrationFormId,
+      3,
+      "preserves the library ID"
+    );
+    assert.strictEqual(
+      selected.registrationForm,
+      undefined,
+      "keeps the saved questions out of the post"
+    );
+    assert.false(
+      parseEventAttrs(selected).registrationNotify,
+      "preserves muted notifications"
+    );
+    assert.strictEqual(
+      build({ registrationFormId: 3, registrationNotify: true })
+        .registrationNotify,
+      undefined,
+      "omits the default notification setting"
+    );
+    assert.true(
+      parseEventAttrs({}).registrationNotify,
+      "notifications default to on"
+    );
+
+    const account = { builtin: "account", fields: [] };
+    const accountParams = build({ registrationForm: account });
+    assert.deepEqual(
+      parseEventAttrs(accountParams).registrationForm,
+      account,
+      "preserves account-only registration"
+    );
+    assert.strictEqual(
+      accountParams.registrationNotify,
+      undefined,
+      "account-only registration implies notification"
+    );
+
+    assert.strictEqual(
+      build({ registrationForm: snapshot }).registrationForm,
+      undefined,
+      "requires an ID to write a custom form"
+    );
+    assert.strictEqual(
+      parseEventAttrs({
+        registrationForm: encodeURIComponent(JSON.stringify(snapshot)),
+      }).registrationForm,
+      null,
+      "ignores embedded definitions"
+    );
+  });
+
   test("removeEvent", function (assert) {
     assert.strictEqual(
       removeEvent('[event start="2024-01-01"]\nDescription\n[/event]'),
