@@ -43,6 +43,24 @@ RSpec.describe ReviewablesController do
     before { sign_in(admin) }
 
     describe "#index" do
+      it "keeps queued posts visible when one cannot be cooked" do
+        raw = "An <em>ordinary</em> post & discussion"
+        reviewable = Fabricate(:reviewable_queued_post, payload: { "raw" => raw })
+        other_reviewable = Fabricate(:reviewable_queued_post)
+        PrettyText.stubs(:cook).returns(PrettyText.cook(other_reviewable.payload["raw"]))
+        PrettyText.stubs(:cook).with(raw).raises(MiniRacer::RuntimeError, "Cooking failed")
+
+        get "/review.json"
+
+        expect(response).to have_http_status(:ok)
+        reviews = response.parsed_body["reviewables"].index_by { |item| item["id"] }
+        expect(reviews.keys).to contain_exactly(reviewable.id, other_reviewable.id)
+        expect(reviews[reviewable.id]["cooked"]).to eq(
+          "<pre>An &lt;em&gt;ordinary&lt;/em&gt; post &amp; discussion</pre>",
+        )
+        expect(reviews[other_reviewable.id]["cooked"]).to eq("<p>hello world post contents.</p>")
+      end
+
       it "includes DSA classification for flagged posts without loading each statement separately" do
         enable_dsa_reporting(
           community_rules: [
@@ -1631,6 +1649,26 @@ RSpec.describe ReviewablesController do
             }
 
         expect(response.code).to eq("409")
+      end
+
+      it "returns escaped content when an edited queued post cannot be cooked" do
+        raw = "An <em>updated</em> post & discussion"
+        PrettyText.stubs(:cook).with(raw).raises(ArgumentError, "Cooking failed")
+
+        put "/review/#{reviewable_post.id}.json?version=#{reviewable_post.version}",
+            params: {
+              reviewable: {
+                payload: {
+                  raw: raw,
+                },
+              },
+            }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["cooked"]).to eq(
+          "<pre>An &lt;em&gt;updated&lt;/em&gt; post &amp; discussion</pre>",
+        )
+        expect(reviewable_post.reload.payload["raw"]).to eq(raw)
       end
 
       it "allows you to update a queued post" do

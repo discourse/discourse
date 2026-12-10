@@ -5,6 +5,19 @@ RSpec.describe ReviewableQueuedPost, type: :model do
   fab!(:moderator) { Fabricate(:moderator, refresh_auto_groups: true) }
   fab!(:admin)
 
+  describe "#cooked" do
+    it "renders raw content when present" do
+      reviewable = ReviewableQueuedPost.new(payload: { "raw" => "**Hello**" })
+
+      expect(reviewable.cooked).to eq("<p><strong>Hello</strong></p>")
+
+      reviewable.payload = {}
+      expect(reviewable.cooked).to be_nil
+      reviewable.payload = nil
+      expect(reviewable.cooked).to be_nil
+    end
+  end
+
   describe "#actions_for" do
     it "requires classification for rejecting queued content or restricting its author" do
       reviewable = Fabricate(:reviewable_queued_post_topic)
