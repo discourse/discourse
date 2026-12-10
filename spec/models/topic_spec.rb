@@ -3588,6 +3588,9 @@ RSpec.describe Topic do
         topic.category = Fabricate(:category_with_definition, topic_featured_link_allowed: false)
         topic.featured_link = "https://github.com/discourse/discourse"
         expect(topic.save).to be_falsey
+        expect(topic.errors.full_messages).to contain_exactly(
+          "Featured Link is not allowed in this category.",
+        )
       end
 
       it "if category changes to disallow it, topic remains valid" do
