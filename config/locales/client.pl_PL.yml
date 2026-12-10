@@ -123,6 +123,9 @@ pl_PL:
         access_permission_remove: "Usuń"
         access_permission_remove_description: "Cofnij uprawnienia temu uprawnionemu"
         add_group: "Dodaj użytkownika lub grupę"
+        grantee_added: "Dodano %{name} jako %{permission}"
+        grantee_removed: "Usunięto %{name}"
+        grantee_permission_changed: "%{name} jest teraz %{permission}"
         mandatory_acl_tooltip: "To uprawnienie jest obowiązkowe dla %{name} i nie można go usunąć"
         mandatory: "Obowiązkowe"
         disallowed: "Niedozwolone"
@@ -397,7 +400,7 @@ pl_PL:
       pt:
         name: portugalski
       pt_BR:
-        name: portugalski
+        name: Portugalski brazylijski
       ro:
         name: rumuński
       ru:
@@ -575,6 +578,7 @@ pl_PL:
       toggle_safe_mode: "Przełącz tryb awaryjny"
       toggle_verbose_localization: "Przełącz szczegółową lokalizację"
       open_styleguide: "Otwórz przewodnik po stylach"
+      become_admin: "Zostań administratorem"
       disable_dev_tools: "Wyłącz narzędzia programistyczne"
       toggle_upcoming_changes_debug: "Przełącz debugowanie nadchodzących zmian"
     s3:
@@ -681,19 +685,6 @@ pl_PL:
       expand: "Rozwiń kroki konfiguracji"
       collapse: "Zwiń kroki konfiguracji"
       dismiss: "Odrzuć konfigurację"
-      tabs_label: "Sposoby zakładania społeczności"
-      step_by_step: "Krok po kroku"
-      agent:
-        tab: "Z agentem AI"
-        intro: "Wklej ten monit do swojego agenta AI. Połączy się z tą stroną, zapyta o Twoje preferencje i wyświetli plan przed wprowadzeniem jakichkolwiek zmian."
-        restart_note: "Niektórzy agenci nawiązują nowe połączenie dopiero po ponownym uruchomieniu. Jeśli Twój agent nie może znaleźć narzędzi tej witryny po zalogowaniu, uruchom ją ponownie lub rozpocznij nowy czat i wklej ponownie monit."
-        prompt: "Pomóż mi skonfigurować moją witrynę Discourse pod adresem %{site_url}. Połącz się z jej serwerem MCP pod adresem %{mcp_url} (instrukcje: %{instructions_url}), a następnie wywołaj discourse_get_setup_guide i pokaż mi plan przed wprowadzeniem jakichkolwiek zmian."
-        copy_prompt: "Kopiuj monit"
-        prompt_copied: "Skopiowano monit"
-        safety_note: "Nigdy nie wklejaj hasła ani tokena do czatu. Możesz w dowolnym momencie rozłączyć agentów w sekcji Aplikacje MCP w <a href='%{preferences_url}'>preferencjach bezpieczeństwa</a>."
-        connected: "Twój agent AI jest połączony. Kontynuuj na czacie."
-        show_prompt: "Pokaż monit"
-        hide_prompt: "Ukryj monit"
       select_theme:
         title: "Dostosuj swoją witrynę"
         description: "Spersonalizuj swoją witrynę za pomocą logo, kolorów i układu."
@@ -1912,6 +1903,62 @@ pl_PL:
         rate_limit_error: "Archiwa konta można pobrać raz dziennie, spróbuj ponownie jutro."
       new_private_message: "Nowa wiadomość"
       private_message: "Wiadomość"
+      profile_badges:
+        favorite: "Ulubione"
+        earned_on: "Zdobyto %{date}"
+        earned_times:
+          one: "Zdobyto %{number} raz (ostatnio dnia %{date})"
+          few: "Zdobyto %{number} razy (ostatnio dnia %{date})"
+          many: "Zdobyto %{number} razy (ostatnio dnia %{date})"
+          other: "Zdobyto %{number} razy (ostatnio dnia %{date})"
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+        more_badges_label:
+          one: "więcej odznaki"
+          few: "więcej odznak"
+          many: "więcej odznak"
+          other: "więcej odznak"
+      profile_page:
+        visits: "Odwiedziny"
+        visits_per_week:
+          one: "%{formatted_number} dzień w tygodniu"
+          few: "%{formatted_number} dni w tygodniu"
+          many: "%{formatted_number} dni w tygodniu"
+          other: "%{formatted_number} dni w tygodniu"
+        visits_per_month:
+          one: "%{formatted_number} dzień w miesiącu"
+          few: "%{formatted_number} dni w miesiącu"
+          many: "%{formatted_number} dni w miesiącu"
+          other: "%{formatted_number} dni w miesiącu"
+        visits_less_than_monthly: "Mniej niż 1 dzień w miesiącu"
+        visit_days:
+          one: "%{formatted_number} dzień"
+          few: "%{formatted_number} dni"
+          many: "%{formatted_number} dni"
+          other: "%{formatted_number} dni"
+        topics_started: "Rozpoczęte tematy"
+        replies: "Odpowiedzi"
+        replies_per_visit: "Około %{formatted_number} przy każdej wizycie"
+        visits_per_reply: "Około 1 na %{formatted_number} odwiedziny"
+        likes_per_post: "Polubienia na wpis"
+        likes_total:
+          one: "%{formatted_number} polubienie ogółem"
+          few: "%{formatted_number} polubienia ogółem"
+          many: "%{formatted_number} polubień ogółem"
+          other: "%{formatted_number} polubień ogółem"
+        more_groups: "+%{count} więcej"
+        trust_level: "Poziom zaufania"
+        trust_level_of: "Poziom zaufania %{level} z %{max}"
+        featured_topic_replies:
+          one: "%{formatted_number} odpowiedź"
+          few: "%{formatted_number} odpowiedzi"
+          many: "%{formatted_number} odpowiedzi"
+          other: "%{formatted_number} odpowiedzi"
+        featured_topic_likes:
+          one: "%{formatted_number} polubienie"
+          few: "%{formatted_number} polubień"
+          many: "%{formatted_number} polubienia"
+          other: "%{formatted_number} polubienia"
       private_message_user: "Wiadomość %{username}"
       private_messages: "Wiadomości"
       filter_posts_in_topic:
@@ -3670,6 +3717,11 @@ pl_PL:
       bad_api_key: "Brak klucza API Klipy lub jest on nieprawidłowy. Sprawdź ustawienia klucza API dla plików GIF."
       error_rate_limit: "Osiągnęliśmy limity szybkości interfejsu GIF API. Poczekaj chwilę i spróbuj ponownie."
       error_search_too_long: "Skróć zapytanie wyszukiwania do mniej niż 50 znaków i spróbuj ponownie."
+    composer_picker:
+      label: "Wybór emoji i GIF-ów"
+      tabs:
+        emoji: "Emoji"
+        gifs: "GIF-y"
     composer:
       autocomplete:
         username_missing: "W wybranym wyniku autouzupełniania brakuje nazwy użytkownika."
@@ -3843,6 +3895,8 @@ pl_PL:
       blockquote_title: "Cytat blokowy"
       blockquote_text: "Cytat"
       heading_text: "Nagłówek"
+      strikethrough_title: "Przekreślenie"
+      strikethrough_text: "tekst przekreślony"
       code_title: "Tekst sformatowany"
       code_text: "Sformatowany blok tekstu poprzedź 4 spacjami"
       paste_code_text: "tutaj wpisz lub wklej kod"
@@ -6162,7 +6216,11 @@ pl_PL:
     history_capped_revisions: "Historia, ostatnie 100 wersji"
     history: "Historia"
     raw_email:
-      title: "E-mail przychodzący"
+      title: "Przychodząca poczta e-mail"
+      view: "Wyświetl przychodzące wiadomości e-mail"
+      formats: "Format wiadomości e-mail"
+      download: "Pobierz (.eml)"
+      open_html: "Otwórz HTML"
       not_available: "Niedostępne!"
     categories_list: "Lista Kategorii"
     filters:
@@ -10154,6 +10212,9 @@ pl_PL:
           delete: "Usuń"
           toggle_preview: "Przełącz podgląd"
         new_template_form:
+          output:
+            label: "Szablon wyjściowy"
+            description: "Opcjonalny format Markdown dla wpisu. Wstaw odpowiedź, podając jej identyfikator pola, na przykład %{example}; obsługiwane są tagi Liquid oraz filtry „join” i „default”. Pozostaw to pole puste, aby użyć domyślnych nagłówków i odpowiedzi."
           submit: "Zapisz"
           cancel: "Anuluj"
           name:
@@ -10991,6 +11052,7 @@ pl_PL:
           add_document_types: "Dokumenty"
           add_types_title: "Zezwalaj na rozszerzenia %{types}"
           add_types_toast: "%{types} dodane typy plików"
+          already_allowed: "Już dozwolone: %{types}"
         mandatory_group: "Grupa jest obowiązkowa"
         requires_confirmation_messages:
           default:

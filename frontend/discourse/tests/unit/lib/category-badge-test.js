@@ -209,6 +209,41 @@ module("Unit | Utility | category-badge", function (hooks) {
     assert.true(badge.includes('data-category-id="2"'), "includes child");
   });
 
+  test("subcategories note appears only once with ancestors", function (assert) {
+    const store = getOwner(this).lookup("service:store");
+
+    const parent = store.createRecord("category", {
+      name: "parent",
+      id: 1,
+    });
+    const child = store.createRecord("category", {
+      name: "child",
+      id: 2,
+      parent_category_id: parent.id,
+    });
+
+    const badge = domFromString(
+      `<div>${categoryBadgeHTML(child, {
+        ancestors: [parent],
+        hasSubcategories: true,
+      })}</div>`
+    )[0];
+
+    assert.strictEqual(
+      badge.querySelectorAll(".plus-subcategories").length,
+      1,
+      "the note appears exactly once"
+    );
+    assert.strictEqual(
+      badge
+        .querySelector(".plus-subcategories")
+        .closest(".badge-category__wrapper")
+        .querySelector("[data-category-id]").dataset.categoryId,
+      "2",
+      "the note follows the category, not its ancestor"
+    );
+  });
+
   test("read-only badge appears only once with ancestors", function (assert) {
     const store = getOwner(this).lookup("service:store");
 

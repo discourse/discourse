@@ -85,10 +85,11 @@ module Chat
         Chat::Publisher.publish_edit!(channel, message)
       end
 
-      Chat::Publisher.publish_to_targets!(
-        [Chat::Publisher.thread_message_bus_channel(channel.id, message.thread_id)],
+      Chat::Publisher.publish_message_update!(
         channel,
-        Chat::Publisher.serialize_message_with_type(message, :edit),
+        message,
+        :edit,
+        targets: [Chat::Publisher.thread_message_bus_channel(channel.id, message.thread_id)],
       )
     end
   end

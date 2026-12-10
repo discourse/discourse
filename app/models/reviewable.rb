@@ -221,19 +221,23 @@ class Reviewable < ActiveRecord::Base
       )
     reviewable.created_new!
 
-    if target.blank? || !Reviewable.where(target: target, type: reviewable.type).exists?
-      # If there is no target, or no existing reviewable with matching target and type, there's no chance of a conflict
-      reviewable.save!
-    else
-      # In this case, a reviewable might already exist for this (type, target_id) index.
-      # ActiveRecord can only validate indexes using a SELECT before the INSERT which
-      # is not safe under concurrency. Instead, we perform an UPDATE on the status, and return
-      # the previous value. We then know:
-      #
-      #   a) if a previous row existed
-      #   b) if it was changed
-      #
-      # And that allows us to complete our logic.
+    return reviewable.tap(&:save!) if target.blank?
+
+    # Avoid a database error on the normal path where the reviewable already exists.
+    reuse_existing = Reviewable.where(target: target, type: reviewable.type).exists?
+    insert_conflict = nil
+
+    loop do
+      if !reuse_existing
+        begin
+          transaction(requires_new: true) { reviewable.save! }
+          return reviewable
+        rescue ActiveRecord::RecordNotUnique => error
+          constraint = error.cause.try(:result)&.error_field(PG::Result::PG_DIAG_CONSTRAINT_NAME)
+          raise if constraint != "index_reviewables_on_type_and_target_id"
+          insert_conflict = error
+        end
+      end
 
       update_args = {
         status: statuses[:pending],
@@ -259,7 +263,8 @@ class Reviewable < ActiveRecord::Base
       old_status = row[0]
 
       if old_status.blank?
-        reviewable.save!
+        raise insert_conflict if insert_conflict
+        reuse_existing = false
       else
         reviewable = find_by(target: target)
 
@@ -270,10 +275,10 @@ class Reviewable < ActiveRecord::Base
           reviewable.log_history(:transitioned, Discourse.system_user)
           reviewable.reopened = true
         end
+
+        return reviewable
       end
     end
-
-    reviewable
   end
 
   def add_score(

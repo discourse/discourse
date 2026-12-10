@@ -170,7 +170,7 @@ GEM
       faker (~> 3.5.1)
       literate_randomizer
     discourse_math_bundle (1.0.1)
-    discourse_voice_assets (0.2.0)
+    discourse_voice_assets (0.3.0)
     drb (2.2.3)
     dry-initializer (3.2.0)
     ed25519 (1.4.0)
@@ -305,7 +305,7 @@ GEM
     messageformat-wrapper (1.1.0)
       mini_racer (>= 0.6.3)
     method_source (1.1.0)
-    mini_capybara_driver (0.1.5)
+    mini_capybara_driver (0.1.8)
       base64 (>= 0.2)
       capybara (~> 3.40)
       mini_mime (~> 1.0)
@@ -1006,7 +1006,7 @@ CHECKSUMS
   discourse_ai-tokenizers (0.4.2) sha256=61c2f254582a3ae69255115b2b072904361003612b5b0f52aa64773817aae413
   discourse_dev_assets (0.0.6) sha256=4dfe7946927aa3d61a4ba89b5aef39d6daaeb70e35d7125dc481806a5c0aea4e
   discourse_math_bundle (1.0.1) sha256=c7d82fa65c9680cab2f77daeba32c1b89e500faccd2269e050ab27d5e1bc8337
-  discourse_voice_assets (0.2.0) sha256=dd94cca7787de0129fd3ec82c9bc8c178e5d49c7606b42f6dda167666b3e473e
+  discourse_voice_assets (0.3.0) sha256=9b26b034cac3fbff541ed59ae45ead5aa811428dc7f0d4daaf73ae40351c45c5
   drb (2.2.3) sha256=0b00d6fdb50995fe4a45dea13663493c841112e4068656854646f418fda13373
   dry-initializer (3.2.0) sha256=37d59798f912dc0a1efe14a4db4a9306989007b302dcd5f25d0a2a20c166c4e3
   ed25519 (1.4.0) sha256=16e97f5198689a154247169f3453ef4cfd3f7a47481fde0ae33206cdfdcac506
@@ -1084,7 +1084,7 @@ CHECKSUMS
   message_bus (5.1.0) sha256=5d8cf364a102d7359ca5f8974b7e8b065b694b3e24285b4990e5ddcc334ec175
   messageformat-wrapper (1.1.0) sha256=ecea879626e412d1bc841c457dacfcbb1a62cf88ca83573e4ea34bb371f160bc
   method_source (1.1.0) sha256=181301c9c45b731b4769bc81e8860e72f9161ad7d66dd99103c9ab84f560f5c5
-  mini_capybara_driver (0.1.5) sha256=6a2e558329e608d55b3a9936c41964e0300cdf6a6332c02abe1b688afaad57b5
+  mini_capybara_driver (0.1.8) sha256=4ab0253cff74ff5fd595b05cde0760718e03cd60fd9fe0a1aa3ba02605f1df9a
   mini_mime (1.1.5) sha256=8681b7e2e4215f2a159f9400b5816d85e9d8c6c6b491e96a12797e798f8bccef
   mini_progress (0.1.0) sha256=cf8df51096085169e87a552da2ebd4f3cc867e39f3fbd29ef17ba925b2fc71a4
   mini_racer (0.22.2) sha256=6a5b0d1e8bfe296ce9005d7d2bdbed1709a79d071a04bcd0e6699d899bf23cca

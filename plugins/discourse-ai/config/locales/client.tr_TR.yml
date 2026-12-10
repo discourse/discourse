@@ -665,27 +665,18 @@ tr_TR:
           fewer: "Daha az göster"
         tools_modal:
           configured_status: "Yapılandırılmış"
+          description: "Açıklama"
           group: "Grup"
           tool: "Araç"
           selected: "(%{count}) seçildi"
           all_groups: "Tüm gruplar"
           group_count: "%{name} (%{count})"
+          selected_count_label: "seçili"
+          mcp_server_assigned: "Atandı"
+          mcp_server_unassigned: "Atanmamış"
           configure: "Yapılandır"
           back: "Araçlara geri dön"
         mcp_servers: "MCP sunucuları"
-        mcp_server_tools_help: "Seçilen MCP sunucuları, varsayılan olarak tüm araçlarını kullanıma sunar. Jeton kullanımını azaltmak ve araç seçimini odaklı tutmak için bunları aracı başına daraltın."
-        mcp_server_tool_count:
-          one: "%{count} araç"
-          other: "%{count} araç"
-        mcp_server_enabled_tool_count:
-          one: "%{count} araç etkinleştirildi"
-          other: "%{count} araç etkinleştirildi"
-        mcp_server_all_tools_enabled: "Tüm araçlar etkinleştirildi."
-        mcp_server_enabled_tools:
-          one: "%{count} / %{total} araç etkinleştirildi"
-          other: "%{count} / %{total} araç etkinleştirildi"
-        mcp_server_choose_tools: "Araçları seçin"
-        mcp_server_edit_tools: "Araçları düzenleyin"
         tool_strategies:
           all: "Tüm yanıtlara uygula"
           replies:
@@ -738,16 +729,6 @@ tr_TR:
           one: "~%{tokens} belirteç, %{count} araç"
           other: "~%{tokens} belirteç, %{count} araç"
         mcp_server_tokens_only: "~%{tokens} jetonlar"
-        mcp_tools_modal:
-          title: "%{name} araç"
-          summary: "Varsayılan olarak bu aracı, bu sunucudaki tüm araçları kullanabilir. Erişimi sınırlamak ve işlem maliyetini düşürmek için daha küçük bir küme seçin."
-          filter_placeholder: "Filtreleme araçları"
-          select_all: "Tümünü seç"
-          clear_all: "Tümünü temizle"
-          selection_summary:
-            one: "%{count} / %{total} araç seçildi"
-            other: "%{count} / %{total} araç seçildi"
-          empty: "Bu filtreye uyan hiçbir araç bulunamadı."
         tool_tokens_warning: "Fazla araçlar, değerli konuşma belleğini kaplayarak AI performansını düşürür. Gerekli olmayan araçları kaldırmayı düşünün."
         tool_count_warning: "Her istek sırasında her bir aracın tanımı modele gönderilir. Çok sayıda araç olması, token kullanımını artırır ve modeli karıştırabilir; bu da daha kötü araç seçimine yol açabilir. Yalnızca bu ajanın gerçekten ihtiyaç duyduğu araçları tutun."
         forced_tools: "Zorlanmış araçlar"

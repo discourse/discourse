@@ -123,6 +123,7 @@ lt:
         access_permission_remove: "Pašalinti"
         access_permission_remove_description: "Panaikinti šio gavėjo leidimą"
         add_group: "Pridėti naudotoją arba grupę"
+        grantee_removed: "Pašalintas %{name}"
         mandatory_acl_tooltip: "Šis leidimas yra būtinas %{name} ir jo negalima pašalinti."
         mandatory: "Privalomas"
         disallowed: "Neleidžiama"
@@ -395,8 +396,6 @@ lt:
       pl_PL:
         name: Lenkų
       pt:
-        name: Portugalų kalba
-      pt_BR:
         name: Portugalų kalba
       ro:
         name: Rumunų kalba
@@ -1867,6 +1866,29 @@ lt:
         rate_limit_error: "Įrašai gali būti atsiunčiami vieną kartą per dieną, prašome pakartoti operaciją rytoj."
       new_private_message: "Nauja žinutė"
       private_message: "Žinutės"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Apsilankymai"
+        visit_days:
+          one: "%{formatted_number} diena"
+          few: "%{formatted_number} dienos"
+          many: "%{formatted_number} dienų"
+          other: "%{formatted_number} dienų"
+        replies: "Atsakymai"
+        more_groups: "+dar %{count}"
+        trust_level: "Patikimumo lygis"
+        featured_topic_replies:
+          one: "%{formatted_number} atsakymas"
+          few: "%{formatted_number} atsakymai"
+          many: "%{formatted_number} atsakymai"
+          other: "%{formatted_number} atsakymai"
+        featured_topic_likes:
+          one: "%{formatted_number} patinka"
+          few: "%{formatted_number} patinka"
+          many: "%{formatted_number} patinka"
+          other: "%{formatted_number} patinka"
       private_messages: "Žinutės"
       upcoming_changes:
         title: "Būsimi pakeitimai"
@@ -3584,6 +3606,9 @@ lt:
       bad_api_key: "Trūksta „Klipy“ API rakto arba jis negalioja. Patikrinkite GIF API rakto nustatymus."
       error_rate_limit: "Pasiekėme GIF API apimties ribas. Prašome palaukti akimirką ir pabandyti dar kartą."
       error_search_too_long: "Sutrumpinkite paieškos užklausą iki mažiau nei 50 simbolių ir bandykite dar kartą."
+    composer_picker:
+      tabs:
+        gifs: "GIF"
     composer:
       autocomplete:
         username_missing: "Pasirinktame automatinio užbaigimo rezultate trūksta vartotojo vardo."
@@ -5613,6 +5638,7 @@ lt:
     category:
       none: "(be kategorijos)"
       all: "Visos kategorijos"
+      choose: "Kategorija…"
       edit: "Redaguoti"
       edit_title: "Redaguoti šią kategoriją"
       edit_dialog_title: "Redaguoti: %{categoryName}"

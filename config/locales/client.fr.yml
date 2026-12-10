@@ -80,6 +80,7 @@ fr:
         access_permission_remove: "Supprimer"
         access_permission_remove_description: "Supprimer la permission pour ce bénéficiaire"
         add_group: "Ajouter un utilisateur ou un groupe"
+        grantee_removed: "Suppression de %{name}"
         mandatory_acl_tooltip: "Cette permission est obligatoire pour %{name} et ne peut pas être supprimée."
         mandatory: "Obligatoire"
         disallowed: "Interdit"
@@ -294,8 +295,6 @@ fr:
       pl_PL:
         name: Polonais
       pt:
-        name: Portugais
-      pt_BR:
         name: Portugais
       ro:
         name: Roumain
@@ -545,19 +544,6 @@ fr:
       pm_title: "Messages suggérés"
     admin_onboarding_banner:
       congrats_onboarding_complete: "Félicitations pour avoir terminé le processus d'intégration !"
-      tabs_label: "Comment mettre en place ta communauté"
-      step_by_step: "Pas à pas"
-      agent:
-        tab: "Avec un agent IA"
-        intro: "Collez ce prompt dans votre agent IA. Il se connectera à ce site, vous demandera votre choix et vous présentera un plan avant toute modification."
-        restart_note: "Certains agents ne détectent une nouvelle connexion qu'après un redémarrage. Si le vôtre ne trouve pas les outils de ce site après votre connexion, redémarrez-le ou ouvrez une nouvelle conversation et collez à nouveau le prompt."
-        prompt: "Aidez-moi à configurer mon site Discourse à l'adresse %{site_url}. Connectez-vous à son serveur MCP à l'adresse %{mcp_url} (instructions : %{instructions_url}), puis appelez discourse_get_setup_guide et montrez-moi un plan avant de modifier quoi que ce soit."
-        copy_prompt: "Copier le prompt"
-        prompt_copied: "Prompt copié"
-        safety_note: "Ne collez jamais de mot de passe ni de jeton dans la conversation. Vous pouvez déconnecter les agents à tout moment dans la section Applications MCP de <a href='%{preferences_url}'>vos préférences de sécurité</a>."
-        connected: "Votre agent IA est connecté. Poursuivez la conversation."
-        show_prompt: "Afficher le prompt"
-        hide_prompt: "Masquer le prompt"
       select_theme:
         title: "Personnalisez votre site"
         show_light_screenshot: "Afficher une capture d'écran claire"
@@ -1594,6 +1580,20 @@ fr:
         rate_limit_error: "Les archives du compte peuvent être téléchargées une fois par jour, veuillez réessayer demain."
       new_private_message: "Créer un message direct"
       private_message: "Message direct"
+      profile_page:
+        visits: "Visites"
+        visit_days:
+          one: "%{formatted_number} jour"
+          other: "%{formatted_number} jours"
+        replies: "Réponses"
+        more_groups: "+%{count} autres"
+        trust_level: "Niveau de confiance"
+        featured_topic_replies:
+          one: "%{formatted_number} réponse"
+          other: "%{formatted_number} réponses"
+        featured_topic_likes:
+          one: "%{formatted_number} « j'aime »"
+          other: "%{formatted_number} « j'aime »"
       private_message_user: "Message %{username}"
       private_messages: "Messages directs"
       delete_user: "Supprimer %{username}"
@@ -3118,6 +3118,9 @@ fr:
       bad_api_key: "La clé API Klipy est manquante ou invalide. Veuillez vérifier les paramètres de la clé API GIF."
       error_rate_limit: "Nous avons atteint la limite de requêtes de l'API GIF. Veuillez patienter quelques instants et réessayer."
       error_search_too_long: "Veuillez raccourcir votre requête de recherche à moins de 50 caractères et réessayer."
+    composer_picker:
+      tabs:
+        gifs: "GIF"
     composer:
       autocomplete:
         username_missing: "Le résultat de saisie semi-automatique sélectionné ne contient pas de nom d'utilisateur."
@@ -4825,6 +4828,7 @@ fr:
     category:
       none: "(aucune catégorie)"
       all: "Toutes les catégories"
+      choose: "Catégorie…"
       edit: "Modifier"
       edit_title: "Modifier cette catégorie"
       edit_dialog_title: "Modifier : %{categoryName}"

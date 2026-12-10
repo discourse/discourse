@@ -84,6 +84,7 @@ ur:
         access_permission_remove: "مٹائیں"
         access_permission_remove_description: "اس سے مفید ہونے کی اجازت ہٹائیں"
         add_group: "صارف یا گروپ شامل کریں"
+        grantee_removed: "%{name} ہٹا دیا گیا"
         mandatory_acl_tooltip: "یہ اجازت %{name} کے لیے لازمی ہے اور اسے ہٹایا نہیں جا سکتا"
         mandatory: "لازمی"
         disallowed: "غیر مجاز"
@@ -299,8 +300,6 @@ ur:
       pl_PL:
         name: پولش
       pt:
-        name: پرتگالی
-      pt_BR:
         name: پرتگالی
       ro:
         name: رومانیہ
@@ -1602,6 +1601,23 @@ ur:
         rate_limit_error: "اکاؤنٹ آرکائیوز کو دن میں ایک بار ڈاؤن لوڈ کیا جا سکتا ہے، براہ کرم کل دوبارہ کوشش کریں۔"
       new_private_message: "نیا پیغام"
       private_message: "پیغام"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "دورے"
+        visit_days:
+          one: "%{formatted_number} دن"
+          other: "%{formatted_number} دن"
+        replies: "جوابات"
+        more_groups: "+%{count} مزید"
+        trust_level: "فعالیت کا درجہ"
+        featured_topic_replies:
+          one: "%{formatted_number} جواب"
+          other: "%{formatted_number} جوابات"
+        featured_topic_likes:
+          one: "%{formatted_number} پسند"
+          other: "%{formatted_number} پسندیدگیاں"
       private_messages: "پیغامات"
       upcoming_changes:
         title: "آنے والی تبدیلیاں"
@@ -3142,6 +3158,9 @@ ur:
       powered_by: "بدولت Klipy"
       no_results: "GIFs کی تلاش کے لیے اوپر ایک لفظ درج کریں۔"
       browse_categories: "زمرہ کے مطابق براؤز کریں"
+    composer_picker:
+      tabs:
+        gifs: "GIFs"
     composer:
       autocomplete:
         username_missing: "منتخب کردہ خودکار تکمیل کا نتیجہ اسمِ صارف سے عاری ہے۔"
@@ -4814,6 +4833,7 @@ ur:
     category:
       none: "(کوئی زمرہ نہیں)"
       all: "تمام زمرہ جات"
+      choose: "زمرہ…"
       edit: "ترمیم"
       edit_title: "اس زمرے میں ترمیم"
       edit_dialog_title: "ترمیم: %{categoryName}"

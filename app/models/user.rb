@@ -2456,7 +2456,11 @@ class User < ActiveRecord::Base
   end
 
   def stat
-    user_stat || create_user_stat
+    return user_stat if user_stat
+
+    stats = UserStat.find_or_create_by!(user_id: id) { |record| record.new_since = Time.current }
+
+    association(:user_stat).target = stats
   end
 
   def trigger_user_automatic_group_refresh

@@ -43,6 +43,7 @@
     { "path": "plugins/discourse-user-notes" },
     { "path": "plugins/discourse-workflows" },
     { "path": "plugins/discourse-zendesk-plugin" },
+    { "path": "plugins/documentation" },
     { "path": "plugins/footnote" },
     { "path": "plugins/poll" },
     { "path": "plugins/spoiler-alert" },

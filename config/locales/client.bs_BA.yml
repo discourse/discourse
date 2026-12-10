@@ -33,6 +33,7 @@ bs_BA:
         access_permission_editor: "Urednik"
         access_permission_owner: "Vlasnik"
         access_permission_remove: "Ukloni"
+        grantee_removed: "Ukloljen %{name}"
     number:
       format:
         separator: "."
@@ -904,6 +905,18 @@ bs_BA:
       edit: "Uredi Postavke"
       new_private_message: "Nova poruka"
       private_message: "Poruka"
+      profile_page:
+        visits: "Visits"
+        visit_days:
+          one: "%{formatted_number} dan"
+          few: "%{formatted_number} dana"
+          other: "%{formatted_number} dana"
+        replies: "Odgovori"
+        more_groups: "+još %{count}"
+        featured_topic_replies:
+          one: "%{formatted_number} odgovor"
+          few: "%{formatted_number} odgovora"
+          other: "%{formatted_number} odgovora"
       private_messages: "Poruke"
       upcoming_changes:
         for_user:

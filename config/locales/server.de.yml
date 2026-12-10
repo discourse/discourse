@@ -1045,6 +1045,8 @@ de:
         category_id: "Kategorie"
       post:
         raw: "Hauptteil"
+      post_localization:
+        raw: "Body"
       user_profile:
         bio_raw: "Über mich"
       user:
@@ -2568,7 +2570,6 @@ de:
     composer_media_optimization_image_resize_dimensions_threshold: "Mindestbreite des Bildes, um die clientseitige Skalierung auszulösen"
     composer_media_optimization_image_resize_width_target: "Bilder, die breiter als {{setting:composer_media_optimization_image_resize_dimensions_threshold}} sind, werden auf diese Breite angepasst. Muss >= {{setting:composer_media_optimization_image_resize_dimensions_threshold}} sein."
     composer_media_optimization_image_encode_quality: "Qualität der JPG-Codierung, die bei der Neucodierung verwendet wird."
-    composer_media_optimization_image_convert_enabled: "Ermöglicht die clientseitige Konvertierung von JXL-, HEIC- und animierten GIF-Bildern vor dem Hochladen. JXL- und HEIC-Dateien werden in JPEG konvertiert, animierte GIFs, die größer als der Schwellenwert sind, werden in animierte WEBP-Dateien konvertiert."
     composer_media_optimization_gif_conversion_threshold: "Mindestgröße der GIF-Datei in Byte, ab der die clientseitige Konvertierung in animiertes WEBP ausgelöst wird."
     video_conversion_enabled: "Aktiviere die Videokonvertierung für hochgeladene Videodateien. Dadurch können Videos in webkompatible Formate konvertiert werden."
     video_conversion_service: "Der Videokonvertierungsdienst, der zur Verarbeitung hochgeladener Videos verwendet werden soll."
@@ -3112,6 +3113,7 @@ de:
     floating_dismiss_topics_on_mobile: "Zeigt auf dem Handy über der Themenliste eine schwebende „Verwerfen …“-Schaltfläche, um den Zugriff zu erleichtern und Platz im oberen Bereich der Themenliste freizugeben"
     rename_faq_to_guidelines: "Diese Änderung benennt die FAQ-Seite in „Richtlinien“ um. Die FAQ-Seite ist weiterhin unter /faq erreichbar. Die Einstellung {{setting:faq_url}} funktioniert wie bisher."
     enable_category_hashtag_cards: "Zeigt eine schwebende Kategoriekarte an, wenn mit der Maus über ein Kategorie-Hashtag gefahren wird und der Benutzer die Berechtigung hat, diese Kategorie aufzurufen."
+    enable_composer_picker_and_rich_chat: "Mitgliedern erlauben, Chat-Nachrichten im Rich-Text-Editor mit optionaler Formatierungsleiste zu schreiben, und die Emoji- und GIF-Auswahl in einem Popover mit Registerkarten im Beitrags-Editor und im Chat-Editor zusammenfassen."
     enable_simplified_category_creation: "Ermöglicht eine vereinfachte Kategorienerstellung mit weniger Optionen und einer übersichtlicheren Oberfläche."
     reporting_improvements: "Verbesserungen der Navigation, des Designs und der Benutzerfreundlichkeit für die Admin-Berichte in Discourse."
     modernize_foundation_theme: "Diese Änderung führt Design-Änderungen am Foundation-Theme in Discourse ein."
@@ -3125,6 +3127,7 @@ de:
     update_whispers_allowed_groups_default: "Wir ändern den Standardwert der Einstellung {{setting:whispers_allowed_groups}}, sodass das Team standardmäßig Flüsternachrichten schreiben darf. Wenn du diese Einstellung bereits geändert hast, bleibt deine Konfiguration unverändert, es sei denn, du setzt die Einstellung zurück."
     sidebar_user_navigation: "Verlagert die Navigation für Benutzerseiten – Profil, Aktivität, Benachrichtigungen, Nachrichten, Einladungen und Einstellungen – aus den horizontalen Registerkartenleisten in ein eigenes Seitenleisten-Panel, ähnlich wie im Administrationsbereich. Auf Mobilgeräten wird das Panel über das Hamburger-Menü angezeigt."
     mobile_footer_navigation: "Ersetzt die Menüschaltfläche in der Kopfzeile der mobilen Ansicht durch eine Registerkartenleiste am unteren Bildschirmrand. Die Fußzeilen-Navigation enthält eine Registerkarte für jeden Bereich der Website, eine globale Menüschaltfläche und eine Schaltfläche zum Verfassen neuer Inhalte. Plug-ins können über eine neue API eigene Menüeinträge und Untermenüs hinzufügen."
+    user_profile_redesign: "Gestaltet Benutzerprofile mit einer schlanken Kopfzeile neu, die auf jeder Profilseite den Namen, den Status und die Gruppen des Benutzers anzeigt, und ergänzt die Registerkarte „Zusammenfassung“ um die Bereiche „Über mich“, „Statistiken“ und „Abzeichen“."
     mobile_footer_navigation_tabs: "Wähle aus, welche Registerkarten angezeigt werden und in welcher Reihenfolge, wenn {{setting:mobile_footer_navigation}} aktiviert ist. Standardmäßig werden die Registerkarten verwendet, die von der Website und ihren Plug-ins registriert wurden. Benutzer sehen nur Registerkarten für Bereiche, auf die sie Zugriff haben."
     enable_generated_llms_txt: "Generiert eine kompakte /llms.txt, wenn keine benutzerdefinierte Datei hochgeladen wurde. Das Dokument beschreibt öffentliche Discovery-Routen, die bevorzugte Discourse-MCP-Schnittstelle und den verantwortungsvollen Zugriff durch Agenten. Um den automatisierten Zugriff zu steuern, konfiguriere {{setting:slow_down_crawler_user_agents}} und {{setting:slow_down_crawler_rate}}."
     enable_markdown_endpoints: "Unterstützte Themen und Themenlisten werden als Markdown über .md-URLs und über Anfragen mit einer Accept: text/markdown-Kopfzeile bereitgestellt. Die normalen Regeln für Sichtbarkeit und Profilprivatsphäre gelten immer."
@@ -3887,8 +3890,8 @@ de:
     private_topic_title: "Thema #%{id}"
     contents_hidden: "Bitte besuche den Beitrag, um die Inhalte zu sehen."
     moderation_appeal_instructions: "Wenn du gegen diese Entscheidung Einspruch erheben möchtest, wende dich an %{email}"
-    moderation_reason: "Genauer gesagt hat dein Beitrag gegen die folgende Community-Richtlinie verstoßen: **%{ground}**. %{explanation}"
-    moderation_reason_for_responders: "Genauer gesagt hat der Beitrag, auf den du geantwortet hast, gegen die folgende Community-Richtlinie verstoßen: **%{ground}**. %{explanation}"
+    moderation_guideline: "Der Moderator hat diese Entscheidung auf Grundlage der folgenden Richtlinie getroffen:"
+    moderation_guideline_for_responders: "Der Moderator hat die Entscheidung, den ursprünglichen Beitrag zu entfernen, auf Grundlage der folgenden Richtlinie getroffen:"
     post_hidden:
       title: "Beitrag versteckt"
       preview: "Beitrag aufgrund von Meldungen durch Community-Mitglieder ausgeblendet."
@@ -6318,7 +6321,12 @@ de:
       blocked_or_internal: "Payload-URL kann nicht verwendet werden, da sie in eine blockierte oder interne IP aufgelöst wird"
       unsafe: "Payload-URL kann nicht verwendet werden, da sie unsicher ist"
   form_templates:
+    invalid_answer: "Die Antwort für %{field} ist ungültig."
+    output_unavailable: "Die Ausgabevorlage dieses Formulars konnte nicht dargestellt werden. Wende dich an ein Team-Mitglied."
     errors:
+      invalid_output_template: "ist keine gültige Vorlage: %{error}"
+      invalid_field: "enthält ein Feld, das keine Gruppe von Optionen ist"
+      invalid_field_options: "enthält ein Feld, dessen Attribute oder Validierungen keine Gruppen von Optionen sind"
       invalid_yaml: "ist keine gültige YAML-Zeichenfolge"
       invalid_type: "enthält einen ungültigen Vorlagentyp: %{type} (gültige Typen sind: %{valid_types})"
       missing_type: "fehlt ein Feldtyp"

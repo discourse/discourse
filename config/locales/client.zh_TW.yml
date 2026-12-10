@@ -83,6 +83,7 @@ zh_TW:
         access_permission_remove: "移除"
         access_permission_remove_description: "移除此受授權者的權限"
         add_group: "新增使用者或群組"
+        grantee_removed: "%{name}移除"
         mandatory_acl_tooltip: "此權限為 %{name} 的必要權限，無法移除。"
         mandatory: "必要"
         disallowed: "不允許"
@@ -270,8 +271,6 @@ zh_TW:
       pl_PL:
         name: 波蘭語
       pt:
-        name: 葡萄牙語
-      pt_BR:
         name: 葡萄牙語
       ro:
         name: 羅馬尼亞語
@@ -1525,6 +1524,20 @@ zh_TW:
         rate_limit_error: "帳戶歸檔每天只能下載一次，請明天再試。"
       new_private_message: "新訊息"
       private_message: "訊息"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "造訪次數"
+        visit_days:
+          other: "%{formatted_number} 天"
+        replies: "回覆"
+        more_groups: "+%{count} 更多"
+        trust_level: "信任等級"
+        featured_topic_replies:
+          other: "%{formatted_number} 則回覆"
+        featured_topic_likes:
+          other: "%{formatted_number} 個讚"
       private_messages: "訊息"
       upcoming_changes:
         title: "即將推出的變更"
@@ -3027,6 +3040,9 @@ zh_TW:
       bad_api_key: "Klipy API 金鑰遺失或無效。請檢查 GIF API 金鑰設定。"
       error_rate_limit: "我們已達到 GIF API 的速率限制。請稍候再試。"
       error_search_too_long: "請將搜尋查詢縮短至 50 個字元以下，然後再試一次。"
+    composer_picker:
+      tabs:
+        gifs: "GIF"
     composer:
       autocomplete:
         username_missing: "所選自動完成結果缺少使用者名稱。"
@@ -4686,6 +4702,7 @@ zh_TW:
     category:
       none: "( 無分類 )"
       all: "所有分類"
+      choose: "選擇一個分類…"
       edit: "編輯"
       edit_title: "編輯此類別"
       edit_dialog_title: "編輯：%{categoryName}"

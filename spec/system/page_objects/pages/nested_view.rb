@@ -574,11 +574,29 @@ module PageObjects
       end
 
       def scroll_post_near_top(post, offset: 80)
-        page.execute_script(<<~JS)
-          const post = document.querySelector("[data-post-number='#{post.post_number}']");
-          post.scrollIntoView();
-          window.scrollBy(0, -#{offset});
-        JS
+        # If the target post or an ancestor is currently cloaked off-screen,
+        # scroll to the cloaked placeholder so it uncloaks before aligning.
+        5.times do
+          found = page.evaluate_script(<<~JS)
+            (() => {
+              const post = document.querySelector("[data-post-number='#{post.post_number}']");
+              if (post) {
+                post.scrollIntoView();
+                window.scrollBy(0, -#{offset});
+                return true;
+              }
+              const cloaked =
+                document.querySelector("[data-cloaked-post-number='#{post.post_number}']") ||
+                document.querySelector(".nested-post--cloaked");
+              if (cloaked) {
+                cloaked.scrollIntoView();
+              }
+              return false;
+            })()
+          JS
+          break if found
+          has_css?("[data-post-number='#{post.post_number}']", wait: 1)
+        end
         self
       end
 

@@ -449,6 +449,8 @@ vi:
         category_id: "Chuyên mục"
       post:
         raw: "Thân"
+      post_localization:
+        raw: "Thân"
       user_profile:
         bio_raw: "GIới thiệu bản thân"
       user:
