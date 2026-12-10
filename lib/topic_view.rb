@@ -709,8 +709,10 @@ class TopicView
   def group_allowed_user_ids
     return @group_allowed_user_ids unless @group_allowed_user_ids.nil?
 
-    @group_allowed_user_ids =
-      GroupUser.where(group_id: topic_allowed_group_ids).pluck("distinct user_id")
+    visible_group_ids =
+      @topic.allowed_groups.select { |group| @guardian.can_see_group_and_members?(group) }.map(&:id)
+
+    @group_allowed_user_ids = GroupUser.where(group_id: visible_group_ids).pluck("distinct user_id")
   end
 
   def category_group_moderator_user_ids

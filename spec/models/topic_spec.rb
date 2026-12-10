@@ -1522,10 +1522,28 @@ RSpec.describe Topic do
             other_topic = Fabricate(:topic)
             Fabricate(:topic_allowed_user, user: user1, topic: other_topic)
 
-            expect(topic.invite_group(topic.user, admins)).to eq(true)
+            expect(topic.invite_group(admin, admins)).to eq(true)
             expect(topic.posts.last.action_code).to eq("removed_user")
             expect(topic.allowed_users).to match_array([user0, user3])
             expect(other_topic.allowed_users).to match_array([user1])
+          end
+
+          it "keeps individual participants when the group hides its members" do
+            group.update!(members_visibility_level: Group.visibility_levels[:owners])
+            group.add(coding_horror)
+
+            expect { topic.invite_group(admin, group) }.not_to change {
+              topic.allowed_users.pluck(:id)
+            }
+            expect(topic.posts.where(action_code: "removed_user")).to be_empty
+          end
+
+          it "keeps individual participants the inviter cannot remove" do
+            group.add(coding_horror)
+
+            expect { topic.invite_group(topic.user, group) }.not_to change {
+              topic.allowed_users.pluck(:id)
+            }
           end
 
           it "does not remove the OP from topic_allowed_users if they are part of an added group" do
@@ -1541,7 +1559,7 @@ RSpec.describe Topic do
             admins.add(topic.user)
             admins.add(user1)
 
-            expect(topic.invite_group(topic.user, admins)).to eq(true)
+            expect(topic.invite_group(admin, admins)).to eq(true)
             expect(topic.allowed_users).to match_array([topic.user])
           end
         end

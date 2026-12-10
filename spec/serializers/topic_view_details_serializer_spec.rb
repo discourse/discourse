@@ -2,7 +2,7 @@
 
 RSpec.describe TopicViewDetailsSerializer do
   describe "#allowed_users" do
-    it "add the current user to the allowed user's list even if they are an allowed group member" do
+    it "lists individual participants according to group membership visibility" do
       participant = Fabricate(:user)
       another_participant = Fabricate(:user)
 
@@ -25,6 +25,13 @@ RSpec.describe TopicViewDetailsSerializer do
       allowed_users = serializer.as_json.dig(:topic_view_details, :allowed_users).map { |u| u[:id] }
 
       expect(allowed_users).to contain_exactly(participant.id)
+
+      participant_group.update!(members_visibility_level: Group.visibility_levels[:owners])
+      serializer =
+        described_class.new(TopicView.new(pm, participant), scope: Guardian.new(participant))
+      allowed_users = serializer.as_json.dig(:topic_view_details, :allowed_users).map { |u| u[:id] }
+
+      expect(allowed_users).to contain_exactly(participant.id, another_participant.id)
     end
   end
 

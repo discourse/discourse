@@ -1377,6 +1377,12 @@ class Topic < ActiveRecord::Base
       end
     end
 
+    visible_levels = [Group.visibility_levels[:public], Group.visibility_levels[:logged_on_users]]
+    if visible_levels.exclude?(group.visibility_level) ||
+         visible_levels.exclude?(group.members_visibility_level)
+      return true
+    end
+
     # If the group invited includes the OP of the topic as one of is members,
     # we cannot strip the topic_allowed_user record since it will be more
     # complicated to recover the topic_allowed_user record for the OP if the
@@ -1392,9 +1398,13 @@ class Topic < ActiveRecord::Base
               topic_allowed_users.user_id != :op_user_id
       )
     SQL
+    guardian = Guardian.new(user)
     User
       .where([allowed_user_where_clause, { group_id: group.id, topic_id: id, op_user_id: user_id }])
-      .find_each { |allowed_user| remove_allowed_user(Discourse.system_user, allowed_user) }
+      .find_each do |allowed_user|
+        next if !guardian.can_remove_allowed_users?(self, allowed_user)
+        remove_allowed_user(Discourse.system_user, allowed_user)
+      end
 
     true
   end
