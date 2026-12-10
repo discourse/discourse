@@ -163,7 +163,7 @@ export default class SectionLink extends Component {
   }
 
   get handlesLongPress() {
-    return (
+    return Boolean(
       this.args.longPressOpensMenu &&
       this.args.hoverValue &&
       this.args.hoverAction &&
@@ -288,16 +288,13 @@ export default class SectionLink extends Component {
           this.sidebarState.canScrollDownToActiveLink
         }}
         {{on "contextmenu" this.openContextMenu}}
-        {{(if
-          this.handlesLongPress
-          (modifier
-            onLongPress
-            null
-            this.openLongPressMenu
-            null
-            suppressLinkActivation=true
-          )
-        )}}
+        {{onLongPress
+          null
+          this.openLongPressMenu
+          null
+          enabled=this.handlesLongPress
+          suppressLinkActivation=true
+        }}
         {{on "mouseenter" this.hoveringSectionLink}}
         {{on "mouseleave" this.stopHoveringSectionLink}}
       >
