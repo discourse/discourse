@@ -122,6 +122,36 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       )
     end
 
+    it "restores legacy array choices with untyped values and workflow item types" do
+      parameters = [
+        { name: "categories", description: "Categories", type: "array", enum: [[42, nil]] },
+        {
+          name: "tags",
+          description: "Tags",
+          type: "array",
+          item_type: "string",
+          enum: %w[help docs],
+        },
+        {
+          name: "topics",
+          description: "Topics",
+          type: "array",
+          item_type: "object",
+          enum: [[{ topic_id: 42 }]],
+        },
+      ]
+
+      post "/admin/plugins/discourse-ai/ai-tools/import.json",
+           params: {
+             ai_tool: import_attributes.merge(parameters:),
+           },
+           as: :json
+
+      expect(response).to have_http_status(:created)
+      tool = AiTool.find_by!(tool_name: "imported_tool")
+      expect(tool.parameters).to eq(parameters.as_json)
+    end
+
     it "returns conflict error when tool with same tool_name exists without force" do
       _existing_tool =
         AiTool.create!(
@@ -438,32 +468,64 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
         "description" => "Categories",
         "enum" => [choice],
       }
-      ai_tool.update_column(:parameters, [parameter])
-      url = "/admin/plugins/discourse-ai/ai-tools/#{ai_tool.id}"
-      edits = {
-        script: "function invoke(params) { return params.categories; }",
-        parameters: [parameter],
+      objects = [{ "topic_id" => 84 }]
+      object_parameter = {
+        "name" => "topics",
+        "type" => "array",
+        "item_type" => "object",
+        "description" => "Topic records",
+        "enum" => [objects],
       }
+      nested_parameter = {
+        "name" => "groups",
+        "type" => "array",
+        "item_type" => "array",
+        "description" => "Topic groups",
+        "enum" => [[[42]]],
+      }
+      flat_parameter = {
+        "name" => "tags",
+        "type" => "array",
+        "item_type" => "string",
+        "description" => "Tags",
+        "enum" => %w[help docs],
+      }
+      declarations = [parameter, object_parameter, nested_parameter, flat_parameter]
+      ai_tool.update_column(:parameters, declarations)
+      url = "/admin/plugins/discourse-ai/ai-tools/#{ai_tool.id}"
+      edits = { script: "function invoke(params) { return params; }", parameters: declarations }
 
       post "#{url}/test.json",
            params: {
              ai_tool: edits,
              parameters: {
                categories: choice,
+               topics: objects,
              },
            },
            as: :json
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body["output"]).to eq(choice)
+      expect(response.parsed_body["output"]).to eq("categories" => choice, "topics" => objects)
 
       put "#{url}.json", params: { ai_tool: edits }, as: :json
       expect(response).to have_http_status(:ok)
-      expect(ai_tool.reload).to have_attributes(script: edits[:script], parameters: [parameter])
+      expect(ai_tool.reload).to have_attributes(script: edits[:script], parameters: declarations)
 
-      edits[:parameters] = [parameter, parameter]
-      put "#{url}.json", params: { ai_tool: edits }, as: :json
-      expect(response).to have_http_status(:bad_request)
-      expect(ai_tool.reload.parameters).to eq([parameter])
+      updated_object_parameter = object_parameter.merge("description" => "Related topic records")
+      declarations = [parameter, updated_object_parameter, nested_parameter, flat_parameter]
+      put "#{url}.json", params: { ai_tool: { parameters: declarations } }, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(ai_tool.reload.parameters).to eq(declarations)
+
+      [
+        declarations + [parameter],
+        [parameter, object_parameter.merge("enum" => ["bad"]), nested_parameter],
+        [parameter, updated_object_parameter, nested_parameter.merge("enum" => [[objects]])],
+      ].each do |invalid_parameters|
+        put "#{url}.json", params: { ai_tool: { parameters: invalid_parameters } }, as: :json
+        expect(response).to have_http_status(:bad_request)
+        expect(ai_tool.reload.parameters).to eq(declarations)
+      end
     end
 
     it "rejects numeric array choices when the item type is string or unset" do

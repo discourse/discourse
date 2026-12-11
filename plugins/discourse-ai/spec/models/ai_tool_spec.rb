@@ -55,17 +55,21 @@ RSpec.describe AiTool do
     expect(tool.reload.tool_name).to eq("find_topics")
   end
 
-  it "preserves existing nested array parameters while rejecting a new one" do
+  it "preserves existing workflow array item types while rejecting new ones" do
     tool = create_tool
-    parameter = { "name" => "groups", "type" => "array", "item_type" => "array" }
+    parameters = [
+      { "name" => "groups", "type" => "array", "item_type" => "array" },
+      { "name" => "topics", "type" => "array", "item_type" => "object" },
+    ]
 
-    tool.parameters = [parameter]
+    tool.parameters = parameters
     expect(tool).not_to be_valid
+    expect(tool.errors[:parameters].length).to eq(2)
 
-    tool.update_columns(parameters: [parameter])
+    tool.update_columns(parameters:)
     tool.reload
-    expect(tool.update(script: "function invoke(params) { return params.groups; }")).to eq(true)
-    expect(tool.reload.parameters).to eq([parameter])
+    expect(tool.update(script: "function invoke(params) { return params.topics; }")).to eq(true)
+    expect(tool.reload.parameters).to eq(parameters)
   end
 
   it "validates secret contracts" do

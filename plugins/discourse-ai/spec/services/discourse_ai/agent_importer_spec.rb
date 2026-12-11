@@ -21,13 +21,19 @@ RSpec.describe DiscourseAi::AgentImporter do
         )
       end
 
-      it "creates the agent and restores its custom tool with legacy nested parameters" do
+      it "creates the agent and restores its custom tool with workflow array item types" do
         legacy_parameters = [
           {
             "name" => "groups",
             "description" => "Search groups",
             "type" => "array",
             "item_type" => "array",
+          },
+          {
+            "name" => "topics",
+            "description" => "Topic records to process",
+            "type" => "array",
+            "item_type" => "object",
           },
         ]
         ai_tool.update_column(:parameters, legacy_parameters)

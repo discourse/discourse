@@ -4,6 +4,7 @@ class AiTool < ActiveRecord::Base
   CUSTOM_CONTEXT_HOOK = "customContext"
   CUSTOM_SYSTEM_MESSAGE_HOOK = "customSystemMessage"
   SECRET_ALIAS_PATTERN = /\A[a-zA-Z0-9_]+\z/
+  LEGACY_ARRAY_ITEM_TYPES = %w[array null object].freeze
 
   validates :name, presence: true, length: { maximum: 100 }, uniqueness: true
   validates :tool_name, presence: true, length: { maximum: 100 }
@@ -255,20 +256,24 @@ class AiTool < ActiveRecord::Base
     return unless parameters.is_a?(Array)
 
     importing = Array(validation_context).include?(:import)
+    saved_parameters = Array(parameters_in_database).dup
+    supported_types = DiscourseAi::Completions::ToolDefinition::ParameterDefinition::ALLOWED_TYPES
+
     parameters.each do |param|
       next if !param.is_a?(Hash) || param["item_type"].nil?
       if param["type"] == "array"
         item_type = param["item_type"]
-        supported_types =
-          DiscourseAi::Completions::ToolDefinition::ParameterDefinition::ALLOWED_TYPES
-        if item_type == "array"
+        if LEGACY_ARRAY_ITEM_TYPES.include?(item_type)
           next if importing
 
-          # preserve existing declarations without adding new schemas with untyped nested items
-          if Array(parameters_in_database).any? { |saved|
-               saved.is_a?(Hash) &&
-                 saved.values_at("name", "type", "item_type") == [param["name"], "array", "array"]
-             }
+          saved_index =
+            saved_parameters.index do |saved|
+              saved.is_a?(Hash) &&
+                saved.values_at("name", "type", "item_type") ==
+                  param.values_at("name", "type", "item_type")
+            end
+          if saved_index
+            saved_parameters.delete_at(saved_index)
             next
           end
         elsif supported_types.any? { |type| type.to_s == item_type }

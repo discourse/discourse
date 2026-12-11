@@ -15,6 +15,10 @@ const DEFAULT_ARRAY_ITEM_TYPE = "string";
 const ARRAY_ITEM_TYPES = ["string", "number", "integer", "boolean"];
 const PARAMETER_TYPES = [...ARRAY_ITEM_TYPES, "array"];
 
+function isLegacyArrayItemType(itemType) {
+  return ["array", "null", "object"].includes(itemType);
+}
+
 const EMPTY_PARAMETER = {
   name: "",
   type: "string",
@@ -40,10 +44,27 @@ export default class AiToolParametersModal extends Component {
   @action
   async apply({ parameters }) {
     const updated = toPlainObject(parameters);
+    const savedParameters = toPlainObject(this.args.model.parameters);
     let invalid = false;
     updated.forEach((parameter, index) => {
       if (!parameter.isEnum) {
         return;
+      }
+
+      if (parameter.type === "array") {
+        const savedIndex = savedParameters.findIndex(
+          (saved) =>
+            ["name", "type", "item_type"].every(
+              (field) => (saved[field] ?? null) === (parameter[field] ?? null)
+            ) &&
+            JSON.stringify(saved.enum?.map(formatParameterChoice)) ===
+              JSON.stringify(parameter.enum)
+        );
+        if (savedIndex !== -1) {
+          const [saved] = savedParameters.splice(savedIndex, 1);
+          parameter.enum = saved.enum;
+          return;
+        }
       }
 
       const seen = new Set();
@@ -180,8 +201,10 @@ export default class AiToolParametersModal extends Component {
                             @value={{type}}
                           >{{type}}</select.Option>
                         {{/each}}
-                        {{#if (eq collectionData.item_type "array")}}
-                          <select.Option @value="array">array</select.Option>
+                        {{#if (isLegacyArrayItemType collectionData.item_type)}}
+                          <select.Option @value={{collectionData.item_type}}>
+                            {{collectionData.item_type}}
+                          </select.Option>
                         {{/if}}
                       </field.Control>
                     </collection.Field>

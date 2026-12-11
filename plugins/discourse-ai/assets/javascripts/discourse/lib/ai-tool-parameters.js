@@ -7,6 +7,12 @@ function matchesType(item, type) {
   if (type === "array") {
     return Array.isArray(item);
   }
+  if (type === "null") {
+    return item === null;
+  }
+  if (type === "object") {
+    return item !== null && typeof item === "object" && !Array.isArray(item);
+  }
   return typeof item === type;
 }
 

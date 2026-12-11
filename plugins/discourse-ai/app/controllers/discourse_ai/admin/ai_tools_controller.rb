@@ -246,9 +246,15 @@ module DiscourseAi
             .zip(permitted[:parameters])
             .each do |raw, parameter|
               enum = raw["enum"]
-              next if !enum.is_a?(Array) || enum.none?(Array)
+              next if !enum.is_a?(Array)
+              next if raw["type"] != "array" && enum.none?(Array)
 
-              parameter[:enum] = array_enum_params(enum, parameter, saved_declarations)
+              parameter[:enum] = array_enum_params(
+                enum,
+                parameter,
+                saved_declarations,
+                importing: action_name == "import",
+              )
             end
         end
 
@@ -266,28 +272,36 @@ module DiscourseAi
           end
       end
 
-      def array_enum_params(enum, parameter, saved_declarations)
-        if parameter[:type] != "array" || !enum.all?(Array)
-          raise Discourse::InvalidParameters.new("parameters.enum")
-        end
+      def array_enum_params(enum, parameter, saved_declarations, importing:)
+        raise Discourse::InvalidParameters.new("parameters.enum") if parameter[:type] != "array"
 
-        if parameter[:item_type].nil?
-          declaration = parameter.to_h.merge("enum" => enum).compact
-          saved_index =
-            saved_declarations.index { |saved| saved.is_a?(Hash) && saved.compact == declaration }
-          return saved_declarations.delete_at(saved_index)["enum"] if saved_index
-        end
+        item_type = parameter[:item_type]
+        declaration = [parameter[:name], "array", item_type, enum]
+        saved_index =
+          saved_declarations.index do |saved|
+            saved.is_a?(Hash) && saved.values_at("name", "type", "item_type", "enum") == declaration
+          end
+        return saved_declarations.delete_at(saved_index)["enum"] if saved_index
 
         scalars = [NilClass, String, Numeric, TrueClass, FalseClass]
-        unless enum.flatten.all? { |value| scalars.any? { |type| value.is_a?(type) } }
-          raise Discourse::InvalidParameters.new("parameters.enum")
+        # older tools stored array choices as scalar lists
+        return enum if importing && enum.all? { |value| scalars.any? { |type| value.is_a?(type) } }
+        raise Discourse::InvalidParameters.new("parameters.enum") if !enum.all?(Array)
+        return enum if importing && item_type.nil?
+
+        workflow_only = AiTool::LEGACY_ARRAY_ITEM_TYPES.include?(item_type)
+        if !importing || !workflow_only
+          if enum.flatten.any? { |value| scalars.none? { |type| value.is_a?(type) } }
+            raise Discourse::InvalidParameters.new("parameters.enum")
+          end
         end
 
         definition = DiscourseAi::Completions::ToolDefinition
-        item_type = parameter[:item_type] || definition::DEFAULT_ARRAY_ITEM_TYPE.to_s
-        if definition::ParameterDefinition::ALLOWED_TYPES.none? { |type| type.to_s == item_type }
-          raise Discourse::InvalidParameters.new("parameters.enum")
-        end
+        item_type ||= definition::DEFAULT_ARRAY_ITEM_TYPE.to_s
+        supported_types = definition::ParameterDefinition::ALLOWED_TYPES
+        accepted_type = supported_types.any? { |type| type.to_s == item_type }
+        accepted_type ||= importing && workflow_only
+        raise Discourse::InvalidParameters.new("parameters.enum") if !accepted_type
 
         schema = JSONSchemer.schema({ "type" => "array", "items" => { "type" => item_type } })
         if enum.any? { |choice| !schema.valid?(choice) }
