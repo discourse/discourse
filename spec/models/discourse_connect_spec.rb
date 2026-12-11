@@ -505,6 +505,11 @@ RSpec.describe DiscourseConnect do
     expect(admin.reload.name).to eq "Louis C.K."
 
     SiteSetting.full_name_requirement = "optional_at_signup"
+    sso.name = " "
+    sso.lookup_or_create_user(ip_address)
+    expect(admin.reload.name).to eq "Louis C.K."
+
+    sso.name = ""
     sso.lookup_or_create_user(ip_address)
     expect(admin.reload.name).to be_blank
   end
