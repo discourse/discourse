@@ -284,6 +284,24 @@ RSpec.describe UserSearch do
     )
   end
 
+  it "counts reviewers in multiple moderation groups only once before limiting results" do
+    SiteSetting.enable_category_group_moderation = true
+    SiteSetting.allow_users_to_hide_profile = true
+    SiteSetting.hide_new_user_profiles = false
+    [mr_blue, mr_brown].each { |user| user.user_option.update!(hide_profile: true) }
+    group_1 = Fabricate(:group)
+    group_2 = Fabricate(:group)
+    group_1.add(mr_blue)
+    group_2.add(mr_blue)
+    group_2.add(mr_brown)
+    CategoryModerationGroup.create!(category: topic.category, group: group_1)
+    CategoryModerationGroup.create!(category: topic2.category, group: group_2)
+
+    expect(search_for("mrb", can_review: true, limit: 2)).to eq(
+      [mr_blue.username, mr_brown.username],
+    )
+  end
+
   it "raises when filtering by a group the user cannot see, even if its members are public" do
     hidden =
       Fabricate(

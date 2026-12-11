@@ -110,6 +110,24 @@ RSpec.describe Chat::SearchChatable do
           expect(result.users).to include(users.last)
         end
 
+        it "keeps suspended users out of staff candidate slots" do
+          current_user.update!(admin: true)
+          params[:term] = "recipient"
+          users =
+            10.times.map do |index|
+              Fabricate(:user, username: "recipient#{index}", last_seen_at: 2.days.ago)
+            end
+          Fabricate(
+            :user,
+            username: "recipientsuspended",
+            last_seen_at: 1.hour.ago,
+            suspended_at: 1.day.ago,
+            suspended_till: 1.year.from_now,
+          )
+
+          expect(result.users).to contain_exactly(*users)
+        end
+
         context "with match_quality" do
           fab!(:david) { Fabricate(:user, username: "david") }
           fab!(:davidb) { Fabricate(:user, username: "davidb") }

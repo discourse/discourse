@@ -55,9 +55,9 @@ class UserSearch
             .unscope(:order)
             .select(:id)
         users =
-          users.left_joins(:group_users).where(
-            "users.admin OR users.moderator OR group_users.group_id IN (?)",
-            category_moderator_group_ids,
+          users.where(
+            "users.admin OR users.moderator OR users.id IN (?)",
+            GroupUser.where(group_id: category_moderator_group_ids).select(:user_id),
           )
       else
         users = users.merge(User.staff)
