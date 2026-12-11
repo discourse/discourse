@@ -173,6 +173,7 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
     def message_bus_group_ids(user)
       Chat.message_bus_group_ids_for(
         user.belonging_to_group_ids + [Group::AUTO_GROUPS[:logged_in_users]],
+        user: user,
       )
     end
 
@@ -212,6 +213,66 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
       expect(admin.guardian.can_join_chat_channel?(channel)).to eq(true)
       expect(delivers?(Chat::Publisher.permissions(channel), moderator)).to eq(true)
       expect(delivers?(Chat::Publisher.permissions(channel), admin)).to eq(true)
+    end
+
+    it "rechecks the staff exception for retained messages after demotion" do
+      members.add(moderator)
+      channel = create_channel.chat_channel
+      permissions = Chat::Publisher.permissions(channel)
+
+      expect(moderator.guardian.can_join_chat_channel?(channel)).to eq(true)
+      expect(permissions.fetch(:user_ids, [])).not_to include(moderator.id)
+
+      client_for =
+        lambda do |user|
+          MessageBus::Client.new(
+            client_id: "livestream-staff-audience",
+            user_id: user.id,
+            group_ids: message_bus_group_ids(user),
+            message_bus: MessageBus,
+          )
+        end
+      retained_messages =
+        ["/chat/#{channel.id}", "/presence/chat-reply/#{channel.id}"].map do |name|
+          MessageBus::Message
+            .new(1, 1, name, "{}")
+            .tap do |message|
+              message.group_ids = permissions[:group_ids]
+              message.user_ids = permissions[:user_ids]
+            end
+        end
+      retained_messages.each do |message|
+        expect(client_for.call(moderator).allowed?(message)).to eq(true)
+      end
+
+      moderator.revoke_moderation!
+      former_moderator = User.find(moderator.id)
+
+      expect(former_moderator.guardian.can_join_chat_channel?(channel)).to eq(false)
+      retained_messages.each do |message|
+        expect(client_for.call(former_moderator).allowed?(message)).to eq(false)
+      end
+    end
+
+    it "limits the readonly staff exception to current suppressed administrators" do
+      SiteSetting.suppress_secured_categories_from_admin = true
+      category.set_permissions(members => :readonly)
+      category.save!
+      members.add(admin)
+      members.add(moderator)
+      channel = create_channel.chat_channel
+      permissions = Chat::Publisher.permissions(channel)
+
+      expect(admin.guardian.can_join_chat_channel?(channel)).to eq(true)
+      expect(delivers?(permissions, admin)).to eq(true)
+      expect(moderator.guardian.can_join_chat_channel?(channel)).to eq(false)
+      expect(delivers?(permissions, moderator)).to eq(false)
+
+      admin.revoke_admin!
+      former_admin = User.find(admin.id)
+
+      expect(former_admin.guardian.can_join_chat_channel?(channel)).to eq(false)
+      expect(delivers?(permissions, former_admin)).to eq(false)
     end
 
     it "preserves the explicit invitee audience even without a group audience" do

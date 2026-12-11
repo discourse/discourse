@@ -46,6 +46,12 @@ module Chat
 
     audiences =
       chat_group_ids.map { |group_id| restricted_category_message_bus_audience_id(group_id) }
+    if chat_group_ids.include?(Group::AUTO_GROUPS[:staff])
+      audiences +=
+        chat_group_ids.map do |group_id|
+          restricted_category_message_bus_audience_id(group_id, staff: true)
+        end
+    end
     if user&.admin? && SiteSetting.suppress_secured_categories_from_admin
       audiences +=
         chat_group_ids.map do |group_id|
@@ -55,8 +61,13 @@ module Chat
     group_ids + audiences
   end
 
-  def self.restricted_category_message_bus_audience_id(group_id, readonly_admin: false)
+  def self.restricted_category_message_bus_audience_id(
+    group_id,
+    readonly_admin: false,
+    staff: false
+  )
     scope = readonly_admin ? "readonly-admin-group" : "group"
+    scope = "staff-#{scope}" if staff
     "chat-restricted-category-v3-#{scope}-#{group_id}"
   end
 

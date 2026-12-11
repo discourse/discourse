@@ -39,24 +39,23 @@ module DiscourseEvents
         return super if livestream_invited_group_names.nil?
 
         @livestream_allowed_user_ids ||=
-          begin
-            staff_user_ids =
-              if category.read_restricted?
-                User
-                  .human_users
-                  .where("admin OR moderator")
-                  .where.not(id: GroupUser.where(group_id: allowed_group_ids).select(:user_id))
-                  .filter_map { |user| user.id if user.guardian.can_join_chat_channel?(self) }
-              else
-                []
-              end
-            staff_user_ids |
-              DiscourseEvents::Livestream::TopicChatChannel.audience_user_ids(
-                livestream_invited_group_names,
-                category,
-                covered_group_ids: allowed_group_ids,
-              )
-          end
+          DiscourseEvents::Livestream::TopicChatChannel.audience_user_ids(
+            livestream_invited_group_names,
+            category,
+            covered_group_ids: allowed_group_ids,
+          )
+      end
+
+      def message_bus_group_ids
+        audiences = super
+        return audiences if livestream_invited_group_names.nil? || !category.read_restricted?
+
+        audiences |
+          DiscourseEvents::Livestream::TopicChatChannel
+            .category_group_ids(category)
+            .map do |group_id|
+              Chat.restricted_category_message_bus_audience_id(group_id, staff: true)
+            end
       end
 
       def message_bus_user_ids

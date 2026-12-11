@@ -58,6 +58,7 @@ describe Chat do
           [
             Chat.restricted_category_message_bus_audience_id(group_id),
             Chat.restricted_category_message_bus_audience_id(group_id, readonly_admin: true),
+            Chat.restricted_category_message_bus_audience_id(group_id, staff: true),
           ]
         end,
       )
@@ -81,6 +82,7 @@ describe Chat do
           [
             Chat.restricted_category_message_bus_audience_id(group_id),
             Chat.restricted_category_message_bus_audience_id(group_id, readonly_admin: true),
+            Chat.restricted_category_message_bus_audience_id(group_id, staff: true),
           ]
         end,
       )
