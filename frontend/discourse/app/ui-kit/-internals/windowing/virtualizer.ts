@@ -76,6 +76,12 @@ export interface VirtualizerOptions {
    * depends on the viewport's size.
    */
   onViewportMeasure?: () => void;
+  /**
+   * Whether a row the engine would align by its end aligns by its start instead.
+   * The engine asks again each time it re-aims a jump, so `size` is the row's
+   * latest measurement rather than its estimate.
+   */
+  alignToStart?: (index: number, size: number) => boolean;
 }
 
 /**
@@ -98,6 +104,11 @@ export interface VirtualizerApi {
   _willUpdate(): void;
   getTotalSize(): number;
   getVirtualItems(): VirtualItem[];
+  /** Whether the scroll offset is within `scrollEndThreshold` of the end. */
+  isAtEnd(): boolean;
+  /** The viewport as the engine last measured it. Null until it mounts. */
+  readonly scrollRect: { readonly height: number } | null;
+  readonly options: { readonly scrollEndThreshold: number };
   measure(): void;
   measureElement(element: HTMLElement | null): void;
   scrollToIndex(index: number, options?: VirtualizerScrollOptions): void;
@@ -255,6 +266,42 @@ function observeElementRectWithHandle(
   };
   RECT_CALLBACKS.set(instance, measured);
   return observeElementRect(instance, measured);
+}
+
+/** The caller's `alignToStart`, keyed by engine, as with the listeners above. */
+const ALIGN_TO_START = new WeakMap<
+  object,
+  (index: number, size: number) => boolean
+>();
+
+function listenForAlignToStart(
+  engine: object,
+  alignToStart?: (index: number, size: number) => boolean
+) {
+  if (alignToStart) {
+    ALIGN_TO_START.set(engine, alignToStart);
+  } else {
+    ALIGN_TO_START.delete(engine);
+  }
+}
+
+/**
+ * Routes the engine's end alignment through the caller's `alignToStart`. The
+ * engine resolves a jump's alignment once and keeps re-aiming with it, so this
+ * hooks the offset it re-aims with rather than the jump itself.
+ */
+function installAlignToStart(engine: ElementEngine) {
+  const offsetForIndex = engine.getOffsetForIndex;
+  engine.getOffsetForIndex = (index, align) => {
+    const result = offsetForIndex(index, align);
+    if (result?.[1] !== "end") {
+      return result;
+    }
+    const size = engine.measurementsCache[index]?.size;
+    return size != null && ALIGN_TO_START.get(engine)?.(index, size)
+      ? offsetForIndex(index, "start")
+      : result;
+  };
 }
 
 function listenForViewportMeasure(engine: object, listener?: () => void) {
@@ -450,12 +497,14 @@ export function rangeExtractorKeepingMounted(
 export function createElementVirtualizer(
   options: VirtualizerOptions
 ): VirtualizerApi {
-  const { onViewportMeasure, ...engineOptions } = options;
+  const { onViewportMeasure, alignToStart, ...engineOptions } = options;
   const engine = new Virtualizer<HTMLElement, HTMLElement>({
     ...ELEMENT_ADAPTER,
     ...engineOptions,
   });
   listenForViewportMeasure(engine, onViewportMeasure);
+  listenForAlignToStart(engine, alignToStart);
+  installAlignToStart(engine);
   return engine;
 }
 
@@ -471,8 +520,9 @@ export function updateElementVirtualizer(
   virtualizer: VirtualizerApi,
   options: VirtualizerOptions
 ): void {
-  const { onViewportMeasure, ...engineOptions } = options;
+  const { onViewportMeasure, alignToStart, ...engineOptions } = options;
   listenForViewportMeasure(virtualizer, onViewportMeasure);
+  listenForAlignToStart(virtualizer, alignToStart);
   (virtualizer as ElementEngine).setOptions({
     ...ELEMENT_ADAPTER,
     ...engineOptions,

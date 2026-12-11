@@ -73,7 +73,9 @@ interface RowContext<T> {
 /** The imperative handle registered via `@onRegisterApi`. */
 export interface DVirtualListApi {
   /**
-   * Scroll a row into view.
+   * Scroll a row into view. Without an alignment, or with `"auto"`, the list moves
+   * only as far as the row needs, except that a row too tall to fit between the
+   * gaps and any pinned rows shows from its start.
    *
    * @param index - Absolute index in `@items`.
    * @param opts - Placement within the viewport, and how to animate getting there.
@@ -398,17 +400,22 @@ interface DVirtualListSignature<T> {
  * windowing has no visible area and renders no rows.
  *
  * For space before the first row and after the last, set
- * `--d-virtual-list-padding-block` on the viewport or an ancestor, in any
- * length unit. Rows still scroll to the viewport's edge, and the gap shows only
- * at the ends. An empty list gets no gap, so space the `empty` block yourself.
+ * `--d-virtual-list-padding-block` on the list, its viewport or an ancestor, in
+ * any length unit. A row revealed by scrolling or the keyboard stops that far
+ * from the viewport's edge too. One too tall to fit between the two gaps shows
+ * from its start, one gap below the top edge. An empty list gets no gap, so space the `empty`
+ * block yourself.
  *
- * The token is read on mount and whenever the viewport is resized or
- * remeasured, so a media or container query can set it. Don't pad the viewport
- * itself: its block padding is held at zero.
+ * The token is read on mount and when the viewport's size changes. After
+ * changing it any other way, such as by toggling a class, call
+ * `remeasureViewport()`. Don't pad the viewport itself: its block padding is
+ * held at zero.
  *
  * `@stickyCount` keeps that many leading rows mounted and stacked at the top while
  * scrolling. Put these rows first in `@items` and give them an opaque background.
  * Their measured height reserves scroll padding so revealed rows remain below them.
+ * Leave the viewport room for the pinned rows, the last row and the gap below
+ * it, or the last row stays behind the pinned rows even at the end.
  * The render-all fallback leaves every row in normal flow.
  *
  * Simple consumers yield content and let the primitive wrap it in a measured,
