@@ -766,6 +766,14 @@ RSpec.describe Group do
     expect(group.users).to include(bot)
   end
 
+  it "creates the bots group under a free name when `bots` is taken" do
+    Group.where(id: Group::AUTO_GROUPS[:bots]).delete_all
+    Fabricate(:user, username: "bots")
+    Fabricate(:group, name: "bots1")
+
+    expect(Group.refresh_automatic_group!(:bots).name).to eq("bots2")
+  end
+
   it "Correctly updates all automatic groups upon request" do
     other_admin = Fabricate(:admin)
     other_user = Fabricate(:user)

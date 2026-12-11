@@ -587,15 +587,24 @@ class Group < ActiveRecord::Base
       name,
       skip_length_validation: group.automatic,
       skip_watched_words: true,
-    ).valid_format? && (group.name == name || !User.username_exists?(name))
+    ).valid_format? && (group.name == name || !name_taken?(name, except: group))
+  end
+
+  def self.name_taken?(name, except: nil)
+    User.username_exists?(name) ||
+      Group.where.not(id: except&.id).exists?(["lower(name) = ?", name.downcase])
+  end
+
+  # e.g. "bots", "bots1", "bots2"... so creating an automatic group never fails
+  def self.available_name(name)
+    (0..).lazy.map { |i| i.zero? ? name : "#{name}#{i}" }.find { |n| !name_taken?(n) }
   end
 
   def self.refresh_automatic_group!(name)
     return unless id = AUTO_GROUPS[name]
 
     unless group = lookup_group(name)
-      group = Group.new(name: name.to_s, automatic: true)
-      group.name = "#{name}_group" if User.username_exists?(group.name)
+      group = Group.new(name: available_name(name.to_s), automatic: true)
 
       if AUTO_GROUPS[:moderators] == id
         group.default_notification_level = 2
