@@ -110,11 +110,13 @@ module("Unit | Controller | topic", function (hooks) {
 
     for (const nested of [false, true]) {
       model.set("is_nested_view", nested);
-      model.details.set("allowed_users", [
-        { id: 2, username: "recipient" },
-        { id: 3, username: "sender" },
-      ]);
-      model.details.set("allowed_groups", []);
+      model.details.updateFromJson({
+        allowed_users: [
+          { id: 2, username: "recipient" },
+          { id: 3, username: "sender" },
+        ],
+        allowed_groups: [],
+      });
       transition.resetHistory();
       refreshes = 0;
       controller.onMessage({ type: "remove_allowed_user", access_lost: false });
