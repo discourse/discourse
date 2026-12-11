@@ -181,20 +181,37 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
         Array(permissions[:group_ids]).intersect?(message_bus_group_ids(user))
     end
 
-    it "addresses invitees that can also access the category, and staff" do
+    it "addresses invitees and staff only when they can also access the category" do
       permissions = Chat::Publisher.permissions(create_channel.chat_channel)
 
       expect(delivers?(permissions, invitee_with_access)).to eq(true)
       expect(delivers?(permissions, invitee_without_access)).to eq(false)
       expect(delivers?(permissions, outsider)).to eq(false)
-      expect(delivers?(permissions, moderator)).to eq(true)
+      expect(delivers?(permissions, moderator)).to eq(false)
     end
 
     it "keeps invited groups that cannot access the category out of the group audience" do
       channel = create_channel.chat_channel
 
-      expect(channel.allowed_group_ids).to contain_exactly(*Chat::CategoryChannel::STAFF_GROUP_IDS)
+      expect(channel.allowed_group_ids).to contain_exactly(Group::AUTO_GROUPS[:admins])
       expect(channel.allowed_user_ids).to contain_exactly(invitee_with_access.id)
+    end
+
+    it "keeps the staff moderation exception subject to category access" do
+      SiteSetting.suppress_secured_categories_from_admin = true
+      channel = create_channel.chat_channel
+      expect(moderator.guardian.can_join_chat_channel?(channel)).to eq(false)
+      expect(admin.guardian.can_join_chat_channel?(channel)).to eq(false)
+      expect(delivers?(Chat::Publisher.permissions(channel), moderator)).to eq(false)
+      expect(delivers?(Chat::Publisher.permissions(channel), admin)).to eq(false)
+
+      members.add(moderator)
+      members.add(admin)
+      channel.reload
+      expect(moderator.guardian.can_join_chat_channel?(channel)).to eq(true)
+      expect(admin.guardian.can_join_chat_channel?(channel)).to eq(true)
+      expect(delivers?(Chat::Publisher.permissions(channel), moderator)).to eq(true)
+      expect(delivers?(Chat::Publisher.permissions(channel), admin)).to eq(true)
     end
 
     it "preserves the explicit invitee audience even without a group audience" do

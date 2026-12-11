@@ -16,11 +16,21 @@ module DiscourseEvents
         return super if livestream_invited_group_names.nil?
 
         @livestream_allowed_group_ids ||=
-          Chat::CategoryChannel::STAFF_GROUP_IDS |
-            DiscourseEvents::Livestream::TopicChatChannel.audience_group_ids(
-              livestream_invited_group_names,
-              category,
-            )
+          begin
+            staff_group_ids = Chat::CategoryChannel::STAFF_GROUP_IDS
+            if category.read_restricted?
+              staff_group_ids &=
+                DiscourseEvents::Livestream::TopicChatChannel.category_group_ids(category)
+              if !SiteSetting.suppress_secured_categories_from_admin
+                staff_group_ids |= [Group::AUTO_GROUPS[:admins]]
+              end
+            end
+            staff_group_ids |
+              DiscourseEvents::Livestream::TopicChatChannel.audience_group_ids(
+                livestream_invited_group_names,
+                category,
+              )
+          end
       end
 
       # MessageBus ORs group ids and user ids, so invitees whose category access
@@ -29,11 +39,23 @@ module DiscourseEvents
         return super if livestream_invited_group_names.nil?
 
         @livestream_allowed_user_ids ||=
-          DiscourseEvents::Livestream::TopicChatChannel.audience_user_ids(
-            livestream_invited_group_names,
-            category,
-            covered_group_ids: allowed_group_ids,
-          )
+          begin
+            staff_user_ids =
+              if category.read_restricted?
+                User
+                  .where("admin OR moderator")
+                  .where.not(id: GroupUser.where(group_id: allowed_group_ids).select(:user_id))
+                  .filter_map { |user| user.id if user.guardian.can_join_chat_channel?(self) }
+              else
+                []
+              end
+            staff_user_ids |
+              DiscourseEvents::Livestream::TopicChatChannel.audience_user_ids(
+                livestream_invited_group_names,
+                category,
+                covered_group_ids: allowed_group_ids,
+              )
+          end
       end
 
       def message_bus_user_ids

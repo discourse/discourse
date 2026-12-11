@@ -28,6 +28,8 @@ describe Chat do
       retained_message.group_ids = [
         "chat-restricted-category-group-#{Group::AUTO_GROUPS[:moderators]}",
         "chat-restricted-category-readonly-admin-group-#{Group::AUTO_GROUPS[:moderators]}",
+        "chat-restricted-category-v2-group-#{Group::AUTO_GROUPS[:moderators]}",
+        "chat-restricted-category-v2-readonly-admin-group-#{Group::AUTO_GROUPS[:moderators]}",
       ]
 
       expect(client.allowed?(retained_message)).to eq(false)
@@ -86,6 +88,34 @@ describe Chat do
   end
 
   describe "reply presence audiences" do
+    it "rejects retained raw-group typing audiences without blocking current or direct audiences" do
+      SiteSetting.suppress_secured_categories_from_admin = true
+      admin = Fabricate(:admin)
+      group = Fabricate(:group)
+      client =
+        MessageBus::Client.new(
+          client_id: "typing-audience",
+          user_id: admin.id,
+          group_ids: Chat.message_bus_group_ids_for(Group.pluck(:id), user: admin),
+          message_bus: MessageBus,
+        )
+
+      %w[/presence/chat-reply/1 /presence/chat-reply/1/thread/2].each do |name|
+        message = MessageBus::Message.new(1, 1, name, "{}")
+        message.group_ids = [group.id]
+        expect(client.allowed?(message)).to eq(false)
+
+        message.group_ids = [
+          Chat.restricted_category_message_bus_audience_id(Group::AUTO_GROUPS[:admins]),
+        ]
+        expect(client.allowed?(message)).to eq(true)
+
+        message.group_ids = nil
+        message.user_ids = [admin.id]
+        expect(client.allowed?(message)).to eq(true)
+      end
+    end
+
     it "uses scoped category audiences for channel and thread typing broadcasts" do
       SiteSetting.suppress_secured_categories_from_admin = true
       group = Fabricate(:group)

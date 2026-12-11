@@ -361,8 +361,8 @@ describe Chat::Publisher do
 
         expect(published_message.user_ids).to eq(nil)
         expect(published_message.group_ids).to contain_exactly(
-          "chat-restricted-category-v2-group-#{category_group.id}",
-          "chat-restricted-category-v2-group-#{Group::AUTO_GROUPS[:admins]}",
+          "chat-restricted-category-v3-group-#{category_group.id}",
+          "chat-restricted-category-v3-group-#{Group::AUTO_GROUPS[:admins]}",
         )
       end
 
@@ -451,8 +451,8 @@ describe Chat::Publisher do
               .first
 
           expect(published_message.group_ids).to contain_exactly(
-            "chat-restricted-category-v2-group-#{Group::AUTO_GROUPS[:admins]}",
-            "chat-restricted-category-v2-group-#{Group::AUTO_GROUPS[:logged_in_users]}",
+            "chat-restricted-category-v3-group-#{Group::AUTO_GROUPS[:admins]}",
+            "chat-restricted-category-v3-group-#{Group::AUTO_GROUPS[:logged_in_users]}",
           )
           expect(
             MessageBus::Client.new(

@@ -504,6 +504,12 @@ after_initialize do
     PresenceChannel::Config.new.tap { |config| config.allowed_group_ids = Chat.allowed_group_ids }
   end
 
+  # Retained typing events with raw group ids predate category audience enforcement.
+  MessageBus.register_client_message_filter("/presence/chat-reply/") do |message|
+    message.group_ids.blank? ||
+      message.group_ids.all? { |id| id.to_s.start_with?("chat-restricted-category-v3-") }
+  end
+
   register_modifier(:presence_channel_publish_params) do |params, presence_channel|
     channel_id = Chat::PRESENCE_REGEXP.match(presence_channel.name)&.captures&.first
     next params if !channel_id
