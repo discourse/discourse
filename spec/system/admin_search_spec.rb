@@ -69,7 +69,7 @@ describe "Admin Search" do
     search_modal.search("very long search phrase")
 
     expect(search_modal).to have_content(
-      'We couldn’t find anything matching "very long search phrase".',
+      I18n.t("admin_js.admin.search.no_results", filter: "very long search phrase"),
     )
   end
 
@@ -86,7 +86,7 @@ describe "Admin Search" do
 
     sidebar.click_search_input
 
-    search_modal.search("tags tag style")
+    search_modal.search("#{I18n.t("admin_js.admin.site_settings.categories.tags")} tag style")
     search_modal.find_result("setting", 0).click
 
     expect(page).to have_current_path("/admin/config/content?filter=tag_style")

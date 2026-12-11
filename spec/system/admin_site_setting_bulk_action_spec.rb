@@ -9,6 +9,12 @@ describe "Admin Site Setting Bulk Action" do
 
   before { sign_in(admin) }
 
+  def dirty_banner_text(count)
+    ActionView::Base.full_sanitizer.sanitize(
+      I18n.t("admin_js.admin.site_settings.dirty_banner", count:),
+    )
+  end
+
   it "saves multiple site settings" do
     settings_page.visit
 
@@ -18,7 +24,7 @@ describe "Admin Site Setting Bulk Action" do
     settings_page.fill_setting("site_description", "A cool place")
 
     expect(banner).to be_visible
-    expect(banner.element).to have_text("You have 2 unsaved changes")
+    expect(banner.element).to have_text(dirty_banner_text(2))
 
     banner.click_save
 
@@ -33,7 +39,7 @@ describe "Admin Site Setting Bulk Action" do
     settings_page.fill_setting("min_admin_password_length", 13)
 
     expect(banner).to be_visible
-    expect(banner.element).to have_text("You have 2 unsaved changes")
+    expect(banner.element).to have_text(dirty_banner_text(2))
 
     banner.click_save
 
@@ -54,7 +60,7 @@ describe "Admin Site Setting Bulk Action" do
     dialog.click_no
 
     expect(banner).to be_visible
-    expect(banner.element).to have_text("You have 2 unsaved changes")
+    expect(banner.element).to have_text(dirty_banner_text(2))
 
     banner.click_save
 
@@ -84,18 +90,21 @@ describe "Admin Site Setting Bulk Action" do
     settings_page.fill_setting("contact_email", "Ooops")
 
     expect(banner).to be_visible
-    expect(banner.element).to have_text("You have 2 unsaved changes")
+    expect(banner.element).to have_text(dirty_banner_text(2))
 
     banner.click_save
 
     expect(dialog).to be_open
     expect(dialog).to have_content(
-      I18n.t("js.generic_error_with_reason", error: "contact_email: Invalid email address."),
+      I18n.t(
+        "js.generic_error_with_reason",
+        error: "contact_email: #{I18n.t("site_settings.errors.invalid_email")}",
+      ),
     )
     dialog.click_ok
 
     expect(banner).to be_visible
-    expect(banner.element).to have_text("You have 2 unsaved changes")
+    expect(banner.element).to have_text(dirty_banner_text(2))
   end
 
   it "keeps unsaved settings across categories and asks before leaving the settings page" do
@@ -105,27 +114,27 @@ describe "Admin Site Setting Bulk Action" do
     settings_page.fill_setting("site_description", "A cool place")
 
     expect(banner).to be_visible
-    expect(banner.element).to have_text("You have 2 unsaved changes")
+    expect(banner.element).to have_text(dirty_banner_text(2))
 
     settings_page.navigate_to_category(:branding)
 
     expect(banner).to be_visible
-    expect(banner.element).to have_text("You have 2 unsaved changes")
+    expect(banner.element).to have_text(dirty_banner_text(2))
 
     settings_page.navigate_to_category(:required)
 
     expect(banner).to be_visible
-    expect(banner.element).to have_text("You have 2 unsaved changes")
+    expect(banner.element).to have_text(dirty_banner_text(2))
 
     expect(settings_page).to have_overridden_setting("title", value: "The Shell")
     expect(settings_page).to have_overridden_setting("site_description", value: "A cool place")
 
-    settings_page.find(".admin-sidebar-nav-link", text: "Dashboard").click
+    settings_page.find(".admin-sidebar-nav-link[data-link-name='admin_home']").click
 
     expect(settings_page).to have_current_path("/admin/site_settings/category/required")
 
     expect(dialog).to be_open
-    expect(dialog).to have_content("You have 2 unsaved changes")
+    expect(dialog).to have_content(dirty_banner_text(2))
 
     dialog.click_no
 

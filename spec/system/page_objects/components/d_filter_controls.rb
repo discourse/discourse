@@ -26,6 +26,12 @@ module PageObjects
         component.find(selector).select(text)
       end
 
+      def select_dropdown_value(value, dropdown_id: nil)
+        selector = ".d-filter-controls__dropdown"
+        selector += "#{selector}--#{dropdown_id}" if dropdown_id
+        component.find(selector).find("option[value='#{value}']").select_option
+      end
+
       def select_all_dropdown_option(dropdown_id: nil)
         selector = ".d-filter-controls__dropdown"
         selector += "#{selector}--#{dropdown_id}" if dropdown_id

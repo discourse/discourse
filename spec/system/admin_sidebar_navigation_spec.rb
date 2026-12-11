@@ -123,7 +123,7 @@ describe "Admin | Sidebar Navigation" do
       '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
     )
 
-    click_link("Components")
+    click_link(I18n.t("admin_js.admin.config.components.title"))
 
     expect(page).to have_current_path("/admin/config/customize/components")
 
@@ -131,7 +131,7 @@ describe "Admin | Sidebar Navigation" do
       '.sidebar-section-link-wrapper[data-list-item-name="admin_themes_and_components"] a.active',
     )
 
-    click_link("Theme site settings")
+    click_link(I18n.t("admin_js.admin.config.theme_site_settings.title"))
 
     expect(page).to have_current_path("/admin/config/customize/theme-site-settings")
 
@@ -177,9 +177,10 @@ describe "Admin | Sidebar Navigation" do
       ],
     )
 
-    filter.filter("watched")
+    watched_words_title = I18n.t("admin_js.admin.config.watched_words.title")
+    filter.filter(watched_words_title)
     links = page.all(".sidebar-section-link-content-text")
     expect(links.count).to eq(1)
-    expect(links.map(&:text)).to eq(["Watched words"])
+    expect(links.map(&:text)).to eq([watched_words_title])
   end
 end
