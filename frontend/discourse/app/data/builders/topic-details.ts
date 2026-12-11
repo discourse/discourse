@@ -32,6 +32,12 @@ export function removeAllowedTopicUser(
   return {
     url: `/t/${encodeURIComponent(topicId)}/remove-allowed-user`,
     method: "PUT",
-    options: { body: { username } },
+    options: {
+      body: { username },
+      normalize: (payload) => ({
+        data: null,
+        meta: { access_lost: payload?.access_lost !== false },
+      }),
+    },
   };
 }

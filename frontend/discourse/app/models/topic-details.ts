@@ -301,7 +301,7 @@ export default class TopicDetails extends RestCompatModel {
   async removeAllowedUser(user: User | TopicBasicUser) {
     const username = user.username ?? (user as User).get?.("username");
     const store = warpStore();
-    await store.request(
+    const { content } = await store.request<{ meta: { access_lost: boolean } }>(
       removeAllowedTopicUser(this.#effectiveTopicId()!, username) as Parameters<
         WarpStore["request"]
       >[0]
@@ -309,6 +309,7 @@ export default class TopicDetails extends RestCompatModel {
     this.allowed_users = trackedArray(
       this.allowed_users!.filter((u) => u.username !== username)
     );
+    return content.meta.access_lost;
   }
 
   // Topic's `_details` field initializer runs before Topic.id is assigned, so

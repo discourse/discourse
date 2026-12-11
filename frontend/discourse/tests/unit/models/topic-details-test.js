@@ -4,6 +4,7 @@ import { module, test } from "qunit";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import TopicDetails from "discourse/models/topic-details";
 import User from "discourse/models/user";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
 module("Unit | Model | topic-details", function (hooks) {
   setupTest(hooks);
@@ -15,6 +16,29 @@ module("Unit | Model | topic-details", function (hooks) {
 
     assert.present(details, "the details are present by default");
     assert.false(details.loaded, "details are not loaded by default");
+  });
+
+  test("removing an invitation returns access loss and updates recipients", async function (assert) {
+    const store = getOwner(this).lookup("service:store");
+    const topic = store.createRecord("topic", { id: 1234 });
+    const user = { id: 2, username: "recipient" };
+    const sender = { id: 3, username: "sender" };
+
+    for (const accessLost of [false, true]) {
+      topic.details.updateFromJson({ allowed_users: [user, sender] });
+      pretender.put("/t/1234/remove-allowed-user", () =>
+        response({ success: "OK", access_lost: accessLost })
+      );
+
+      assert.strictEqual(
+        await topic.details.removeAllowedUser(user),
+        accessLost
+      );
+      assert.deepEqual(
+        topic.details.allowed_users.map((recipient) => recipient.id),
+        [3]
+      );
+    }
   });
 
   test("updateFromJson", function (assert) {

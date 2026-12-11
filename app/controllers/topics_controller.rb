@@ -839,7 +839,9 @@ class TopicsController < ApplicationController
     guardian.ensure_can_remove_allowed_users!(topic, user)
 
     if topic.remove_allowed_user(current_user, user)
-      render json: success_json
+      result = success_json
+      result[:access_lost] = !user.guardian.can_see?(topic) if user.id == current_user.id
+      render json: result
     else
       render json: failed_json, status: :unprocessable_entity
     end

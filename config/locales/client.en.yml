@@ -3215,6 +3215,7 @@ en:
       add: "Add…"
       leave_message: "Do you really want to leave this message?"
       remove_allowed_user: "Do you really want to remove %{name} from this message?"
+      remove_your_direct_invitation: "Are you sure you want to remove your direct invitation to this message? You may still be able to see and reply to it through an invited group."
       remove_direct_invitation: "Remove the direct invitation for %{name}? They may still have access to this message through a group."
       remove_allowed_group: "Do you really want to remove %{name} from this message?"
       leave: "Leave"

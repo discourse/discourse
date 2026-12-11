@@ -815,7 +815,7 @@ export default class TopicController extends Controller {
     const isConfirmed = await this.dialog.yesNoConfirm({
       message:
         this.currentUser.id === user.id
-          ? i18n("post.controls.remove_yourself_from_pm")
+          ? i18n("private_message_info.remove_your_direct_invitation")
           : i18n("private_message_info.remove_direct_invitation", {
               name: user.username,
             }),
@@ -826,9 +826,13 @@ export default class TopicController extends Controller {
     }
 
     try {
-      await topic.details.removeAllowedUser(user);
+      const accessLost = await topic.details.removeAllowedUser(user);
 
-      if (this.currentUser.id === user.id) {
+      if (
+        this.currentUser.id === user.id &&
+        accessLost &&
+        this.model === topic
+      ) {
         this.router.transitionTo("userPrivateMessages", user);
       }
     } catch (error) {
@@ -1829,6 +1833,13 @@ export default class TopicController extends Controller {
       case "remove_allowed_user": {
         if (data.access_lost !== false) {
           this.router.transitionTo("userPrivateMessages", this.currentUser);
+        } else {
+          topic.details.set(
+            "allowed_users",
+            topic.details.allowed_users?.filter(
+              (user) => user.id !== this.currentUser.id
+            )
+          );
         }
         break;
       }
@@ -1922,6 +1933,13 @@ export default class TopicController extends Controller {
       case "remove_allowed_user":
         if (data.access_lost !== false) {
           this.router.transitionTo("userPrivateMessages", this.currentUser);
+        } else {
+          topic.details.set(
+            "allowed_users",
+            topic.details.allowed_users?.filter(
+              (user) => user.id !== this.currentUser.id
+            )
+          );
         }
         break;
       default: {

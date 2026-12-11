@@ -114,9 +114,11 @@ module MarkdownEndpoint
       serializer = PostSerializer.new(post, scope: @guardian, root: false)
       serializer.topic_view = @topic_view
       who = serializer.action_code_who
+      action_code = serializer.action_code
+      action_code = "removed_user_invitation" if action_code == "removed_user"
       description =
         I18n.t(
-          "js.action_codes.#{serializer.action_code}",
+          "js.action_codes.#{action_code}",
           who: ERB::Util.html_escape(who.present? ? "@#{who}" : ""),
           when:
             ERB::Util.html_escape(

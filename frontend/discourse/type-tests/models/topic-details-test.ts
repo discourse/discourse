@@ -250,7 +250,7 @@ details.updateFromJson(undefined);
 expectTypeOf(details.updateNotifications(3)).resolves.toEqualTypeOf<void>();
 declare const group: AllowedGroup;
 expectTypeOf(details.removeAllowedGroup(group)).resolves.toEqualTypeOf<void>();
-expectTypeOf(details.removeAllowedUser(user)).resolves.toEqualTypeOf<void>();
+expectTypeOf(details.removeAllowedUser(user)).resolves.toEqualTypeOf<boolean>();
 details.removeAllowedUser(allowedUser);
 
 /* Consumers: topics read their details without casts. */

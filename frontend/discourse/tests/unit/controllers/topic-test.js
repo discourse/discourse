@@ -99,17 +99,62 @@ module("Unit | Controller | topic", function (hooks) {
 
     for (const nested of [false, true]) {
       model.set("is_nested_view", nested);
+      model.details.set("allowed_users", [
+        { id: 2, username: "recipient" },
+        { id: 3, username: "sender" },
+      ]);
       transition.resetHistory();
       controller.onMessage({ type: "remove_allowed_user", access_lost: false });
       assert.false(
         transition.called,
         "retained access does not interrupt the topic view"
       );
+      assert.deepEqual(
+        model.details.allowed_users.map((user) => user.id),
+        [3],
+        "the removed direct invitation disappears while other recipients remain"
+      );
+      controller.onMessage({ type: "remove_allowed_user", access_lost: false });
+      assert.strictEqual(
+        model.details.allowed_users.length,
+        1,
+        "duplicate events are harmless"
+      );
       controller.onMessage({ type: "remove_allowed_user", access_lost: true });
       assert.true(
         transition.calledOnceWith("userPrivateMessages", controller.currentUser)
       );
     }
+  });
+
+  test("self-removal warns about group access and redirects only on access loss", async function (assert) {
+    const controller = getOwner(this).lookup("controller:topic");
+    const model = this.store.createRecord("topic", { id: 1 });
+    const user = { id: 2, username: "recipient" };
+    controller.setProperties({ model, currentUser: user });
+    const confirm = sinon
+      .stub(controller.dialog, "yesNoConfirm")
+      .resolves(true);
+    const removal = sinon.stub(model.details, "removeAllowedUser");
+    removal.onFirstCall().resolves(false);
+    removal.onSecondCall().resolves(true);
+    const transition = sinon.stub(controller.router, "transitionTo");
+
+    await controller.removeAllowedUser(user);
+
+    assert.true(
+      confirm.calledWith({
+        message: i18n("private_message_info.remove_your_direct_invitation"),
+      })
+    );
+    assert.false(
+      transition.called,
+      "group access keeps the recipient on the topic"
+    );
+
+    await controller.removeAllowedUser(user);
+
+    assert.true(transition.calledOnceWith("userPrivateMessages", user));
   });
 
   test("jumpToIndex on mega topics routes to the post number and keeps filters", function (assert) {

@@ -5535,6 +5535,33 @@ RSpec.describe TopicsController do
       expect(response.status).to eq(200)
       expect(TopicAllowedUser.where(topic_id: pm.id, user_id: admin.id).first).to eq(nil)
     end
+
+    it "reports self-removal access loss without exposing another recipient's access" do
+      pm = Fabricate(:private_message_topic, user: user, recipient: user_2)
+      group = Fabricate(:group)
+      group.add(user_2)
+      Fabricate(:topic_allowed_group, topic: pm, group: group)
+      sign_in(user_2)
+
+      put "/t/#{pm.id}/remove-allowed-user.json", params: { username: user_2.username }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["access_lost"]).to eq(false)
+
+      pm.topic_allowed_users.create!(user: user_2)
+      pm.topic_allowed_groups.destroy_all
+      put "/t/#{pm.id}/remove-allowed-user.json", params: { username: user_2.username }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["access_lost"]).to eq(true)
+
+      pm.topic_allowed_users.create!(user: user_2)
+      sign_in(admin)
+      put "/t/#{pm.id}/remove-allowed-user.json", params: { username: user_2.username }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).not_to have_key("access_lost")
+    end
   end
 
   describe "#bulk" do
