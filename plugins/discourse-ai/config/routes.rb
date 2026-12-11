@@ -250,6 +250,7 @@ Discourse::Application.routes.draw do
               path: "ai-llms",
               controller: "discourse_ai/admin/ai_llms" do
       collection { post :test }
+      member { get :deletion }
     end
 
     resources :ai_decision_models,
