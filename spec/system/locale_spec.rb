@@ -2,6 +2,7 @@
 
 RSpec.describe "Locale choice" do
   it "loads english locale successfully" do
+    SiteSetting.default_locale = "en"
     visit "/"
     expect(page).to have_css("html[lang='en']")
     expect(page).to have_css(

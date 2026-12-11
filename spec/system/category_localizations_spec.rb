@@ -147,6 +147,8 @@ describe "Category Localizations" do
 
       describe "when editing a category with localizations" do
         it "loads the saved locale and lets the user delete a localization" do
+          # The category's locale is only offered while it is the site language.
+          SiteSetting.default_locale = "en"
           expect(CategoryLocalization.where(category_id: category.id).count).to eq(2)
           category_page.visit_edit_localizations(category)
 

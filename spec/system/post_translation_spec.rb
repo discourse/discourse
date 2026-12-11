@@ -21,6 +21,7 @@ describe "Post translations" do
 
   before do
     SiteSetting.default_locale = "en"
+    I18n.locale = :en
     SiteSetting.content_localization_supported_locales = "fr|es|pt_BR"
     SiteSetting.post_menu =
       "read|like|copyLink|flag|edit|bookmark|delete|admin|reply|addTranslation"

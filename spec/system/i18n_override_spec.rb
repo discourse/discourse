@@ -3,11 +3,12 @@
 describe "I18n translation overrides" do
   describe "module-scope i18n() lookups" do
     fab!(:theme) { Fabricate(:theme, name: "Test Theme") }
-    fab!(:translation_override) do
-      TranslationOverride.upsert!("en", "js.topic.create", "Overridden at module scope")
-    end
-
     before do
+      TranslationOverride.upsert!(
+        SiteSetting.default_locale,
+        "js.topic.create",
+        "Overridden at module scope",
+      )
       theme.set_field(
         target: :extra_js,
         type: :js,
@@ -35,8 +36,9 @@ describe "I18n translation overrides" do
 
   describe "overrides" do
     before do
-      TranslationOverride.upsert!("en", "js.dates.tiny.half_a_minute", "override for js key")
-      TranslationOverride.upsert!("en", "admin_js.admin.title", "override for admin_js key")
+      locale = SiteSetting.default_locale
+      TranslationOverride.upsert!(locale, "js.dates.tiny.half_a_minute", "override for js key")
+      TranslationOverride.upsert!(locale, "admin_js.admin.title", "override for admin_js key")
     end
 
     it "applies overrides to js and admin_js keys" do
