@@ -60,7 +60,7 @@ module DiscourseAi
 
         if existing_tool && force_update
           initial_attributes = existing_tool.attributes.dup
-          if update_tool_with_optional_bindings(existing_tool)
+          if update_tool_with_optional_bindings(existing_tool, context: %i[update import])
             log_ai_tool_update(existing_tool, initial_attributes)
             render_serialized(existing_tool, AiCustomToolSerializer)
           else
@@ -70,7 +70,7 @@ module DiscourseAi
           ai_tool = AiTool.new(ai_tool_params)
           ai_tool.created_by_id = current_user.id
 
-          if save_tool_with_optional_bindings(ai_tool)
+          if save_tool_with_optional_bindings(ai_tool, context: %i[create import])
             log_ai_tool_creation(ai_tool)
             render_serialized(ai_tool, AiCustomToolSerializer, status: :created)
           else
@@ -296,9 +296,9 @@ module DiscourseAi
         }
       end
 
-      def save_tool_with_optional_bindings(ai_tool)
+      def save_tool_with_optional_bindings(ai_tool, context: nil)
         AiTool.transaction do
-          ai_tool.save!
+          ai_tool.save!(context:)
           apply_secret_bindings!(ai_tool) if secret_bindings_supplied?
         end
         true
@@ -310,9 +310,10 @@ module DiscourseAi
         false
       end
 
-      def update_tool_with_optional_bindings(ai_tool)
+      def update_tool_with_optional_bindings(ai_tool, context: nil)
         AiTool.transaction do
-          ai_tool.update!(ai_tool_params)
+          ai_tool.assign_attributes(ai_tool_params)
+          ai_tool.save!(context:)
           if secret_bindings_supplied?
             apply_secret_bindings!(ai_tool)
           else

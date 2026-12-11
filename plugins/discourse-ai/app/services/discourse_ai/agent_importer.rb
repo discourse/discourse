@@ -175,7 +175,7 @@ module DiscourseAi
           t.script = tool_data["script"]
           t.summary = tool_data["summary"]
           t.created_by ||= Discourse.system_user
-          t.save!
+          t.save!(context: [t.new_record? ? :create : :update, :import])
           t.prune_orphan_bindings! if overwrite
         end
 

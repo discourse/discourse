@@ -233,6 +233,7 @@ class AiTool < ActiveRecord::Base
   def validate_parameter_item_types
     return unless parameters.is_a?(Array)
 
+    importing = Array(validation_context).include?(:import)
     parameters.each do |param|
       next if !param.is_a?(Hash) || param["item_type"].nil?
       if param["type"] == "array"
@@ -240,6 +241,8 @@ class AiTool < ActiveRecord::Base
         supported_types =
           DiscourseAi::Completions::ToolDefinition::ParameterDefinition::ALLOWED_TYPES
         if item_type == "array"
+          next if importing
+
           # preserve existing declarations without adding new schemas with untyped nested items
           if Array(parameters_in_database).any? { |saved|
                saved.is_a?(Hash) &&

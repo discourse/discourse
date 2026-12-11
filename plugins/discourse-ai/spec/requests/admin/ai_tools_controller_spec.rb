@@ -97,7 +97,9 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
         name: "Imported Tool",
         tool_name: "imported_tool",
         description: "An imported test tool",
-        parameters: [{ name: "query", type: "string", description: "perform a search" }],
+        parameters: [
+          { name: "groups", type: "array", item_type: "array", description: "Search groups" },
+        ],
         script: "function invoke(params) { return params; }",
         summary: "Imported tool summary",
       }
@@ -115,6 +117,9 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       expect(response).to have_http_status(:created)
       expect(response.parsed_body["ai_tool"]["name"]).to eq("Imported Tool")
       expect(response.parsed_body["ai_tool"]["tool_name"]).to eq("imported_tool")
+      expect(response.parsed_body["ai_tool"]["parameters"]).to eq(
+        import_attributes[:parameters].as_json,
+      )
     end
 
     it "returns conflict error when tool with same tool_name exists without force" do
@@ -168,6 +173,7 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       existing_tool.reload
       expect(existing_tool.name).to eq("Imported Tool")
       expect(existing_tool.description).to eq("An imported test tool")
+      expect(existing_tool.parameters).to eq(import_attributes[:parameters].as_json)
     end
 
     it "prunes orphan bindings when force import changes contracts" do

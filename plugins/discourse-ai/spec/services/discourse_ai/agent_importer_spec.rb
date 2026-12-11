@@ -21,9 +21,17 @@ RSpec.describe DiscourseAi::AgentImporter do
         )
       end
 
-      let!(:export_json) { DiscourseAi::AgentExporter.new(agent: ai_agent).export }
-
-      it "creates the agent and its custom tool" do
+      it "creates the agent and restores its custom tool with legacy nested parameters" do
+        legacy_parameters = [
+          {
+            "name" => "groups",
+            "description" => "Search groups",
+            "type" => "array",
+            "item_type" => "array",
+          },
+        ]
+        ai_tool.update_column(:parameters, legacy_parameters)
+        export_json = DiscourseAi::AgentExporter.new(agent: ai_agent).export
         ai_agent.destroy
         ai_tool.destroy
 
@@ -40,6 +48,7 @@ RSpec.describe DiscourseAi::AgentImporter do
         expect(imported_tool.tool_name).to eq("giphy_search")
         expect(imported_tool.name).to eq("Giphy Searcher")
         expect(imported_tool.secret_contracts).to eq([{ "alias" => "giphy_api_key" }])
+        expect(imported_tool.parameters).to eq(legacy_parameters)
       end
     end
 
