@@ -583,6 +583,15 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       expect(response.parsed_body["concepts"]).to be_empty
     end
 
+    it "returns top topics for a concept, including its descendants" do
+      get "/admin/plugins/discourse-ai/ai-concepts/activity.json",
+          params: {
+            concept_id: parent_concept.id,
+          }
+
+      expect(response.parsed_body.dig("top_topics", "views").map { |t| t["id"] }).to eq([topic.id])
+    end
+
     it "is admin only" do
       sign_in(user)
       get "/admin/plugins/discourse-ai/ai-concepts/activity.json"

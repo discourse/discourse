@@ -45,6 +45,8 @@ export default class AiConceptsActivityMap extends Component {
   @tracked selectedId = null;
   @tracked data = null;
   @tracked loading = true;
+  @tracked topTopics = null;
+  @tracked loadingTopTopics = false;
   @tracked zoom = 1;
   @tracked pan = { x: 0, y: 0 };
 
@@ -178,7 +180,6 @@ export default class AiConceptsActivityMap extends Component {
     if (!concept) {
       return null;
     }
-    const topics = new Map(this.data.topics.map((t) => [t.id, t]));
     const segments = sentimentSegments(concept);
     const neighborIds = this.data.neighbors
       .filter((n) => n.a === concept.id || n.b === concept.id)
@@ -199,12 +200,21 @@ export default class AiConceptsActivityMap extends Component {
           similarity: n.similarity,
         }))
         .filter((c) => c.id),
-      topTopics: concept.top_topic_ids[this.metric].map((id) => topics.get(id)),
+      topTopics: this.topTopics?.[this.metric] || [],
       sentimentBar: segments.map((s) => ({
         key: s.key,
         style: trustHTML(`width: ${(s.share * 100).toFixed(1)}%`),
       })),
       filterUrl: `/filter?q=${encodeURIComponent(`concept:${concept.slug || concept.name}`)}`,
+    };
+  }
+
+  get filterParams() {
+    return {
+      start_date: this.fromDate.format("YYYY-MM-DD"),
+      end_date: this.toDate.format("YYYY-MM-DD"),
+      category_ids: this.categories.map((c) => c.id),
+      group_id: this.groupId,
     };
   }
 
@@ -221,7 +231,16 @@ export default class AiConceptsActivityMap extends Component {
     if (isParent) {
       return { text: node.name, y: -node.r - 6, className: "--parent" };
     }
-    const inner = 2 * (node.r - ring) * 0.92;
+    if (node.id === this.selectedId) {
+      return {
+        text: node.name,
+        y: 4,
+        size: trustHTML("font-size: 13px"),
+        className: "--leaf --selected",
+      };
+    }
+    // Labels may spill a little past the inner ring; the halo keeps them legible.
+    const inner = 2 * (node.r - ring) * 1.2;
     const size = Math.max(7, Math.min(12, inner / (node.name.length * 0.52)));
     const fit = Math.floor(inner / (size * 0.52));
     if (fit < 4) {
@@ -247,18 +266,12 @@ export default class AiConceptsActivityMap extends Component {
     try {
       this.data = await ajax(
         "/admin/plugins/discourse-ai/ai-concepts/activity.json",
-        {
-          data: {
-            start_date: this.fromDate.format("YYYY-MM-DD"),
-            end_date: this.toDate.format("YYYY-MM-DD"),
-            category_ids: this.categories.map((c) => c.id),
-            group_id: this.groupId,
-          },
-        }
+        { data: this.filterParams }
       );
       if (this.selectedId && !this.conceptsById.has(this.selectedId)) {
         this.selectedId = null;
       }
+      this.loadTopTopics();
       this.resetView();
     } catch (e) {
       popupAjaxError(e);
@@ -308,6 +321,37 @@ export default class AiConceptsActivityMap extends Component {
   select(id, event) {
     event?.stopPropagation();
     this.selectedId = id;
+    this.loadTopTopics();
+  }
+
+  @action
+  selectWithKeyboard(id, event) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      this.select(id, event);
+    }
+  }
+
+  async loadTopTopics() {
+    this.topTopics = null;
+    const id = this.selectedId;
+    if (!id) {
+      return;
+    }
+    this.loadingTopTopics = true;
+    try {
+      const result = await ajax(
+        "/admin/plugins/discourse-ai/ai-concepts/activity.json",
+        { data: { ...this.filterParams, concept_id: id } }
+      );
+      if (this.selectedId === id) {
+        this.topTopics = result.top_topics;
+      }
+    } catch (e) {
+      popupAjaxError(e);
+    } finally {
+      this.loadingTopTopics = false;
+    }
   }
 
   @action
@@ -465,12 +509,20 @@ export default class AiConceptsActivityMap extends Component {
                 </g>
                 {{#each this.layout.nodes as |node|}}
                   <g
+                    aria-label={{node.name}}
+                    aria-pressed={{if
+                      (eq node.state "selected")
+                      "true"
+                      "false"
+                    }}
                     class="ai-concepts-activity__node --depth-{{node.depth}}
                       {{if node.state (concat '--' node.state)}}"
                     data-concept-id={{node.id}}
                     role="button"
+                    tabindex="0"
                     transform={{node.transform}}
                     {{on "click" (fn this.select node.id)}}
+                    {{on "keydown" (fn this.selectWithKeyboard node.id)}}
                   >
                     <title>{{node.name}}</title>
                     <circle
@@ -611,7 +663,9 @@ export default class AiConceptsActivityMap extends Component {
                     </div>
                   {{/if}}
 
-                  {{#if this.selected.topTopics.length}}
+                  {{#if this.loadingTopTopics}}
+                    <div class="spinner small"></div>
+                  {{else if this.selected.topTopics.length}}
                     <h4>{{i18n
                         "discourse_ai.concepts.activity.top_topics"
                       }}</h4>

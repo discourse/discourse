@@ -53,13 +53,19 @@ module DiscourseAi
         start_date = parse_date(params[:start_date])&.beginning_of_day || (end_date - 28.days)
         raise Discourse::InvalidParameters.new(:start_date) if start_date >= end_date
 
-        render json:
-                 DiscourseAi::InferredConcepts::ActivityMap.new(
-                   start_date: start_date,
-                   end_date: end_date,
-                   category_ids: params[:category_ids],
-                   group_id: params[:group_id],
-                 ).call
+        map =
+          DiscourseAi::InferredConcepts::ActivityMap.new(
+            start_date: start_date,
+            end_date: end_date,
+            category_ids: params[:category_ids],
+            group_id: params[:group_id],
+          )
+
+        if params[:concept_id].present?
+          render json: { top_topics: map.top_topics(params[:concept_id]) }
+        else
+          render json: map.call
+        end
       end
 
       def tree

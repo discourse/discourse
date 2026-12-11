@@ -692,12 +692,12 @@ module DiscourseAi
           else
             @categories.values.sample(random: @random)
           end
-        title = "#{leaf[:titles].sample(random: @random)} (##{index + 1})"
+        title = leaf[:titles].sample(random: @random)
         first_sentiment = sentiment_for(leaf, created_at)
         raw = <<~MD
           #{SENTIMENT_LINES[first_sentiment].sample(random: @random)}
 
-          This is about **#{leaf[:name].downcase}** (#{leaf[:parent].name.downcase}). #{title.sub(/ \(#\d+\)\z/, "")}.
+          This is about **#{leaf[:name].downcase}** (#{leaf[:parent].name.downcase}). #{title}.
           #{concepts.drop(1).map { |c, _, _| "It also touches on #{c.name.downcase}." }.join(" ")}
         MD
 
