@@ -2,7 +2,6 @@
 
 class RemovePermanentUpcomingChangeSettings < ActiveRecord::Migration[8.1]
   SETTINGS = %w[
-    enable_simplified_category_creation
     enable_support_category_type_setup
     enable_new_defaults_for_trust_level_3_requirements
     reporting_improvements
