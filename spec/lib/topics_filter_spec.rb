@@ -178,6 +178,96 @@ RSpec.describe TopicsFilter do
 
       expect(filter.invalid_filters).to eq([])
     end
+
+    it "applies no more than the maximum number of filters and reports the rest" do
+      closed_topic = Fabricate(:topic, closed: true)
+      query = Array.new(20, "status:closed").join(" ")
+
+      filter = TopicsFilter.new(guardian: Guardian.new)
+      ids = filter.filter_from_query_string(query).pluck(:id)
+
+      expect(ids).to contain_exactly(closed_topic.id)
+      expect(filter.invalid_filters).to eq([])
+
+      filter = TopicsFilter.new(guardian: Guardian.new)
+      ids = filter.filter_from_query_string("#{query} status:unlisted -status:closed").pluck(:id)
+
+      expect(ids).to contain_exactly(closed_topic.id)
+      expect(filter.invalid_filters).to eq(%w[status:unlisted -status:closed])
+    end
+
+    it "counts every name of a filter that requires all of its names" do
+      usernames = [user, admin, *Fabricate.times(19, :user)].map(&:username)
+
+      filter = TopicsFilter.new(guardian: Guardian.new)
+      scope = filter.filter_from_query_string("users:#{usernames.first(20).join("+")}")
+
+      expect(scope.to_sql.scan("EXISTS").size).to eq(20)
+      expect(filter.invalid_filters).to eq([])
+
+      filter = TopicsFilter.new(guardian: Guardian.new)
+      scope = filter.filter_from_query_string("users:#{usernames.join("+")} status:open")
+
+      expect(scope.to_sql).not_to include("EXISTS")
+      expect(filter.invalid_filters).to eq(["users:#{usernames.join("+")}", "status:open"])
+    end
+
+    it "counts every comma-separated category slug as a separate filter" do
+      categories = Fabricate.times(20, :category)
+      included = Fabricate(:topic, category: categories.last)
+      outside = Fabricate(:topic)
+      within_limit = "category:#{categories.map(&:slug).join(",")}"
+
+      filter = TopicsFilter.new(guardian: Guardian.new)
+      ids = filter.filter_from_query_string(within_limit).pluck(:id)
+
+      expect(ids).to include(included.id)
+      expect(ids).not_to include(outside.id)
+      expect(filter.invalid_filters).to eq([])
+
+      over_limit = "#{within_limit},#{Fabricate(:category).slug}"
+
+      filter = TopicsFilter.new(guardian: Guardian.new)
+      ids = filter.filter_from_query_string(over_limit).pluck(:id)
+
+      expect(ids).to include(included.id, outside.id)
+      expect(filter.invalid_filters).to eq([over_limit])
+    end
+
+    it "counts every match-all term of a custom filter" do
+      Plugin::Instance.new.add_filter_custom_filter(
+        "custom-match-all",
+        &->(scope, values, _guardian) do
+          Array(values)
+            .flat_map { |value| value.to_s.split("+") }
+            .reduce(scope) do |relation, term|
+              relation.where(id: TopicTag.where(tag_id: term.to_i).select(:topic_id))
+            end
+        end
+      )
+
+      within_limit = "custom-match-all:#{(1..20).to_a.join("+")}"
+
+      filter = TopicsFilter.new(guardian: Guardian.new)
+      scope = filter.filter_from_query_string(within_limit)
+
+      expect(scope.to_sql.scan('FROM "topic_tags"').size).to eq(20)
+      expect(filter.invalid_filters).to eq([])
+
+      over_limit = "custom-match-all:#{(1..21).to_a.join("+")}"
+
+      filter = TopicsFilter.new(guardian: Guardian.new)
+      scope = filter.filter_from_query_string(over_limit)
+
+      expect(scope.to_sql).not_to include('FROM "topic_tags"')
+      expect(filter.invalid_filters).to eq([over_limit])
+
+      filter = TopicsFilter.new(guardian: Guardian.new)
+      scope = filter.filter_from_query_string("-#{over_limit}")
+
+      expect(scope.to_sql).not_to include('FROM "topic_tags"')
+      expect(filter.invalid_filters).to eq(["-#{over_limit}"])
+    end
   end
 
   describe "scope defaulting" do

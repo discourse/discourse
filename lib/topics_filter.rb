@@ -20,6 +20,14 @@ class TopicsFilter
   }.freeze
   private_constant :FILTER_ALIASES
 
+  # Query planning cost is superlinear in the number of subqueries and joins.
+  MAX_FILTERS = 20
+  private_constant :MAX_FILTERS
+
+  # These filters resolve every `,`-separated value with its own subquery.
+  COMMA_EXPANDING_FILTERS = %w[category].freeze
+  private_constant :COMMA_EXPANDING_FILTERS
+
   QUOTED_VALUE_PATTERN = '"[^"]*"|\'[^\']*\''
   private_constant :QUOTED_VALUE_PATTERN
 
@@ -75,13 +83,23 @@ class TopicsFilter
   BOOKMARKED_FILTERS = { "bookmarked-before" => :lteq, "bookmarked-after" => :gteq }.freeze
   private_constant :BOOKMARKED_FILTERS
 
-  def filter_from_query_string(query_string)
-    return @scope if query_string.blank?
+  def filter_from_query_string(query_string, in_subset: nil)
+    query_string = query_string.to_s
+    return @scope if query_string.blank? && in_subset.blank?
 
     filters = Hash.new { |hash, key| hash[key] = [] }
+    filters_count = 0
 
     query_string.scan(FILTER_EXTRACTION_PATTERN) do |key_prefix, key, value|
-      filters[FILTER_ALIASES[key] || key] << [key_prefix, value]
+      filter = FILTER_ALIASES[key] || key
+      filters_count += filter_conditions_count(filter, value)
+
+      if filters_count > MAX_FILTERS
+        invalid_filter!("#{key_prefix}#{key}:#{value}")
+        next
+      end
+
+      filters[filter] << [key_prefix, value]
     end
 
     negated_topic_scopes = []
@@ -102,6 +120,10 @@ class TopicsFilter
         matched_topics = apply_negated_filter(**filter_arguments(filter, [pair]))
         negated_topic_scopes << matched_topics if matched_topics
       end
+    end
+
+    if in_subset.present?
+      apply_filter(filter: "in", filter_values: [in_subset], key_prefixes: [nil])
     end
 
     negated_topic_scopes.each { |matched_topics| @scope = @scope.where.not(id: matched_topics) }
@@ -378,6 +400,12 @@ class TopicsFilter
 
   def invalid_filter!(token)
     @invalid_filters << token
+  end
+
+  def filter_conditions_count(filter, value)
+    count = value.count("+") + 1
+    count *= value.count(",") + 1 if COMMA_EXPANDING_FILTERS.include?(filter)
+    count
   end
 
   def unusable_value?(filter, value)
