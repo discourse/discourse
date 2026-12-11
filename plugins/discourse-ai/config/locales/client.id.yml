@@ -238,6 +238,14 @@ id:
           list_status:
             disabled: "Dinonaktifkan"
             active: "Aktif"
+        tool_groups:
+          users: "Pengguna"
+        tool_summary:
+          more: "+%{count} lainnya"
+        tools_modal:
+          description: "Deskripsi"
+          selected_count_label: "dipilih"
+          mcp_server_assigned: "Ditugaskan"
         name: "Nama"
         edit: "Ubah"
         export: "Ekspor"

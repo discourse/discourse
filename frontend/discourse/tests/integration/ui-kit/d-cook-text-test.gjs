@@ -5,6 +5,7 @@ import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import DCookText from "discourse/ui-kit/d-cook-text";
+import { registerHtmlDecorator } from "discourse/ui-kit/d-decorated-html";
 
 module("Integration | ui-kit | DCookText", function (hooks) {
   setupRenderingTest(hooks);
@@ -71,5 +72,21 @@ module("Integration | ui-kit | DCookText", function (hooks) {
 
     assert.strictEqual(heights.length, 1, "the height is reported once");
     assert.true(heights[0] > 0, "the reported height is the rendered height");
+  });
+
+  test("applies cooked-element decorators when @decorate is set", async function (assert) {
+    registerHtmlDecorator((element) =>
+      element.querySelector("em")?.classList.add("decorated")
+    );
+
+    await render(
+      <template>
+        <DCookText class="plain" @rawText="_foo_" />
+        <DCookText class="decorated-text" @decorate={{true}} @rawText="_foo_" />
+      </template>
+    );
+
+    assert.dom(".plain em").doesNotHaveClass("decorated");
+    assert.dom(".decorated-text em").hasClass("decorated");
   });
 });

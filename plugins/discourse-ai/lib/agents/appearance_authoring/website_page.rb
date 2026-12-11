@@ -303,6 +303,7 @@ module DiscourseAi
               url,
               timeout: [REQUEST_TIMEOUT, remaining].min,
               max_redirects: MAX_REDIRECTS,
+              default_user_agent: DiscourseAi::AiBot::USER_AGENT,
               headers: {
                 "Accept" => accept,
               },

@@ -83,4 +83,15 @@ acceptance("Discourse Footnote Plugin", function (needs) {
       .doesNotExist("removes the nested footnote-ref");
     assert.dom(TOOLTIP_SELECTOR).hasText("Nested content");
   });
+
+  test("numbers footnotes from the cooked markup", async function (assert) {
+    await visit("/t/-/45");
+
+    assert
+      .dom(".second .expand-footnote")
+      .hasAttribute("data-footnote-number", "1");
+    assert
+      .dom(".other .expand-footnote")
+      .hasAttribute("data-footnote-number", "2");
+  });
 });

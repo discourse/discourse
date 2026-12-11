@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import EmberObject, { computed } from "@ember/object";
 import { getOwner } from "@ember/owner";
+import { getApplication } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -8,6 +9,7 @@ import { block } from "discourse/blocks";
 import { BlockCondition, blockCondition } from "discourse/blocks/conditions";
 import { _INTERNAL_SOURCE_KEY, apiInitializer } from "discourse/lib/api";
 import { rollbackAllPrepends } from "discourse/lib/class-prepend";
+import { applyDeferredClassModifications } from "discourse/lib/deferred-class-modifications";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import {
   getBlockEntry,
@@ -24,6 +26,48 @@ import {
 
 module("Unit | Utility | plugin-api", function (hooks) {
   setupTest(hooks);
+
+  test("applies instance and static modifications to a late-loaded route", function (assert) {
+    const owner = getOwner(this);
+    const name = "route:late-plugin";
+    class LazyRoute extends EmberObject {}
+    const resolve = sinon.stub(getApplication().Resolver.prototype, "resolve");
+    resolve.callThrough();
+
+    try {
+      withPluginApi((api) => {
+        api.modifyClass(name, {
+          pluginId: "plugin-api-test",
+          instanceModification: true,
+        });
+        api.modifyClassStatic(name, {
+          pluginId: "plugin-api-test",
+          staticModification: true,
+        });
+      });
+
+      resolve.withArgs(name).returns(LazyRoute);
+      applyDeferredClassModifications();
+
+      const factory = owner.factoryFor(name);
+      assert.strictEqual(
+        factory?.class,
+        LazyRoute,
+        "resolves the loaded route"
+      );
+      assert.true(
+        owner.lookup(name)?.instanceModification,
+        "applies the instance modification"
+      );
+      assert.true(
+        factory?.class.staticModification,
+        "applies the static modification"
+      );
+    } finally {
+      owner.unregister(name);
+      resolve.restore();
+    }
+  });
 
   test("modifyClass works with classic Ember objects", function (assert) {
     // eslint-disable-next-line ember/no-classic-classes
@@ -357,6 +401,69 @@ module("Unit | Utility | plugin-api", function (hooks) {
         this.counterStub.calledWith("discourse.modify-class-model"),
         "does not trigger the deprecation"
       );
+    });
+  });
+
+  module("retired select-kit classes", function (nestedHooks) {
+    const DEPRECATION_ID = "discourse.select-kit-rollout.modify-class";
+
+    nestedHooks.beforeEach(function () {
+      disableRaiseOnDeprecation();
+      // the deprecations below are expected, keep them out of the test output
+      // and out of the counter
+      sinon.stub(console, "warn");
+      this.counterStub = sinon.stub(
+        DeprecationCounter.prototype,
+        "incrementCount"
+      );
+    });
+
+    nestedHooks.afterEach(function () {
+      enableRaiseOnDeprecation();
+    });
+
+    test("modifyClass deprecates a patch on a class core no longer renders", function (assert) {
+      withPluginApi((api) => {
+        api.modifyClass(
+          "component:notifications-button",
+          (Superclass) => class extends Superclass {}
+        );
+      });
+
+      assert.true(this.counterStub.calledWith(DEPRECATION_ID));
+    });
+
+    test("modifyClass deprecates a patch on a retired subclass", function (assert) {
+      withPluginApi((api) => {
+        api.modifyClass(
+          "component:tag-notifications-button",
+          (Superclass) => class extends Superclass {}
+        );
+      });
+
+      assert.true(this.counterStub.calledWith(DEPRECATION_ID));
+    });
+
+    test("modifyClassStatic deprecates a patch on a class core no longer renders", function (assert) {
+      withPluginApi((api) => {
+        api.modifyClassStatic("component:notifications-button", {
+          pluginId: "plugin-api-test",
+          retiredStaticProbe() {},
+        });
+      });
+
+      assert.true(this.counterStub.calledWith(DEPRECATION_ID));
+    });
+
+    test("does not deprecate a patch on a select-kit class core still renders", function (assert) {
+      withPluginApi((api) => {
+        api.modifyClass(
+          "component:combo-box",
+          (Superclass) => class extends Superclass {}
+        );
+      });
+
+      assert.false(this.counterStub.calledWith(DEPRECATION_ID));
     });
   });
 

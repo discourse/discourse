@@ -40,7 +40,7 @@ RSpec.describe "Share conversation" do
     Group.refresh_automatic_groups!
 
     cdp.allow_clipboard
-    page.execute_script("window.navigator.clipboard.writeText('')")
+    cdp.write_clipboard("")
   end
 
   it "can share a conversation with a agent user" do
@@ -60,8 +60,10 @@ RSpec.describe "Share conversation" do
       exact_text: I18n.t("js.discourse_ai.ai_bot.conversation_shared"),
     )
 
-    clip_text = cdp.read_clipboard
-    expect(clip_text).not_to eq("")
+    try_until_success do
+      clip_text = cdp.read_clipboard
+      expect(clip_text).not_to eq("")
+    end
 
     conversation = <<~TEXT.strip
       <details class='ai-quote' data-ai-generated='true'>
@@ -95,8 +97,10 @@ RSpec.describe "Share conversation" do
 
     find("#post_2 .post-action-menu__share-ai").click
 
-    clip_text = cdp.read_clipboard
-    expect(clip_text).not_to eq("")
+    try_until_success do
+      clip_text = cdp.read_clipboard
+      expect(clip_text).not_to eq("")
+    end
 
     conversation = <<~TEXT.strip
       <details class='ai-quote' data-ai-generated='true'>
@@ -117,7 +121,7 @@ RSpec.describe "Share conversation" do
 
     expect(conversation).to eq(clip_text)
 
-    page.execute_script("window.navigator.clipboard.writeText('')")
+    cdp.write_clipboard("")
 
     find("#post_6 .post-action-menu__share-ai").click
     find(".ai-share-modal__slider input").set("2")
@@ -127,8 +131,10 @@ RSpec.describe "Share conversation" do
       exact_text: I18n.t("js.discourse_ai.ai_bot.conversation_shared"),
     )
 
-    clip_text = cdp.read_clipboard
-    expect(clip_text).not_to eq("")
+    try_until_success do
+      clip_text = cdp.read_clipboard
+      expect(clip_text).not_to eq("")
+    end
 
     conversation = <<~TEXT.strip
       <details class='ai-quote' data-ai-generated='true'>

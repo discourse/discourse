@@ -150,6 +150,11 @@ vi:
           title: "Con quay"
         otp:
           title: "Mã xác thực một lần (OTP)"
+        pill:
+          neutral: "Ngày mai"
+          success: "Đã giao"
+          locked: "Chỉ đọc"
+          category_name: "Nhân viên"
         empty_state:
           title: "Trạng thái trống"
         tooltips:

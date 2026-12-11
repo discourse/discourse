@@ -211,6 +211,12 @@ nl:
     unknown_model: "Onbekend AI-model"
     tools:
       custom_name: "%{name} (aangepast)"
+      catalog_names:
+        create_category: "Categorie maken"
+        delete_category: "Categorie verwijderen"
+        edit_category: "Categorie bijwerken"
+        list_categories: "Categorieën weergeven"
+        list_tags: "Tags weergeven"
       presets:
         browse_web_jina:
           name: "Web surfen (jina.ai)"
@@ -365,7 +371,6 @@ nl:
       agents:
         cannot_delete_system_agent: "Systeemagenten kunnen niet worden verwijderd. Schakel deze in plaats daarvan uit."
         cannot_edit_system_agent: "Systeemagenten kunnen alleen worden hernoemd. Je kunt tools of systeemprompts niet bewerken. Je kunt ze wel uitschakelen en een kopie maken."
-        cannot_have_duplicate_tools: "Mag geen dubbele tools hebben"
         github_helper:
           name: "GitHub-helper"
           description: "AI-bot gespecialiseerd in het assisteren bij GitHub-gerelateerde taken en vragen"
@@ -743,6 +748,9 @@ nl:
         errors:
           tagging_disabled: "Tagging is niet ingeschakeld op deze site."
       edit_category:
+        errors:
+          not_found: "Categorie niet gevonden."
+      get_category:
         errors:
           not_found: "Categorie niet gevonden."
       set_category_permissions:

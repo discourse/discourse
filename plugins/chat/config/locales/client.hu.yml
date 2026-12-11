@@ -432,6 +432,7 @@ hu:
           other: "<span>%{commaSeparatedUsernames} és további %{count} a következővel reagált </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Eszköztár be/ki"
+        rich_text: "Részletes szövegszerkesztő"
         italic_text: "kiemelt szöveg"
         bold_text: "félkövér szöveg"
         code_text: "kódszöveg"

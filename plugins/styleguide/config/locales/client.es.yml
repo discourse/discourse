@@ -147,6 +147,11 @@ es:
           title: "Indicadores de carga"
         otp:
           title: "OTP"
+        pill:
+          neutral: "Mañana"
+          success: "Entregado"
+          locked: "Solo lectura"
+          category_name: "Personal"
         empty_state:
           title: "Estado vacío"
         tooltips:

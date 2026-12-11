@@ -645,7 +645,10 @@ pl_PL:
           many: "<span>%{commaSeparatedUsernames} i %{count} inni zareagowali za pomocą </span>:%{emoji}:"
           other: "<span>%{commaSeparatedUsernames} i %{count} inni zareagowali za pomocą </span>:%{emoji}:"
       composer:
+        formatting: "Formatowanie"
         toggle_toolbar: "Przełącz pasek narzędzi"
+        formatting_bar: "Pasek formatowania"
+        rich_text: "Tekst sformatowany"
         italic_text: "wyróżniony tekst"
         bold_text: "pogrubiony tekst"
         code_text: "kod"
@@ -963,6 +966,7 @@ pl_PL:
           composer_bold: "%{shortcut} Pogrubienie (tylko kompozytor)"
           composer_italic: "%{shortcut} Kursywa (tylko kompozytor)"
           composer_code: "%{shortcut} Kod (tylko kompozytor)"
+          composer_formatting_bar: "%{shortcut} Przełącz pasek formatowania (tylko kompozytor)"
           drawer_toggle: "%{shortcut} Przełącz szufladę czatu"
           drawer_close: "%{shortcut} Zamknij szufladę czatu"
           mark_all_channels_read: "%{shortcut} Zaznacz wszystkie kanały jako przeczytane"

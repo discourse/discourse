@@ -21,6 +21,10 @@ pt_BR:
         go: "Ir"
       fold:
         to: "para"
+      liquid:
+        sections:
+          tags: "etiquetas"
+          filters: "Filtros"
     user_api_key:
       title: 'Autorizar "%{application_name}"'
       authorize: "Autorizar"
@@ -62,6 +66,7 @@ pt_BR:
         access_permission_editor: "Editor(a)"
         access_permission_owner: "Proprietário(a)"
         access_permission_remove: "Remover"
+        grantee_removed: "Removeu %{name}"
     carousel:
       go_to_slide: "Ir para o slide %{index}"
       previous: "Slide anterior"
@@ -273,8 +278,6 @@ pt_BR:
         name: Polonês
       pt:
         name: Português
-      pt_BR:
-        name: Português
       ro:
         name: Romeno
       ru:
@@ -368,6 +371,7 @@ pt_BR:
       removed: "Removeu %{label}"
       move_up: "Mover para cima"
       move_down: "Mover para baixo"
+      move_to: "mover para"
       position: "%{position} de %{total}"
     emails_are_disabled: "Todos os envios de e-mail foram desabilitados globalmente por um administrador. Nenhuma notificação por e-mail de qualquer tipo será enviada."
     emails_are_disabled_no_smtp: "O envio de e-mails está desativado porque nenhum servidor SMTP foi configurado. Não é possível enviar nenhum tipo de e-mail."
@@ -1508,6 +1512,21 @@ pt_BR:
         rate_limit_error: "Arquivos de conta podem ser baixados somente uma vez por dia, tente novamente amanhã."
       new_private_message: "Nova mensagem"
       private_message: "Mensagem"
+      profile_page:
+        visits: "Acessos"
+        visit_days:
+          one: "%{formatted_number} dia"
+          other: "%{formatted_number} dias"
+        topics_started: "Tópicos iniciados"
+        replies: "Respostas"
+        more_groups: "mais %{count}"
+        trust_level: "Nível de confiança"
+        featured_topic_replies:
+          one: "%{formatted_number} resposta"
+          other: "%{formatted_number} respostas"
+        featured_topic_likes:
+          one: "%{formatted_number} curtida"
+          other: "%{formatted_number} curtidas"
       private_messages: "Mensagens"
       upcoming_changes:
         title: "Alterações previstas"
@@ -2978,10 +2997,6 @@ pt_BR:
       publishing: "Publicando tópico…"
     gifs:
       powered_by: "Desenvolvido por Klipy"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Metadados"
     composer:
       autocomplete:
         username_missing: "Nome de usuário(a) ausente no resultado do preenchimento automático selecionado."
@@ -4455,6 +4470,7 @@ pt_BR:
     category:
       none: "(sem categoria)"
       all: "Todas as categorias"
+      choose: "Categoria…"
       edit: "Editar"
       edit_title: "Editar esta categoria"
       edit_dialog_title: "Editar: %{categoryName}"

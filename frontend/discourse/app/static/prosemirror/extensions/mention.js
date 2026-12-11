@@ -2,11 +2,9 @@ import { mentionRegex } from "pretty-text/mentions";
 import { ajax } from "discourse/lib/ajax";
 import { uniqueItemsFromArray } from "discourse/lib/array-tools";
 import getURL from "discourse/lib/get-url";
+import { escapeExpression } from "discourse/lib/utilities";
 import { isBoundary } from "discourse/static/prosemirror/lib/markdown-it";
 import { i18n } from "discourse-i18n";
-
-const VALID_MENTIONS = new Set();
-const INVALID_MENTIONS = new Set();
 
 function unicodeEnabled({ getContext }) {
   return getContext().siteSettings.unicodeUsernames;
@@ -16,10 +14,12 @@ const resolvedMentionRegex = mentionRegex(unicodeEnabled);
 
 /** @type {RichEditorExtension} */
 const extension = {
+  markdownFeatures: ["mentions"],
   nodeSpec: {
     mention: {
       attrs: { name: {} },
       inline: true,
+      leafText: (node) => `@${node.attrs.name}`,
       group: "inline",
       draggable: true,
       selectable: false,
@@ -108,62 +108,69 @@ const extension = {
     return new Plugin({
       key,
       view() {
+        const validity = new Map();
         return {
-          update(view) {
-            this.processMentionNodes(view);
+          update(view, previousState) {
+            if (view.state.doc !== previousState.doc) {
+              this.processMentionNodes(view);
+            }
           },
-          processMentionNodes(view) {
-            const mentionNames = [];
-            const mentionNodes = [];
-            const hereMention =
-              getContext().siteSettings.here_mention.toLowerCase();
-
-            if (this._processingMentionNodes) {
+          async processMentionNodes(view) {
+            if (this.processing) {
               return;
             }
 
-            this._processingMentionNodes = true;
-
-            view.state.doc.descendants((node, pos) => {
-              if (node.type.name !== "mention") {
-                return;
-              }
-
-              const name = node.attrs.name;
-              mentionNames.push(name);
-              mentionNodes.push({ name, node, pos });
-            });
-
-            // process in reverse to avoid issues with position shifts
-            mentionNodes.sort((a, b) => b.pos - a.pos);
-
-            const invalidateMentions = async () => {
-              await fetchMentions(mentionNames, getContext());
-
-              for (const mentionNode of mentionNodes) {
-                const { name, node, pos } = mentionNode;
-
-                const lowerName = name.toLowerCase();
-                if (
-                  VALID_MENTIONS.has(lowerName) ||
-                  hereMention === lowerName
-                ) {
-                  continue;
+            this.processing = true;
+            try {
+              let doc;
+              do {
+                doc = view.state.doc;
+                const names = [];
+                doc.descendants((node) => {
+                  if (node.type.name === "mention") {
+                    names.push(node.attrs.name);
+                  }
+                });
+                if (!names.length) {
+                  return;
                 }
 
-                // insert invalid mentions as text nodes
-                const textNode = view.state.schema.text(`@${name}`);
-                view.dispatch(
-                  view.state.tr
-                    .replaceWith(pos, pos + node.nodeSize, textNode)
-                    .setMeta("addToHistory", false)
-                );
-              }
-            };
+                const context = getContext();
+                await fetchMentions(names, context, validity);
+                if (view.isDestroyed) {
+                  return;
+                }
 
-            invalidateMentions().then(() => {
-              this._processingMentionNodes = false;
-            });
+                const everyone = [
+                  context.siteSettings.here_mention,
+                  ...(context.globalMentions ?? []),
+                ].map((name) => name.toLowerCase());
+                const tr = view.state.tr;
+                // Edits during the lookup may have moved or replaced mentions.
+                view.state.doc.descendants((node, pos) => {
+                  if (node.type.name !== "mention") {
+                    return;
+                  }
+                  const name = node.attrs.name.toLowerCase();
+                  if (
+                    !everyone.includes(name) &&
+                    validity.get(name) === false
+                  ) {
+                    const start = tr.mapping.map(pos);
+                    tr.replaceWith(
+                      start,
+                      start + node.nodeSize,
+                      view.state.schema.text(`@${node.attrs.name}`)
+                    );
+                  }
+                });
+                if (tr.docChanged) {
+                  view.dispatch(tr.setMeta("addToHistory", false));
+                }
+              } while (doc !== view.state.doc);
+            } finally {
+              this.processing = false;
+            }
           },
         };
       },
@@ -171,11 +178,11 @@ const extension = {
   },
 };
 
-async function fetchMentions(names, context) {
+async function fetchMentions(names, context, validity) {
   // only fetch new mentions that are not already validated
   names = uniqueItemsFromArray(names).filter((name) => {
     const lower = name.toLowerCase();
-    return !VALID_MENTIONS.has(lower) && !INVALID_MENTIONS.has(lower);
+    return !validity.has(lower);
   });
 
   if (!names.length) {
@@ -189,13 +196,14 @@ async function fetchMentions(names, context) {
   names.forEach((name) => {
     const lowerName = name.toLowerCase();
 
-    if (response.users.includes(lowerName) || response.groups[lowerName]) {
-      VALID_MENTIONS.add(lowerName);
-    } else {
-      INVALID_MENTIONS.add(lowerName);
-    }
+    validity.set(
+      lowerName,
+      response.users.includes(lowerName) || !!response.groups[lowerName]
+    );
 
-    checkMentionWarning(name, response, context);
+    if (context.onMentionWarning) {
+      checkMentionWarning(name, response, context);
+    }
   });
 }
 
@@ -207,17 +215,18 @@ function checkMentionWarning(name, response, context) {
   );
   const lowerName = name.toLowerCase();
   const group = response.groups[lowerName];
+  name = escapeExpression(name);
 
   let reason;
   let body;
 
   if (hereCount > 0) {
     body = i18n(`composer.here_mention`, {
-      here: context.siteSettings.here_mention,
+      here: escapeExpression(context.siteSettings.here_mention),
       count: hereCount,
     });
   } else if (response.users.includes(lowerName)) {
-    reason = response.user_reasons?.[lowerName];
+    reason = escapeExpression(response.user_reasons?.[lowerName]);
 
     if (reason) {
       body = i18n(`composer.cannot_see_mention.${reason}`, {
@@ -227,7 +236,7 @@ function checkMentionWarning(name, response, context) {
   } else if (group) {
     const userCount = group.user_count || 0;
     const notifiedCount = group.notified_count || 0;
-    reason = response.group_reasons?.[lowerName];
+    reason = escapeExpression(response.group_reasons?.[lowerName]);
 
     const groupLink = getURL(`/g/${name}/members`);
 
@@ -257,11 +266,7 @@ function checkMentionWarning(name, response, context) {
   }
 
   if (body) {
-    context.appEvents.trigger("composer-messages:create", {
-      extraClass: "custom-body",
-      templateName: "education",
-      body,
-    });
+    context.onMentionWarning(body);
   }
 }
 

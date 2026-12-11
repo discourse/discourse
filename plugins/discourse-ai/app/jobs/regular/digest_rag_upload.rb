@@ -5,6 +5,7 @@ module Jobs
     CHUNK_SIZE = 1024
     CHUNK_OVERLAP = 64
     MAX_FRAGMENTS = 100_000
+    RetryDigest = Class.new(StandardError)
 
     # TODO(roman): Add a way to automatically recover from errors, resulting in unindexed uploads.
     def execute(args)
@@ -16,10 +17,9 @@ module Jobs
       vector_rep = DiscourseAi::Embeddings::Vector.instance
 
       tokenizer = vector_rep.tokenizer
-      chunk_tokens = target.rag_chunk_tokens
-      overlap_tokens = target.rag_chunk_overlap_tokens
 
-      fragment_ids = RagDocumentFragment.where(target:, upload:).pluck(:id)
+      fragments = RagDocumentFragment.where(target:, upload:)
+      fragment_ids = fragments.pluck(:id)
 
       # Check if this is the first time we process this upload.
       if fragment_ids.empty?
@@ -28,15 +28,14 @@ module Jobs
 
         RagDocumentFragment.publish_status(upload, { total: 0, indexed: 0, left: 0 })
 
-        fragment_ids = []
         idx = 0
 
-        ActiveRecord::Base.transaction do
+        ActiveRecord::Base.transaction(requires_new: true) do
           chunk_document(
             file: document,
             tokenizer:,
-            chunk_tokens:,
-            overlap_tokens:,
+            chunk_tokens: target.rag_chunk_tokens,
+            overlap_tokens: target.rag_chunk_overlap_tokens,
           ) do |chunk, metadata|
             next if chunk.blank?
 
@@ -55,12 +54,16 @@ module Jobs
               break
             end
           end
+
+          validate_agent_digest!(target, fragments, fragment_ids.first) if target.is_a?(AiAgent)
         end
       end
 
       fragment_ids.each_slice(50) do |slice|
         Jobs.enqueue(:generate_rag_embeddings, fragment_ids: slice)
       end
+    rescue RetryDigest
+      Jobs.enqueue(:digest_rag_upload, upload_id: upload.id, target_id:, target_type:)
     rescue StandardError => error
       if upload.present? && target.present?
         RagDocumentSource.mark_indexing_failed(target:, upload:, error:)
@@ -71,6 +74,15 @@ module Jobs
     end
 
     private
+
+    def validate_agent_digest!(agent, fragments, first_fragment_id)
+      settings = AiAgent.where(id: agent.id).lock.pick(:rag_chunk_tokens, :rag_chunk_overlap_tokens)
+      raise RetryDigest unless settings == [agent.rag_chunk_tokens, agent.rag_chunk_overlap_tokens]
+
+      # A competing digest may have committed its own first fragment while we were chunking.
+      other_first_fragments = fragments.where(fragment_number: 1).where.not(id: first_fragment_id)
+      raise RetryDigest if RagDocumentFragment.uncached { other_first_fragments.exists? }
+    end
 
     def chunk_document(file:, tokenizer:, chunk_tokens:, overlap_tokens:)
       buffer = +""

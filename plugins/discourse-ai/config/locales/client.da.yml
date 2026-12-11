@@ -225,6 +225,22 @@ da:
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          moderation: "Moderation"
+          appearance: "Udseende"
+          users: "Brugere"
+        tool_summary:
+          more: "+%{count} mere"
+          fewer: "Vis færre"
+        tools_modal:
+          description: "Beskrivelse"
+          group: "Gruppe"
+          selected: "valgt (%{count})"
+          all_groups: "Alle grupper"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "valgte"
+          mcp_server_assigned: "Tildelt"
+          mcp_server_unassigned: "Ikke tildelt"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"
@@ -233,8 +249,6 @@ da:
         user: Bruger
         save: "Gem"
         enabled: "Aktiveret?"
-        mcp_tools_modal:
-          clear_all: "Ryd alle"
         allowed_groups: "Tilladte grupper"
         duplicate: "Dupliker"
         delete: "Slet"

@@ -4,7 +4,7 @@ module DiscourseMcp
   module Tools
     module SiteSettingSupport
       CREDENTIAL_NAME =
-        /(?:\A|_)(?:secret|token|password|passphrase|private_key|access_keys?|api_keys?|credentials?)(?:\z|_)/i
+        /(?:\A|_)(?:secret|token|password|passphrase|private_key|pem|access_keys?|api_keys?|credentials?)(?:\z|_)/i
       UNSUPPORTED_TYPES = %w[upload uploaded_image_list uploaded-image-list objects].freeze
       UPDATE_POLICIES = %i[
         settings_are_not_deprecated

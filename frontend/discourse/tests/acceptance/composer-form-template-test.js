@@ -9,6 +9,7 @@ import {
 import { test } from "qunit";
 import sinon from "sinon";
 import { cloneJSON } from "discourse/lib/object";
+import FormTemplate from "discourse/models/form-template";
 import TopicFixtures from "discourse/tests/fixtures/topic";
 import pretender, {
   parsePostData,
@@ -116,6 +117,21 @@ acceptance("Composer Form Template", function (needs) {
   });
   needs.pretender((server, helper) => {
     server.put("/u/kris.json", () => helper.response({ user: {} }));
+    server.post("/form-templates/render.json", (request) => {
+      const data = parsePostData(request.requestBody);
+      const { answers } = JSON.parse(data.form_template_data);
+      const labels = {
+        "full-name": "Full name",
+        description: "Description",
+        "activity-date": "Activity Date",
+        "md-description": "Description",
+        "other-field": "Other field",
+      };
+      const raw = Object.entries(answers)
+        .map(([id, value]) => (value ? `### ${labels[id]}\n${value}` : ""))
+        .join("\n\n");
+      return helper.response({ raw });
+    });
 
     server.get("/form-templates.json", () => {
       return helper.response({
@@ -204,6 +220,70 @@ acceptance("Composer Form Template", function (needs) {
       );
   });
 
+  test("does not submit while the form template has no fields to answer", async function (assert) {
+    let posted = false;
+    pretender.post("/form-templates/render.json", () =>
+      response({ raw: "## A heading from the output template" })
+    );
+    pretender.post("/posts", () => {
+      posted = true;
+      return response(200, {
+        success: true,
+        action: "create_post",
+        post: { id: 42, topic_id: 960, topic_slug: "x" },
+      });
+    });
+
+    await visit("/");
+    await click("#create-topic");
+    await fillIn("#reply-title", "A title that is long enough to be valid");
+    await fillIn(".form-template-field__input[name='full-name']", "John Smith");
+    await click(".toggle-minimize");
+
+    sinon.stub(FormTemplate, "findById").returns(new Promise(() => {}));
+    await click("#reply-control");
+    await click("#reply-control button.create");
+
+    assert.dom(".form-template-field").doesNotExist("the form has no fields");
+    assert.false(posted, "does not create a topic without the answers");
+  });
+
+  test("waits for the selected template before submitting its answers", async function (assert) {
+    const submissions = [];
+    pretender.post("/posts", (request) => {
+      const data = parsePostData(request.requestBody);
+      submissions.push(JSON.parse(data.form_template_data));
+      return response({
+        success: true,
+        action: "create_post",
+        post: { id: 42, topic_id: 960, topic_slug: "x" },
+      });
+    });
+
+    await visit("/");
+    await click("#create-topic");
+    await fillIn("#reply-title", "A title that is long enough to be valid");
+    await fillIn("[name='full-name']", "John Smith");
+
+    const pending = Promise.withResolvers();
+    sinon.stub(FormTemplate, "findById").returns(pending.promise);
+    const chooser = selectKit(".form-template-chooser");
+    await chooser.expand();
+    await chooser.selectRowByValue(2);
+    await click("#reply-control button.create");
+    assert.deepEqual(submissions, [], "the previous answers are not submitted");
+
+    pending.resolve({ form_template: FORM_TEMPLATES[1] });
+    await settled();
+    await fillIn("[name='activity-date']", "2026-01-12");
+    await click("#reply-control button.create");
+    assert.deepEqual(
+      submissions,
+      [{ id: 2, answers: { "activity-date": "2026-01-12" } }],
+      "only the selected template and its answers are submitted"
+    );
+  });
+
   test("Composer opens with the specified form template selected", async function (assert) {
     await visit("/");
 
@@ -244,7 +324,9 @@ acceptance("Composer Form Template", function (needs) {
 
     assert.strictEqual(currentURL(), "/", "the topic is not created");
     assert
-      .dom(".form-template-field__error")
+      .dom(
+        ".form-template-field > p.form-kit__errors.form-template-field__error"
+      )
       .exists("a validation error message is shown");
 
     assert
@@ -330,7 +412,15 @@ acceptance("Composer Form Template", function (needs) {
   test("preserves newlines from a composer field in the generated post body", async function (assert) {
     let capturedRaw;
     pretender.post("/posts", (request) => {
-      capturedRaw = parsePostData(request.requestBody).raw;
+      const data = parsePostData(request.requestBody);
+      capturedRaw = data.raw;
+      const structured = JSON.parse(data.form_template_data);
+      assert.strictEqual(structured.id, 3, "sends the selected template ID");
+      assert.strictEqual(
+        typeof structured.answers["md-description"],
+        "string",
+        "sends the answer independently of rendered raw"
+      );
       return response(200, {
         success: true,
         action: "create_post",
@@ -387,7 +477,9 @@ acceptance("Composer Form Template", function (needs) {
 
     assert.strictEqual(currentURL(), "/", "the topic is not created");
     assert
-      .dom(".form-template-field__error")
+      .dom(
+        ".form-template-field > p.form-kit__errors.form-template-field__error"
+      )
       .exists("a validation error message is shown");
   });
 });

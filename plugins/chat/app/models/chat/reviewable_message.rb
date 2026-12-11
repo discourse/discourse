@@ -64,13 +64,7 @@ module Chat
 
       if chat_message.deleted_at?
         build_action(actions, :agree_and_restore, icon: "far-eye", bundle: agree)
-        build_action(
-          actions,
-          :agree_and_keep_deleted,
-          icon: "thumbs-up",
-          bundle: agree,
-          dsa_classification_required: true,
-        )
+        build_action(actions, :agree_and_keep_deleted, icon: "thumbs-up", bundle: agree)
       else
         build_action(
           actions,
@@ -213,8 +207,7 @@ module Chat
 
     def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
       case action_id
-      when :agree_and_delete, :delete_and_agree, :delete_and_ignore, :agree_and_keep_deleted,
-           :agree_and_keep_hidden
+      when :agree_and_delete, :delete_and_agree, :delete_and_ignore, :agree_and_keep_hidden
         {
           decision_facts: "The flagged chat message was removed.",
           decision_visibility: ["DECISION_VISIBILITY_CONTENT_REMOVED"],

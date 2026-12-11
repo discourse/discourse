@@ -93,11 +93,12 @@
       width: auto;
     }
 
-    .form-kit__control-color-input {
+    .form-kit__control-color-input,
+    .d-color-input {
       gap: 0;
     }
 
-    .form-kit__control-color-input-prefix {
+    .d-color-input__prefix {
       flex: none;
       justify-content: center;
       inline-size: 2em;
@@ -112,7 +113,7 @@
       font-family: var(--d-font-family--monospace);
     }
 
-    .form-kit__control-color-picker-wrapper {
+    .d-color-input__picker-wrapper {
       margin-inline-start: var(--space-2);
     }
   }

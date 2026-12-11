@@ -68,10 +68,7 @@ module DiscourseChatIntegration::Provider::GroupmeProvider
         last_error_raised = {
           error_key: error_key,
           groupme_name: instance_name,
-          bot_id: bot_id,
-          request: req.body,
           response_code: response.code,
-          response_body: response.body,
         }
       end
     end

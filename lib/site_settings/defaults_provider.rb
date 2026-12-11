@@ -67,8 +67,8 @@ class SiteSettings::DefaultsProvider
   end
 
   def upcoming_change_override_metadata(setting_name)
-    upcoming_change_default_override =
-      @site_setting.upcoming_change_default_overrides[setting_name.to_sym]
+    setting_name = setting_name.to_sym
+    upcoming_change_default_override = @site_setting.upcoming_change_default_overrides[setting_name]
 
     if upcoming_change_default_override.blank? ||
          !@active_upcoming_change_overrides.include?(
@@ -78,7 +78,7 @@ class SiteSettings::DefaultsProvider
     end
 
     {
-      old_default: all_clean[setting_name].to_s,
+      old_default: @defaults[DEFAULT_LOCALE_SYM][setting_name].to_s,
       new_default: upcoming_change_default_override[:new_default].to_s,
       change_setting_name: upcoming_change_default_override[:upcoming_change].to_sym,
     }

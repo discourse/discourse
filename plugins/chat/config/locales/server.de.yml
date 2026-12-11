@@ -7,7 +7,10 @@
 de:
   site_settings:
     chat_separate_sidebar_mode: "Zeige separate Seitenleisten-Modi für Forum und Chat."
+    chat_thread_improvements: "Aktiviere direkte Antworten auf bestimmte Nachrichten in Chat-Threads und erlaube es, Thread-Antworten zurück in den Kanal zu übertragen."
     chat_pinned_messages: "Angeheftete Nachrichten in Chat-Kanälen aktivieren."
+    chat_allowed_groups: "Benutzer in diesen Gruppen können chatten, außer anonymen Benutzern, die den Chat nur ansehen können, wenn sie zu dieser Einstellung hinzugefügt werden. Das Hinzufügen anonymer Benutzer ermöglicht es Suchmaschinen außerdem, öffentliche Kanäle zu indexieren. Beachte, dass Administratoren und Moderatoren immer auf den Chat zugreifen können."
+    chat_channel_retention_days: "Chat-Nachrichten in regulären Kanälen werden so viele Tage lang aufbewahrt. Setze den Wert auf '0', um Nachrichten dauerhaft aufzubewahren. Wenn anonyme Benutzer den Chat ansehen können, verschwinden gelöschte Nachrichten mit der Zeit auch aus den Ergebnissen von Suchmaschinen. Eine kurze Aufbewahrungsdauer begrenzt daher, wie viel Chat-Verlauf über die Suche gefunden werden kann."
     chat_dm_retention_days: "Chat-Nachrichten in persönlichen Chat-Kanälen werden so viele Tage lang aufbewahrt. Auf „0“ setzen, um Nachrichten für immer aufzubewahren."
     chat_auto_silence_duration: "Anzahl der Minuten, für die Benutzer stummgeschaltet werden, wenn sie das Limit für die Erstellung von Chat-Nachrichten überschreiten. Auf „0“ setzen, um die automatische Stummschaltung zu deaktivieren."
     chat_allowed_messages_for_trust_level_0: "Anzahl der Nachrichten, die Benutzer mit Vertrauensstufe 0 in 30 Sekunden senden dürfen. Auf „0“ setzen, um das Limit zu deaktivieren."
@@ -22,11 +25,13 @@ de:
     chat_pinning_messages_allowed_groups: "Benutzer in diesen Gruppen dürfen Chatnachrichten in Kanälen, auf die sie Zugriff haben, anheften. Administratoren und Moderatoren können Chatnachrichten immer anheften. Jedes Mitglied eines Gruppenchats oder einer DN kann Nachrichten dort anheften."
     max_mentions_per_chat_message: "Maximale Anzahl von @name-Benachrichtigungen, die ein Benutzer in einer Chat-Nachricht verwenden kann."
     chat_max_direct_message_users: "Benutzer können nicht mehr als diese Anzahl anderer Benutzer hinzufügen, wenn sie eine neue Direktnachricht erstellen. Auf 0 setzen, um nur Nachrichten an sich selbst zuzulassen. Teammitglieder sind von dieser Einstellung ausgenommen."
+    chat_homepage_channel: "Der Kanal, auf dem Benutzer landen, wenn {{setting:default_homepage}} auf einen Chat-Kanal gesetzt ist. Benutzer, die keinen Zugriff auf den Kanal haben, sehen stattdessen den ersten Eintrag in {{setting:top_menu}}. Das gilt auch für anonyme Besucher, es sei denn, {{setting:chat_allowed_groups}} schließt anonyme Benutzer ein."
     chat_allow_archiving_channels: "Dem Team erlauben, Nachrichten zu einem Thema zu archivieren, wenn sie einen Kanal schließen."
     chat_editing_grace_period: "Für (n) Sekunden nach dem Senden eines Chats wird das Schlagwort „(bearbeitet)“ nicht in der Chat-Nachricht angezeigt."
     chat_editing_grace_period_max_diff_low_trust: "Maximale Anzahl von Zeichenänderungen, die innerhalb der Chat-Bearbeitungsfrist erlaubt sind. Wenn mehr geändert werden, wird das Schlagwort „(bearbeitet)“ in der Chat-Nachricht angezeigt (Vertrauensstufe 0 und 1)."
     chat_editing_grace_period_max_diff_high_trust: "Maximale Anzahl von Zeichenänderungen, die innerhalb der Chat-Bearbeitungsfrist erlaubt sind. Wenn mehr geändert werden, wird das Schlagwort „(bearbeitet)“ in der Chat-Nachricht angezeigt (Vertrauensstufe 2 und höher)."
     chat_preferred_index: "Bevorzugte Registerkarte beim Laden von /chat."
+    allow_chat_in_anonymous_mode: "Benutzern, die deine Website anonym durchsuchen, die Nutzung des Chats erlauben."
     errors:
       chat_default_channel: "Der Standard-Chat-Kanal muss ein öffentlicher Kanal sein."
       direct_message_enabled_groups_invalid: "Du musst mindestens eine Gruppe für diese Einstellung angeben. Wenn du nicht möchtest, dass andere Personen als Teammitglieder Direktnachrichten senden, wähle die Gruppe für Teammitglieder aus."
@@ -55,13 +60,23 @@ de:
         Besuche den Kanal unter %{channel_url}, um es erneut zu versuchen.
   chat:
     design_wizard_homepage_name: "Chat"
+    design_wizard_homepage_description: "Öffne den Kanal %{channel}, wenn Mitglieder deine Startseite besuchen."
     deleted_chat_username: gelöscht
     crawler:
       directory_title: "Chat-Kanäle"
       nav_title: "Chat"
+      last_activity: "Letzte Aktivität"
+      retention_notice:
+        one: "Nachrichten, die älter als %{count} Tag sind, werden gelöscht, außer angehefteten Nachrichten."
+        other: "Nachrichten, die älter als %{count} Tage sind, werden gelöscht, außer angehefteten Nachrichten."
+      messages_count:
+        one: "%{count} Nachricht"
+        other: "%{count} Nachrichten"
       members_count:
         one: "%{count} Mitglied"
         other: "%{count} Mitglieder"
+      thread_title: "Thread in %{channel}"
+      channel_day_title: "%{channel} – %{date}"
       thread_replies:
         one: "%{count} Antwort"
         other: "%{count} Antworten"
@@ -110,6 +125,7 @@ de:
       original_message_not_found: "Der Vorgänger der Nachricht, auf die du antwortest, kann nicht gefunden werden oder wurde gelöscht."
       thread_invalid_for_channel: "Der Thread ist nicht Teil des bereitgestellten Kanals."
       thread_does_not_match_parent: "Der Thread stimmt nicht mit der übergeordneten Nachricht überein."
+      broadcast_not_allowed: "Diese Nachricht kann nicht im Kanal angezeigt werden."
       invalid_direct_message: "Du bist nicht berechtigt, diese Direktnachricht zu erstellen."
       pin_limit_reached: "Dieser Kanal hat die maximale Anzahl angehefteter Nachrichten erreicht (%{limit})."
       message_already_pinned: "Diese Nachricht ist bereits angeheftet."
@@ -160,6 +176,10 @@ de:
         ignore:
           title: "Meldung ignorieren"
           description: "Entferne es aus der Warteschlange, ohne weitere Maßnahmen zu ergreifen."
+        unsilence_user:
+          title: "Stummschaltung des Verfassers aufheben"
+          description: "Hebt die Stummschaltung des Verfassers auf. Diese Meldung bleibt in der Warteschlange."
+          complete: "Stummschaltung des Verfassers aufgehoben."
       direct_messages:
         transcript_title: "Transkript früherer Nachrichten in %{channel_name}"
         transcript_body: "Um dir mehr Kontext zu geben, haben wir ein Transkript der vorherigen Nachrichten in dieser Unterhaltung beigefügt (bis zu zehn):\n\n%{transcript}"
@@ -250,11 +270,49 @@ de:
       default_deny_label: "ablehnen"
     errors:
       send_chat_message:
+        invalid_params: "Die Nachricht ist ungültig: %{errors}"
         channel_not_found: "Kanal nicht gefunden: %{channel_id}"
+        channel_blocked: "Beitrag im Kanal %{channel_id} nicht möglich: %{reason}"
+        failed: "Die Chat-Nachricht konnte nicht gesendet werden (fehlgeschlagener Schritt: %{step})."
+        recipient_blank: "Es wurden keine Empfänger-Benutzernamen angegeben."
+        recipient_staged: "„%{username}“ ist ein vorbereiteter Benutzer und kann den Chat nicht verwenden."
+        recipient_suspended: "„%{username}“ ist gesperrt und kann keine Direktnachrichten erhalten."
+        recipient_inactive: "„%{username}“ hat das Konto noch nicht aktiviert."
+        recipient_chat_disabled: "„%{username}“ hat den Chat in den Einstellungen deaktiviert."
+        recipient_cannot_chat: "„%{username}“ kann den Chat nicht verwenden, da der Benutzer keiner Gruppe angehört, die in der Einstellung „chat allowed groups“ zugelassen ist."
+        sender_anonymous: "Chat-Nachrichten können nicht anonym gesendet werden. Wähle einen Benutzer als Absender aus."
+        sender_chat_disabled: "Absender „%{sender}“ hat den Chat in den Einstellungen deaktiviert."
+        sender_cannot_chat: "Absender „%{sender}“ kann den Chat nicht verwenden, da er keiner Gruppe angehört, die in der Einstellung „chat allowed groups“ zugelassen ist."
+        sender_cannot_create_dm: "Absender „%{sender}“ darf keine Direktnachrichten senden (siehe Einstellung „direct message enabled groups“)."
+        sender_dms_disabled: "Absender „%{sender}“ hat persönliche Nachrichten in den Einstellungen deaktiviert."
+        sender_cannot_post: "Absender „%{sender}“ darf im Kanal %{channel_id} keine Beiträge verfassen."
+        sender_not_member: "Der Absender '%{sender}' ist kein Mitglied des Kanals %{channel_id}. Lass diesen Benutzer dem Kanal zuerst beitreten."
+        user_blocked: "„%{sender}“ kann keine Direktnachricht an „%{username}“ senden: %{reason}"
+        group_blocked: "„%{sender}“ kann keine Gruppen-Direktnachricht an %{usernames} senden: %{reason}"
       chat_approval:
         channel_not_found: "Chat-Nachricht fehlgeschlagen: Kanal „%{channel_id}“ wurde nicht gefunden."
         invalid_params: "Chat-Nachricht fehlgeschlagen: %{errors}"
+        channel_blocked: "Chat-Nachricht fehlgeschlagen: Im Kanal %{channel_id} kann kein Beitrag verfasst werden: %{reason}"
+        failed_step: "Chat-Nachricht fehlgeschlagen (fehlgeschlagener Schritt: %{step})."
         timeout_must_be_positive: "Die Zeitüberschreitungsdauer in Minuten muss größer als 0 sein."
+        invalid_timeout_action: "Ungültige Timeout-Aktion: %{action}."
+        buttons_required: "Mindestens eine Schaltfläche für die Chat-Genehmigung ist erforderlich."
+        too_many_buttons: "Die Chat-Genehmigung unterstützt höchstens %{max} Schaltflächen."
+        button_label_required: "Schaltfläche %{position} der Chat-Genehmigung benötigt eine Beschriftung."
+        button_label_too_long: "Die Beschriftung von Schaltfläche %{position} der Chat-Genehmigung darf höchstens %{max} Zeichen lang sein."
+        button_value_required: "Schaltfläche %{position} der Chat-Genehmigung benötigt einen Wert."
+        button_value_too_long: "Der Wert von Schaltfläche %{position} der Chat-Genehmigung darf höchstens %{max} Zeichen lang sein."
+        button_style_invalid: "Der Stil von Schaltfläche %{position} der Chat-Genehmigung muss einer der folgenden sein: %{styles}."
+        button_icon_too_long: "Das Symbol von Schaltfläche %{position} der Chat-Genehmigung darf höchstens %{max} Zeichen lang sein."
+    hints:
+      send_chat_message:
+        self_message: "Absender und Empfänger sind beide „%{username}“, daher wurde die Nachricht im persönlichen Chat gepostet."
+        preferences_bypassed: "„%{username}“ akzeptiert keine Direktnachrichten von „%{sender}“, die Nachricht wurde jedoch zugestellt, da der Absender zum Team gehört."
+    logs:
+      send_chat_message:
+        sent_to_channel: "Element %{item_index}: „%{sender}“ hat Nachricht %{message_id} an Kanal %{channel_id} gesendet."
+        sent_to_user: "Element %{item_index}: „%{sender}“ hat Nachricht %{message_id} an „%{username}“ gesendet."
+        sent_to_group: "Element %{item_index}: „%{sender}“ hat Nachricht %{message_id} an die Gruppen-Direktnachricht mit %{usernames} gesendet."
   reviewable_score_types:
     needs_review:
       title: "Überprüfung erforderlich"
@@ -332,3 +390,8 @@ de:
   category:
     cannot_delete:
       has_chat_channels: "Diese Kategorie kann nicht gelöscht werden, da sie Chat-Kanäle hat."
+  mcp:
+    oauth:
+      scopes:
+        chat_read: "Chat-Nachrichten in Kanälen lesen, die du sehen kannst"
+        chat_write: "Chat-Nachrichten senden"

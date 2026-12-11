@@ -2,6 +2,7 @@ import { click, fillIn, findAll, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import topicFixtures from "discourse/tests/fixtures/topic";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
   fakeTime,
@@ -10,6 +11,12 @@ import {
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
+
+function stubPrivateMessage(details) {
+  const topic = cloneJSON(topicFixtures["/t/12/1.json"]);
+  Object.assign(topic.details, details);
+  pretender.get("/t/12.json", () => response(topic));
+}
 
 acceptance("Topic - Edit timer", function (needs) {
   needs.user();
@@ -132,6 +139,7 @@ acceptance("Topic - Edit timer", function (needs) {
 
   test("schedule publish to category - visible for a PM", async function (assert) {
     updateCurrentUser({ moderator: true });
+    stubPrivateMessage({ can_convert_topic: true });
 
     await visit("/t/pm-for-testing/12");
     await click(".toggle-admin-menu");
@@ -267,6 +275,17 @@ acceptance("Topic - Edit timer", function (needs) {
       .exists("it show last custom because the custom date and time was valid");
 
     assert.dom("#tap_tile_last_custom").matchesText(/Nov 24, 10:30 am/g);
+  });
+
+  test("schedule publish to category - does not show for a PM the user can't convert", async function (assert) {
+    updateCurrentUser({ moderator: false, admin: false, trust_level: 4 });
+    stubPrivateMessage({ can_convert_topic: false });
+
+    await visit("/t/pm-for-testing/12");
+    await click(".toggle-admin-menu");
+    await click(".admin-topic-timer-update button");
+
+    assert.dnativeselect(".timer-type").hasNoOption("publish_to_category");
   });
 
   test("schedule publish to category - does not show for a public topic", async function (assert) {

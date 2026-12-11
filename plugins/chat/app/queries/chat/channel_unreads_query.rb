@@ -28,16 +28,17 @@ module Chat
 
       # The CTE picks the candidate channel set up front and resolves the
       # static per-channel filters (threading_enabled, muted, and
-      # last_read_message_id) into columns. The three LATERAL aggregates then
-      # run once per candidate, instead of three correlated subqueries each
-      # joining tables that explode with the user's full membership lists.
+      # last_read_message_id) into columns. Two LATERAL aggregates (unread_calc
+      # and watched_calc) run once per candidate, while unread_mentions is
+      # materialized once and aggregated via mention_counts instead of running
+      # Notification::Feed visibility checks inside a LATERAL per candidate channel.
       #
       # The unread_count aggregate is split into three additive pieces so the
       # planner can use index-friendly filters per piece, instead of an
       # OR-bag that forces a sequential scan over every message past
       # last_read_message_id (the previous bottleneck).
       sql = <<~SQL
-        WITH limited_channels AS (
+        WITH limited_channels AS MATERIALIZED (
           SELECT
             memberships.chat_channel_id,
             memberships.last_read_message_id,
@@ -48,11 +49,44 @@ module Chat
           WHERE memberships.user_id = :user_id
             AND memberships.chat_channel_id IN (:channel_ids)
           LIMIT :limit
+        ),
+        unread_mentions AS MATERIALIZED (
+          SELECT
+            #{::Notification::Feed.data_id("chat_channel_id")} AS chat_channel_id,
+            #{::Notification::Feed.data_id("chat_message_id")} AS chat_message_id
+          FROM (#{unread_mentions}) notifications
+          WHERE EXISTS (SELECT 1 FROM limited_channels)
+        ),
+        mention_counts AS (
+          SELECT
+            lc.chat_channel_id,
+            COUNT(*) AS cnt
+          FROM unread_mentions um
+          INNER JOIN limited_channels lc ON lc.chat_channel_id = um.chat_channel_id
+          INNER JOIN chat_messages cm ON cm.id = um.chat_message_id
+          LEFT JOIN chat_threads ct ON ct.id = cm.thread_id
+          LEFT JOIN user_chat_thread_memberships uctm
+                 ON uctm.thread_id = cm.thread_id AND uctm.user_id = :user_id
+          WHERE (
+            -- Mentions on a message in the channel stream, including replies
+            -- that render inline, are read via the channel's marker. Piece
+            -- (3) of unread_count below draws the same line.
+            ((cm.thread_id IS NULL
+               OR cm.broadcasted
+               OR cm.id = ct.original_message_id
+               OR (NOT lc.threading_enabled AND NOT ct.force))
+              AND cm.id > COALESCE(lc.last_read_message_id, 0))
+            -- Mentions inside a thread pane are read via the thread's marker.
+            OR (cm.thread_id IS NOT NULL
+              AND uctm.id IS NOT NULL
+              AND cm.id > COALESCE(uctm.last_read_message_id, 0))
+          )
+          GROUP BY lc.chat_channel_id
         )
         SELECT
           lc.chat_channel_id AS channel_id,
           CASE WHEN lc.muted THEN 0 ELSE COALESCE(unread_calc.cnt, 0) END AS unread_count,
-          COALESCE(mention_calc.cnt, 0) AS mention_count,
+          COALESCE(mc.cnt, 0) AS mention_count,
           COALESCE(watched_calc.cnt, 0) AS watched_threads_unread_count
         FROM limited_channels lc
         LEFT JOIN LATERAL (
@@ -99,29 +133,7 @@ module Chat
                 AND cm.user_id != :user_id
             ) AS cnt
         ) unread_calc ON true
-        LEFT JOIN LATERAL (
-          SELECT COUNT(*) AS cnt
-          FROM (#{unread_mentions}) notifications
-          INNER JOIN chat_messages cm ON cm.id = #{::Notification::Feed.data_id("chat_message_id")}
-          LEFT JOIN chat_threads ct ON ct.id = cm.thread_id
-          LEFT JOIN user_chat_thread_memberships uctm
-                 ON uctm.thread_id = cm.thread_id AND uctm.user_id = :user_id
-          WHERE #{::Notification::Feed.data_id("chat_channel_id")} = lc.chat_channel_id
-            AND (
-              -- Mentions on a message in the channel stream, including replies
-              -- that render inline, are read via the channel's marker. Piece
-              -- (3) of unread_count above draws the same line.
-              ((cm.thread_id IS NULL
-                 OR cm.broadcasted
-                 OR cm.id = ct.original_message_id
-                 OR (NOT lc.threading_enabled AND NOT ct.force))
-                AND cm.id > COALESCE(lc.last_read_message_id, 0))
-              -- Mentions inside a thread pane are read via the thread's marker.
-              OR (cm.thread_id IS NOT NULL
-                AND uctm.id IS NOT NULL
-                AND cm.id > COALESCE(uctm.last_read_message_id, 0))
-            )
-        ) mention_calc ON true
+        LEFT JOIN mention_counts mc ON mc.chat_channel_id = lc.chat_channel_id
         LEFT JOIN LATERAL (
           SELECT COUNT(*) AS cnt
           FROM chat_threads ct
@@ -138,6 +150,10 @@ module Chat
             AND cm.user_id != :user_id
             AND cm.deleted_at IS NULL
             AND cm.id > COALESCE(uctm.last_read_message_id, 0)
+            AND EXISTS (
+              SELECT 1 FROM chat_messages om
+              WHERE om.id = ct.original_message_id AND om.deleted_at IS NULL
+            )
         ) watched_calc ON true
       SQL
 

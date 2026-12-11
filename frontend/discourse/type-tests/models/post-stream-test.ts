@@ -145,6 +145,7 @@ stream.fetchNextWindow(1, false, function (loaded) {
 expectTypeOf(stream.refresh()).resolves.toEqualTypeOf<void>();
 stream.refresh({ nearPost: 3, forceLoad: true, refreshInPlace: true });
 stream.refresh({ nearPost: "3", cancelFilter: true });
+stream.refresh({ nested_view: true });
 expectTypeOf(stream.appendMore()).resolves.toEqualTypeOf<Post[] | undefined>();
 stream.prependMore({ beforePrepend: () => {} });
 stream.fillGapBefore(post, [1, 2]);

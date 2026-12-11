@@ -54,6 +54,9 @@ et:
             never: "Mitte kunagi"
           tree:
             components: "Komponendid"
+        pill:
+          neutral: "Homme"
+          category_name: "Meeskond"
         tooltips:
           description: "Kirjeldus"
           header: "Päis"

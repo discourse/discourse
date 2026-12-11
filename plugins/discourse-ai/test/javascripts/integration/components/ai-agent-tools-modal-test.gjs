@@ -1,5 +1,6 @@
 import {
   click,
+  fillIn,
   focus,
   render,
   settled,
@@ -55,6 +56,41 @@ module("Integration | Component | AiAgentToolsModal", function (hooks) {
     apply.isNotDisabled();
     await click(approval);
     apply.isDisabled();
+  });
+
+  test("checking all matches in an MCP group leaves other tools unchanged", async function (assert) {
+    const mcpServer = { id: 1, name: "HubSpot" };
+    this.model.tools = [
+      ...this.model.tools,
+      { id: "GetTopicProperties", name: "Get topic properties" },
+      { id: "mcp-1:get_properties", name: "Get properties", mcpServer },
+      { id: "mcp-1:search_properties", name: "Search properties", mcpServer },
+      { id: "mcp-1:create_record", name: "Create record", mcpServer },
+    ];
+    this.model.selection = ["ListCategories"];
+    this.model.onApply = (selection) => {
+      assert.deepEqual(selection.sort(), [
+        "ListCategories",
+        "mcp-1:get_properties",
+        "mcp-1:search_properties",
+      ]);
+      assert.step("applied");
+    };
+
+    await render(<template><ModalContainer /></template>);
+    this.owner.lookup("service:modal").show(AiAgentToolsModal, {
+      model: this.model,
+    });
+    await settled();
+
+    await click('[data-tool-group="mcp-1"]');
+    await fillIn('.ai-agent-tools-modal input[type="search"]', "properties");
+    await click(".ai-agent-tools-modal__group-checkbox input");
+    await click('[data-tools-view="selected"]');
+
+    assert.dom(".ai-agent-tools-modal__selected-table").includesText("HubSpot");
+    await click(".ai-agent-tools-modal__apply");
+    assert.verifySteps(["applied"]);
   });
 
   test("restoring the forced tool strategy clears the draft change", async function (assert) {

@@ -34,6 +34,10 @@ register_homepage(
 )
 
 after_initialize do
+  register_anonymous_cache_key :blogresponse do
+    Blog::AnonymousResponses.cache_key(@request)
+  end
+
   register_problem_check ProblemCheck::BlogNotReady
   register_seedfu_fixtures(Rails.root.join("plugins/blog/db/fixtures"))
 
@@ -142,4 +146,5 @@ after_initialize do
   Discourse::Application.routes.prepend(&Blog::Routes::DRAW)
 
   reloadable_patch { ::TopicView.prepend(Blog::TopicViewExtension) }
+  reloadable_patch { ::TopicEmbed.singleton_class.prepend(Blog::TopicEmbedExtension) }
 end

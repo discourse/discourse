@@ -502,4 +502,5 @@ end
 #
 #  index_topic_embeds_on_embed_url        (embed_url) UNIQUE
 #  index_topic_embeds_on_lower_embed_url  (lower((embed_url)::text))
+#  index_topic_embeds_on_topic_id         (topic_id)
 #

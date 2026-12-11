@@ -12,6 +12,11 @@ ur:
       title: "😐 نیوٹرل"
   discourse_ai:
     tools:
+      catalog_names:
+        create_category: "زمرہ بنائیں"
+        delete_category: "زمرہ مٹائیں"
+        edit_category: "زمرہ اپ ڈیٹ کریں"
+        list_categories: "زمرہ جات کی فہرست دیکھیں"
       presets:
         image_generation_custom:
           name: "اپنی مرضی کا"
@@ -92,6 +97,9 @@ ur:
         errors:
           not_found: "موضوع نہیں ملا."
       edit_category:
+        errors:
+          not_found: "زُمرہ نہیں ملا."
+      get_category:
         errors:
           not_found: "زُمرہ نہیں ملا."
       set_category_permissions:

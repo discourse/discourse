@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
@@ -25,7 +24,7 @@ const MENU_PADDING = 8;
 const GRID_ADD_DIRECTION_END = -1;
 const GRID_ADD_DIRECTION_START = 1;
 
-class ImageToolbar extends ToolbarBase {
+export class ImageToolbar extends ToolbarBase {
   constructor(opts = {}) {
     super(opts);
 
@@ -75,7 +74,7 @@ class ImageToolbar extends ToolbarBase {
         action: opts.moveOutsideGrid,
         tabindex: 0,
       });
-    } else {
+    } else if (opts.addToGrid) {
       this.addButton({
         id: "image-add-to-grid",
         icon: "table-cells-plus",
@@ -230,7 +229,9 @@ export default class ImageNodeView extends Component {
       scaleUp: this.scaleUp.bind(this),
       removeImage: this.removeImage.bind(this),
       moveOutsideGrid: this.moveOutsideGrid.bind(this),
-      addToGrid: this.addToGrid.bind(this),
+      // not every editor has grids
+      addToGrid:
+        this.args.view.state.schema.nodes.grid && this.addToGrid.bind(this),
       canScaleDown: () => {
         const scale = this.args.node.attrs.scale ?? 100;
         return scale > MIN_SCALE;

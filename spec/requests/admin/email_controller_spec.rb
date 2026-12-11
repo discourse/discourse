@@ -441,6 +441,87 @@ RSpec.describe Admin::EmailController do
         expect(response.status).to eq(200)
         expect(Post.last.raw.length).to be <= SiteSetting.max_post_length
       end
+
+      context "when a member forwards an email to a category they cannot create topics in" do
+        fab!(:member) { Fabricate(:user, email: "mallory@example.com", trust_level: TrustLevel[2]) }
+        fab!(:announcements) do
+          Fabricate(
+            :category,
+            name: "Announcements",
+            email_in: "announcements@example.com",
+            email_in_allow_strangers: false,
+          )
+        end
+
+        before do
+          SiteSetting.email_in = true
+          SiteSetting.forwarded_emails_behaviour = "create_replies"
+          announcements.set_permissions(everyone: :readonly, staff: :full)
+          announcements.save!
+          Group.refresh_automatic_groups_for_user!(member)
+          Jobs.run_immediately!
+        end
+
+        let(:forwarded_email) { <<~EMAIL }
+            From: Mallory <mallory@example.com>
+            To: announcements@example.com
+            Subject: Fwd: The office is closed next week
+            Date: Mon, 26 Oct 2026 09:00:00 +0000
+            Message-ID: <forwarded-to-category@example.com>
+            Content-Type: text/plain; charset=UTF-8
+
+            ---------- Forwarded message ---------
+            From: Head Office <head.office@made-up.example>
+            Date: Mon, 26 Oct 2026 08:00:00 +0000
+            Subject: The office is closed next week
+            To: mallory@example.com
+
+            Nobody needs to come in next week.
+          EMAIL
+
+        def deliver(raw_email)
+          post "/admin/email/handle_mail.json",
+               params: {
+                 email_encoded: Base64.strict_encode64(raw_email),
+               }
+          expect(response.status).to eq(200)
+        end
+
+        it "does not create the forwarded topic in the category" do
+          sign_in(member)
+          post "/posts.json",
+               params: {
+                 title: "The office is closed next week",
+                 raw: "Nobody needs to come in next week.",
+                 category: announcements.id,
+               }
+          expect(response.status).to eq(403)
+
+          sign_in(admin)
+
+          expect { deliver(forwarded_email) }.not_to change {
+            Topic.where(category_id: announcements.id).count
+          }
+          expect(IncomingEmail.last.error).to eq("Discourse::InvalidAccess")
+        end
+
+        it "creates the forwarded topic when the forwarder can create topics in the category" do
+          announcements.set_permissions(
+            Group[:everyone] => :readonly,
+            Group[:trust_level_2] => :full,
+            Group[:staff] => :full,
+          )
+          announcements.save!
+          sign_in(admin)
+
+          expect { deliver(forwarded_email) }.to change {
+            Topic.where(category_id: announcements.id).count
+          }.by(1)
+          expect(Topic.where(category_id: announcements.id).last.first_post.user.email).to eq(
+            "head.office@made-up.example",
+          )
+        end
+      end
     end
 
     shared_examples "email handling not allowed" do

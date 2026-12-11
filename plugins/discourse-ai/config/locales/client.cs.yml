@@ -270,6 +270,26 @@ cs:
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          content: "Obsah"
+          categories_tags: "Kategorie a štítky"
+          moderation: "Moderování"
+          site_settings: "Nastavení webu"
+          appearance: "Vzhled"
+          users: "Uživatelé"
+        tool_summary:
+          more: "+%{count} další"
+          fewer: "Ukázat méně"
+        tools_modal:
+          description: "Popis"
+          group: "Skupina"
+          tool: "Nástroj"
+          selected: "vybráno (%{count})"
+          all_groups: "Všechny skupiny"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "vybrané"
+          mcp_server_assigned: "Přiděleno"
+          mcp_server_unassigned: "Nepřiděleno"
         name: "Jméno"
         edit: "Upravit"
         export: "Export"
@@ -278,9 +298,6 @@ cs:
         user: Uživatel
         save: "Uložit"
         enabled: "Zapnuto?"
-        mcp_tools_modal:
-          select_all: "Vybrat vše"
-          clear_all: "Zrušit vše"
         duplicate: "Duplikovat"
         copy_name: "Kopie %{name}"
         delete: "Smazat"

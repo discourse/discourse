@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
@@ -136,7 +135,7 @@ export default class NestedOp extends Component {
               data-post-id={{@post.id}}
               data-post-number={{@post.post_number}}
               data-topic-id={{@topic.id}}
-              {{@registerPost @post}}
+              {{@registerPost @post trackOnly=true}}
             >
               <PluginOutlet
                 @name="post-article-content"

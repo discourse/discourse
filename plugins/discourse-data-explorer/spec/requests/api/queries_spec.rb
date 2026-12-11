@@ -339,6 +339,51 @@ RSpec.describe "JSON:API queries", type: :request do
     end
   end
 
+  describe "#restore" do
+    subject(:restore_query) { post "/api/data-explorer/queries/#{id}/restore", headers: }
+
+    fab!(:query) { Fabricate(:query, hidden: true) }
+
+    let(:id) { query.id }
+
+    it "restores the query" do
+      expect { restore_query }.to change { query.reload.hidden }.to(false)
+    end
+
+    it "returns the query document", :aggregate_failures do
+      restore_query
+
+      expect(response).to have_http_status(:ok)
+      expect(parsed_body["data"]).to include(
+        "type" => "queries",
+        "id" => query.id.to_s,
+        "attributes" => a_hash_including("name" => query.name, "sql" => query.sql),
+      )
+    end
+
+    context "when the query does not exist" do
+      let(:id) { DiscourseDataExplorer::Query.maximum(:id).next }
+
+      it "returns not found" do
+        restore_query
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
+    context "when the user is not an admin" do
+      fab!(:visitor, :user)
+
+      let(:user) { visitor }
+
+      it "returns forbidden" do
+        restore_query
+
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+  end
+
   describe "GET /index" do
     include_context "with existing queries"
 

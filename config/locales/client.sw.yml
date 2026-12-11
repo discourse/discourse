@@ -13,6 +13,10 @@ sw:
         close: "Funga"
       fold:
         to: "kwenda"
+      liquid:
+        sections:
+          tags: "lebo"
+          filters: "Inachujwa"
     user_api_key:
       authorize: "Idhini"
       deny: "Batili"
@@ -29,6 +33,7 @@ sw:
         access_permission_editor: "Mhariri"
         access_permission_owner: "Mmiliki"
         access_permission_remove: "Ondoa"
+        grantee_removed: "Amemtoa %{name}"
     number:
       format:
         separator: "."
@@ -671,6 +676,15 @@ sw:
       edit: "Hariri Mapendekezo"
       new_private_message: "Ujumbe Mpya"
       private_message: "Ujumbe"
+      profile_page:
+        visits: "Waliotembelea"
+        visit_days:
+          one: "siku %{formatted_number}"
+          other: "siku %{formatted_number}"
+        replies: "Majibu"
+        featured_topic_replies:
+          one: "%{formatted_number} jibu"
+          other: "%{formatted_number} majibu"
       private_messages: "Ujumbe"
       upcoming_changes:
         for_user:

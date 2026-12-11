@@ -366,6 +366,8 @@ pl_PL:
       user_will_not_have_permission: "Jeśli usuniesz ten wpis listy ACL, utracisz dostęp do tego obiektu."
       user_will_not_have_permission_on_create: "Jeśli utworzysz ten podmiot z tymi uprawnieniami, nie będziesz mieć do niego dostępu. Kontynuować?"
   topic_category_changed: "Od %{from} do %{to}"
+  topic_category_changed_from: "Od %{from}"
+  topic_category_changed_to: "Do %{to}"
   topic_tag_changed:
     added_and_removed: "Dodano %{added} i usunięto %{removed}"
     added: "Dodano %{added}"
@@ -474,6 +476,7 @@ pl_PL:
         other: "Wartość musi mieć maksymalnie %{count} znaków."
       resolve_group_membership_requires_list: "resolve_group_membership można używać tylko z typem: lista"
       resolve_group_membership_requires_group_list: "resolve_group_membership wymaga typu listy: grupa"
+      color_list_value_not_valid: "Każda wartość musi być 6-cyfrowym kodem szesnastkowym koloru, np. ff0000."
       resolve_group_membership_requires_groups_property: "Argumentu resolve_group_membership można używać tylko z typem: grupy w schematach obiektów. Nieprawidłowa właściwość: %{property}"
       objects:
         invalid_objects: "Wartość musi być tablicą obiektów."
@@ -1151,6 +1154,8 @@ pl_PL:
         featured_link: "Polecany link"
         category_id: "Kategoria"
       post:
+        raw: "Treść"
+      post_localization:
         raw: "Treść"
       user_profile:
         bio_raw: "O mnie"
@@ -2296,7 +2301,6 @@ pl_PL:
       s3_upload_config: '{{setting:enable_s3_uploads}} jest włączone, ale %{missing_settings} nadal musi być ustawione. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">Zobacz „Jak skonfigurować przesyłanie obrazów do S3?”, aby dowiedzieć się więcej</a>.'
       s3_backup_config: '{{setting:backup_location}} jest ustawione na S3, ale %{missing_settings} nadal musi być ustawione. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">Zobacz „Jak skonfigurować przesyłanie obrazów do S3?”, aby dowiedzieć się więcej</a>.'
       s3_cdn: 'Serwer jest skonfigurowany do przesyłania plików do S3, ale nie skonfigurowano S3 CDN. Może to prowadzić do wysokich kosztów S3 i spowolnienia działania witryny. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Zobacz "Używanie Object Storage do wysyłania", aby dowiedzieć się więcej</a>.'
-      image_magick: 'Serwer jest skonfigurowany do tworzenia miniatur dużych obrazów, ale ImageMagick nie jest zainstalowany. Zainstaluj ImageMagick za pomocą swojego ulubionego menedżera pakietów lub <a href="https://www.imagemagick.org/script/download.php" target="_blank">pobierz najnowszą wersję</a> .'
       failing_emails: 'Istnieją zadania e-mail %{num_failed_jobs}, które się nie powiodły. Sprawdź plik app.yml i upewnij się, że ustawienia serwera poczty są prawidłowe. <a href="%{base_path}/sidekiq/retries" target="_blank">Zobacz nieudane prace w Sidekiq</a> .'
       subfolder_ends_in_slash: "Twoje ustawienie podfolderu jest niepoprawne; DISCOURSE_RELATIVE_URL_ROOT kończy się slashem."
       translation_overrides: "Niektóre z Twoich nadpisanych tłumaczeń są nieaktualne. Sprawdź swoje <a href='%{base_path}/admin/customize/site_texts?outdated=true'>teksty witryny</a>."
@@ -2329,6 +2333,7 @@ pl_PL:
   random_username:
     unavailable: "Nie udało się wygenerować losowej nazwy użytkownika. Sprawdź listy słów w losowej nazwie użytkownika w ustawieniach swojej witryny."
   site_settings:
+    browser_pageview_retention_months: "Liczba miesięcy przechowywania danych o wyświetleniach stron poszczególnych przeglądarek i zaangażowaniu w sesje po włączeniu czyszczenia."
     dsa_reporting_enabled: "Włącz narzędzia do raportowania i moderowania zgodnie z unijną ustawą o usługach cyfrowych (DSA). Wymaga {{setting:dsa_community_rules}}."
     dsa_notice_group: "Grupa otrzymująca zgłoszenia o nielegalnych treściach i dane kontaktowe osób zgłaszających. Domyślnie administratorzy."
     dsa_moderation_appeal_email: "Adres e-mail wyświetlany w wiadomościach moderacyjnych i komunikatach systemowych, gdy włączone jest raportowanie DSA. Pozostaw puste pole, aby pominąć instrukcje dotyczące odwołania w tych wiadomościach."
@@ -2737,7 +2742,6 @@ pl_PL:
     composer_media_optimization_image_resize_dimensions_threshold: "Minimalna szerokość obrazu, aby wywołać zmianę rozmiaru po stronie klienta"
     composer_media_optimization_image_resize_width_target: "Obrazy o szerokości większej niż {{setting:composer_media_optimization_image_resize_dimensions_threshold}} zostaną dopasowane do tej szerokości. Szerokość musi być większa niż {{setting:composer_media_optimization_image_resize_dimensions_threshold}}."
     composer_media_optimization_image_encode_quality: "Jakość kodowania JPG używana w procesie ponownego kodowania."
-    composer_media_optimization_image_convert_enabled: "Umożliwia konwersję obrazów JXL, HEIC i animowanych GIF po stronie klienta przed przesłaniem. Pliki JXL i HEIC są konwertowane do formatu JPEG, a animowane pliki GIF o rozmiarze większym niż próg są konwertowane do animowanego WEBP."
     composer_media_optimization_gif_conversion_threshold: "Minimalny rozmiar pliku GIF w bajtach, który powoduje konwersję po stronie klienta do animowanego pliku WEBP."
     video_conversion_enabled: "Włącz konwersję wideo dla przesłanych plików wideo. Umożliwia to konwersję filmów do formatów kompatybilnych z internetem."
     video_conversion_service: "Usługa konwersji wideo służąca do przetwarzania przesłanych filmów."
@@ -3281,6 +3285,7 @@ pl_PL:
     floating_dismiss_topics_on_mobile: "Wyświetla na urządzeniu mobilnym pływający przycisk „Odrzuć...” dla listy tematów, aby ułatwić dostęp i zwolnić miejsce u góry listy tematów"
     rename_faq_to_guidelines: "Ta zmiana zmienia nazwę strony FAQ na Wytyczne. Strona FAQ będzie nadal dostępna pod adresem /faq. Ustawienie {{setting:faq_url}} działa jak poprzednio."
     enable_category_hashtag_cards: "Wyświetla pływającą kartę kategorii po najechaniu kursorem na hashtag kategorii, jeśli użytkownik ma uprawnienia do wyświetlania tej kategorii."
+    enable_composer_picker_and_rich_chat: "Umożliw członkom pisanie wiadomości na czacie w edytorze tekstu sformatowanego, z opcjonalnym paskiem formatowania, oraz połącz selektory emoji i GIF-ów w jednym okienku z zakładkami w edytorze postów i czatów."
     enable_simplified_category_creation: "Umożliwia uproszczony proces tworzenia kategorii z mniejszą liczbą opcji i bardziej przejrzystym interfejsem."
     reporting_improvements: "Ulepszenia nawigacji, projektu i użyteczności raportów administracyjnych Discourse."
     modernize_foundation_theme: "Zmiana ta wprowadza modyfikacje projektowe do motywu Foundation w Discourse."
@@ -3294,6 +3299,7 @@ pl_PL:
     update_whispers_allowed_groups_default: "Aktualizujemy domyślne ustawienie {{setting:whispers_allowed_groups}} , aby umożliwić pracownikom publikowanie szeptów. Jeśli to ustawienie zostało wcześniej zmienione, konfiguracja nie ulegnie zmianie, chyba że je zresetujesz."
     sidebar_user_navigation: "Przenosi nawigację po stronach użytkownika — profilu, aktywności, powiadomień, wiadomości, zaproszeń i preferencji — z poziomych pasków kart do dedykowanego panelu bocznego, podobnie jak w przypadku panelu administracyjnego. Na urządzeniach mobilnych panel jest dostępny z menu hamburgerowego."
     mobile_footer_navigation: "Zastępuje przycisk menu w nagłówku mobilnym paskiem kart u dołu ekranu. Nawigacja w stopce zawiera karty dla każdego obszaru witryny, przycisk menu globalnego oraz przycisk do tworzenia nowej treści. Wtyczki mogą dodawać własne pozycje menu i menu podrzędne za pomocą nowego interfejsu API."
+    user_profile_redesign: "Przeprojektowano profile użytkowników, wprowadzając uproszczony nagłówek, który wyświetla nazwę użytkownika, status i grupy na każdej stronie profilu, a także dodano sekcje O mnie, Statystyka i Odznaki do karty Podsumowanie."
     mobile_footer_navigation_tabs: "Wybierz, które karty i w jakiej kolejności będą się pojawiać, gdy włączona jest opcja {{setting:mobile_footer_navigation}}. Domyślnie są to karty zarejestrowane przez witrynę i jej wtyczki. Użytkownicy widzą tylko karty sekcji, do których mają dostęp."
     enable_generated_llms_txt: "Generuje zwięzły plik /llms.txt, gdy nie przesłano pliku niestandardowego. Dokument opisuje publiczne ścieżki odnajdywania, preferowany interfejs Discourse MCP oraz odpowiedzialny dostęp agenta. Aby dostroić automatyczny dostęp, skonfiguruj {{setting:slow_down_crawler_user_agents}} i {{setting:slow_down_crawler_rate}}."
     enable_markdown_endpoints: "Obsługiwane tematy i listy tematów są obsługiwane w formacie Markdown za pośrednictwem adresów URL .md i żądań z nagłówkiem Accept: text/markdown. Zawsze obowiązują standardowe zasady widoczności i prywatności profilu."
@@ -4120,8 +4126,8 @@ pl_PL:
     private_topic_title: "Temat#%{id}"
     contents_hidden: "Proszę przejść do wpisu, aby wyświetlić jego zawartość."
     moderation_appeal_instructions: "Aby odwołać się od tej decyzji, skontaktuj się z %{email}"
-    moderation_reason: "Dokładniej rzecz biorąc, Twój wpis naruszył następującą zasadę społeczności: **%{ground}**. %{explanation}"
-    moderation_reason_for_responders: "Dokładniej rzecz ujmując, wpis, na który odpowiedziałeś, naruszał następującą zasadę społeczności: **%{ground}**. %{explanation}"
+    moderation_guideline: "Moderator oparł swoją decyzję na następujących wytycznych:"
+    moderation_guideline_for_responders: "Moderator podjął decyzję o usunięciu oryginalnego wpisu, kierując się następującymi wytycznymi:"
     post_hidden:
       title: "Ukryty wpis"
       preview: "Wpis został ukryty z powodu flag zgłoszonych przez członków społeczności."
@@ -5483,7 +5489,6 @@ pl_PL:
     failed: "Przepraszamy, ale przesyłanie nie powiodło się. Proszę spróbuj ponownie."
     ico_as_avatar: "Niestety, obrazów ICO nie można używać jako awatarów."
     unsupported_avatar_format: "Niestety, ten format pliku nie może być użyty jako awatar."
-    png_to_jpg_conversion_failure_message: "Wystąpił błąd podczas konwersji z PNG na JPG."
     optimize_failure_message: "Wystąpił błąd podczas optymalizacji przesłanego obrazu."
     download_failure: "Pobieranie pliku od zewnętrznego dostawcy nie powiodło się."
     size_mismatch_failure: "Rozmiar pliku przesłanego do S3 nie odpowiadał zamierzonemu rozmiarowi zewnętrznego przesyłania. %{additional_detail}"
@@ -6604,7 +6609,12 @@ pl_PL:
       blocked_or_internal: "Nie można użyć adresu URL ładunku, ponieważ jest on adresowany do zablokowanego lub wewnętrznego adresu IP"
       unsafe: "Nie można użyć adresu URL ładunku, ponieważ jest niebezpieczny"
   form_templates:
+    invalid_answer: "Odpowiedź na %{field} jest nieprawidłowa."
+    output_unavailable: "Nie można wyrenderować szablonu wyjściowego tego formularza. Prosimy o kontakt z członkiem personelu."
     errors:
+      invalid_output_template: "nie jest prawidłowym szablonem: %{error}"
+      invalid_field: "ma pole, które nie jest zestawem opcji"
+      invalid_field_options: "ma pole, którego atrybuty lub walidacje nie są zestawami opcji"
       invalid_yaml: "nie jest prawidłowym ciągiem YAML"
       invalid_type: "zawiera nieprawidłowy typ szablonu: %{type} (prawidłowe typy to: %{valid_types})"
       missing_type: "brakuje typu pola"
