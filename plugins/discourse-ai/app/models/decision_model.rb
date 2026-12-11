@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class DecisionModel < ActiveRecord::Base
+  SEEDED_API_KEY_MODIFIER = :ai_seeded_decision_model_api_key
   PROVIDERS = %w[system_one typesafe open_ai gemini].freeze
   MAX_CUSTOM_HEADERS = 20
   MAX_CUSTOM_HEADER_NAME_LENGTH = 128
@@ -121,7 +122,8 @@ class DecisionModel < ActiveRecord::Base
 
   def api_key
     if seeded?
-      ENV["DISCOURSE_AI_SEEDED_DECISION_MODEL_API_KEY_#{id.abs}"] || self[:api_key]
+      ENV["DISCOURSE_AI_SEEDED_DECISION_MODEL_API_KEY_#{id.abs}"] ||
+        DiscoursePluginRegistry.apply_modifier(SEEDED_API_KEY_MODIFIER, self[:api_key], self)
     else
       ai_secret&.secret
     end
