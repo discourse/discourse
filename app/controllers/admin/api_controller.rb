@@ -7,10 +7,14 @@ class Admin::ApiController < Admin::AdminController
   INDEX_LIMIT = 50
   SORTABLE_COLUMNS = %w[created_at last_used_at].freeze
   ORDER_CLAUSES = {
-    ["created_at", false] => "revoked_at DESC NULLS FIRST, created_at DESC, id DESC",
-    ["created_at", true] => "revoked_at DESC NULLS FIRST, created_at ASC, id ASC",
-    ["last_used_at", false] => "revoked_at DESC NULLS FIRST, last_used_at DESC NULLS LAST, id DESC",
-    ["last_used_at", true] => "revoked_at DESC NULLS FIRST, last_used_at ASC NULLS FIRST, id ASC",
+    ["created_at", false] =>
+      "(revoked_at IS NOT NULL) ASC, created_at DESC, revoked_at DESC NULLS FIRST, id DESC",
+    ["created_at", true] =>
+      "(revoked_at IS NOT NULL) ASC, created_at ASC, revoked_at DESC NULLS FIRST, id ASC",
+    ["last_used_at", false] =>
+      "(revoked_at IS NOT NULL) ASC, last_used_at DESC NULLS LAST, revoked_at DESC NULLS FIRST, id DESC",
+    ["last_used_at", true] =>
+      "(revoked_at IS NOT NULL) ASC, last_used_at ASC NULLS FIRST, revoked_at DESC NULLS FIRST, id ASC",
   }.freeze
 
   def index
