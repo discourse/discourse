@@ -78,6 +78,13 @@ attributeBindings: ["form", "isDisabled:disabled", "computedTitle:title", "tabin
 >
 ```
 
+A classic component with a wrapper whose template also splats `...attributes` onto an
+inner element applied invocation attributes to both, `id` included. CSS ancestor
+selectors, `getElementById`, and `<label for>` resolved to the wrapper. Put
+`...attributes` on the recreated wrapper and forward only what callers need on the inner
+element. `DDatePicker` first moved it to its `<input>`, and FormKit's
+`.form-kit__control-calendar .date-picker { display: none }` stopped matching (#47303).
+
 Use `dConcatClass` from `discourse/ui-kit/helpers/d-concat-class` for class bindings.
 Binding syntax: `"flag:on"` → `(if this.flag "on")`; `"flag:on:off"` → `(if this.flag "on"
 "off")`; `"flag::off"` → `(unless this.flag "off")`; `":static"` → literal. A bare `"name"`
@@ -227,6 +234,11 @@ getter reading it goes stale. Declare `title` `@tracked` on the model
 with `get(this.args.composer, "title")`. Template paths (`{{@composer.title}}`) do track
 plain fields, because they read through Ember's `getProp`. This is why `ember/no-get` stays
 off in the lint config.
+
+`@each.x` dependent keys: check whether anything writes `x` in place before porting
+them. When the array is only ever replaced, a getter reading it is already tracked, and a
+loop of `get(item, "x")` reads that only subscribes is dead (`AdminThemeEditor#error`,
+#47303).
 
 `notifyPropertyChange("x")` → nothing when `x` is tracked; when it existed to poke a
 classic consumer of a model, the model needs `@tracked`/`@trackedArray` (`tag-info.gjs`,
@@ -523,3 +535,10 @@ until it used `{{#if}}...{{else}}` (`94b309b05e0`).
   above (tracked only when the model declares it, else `get()`).
 - `trackedArray`/`@trackedArray` content changes are bridged into `@computed` dependencies
   by core (`11fac4c6bca`), so classic consumers of a model you make tracked keep working.
+- To rerender on edits to a model field that changes in place, bump a private tracked
+  revision on each edit and read the model, rather than caching the last edit. The cached
+  draft outlived a save: `AdminThemeEditor` kept showing unsaved text after a save
+  replaced `theme_fields` and the user switched fields and back (#47303). Wrap the model
+  read in `untrack` when an external replacement must not reach an editor mid-typing;
+  CodeMirror replaces its whole document, undo history included, whenever `@value`
+  changes.

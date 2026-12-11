@@ -108,6 +108,15 @@ The old `@x` arg is usually still needed for the initial value. Keep it as read-
 input and add the callback next to it: `@value={{this.x}} @onChange={{this.setX}}` is the
 Discourse-wide shape (select-kit, DTextField, form-kit).
 
+The callback must carry every value the binding did. `<Input @value>` wrote back on every
+change, clearing included. Pikaday's `onSelect` never fires for an emptied field, so
+`DDatePicker` also reports `""` from the input's `change` event. Pikaday dispatches its
+own `change` events, tagged `firedBy`, and those must be skipped (#47303).
+
+Classic `set()` notified only when the value changed. A setter callback into a `@tracked`
+field dirties it on every call. When the old write sat on a hot path (scroll, resize),
+compare with the last reported value before calling (`DiscourseTopic#scrolled`, #47303).
+
 ### 3.3 Writes into an arg's object: not a binding
 
 `this.set("composer.title", v)` mutates the shared model the parent passed. Keep it:
@@ -139,7 +148,9 @@ the action instead of writing into `info`.
 ## 4. Update the call sites
 
 When the owner is a route controller, pass `@onChange={{@controller.someAction}}` or
-`{{fn (mut @controller.x)}}` from the route template. See
+`{{fn (mut @controller.x)}}` from the route template. Sweep every invocation, bundled
+`plugins/` included: the styleguide's `DDatePicker` examples kept passing only `@value`
+and silently stopped updating (#47303). See
 [consumer updates](consumers-and-tests.md#what-each-call-site-needs) for wrapper args
 and plugin outlets.
 
