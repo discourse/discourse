@@ -280,7 +280,13 @@ describe "API keys scoped to ai:run_custom_tool" do
   before { enable_current_plugin }
 
   it "runs the saved tool without granting access to the tester or other tools" do
-    scopes = ApiKeyScope.build_from_params([{ scope_id: "ai:run_custom_tool", tool_id: tool.id }])
+    scopes =
+      ApiKeyScope.build_from_params(
+        [
+          { scope_id: "ai:run_custom_tool", tool_id: tool.id },
+          { scope_id: "ai:list_custom_tools" },
+        ],
+      )
     key = ApiKey.create!(user: admin, scope_mode: :granular, api_key_scopes: scopes)
     headers = { "Api-Key" => key.key }
     path = "/admin/plugins/discourse-ai/ai-tools"

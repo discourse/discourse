@@ -292,6 +292,6 @@ end
 
 Use an administrator's granular API key with `ai:run_custom_tool`. Restrict `tool_id` to the intended IDs; leaving it blank grants access to every enabled custom tool. Send `POST /admin/plugins/discourse-ai/ai-tools/:tool_id/run.json` with a JSON body such as `{"arguments": {"query": "example"}}`. Success returns `{"output": ...}` without creating a conversation.
 
-`GET /admin/plugins/discourse-ai/ai-tools/runnable.json` lists enabled tools the same key can run, with their IDs, names, descriptions, and parameters. It does not expose tool scripts or secret bindings.
+Add `ai:list_custom_tools` to the same key for discovery. `GET /admin/plugins/discourse-ai/ai-tools/runnable.json` lists enabled tools the key can run, with their IDs, names, descriptions, and parameters. It does not expose tool scripts or secret bindings.
 
 The tool runs its saved script and can use its bound secrets. Topic read scopes do not limit what the script can read or change.

@@ -1172,9 +1172,6 @@ class Plugin::Instance
   # for route parameters containing the same literal identifier. All configured restrictions in one
   # scope row must match; use separate rows for alternate identifier systems.
   #
-  # Use collection_actions for GET actions that apply the scope's restrictions to their own
-  # results instead of matching an individual resource ID in the request.
-  #
   # Use required_params_for_all_users for scopes that expose a user's private data. Keys for all
   # users must then restrict those parameters, so they cannot reach other users' data by acting as
   # an admin.

@@ -364,9 +364,11 @@ after_initialize do
         actions: %w[discourse_ai/admin/ai_agents#update],
         path_params: %i[id],
       },
+      list_custom_tools: {
+        actions: %w[discourse_ai/admin/ai_tools#runnable],
+      },
       run_custom_tool: {
         actions: %w[discourse_ai/admin/ai_tools#run],
-        collection_actions: %w[discourse_ai/admin/ai_tools#runnable],
         path_params: %i[tool_id],
         required_params_for_all_users: %i[tool_id],
       },
