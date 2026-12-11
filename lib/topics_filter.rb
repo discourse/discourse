@@ -20,6 +20,10 @@ class TopicsFilter
   }.freeze
   private_constant :FILTER_ALIASES
 
+  # Query planning cost is superlinear in the number of subqueries and joins.
+  MAX_FILTERS = 20
+  private_constant :MAX_FILTERS
+
   QUOTED_VALUE_PATTERN = '"[^"]*"|\'[^\']*\''
   private_constant :QUOTED_VALUE_PATTERN
 
@@ -49,7 +53,7 @@ class TopicsFilter
     ).freeze
   private_constant :IN_VALUES
 
-  SELF_NEGATING_FILTERS = %w[category order].freeze
+  SELF_NEGATING_FILTERS = %w[category order tag].freeze
   private_constant :SELF_NEGATING_FILTERS
 
   RANGE_FILTERS = {
@@ -75,13 +79,23 @@ class TopicsFilter
   BOOKMARKED_FILTERS = { "bookmarked-before" => :lteq, "bookmarked-after" => :gteq }.freeze
   private_constant :BOOKMARKED_FILTERS
 
-  def filter_from_query_string(query_string)
-    return @scope if query_string.blank?
+  def filter_from_query_string(query_string, in_subset: nil)
+    query_string = query_string.to_s
+    return @scope if query_string.blank? && in_subset.blank?
 
     filters = Hash.new { |hash, key| hash[key] = [] }
+    filters_count = 0
 
     query_string.scan(FILTER_EXTRACTION_PATTERN) do |key_prefix, key, value|
-      filters[FILTER_ALIASES[key] || key] << [key_prefix, value]
+      filter = FILTER_ALIASES[key] || key
+      filters_count += filter_conditions_count(filter, value)
+
+      if filters_count > MAX_FILTERS
+        raise Discourse::InvalidParameters,
+              "Too many topic filter conditions (maximum #{MAX_FILTERS})"
+      end
+
+      filters[filter] << [key_prefix, value]
     end
 
     negated_topic_scopes = []
@@ -102,6 +116,10 @@ class TopicsFilter
         matched_topics = apply_negated_filter(**filter_arguments(filter, [pair]))
         negated_topic_scopes << matched_topics if matched_topics
       end
+    end
+
+    if in_subset.present?
+      apply_filter(filter: "in", filter_values: [in_subset], key_prefixes: [nil])
     end
 
     negated_topic_scopes.each { |matched_topics| @scope = @scope.where.not(id: matched_topics) }
@@ -378,6 +396,17 @@ class TopicsFilter
 
   def invalid_filter!(token)
     @invalid_filters << token
+  end
+
+  def filter_conditions_count(filter, value)
+    return value.count(",") + 1 if filter == "category"
+
+    if %w[tag users group].include?(filter) ||
+         DiscoursePluginRegistry.custom_filter_mappings.any? { |mapping| mapping.key?(filter) }
+      return value.gsub(/#{QUOTED_VALUE_PATTERN}/, "").count("+") + 1
+    end
+
+    1
   end
 
   def unusable_value?(filter, value)
@@ -777,33 +806,24 @@ class TopicsFilter
       tags = match[:tag_names].split(match[:delimiter])
       tag_ids = DiscourseTagging.visible_tag_ids_resolving_synonyms(tags, @guardian)
 
-      if match[:delimiter] == ","
-        include_topics_with_any_tags(tag_ids)
-      elsif tag_ids.length < tags.length
-        @scope = @scope.none
-      else
-        include_topics_with_all_tags(tag_ids)
+      if match[:delimiter] != "," && tag_ids.length < tags.length
+        @scope = @scope.none if key_prefix != "-"
+        next
       end
-    end
-  end
 
-  def topic_tags_alias
-    @topic_tags_alias ||= 0
-    "tt#{@topic_tags_alias += 1}"
-  end
+      tagged_topics = TopicTag.where(tag_id: tag_ids).select(:topic_id)
 
-  def include_topics_with_all_tags(tag_ids)
-    tag_ids.each do |tag_id|
-      sql_alias = topic_tags_alias
+      if match[:delimiter] != ","
+        tagged_topics = tagged_topics.group(:topic_id).having("COUNT(*) = ?", tag_ids.size)
+      end
+
       @scope =
-        @scope.joins(
-          "INNER JOIN topic_tags #{sql_alias} ON #{sql_alias}.topic_id = topics.id AND #{sql_alias}.tag_id = #{tag_id}",
-        )
+        if key_prefix == "-"
+          @scope.where.not(id: tagged_topics)
+        else
+          @scope.where(id: tagged_topics)
+        end
     end
-  end
-
-  def include_topics_with_any_tags(tag_ids)
-    @scope = @scope.where(id: TopicTag.where(tag_id: tag_ids).select(:topic_id))
   end
 
   def filter_locale(values:)

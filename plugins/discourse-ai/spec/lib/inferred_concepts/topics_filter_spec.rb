@@ -104,6 +104,19 @@ RSpec.describe DiscourseAi::InferredConcepts::TopicsFilter do
       expect(filter('concept:"WebRTC rooms",helm+docker')).to be_empty
     end
 
+    it "counts quoted plus signs as literal concept names, not extra conditions" do
+      kubernetes.update!(name: "C++")
+      query = Array.new(18, "status:open").join(" ")
+
+      ["\"C++\"", "'C++'"].each do |name|
+        expect(filter("#{query} status:open concept:#{name}")).to contain_exactly(
+          k8s_topic.id,
+          both_topic.id,
+        )
+        expect(filter("#{query} concept:#{name}+helm")).to contain_exactly(both_topic.id)
+      end
+    end
+
     it "matches any concept when comma-separated" do
       expect(filter("concept:kubernetes,helm")).to contain_exactly(
         k8s_topic.id,

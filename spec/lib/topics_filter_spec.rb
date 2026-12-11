@@ -178,6 +178,85 @@ RSpec.describe TopicsFilter do
 
       expect(filter.invalid_filters).to eq([])
     end
+
+    it "rejects queries with more than the maximum number of filters" do
+      closed_topic = Fabricate(:topic, closed: true)
+      query = Array.new(20, "status:closed").join(" ")
+
+      filter = TopicsFilter.new(guardian: Guardian.new)
+      ids = filter.filter_from_query_string(query).pluck(:id)
+
+      expect(ids).to contain_exactly(closed_topic.id)
+      expect(filter.invalid_filters).to eq([])
+
+      expect { filter.filter_from_query_string("#{query} status:unlisted") }.to raise_error(
+        Discourse::InvalidParameters,
+        /maximum 20/,
+      )
+    end
+
+    it "counts every name of a filter that requires all of its names" do
+      usernames = [user, admin, *Fabricate.times(19, :user)].map(&:username)
+
+      filter = TopicsFilter.new(guardian: Guardian.new)
+      scope = filter.filter_from_query_string("users:#{usernames.first(20).join("+")}")
+
+      expect(scope.to_sql.scan("EXISTS").size).to eq(20)
+      expect(filter.invalid_filters).to eq([])
+
+      expect do
+        filter.filter_from_query_string("users:#{usernames.join("+")} status:open")
+      end.to raise_error(Discourse::InvalidParameters)
+    end
+
+    it "counts every comma-separated category slug as a separate filter" do
+      categories = Fabricate.times(20, :category)
+      included = Fabricate(:topic, category: categories.last)
+      outside = Fabricate(:topic)
+      within_limit = "category:#{categories.map(&:slug).join(",")}"
+
+      filter = TopicsFilter.new(guardian: Guardian.new)
+      ids = filter.filter_from_query_string(within_limit).pluck(:id)
+
+      expect(ids).to include(included.id)
+      expect(ids).not_to include(outside.id)
+      expect(filter.invalid_filters).to eq([])
+
+      over_limit = "#{within_limit},#{Fabricate(:category).slug}"
+
+      expect { filter.filter_from_query_string(over_limit) }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+    end
+
+    it "counts every match-all term of a custom filter" do
+      Plugin::Instance.new.add_filter_custom_filter(
+        "custom-match-all",
+        &->(scope, values, _guardian) do
+          Array(values)
+            .flat_map { |value| value.to_s.split("+") }
+            .reduce(scope) do |relation, term|
+              relation.where(id: TopicTag.where(tag_id: term.to_i).select(:topic_id))
+            end
+        end
+      )
+
+      within_limit = "custom-match-all:#{(1..20).to_a.join("+")}"
+
+      filter = TopicsFilter.new(guardian: Guardian.new)
+      scope = filter.filter_from_query_string(within_limit)
+
+      expect(scope.to_sql.scan('FROM "topic_tags"').size).to eq(20)
+      expect(filter.invalid_filters).to eq([])
+
+      over_limit = "custom-match-all:#{(1..21).to_a.join("+")}"
+
+      [over_limit, "-#{over_limit}"].each do |query|
+        expect { filter.filter_from_query_string(query) }.to raise_error(
+          Discourse::InvalidParameters,
+        )
+      end
+    end
   end
 
   describe "scope defaulting" do
@@ -1390,6 +1469,21 @@ RSpec.describe TopicsFilter do
         )
       end
 
+      it "keeps tag exclusions independent of the required tag predicates" do
+        excluded_tag = Fabricate(:tag, name: "excluded-tag")
+        Fabricate(:topic, tags: [tag, tag2, tag3])
+        Fabricate(:topic, tags: [tag, tag2, excluded_tag])
+
+        scope =
+          TopicsFilter.new(guardian: Guardian.new).filter_from_query_string(
+            "tag:#{tag.name} tag:#{tag2.name} -tag:#{tag3.name} -tag:#{excluded_tag.name}",
+          )
+
+        expect(scope.pluck(:id)).to contain_exactly(topic_with_tag_and_tag2.id)
+        expect(scope.to_sql).not_to match(/JOIN topic_tags/)
+        expect(scope.to_sql.scan(/(?:FROM|JOIN) "?topic_tags"?\b/).size).to eq(4)
+      end
+
       it "returns topics with any specified tag for `tags:tag1,tag2`" do
         expect(filtered("tags:#{tag.name},#{tag2.name}")).to contain_exactly(
           topic_with_tag.id,
@@ -1534,6 +1628,21 @@ RSpec.describe TopicsFilter do
           topic_with_tag_and_tag2.id,
           topic_with_tag2.id,
         )
+      end
+
+      it "does not count literal plus signs in a tag group name as extra conditions" do
+        tag_group.update!(name: "C++")
+        query = Array.new(19, "status:open").join(" ")
+        filter = TopicsFilter.new(guardian: Guardian.new)
+
+        ids = filter.filter_from_query_string("#{query} tag-group:\"C++\"").pluck(:id)
+
+        expect(ids).to contain_exactly(
+          topic_with_tag.id,
+          topic_with_tag_and_tag2.id,
+          topic_with_tag2.id,
+        )
+        expect(filter.invalid_filters).to eq([])
       end
 
       it "excludes topics with tags in the specified excluded tag group" do

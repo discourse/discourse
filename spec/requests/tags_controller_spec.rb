@@ -619,6 +619,28 @@ RSpec.describe TagsController do
       )
     end
 
+    it "does not add a topic_tags relation per requested tag for anonymous intersections" do
+      many_tags = 20.times.map { |i| Fabricate(:tag, name: "many-#{i}") }
+      matching_topic = Fabricate(:topic, tags: many_tags)
+      Fabricate(:topic, tags: many_tags[0...-1])
+
+      queries =
+        track_sql_queries { get "/tags/intersection/#{many_tags.map(&:name).join("/")}.json" }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["topic_list"]["topics"].map { |t| t["id"] }).to contain_exactly(
+        matching_topic.id,
+      )
+
+      tag_relations =
+        queries
+          .select { |sql| sql.include?('FROM "topic_tags"') }
+          .map { |sql| sql.scan('FROM "topic_tags"').size }
+
+      expect(tag_relations).to be_present
+      expect(tag_relations.max).to be <= 5
+    end
+
     it "doesn't use the description of a tag restricted to a category the user can't see" do
       restricted = Fabricate(:tag, name: "restricted", description: "secret description")
       Fabricate(:private_category, group: Fabricate(:group)).update!(tags: [restricted])
