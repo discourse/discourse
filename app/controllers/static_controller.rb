@@ -46,7 +46,7 @@ class StaticController < ApplicationController
     return false if uri.path.blank?
     return false if uri.path.starts_with?("#{Discourse.base_path}/login")
     return false if uri.host.present? && uri.host != URI(Discourse.base_url).host
-    return false if !uri.path.match?(%r{\A/[^\.\s]*\z})
+    return false if !uri.path.match?(%r{\A/(?!/)[^\.\s]*\z})
 
     true
   end
