@@ -159,6 +159,90 @@ RSpec.describe PostDestroyer do
       SiteSetting.immediately_delete_own_posts_and_topics_allowed_groups = trusted_group.id.to_s
     end
 
+    it "records an immediate withdrawal and removes its marker on recovery" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_present
+
+      PostDestroyer.new(trusted_author, reply).recover
+
+      expect(reply.reload.deleted_at).to be_nil
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+    end
+
+    it "does not mark moderator-deleted replies as immediate author withdrawals" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+
+      PostDestroyer.new(moderator, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+    end
+
+    it "publishes the immediate withdrawal indicator on deletion and recovery" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      channel = "/topic/#{reply.topic_id}"
+
+      messages =
+        MessageBus.track_publish(channel) { PostDestroyer.new(trusted_author, reply).destroy }
+
+      deleted =
+        messages.find { |message| message.data[:type] == :deleted && message.data[:id] == reply.id }
+
+      expect(deleted).to be_present
+      expect(deleted.data[:immediately_withdrawn]).to eq(true)
+
+      messages =
+        MessageBus.track_publish(channel) { PostDestroyer.new(trusted_author, reply).recover }
+
+      recovered =
+        messages.find do |message|
+          message.data[:type] == :recovered && message.data[:id] == reply.id
+        end
+
+      expect(recovered).to be_present
+      expect(recovered.data[:immediately_withdrawn]).to eq(true)
+    end
+
+    it "does not publish the immediate withdrawal indicator for ordinary delayed deletion" do
+      reply = create_post(topic: post.topic, user: ordinary_author)
+
+      messages =
+        MessageBus.track_publish("/topic/#{reply.topic_id}") do
+          PostDestroyer.new(ordinary_author, reply).destroy
+        end
+
+      expect(reply.reload).not_to be_trashed
+      expect(reply.user_deleted?).to eq(true)
+      expect(messages.none? { |message| message.data[:immediately_withdrawn] }).to eq(true)
+    end
+
+    it "does not publish the immediate withdrawal indicator for moderator deletion and recovery" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      channel = "/topic/#{reply.topic_id}"
+
+      messages = MessageBus.track_publish(channel) { PostDestroyer.new(moderator, reply).destroy }
+
+      deleted =
+        messages.find { |message| message.data[:type] == :deleted && message.data[:id] == reply.id }
+
+      expect(deleted).to be_present
+      expect(deleted.data).not_to have_key(:immediately_withdrawn)
+
+      messages = MessageBus.track_publish(channel) { PostDestroyer.new(moderator, reply).recover }
+
+      recovered =
+        messages.find do |message|
+          message.data[:type] == :recovered && message.data[:id] == reply.id
+        end
+
+      expect(recovered).to be_present
+      expect(recovered.data).not_to have_key(:immediately_withdrawn)
+    end
+
     it "immediately soft-deletes an eligible author's own reply" do
       reply = create_post(topic: post.topic, user: trusted_author)
       original_raw = reply.raw
@@ -193,6 +277,45 @@ RSpec.describe PostDestroyer do
 
       expect(reply.reload.deleted_at).to be_nil
       expect(reply.raw).to eq(original_raw)
+    end
+
+    it "restores pending reviewables when an eligible author recovers their withdrawn reply" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      reviewable = PostActionCreator.spam(coding_horror, reply).reviewable
+
+      expect(reviewable).to be_pending
+
+      PostDestroyer.new(trusted_author, reply).destroy
+
+      expect(reply.reload.deleted_at).to be_present
+      expect(reviewable.reload).to be_ignored
+      expect(reviewable.reviewable_scores.first.reviewed_by_id).to eq(Discourse.system_user.id)
+
+      PostDestroyer.new(trusted_author, reply).recover
+
+      expect(reply.reload.deleted_at).to be_nil
+      expect(reply.user_deleted).to be_falsey
+      expect(reviewable.reload).to be_pending
+      expect(reviewable.reviewable_scores).to all(
+        have_attributes(status: "pending", reviewed_by_id: nil, reviewed_at: nil),
+      )
+    end
+
+    it "preserves reviewables ignored by the system before immediate author deletion" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      reviewable = PostActionCreator.spam(coding_horror, reply).reviewable
+
+      reviewable.perform(Discourse.system_user, :ignore_and_do_nothing)
+
+      expect(reviewable.reload).to be_ignored
+
+      freeze_time 1.hour.from_now
+
+      PostDestroyer.new(trusted_author, reply).destroy
+      PostDestroyer.new(trusted_author, reply).recover
+
+      expect(reply.reload.deleted_at).to be_nil
+      expect(reviewable.reload).to be_ignored
     end
 
     it "allows an author to recover their immediately deleted topic" do

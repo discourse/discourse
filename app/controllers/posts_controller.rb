@@ -382,7 +382,11 @@ class PostsController < ApplicationController
       force_destroy: force_destroy,
     ).destroy
 
-    render body: nil
+    if !force_destroy && post.trashed? && post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]
+      render json: { immediately_withdrawn: true }
+    else
+      render body: nil
+    end
   end
 
   def expand_embed

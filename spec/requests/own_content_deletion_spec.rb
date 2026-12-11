@@ -209,6 +209,29 @@ RSpec.describe "Immediate own-content deletion", type: :request do
     expect(first_post.user_deleted).to be_truthy
   end
 
+  it "returns an immediate withdrawal indicator when an eligible author deletes a reply" do
+    sign_in(author)
+
+    delete "/posts/#{reply.id}.json"
+
+    expect(response.status).to eq(200)
+    expect(response.parsed_body).to include("immediately_withdrawn" => true)
+    expect(reply.reload).to be_trashed
+  end
+
+  it "preserves the existing reply deletion response for ordinary authors" do
+    ordinary_reply = create_post(topic: topic, user: ordinary_user)
+
+    sign_in(ordinary_user)
+
+    delete "/posts/#{ordinary_reply.id}.json"
+
+    expect(response.status).to eq(200)
+    expect(response.body).to be_blank
+    expect(ordinary_reply.reload).not_to be_trashed
+    expect(ordinary_reply.user_deleted?).to eq(true)
+  end
+
   it "immediately soft-deletes an eligible author's reply through the API" do
     original_raw = reply.raw
     sign_in(author)

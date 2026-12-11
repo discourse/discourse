@@ -468,7 +468,11 @@ export default class NestedController extends Controller {
       didConfirm: () => {
         post
           .destroy(this.currentUser)
-          .then(() => this.#markPostDeletedLocally(post.id))
+          .then((result) => {
+            if (!result?.immediately_withdrawn) {
+              this.#markPostDeletedLocally(post.id);
+            }
+          })
           .catch(popupAjaxError);
       },
     });
@@ -984,6 +988,24 @@ export default class NestedController extends Controller {
   }
 
   async #handlePostChanged(data) {
+    if (
+      data.immediately_withdrawn &&
+      this.topic &&
+      ["deleted", "recovered"].includes(data.type)
+    ) {
+      if (data.type === "deleted") {
+        this.#markPostDeletedLocally(data.id);
+
+        if (this.topic.has_activity_log) {
+          this.#notifyActivityChanged(data);
+        }
+      }
+
+      this.nestedViewCache.removeTopic(this.topic.id);
+      await this.router.refresh("topic.fromParams");
+      return;
+    }
+
     if (data.type === "deleted") {
       if (this.topic?.has_activity_log) {
         this.#notifyActivityChanged(data);

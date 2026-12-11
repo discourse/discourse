@@ -265,6 +265,17 @@ export default class NestedPost extends Component {
     return this.args.depth >= this.siteSettings.nested_replies_max_depth;
   }
 
+  get canRevealDeletedContent() {
+    return (
+      this.currentUser?.staff ||
+      this.args.post.can_view_deleted_content === true
+    );
+  }
+
+  get shouldShowDeletedContent() {
+    return this.canRevealDeletedContent && this.showDeletedContent;
+  }
+
   get isDeletedPlaceholder() {
     return this.args.post.deleted_post_placeholder === true;
   }
@@ -852,7 +863,7 @@ export default class NestedPost extends Component {
                   <span class="nested-post__placeholder-label">{{i18n
                       "nested_replies.deleted_post_placeholder"
                     }}</span>
-                  {{#if this.currentUser.staff}}
+                  {{#if this.canRevealDeletedContent}}
                     <DButton
                       class="btn-flat toggle-deleted-content"
                       @action={{this.toggleDeletedContent}}
@@ -873,7 +884,7 @@ export default class NestedPost extends Component {
                     />
                   {{/if}}
                 </div>
-                {{#if this.showDeletedContent}}
+                {{#if this.shouldShowDeletedContent}}
                   <div class="nested-post__placeholder-reveal">
                     <div class="nested-post__placeholder-reveal-header">
                       <PostAvatar @post={{@post}} @size="small" />

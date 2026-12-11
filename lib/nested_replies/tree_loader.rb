@@ -61,7 +61,15 @@ module NestedReplies
           .select("1")
           .offset(0)
 
-      scope.where("posts.deleted_at IS NULL OR EXISTS (#{visible_children.to_sql})")
+      if guardian.in_own_content_deletion_group?
+        scope.where(
+          "posts.deleted_at IS NULL OR (posts.user_id = ? AND posts.deleted_by_id = ?) OR EXISTS (#{visible_children.to_sql})",
+          guardian.user.id,
+          guardian.user.id,
+        )
+      else
+        scope.where("posts.deleted_at IS NULL OR EXISTS (#{visible_children.to_sql})")
+      end
     end
 
     def apply_sort(scope, sort)
@@ -105,13 +113,96 @@ module NestedReplies
     end
 
     def load_posts_for_tree(scope)
+      scope = apply_viewer_post_source(scope)
       scope = scope.includes(*POST_INCLUDES)
       scope = scope.includes(:localizations) if SiteSetting.content_localization_enabled
       scope = scope.includes({ user: :user_status }) if SiteSetting.enable_user_status
       scope
     end
 
+    # Immediately withdrawn replies are invisible to other readers, but
+    # their surviving descendants retain their nearest visible ancestor.
+    def withdrawn_parent_map
+      @withdrawn_parent_map ||=
+        if guardian.is_staff?
+          {}
+        else
+          scope =
+            topic
+              .posts
+              .with_deleted
+              .where.not(deleted_at: nil)
+              .where.not(post_number: 1)
+              .where("posts.user_id = posts.deleted_by_id")
+              .where(
+                id:
+                  PostCustomField.where(name: PostDestroyer::IMMEDIATELY_WITHDRAWN).select(
+                    :post_id,
+                  ),
+              )
+
+          if guardian.in_own_content_deletion_group?
+            scope = scope.where.not(user_id: guardian.user.id)
+          end
+
+          parents = scope.pluck(:post_number, :reply_to_post_number).to_h
+
+          parents.transform_values do |parent|
+            seen = Set.new
+
+            while parents.key?(parent)
+              unless seen.add?(parent)
+                parent = nil
+                break
+              end
+
+              parent = parents[parent]
+            end
+
+            parent
+          end
+        end
+    end
+
+    def viewer_posts_source
+      @viewer_posts_source ||=
+        begin
+          parents = withdrawn_parent_map
+
+          if parents.empty?
+            "posts"
+          else
+            cases =
+              parents
+                .map do |number, parent|
+                  "WHEN #{number.to_i} THEN #{parent.nil? ? "NULL" : parent.to_i}"
+                end
+                .join(" ")
+
+            columns =
+              Post
+                .column_names
+                .map do |column|
+                  if column == "reply_to_post_number"
+                    "CASE posts.reply_to_post_number #{cases} ELSE posts.reply_to_post_number END AS reply_to_post_number"
+                  else
+                    "posts.#{Post.connection.quote_column_name(column)}"
+                  end
+                end
+                .join(", ")
+
+            "(SELECT #{columns} FROM posts WHERE posts.topic_id = #{topic.id.to_i} AND posts.post_number NOT IN (#{parents.keys.map(&:to_i).join(", ")}))"
+          end
+        end
+    end
+
+    def apply_viewer_post_source(scope, posts_table: "posts")
+      source = viewer_posts_source
+      source == "posts" ? scope : scope.from("#{source} #{posts_table}")
+    end
+
     def apply_visibility(scope, posts_table: "posts")
+      scope = apply_viewer_post_source(scope, posts_table: posts_table)
       scope = scope.unscope(where: :deleted_at)
       scope = scope.where("#{posts_table}.post_type IN (?)", visible_post_types)
       if guardian.user&.whisperer?
@@ -159,7 +250,7 @@ module NestedReplies
                          PARTITION BY posts.reply_to_post_number
                          ORDER BY #{order_expr}
                        ) AS rn
-                FROM posts
+                FROM #{viewer_posts_source} posts
                 WHERE posts.topic_id = :topic_id
                   AND posts.reply_to_post_number IN (:parent_numbers)
                   AND posts.post_type IN (:post_types)
@@ -319,7 +410,7 @@ module NestedReplies
                    ARRAY[posts.post_number]::integer[],
                    #{thread_hot_score},
                    #{hot_score}
-            FROM posts
+            FROM #{viewer_posts_source} posts
             #{NestedReplies::Sort.hot_score_join_sql}
             WHERE posts.topic_id = :topic_id
               AND posts.id IN (:starting_post_ids)
@@ -346,7 +437,7 @@ module NestedReplies
                      posts.reply_to_post_number,
                      #{thread_hot_score} AS thread_hot_score,
                      #{hot_score} AS hot_score
-              FROM posts
+              FROM #{viewer_posts_source} posts
               #{NestedReplies::Sort.hot_score_join_sql}
               WHERE posts.topic_id = :topic_id
                 AND posts.reply_to_post_number = preload_tree.post_number
@@ -415,7 +506,7 @@ module NestedReplies
                        PARTITION BY posts.reply_to_post_number
                        ORDER BY #{order_expr}
                      ) AS rn
-              FROM posts
+              FROM #{viewer_posts_source} posts
               #{hot_join}
               WHERE posts.topic_id = :topic_id
                 AND posts.reply_to_post_number IN (:parent_numbers)
@@ -479,8 +570,8 @@ module NestedReplies
               SELECT parents.post_number AS root_post_number,
                      children.post_number,
                      1 AS depth
-              FROM posts parents
-              JOIN posts children
+              FROM #{viewer_posts_source} parents
+              JOIN #{viewer_posts_source} children
                 ON children.topic_id = parents.topic_id
                AND children.reply_to_post_number = parents.post_number
               WHERE parents.topic_id = :topic_id
@@ -493,7 +584,7 @@ module NestedReplies
                      children.post_number,
                      descendants.depth + 1
               FROM descendants
-              JOIN posts children
+              JOIN #{viewer_posts_source} children
                 ON children.topic_id = :topic_id
                AND children.reply_to_post_number = descendants.post_number
               WHERE children.post_number > 1
@@ -506,7 +597,7 @@ module NestedReplies
                        ORDER BY #{order_expr}
                      ) AS row_number
               FROM descendants
-              JOIN posts
+              JOIN #{viewer_posts_source} posts
                 ON posts.topic_id = :topic_id
                AND posts.post_number = descendants.post_number
               #{hot_join}
@@ -594,9 +685,7 @@ module NestedReplies
     def direct_reply_counts(post_numbers)
       return {} if post_numbers.empty?
 
-      Post
-        .with_deleted
-        .where(topic_id: topic.id)
+      apply_viewer_post_source(topic.posts.with_deleted)
         .where(reply_to_post_number: post_numbers)
         .where(post_type: visible_post_types)
         .group(:reply_to_post_number)
@@ -617,7 +706,7 @@ module NestedReplies
       post_records = posts.select { |post| post.respond_to?(:post_number) }
       post_ids = posts.map { |post| post.respond_to?(:post_number) ? post.id : post }.compact.uniq
 
-      stat_counts = cached_total_descendant_counts(post_ids)
+      stat_counts = withdrawn_parent_map.empty? ? cached_total_descendant_counts(post_ids) : {}
 
       return stat_counts if post_records.empty?
 
@@ -648,8 +737,8 @@ module NestedReplies
                    child.post_number,
                    child.post_type,
                    1 AS depth
-            FROM posts roots
-            JOIN posts child
+            FROM #{viewer_posts_source} roots
+            JOIN #{viewer_posts_source} child
               ON child.topic_id = roots.topic_id
              AND child.reply_to_post_number = roots.post_number
             WHERE roots.topic_id = :topic_id
@@ -661,7 +750,7 @@ module NestedReplies
                    child.post_type,
                    descendants.depth + 1
             FROM descendants
-            JOIN posts child
+            JOIN #{viewer_posts_source} child
               ON child.topic_id = :topic_id
              AND child.reply_to_post_number = descendants.post_number
             WHERE child.post_number > 1

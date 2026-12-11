@@ -1,6 +1,7 @@
 import { settled } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import { NESTED_VIEW_CACHE_FORMAT_VERSION } from "discourse/lib/nested-view-cache-snapshot";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
@@ -205,6 +206,43 @@ module("Unit | Controller | nested", function (hooks) {
     );
   });
 
+  for (const eventType of ["deleted", "recovered"]) {
+    test(`refreshes the nested tree after an immediate withdrawal ${eventType} event`, async function (assert) {
+      const topic = buildTopic(this.store, 724);
+      const post = buildPost(this.store, topic, 2001, 2);
+
+      this.controller.topic = topic;
+      this.controller.postRegistry.set(post.post_number, post);
+
+      pretender.get(`/posts/${post.id}.json`, () => response(404, {}));
+
+      const router = this.owner.lookup("service:router");
+      const refresh = sinon.stub(router, "refresh").resolves();
+
+      try {
+        this.controller._onMessage(
+          {
+            type: eventType,
+            id: post.id,
+            user_id: this.currentUser.id,
+            immediately_withdrawn: true,
+          },
+          null,
+          123
+        );
+
+        await settled();
+
+        assert.true(
+          refresh.calledOnce,
+          "refreshes viewer-specific nested relationships"
+        );
+      } finally {
+        refresh.restore();
+      }
+    });
+  }
+
   test("deleting a regular post does not expose the activity log", function (assert) {
     const topic = buildTopic(this.store, 724);
     const post = buildPost(this.store, topic, 2001, 2);
@@ -222,6 +260,81 @@ module("Unit | Controller | nested", function (hooks) {
       Boolean(this.controller.topic.has_activity_log),
       "keeps the activity link hidden"
     );
+  });
+
+  test("a late immediate withdrawal response preserves refreshed author content", async function (assert) {
+    const topic = buildTopic(this.store, 724);
+    const post = buildPost(this.store, topic, 2001, 2);
+
+    post.setProperties({
+      can_delete: true,
+      cooked: "<p>Original content</p>",
+    });
+
+    this.controller.topic = topic;
+    this.controller.postRegistry.set(post.post_number, post);
+
+    let resolveDelete;
+
+    const deletion = new Promise((resolve) => {
+      resolveDelete = resolve;
+    });
+
+    const destroy = sinon.stub(post, "destroy").returns(deletion);
+
+    const dialog = this.owner.lookup("service:dialog");
+    const confirm = sinon
+      .stub(dialog, "yesNoConfirm")
+      .callsFake(({ didConfirm }) => {
+        didConfirm();
+      });
+
+    const router = this.owner.lookup("service:router");
+
+    const refresh = sinon.stub(router, "refresh").callsFake(async () => {
+      post.setProperties({
+        deleted_at: new Date(),
+        deleted_post_placeholder: false,
+        can_recover: true,
+        cooked: "<p>Original content</p>",
+      });
+    });
+
+    try {
+      this.controller.deletePost(post);
+
+      this.controller._onMessage(
+        {
+          type: "deleted",
+          id: post.id,
+          user_id: this.currentUser.id,
+          immediately_withdrawn: true,
+        },
+        null,
+        123
+      );
+
+      await settled();
+
+      assert.true(refresh.calledOnce);
+
+      resolveDelete({ immediately_withdrawn: true });
+
+      await settled();
+
+      assert.strictEqual(
+        post.cooked,
+        "<p>Original content</p>",
+        "late DELETE response does not erase refreshed author content"
+      );
+
+      assert.false(post.deleted_post_placeholder);
+      assert.true(post.can_recover);
+    } finally {
+      destroy.restore();
+      confirm.restore();
+      refresh.restore();
+    }
   });
 
   test("context view ignores queued new root replies", async function (assert) {
