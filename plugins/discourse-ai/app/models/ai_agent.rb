@@ -348,7 +348,8 @@ class AiAgent < ActiveRecord::Base
           break
         end
 
-        other_name, other_newly_selected = custom_tool_names[normalized_name]
+        custom_tool_key = @importing ? function_name : normalized_name
+        other_name, other_newly_selected = custom_tool_names[custom_tool_key]
         if other_name && (newly_selected || other_newly_selected)
           errors.add(
             :tools,
@@ -359,7 +360,7 @@ class AiAgent < ActiveRecord::Base
           )
           break
         end
-        custom_tool_names[normalized_name] = [name, newly_selected]
+        custom_tool_names[custom_tool_key] = [name, newly_selected]
       end
   end
 

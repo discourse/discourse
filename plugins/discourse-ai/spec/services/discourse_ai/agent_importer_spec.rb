@@ -79,6 +79,43 @@ RSpec.describe DiscourseAi::AgentImporter do
       )
     end
 
+    it "restores legacy tools with distinct names that differ only in case" do
+      first = Fabricate(:ai_tool, name: "Find topics", tool_name: "find_topics")
+      second = Fabricate(:ai_tool, name: "Topic lookup", tool_name: "FIND_TOPICS")
+      agent = Fabricate(:ai_agent)
+      agent.update_column(
+        :tools,
+        [["custom-#{first.id}", nil, false], ["custom-#{second.id}", nil, false]],
+      )
+      export_json = DiscourseAi::AgentExporter.new(agent:).export
+      agent.destroy!
+      first.destroy!
+      second.destroy!
+
+      imported = described_class.new(json: export_json).import!
+      restored_names =
+        imported.tools.map do |tool_id, _options, _chain|
+          AiTool.find(tool_id.delete_prefix("custom-")).tool_name
+        end
+
+      expect(restored_names).to eq(%w[find_topics FIND_TOPICS])
+    end
+
+    it "rejects identical tool names when a legacy export refers to both tools by ID" do
+      first = Fabricate(:ai_tool, name: "Find topics", tool_name: "find_topics")
+      second = Fabricate(:ai_tool, name: "Topic lookup", tool_name: "find_topics")
+      agent = Fabricate(:ai_agent)
+      agent.update_column(:tools, ["custom-#{first.id}", "custom-#{second.id}"])
+      export_json = DiscourseAi::AgentExporter.new(agent:).export
+      agent.destroy!
+
+      expect { described_class.new(json: export_json).import! }.to raise_error(
+        ActiveRecord::RecordInvalid,
+      ) do |error|
+        expect(error.record.errors.of_kind?(:tools, :conflicting_custom_tool_names)).to eq(true)
+      end
+    end
+
     context "when conflicts exist" do
       fab!(:existing_tool) { Fabricate(:ai_tool, name: "Web Browser", tool_name: "browse_web") }
       fab!(:another_tool) { Fabricate(:ai_tool, name: "Calculator", tool_name: "calculator") }

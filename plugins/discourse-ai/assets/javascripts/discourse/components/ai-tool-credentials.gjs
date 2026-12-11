@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import DButton from "discourse/ui-kit/d-button";
@@ -7,7 +6,7 @@ import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 import { i18n } from "discourse-i18n";
 import AiSecretSelector from "./ai-secret-selector.gjs";
 
-function aliasError(alias, contracts, index) {
+export function credentialAliasError(alias, contracts, index) {
   if (!alias || !/^[a-zA-Z0-9_]{1,100}$/.test(alias)) {
     return "discourse_ai.tools.invalid_credential_alias";
   }
@@ -17,8 +16,6 @@ function aliasError(alias, contracts, index) {
 }
 
 export default class AiToolCredentials extends Component {
-  @tracked aliasError;
-
   #focusTarget;
 
   @action
@@ -28,7 +25,6 @@ export default class AiToolCredentials extends Component {
 
   @action
   edit(index) {
-    this.aliasError = null;
     this.args.onEdit(index);
   }
 
@@ -44,8 +40,13 @@ export default class AiToolCredentials extends Component {
 
   @action
   finish(contract, index) {
-    this.aliasError = aliasError(contract.alias, this.args.contracts, index);
-    if (this.aliasError) {
+    const error = credentialAliasError(
+      contract.alias,
+      this.args.contracts,
+      index
+    );
+    if (error) {
+      this.args.onAliasError(index, error);
       return;
     }
     this.#focusTarget = index;
@@ -62,8 +63,7 @@ export default class AiToolCredentials extends Component {
 
   @action
   validateAlias(index, name, value, { data, addError }) {
-    this.aliasError = null;
-    const error = aliasError(value, data.secret_contracts, index);
+    const error = credentialAliasError(value, data.secret_contracts, index);
     if (value && error) {
       addError(name, {
         title: i18n("discourse_ai.tools.secret_alias"),
@@ -130,9 +130,6 @@ export default class AiToolCredentials extends Component {
                 </field.Control>
               </collection.Field>
             </div>
-            {{#if this.aliasError}}
-              <p role="alert">{{i18n this.aliasError}}</p>
-            {{/if}}
             <div class="ai-tool-editor__resource-actions">
               <DButton
                 class="btn-flat"

@@ -234,6 +234,53 @@ module("Integration | Component | AiToolEditorForm", function (hooks) {
     assert.dom(".ai-tool-editor__test [role=status]").hasText('"Finished"');
   });
 
+  test("opens the requested credential from a failed test and keeps the previous edit", async function (assert) {
+    model.secret_contracts = [
+      { alias: "weather_api", ai_secret_id: 1 },
+      { alias: "fallback_api" },
+    ];
+    pretender.post("/admin/plugins/discourse-ai/ai-tools/test.json", () =>
+      response(422, { errors: ["Missing credential: fallback_api"] })
+    );
+    await renderForm();
+
+    const rows = ".ai-tool-editor__credential";
+    const aliasInput = `${rows} input[type="text"]`;
+    await click(`${rows}:first-child button`);
+    await fillIn(aliasInput, "draft-api");
+    const done = `${rows}:first-child .ai-tool-editor__resource-actions .btn-default`;
+    await click(done);
+    await click(done);
+    assert
+      .dom(`${rows}:first-child .form-kit__errors`)
+      .hasText("Use 1 to 100 letters, numbers, or underscores.");
+
+    await click('[aria-label="Tool editor"] .btn:nth-child(2)');
+    await formKit(".ai-tool-editor__test form").submit();
+    const chooseCredential = ".ai-tool-editor__test-error button";
+    assert.dom(chooseCredential).hasText("Choose credential for fallback_api");
+    await click(chooseCredential);
+
+    assert.dom(aliasInput).hasValue("fallback_api");
+    assert.dom(aliasInput).doesNotHaveAttribute("aria-invalid", "true");
+    assert.dom(`${rows}:first-child code`).hasText("draft-api");
+
+    await click(".ai-tool-editor__save");
+    assert.true(model.save.notCalled);
+    assert
+      .dom(aliasInput)
+      .hasValue("draft-api")
+      .hasAttribute("aria-invalid", "true");
+    assert.dom(`${rows}:first-child > p[role="alert"]`).doesNotExist();
+
+    await fillIn(aliasInput, "draft_api");
+    await click(".ai-tool-editor__save");
+    assert.deepEqual(model.save.firstCall.args[0].secret_contracts, [
+      { alias: "draft_api" },
+      { alias: "fallback_api" },
+    ]);
+  });
+
   test("keeps the other uploads when one is removed", async function (assert) {
     await renderForm();
 

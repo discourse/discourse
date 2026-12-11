@@ -10,7 +10,9 @@ import { slugify } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 import { toPlainObject } from "../lib/utilities.js";
-import AiToolCredentials from "./ai-tool-credentials.gjs";
+import AiToolCredentials, {
+  credentialAliasError,
+} from "./ai-tool-credentials.gjs";
 import AiToolTest from "./ai-tool-test.gjs";
 import AiToolParametersModal from "./modal/ai-tool-parameters-modal.gjs";
 import RagOptionsFk from "./rag-options-fk.gjs";
@@ -93,10 +95,19 @@ export default class AiToolEditorForm extends Component {
 
   @action
   editCredential(index) {
-    if (!this.testing || this.editingCredentialIndex === null) {
-      this.editingCredentialIndex = index;
-    }
+    this.editingCredentialIndex = index;
     this.testing = false;
+  }
+
+  @action
+  showCredentialAliasError(index, error) {
+    this.editCredential(index);
+    const name = `secret_contracts.${index}.alias`;
+    this.#form.removeError(name);
+    this.#form.addError(name, {
+      title: i18n("discourse_ai.tools.secret_alias"),
+      message: i18n(error),
+    });
   }
 
   @action
@@ -179,6 +190,18 @@ export default class AiToolEditorForm extends Component {
 
   @action
   async save(data) {
+    for (const [index, contract] of data.secret_contracts.entries()) {
+      const error = credentialAliasError(
+        contract.alias,
+        data.secret_contracts,
+        index
+      );
+      if (error) {
+        this.showCredentialAliasError(index, error);
+        return;
+      }
+    }
+
     this.isSaving = true;
     try {
       await this.args.model.save(this.#saveData(data));
@@ -451,6 +474,7 @@ export default class AiToolEditorForm extends Component {
           @contracts={{data.secret_contracts}}
           @editingIndex={{this.editingCredentialIndex}}
           @form={{form}}
+          @onAliasError={{this.showCredentialAliasError}}
           @onEdit={{this.editCredential}}
           @secrets={{@secrets}}
         />
