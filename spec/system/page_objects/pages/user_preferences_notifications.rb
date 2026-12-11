@@ -22,7 +22,7 @@ module PageObjects
       end
 
       def save_changes
-        click_button "Save Changes"
+        find(".save-changes").click
         expect(page).to have_css(".saved")
         self
       end

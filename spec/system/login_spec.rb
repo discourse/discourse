@@ -422,10 +422,7 @@ shared_examples "login scenarios" do
       find(".second-factor-token-input").fill_in(with: "123456")
       find(".password-reset .btn-primary").click
 
-      expect(page).to have_css(
-        ".alert-error",
-        text: "Invalid authentication code. Each code can only be used once.",
-      )
+      expect(page).to have_css(".alert-error", text: I18n.t("login.invalid_second_factor_code"))
       expect(page).to have_css(".second-factor-token-input")
 
       totp = ROTP::TOTP.new(user_second_factor.data).now

@@ -282,7 +282,10 @@ module PageObjects
 
       def has_topic_bookmarked?(topic)
         within_topic_footer_buttons do
-          has_css?(".bookmark-menu-trigger.bookmarked", text: "Edit bookmark")
+          has_css?(
+            ".bookmark-menu-trigger.bookmarked",
+            text: I18n.t("js.bookmarked.edit_bookmark", count: 1),
+          )
         end
       end
 
@@ -402,7 +405,7 @@ module PageObjects
       end
 
       def click_footer_reply
-        button = find("#topic-footer-buttons .btn-primary", text: "Reply")
+        button = find("#topic-footer-buttons .btn-primary", text: I18n.t("js.topic.reply.title"))
         page.execute_script("arguments[0].scrollIntoView();", button)
         button.click
         self
