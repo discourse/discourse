@@ -1619,6 +1619,15 @@ RSpec.describe DiscourseEvents::Events::Event do
       expect(event_1.missing_users.pluck(:id)).to match_array([user_1.id, user_2.id])
     end
 
+    it "finds the members of an automatic group stored by its key" do
+      group = Group[:trust_level_0]
+      group.update!(name: "Vertrauensstufe_0")
+      group.add(user_1)
+      event_1.update!(raw_invitees: [DiscourseEvents::Events::Event::PUBLIC_GROUP])
+
+      expect(event_1.missing_users.pluck(:id)).to include(user_1.id)
+    end
+
     context "with private event with empty raw_invitees" do
       let!(:event_without_invitees) do
         Fabricate(

@@ -608,10 +608,15 @@ module DiscourseEvents
         users = User.real.activated.not_silenced.not_suspended.not_staged
 
         if raw_invitees.present?
+          # Automatic groups are stored by their key ("trust_level_0"), which
+          # isn't their name on a site in another language.
+          group_ids =
+            raw_invitees.filter_map { |name| Group::AUTO_GROUPS[name.to_sym] } +
+              Group.where(name: raw_invitees).pluck(:id)
           user_ids =
             users
               .joins(:groups)
-              .where("groups.name" => raw_invitees)
+              .where("groups.id" => group_ids)
               .where.not(id: excluded_ids)
               .select(:id)
           User.where(id: user_ids)
