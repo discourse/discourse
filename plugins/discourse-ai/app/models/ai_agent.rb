@@ -277,7 +277,7 @@ class AiAgent < ActiveRecord::Base
 
     seen_tools = Set.new
     custom_tool_ids = Set.new
-    builtin_tool_ids_by_name = {}
+    builtin_tool_ids = []
 
     tools.each do |tool|
       tool_id = tool.is_a?(Array) ? tool.first : tool
@@ -297,8 +297,8 @@ class AiAgent < ActiveRecord::Base
 
       if custom_id
         custom_tool_ids.add(custom_id)
-      else
-        builtin_tool_ids_by_name[tool_id.downcase] = tool_id
+      elsif !DiscourseAi::Completions::NativeTools.prefixed?(tool_id)
+        builtin_tool_ids << tool_id
       end
     end
 
@@ -312,11 +312,12 @@ class AiAgent < ActiveRecord::Base
         end
         .to_set
     enabling_vision = vision_enabled && will_save_change_to_vision_enabled?
-    if !enabling_vision && builtin_tool_ids_by_name.empty? && custom_tool_ids.one? &&
+    if !enabling_vision && builtin_tool_ids.empty? && custom_tool_ids.one? &&
          previous_tool_ids.include?(custom_tool_ids.first)
       return
     end
 
+    builtin_tool_ids_by_name = builtin_tool_ids_by_function_name(builtin_tool_ids)
     reserved_tool_name = DiscourseAi::Agents::Tools::ViewImage.name
     allow_legacy_vision_alias = @importing && !vision_enabled
     custom_tool_names = {}
@@ -335,9 +336,16 @@ class AiAgent < ActiveRecord::Base
           break
         end
 
-        builtin_tool_id = builtin_tool_ids_by_name[normalized_name]
-        if builtin_tool_id &&
-             (tool_name.present? || newly_selected || !previous_tool_ids.include?(builtin_tool_id))
+        builtin_tool_id =
+          builtin_tool_ids_by_name[normalized_name]&.find do |tool_id|
+            matches_configuration_id = tool_id.casecmp?(function_name)
+            # legacy exports can include pairs that passed the configuration id check
+            next false if @importing && !matches_configuration_id
+
+            newly_selected || !previous_tool_ids.include?(tool_id) ||
+              (tool_name.present? && matches_configuration_id)
+          end
+        if builtin_tool_id
           errors.add(
             :tools,
             :conflicting_tool_names,
@@ -452,9 +460,7 @@ class AiAgent < ActiveRecord::Base
             klass = DiscourseAi::Agents::Tools::Custom.class_instance(custom_tool_id)
           end
         else
-          klass =
-            DiscourseAi::Agents::Agent.builtin_tool_by_name(inner_name) ||
-              DiscourseAi::Agents::Agent.external_tool_by_name(inner_name)
+          klass = configured_tool_class(inner_name)
           options[klass] = current_options if klass && current_options
         end
 
@@ -779,6 +785,26 @@ class AiAgent < ActiveRecord::Base
     )
   end
 
+  def builtin_tool_ids_by_function_name(tool_ids)
+    return {} if tool_ids.empty?
+
+    configurable_tools =
+      DiscourseAi::Agents::Agent.all_available_tools(include_unavailable: true).to_set
+
+    tool_ids.each_with_object({}) do |tool_id, ids_by_name|
+      tool_class = configured_tool_class(tool_id)
+      next if !configurable_tools.include?(tool_class)
+
+      name = tool_class.signature[:name].to_s.downcase
+      (ids_by_name[name] ||= []) << tool_id
+    end
+  end
+
+  def configured_tool_class(tool_id)
+    DiscourseAi::Agents::Agent.builtin_tool_by_name(tool_id) ||
+      DiscourseAi::Agents::Agent.external_tool_by_name(tool_id.to_s)
+  end
+
   def configured_tool_function_names
     Array(tools).filter_map do |tool_config|
       tool_name = tool_config.is_a?(Array) ? tool_config.first : tool_config
@@ -787,10 +813,7 @@ class AiAgent < ActiveRecord::Base
       if tool_name.to_s.start_with?("custom-")
         AiTool.find_by(id: tool_name.to_s.split("-", 2).last.to_i)&.function_call_name
       else
-        tool_class =
-          DiscourseAi::Agents::Agent.builtin_tool_by_name(tool_name) ||
-            DiscourseAi::Agents::Agent.external_tool_by_name(tool_name.to_s)
-        tool_class&.signature&.[](:name)
+        configured_tool_class(tool_name)&.signature&.[](:name)
       end
     end
   end

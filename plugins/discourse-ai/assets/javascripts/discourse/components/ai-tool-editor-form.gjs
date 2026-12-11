@@ -305,7 +305,8 @@ export default class AiToolEditorForm extends Component {
       id: tool.id,
       name,
       tool_name: toolName === generated ? "" : toolName,
-      generate_tool_name: !toolName || toolName === generated,
+      generate_tool_name:
+        !needsManualName(name) && (!toolName || toolName === generated),
       description: summary === description ? "" : description,
       summary,
       use_shared_description: summary === description,

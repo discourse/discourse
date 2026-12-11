@@ -127,7 +127,7 @@ module DiscourseAi
           I18n.t("discourse_ai.ai_bot.agents.#{to_s.demodulize.underscore}.description")
         end
 
-        def all_available_tools
+        def all_available_tools(include_unavailable: false)
           tools = [
             Tools::ListCategories,
             Tools::FindCategory,
@@ -187,15 +187,17 @@ module DiscourseAi
             Tools::Researcher,
           ]
 
-          if SiteSetting.ai_artifact_security.in?(%w[lax hybrid strict])
+          if include_unavailable || SiteSetting.ai_artifact_security.in?(%w[lax hybrid strict])
             tools << Tools::CreateArtifact
             tools << Tools::UpdateArtifact
             tools << Tools::ReadArtifact
           end
 
-          tools << Tools::GithubSearchCode if SiteSetting.ai_bot_github_access_token.present?
+          if include_unavailable || SiteSetting.ai_bot_github_access_token.present?
+            tools << Tools::GithubSearchCode
+          end
 
-          if SiteSetting.tagging_enabled
+          if include_unavailable || SiteSetting.tagging_enabled
             tools << Tools::ListTags
             tools << Tools::CreateTag
             tools << Tools::EditTag
@@ -203,14 +205,17 @@ module DiscourseAi
           end
 
           # Image generation tools - use custom UI-configured tools
-          if Tools::Tool.available_custom_image_tools.present?
+          if include_unavailable || Tools::Tool.available_custom_image_tools.present?
             tools << Tools::Image
             tools << Tools::CreateImage
             tools << Tools::EditImage
           end
 
-          if SiteSetting.ai_google_custom_search_api_key.present? &&
-               SiteSetting.ai_google_custom_search_cx.present?
+          if include_unavailable ||
+               (
+                 SiteSetting.ai_google_custom_search_api_key.present? &&
+                   SiteSetting.ai_google_custom_search_cx.present?
+               )
             tools << Tools::Google
           end
 
@@ -218,7 +223,10 @@ module DiscourseAi
           tools << Tools::MarkAsSolved if defined?(::DiscourseSolved)
           tools.concat(external_tools)
 
-          DiscoursePluginRegistry.apply_modifier(:ai_agent_available_tools, tools).uniq
+          tools_for_modifier = include_unavailable ? tools.dup : tools
+          available_tools =
+            DiscoursePluginRegistry.apply_modifier(:ai_agent_available_tools, tools_for_modifier)
+          include_unavailable ? tools | available_tools : available_tools.uniq
         end
 
         def external_agent_id(agent_klass)

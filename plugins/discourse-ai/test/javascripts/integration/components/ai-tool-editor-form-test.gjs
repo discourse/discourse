@@ -90,6 +90,17 @@ module("Integration | Component | AiToolEditorForm", function (hooks) {
     );
   });
 
+  test("can give a legacy tool with a non-ASCII name an identifier", async function (assert) {
+    Object.assign(model, { name: "検索", tool_name: "" });
+    await renderForm();
+
+    assert.dom('[name="generate_tool_name"]').isNotChecked();
+    await fillIn('[name="tool_name"]', "search_topics");
+    await click(".ai-tool-editor__save");
+
+    assert.strictEqual(model.save.firstCall.args[0].tool_name, "search_topics");
+  });
+
   test("keeps a legacy digit-leading identifier supplied by the display name", async function (assert) {
     Object.assign(model, { name: "2fa_lookup", tool_name: "" });
     await renderForm();

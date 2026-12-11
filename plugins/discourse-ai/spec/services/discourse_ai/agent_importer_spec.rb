@@ -116,6 +116,41 @@ RSpec.describe DiscourseAi::AgentImporter do
       end
     end
 
+    it "restores a legacy selection of a built-in tool and custom tool sharing the callable name" do
+      tool =
+        Fabricate(
+          :ai_tool,
+          name: "Search uploaded documents",
+          tool_name: "search_uploaded_documents",
+        )
+      agent = Fabricate(:ai_agent)
+      agent.update_column(:tools, ["SearchUploadedDocuments", ["custom-#{tool.id}", nil, false]])
+      export_json = DiscourseAi::AgentExporter.new(agent:).export
+      agent.destroy!
+      tool.destroy!
+
+      imported = described_class.new(json: export_json).import!
+      restored_tool = AiTool.find_by!(tool_name: "search_uploaded_documents")
+      expect(imported.tools).to eq(
+        ["SearchUploadedDocuments", ["custom-#{restored_tool.id}", nil, false]],
+      )
+    end
+
+    it "restores a custom tool matching a built-in configuration ID when the callable names differ" do
+      tool = Fabricate(:ai_tool, name: "Find documents", tool_name: "searchuploadeddocuments")
+      agent =
+        Fabricate(:ai_agent, tools: ["SearchUploadedDocuments", ["custom-#{tool.id}", nil, false]])
+      export_json = DiscourseAi::AgentExporter.new(agent:).export
+      agent.destroy!
+      tool.destroy!
+
+      imported = described_class.new(json: export_json).import!
+      restored_tool = AiTool.find_by!(tool_name: "searchuploadeddocuments")
+      expect(imported.tools).to eq(
+        ["SearchUploadedDocuments", ["custom-#{restored_tool.id}", nil, false]],
+      )
+    end
+
     context "when conflicts exist" do
       fab!(:existing_tool) { Fabricate(:ai_tool, name: "Web Browser", tool_name: "browse_web") }
       fab!(:another_tool) { Fabricate(:ai_tool, name: "Calculator", tool_name: "calculator") }

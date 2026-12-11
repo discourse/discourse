@@ -37,6 +37,30 @@ RSpec.describe AiAgent do
     ).to eq(true)
   end
 
+  it "rejects new selections with the same callable name as a built-in tool" do
+    tool =
+      Fabricate(:ai_tool, name: "Search uploaded documents", tool_name: "search_uploaded_documents")
+    tools = ["SearchUploadedDocuments", ["custom-#{tool.id}", nil, false]]
+    basic_agent.tools = tools
+
+    expect(basic_agent.save).to eq(false)
+    expect(basic_agent.errors.of_kind?(:tools, :conflicting_tool_names)).to eq(true)
+
+    basic_agent.update!(tools: ["SearchUploadedDocuments"])
+    basic_agent.update_column(:tools, tools)
+
+    expect(basic_agent.reload.update(description: "Updated description")).to eq(true)
+  end
+
+  it "checks the callable name of a built-in tool even while its site setting is disabled" do
+    SiteSetting.tagging_enabled = false
+    tool = Fabricate(:ai_tool, name: "Custom tags", tool_name: "tags")
+    basic_agent.tools = ["ListTags", ["custom-#{tool.id}", nil, false]]
+
+    expect(basic_agent.save).to eq(false)
+    expect(basic_agent.errors.of_kind?(:tools, :conflicting_tool_names)).to eq(true)
+  end
+
   it "rejects a custom tool that uses the reserved vision tool name" do
     tool = Fabricate(:ai_tool, name: "View image", tool_name: "view_image")
     basic_agent.tools = ["custom-#{tool.id}"]
