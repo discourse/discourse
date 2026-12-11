@@ -43,6 +43,13 @@ export interface ApiKeyFields {
   api_key_scopes?: ApiKeyScope[];
   username?: string | null;
   scopes?: (ApiKeyScopeSelection | undefined)[] | null;
+  allowed_ips?: string[] | null;
+  /** Server-derived site-wide default allowlist; read-only, admin responses only. */
+  default_allowed_ips?: string[];
+  /** Server-derived: some stored entries failed the inet cast; key denies all. */
+  allowed_ips_invalid?: boolean;
+  /** Server-derived: the site-wide default is set but unparseable; inheriting keys deny all. */
+  default_allowed_ips_invalid?: boolean;
   _user?: AdminUser | null;
   _created_by?: AdminUser | null;
 }
@@ -136,13 +143,14 @@ export default class ApiKey extends RestModel {
 
   createProperties(): Pick<
     ApiKey,
-    "description" | "username" | "scopes" | "scope_mode"
+    "description" | "username" | "scopes" | "scope_mode" | "allowed_ips"
   > {
     return this.getProperties(
       "description",
       "username",
       "scopes",
-      "scope_mode"
+      "scope_mode",
+      "allowed_ips"
     );
   }
 }

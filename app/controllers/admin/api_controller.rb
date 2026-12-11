@@ -94,7 +94,7 @@ class Admin::ApiController < Admin::AdminController
     api_key = ApiKey.find(params[:id])
     ApiKey.transaction do
       api_key.update!(update_params)
-      log_api_key(api_key, UserHistory.actions[:api_key_update], changes: api_key.saved_changes)
+      log_api_key(api_key, UserHistory.actions[:api_key_update], changes: loggable_changes(api_key))
     end
     render_serialized(api_key, ApiKeySerializer, root: "key")
   end
@@ -129,7 +129,7 @@ class Admin::ApiController < Admin::AdminController
 
     ApiKey.transaction do
       api_key.save!
-      log_api_key(api_key, UserHistory.actions[:api_key_create], changes: api_key.saved_changes)
+      log_api_key(api_key, UserHistory.actions[:api_key_create], changes: loggable_changes(api_key))
     end
     render_serialized(api_key, ApiKeySerializer, root: "key")
   end
@@ -168,7 +168,53 @@ class Admin::ApiController < Admin::AdminController
     editable_fields = [:description]
     permitted_params = params.permit(key: [*editable_fields])[:key]
     raise Discourse::InvalidParameters unless permitted_params
+
+    permitted_params[:allowed_ips] = parse_allowed_ips if params[:key].key?(:allowed_ips)
+
     permitted_params
+  end
+
+  # Accepts an array or delimited string of IPs/CIDRs; invalid entries fail
+  # the whole request so a typo can never silently widen access. Only an
+  # explicit empty array clears the key's own allowlist (falling back to the
+  # site default) — blank or delimiter-only strings are rejected, never
+  # treated as a clear. Zone ids (%eth0) are rejected: Postgres inet cannot
+  # store them.
+  def parse_allowed_ips
+    raw = params.dig(:key, :allowed_ips)
+    case raw
+    when Array
+      entries = raw.map { |ip| ip.to_s.strip }
+      return nil if entries.empty?
+    when String
+      entries = raw.strip.split(/[\s,|]+/)
+      entries.shift if entries.first == "" # tolerate a leading separator
+      raise Discourse::InvalidParameters.new(:allowed_ips) if entries.empty?
+    else
+      raise Discourse::InvalidParameters.new(:allowed_ips)
+    end
+
+    raise Discourse::InvalidParameters.new(:allowed_ips) if entries.any?(&:empty?)
+
+    entries.each do |ip|
+      raise Discourse::InvalidParameters.new(:allowed_ips) if ip.include?("%")
+      IPAddr.new(ip)
+    rescue IPAddr::Error
+      raise Discourse::InvalidParameters.new(:allowed_ips)
+    end
+
+    entries
+  end
+
+  # IPAddr#inspect would otherwise end up in the staff action log.
+  def loggable_changes(api_key)
+    changes = api_key.saved_changes.dup
+    if changes.key?("allowed_ips")
+      changes["allowed_ips"] = changes["allowed_ips"].map do |ips|
+        ips&.map { |ip| ip ? ApiKey.format_ip(ip) : "invalid" }&.join(", ")
+      end
+    end
+    changes
   end
 
   def log_api_key(*args)

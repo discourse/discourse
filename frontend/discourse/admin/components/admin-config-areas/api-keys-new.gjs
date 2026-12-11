@@ -4,6 +4,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import ApiKeyScopeFields from "discourse/admin/components/api-key-scope-fields";
 import GeneratedApiKey from "discourse/admin/components/generated-api-key";
+import { parseIpList } from "discourse/admin/lib/api-key-ips";
 import {
   buildScopesFormData,
   loadApiKeyScopes,
@@ -46,8 +47,6 @@ export default class AdminConfigAreasApiKeysNew extends Component {
     { id: "single", name: i18n("admin.api.single_user") },
   ];
 
-  validateGranularScopes = validateGranularScopes;
-
   /** @type {ApiKeyScopeDefinition[] | null} */
   globalScopes = null;
 
@@ -63,6 +62,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
       user: this.args.user?.username,
       scope_mode: "global",
       scopes: buildScopesFormData(this.scopes),
+      allowed_ips: "",
     };
   }
 
@@ -72,11 +72,34 @@ export default class AdminConfigAreasApiKeysNew extends Component {
   }
 
   @action
+  validate(data, helpers) {
+    validateGranularScopes(data, helpers);
+
+    helpers.removeError("allowed_ips");
+    // Separator-only input would otherwise be dropped from the payload and
+    // create an unrestricted key.
+    if (
+      data.allowed_ips?.trim() &&
+      parseIpList(data.allowed_ips).length === 0
+    ) {
+      helpers.addError("allowed_ips", {
+        title: i18n("admin.api.allowed_ips"),
+        message: i18n("admin.api.allowed_ips_no_valid_entries"),
+      });
+    }
+  }
+
+  @action
   async save(data) {
     const payload = {
       description: data.description,
       scope_mode: data.scope_mode,
     };
+
+    const allowedIps = parseIpList(data.allowed_ips);
+    if (allowedIps.length) {
+      payload.allowed_ips = allowedIps;
+    }
 
     const scopes = scopesPayload(
       data.scope_mode,
@@ -145,7 +168,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
               <Form
                 @data={{this.formData}}
                 @onSubmit={{this.save}}
-                @validate={{this.validateGranularScopes}}
+                @validate={{this.validate}}
                 as |form transientData|
               >
                 <form.Field
@@ -157,6 +180,19 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                   as |field|
                 >
                   <field.Control />
+                </form.Field>
+
+                <form.Field
+                  @description={{i18n "admin.api.allowed_ips_help"}}
+                  @format="large"
+                  @name="allowed_ips"
+                  @title={{i18n "admin.api.allowed_ips"}}
+                  @type="input"
+                  as |field|
+                >
+                  <field.Control
+                    placeholder={{i18n "admin.api.allowed_ips_placeholder"}}
+                  />
                 </form.Field>
 
                 <form.Field
