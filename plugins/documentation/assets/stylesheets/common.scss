@@ -239,6 +239,10 @@ body.doc-simple-mode {
     display: inline-flex;
     align-items: center;
     gap: 0.35em;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    white-space: normal;
+    text-align: start;
   }
 
   &__mode-option {
@@ -361,7 +365,8 @@ body.doc-simple-mode {
   }
 
   &__missing-topics-text {
-    flex: 1 1 12em;
+    // On its own row, so the notice keeps its layout when the message changes.
+    flex: 1 1 100%;
 
     @include container.until(sm, doc-index-notice) {
       min-block-size: 2lh;
