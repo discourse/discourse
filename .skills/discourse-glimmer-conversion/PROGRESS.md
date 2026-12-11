@@ -283,8 +283,14 @@
   - basic-topic-list
 - [discourse/discourse-global-communities#1463](https://github.com/discourse/discourse-global-communities/pull/1463) (follow-up, closed)
   - flaky spec found on #1462
-- [discourse/discourse-global-communities#1464](https://github.com/discourse/discourse-global-communities/pull/1464)
+- [discourse/discourse-global-communities#1464](https://github.com/discourse/discourse-global-communities/pull/1464) ☑️
   - ui-kit/d-date-input
+- [discourse/discourse-global-communities#1465](https://github.com/discourse/discourse-global-communities/pull/1465) (follow-up)
+  - discourse-topic
+- [discourse/worldpay-theme#32](https://github.com/discourse/worldpay-theme/pull/32) (follow-up)
+  - discourse-topic
+- [discourse/discourse-ea-theme#104](https://github.com/discourse/discourse-ea-theme/pull/104) (follow-up)
+  - discourse-topic
 
 ## Third-party repos
 
