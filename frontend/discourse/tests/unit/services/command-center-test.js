@@ -2174,4 +2174,53 @@ module("Unit | Service | command-center", function (hooks) {
       "does not fall back to public tag URL when PM route cannot be resolved"
     );
   });
+
+  test("caps tag matchTier at WORD so Commands stay ahead of matching tags", async function (assert) {
+    this.owner.lookup("service:site-settings").tagging_enabled = true;
+    const session = this.owner.lookup("service:session");
+    session.darkModeAvailable = true;
+    session.defaultColorSchemeIsDark = false;
+
+    pretender.get("/tags/filter/search", () =>
+      response({
+        results: [
+          { id: 92, name: "light", slug: "light" },
+          { id: 93, name: "dark", slug: "dark" },
+        ],
+      })
+    );
+    pretender.get("/search/query", () =>
+      response({ posts: [], topics: [], users: [], groups: [] })
+    );
+
+    const context = buildContext(this.owner);
+
+    for (const query of ["light", "dark"]) {
+      const syncItems = getSyncItems({ query, context });
+      const asyncItems = await getAsyncItems({ query, context });
+      const tagItem = asyncItems.find((item) => item.id === `tag:${query}`);
+
+      assert.strictEqual(
+        tagItem.matchTier,
+        MATCH_TIER.WORD,
+        `caps exact '${query}' tag match at WORD tier`
+      );
+
+      const groupKeys = groupItems([...syncItems, ...asyncItems]).map(
+        (group) => group.key
+      );
+      assert.true(
+        groupKeys.includes("actions"),
+        `includes actions group for '${query}'`
+      );
+      assert.true(
+        groupKeys.includes("tags"),
+        `includes tags group for '${query}'`
+      );
+      assert.true(
+        groupKeys.indexOf("actions") < groupKeys.indexOf("tags"),
+        `keeps Commands above Tags for '${query}'`
+      );
+    }
+  });
 });

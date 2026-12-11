@@ -101,6 +101,27 @@ acceptance("Command Center - Enabled", function (needs) {
     assert
       .dom(".command-center-modal")
       .exists("opens command center with primary modifier + K");
+
+    const modalStyle = getComputedStyle(find(".d-modal.command-center-modal"));
+    const bodyStyle = getComputedStyle(
+      find(".d-modal.command-center-modal .d-modal__body")
+    );
+    const resultsStyle = getComputedStyle(find(".command-center__results"));
+    assert.strictEqual(
+      modalStyle.overflow,
+      "hidden",
+      "prevents outer modal wrapper from scrolling"
+    );
+    assert.strictEqual(
+      bodyStyle.overflow,
+      "hidden",
+      "prevents modal body wrapper from scrolling"
+    );
+    assert.strictEqual(
+      resultsStyle.overscrollBehavior,
+      "contain",
+      "contains scroll chaining inside command center results"
+    );
     assert
       .dom(".command-center__modes")
       .doesNotExist("does not render mode chips bar");

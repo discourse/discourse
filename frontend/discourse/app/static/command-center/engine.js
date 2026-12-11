@@ -79,6 +79,7 @@ const ADMIN_GROUP_ORDER = [
 const CORE_GROUP_SET = new Set(GROUP_ORDER);
 const NON_DEDUP_GROUPS = new Set(["recent", "contextual", "search"]);
 const MAX_GROUP_MATCH_TIER = {
+  tags: MATCH_TIER.WORD,
   topics: MATCH_TIER.WORD,
 };
 const SCOPE_FALLBACK_GROUPS = {
