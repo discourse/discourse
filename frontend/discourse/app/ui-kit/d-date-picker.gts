@@ -76,6 +76,9 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
   });
 
   #picker: Pikaday | null = null;
+  // The text behind the last typed date, so reporting a partial date doesn't
+  // rewrite the field mid-typing.
+  #typed: { text: string; date: string } | null = null;
 
   get placeholder() {
     return this.args.placeholder || i18n("dates.placeholder");
@@ -83,7 +86,11 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
 
   get inputValue() {
     const { value } = this.args;
-    return value instanceof Date ? moment(value).format(DATE_FORMAT) : value;
+    const date =
+      value instanceof Date ? moment(value).format(DATE_FORMAT) : value;
+    return this.#typed && this.#typed.date === (date || "")
+      ? this.#typed.text
+      : date;
   }
 
   get inputType() {
@@ -92,17 +99,18 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
 
   @action
   onInput(event: Event) {
-    // Pikaday accepts pasted surrounding whitespace on blur.
-    const value = (event.target as HTMLInputElement).value.trim();
-
-    // Typed and cleared dates count before the field blurs, so submitting with
-    // Enter sees them.
-    if (
-      !this.site.mobileView &&
-      (!value || moment(value, DATE_FORMAT, true).isValid())
-    ) {
-      this.#handleSelection(value);
+    if (this.site.mobileView) {
+      return;
     }
+
+    // Typed dates count before the field blurs, so submitting with Enter sees
+    // them. They parse as Pikaday parses them on blur, and text that isn't a
+    // date clears the selection.
+    const { value } = event.target as HTMLInputElement;
+    const parsed = moment(value, DATE_FORMAT);
+    const date = value && parsed.isValid() ? parsed.format(DATE_FORMAT) : "";
+    this.#typed = { text: value, date };
+    this.#handleSelection(date);
   }
 
   @action
@@ -150,7 +158,10 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
         weekdays: moment.weekdays(),
         weekdaysShort: moment.weekdaysMin(),
       },
-      onSelect: (date: Date) => this.#handleSelection(date),
+      onSelect: (date: Date) => {
+        this.#typed = null;
+        this.#handleSelection(date);
+      },
     };
 
     const picker = new PikadayClass(Object.assign(options, this._opts()));

@@ -55,6 +55,30 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
       "2026-12-06",
       "ignores surrounding whitespace"
     );
+
+    find("input.date-picker").value = "2026-12-7";
+    await triggerEvent("input.date-picker", "input");
+    assert.strictEqual(selected, "2026-12-07", "accepts a single-digit day");
+
+    find("input.date-picker").value = "not a date";
+    await triggerEvent("input.date-picker", "input");
+    assert.strictEqual(selected, "", "clears the date for other text");
+  });
+
+  test("keeps the typed text when the date is written back", async function (assert) {
+    const value = tracked("2026-12-01");
+    const onSelect = (date) => (value.value = date);
+
+    await render(
+      <template>
+        <DDatePicker @onSelect={{onSelect}} @value={{value.value}} />
+      </template>
+    );
+    find("input.date-picker").value = "2026-1";
+    await triggerEvent("input.date-picker", "input");
+
+    assert.strictEqual(value.value, "2026-01-01");
+    assert.dom("input.date-picker").hasValue("2026-1");
   });
 
   test("reports a date cleared with Delete in the calendar", async function (assert) {
