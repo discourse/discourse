@@ -845,7 +845,7 @@ RSpec.describe PrettyText do
       expect(PrettyText.cook(raw_html, omit_nofollow: true)).to match(/noopener/)
     end
 
-    it "adds the noopener attribute even if omit_nofollow option is given" do
+    it "adds noopener, nofollow, and ugc when omit_nofollow is false" do
       raw_html = '<a href="https://www.mysite.com/" target="_blank">Check out my site!</a>'
       expect(PrettyText.cook(raw_html, omit_nofollow: false)).to match(/noopener nofollow ugc/)
     end
