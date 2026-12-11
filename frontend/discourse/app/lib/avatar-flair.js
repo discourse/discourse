@@ -19,6 +19,11 @@ export default function autoGroupFlairForUser(site, user) {
     return _userGroupFlair[user.flair_group_id];
   }
 
+  // Bots show the bots group flair or nothing, never role or trust level flair
+  if (user.flair_group_id === AUTO_GROUPS.bots.id) {
+    return null;
+  }
+
   if (!_autoGroupFlair) {
     initializeAutoGroupFlair(site);
   }

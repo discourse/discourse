@@ -110,14 +110,14 @@ RSpec.describe DiscourseAi::AiBot::UserFlair do
     expect(group.users).to include(bot_user)
   end
 
-  it "removes flair when a user is no longer attached to an AI model" do
+  it "restores the bots flair when a user is no longer attached to an AI model" do
     agent = Fabricate(:ai_agent, user: bot_user)
     group = Group.find_by(name: described_class::GROUP_NAME)
     described_class.sync_all!
 
     agent.update!(user: nil)
 
-    expect(bot_user.reload.flair_group_id).to be_nil
+    expect(bot_user.reload.flair_group_id).to eq(Group::AUTO_GROUPS[:bots])
     expect(group.reload.users).not_to include(bot_user)
   end
 end

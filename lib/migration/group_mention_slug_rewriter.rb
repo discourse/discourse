@@ -17,7 +17,7 @@ module Migration
             p.raw,
             :pattern,
             '\\1@' || :new_slug,
-            'g'
+            'gi'
           ),
           baked_version = NULL
         WHERE p.deleted_at IS NULL
@@ -27,7 +27,7 @@ module Migration
             WHERE gm.post_id = p.id
               AND gm.group_id = :group_id
           )
-          AND p.raw LIKE '%@' || :old_slug || '%';
+          AND p.raw ILIKE '%@' || :old_slug || '%';
       SQL
     end
 
@@ -41,7 +41,7 @@ module Migration
     end
 
     def mention_pattern_ruby(old_slug)
-      /(^|[^#{NON_TRAILING_MENTION_CHAR_CLASS}])@#{Regexp.escape(old_slug)}(?=[^#{NON_TRAILING_MENTION_CHAR_CLASS}]|$)/
+      /(^|[^#{NON_TRAILING_MENTION_CHAR_CLASS}])@#{Regexp.escape(old_slug)}(?=[^#{NON_TRAILING_MENTION_CHAR_CLASS}]|$)/i
     end
   end
 end

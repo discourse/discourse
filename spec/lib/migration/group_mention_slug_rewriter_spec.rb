@@ -56,9 +56,9 @@ RSpec.describe Migration::GroupMentionSlugRewriter do
   end
 
   describe ".update_posts!" do
-    it "keeps the character before the mention" do
+    it "keeps the character before the mention and ignores case" do
       group = Fabricate(:group)
-      post = Fabricate(:post, raw: "Hey @anonymous there")
+      post = Fabricate(:post, raw: "Hey @Anonymous there")
       GroupMention.create!(post:, group:)
 
       described_class.update_posts!(

@@ -20,7 +20,7 @@ module DiscourseAi::AiBot::UserFlair
     stale_users = group.group_users
     stale_users = stale_users.where.not(user_id: user_ids) if user_ids.any?
     stale_user_ids = stale_users.pluck(:user_id)
-    group.bulk_remove(stale_user_ids) if stale_user_ids.any?
+    remove_users!(group, stale_user_ids) if stale_user_ids.any?
   end
 
   def self.sync_user_ids!(user_ids)
@@ -41,10 +41,18 @@ module DiscourseAi::AiBot::UserFlair
       group.add(user, automatic: true)
       user.update!(flair_group_id: group.id)
     elsif group = Group.find_by(name: GROUP_NAME)
-      group.remove(user)
+      remove_users!(group, [user.id])
     end
   end
   private_class_method :sync_user!
+
+  # Bots showing the AI flair go back to the default bots flair
+  def self.remove_users!(group, user_ids)
+    flair_user_ids = User.where(id: user_ids, flair_group_id: group.id).pluck(:id)
+    group.bulk_remove(user_ids)
+    User.bot_users.where(id: flair_user_ids).update_all(flair_group_id: Group::AUTO_GROUPS[:bots])
+  end
+  private_class_method :remove_users!
 
   def self.preserve_historical_group_users!(group)
     associated_ids = AiAgent.with_user.pluck(:user_id).concat(LlmModel.with_user.pluck(:user_id))
