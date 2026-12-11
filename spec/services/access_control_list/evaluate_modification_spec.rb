@@ -176,5 +176,33 @@ RSpec.describe AccessControlList::EvaluateModification do
         it { is_expected.to run_successfully }
       end
     end
+
+    context "when evaluating a persisted category" do
+      fab!(:category)
+      fab!(:admin)
+
+      let(:target_type) { "Category" }
+      let(:target_id) { category.id }
+      let(:guardian) { admin.guardian }
+      let(:new_acl) { [] }
+
+      before { SiteSetting.enable_category_moderation_acl = true }
+
+      context "when the actor is a site admin without a personal grant" do
+        it { is_expected.to run_successfully }
+      end
+
+      context "when the category ACL feature is disabled" do
+        before { SiteSetting.enable_category_moderation_acl = false }
+
+        it { is_expected.to fail_a_policy(:user_will_have_permission) }
+      end
+
+      context "when the actor is not an admin" do
+        let(:guardian) { current_user.guardian }
+
+        it { is_expected.to fail_a_policy(:can_edit_acl) }
+      end
+    end
   end
 end

@@ -348,5 +348,39 @@ RSpec.describe AccessControlListsController do
       expect(response.status).to eq(200)
       expect(response.parsed_body).to include("current_user_will_lose_permissions" => false)
     end
+
+    context "when evaluating a persisted category" do
+      fab!(:category)
+      fab!(:admin)
+
+      before { SiteSetting.enable_category_moderation_acl = true }
+
+      it "allows a site admin without a personal grant" do
+        sign_in(admin)
+
+        post "/access-control/evaluate.json",
+             params: {
+               target_id: category.id,
+               target_type: "Category",
+               new_acl: [],
+             },
+             as: :json
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body).to include("current_user_will_lose_permissions" => false)
+      end
+
+      it "still denies a non-admin" do
+        post "/access-control/evaluate.json",
+             params: {
+               target_id: category.id,
+               target_type: "Category",
+               new_acl: [],
+             },
+             as: :json
+
+        expect(response.status).to eq(403)
+      end
+    end
   end
 end

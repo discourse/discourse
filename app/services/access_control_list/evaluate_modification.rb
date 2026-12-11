@@ -86,7 +86,14 @@ class AccessControlList::EvaluateModification
       (target_type_klass.loss_warning_permissions - proposed_permissions).empty?
   end
 
-  def user_will_have_permission(proposed_permissions:)
-    proposed_permissions.any?
+  # Category ACLs are system-owned, so an admin edits them without any personal
+  # grant and cannot be locked out by the draft.
+  def user_will_have_permission(guardian:, target_type_klass:, proposed_permissions:)
+    admin_editing_category_acl?(guardian, target_type_klass) || proposed_permissions.any?
+  end
+
+  def admin_editing_category_acl?(guardian, target_type_klass)
+    guardian.authenticated? && guardian.is_admin? && target_type_klass == Category &&
+      SiteSetting.enable_category_moderation_acl
   end
 end
