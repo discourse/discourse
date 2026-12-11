@@ -240,6 +240,8 @@
   - composer-title
 - [#47394](https://github.com/discourse/discourse/pull/47394) ☑️ (follow-up)
   - search-advanced-options outlets
+- [#47699](https://github.com/discourse/discourse/pull/47699)
+  - ui-kit/d-date-input
 
 ## Plugins, themes and tools outside core
 

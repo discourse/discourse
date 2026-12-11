@@ -35,6 +35,7 @@ BLOCKED = {
     "plugins/chat/assets/javascripts/discourse/components/chat-to-topic-selector.gjs": "topicTitle/categoryId/tags/selection flow back to the archive-channel modal by two-way binding; needs callbacks there",
     "frontend/discourse/app/components/user-fields/base.js": "the subclasses bind `<Input @value={{this.value}}>` to the caller's value; the hierarchy needs a callback redesign across signup and preferences",
     "plugins/chat/assets/javascripts/discourse/components/chat-composer-uploads.gjs": "didReceiveAttrs cancels uploads and re-seeds from @existingUploads on any arg change, and @onUploadChanged feeds draft.uploads back; trace the reset trigger first",
+    "frontend/discourse/app/ui-kit/d-textarea.gjs": "the vendored Ember TextArea: @value is two-way and event args (@input, @focusIn, @focusOut) replace its classic handlers; the composer, assign, data-explorer and two external plugins rely on the write-back, so it needs an API redesign",
     "frontend/discourse/app/ui-kit/d-time-shortcut-picker.gjs": "observers turn <Input>-written customDate/customTime into selectShortcut, and the options getter writes state the template reads",
     "frontend/discourse/app/components/topic-timer-info.gjs": "patched by modifyClass in the live-topic-timer theme; needs a ship-or-wait decision",
     "frontend/discourse/app/components/composer-messages.gjs": "patched by modifyClass in the discourse-upload-warning theme; needs a ship-or-wait decision",
