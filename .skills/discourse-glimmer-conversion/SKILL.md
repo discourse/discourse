@@ -109,6 +109,9 @@ report against the classic behavior and describe any fix separately.
   for `.gts`. Remove obsolete classic suppressions. Use the narrowest supported exception
   when preserving a specific contract requires one. The event and guarded-reset recipes
   show examples.
+- Drop the converted file from the classic-component exceptions in `eslint.config.mjs`. The
+  rule only covers `.js` and `.gjs`, so an entry for a file renamed to `.gts` silently goes
+  dead. Then grep configs and `docs/` for the old path, including line-anchored links.
 
 ## Report
 
