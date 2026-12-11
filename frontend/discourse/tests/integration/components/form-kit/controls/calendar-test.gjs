@@ -97,6 +97,22 @@ module(
       assert.dom(".form-kit__control-date").exists();
     });
 
+    test("native date input shows the field value", async function (assert) {
+      const data = { foo: new Date(2025, 4, 22, 11, 12) };
+
+      await render(
+        <template>
+          <Form @data={{data}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
+              <field.Control @expandedDatePickerOnDesktop={{false}} />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert.dom(".form-kit__control-date").hasValue("2025-05-22");
+    });
+
     test("dateBeforeOrEqual validation", async function (assert) {
       let data = { foo: moment().toDate() };
       const mutateData = (x) => (data = x);

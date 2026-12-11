@@ -13,6 +13,12 @@ export default class FKControlCalendar extends FKBaseControl {
     return `${this.args.field.name}-container`;
   }
 
+  get date() {
+    return this.args.field.value
+      ? moment(this.args.field.value).format("YYYY-MM-DD")
+      : null;
+  }
+
   get time() {
     return this.args.field.value
       ? moment(this.args.field.value).format("HH:mm")
