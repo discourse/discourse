@@ -30,9 +30,8 @@ module Admin
         guardian.is_admin?
       end
 
-      def fetch_settings(params:, guardian:)
+      def fetch_settings(params:)
         SiteSetting.all_settings(
-          guardian:,
           filter_names: params.filter_names,
           filter_area: params.filter_area,
           filter_plugin: params.plugin,

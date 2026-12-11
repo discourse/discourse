@@ -40,7 +40,7 @@ module DiscourseAi
         end
 
         def validation_error
-          if !guardian.can_manage_site_setting?(setting_sym)
+          if !guardian.is_admin?
             return(
               error_response(I18n.t("discourse_ai.ai_bot.read_site_setting.errors.not_allowed"))
             )

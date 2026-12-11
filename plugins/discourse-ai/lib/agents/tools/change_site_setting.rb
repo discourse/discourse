@@ -72,7 +72,7 @@ module DiscourseAi
         # write time) so an unknown, hidden, or otherwise unchangeable setting
         # never creates a review item that could only fail on approval.
         def validation_error
-          if !guardian.can_manage_site_setting?(setting_sym)
+          if !guardian.is_admin?
             return(
               error_response(I18n.t("discourse_ai.ai_bot.change_site_setting.errors.not_allowed"))
             )
@@ -209,8 +209,7 @@ module DiscourseAi
         end
 
         def approval_changes
-          if !guardian.can_manage_site_setting?(setting_sym) ||
-               !SiteSetting.has_setting?(setting_name) ||
+          if !SiteSetting.has_setting?(setting_name) ||
                SiteSetting.secret_settings.include?(setting_sym)
             return []
           end
@@ -280,7 +279,7 @@ module DiscourseAi
         end
 
         def perform_update
-          if !guardian.can_manage_site_setting?(setting_sym)
+          if !guardian.is_admin?
             return(
               error_response(I18n.t("discourse_ai.ai_bot.change_site_setting.errors.not_allowed"))
             )

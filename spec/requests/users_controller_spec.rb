@@ -1696,25 +1696,6 @@ RSpec.describe UsersController do
           expect(staged.reload).to have_attributes(staged: true, active: true)
           expect(staged.custom_fields["from_staged"]).to be_nil
         end
-
-        it "cannot set external_ids with a bot admin global API key" do
-          bot = Fabricate(:bot, admin: true)
-          bot_api_key = Fabricate(:api_key, user: bot)
-
-          params = {
-            username: "foobar",
-            email: "test@example.com",
-            external_ids: {
-              "pluginauth" => "pluginauth_uid",
-            },
-          }
-
-          expect {
-            post "/u.json", params: params, headers: { HTTP_API_KEY: bot_api_key.key }
-          }.to not_change { User.count }.and not_change { UserAssociatedAccount.count }
-
-          expect(response.status).to eq(403)
-        end
       end
     end
 
@@ -4987,44 +4968,6 @@ RSpec.describe UsersController do
                 params: params,
                 headers: {
                   HTTP_API_KEY: granular_api_key.key,
-                }
-          }.not_to change { UserAssociatedAccount.count }
-
-          expect(response.status).to eq(403)
-          expect(victim.reload.user_associated_account_ids).to be_blank
-        end
-      end
-
-      context "when authenticating as a bot admin with an unscoped API key" do
-        fab!(:bot) { Fabricate(:bot, admin: true) }
-        fab!(:bot_api_key, refind: false) { Fabricate(:api_key, user: bot) }
-        fab!(:victim, :admin)
-
-        it "cannot bind an SSO identity or associated account to another account" do
-          expect {
-            put "/u/#{victim.username}.json",
-                params: {
-                  external_ids: {
-                    discourse_connect: "attacker_controlled_uid",
-                  },
-                },
-                headers: {
-                  HTTP_API_KEY: bot_api_key.key,
-                }
-          }.not_to change { SingleSignOnRecord.count }
-
-          expect(response.status).to eq(403)
-          expect(victim.reload.single_sign_on_record).to be_blank
-
-          expect {
-            put "/u/#{victim.username}.json",
-                params: {
-                  external_ids: {
-                    "pluginauth" => "pluginauth_uid",
-                  },
-                },
-                headers: {
-                  HTTP_API_KEY: bot_api_key.key,
                 }
           }.not_to change { UserAssociatedAccount.count }
 

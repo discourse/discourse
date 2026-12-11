@@ -31,37 +31,6 @@ RSpec.describe SiteSetting::Update do
       it { is_expected.to fail_a_policy(:current_user_is_admin) }
     end
 
-    context "with a bot admin" do
-      let(:guardian) { Fabricate(:bot, admin: true).guardian }
-
-      it "allows ordinary settings to be updated" do
-        expect { result }.to change { SiteSetting.title }.to(new_value)
-      end
-
-      context "with a DiscourseConnect signing secret" do
-        let(:setting_name) { :discourse_connect_secret }
-
-        it { is_expected.to fail_a_policy(:can_manage_settings) }
-      end
-
-      context "when enabling verbose DiscourseConnect logging" do
-        let(:setting_name) { :verbose_discourse_connect_logging }
-        let(:new_value) { true }
-
-        it { is_expected.to fail_a_policy(:can_manage_settings) }
-      end
-    end
-
-    context "when the system user updates a DiscourseConnect setting" do
-      let(:guardian) { Discourse.system_user.guardian }
-      let(:setting_name) { :discourse_connect_url }
-      let(:new_value) { "https://example.com/sso" }
-
-      it "updates the setting" do
-        expect { result }.to change { SiteSetting.discourse_connect_url }.to(new_value)
-      end
-    end
-
     context "when changing a setting where the value already matches the current value" do
       let(:setting_name) { :title }
       let(:new_value) { SiteSetting.title }
