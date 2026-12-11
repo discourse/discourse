@@ -92,7 +92,8 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
 
   @action
   onInput(event: Event) {
-    const { value } = event.target as HTMLInputElement;
+    // Pikaday accepts pasted surrounding whitespace on blur.
+    const value = (event.target as HTMLInputElement).value.trim();
 
     // Typed and cleared dates count before the field blurs, so submitting with
     // Enter sees them.

@@ -46,8 +46,15 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
     await render(<template><DDatePicker @onSelect={{onSelect}} /></template>);
     find("input.date-picker").value = "2026-12-05";
     await triggerEvent("input.date-picker", "input");
-
     assert.strictEqual(selected, "2026-12-05");
+
+    find("input.date-picker").value = "2026-12-06 ";
+    await triggerEvent("input.date-picker", "input");
+    assert.strictEqual(
+      selected,
+      "2026-12-06",
+      "ignores surrounding whitespace"
+    );
   });
 
   test("reports a date cleared with Delete in the calendar", async function (assert) {
