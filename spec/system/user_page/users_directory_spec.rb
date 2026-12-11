@@ -3,6 +3,19 @@
 describe "Users directory" do
   fab!(:user)
 
+  let(:column_headers) do
+    %w[
+      username
+      likes_received
+      likes_given
+      topic_count_long
+      post_count_long
+      topics_entered_long
+      posts_read_long
+      days_visited_long
+    ].map { |key| I18n.t("js.directory.#{key}") }
+  end
+
   describe "shows a table of users" do
     it "renders successfully for a logged-in user" do
       DirectoryItem.refresh!
@@ -17,18 +30,7 @@ describe "Users directory" do
           .all(".directory-table__column-header .header-contents")
           .map { |element| element.text.strip }
 
-      expect(header_texts).to eq(
-        [
-          "Username",
-          "Received",
-          "Given",
-          "Topics Created",
-          "Replies Posted",
-          "Topics Viewed",
-          "Posts Read",
-          "Days Visited",
-        ],
-      )
+      expect(header_texts).to eq(column_headers)
     end
 
     it "renders successfully for an anonymous user" do
@@ -42,18 +44,7 @@ describe "Users directory" do
           .all(".directory-table__column-header .header-contents")
           .map { |element| element.text.strip }
 
-      expect(header_texts).to eq(
-        [
-          "Username",
-          "Received",
-          "Given",
-          "Topics Created",
-          "Replies Posted",
-          "Topics Viewed",
-          "Posts Read",
-          "Days Visited",
-        ],
-      )
+      expect(header_texts).to eq(column_headers)
     end
   end
 end

@@ -486,7 +486,9 @@ shared_examples "social authentication scenarios" do
         signup_page.click_create_account
 
         expect(page).to have_current_path("/u/account-created")
-        expect(page).to have_content("We sent an activation mail to #{alias_email}")
+        expect(page).to have_content(
+          Nokogiri::HTML5.fragment(I18n.t("login.activate_email", email: alias_email)).at("p").text,
+        )
         expect(page).to have_no_content(I18n.t("login.active"))
         expect(page).to have_no_css(".activation-controls")
       end
