@@ -229,7 +229,8 @@
     }
   }
 
-  #reply-control.has-composer-fields .d-editor-textarea-wrapper {
+  #reply-control.has-composer-fields:where(:not(.--scrollable-landscape))
+    .d-editor-textarea-wrapper {
     &:focus,
     &:focus-within,
     &.in-focus {
@@ -263,7 +264,7 @@
   }
 
   @include viewport.until(sm) {
-    #reply-control.has-composer-fields
+    #reply-control.has-composer-fields:where(:not(.--scrollable-landscape))
       .reply-area:has(.d-editor-textarea-wrapper.in-focus)
       .reply-to {
       pointer-events: none;
@@ -441,5 +442,39 @@
   // PM specific removals/overrules
   #reply-control.private-message .with-tags .title-input {
     max-width: unset;
+  }
+
+  #reply-control.--scrollable-landscape {
+    // Use the layout height until the composer can measure at normal zoom.
+    --composer-vh: 1dvh;
+    --min-height: 0px;
+    top: var(--composer-viewport-top, 0);
+    height: calc(var(--composer-vh) * 100);
+    max-height: none;
+
+    .grippie {
+      display: none;
+    }
+
+    .reply-area {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .wmd-controls {
+      // Keep several lines available even when the topic fields fill the viewport.
+      min-height: calc(var(--composer-fields-height, 0px) + min(6lh, 100%));
+    }
+
+    .composer-fields,
+    .submit-panel {
+      touch-action: pan-y pinch-zoom;
+    }
+
+    .d-editor-input,
+    .ProseMirror-container,
+    .d-editor-preview-wrapper {
+      overscroll-behavior-y: auto;
+    }
   }
 }
