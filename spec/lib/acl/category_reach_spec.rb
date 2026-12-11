@@ -208,6 +208,25 @@ RSpec.describe Acl::CategoryReach do
     expect(track_sql_queries { guardian.secure_category_ids }.size).to eq(baseline)
   end
 
+  it "loads only granted categories and their ancestors" do
+    grant(leaf)
+    unrelated = Fabricate(:private_category, group: hidden_group)
+    unrelated_child = Fabricate(:private_category, group: hidden_group, parent_category: unrelated)
+
+    loaded = nil
+    allow(DB).to receive(:query_array).and_wrap_original do |original, *args, **kwargs|
+      original
+        .call(*args, **kwargs)
+        .tap do |rows|
+          loaded = rows.map(&:first) if loaded.nil? && args.first.include?("RECURSIVE")
+        end
+    end
+    guardian.secure_category_ids
+
+    expect(loaded).to contain_exactly(leaf.id, middle.id, top.id)
+    expect(loaded).not_to include(sibling.id, unrelated.id, unrelated_child.id)
+  end
+
   it "keeps Category.secured in line with the guardian" do
     grant(top, cascade: true)
     g = guardian

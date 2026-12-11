@@ -39,16 +39,30 @@ module Acl
 
     private
 
+    # Only the granted categories and their ancestors are needed to walk the
+    # chains. UNION dedups on stable row columns, so cycles terminate.
+    def granted_with_ancestors(granted)
+      DB.query_array(<<~SQL, ids: granted.to_a)
+        WITH RECURSIVE chain(id, parent_category_id, read_restricted) AS (
+          SELECT id, parent_category_id, read_restricted
+          FROM categories
+          WHERE id IN (:ids)
+          UNION
+          SELECT c.id, c.parent_category_id, c.read_restricted
+          FROM categories c
+          JOIN chain ON c.id = chain.parent_category_id
+        )
+        SELECT id, parent_category_id, read_restricted FROM chain
+      SQL
+    end
+
     def reachable(granted)
       parents = {}
       public_ids = Set.new
-      Category
-        .unscoped
-        .pluck(:id, :parent_category_id, :read_restricted)
-        .each do |id, parent_id, restricted|
-          parents[id] = parent_id
-          public_ids << id if !restricted
-        end
+      granted_with_ancestors(granted).each do |id, parent_id, restricted|
+        parents[id] = parent_id
+        public_ids << id if !restricted
+      end
       readable = @readable_ids.to_set
 
       visitable = {}
