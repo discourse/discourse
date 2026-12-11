@@ -34,6 +34,7 @@ import PostLocalization from "discourse/models/post-localization";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import DropdownSelectBox from "discourse/select-kit/components/dropdown-select-box";
 import MiniTagChooser from "discourse/select-kit/components/mini-tag-chooser";
+import { capabilities } from "discourse/services/capabilities";
 import DButton from "discourse/ui-kit/d-button";
 import DPopupInputTip from "discourse/ui-kit/d-popup-input-tip";
 import DResizeSeparator from "discourse/ui-kit/d-resize-separator";
@@ -80,11 +81,20 @@ const fitLandscapeComposer = modifier((control, [enabled]) => {
     return;
   }
 
+  // ChromeOS can pan to the focused editor without changing the viewport height.
+  const chromeOSViewport = capabilities.isChromeOS ? viewport : null;
+
   function fitToKeyboard() {
     if (viewport.scale !== 1) {
       return;
     }
     control.style.setProperty("--composer-vh", `${viewport.height / 100}px`);
+    if (chromeOSViewport) {
+      control.style.setProperty(
+        "--composer-viewport-top",
+        `${chromeOSViewport.offsetTop}px`
+      );
+    }
   }
 
   const observer = new ResizeObserver(() => {
@@ -97,10 +107,13 @@ const fitLandscapeComposer = modifier((control, [enabled]) => {
 
   fitToKeyboard();
   viewport.addEventListener("resize", fitToKeyboard);
+  chromeOSViewport?.addEventListener("scroll", fitToKeyboard);
   return () => {
     viewport.removeEventListener("resize", fitToKeyboard);
+    chromeOSViewport?.removeEventListener("scroll", fitToKeyboard);
     observer.disconnect();
     control.style.removeProperty("--composer-vh");
+    control.style.removeProperty("--composer-viewport-top");
   };
 });
 

@@ -14,12 +14,13 @@ describe "Composer redesign" do
   context "when enable_composer_redesign is enabled" do
     before { SiteSetting.enable_composer_redesign = true }
 
-    def resize_visual_viewport(height:, scale: 1)
-      page.execute_script(<<~JS, height, scale)
+    def resize_visual_viewport(height:, scale: 1, offset_top: 0)
+      page.execute_script(<<~JS, height, scale, offset_top)
         const viewport = window.visualViewport;
         Object.defineProperties(viewport, {
           height: { configurable: true, value: arguments[0] },
-          scale: { configurable: true, value: arguments[1] }
+          scale: { configurable: true, value: arguments[1] },
+          offsetTop: { configurable: true, value: arguments[2] }
         });
         viewport.dispatchEvent(new Event("resize"));
       JS
@@ -86,6 +87,44 @@ describe "Composer redesign" do
 
     include_examples "editing a landscape draft", :markdown
     include_examples "editing a landscape draft", :rich
+
+    it "follows the visible viewport when the ChromeOS keyboard pans a landscape draft",
+       mobile: true do
+      resize_window(width: 844, height: 390) do
+        page.driver.with_browser_page do |browser|
+          cdp = browser.context.new_cdp_session(browser)
+          cdp.send_message(
+            "Network.setUserAgentOverride",
+            params: {
+              userAgent:
+                "Mozilla/5.0 (X11; CrOS x86_64 16093.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36",
+            },
+          )
+          visit("/new-topic")
+          composer.fill_content("A landscape draft")
+          resize_visual_viewport(height: 165, offset_top: 120)
+          expect(composer).to have_settled_height(165, at_y: 120)
+
+          page.execute_script(<<~JS)
+            Object.defineProperty(visualViewport, "offsetTop", { configurable: true, value: 40 });
+            visualViewport.dispatchEvent(new Event("scroll"));
+          JS
+          expect(composer).to have_settled_height(165, at_y: 40)
+          try_until_success do
+            composer.swipe_down
+            expect(composer).not_to be_title_obscured
+          end
+
+          resize_visual_viewport(height: 82.5, scale: 2, offset_top: 90)
+          expect(composer).to have_settled_height(165, at_y: 40)
+
+          resize_visual_viewport(height: 390)
+          expect(composer).to have_settled_height(390, at_y: 0)
+        ensure
+          cdp&.detach
+        end
+      end
+    end
 
     it "fits the keyboard at normal scale and preserves the composer height during pinch zoom",
        mobile: true do

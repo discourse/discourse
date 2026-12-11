@@ -75,10 +75,11 @@ module PageObjects
         find(@composer_id).native.bounding_box["height"].round
       end
 
-      def has_settled_height?(height)
+      def has_settled_height?(height, at_y: nil)
         has_css?(@composer_id) do |control|
+          box = control.native.bounding_box
           control.evaluate_script("this.getAnimations().length === 0") &&
-            control.native.bounding_box["height"].round == height
+            box["height"].round == height && (at_y.nil? || box["y"].round == at_y)
         end
       end
 

@@ -448,7 +448,7 @@
     // Use the layout height until the composer can measure at normal zoom.
     --composer-vh: 1dvh;
     --min-height: 0px;
-    top: 0;
+    top: var(--composer-viewport-top, 0);
     height: calc(var(--composer-vh) * 100);
     max-height: none;
 
