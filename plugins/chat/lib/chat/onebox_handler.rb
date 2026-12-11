@@ -2,7 +2,9 @@
 
 module Chat
   class OneboxHandler
-    def self.handle(url, route)
+    def self.handle(_url, route)
+      return if MessageOneboxes.viewer_permissions?
+
       if route[:message_id].present?
         message = Chat::Message.find_by(id: route[:message_id])
         return if !message
@@ -23,11 +25,10 @@ module Chat
       return if !guardian.can_preview_anonymous_public_chat_channel?(chat_channel)
       return if thread.present? && !guardian.can_see_chat_thread?(thread)
 
-      args = build_args(url, chat_channel)
-
       if message.present?
-        render_message_onebox(args, message, thread)
+        message_onebox(message, thread)
       else
+        args = build_args(chat_channel)
         if thread.present?
           render_thread_onebox(args, thread)
         else
@@ -36,15 +37,19 @@ module Chat
       end
     end
 
+    def self.message_onebox(message, thread)
+      render_message_onebox(build_args(message.chat_channel), message, thread)
+    end
+
     private
 
-    def self.build_args(url, chat_channel)
+    def self.build_args(chat_channel)
       {
         channel_id: chat_channel.id,
-        channel_name: chat_channel.name,
+        channel_name: chat_channel.name.presence || I18n.t("chat.personal_chat"),
         base_path: Discourse.base_path,
-        color: chat_channel.chatable.color,
-        channel_badge: build_channel_badge(chat_channel),
+        color: chat_channel.category_channel? ? chat_channel.chatable.color : nil,
+        channel_badge: chat_channel.category_channel? ? build_channel_badge(chat_channel) : nil,
       }
     end
 
