@@ -1,4 +1,11 @@
-import { click, fillIn, render, triggerKeyEvent } from "@ember/test-helpers";
+import {
+  click,
+  fillIn,
+  find,
+  render,
+  triggerEvent,
+  triggerKeyEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -26,6 +33,17 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
     await fillIn("input.date-picker", "");
 
     assert.strictEqual(selected, "");
+  });
+
+  test("reports a typed date before the field blurs", async function (assert) {
+    let selected;
+    const onSelect = (date) => (selected = date);
+
+    await render(<template><DDatePicker @onSelect={{onSelect}} /></template>);
+    find("input.date-picker").value = "2026-12-05";
+    await triggerEvent("input.date-picker", "input");
+
+    assert.strictEqual(selected, "2026-12-05");
   });
 
   test("reports a date cleared with Delete in the calendar", async function (assert) {

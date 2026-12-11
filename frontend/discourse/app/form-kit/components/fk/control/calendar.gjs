@@ -47,6 +47,11 @@ export default class FKControlCalendar extends FKBaseControl {
 
   @action
   setDate(date) {
+    // Pikaday clears its selection on Delete, but the field keeps its date.
+    if (!date) {
+      return;
+    }
+
     let [year, month, day] = date.split("-").map(Number);
     month -= 1;
 

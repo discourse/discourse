@@ -88,6 +88,16 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
   }
 
   @action
+  onInput(event: Event) {
+    const { value } = event.target as HTMLInputElement;
+
+    // Typed dates count before the field blurs, so submitting with Enter sees them.
+    if (!this.site.mobileView && moment(value, DATE_FORMAT, true).isValid()) {
+      this.#handleSelection(value);
+    }
+  }
+
+  @action
   onChange(event: Event) {
     const input = event.target as HTMLInputElement;
 
@@ -169,6 +179,7 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
         placeholder={{this.placeholder}}
         type={{this.inputType}}
         value={{this.inputValue}}
+        {{on "input" this.onInput}}
         {{on "change" this.onChange}}
       />
     </div>
