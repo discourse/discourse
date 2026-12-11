@@ -46,6 +46,11 @@ Summarize the conversion before editing. Identify each binding's owner, the wrap
 lifecycle replacements, consumers to update or flag, and tests that exercise those paths.
 Include whether the result can be template-only and whether it needs TypeScript.
 
+For a shared primitive (several callers, subclasses, or a wrapped imperative library), pin
+the classic contract first: write tests that pass on the unconverted component for when
+each callback fires and with what, covering typing, keyboard, blur, and mobile paths the
+existing tests skip. Judge the conversion and every later fix against those tests.
+
 ### Choose the file type
 
 Use `.gts` for ui-kit and where the directory or component family is mostly TypeScript.
@@ -109,9 +114,21 @@ report against the classic behavior and describe any fix separately.
   for `.gts`. Remove obsolete classic suppressions. Use the narrowest supported exception
   when preserving a specific contract requires one. The event and guarded-reset recipes
   show examples.
+- Before the first push, get an independent review of the diff from a fresh agent that
+  has the code but not your conclusions. Repeat it after any fix that touches shared code.
 - Drop the converted file from the classic-component exceptions in `eslint.config.mjs`. The
   rule only covers `.js` and `.gjs`, so an entry for a file renamed to `.gts` silently goes
   dead. Then grep configs and `docs/` for the old path, including line-anchored links.
+
+## Review feedback
+
+- Classify each finding against the classic behavior before acting. A regression gets a
+  fix here. A pre-existing bug gets a task card or its own PR, not a fix in the conversion,
+  least of all one in a shared component that changes behavior for every caller.
+- Fix a regression where it is narrowest: prefer the affected caller or an opt-in arg over
+  new default behavior in the shared component.
+- After every fix to shared code, re-sweep all its callers and subclasses, as for the
+  conversion itself. A fix for one caller is the usual source of the next finding.
 
 ## Report
 

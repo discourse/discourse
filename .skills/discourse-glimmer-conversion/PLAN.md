@@ -29,6 +29,8 @@ still gets the [preflight](SKILL.md#preflight).
 Batch ten independent conversions into one commit and one PR. Work through each component
 individually. Give a conversion its own PR if it needs a data-flow or plugin-API decision,
 substantial test changes, or edits to a call site another member of the batch also changes.
+A shared primitive with subclasses, many callers, or a wrapped imperative library also gets
+its own PR.
 A hierarchy goes in one PR. Group ui-kit conversions when they can share a TypeScript review.
 
 Before opening or updating a batch PR, re-run the external sweep for every member on the
