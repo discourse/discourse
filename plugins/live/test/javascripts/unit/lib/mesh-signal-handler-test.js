@@ -16,16 +16,20 @@ function fakePeerConnection() {
   };
 }
 
-function buildHandler(room) {
+function buildHandler(room, { hadPeer = true } = {}) {
   const pc = fakePeerConnection();
+  const created = [];
   const destroyed = [];
   const sent = [];
   const pending = [];
 
   const handler = new MeshSignalHandler({
     peerManager: {
-      has: () => true,
-      create: async () => pc,
+      has: () => hadPeer,
+      create: async (_roomId, userId) => {
+        created.push(userId);
+        return pc;
+      },
       destroy: (_roomId, userId) => destroyed.push(userId),
       clearOfferRetry() {},
       clearPeerRestart() {},
@@ -43,7 +47,7 @@ function buildHandler(room) {
     onOfferHandled: async () => {},
   });
 
-  return { handler, destroyed, sent, pending };
+  return { handler, created, destroyed, sent, pending };
 }
 
 function offerFromRemote() {
@@ -103,5 +107,47 @@ module("Live | Unit | Lib | mesh-signal-handler", function () {
     );
     assert.deepEqual(destroyed, []);
     assert.deepEqual(sent, [[REMOTE_USER_ID, "answer"]]);
+  });
+
+  test("does not open a new stage connection for a reconnecting member", async function (assert) {
+    const { handler, created, sent } = buildHandler(
+      {
+        id: ROOM_ID,
+        room_type: "stage",
+        active_participants: [
+          { id: CURRENT_USER_ID, role: "speaker" },
+          { id: REMOTE_USER_ID, role: "participant", reconnecting: true },
+        ],
+      },
+      { hadPeer: false }
+    );
+
+    await handler.handle(ROOM_ID, offerFromRemote());
+
+    assert.deepEqual(created, [], "needs confirmed presence for a new peer");
+    assert.deepEqual(sent, []);
+  });
+
+  test("gives a new connection from a reconnecting member in an open room the presence grace window", async function (assert) {
+    const { handler, sent, pending } = buildHandler(
+      {
+        id: ROOM_ID,
+        room_type: "open",
+        active_participants: [
+          { id: CURRENT_USER_ID },
+          { id: REMOTE_USER_ID, reconnecting: true },
+        ],
+      },
+      { hadPeer: false }
+    );
+
+    await handler.handle(ROOM_ID, offerFromRemote());
+
+    assert.deepEqual(sent, [[REMOTE_USER_ID, "answer"]]);
+    assert.deepEqual(
+      pending,
+      [REMOTE_USER_ID],
+      "torn down unless their presence is confirmed"
+    );
   });
 });

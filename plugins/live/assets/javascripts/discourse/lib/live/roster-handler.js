@@ -175,9 +175,8 @@ export default class RosterHandler {
         // The server lost contact with this member but kept their session
         // resumable: they stay on the roster flagged as reconnecting and an
         // existing peer keeps carrying media, but no new peer is created
-        // toward a tab that may be gone.
+        // toward a tab that may be gone, and a pending one isn't confirmed.
         if (participant.reconnecting) {
-          this.#presencePending.clear(roomId, participantId);
           continue;
         }
 

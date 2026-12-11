@@ -181,7 +181,15 @@ module Live
       end
 
       def sync_present_participant!(room, user, effective_role:)
-        return if Live::ParticipantTracker.user_ids(room.id).exclude?(user.id)
+        if Live::ParticipantTracker.user_ids(room.id).exclude?(user.id)
+          # A reconnecting member is listed with their role worked out afresh,
+          # so listeners only need the roster again to stop playing a demoted
+          # speaker.
+          if Live::ParticipantTracker.participant_session?(room.id, user.id)
+            Live::RoomBroadcaster.publish_participants(room)
+          end
+          return
+        end
 
         can_speak = room.open? || %w[moderator speaker].include?(effective_role)
 
