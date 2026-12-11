@@ -1,6 +1,6 @@
 # Glimmer conversion PRs
 
-☑️ merged · ✅ approved · no mark: in review
+☑️ merged · ✅ approved · no mark: open, or closed when marked `(closed)`
 
 ## Core
 
@@ -285,11 +285,11 @@
   - flaky spec found on #1462
 - [discourse/discourse-global-communities#1464](https://github.com/discourse/discourse-global-communities/pull/1464) ☑️
   - ui-kit/d-date-input
-- [discourse/discourse-global-communities#1465](https://github.com/discourse/discourse-global-communities/pull/1465) (follow-up)
+- [discourse/discourse-global-communities#1465](https://github.com/discourse/discourse-global-communities/pull/1465)
   - discourse-topic
-- [discourse/worldpay-theme#32](https://github.com/discourse/worldpay-theme/pull/32) (follow-up)
+- [discourse/worldpay-theme#32](https://github.com/discourse/worldpay-theme/pull/32)
   - discourse-topic
-- [discourse/discourse-ea-theme#104](https://github.com/discourse/discourse-ea-theme/pull/104) (follow-up)
+- [discourse/discourse-ea-theme#104](https://github.com/discourse/discourse-ea-theme/pull/104)
   - discourse-topic
 
 ## Third-party repos
@@ -299,7 +299,7 @@
 - [paviliondev/live-topic-timer#2](https://github.com/paviliondev/live-topic-timer/pull/2) ☑️
   - topic-timer-info
 - [paviliondev/discourse-custom-wizard#343](https://github.com/paviliondev/discourse-custom-wizard/pull/343) ☑️
-  - admin/value-list
+  - admin/site-settings/value-list
 - [merefield/discourse-process-manager#24](https://github.com/merefield/discourse-process-manager/pull/24) ☑️
   - ui-kit/d-textarea
 - [nathan-nz/category-new-topic-button#1](https://github.com/nathan-nz/category-new-topic-button/pull/1)
