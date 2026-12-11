@@ -9,6 +9,7 @@ import EmberObject, {
 } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import { getOwner } from "@ember/owner";
+import { trackedArray } from "@ember/reactive/collections";
 import { next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty, isPresent } from "@ember/utils";
@@ -1836,8 +1837,10 @@ export default class TopicController extends Controller {
         } else {
           topic.details.set(
             "allowed_users",
-            topic.details.allowed_users?.filter(
-              (user) => user.id !== this.currentUser.id
+            trackedArray(
+              topic.details.allowed_users?.filter(
+                (user) => user.id !== this.currentUser.id
+              ) ?? []
             )
           );
         }
@@ -1936,8 +1939,10 @@ export default class TopicController extends Controller {
         } else {
           topic.details.set(
             "allowed_users",
-            topic.details.allowed_users?.filter(
-              (user) => user.id !== this.currentUser.id
+            trackedArray(
+              topic.details.allowed_users?.filter(
+                (user) => user.id !== this.currentUser.id
+              ) ?? []
             )
           );
         }

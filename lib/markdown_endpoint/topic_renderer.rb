@@ -115,7 +115,7 @@ module MarkdownEndpoint
       serializer.topic_view = @topic_view
       who = serializer.action_code_who
       action_code = serializer.action_code
-      action_code = "removed_user_invitation" if action_code == "removed_user"
+      action_code = "#{action_code}_invitation" if %w[removed_user user_left].include?(action_code)
       description =
         I18n.t(
           "js.action_codes.#{action_code}",

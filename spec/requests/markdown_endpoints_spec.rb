@@ -415,7 +415,7 @@ RSpec.describe "Markdown endpoints" do
       "split_topic" => "Split this topic",
       "invited_user" => "Invited @action\\_target",
       "invited_group" => "Invited @action\\_target",
-      "user_left" => "@action\\_target removed themselves from this message",
+      "user_left" => "@action\\_target removed their direct invitation",
       "removed_user" => "Removed the direct invitation for @action\\_target",
       "removed_group" => "Removed @action\\_target",
       "autobumped" => "Automatically bumped",

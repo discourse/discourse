@@ -420,6 +420,7 @@ en:
       invited_user: "Invited %{who} %{when}"
       invited_group: "Invited %{who} %{when}"
       user_left: "%{who} removed themselves from this message %{when}"
+      user_left_invitation: "%{who} removed their direct invitation %{when}"
       removed_user: "Removed %{who} %{when}"
       removed_user_invitation: "Removed the direct invitation for %{who} %{when}"
       removed_group: "Removed %{who} %{when}"

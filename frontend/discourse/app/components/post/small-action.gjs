@@ -80,9 +80,10 @@ export default class PostSmallAction extends Component {
   }
 
   get translationKey() {
-    return this.code === "removed_user"
-      ? "action_codes.removed_user_invitation"
-      : `action_codes.${this.code}`;
+    if (this.code === "removed_user" || this.code === "user_left") {
+      return `action_codes.${this.code}_invitation`;
+    }
+    return `action_codes.${this.code}`;
   }
 
   @cached

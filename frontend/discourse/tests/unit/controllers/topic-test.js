@@ -1,3 +1,4 @@
+import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import EmberObject from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { settled } from "@ember/test-helpers";
@@ -119,6 +120,16 @@ module("Unit | Controller | topic", function (hooks) {
         model.details.allowed_users.length,
         1,
         "duplicate events are harmless"
+      );
+      const recipients = createCache(() =>
+        model.details.allowed_users.map((user) => user.id)
+      );
+      assert.deepEqual(getValue(recipients), [3]);
+      model.details.allowed_users.push({ id: 4, username: "new_recipient" });
+      assert.deepEqual(
+        getValue(recipients),
+        [3, 4],
+        "subsequent invitations invalidate the recipient list in either view"
       );
       controller.onMessage({ type: "remove_allowed_user", access_lost: true });
       assert.true(

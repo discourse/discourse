@@ -69,6 +69,19 @@ module("Integration | Component | Post | PostSmallAction", function (hooks) {
     }
   });
 
+  test("self-removal describes the direct invitation, not access revocation", async function (assert) {
+    this.post.action_code = "user_left";
+
+    await renderComponent(this.post);
+
+    assert
+      .dom(".small-action-desc")
+      .includesText("@tester removed their direct invitation");
+    assert
+      .dom("#post-heading-1")
+      .includesText("@tester removed their direct invitation");
+  });
+
   test("does not have delete/edit/recover buttons by default", async function (assert) {
     await renderComponent(this.post);
 
