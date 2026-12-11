@@ -445,9 +445,11 @@
   }
 
   #reply-control.--scrollable-landscape {
+    // Use the layout height until the composer can measure at normal zoom.
+    --composer-vh: 1dvh;
     --min-height: 0px;
     top: 0;
-    height: calc(var(--composer-vh, 1dvh) * 100);
+    height: calc(var(--composer-vh) * 100);
     max-height: none;
 
     .grippie {

@@ -20,7 +20,7 @@ import ComposerUserSelector from "discourse/components/composer-user-selector";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import htmlClass from "discourse/helpers/html-class";
 import lazyHash from "discourse/helpers/lazy-hash";
-import { LANDSCAPE_COMPOSER_QUERY } from "discourse/lib/composer/composer-position";
+import { LandscapeComposerQuery } from "discourse/lib/composer/composer-position";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
 import { isSameLocale } from "discourse/lib/locale-normalizer";
@@ -30,8 +30,6 @@ import {
   SWIPE_DISTANCE_THRESHOLD,
   SWIPE_VELOCITY_THRESHOLD,
 } from "discourse/lib/swipe-events";
-import TrackedMediaQuery from "discourse/lib/tracked-media-query";
-import isZoomed from "discourse/lib/zoom-check";
 import PostLocalization from "discourse/models/post-localization";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import DropdownSelectBox from "discourse/select-kit/components/dropdown-select-box";
@@ -83,7 +81,7 @@ const fitLandscapeComposer = modifier((control, [enabled]) => {
   }
 
   function fitToKeyboard() {
-    if (isZoomed()) {
+    if (viewport.scale !== 1) {
       return;
     }
     control.style.setProperty("--composer-vh", `${viewport.height / 100}px`);
@@ -152,15 +150,19 @@ export default class ComposerContainer extends Component {
       this.composerRedesign &&
       this.composer.get("model.viewOpenOrFullscreen") &&
       !this.composer.hasFormTemplate &&
-      this._landscapeQuery.matches
+      this._landscapeMatches.value
     );
   }
 
   @cached
-  get _landscapeQuery() {
-    const query = new TrackedMediaQuery(LANDSCAPE_COMPOSER_QUERY);
-    registerDestructor(this, () => query.teardown());
-    return query;
+  get _landscapeMatches() {
+    const query = new LandscapeComposerQuery();
+    const matches = tracked(query.matches);
+    const stopWatching = query.onChange(() => {
+      matches.value = query.matches;
+    });
+    registerDestructor(this, stopWatching);
+    return matches;
   }
 
   get availableContentLocalizationLocales() {

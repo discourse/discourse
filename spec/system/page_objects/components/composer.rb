@@ -75,6 +75,13 @@ module PageObjects
         find(@composer_id).native.bounding_box["height"].round
       end
 
+      def has_settled_height?(height)
+        has_css?(@composer_id) do |control|
+          control.evaluate_script("this.getAnimations().length === 0") &&
+            control.native.bounding_box["height"].round == height
+        end
+      end
+
       def drag_resize_by(pixels)
         drag_with_pointer(from: "#{@composer_id} .grippie", by: { y: -pixels })
         self

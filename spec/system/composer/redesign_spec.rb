@@ -14,6 +14,36 @@ describe "Composer redesign" do
   context "when enable_composer_redesign is enabled" do
     before { SiteSetting.enable_composer_redesign = true }
 
+    def resize_visual_viewport(height:, scale: 1)
+      page.execute_script(<<~JS, height, scale)
+        const viewport = window.visualViewport;
+        Object.defineProperties(viewport, {
+          height: { configurable: true, value: arguments[0] },
+          scale: { configurable: true, value: arguments[1] }
+        });
+        viewport.dispatchEvent(new Event("resize"));
+      JS
+    end
+
+    def set_phone_viewport(cdp, width:, screen_height:, height: screen_height)
+      landscape = width > screen_height
+      cdp.send_message(
+        "Emulation.setDeviceMetricsOverride",
+        params: {
+          mobile: true,
+          deviceScaleFactor: 3,
+          width:,
+          height:,
+          screenWidth: width,
+          screenHeight: screen_height,
+          screenOrientation: {
+            type: landscape ? "landscapePrimary" : "portraitPrimary",
+            angle: landscape ? 90 : 0,
+          },
+        },
+      )
+    end
+
     shared_examples "editing a landscape draft" do |mode|
       it "lets the user scroll back and edit a landscape #{mode} draft above the keyboard",
          mobile: true do
@@ -27,12 +57,9 @@ describe "Composer redesign" do
           composer.composer_input.send_keys(%i[control end])
 
           # The iPhone keyboard shrinks the visual viewport while the layout viewport stays put.
-          page.execute_script(<<~JS)
-            Object.defineProperty(window.visualViewport, "height", { configurable: true, value: 165 });
-            window.visualViewport.dispatchEvent(new Event("resize"));
-          JS
+          resize_visual_viewport(height: 165)
 
-          try_until_success { expect(composer.height).to eq(165) }
+          expect(composer).to have_settled_height(165)
           input = composer.composer_input
           try_until_success do
             bounds = input.native.bounding_box
@@ -60,28 +87,54 @@ describe "Composer redesign" do
     include_examples "editing a landscape draft", :markdown
     include_examples "editing a landscape draft", :rich
 
-    it "lets the user scroll to the title in landscape and swipe to dismiss again in portrait",
+    it "fits the keyboard at normal scale and preserves the composer height during pinch zoom",
        mobile: true do
-      resize_window(width: 320, height: 568) do
+      resize_window(width: 568, height: 320) do
+        category_page = PageObjects::Pages::Category.new
+        category_page.visit(category)
+        resize_visual_viewport(height: 160, scale: 2)
+        category_page.new_topic_button.click
+        expect(composer).to have_settled_height(320)
+
+        composer.fill_content("A landscape draft")
+        resize_visual_viewport(height: 120)
+        expect(composer).to have_settled_height(120)
+
+        resize_visual_viewport(height: 60, scale: 2)
+        expect(composer).to have_settled_height(120)
+      end
+    end
+
+    it "scrolls to the title in landscape and keeps swipe-to-dismiss in portrait with the keyboard open",
+       mobile: true do
+      page.driver.with_browser_page do |browser|
+        cdp = browser.context.new_cdp_session(browser)
+        set_phone_viewport(cdp, width: 320, screen_height: 568)
         visit("/new-topic")
         composer.fill_content("A short draft")
 
-        resize_window(width: 568, height: 120) do
-          try_until_success do
-            expect(composer.height).to eq(120)
-            expect(composer).to be_title_obscured
-          end
-          try_until_success do
-            composer.swipe_down
-            expect(composer).not_to be_title_obscured
-          end
-          expect(composer.composer_input).to match_css(":focus")
-        end
+        set_phone_viewport(cdp, width: 320, screen_height: 568, height: 280)
+        expect(composer).to have_settled_height(280)
+        composer.swipe_down
+        expect(composer.composer_input).not_to match_css(":focus")
+        composer.focus
 
+        set_phone_viewport(cdp, width: 568, screen_height: 320, height: 120)
+        expect(composer).to have_settled_height(120)
+        try_until_success { expect(composer).to be_title_obscured }
         try_until_success do
           composer.swipe_down
-          expect(composer.composer_input).not_to match_css(":focus")
+          expect(composer).not_to be_title_obscured
         end
+        expect(composer.composer_input).to match_css(":focus")
+
+        set_phone_viewport(cdp, width: 320, screen_height: 568, height: 280)
+        expect(composer).to have_settled_height(280)
+        composer.swipe_down
+        expect(composer.composer_input).not_to match_css(":focus")
+      ensure
+        cdp&.send_message("Emulation.clearDeviceMetricsOverride")
+        cdp&.detach
       end
     end
 
