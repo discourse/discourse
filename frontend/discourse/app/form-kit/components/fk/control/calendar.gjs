@@ -39,7 +39,6 @@ export default class FKControlCalendar extends FKBaseControl {
 
   @action
   setTime(time) {
-    // Chrome sends "" while a time segment is being retyped
     if (!time) {
       return;
     }
@@ -50,15 +49,16 @@ export default class FKControlCalendar extends FKBaseControl {
     this.args.field.set(updatedDate);
   }
 
+  // Chrome sends "" while a segment is being retyped, which the setters
+  // ignore. If the input is left empty, show the stored value again.
   @action
-  restoreTime(event) {
-    event.target.value ||= this.time ?? "";
+  restoreValue(value, event) {
+    event.target.value ||= value ?? "";
   }
 
   @action
   setDate(date) {
     if (!date) {
-      this.args.field.set(null);
       return;
     }
 
@@ -109,6 +109,7 @@ export default class FKControlCalendar extends FKBaseControl {
         name={{@field.name}}
         type="date"
         value={{this.formatForInput @field.value}}
+        {{on "blur" (fn this.restoreValue (this.formatForInput @field.value))}}
         {{on "change" (withEventValue this.setDate)}}
       />
     {{/if}}
@@ -120,7 +121,7 @@ export default class FKControlCalendar extends FKBaseControl {
         step="900"
         type="time"
         value={{this.time}}
-        {{on "blur" this.restoreTime}}
+        {{on "blur" (fn this.restoreValue this.time)}}
         {{on "input" (withEventValue this.setTime)}}
       />
     {{/if}}

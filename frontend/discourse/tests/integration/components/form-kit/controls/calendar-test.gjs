@@ -143,7 +143,7 @@ module(
       assert.dom(".form-kit__control-date").doesNotHaveAttribute("max");
     });
 
-    test("native date input shows and clears the field value", async function (assert) {
+    test("native date input shows the field value and restores it on blur", async function (assert) {
       let data = { foo: new Date(2025, 4, 22, 11, 12) };
       const mutateData = (x) => (data = x);
 
@@ -160,9 +160,13 @@ module(
       assert.dom(".form-kit__control-date").hasValue("2025-05-22");
 
       await fillIn(".form-kit__control-date", "");
+      await blur(".form-kit__control-date");
+
+      assert.dom(".form-kit__control-date").hasValue("2025-05-22");
+
       await formKit().submit();
 
-      assert.deepEqual(data, { foo: null });
+      assert.deepEqual(data, { foo: new Date(2025, 4, 22, 11, 12) });
     });
 
     test("dateBeforeOrEqual validation", async function (assert) {
