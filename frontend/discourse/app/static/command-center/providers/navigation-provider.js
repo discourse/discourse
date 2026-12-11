@@ -7,6 +7,7 @@ import {
   getCustomCategorySectionLinkPrefix,
 } from "discourse/lib/sidebar/user/categories-section/category-section-link";
 import AdminCommunitySection from "discourse/lib/sidebar/user/community-section/admin-section";
+import PMTagSectionLink from "discourse/lib/sidebar/user/tags-section/pm-tag-section-link";
 import { getUserNavLinksForUser } from "discourse/lib/sidebar/user-nav-sidebar";
 import { defaultHomepage } from "discourse/lib/utilities";
 import NavItem, { ExtraNavItem } from "discourse/models/nav-item";
@@ -559,7 +560,7 @@ function collectCategoryItems(context) {
 }
 
 function collectTagItems(context) {
-  const { currentUser, site, siteSettings } = context;
+  const { currentUser, router, site, siteSettings } = context;
   if (!siteSettings?.tagging_enabled) {
     return [];
   }
@@ -576,17 +577,30 @@ function collectTagItems(context) {
     const id = isObject ? rawTag.id : null;
     const name = isObject ? rawTag.name : rawTag;
     const slug = isObject ? rawTag.slug || name : rawTag;
+    const isPmOnly = isObject && Boolean(rawTag.pm_only);
     if (!name || seen.has(name)) {
       continue;
     }
     seen.add(name);
+
+    const url = isPmOnly
+      ? currentUser
+        ? resolveLinkUrl(
+            new PMTagSectionLink({ tag: rawTag, currentUser }),
+            router
+          )
+        : null
+      : buildTagUrl({ id, name, slug });
+    if (!url) {
+      continue;
+    }
 
     items.push({
       id: `tag:${name}`,
       label: name,
       subtitle: i18n("command_center.subtitles.tag"),
       icon: "tag",
-      url: buildTagUrl({ id, name, slug }),
+      url,
       group: "tags",
       modes: ["default", "entities"],
       keywords: [name, slug, "tag"].filter(Boolean),

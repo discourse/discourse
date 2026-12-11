@@ -2,7 +2,9 @@ import {
   click,
   currentURL,
   fillIn,
+  find,
   findAll,
+  settled,
   triggerKeyEvent,
   visit,
 } from "@ember/test-helpers";
@@ -42,7 +44,11 @@ acceptance("Command Center - Disabled", function (needs) {
 });
 
 acceptance("Command Center - Enabled", function (needs) {
-  needs.user();
+  needs.user({
+    sidebar_tags: [
+      { id: 4, name: "pm-secret", slug: "pm-secret", pm_only: true },
+    ],
+  });
   needs.settings({
     enable_command_center: true,
     tagging_enabled: true,
@@ -142,6 +148,15 @@ acceptance("Command Center - Enabled", function (needs) {
       .dom('[data-group="tags"] [data-command-id="tag:monkey"]')
       .exists("loads matching tags in main flow without prefix");
 
+    await fillIn(".command-center__input", "pm-secret");
+    assert
+      .dom('[data-group="tags"] [data-command-id="tag:pm-secret"]')
+      .hasAttribute(
+        "href",
+        "/u/eviltrout/messages/tags/pm-secret",
+        "routes pm_only sidebar tags to user private message tags"
+      );
+
     await fillIn(".command-center__input", "vagrant");
     assert
       .dom('[data-group="topics"] .command-center__item')
@@ -214,6 +229,26 @@ acceptance("Command Center - Enabled", function (needs) {
       .dom('[data-command-id="topic:notify-watching"]')
       .exists("opens topic notification level sub-menu");
 
+    const input = find(".command-center__input");
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        isComposing: true,
+        bubbles: true,
+      })
+    );
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        keyCode: 229,
+        bubbles: true,
+      })
+    );
+    await settled();
+    assert
+      .dom(".command-center__scope-label")
+      .exists("keeps active sub-menu open on Escape during IME composition");
+
     await triggerKeyEvent(".command-center__input", "keydown", "Escape");
     assert
       .dom(".command-center-modal")
@@ -221,6 +256,18 @@ acceptance("Command Center - Enabled", function (needs) {
     assert
       .dom(".command-center__scope-label")
       .doesNotExist("returns from sub-menu to root palette on Escape");
+
+    find(".command-center__input").dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        isComposing: true,
+        bubbles: true,
+      })
+    );
+    await settled();
+    assert
+      .dom(".command-center-modal")
+      .exists("keeps modal open on Escape during IME composition");
 
     await fillIn(".command-center__input", "alice");
     await triggerKeyEvent(".command-center__input", "keydown", "Escape");

@@ -64,6 +64,10 @@ module("Unit | Service | command-center", function (hooks) {
       if (route === "preferences.interface") {
         return `/u/${models[0]}/preferences/interface`;
       }
+      if (route === "userPrivateMessages.tags.show") {
+        const username = (models[0]?.username || models[0] || "").toLowerCase();
+        return `/u/${username}/messages/tags/${encodeURIComponent(models[1])}`;
+      }
       return `/${route.replace(/\./g, "/")}`;
     });
 
@@ -2087,5 +2091,87 @@ module("Unit | Service | command-center", function (hooks) {
         `returns matched tag (${label})`
       );
     }
+  });
+
+  test("keeps server-returned accent-folded user and tag matches and ranks client matches higher", async function (assert) {
+    resetUserSearchCache();
+    this.owner.lookup("service:site-settings").tagging_enabled = true;
+
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [
+          { id: 88, username: "jrivera", name: "José Rivera" },
+          { id: 89, username: "joseph", name: "Joseph" },
+        ],
+        groups: [],
+      })
+    );
+    pretender.get("/tags/filter/search", () =>
+      response({
+        results: [{ id: 91, name: "café", slug: "café" }],
+      })
+    );
+
+    const context = buildContext(this.owner);
+
+    const userItems = await getAsyncItems({ query: "@jose", context });
+    assert.true(
+      userItems.some((item) => item.id === "user:jrivera"),
+      "keeps server-returned accent-folded user match"
+    );
+    assert.true(
+      userItems.some((item) => item.id === "user:joseph"),
+      "keeps client-matched user"
+    );
+
+    const userGroup = groupItems(userItems).find(
+      (group) => group.key === "users"
+    );
+    assert.deepEqual(
+      userGroup.items.map((item) => item.id),
+      ["user:joseph", "user:jrivera"],
+      "ranks client-matched user ahead of accent-folded server match"
+    );
+
+    const tagItems = await getAsyncItems({ query: "#cafe", context });
+    assert.true(
+      tagItems.some((item) => item.id === "tag:café"),
+      "keeps server-returned accent-folded tag match"
+    );
+  });
+
+  test("routes saved pm_only sidebar tags to userPrivateMessages.tags.show", function (assert) {
+    this.owner.lookup("service:site-settings").tagging_enabled = true;
+    updateCurrentUser({
+      username: "Alice",
+      sidebar_tags: [
+        { id: 10, name: "pm-secret", slug: "pm-secret", pm_only: true },
+        { id: 11, name: "public-tag", slug: "public-tag", pm_only: false },
+      ],
+    });
+
+    const context = buildContext(this.owner);
+    const pmTagItems = getSyncItems({ query: "#pm-secret", context });
+    const publicTagItems = getSyncItems({ query: "#public-tag", context });
+
+    assert.strictEqual(
+      pmTagItems.find((item) => item.id === "tag:pm-secret")?.url,
+      "/u/alice/messages/tags/pm-secret",
+      "uses userPrivateMessages.tags.show route for pm_only sidebar tags"
+    );
+    assert.strictEqual(
+      publicTagItems.find((item) => item.id === "tag:public-tag")?.url,
+      "/tag/public-tag/11",
+      "keeps public tag URL for non-pm_only sidebar tags"
+    );
+
+    const noRouterItems = getSyncItems({
+      query: "pm-secret",
+      context: { ...context, router: null },
+    });
+    assert.false(
+      noRouterItems.some((item) => item.id === "tag:pm-secret"),
+      "does not fall back to public tag URL when PM route cannot be resolved"
+    );
   });
 });

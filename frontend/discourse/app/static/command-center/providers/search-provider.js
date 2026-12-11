@@ -4,7 +4,6 @@ import getURL from "discourse/lib/get-url";
 import { isValidSearchTerm, searchForTerm } from "discourse/lib/search";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import { skipSearch } from "discourse/lib/user-search";
-import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
 import { buildTagUrl } from "discourse/static/command-center/url-utils";
 import { i18n } from "discourse-i18n";
 
@@ -281,7 +280,7 @@ async function fetchMatchingTags(term, context, signal) {
 
       const name = rawName.endsWith("::tag") ? rawName.slice(0, -5) : rawName;
       const slug = entry.slug || name;
-      const item = {
+      items.push({
         id: `tag:${name}`,
         label: name,
         subtitle: i18n("command_center.subtitles.tag"),
@@ -290,11 +289,7 @@ async function fetchMatchingTags(term, context, signal) {
         group: "tags",
         modes: ["default", "entities"],
         keywords: [name, slug, "tag"].filter(Boolean),
-      };
-
-      if (scoreCommandItem(item, term)) {
-        items.push(item);
-      }
+      });
     }
 
     return items.slice(0, limit || MAX_TAG_RESULTS);
@@ -331,9 +326,7 @@ async function fetchMatchingUsersAndGroups(term, context, signal) {
       sessionCache?.set(cacheKey, result);
     }
 
-    return mapUsersAndGroups(result, context).filter((item) =>
-      scoreCommandItem(item, term)
-    );
+    return mapUsersAndGroups(result, context);
   } catch {
     return [];
   }
