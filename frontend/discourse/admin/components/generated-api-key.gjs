@@ -18,6 +18,13 @@ export default class GeneratedApiKey extends Component {
     return i18n(`admin.api.scopes.${this.args.details.scopeMode}`);
   }
 
+  get expiresAt() {
+    const expiresAt = this.args.details.expiresAt;
+    return expiresAt
+      ? moment(expiresAt).format("lll")
+      : i18n("admin.api.never_expires");
+  }
+
   @action
   async copyApiKey() {
     try {
@@ -56,6 +63,12 @@ export default class GeneratedApiKey extends Component {
                 "admin.api.scope_mode"
               }}</span>
             <span>{{this.scopeModeLabel}}</span>
+          </div>
+          <div class="generated-api-key__detail-row">
+            <span class="generated-api-key__label">{{i18n
+                "admin.api.expires"
+              }}</span>
+            <span>{{this.expiresAt}}</span>
           </div>
           {{#if @details.scopes}}
             <div class="generated-api-key__detail-row">

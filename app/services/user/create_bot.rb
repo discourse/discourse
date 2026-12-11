@@ -105,13 +105,15 @@ class User::CreateBot
   end
 
   def create_api_key(params:, user:, guardian:)
-    ApiKey.create(
-      user:,
-      created_by: guardian.user,
-      description: params.api_key.description.presence || user.username,
-      scope_mode: params.api_key.scope_mode,
-      api_key_scopes: ApiKeyScope.build_from_params(params.api_key.scopes),
-    )
+    ApiKey.with_authorized_target!(guardian, user.id) do |target, actor|
+      ApiKey.create(
+        user: target,
+        created_by: actor,
+        description: params.api_key.description.presence || user.username,
+        scope_mode: params.api_key.scope_mode,
+        api_key_scopes: ApiKeyScope.build_from_params(params.api_key.scopes),
+      )
+    end
   end
 
   def log_api_key_creation(api_key:, guardian:)

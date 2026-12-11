@@ -1,6 +1,7 @@
 import { computed } from "@ember/object";
 import AdminUser, {
   type BasicAdminUser,
+  type BotRoleKeyAudit,
 } from "discourse/admin/models/admin-user";
 import { ajax } from "discourse/lib/ajax";
 import { duration, longDate } from "discourse/lib/formatter";
@@ -29,6 +30,7 @@ export interface StaffActionLogFields {
   action: number;
   details: string | null;
   context?: string | null;
+  bot_role_key_audit?: BotRoleKeyAudit;
   ip_address?: string | null;
   email?: string | null;
   created_at?: string;

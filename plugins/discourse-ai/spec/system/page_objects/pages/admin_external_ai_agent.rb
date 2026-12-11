@@ -5,7 +5,7 @@ module PageObjects
     class AdminExternalAiAgent < Base
       AGENTS_PATH = "/admin/plugins/discourse-ai/ai-agents"
       INSTRUCTIONS = ".ai-external-agent-instructions"
-      API_KEY = ".ai-external-agent-editor__api-key"
+      API_KEY = ".ai-external-agent-setup__item .ai-external-agent-setup__generated-key"
       SETUP = ".ai-external-agent-setup"
       DISCONNECT_MODAL = ".ai-external-agent-disconnect"
 
@@ -29,9 +29,8 @@ module PageObjects
         page.has_field?("bot_username", with: username)
       end
 
-      def has_collapsed_instructions?
-        page.has_css?("#{INSTRUCTIONS} h3", text: "Instructions for your bot") &&
-          page.has_no_css?("#{INSTRUCTIONS} pre")
+      def has_instructions_step?
+        within("#{SETUP} #{INSTRUCTIONS}") { has_button?("View instructions") }
       end
 
       def generated_key
@@ -64,6 +63,11 @@ module PageObjects
 
       def talk
         within(SETUP) { click_link("Talk to this bot") }
+      end
+
+      def open_admin_grant
+        within(SETUP) { find(".bot-role-actions__grant[data-role='admin']").click }
+        PageObjects::Components::FormKit.new(".grant-bot-role-modal .form-kit")
       end
 
       def open_disconnect

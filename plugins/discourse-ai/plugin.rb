@@ -98,6 +98,16 @@ DiscourseAi::Configuration::Module::NAMES.each do |module_name|
   register_site_setting_area("ai-features/#{module_name}")
 end
 
+register_bot_role_return_destination(:ai_external_agent) do |guardian, bot, agent_id|
+  if guardian.can_view_bot_roles?(bot) &&
+       AiAgent.exists?(id: agent_id, external_bot: true, user_id: bot.id)
+    Rails.application.routes.url_helpers.external_ai_agent_path(
+      id: agent_id,
+      script_name: Discourse.base_path,
+    )
+  end
+end
+
 after_initialize do
   reloadable_patch { ::BotUser.prepend DiscourseAi::BotUserExtensions }
 

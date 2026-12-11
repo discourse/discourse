@@ -22,6 +22,7 @@ class UserHistorySerializer < ApplicationSerializer
              :subject,
              :previous_value,
              :new_value,
+             :bot_role_key_audit,
              :topic_id,
              :post_id,
              :category_id,
@@ -55,8 +56,17 @@ class UserHistorySerializer < ApplicationSerializer
     redact_content? ? nil : object.expires_at
   end
 
+  def include_bot_role_key_audit?
+    scope.is_admin? && !redact_content? && bot_role_key_audit.present?
+  end
+
+  def bot_role_key_audit
+    return @bot_role_key_audit if defined?(@bot_role_key_audit)
+    @bot_role_key_audit = BotRoleGrant::KeyAudit.read(object)
+  end
+
   def new_value
-    return nil if redact_content? || redact_name_change?
+    return nil if redact_content? || redact_name_change? || include_bot_role_key_audit?
     if object.new_value
       object.new_value_is_json? ? ::JSON.parse(object.new_value) : object.new_value
     else

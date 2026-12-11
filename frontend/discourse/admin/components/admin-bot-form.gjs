@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import ApiKeyScopeFields from "discourse/admin/components/api-key-scope-fields";
 import GeneratedApiKey from "discourse/admin/components/generated-api-key";
@@ -30,6 +31,7 @@ export default class AdminBotForm extends Component {
 
   @tracked generatedApiKey;
   @tracked createdKeyData;
+  @tracked createdBot;
 
   #formApi;
   #suggestUsername = createBotUsernameSuggester(this, () => this.#formApi);
@@ -125,6 +127,7 @@ export default class AdminBotForm extends Component {
       },
     });
 
+    this.createdBot = result.user;
     if (result.key) {
       this.generatedApiKey = result.key.key;
       this.createdKeyData = {
@@ -134,7 +137,11 @@ export default class AdminBotForm extends Component {
           data.scope_mode === "granular" ? selectedScopes(data.scopes) : null,
       };
     } else {
-      await this.showBots();
+      await this.router.transitionTo(
+        "adminUser",
+        result.user.id,
+        result.user.username
+      );
     }
   }
 
@@ -162,6 +169,17 @@ export default class AdminBotForm extends Component {
         @apiKey={{this.generatedApiKey}}
         @details={{this.createdKeyData}}
       >
+        <p>{{i18n
+            "admin.bot_roles.new_bot_hint"
+            username=this.createdBot.username
+          }}</p>
+        <LinkTo
+          class="btn btn-primary"
+          @models={{array this.createdBot.id this.createdBot.username}}
+          @route="adminUser"
+        >
+          {{i18n "admin.bot_roles.manage_after_key"}}
+        </LinkTo>
         <DButton
           class="btn-default admin-bot-form__back"
           @action={{this.showBots}}

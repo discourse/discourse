@@ -423,6 +423,39 @@ class Guardian
     can_administer?(user) && !user.moderator?
   end
 
+  def can_grant_bot_role?(bot, role, grants: nil)
+    bot_role_target_eligible?(bot, role, grants:) && !bot.public_send("#{role}?")
+  end
+
+  def can_change_bot_role?(bot, role, grants: nil)
+    return false if !bot_role_target?(bot, role)
+    grants ||= bot.bot_role_grants.to_a
+    bot_role_target_eligible?(bot, role, grants:) && bot.public_send("#{role}?") &&
+      !grants.find { |grant| grant.role == role.to_s }.due?
+  end
+
+  def can_revoke_bot_role?(bot, role, grants: nil)
+    bot_role_target?(bot, role) && bot.public_send("#{role}?") &&
+      (grants || bot.bot_role_grants).any? { |grant| grant.role == role.to_s }
+  end
+
+  def can_manage_bot_roles?
+    is_admin? && user.human? && user.active? && !user.suspended? && !user.anonymous? &&
+      !user.is_impersonating && !bot_role_api_request? && !shared_session_request?
+  end
+
+  def can_view_bot_roles?(bot)
+    is_admin? && bot&.bot? && !bot.is_system_user?
+  end
+
+  def bot_role_api_request?
+    is_api? || request&.env&.dig(Auth::DefaultCurrentUserProvider::USER_API_KEY_ENV)
+  end
+
+  def shared_session_request?
+    request&.env&.key?("HTTP_X_SHARED_SESSION_KEY")
+  end
+
   def can_grant_title?(user, title = nil)
     return true if user && is_staff?
     return false if title.nil?
@@ -716,6 +749,19 @@ class Guardian
   end
 
   private
+
+  def bot_role_target?(bot, role)
+    can_manage_bot_roles? && bot&.bot? && !bot.is_system_user? && BotRoleGrant.roles.key?(role)
+  end
+
+  def bot_role_target_eligible?(bot, role, grants:)
+    return false if !bot_role_target?(bot, role)
+
+    managed_roles = (grants || bot.bot_role_grants).map(&:role)
+    BotRoleGrant.roles.keys.none? do |staff_role|
+      bot.public_send("#{staff_role}?") && !managed_roles.include?(staff_role)
+    end
+  end
 
   def is_my_own?(obj)
     return false if anonymous?

@@ -820,6 +820,7 @@ en:
       agents:
         forced_default_llm_required: "Select a default language model before requiring this agent to always use it."
         interactive_bot_required: "Choose an active interactive bot without staff permissions"
+        connected_bot_required: "The linked account must be an active interactive bot with no unmanaged staff roles"
         bot_already_connected: "This bot is already connected to an agent"
         api_key_description: "External AI agent: %{name}"
         bot_user_unsupported: "This agent is used internally by a feature and cannot have a bot user"

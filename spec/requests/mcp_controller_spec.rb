@@ -692,6 +692,76 @@ describe "MCP transport" do
     )
   end
 
+  context "when a bot's admin role has passed its deadline" do
+    fab!(:bot)
+
+    let(:authorization) do
+      DiscourseMcp::OAuth::AuthorizationGrant.create!(
+        user: bot,
+        client:,
+        redirect_uri: client.redirect_uris.first,
+        requested_scopes: %w[mcp:profile:read],
+      )
+    end
+
+    before do
+      bot.grant_admin!
+      bot.bot_role_grants.create!(
+        role: :admin,
+        timeframe: "day",
+        granted_by: admin,
+        expires_at: 1.minute.from_now,
+      )
+      access_token
+      McpGroupScope.create!(
+        group_id: Group::AUTO_GROUPS[:logged_in_users],
+        scope: DiscourseMcp::Scopes::PROFILE_READ,
+      )
+
+      registry = DiscourseMcp::Registry.new
+      registry.register_tool(
+        "acting_admin_check",
+        title: "Acting admin check",
+        description: "Reports whether the tool guardian is an admin",
+        required_scopes: [DiscourseMcp::Scopes::PROFILE_READ],
+        implementation: ->(arguments:, request_context:) do
+          DiscourseMcp::ToolHelpers.text_and_structured(admin: request_context.guardian.is_admin?)
+        end,
+      )
+      allow(DiscourseMcp).to receive(:registry).and_return(registry)
+      McpPrimitive.create!(kind: "tool", identifier: "acting_admin_check", enabled: true)
+
+      freeze_time 2.minutes.from_now
+    end
+
+    it "removes the role before the tool runs" do
+      post "/mcp",
+           params: payload.deep_merge(params: { name: "acting_admin_check" }).to_json,
+           headers: headers.merge("HTTP_MCP_NAME" => "acting_admin_check")
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("result", "structuredContent", "admin")).to eq(false)
+      expect(bot.reload).not_to be_admin
+      expect(bot.bot_role_grants).to be_empty
+    end
+
+    it "returns an MCP authorization error when the role cannot be removed" do
+      allow(BotRoleGrant).to receive(:enforce_for_request!).and_call_original
+      allow(BotRoleGrant).to receive(:enforce_for_request!).with(bot).and_raise(
+        Discourse::InvalidAccess,
+      )
+
+      post "/mcp",
+           params: payload.deep_merge(params: { name: "acting_admin_check" }).to_json,
+           headers: headers.merge("HTTP_MCP_NAME" => "acting_admin_check")
+
+      expect(response.status).to eq(401)
+      expect(response.parsed_body.dig("error", "code")).to eq(-32_001)
+      expect(response.headers["WWW-Authenticate"]).to include('error="invalid_token"')
+      expect(bot.reload).to be_admin
+    end
+  end
+
   describe "server instructions" do
     def initialize_with(scopes)
       grant =

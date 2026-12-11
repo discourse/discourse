@@ -335,6 +335,24 @@ RSpec.describe AiAgent do
     end
   end
 
+  it "batches managed role checks when building the agent user list" do
+    admin = Fabricate(:admin)
+    agents =
+      Array.new(2) do
+        bot = Fabricate(:bot, interactive_bot: true)
+        agent = Fabricate(:ai_agent, external_bot: true, user: bot)
+        bot.grant_admin!
+        bot.bot_role_grants.create!(role: :admin, timeframe: "forever", granted_by: admin)
+        agent
+      end
+    AiAgent.agent_cache.flush!
+
+    queries =
+      track_sql_queries { expect(AiAgent.agent_users.pluck(:id)).to include(*agents.map(&:id)) }
+
+    expect(queries.grep(/FROM "bot_role_grants"/i).size).to eq(1)
+  end
+
   it "refreshes cached agent permissions when granular permissions are toggled" do
     user = Fabricate(:user)
     agent =

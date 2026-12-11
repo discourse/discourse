@@ -3,7 +3,6 @@ import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
-import GeneratedApiKey from "discourse/admin/components/generated-api-key";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
@@ -11,7 +10,6 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
-import dScrollIntoView from "discourse/ui-kit/modifiers/d-scroll-into-view";
 import { i18n } from "discourse-i18n";
 import {
   AGENTS_API,
@@ -24,7 +22,6 @@ import {
   ExternalAgentIdentity,
   ExternalAgentOptions,
 } from "./ai-external-agent-fields.gjs";
-import AiExternalAgentInstructions from "./ai-external-agent-instructions.gjs";
 import AiExternalAgentSetup from "./ai-external-agent-setup.gjs";
 import AiExternalAgentDisconnect from "./modal/ai-external-agent-disconnect.gjs";
 
@@ -41,7 +38,9 @@ export default class AiExternalAgentEditor extends Component {
 
   constructor() {
     super(...arguments);
-    this.apiKey = this.externalAiAgentKey.take(this.agent.id);
+    this.apiKey =
+      this.args.model.generatedApiKey ??
+      this.externalAiAgentKey.take(this.agent.id);
   }
 
   get agent() {
@@ -98,7 +97,14 @@ export default class AiExternalAgentEditor extends Component {
       this.#updateAgent(ai_agent);
       this.apiKey = generated_api_key;
     } catch (error) {
-      popupAjaxError(error);
+      const nonce = error.jqXHR?.responseJSON?.second_factor_challenge_nonce;
+      if (nonce) {
+        this.router.transitionTo("second-factor-auth", {
+          queryParams: { nonce },
+        });
+      } else {
+        popupAjaxError(error);
+      }
     } finally {
       this.generatingKey = false;
     }
@@ -126,17 +132,30 @@ export default class AiExternalAgentEditor extends Component {
     this.modal.show(AiExternalAgentDisconnect, {
       model: {
         count: this.agent.setup.generated_keys,
+        botRoles: this.agent.setup.bot_roles,
+        pendingAdminConfirmation: this.agent.setup.pending_admin_confirmation,
+        unfinishedAdminVerification:
+          this.agent.setup.unfinished_admin_verification,
+        username: this.agent.user?.username,
         onDisconnect: this.disconnect,
       },
     });
   }
 
   @action
-  async disconnect(revokeKeys) {
+  async disconnect(revokeKeys, revokeRoles, cancelPendingAdmin) {
     const url = `${AGENTS_API}/${this.agent.id}.json`;
-    await ajax(revokeKeys ? `${url}?revoke_api_keys=true` : url, {
-      type: "DELETE",
-    });
+    const query = new URLSearchParams();
+    if (revokeKeys) {
+      query.set("revoke_api_keys", true);
+    }
+    if (revokeRoles) {
+      query.set("revoke_roles", true);
+    }
+    if (cancelPendingAdmin === false) {
+      query.set("cancel_pending_admin", false);
+    }
+    await ajax(query.size ? `${url}?${query}` : url, { type: "DELETE" });
     removeValueFromArray(this.args.model.agents.content, this.#listAgent);
     this.router.transitionTo(AGENTS_ROUTE);
   }
@@ -156,27 +175,16 @@ export default class AiExternalAgentEditor extends Component {
       <BackButton @label="discourse_ai.ai_agent.back" @route={{AGENTS_ROUTE}} />
       <DPageSubheader @titleLabel={{this.agent.name}} />
       <div class="ai-external-agent-editor__cards">
-        {{#if this.apiKey}}
-          <AdminConfigAreaCard
-            class="ai-external-agent-editor__api-key"
-            @heading="discourse_ai.ai_agent.external.api_key"
-            {{dScrollIntoView this.apiKey (hash block="start")}}
-          >
-            <:content>
-              <GeneratedApiKey @apiKey={{this.apiKey}} />
-            </:content>
-          </AdminConfigAreaCard>
-        {{/if}}
         <AiExternalAgentSetup
           @agent={{this.agent}}
           @feature={{this.feature}}
+          @generatedApiKey={{this.apiKey}}
           @generatingKey={{this.generatingKey}}
           @groups={{@model.groups}}
           @onEnable={{this.refreshFeature}}
           @onGenerateKey={{this.generateKey}}
-          @showRefreshNote={{this.updatedFeature}}
+          @onUpdateRoles={{this.refreshFeature}}
         />
-        <AiExternalAgentInstructions @agent={{this.agent}} />
         <AdminConfigAreaCard
           class="ai-external-agent-settings"
           @heading="discourse_ai.ai_agent.external.settings"

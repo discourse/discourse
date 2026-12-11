@@ -8586,6 +8586,22 @@ en:
         save: Save
         new_key: New key
         revoked: Revoked
+        expires: Expires
+        expired: Expired
+        never_expires: Never
+        expiry:
+          title: Expires
+          one_month: In 1 month
+          three_months: In 3 months
+          six_months: In 6 months
+          one_year: In 1 year
+          custom: On a specific date
+          never: Never
+          until: "Until %{date}"
+          expires_at: Expires at
+          timezone: "Times are in your local time zone (%{zone})"
+          future: Choose a date and time in the future.
+          never_warning: This key will keep working until it is revoked. Set an expiry so a leaked or forgotten key stops working on its own.
         delete: Permanently delete
         not_shown_again: This key will not be displayed again. Make sure you take a copy before continuing.
         continue: Continue
@@ -10079,6 +10095,71 @@ en:
         invalid: "Sorry, you may not impersonate that user."
         error: "Oops. An unexpected error occurred."
 
+      bot_roles:
+        duration: "How long should this last?"
+        timeframe:
+          day: "1 day"
+          week: "1 week"
+          month: "1 month"
+          custom: "Custom date and time"
+          forever: "Forever"
+        timeframe_description:
+          custom: "Pick the exact moment it ends"
+          forever: "No expiry. Stays until someone revokes it"
+        grant_title:
+          admin: "Grant admin access to @%{username}"
+          moderator: "Grant moderation to @%{username}"
+        change_title:
+          admin: "Change the admin timeframe for @%{username}"
+          moderator: "Change the moderation timeframe for @%{username}"
+        grant:
+          admin: "Grant admin"
+          moderator: "Grant moderation"
+        grant_button:
+          admin: "Grant admin…"
+          moderator: "Grant moderation…"
+        revoke:
+          admin: "Revoke admin"
+          moderator: "Revoke moderation"
+        change: "Change timeframe"
+        ends_at: "Ends at"
+        timezone: "Times are in your time zone (%{zone})."
+        future_deadline: "Choose an end date and time in the future."
+        forever_warning:
+          admin: "Admin access will never expire. Someone has to revoke it by hand."
+          moderator: "The moderator role will never expire. Someone has to revoke it by hand."
+        consequence:
+          admin: "While admin, @%{username} can read all personal messages and private categories, change site settings and create API keys."
+          moderator: "While moderator, @%{username} can act on flagged content and suspend or silence users."
+        key_consequence:
+          one: "Its %{count} active API key gains admin access within its scopes."
+          other: "Its %{count} active API keys gain admin access within their scopes."
+        prompt_injection: "Untrusted content can trick an automated bot into taking admin actions. Use granular API key scopes where possible."
+        confirm_hint: "You'll confirm this with two-factor authentication, or by email if you have none set up."
+        immediate_hint: "Takes effect immediately."
+        copy_key_warning: "Copy the API key on this page first. Confirming with two-factor authentication leaves this page, and the key can't be shown again."
+        key_saved: "I've saved the API key"
+        save_key_first: "Confirm you've saved the key before continuing."
+        email_sent: "We've sent you an email to confirm admin access for @%{username}. Open it and follow the link within 3 hours or before the chosen end time, whichever is sooner. Nothing changes until you confirm."
+        pending: "Waiting for email confirmation"
+        pending_detail: "@%{username} requested admin for %{timeframe}. The confirmation link expires at %{date}. Making a new request will replace this one."
+        until: "Until %{date}"
+        expired: "Expired %{date}, removal pending"
+        no_expiry: "No expiry"
+        custom_timeframe: "a custom timeframe ending %{date}"
+        granted_by: "Granted by @%{username} on %{date}."
+        granted_on: "Granted on %{date}."
+        created_keys:
+          one: "%{count} API key created while admin"
+          other: "%{count} API keys created while admin"
+        view_audited_keys: "View these keys"
+        key_filter: "API keys created by the bot during its admin grant"
+        no_created_keys: "No API keys created during this grant"
+        unmanaged: "Set outside this page (seeded or by a plugin). Not managed here."
+        unmanaged_blocked: "Timed roles aren't available for bots with unmanaged roles."
+        revoke_before_delete: "Revoke admin access before deleting this bot."
+        new_bot_hint: "@%{username} has no admin or moderator role. You can grant a role from the bot's admin page."
+        manage_after_key: "I've saved the key, manage roles"
       users:
         title: "Users"
         description: "View and manage users."

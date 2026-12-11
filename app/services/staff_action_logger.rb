@@ -888,7 +888,11 @@ class StaffActionLogger
   def log_revoke_admin(user, opts = {})
     raise Discourse::InvalidParameters.new(:user) unless user
     UserHistory.create!(
-      params(opts).merge(action: UserHistory.actions[:revoke_admin], target_user_id: user.id),
+      params(opts).merge(
+        action: UserHistory.actions[:revoke_admin],
+        target_user_id: user.id,
+        new_value: opts[:new_value],
+      ),
     )
   end
 

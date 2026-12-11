@@ -7,14 +7,21 @@ module DiscourseAi::AiBot
       summary = { enabled:, sidebar_link: SiteSetting.ai_bot_add_to_community_section }
       return summary if enabled
 
+      agent_groups = groups_with_agent_counts
+      group_ids = agent_groups.pluck(:id)
+      shared_agents =
+        enabled_llm_agents_for_personal_messages.select do |agent|
+          agent.allowed_group_ids.intersect?(group_ids)
+        end
       summary.merge(
         can_enable:
           SiteSetting.ai_bot_enabled ||
             DiscourseAi::Configuration::Feature.can_enable_setting?(:ai_bot_enabled),
         allowed_groups:,
-        ai_agents: enabled_llm_agents_for_personal_messages.size,
+        ai_agents: shared_agents.size,
+        agent_groups:,
         bot_accounts_to_create: agents_without_bot_accounts.size,
-        models: model_names,
+        models: model_names(shared_agents),
         header_button: SiteSetting.ai_bot_add_to_header,
       )
     end
@@ -23,6 +30,7 @@ module DiscourseAi::AiBot
       @allowed_groups ||=
         Group
           .where(id: SiteSetting.ai_bot_allowed_groups_map)
+          .where.not(id: Group::AUTO_GROUPS[:anonymous_users])
           .order(:id)
           .pluck(:id, :name, :full_name)
           .map { |id, name, full_name| { id:, name:, full_name: } }
@@ -53,8 +61,20 @@ module DiscourseAi::AiBot
       enabled_llm_agents.select { |agent| agent.user.nil? && agent.provisions_bot_user? }
     end
 
-    def model_names
-      agents = enabled_llm_agents_for_personal_messages
+    def groups_with_agent_counts
+      counts =
+        enabled_llm_agents_for_personal_messages
+          .flat_map { |agent| agent.allowed_group_ids.uniq }
+          .tally
+      Group
+        .where(id: counts.keys)
+        .where.not(id: Group::AUTO_GROUPS[:anonymous_users])
+        .pluck(:id, :name, :full_name)
+        .map { |id, name, full_name| { id:, name:, full_name:, count: counts.fetch(id) } }
+        .sort_by { |group| [-group[:count], group[:id]] }
+    end
+
+    def model_names(agents)
       model_ids =
         agents.filter_map do |agent|
           agent.default_llm_id.presence ||

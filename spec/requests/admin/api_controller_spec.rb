@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "rotp"
+
 RSpec.describe Admin::ApiController do
   fab!(:admin)
   fab!(:moderator)
@@ -43,13 +45,65 @@ RSpec.describe Admin::ApiController do
         expect(response.parsed_body["load_more_keys"]).to be_nil
       end
 
+      it "combines username and audit filters across pages, including revoked keys" do
+        bot = Fabricate(:bot)
+        started_at = 1.day.ago
+        active = Fabricate(:api_key, user:, created_by: bot, created_at: 2.hours.ago)
+        revoked =
+          Fabricate(
+            :api_key,
+            user:,
+            created_by: bot,
+            created_at: 3.hours.ago,
+            revoked_at: 1.hour.ago,
+          )
+        Fabricate(:api_key, created_by: bot, created_at: 2.days.ago)
+        Fabricate(:api_key, user:, created_by: admin)
+        Fabricate(:api_key, user: bot, created_by: bot, created_at: 2.hours.ago)
+
+        get "/admin/api/keys.json",
+            params: {
+              username: " #{user.username} ",
+              created_by_id: " #{bot.id} ",
+              created_from: " #{started_at.iso8601} ",
+              created_through: " #{Time.current.iso8601} ",
+              limit: 1,
+            }
+        expect(response.parsed_body["total_rows_keys"]).to eq(2)
+        expect(response.parsed_body["keys"].pluck("id")).to eq([active.id])
+
+        get response.parsed_body.fetch("load_more_keys")
+        expect(response.parsed_body["keys"].pluck("id")).to eq([revoked.id])
+      end
+
+      it "rejects audit creator ids outside the negative int4 range and identifies an invalid end time" do
+        window = { created_from: 1.day.ago.iso8601, created_through: Time.current.iso8601 }
+
+        [0, -2_147_483_649].each do |invalid_id|
+          get "/admin/api/keys.json", params: window.merge(created_by_id: invalid_id)
+          expect(response).to have_http_status(:bad_request)
+          expect(response.parsed_body["errors"].join).to include("created_by_id")
+        end
+
+        get "/admin/api/keys.json",
+            params: window.merge(created_by_id: -2_147_483_648, created_through: "not-a-timestamp")
+        expect(response).to have_http_status(:bad_request)
+        expect(response.parsed_body["errors"].join).to include("created_through")
+      end
+
       it "returns an empty list for an unknown username and ignores blank filters" do
         get "/admin/api/keys.json", params: { username: "missing-account" }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["keys"]).to eq([])
 
-        get "/admin/api/keys.json", params: { username: "  " }
+        get "/admin/api/keys.json",
+            params: {
+              username: "  ",
+              created_by_id: " ",
+              created_from: "",
+              created_through: " ",
+            }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["keys"].pluck("id")).to contain_exactly(
@@ -256,6 +310,189 @@ RSpec.describe Admin::ApiController do
   end
 
   describe "#create" do
+    it "requires the acting admin's factor for all-users keys without creating a key yet" do
+      sign_in(admin)
+      Fabricate(:user_second_factor_totp, user: admin)
+
+      expect do
+        post "/admin/api/keys.json",
+             params: {
+               key: {
+                 description: "All users, read only",
+                 scope_mode: "read_only",
+                 scopes: [{ scope_id: "global:read" }],
+               },
+             },
+             xhr: true
+      end.not_to change(ApiKey, :count)
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.parsed_body["second_factor_challenge_nonce"]).to be_present
+    end
+
+    it "shows the expiry in the second-factor description" do
+      sign_in(admin)
+      Fabricate(:user_second_factor_totp, user: admin)
+
+      post "/admin/api/keys.json",
+           params: {
+             key: {
+               description: "All users",
+               expires_at: "2099-01-02T03:04:05Z",
+             },
+           },
+           xhr: true
+      get "/session/2fa.json",
+          params: {
+            nonce: response.parsed_body.fetch("second_factor_challenge_nonce"),
+          }
+
+      expect(response.parsed_body["description"]).to eq(
+        "#{I18n.t("second_factor_auth.actions.create_api_key.all_users")} #{I18n.t("second_factor_auth.actions.create_api_key.expires", date: "2099-01-02 03:04:05 UTC")}",
+      )
+    end
+
+    it "only creates the confirmed admin-bound key and returns its secret once" do
+      sign_in(admin)
+      factor = Fabricate(:user_second_factor_totp, user: admin)
+      target = Fabricate(:admin)
+      key_path = "/admin/api/keys.json"
+      expires_at = 6.months.from_now.change(usec: 0)
+      post key_path,
+           params: {
+             key: {
+               username: target.username,
+               description: "Private reports",
+               expires_at: expires_at.iso8601,
+               scope_mode: "granular",
+               scopes: [{ scope_id: "private_messages:list", username: target.username }],
+             },
+           },
+           xhr: true
+      nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+      expect do post key_path, params: { second_factor_nonce: nonce }, xhr: true end.not_to change(
+        ApiKey,
+        :count,
+      )
+      expect(response).to have_http_status(:unauthorized)
+
+      post "/session/2fa.json",
+           params: {
+             nonce:,
+             second_factor_method: UserSecondFactor.methods[:totp],
+             second_factor_token: ROTP::TOTP.new(factor.data).now,
+           }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include(
+        "callback_path" => key_path,
+        "redirect_url" => "/admin/api/keys/new",
+      )
+
+      expect do
+        post key_path,
+             params: {
+               second_factor_nonce: nonce,
+               key: {
+                 description: "Different key",
+               },
+             },
+             xhr: true
+      end.to change(ApiKey, :count).by(1)
+      expect(response).to have_http_status(:ok)
+      expect(response.headers["Cache-Control"]).to include("no-store")
+      key = ApiKey.with_key(response.parsed_body.fetch("generated_api_key")).sole
+      expect(key).to have_attributes(
+        user: target,
+        created_by: admin,
+        description: "Private reports",
+      )
+      expect(key.expires_at).to eq_time(expires_at)
+
+      expect(key.api_key_scopes.sole).to have_attributes(
+        resource: "private_messages",
+        action: "list",
+        allowed_parameters: {
+          "username" => [target.username],
+        },
+      )
+
+      expect do post key_path, params: { second_factor_nonce: nonce }, xhr: true end.not_to change(
+        ApiKey,
+        :count,
+      )
+      expect(response).to have_http_status(:not_found)
+      get "/admin/api/keys/#{key.id}.json"
+      expect(response.parsed_body.fetch("key")).not_to have_key("key")
+    end
+
+    it "does not create a confirmed key whose expiry passed during confirmation" do
+      sign_in(admin)
+      factor = Fabricate(:user_second_factor_totp, user: admin)
+      expires_at = 1.minute.from_now
+      post "/admin/api/keys.json",
+           params: {
+             key: {
+               description: "Short lived",
+               expires_at: expires_at.iso8601,
+             },
+           },
+           xhr: true
+      nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+      post "/session/2fa.json",
+           params: {
+             nonce:,
+             second_factor_method: UserSecondFactor.methods[:totp],
+             second_factor_token: ROTP::TOTP.new(factor.data).now,
+           }
+      expect(response).to have_http_status(:ok)
+
+      freeze_time(expires_at + 1.second)
+
+      expect do
+        post "/admin/api/keys.json", params: { second_factor_nonce: nonce }, xhr: true
+      end.not_to change(ApiKey, :count)
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    it "does not challenge key creation for a non-admin user" do
+      sign_in(admin)
+      Fabricate(:user_second_factor_totp, user: admin)
+
+      post "/admin/api/keys.json",
+           params: {
+             key: {
+               username: user.username,
+               description: "Regular user",
+             },
+           }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.dig("key", "key")).to be_present
+    end
+
+    it "requires a browser session if the authenticating admin has a factor" do
+      Fabricate(:user_second_factor_totp, user: admin)
+      key = Fabricate(:api_key, user: admin)
+
+      expect do
+        post "/admin/api/keys.json",
+             params: {
+               key: {
+                 description: "All users",
+               },
+             },
+             headers: {
+               "Api-Key" => key.key,
+             }
+      end.not_to change(ApiKey, :count)
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.parsed_body["errors"]).to include(
+        I18n.t("second_factor_auth.actions.create_api_key.browser_required"),
+      )
+    end
+
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
@@ -276,6 +513,43 @@ RSpec.describe Admin::ApiController do
 
         expect(UserHistory.last.action).to eq(UserHistory.actions[:api_key_create])
         expect(UserHistory.last.subject).to eq(key.truncated_key)
+      end
+
+      it "creates a key with an expiry" do
+        expires_at = 6.months.from_now.change(usec: 0)
+
+        post "/admin/api/keys.json",
+             params: {
+               key: {
+                 description: "expiring key",
+                 expires_at: expires_at.iso8601,
+               },
+             }
+
+        expect(response.status).to eq(200)
+        key = ApiKey.find(response.parsed_body.dig("key", "id"))
+        expect(key.expires_at).to eq_time(expires_at)
+        expect(response.parsed_body.dig("key", "expires_at")).to eq(key.expires_at.as_json)
+      end
+
+      it "rejects an expiry that is invalid or in the past" do
+        ["next tuesday", "2099-01-02T03:04:05", %w[2099-01-02T03:04:05Z]].each do |expires_at|
+          expect {
+            post "/admin/api/keys.json", params: { key: { description: "bad expiry", expires_at: } }
+          }.not_to change(ApiKey, :count)
+          expect(response.status).to eq(400)
+        end
+
+        expect {
+          post "/admin/api/keys.json",
+               params: {
+                 key: {
+                   description: "past expiry",
+                   expires_at: 1.minute.ago.iso8601,
+                 },
+               }
+        }.not_to change(ApiKey, :count)
+        expect(response.status).to eq(422)
       end
 
       it "rejects read-only keys without scopes" do
@@ -470,6 +744,81 @@ RSpec.describe Admin::ApiController do
         expect(UserHistory.last.subject).to eq(key1.truncated_key)
         expect(UserHistory.last.details).to eq(I18n.t("staff_action_logs.api_key.restored"))
       end
+    end
+
+    it "keeps an expired key expired when restoring it" do
+      sign_in(admin)
+      key1.update_columns(revoked_at: 1.hour.ago, expires_at: 1.minute.ago)
+
+      post "/admin/api/keys/#{key1.id}/undo-revoke.json"
+
+      expect(response.status).to eq(200)
+      expect(key1.reload).to have_attributes(revoked_at: nil, expired?: true)
+      expect(ApiKey.active).not_to include(key1)
+    end
+
+    it "requires the actor's factor to restore a privileged key and scopes the confirmation to that key" do
+      sign_in(admin)
+      factor = Fabricate(:user_second_factor_totp, user: admin)
+      key1.update!(revoked_at: 1.hour.ago)
+      key2.update!(revoked_at: 1.hour.ago)
+      restore_path = "/admin/api/keys/#{key1.id}/undo-revoke.json"
+
+      post restore_path,
+           xhr: true,
+           params: {
+             return_to: "list",
+             filters: {
+               username: " #{admin.username} ",
+               created_by_id: " ",
+               created_from: "",
+               created_through: " ",
+             },
+           }
+      expect(response).to have_http_status(:forbidden)
+      nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+      expect(key1.reload.revoked_at).to be_present
+
+      post "/session/2fa.json",
+           params: {
+             nonce:,
+             second_factor_method: UserSecondFactor.methods[:totp],
+             second_factor_token: ROTP::TOTP.new(factor.data).now,
+           }
+      expect(response).to have_http_status(:ok)
+
+      post "/admin/api/keys/#{key2.id}/undo-revoke.json", params: { second_factor_nonce: nonce }
+      expect(response).to have_http_status(:not_found)
+      expect(key2.reload.revoked_at).to be_present
+
+      post restore_path, params: { second_factor_nonce: nonce }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).not_to have_key("generated_api_key")
+      expect(response.parsed_body.fetch("redirect_url")).to eq(
+        "/admin/api/keys?username=#{admin.username}",
+      )
+      expect(key1.reload.revoked_at).to be_nil
+    end
+
+    it "refuses to restore a key if its target changed after the challenge" do
+      sign_in(admin)
+      factor = Fabricate(:user_second_factor_totp, user: admin)
+      key2.update!(revoked_at: 1.hour.ago)
+      restore_path = "/admin/api/keys/#{key2.id}/undo-revoke.json"
+      post restore_path, xhr: true
+      nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+      post "/session/2fa.json",
+           params: {
+             nonce:,
+             second_factor_method: UserSecondFactor.methods[:totp],
+             second_factor_token: ROTP::TOTP.new(factor.data).now,
+           }
+      expect(response).to have_http_status(:ok)
+      key2.update!(user: nil)
+
+      post restore_path, params: { second_factor_nonce: nonce }
+      expect(response).to have_http_status(:forbidden)
+      expect(key2.reload.revoked_at).to be_present
     end
 
     shared_examples "key revocation/revocation undoing not allowed" do
