@@ -146,4 +146,21 @@ describe "Admin API Keys Page" do
     expect(api_keys_page).to have_scopes_displayed
     expect(api_keys_page).to have_scope(resource: "topics", action: "read")
   end
+
+  it "shows only admin API key settings on the Settings tab" do
+    settings_page = PageObjects::Pages::AdminSiteSettings.new
+
+    api_keys_page.visit_page
+    find(".admin-api-keys-tabs__settings").click
+
+    expect(page).to have_current_path("/admin/api/keys/settings")
+    expect(settings_page).to have_setting("revoke_api_keys_unused_days")
+    expect(settings_page).to have_n_results(1)
+
+    visit "/admin/api/keys/settings"
+
+    expect(page).to have_current_path("/admin/api/keys/settings")
+    expect(settings_page).to have_setting("revoke_api_keys_unused_days")
+    expect(settings_page).to have_n_results(1)
+  end
 end

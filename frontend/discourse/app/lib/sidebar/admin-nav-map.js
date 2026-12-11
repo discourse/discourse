@@ -746,7 +746,7 @@ export const ADMIN_NAV_MAP = [
             route: "adminApiKeys.settings",
             label: "settings",
             icon: "gear",
-            settings_category: "user_api",
+            settings_area: "api_keys",
           },
         ],
       },
