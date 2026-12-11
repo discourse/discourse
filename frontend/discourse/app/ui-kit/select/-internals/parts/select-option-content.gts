@@ -199,6 +199,8 @@ export default class SelectOptionContent extends Component<SelectOptionContentSi
           carries the state. }}
         {{#if @descriptor.flags.action}}
           {{! An action row never becomes a value, so a marker would claim a state it cannot have. }}
+        {{else if @descriptor.flags.create}}
+          {{! The create row's plus takes the marker's place. }}
         {{else if @engine.showsSelectionMarkers}}
           {{#if @engine.selectedIcon}}
             {{dIcon

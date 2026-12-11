@@ -2076,17 +2076,26 @@ module(
       );
     });
 
-    test("the create row has a plus icon, says Add once, then the typed text", async function (assert) {
+    test("the create row has a plus icon in place of a checkbox, says Add once, then the typed text", async function (assert) {
       await render(
         <template>
           <DSelect
             @allowCreate={{true}}
             @createOption={{createKeyed}}
+            @multiple={{true}}
             @options={{ITEMS}}
           />
         </template>
       );
+      await click("[role='combobox']");
+      assert
+        .dom("[role='option'] .d-select__option-selected-icon")
+        .exists("the options draw their checkboxes");
+
       await fillIn("[role='combobox']", "dragonfruit");
+      assert
+        .dom("[role='option'].--create .d-select__option-selected-icon")
+        .doesNotExist("the create row draws no checkbox beside its plus");
 
       const text = find("[role='option'].--create").textContent.trim();
       assert.true(/^Add\b/.test(text), `starts with Add: ${text}`);
