@@ -5711,6 +5711,31 @@ RSpec.describe TopicsController do
         end
       end
 
+      it "validates untruncated normalized bulk tag names for tag creators" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        SiteSetting.max_tag_length = 8
+        target_topic = Fabricate(:topic_with_op, user: user)
+
+        %w[change_tags append_tags].each do |type|
+          ["red  blue", "red  blue green"].each do |name|
+            put "/topics/bulk.json",
+                params: {
+                  topic_ids: [target_topic.id],
+                  operation: {
+                    type: type,
+                    tags: [name],
+                  },
+                },
+                as: :json
+
+            expect(response.status).to eq(name == "red  blue" ? 200 : 422)
+            expect(target_topic.reload.tags.pluck(:name)).to eq(["red-blue"])
+          end
+        end
+      end
+
       it "validates bulk tag names after filtering scalar tag IDs" do
         SiteSetting.tagging_enabled = true
         SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]

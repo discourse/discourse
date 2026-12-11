@@ -1214,7 +1214,10 @@ class TopicsController < ApplicationController
         long_names =
           operation[:tags]
             .grep(String)
-            .select { |name| name.length > SiteSetting.max_tag_length }
+            .select do |name|
+              name = DiscourseTagging.clean_tag(name, truncate: false) if guardian.can_create_tag?
+              name.length > SiteSetting.max_tag_length
+            end
             .map(&:downcase)
             .uniq
         if long_names.present? &&
