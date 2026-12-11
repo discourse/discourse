@@ -197,10 +197,10 @@ module Boards
       cat_match && tag_match
     end
 
-    def topic_will_match_after_mutation?(topic, column, tag_ids_to_add: [])
+    def topic_will_match_after_mutation?(topic, column, category_id: nil, tag_ids_to_add: [])
       return true unless has_constraints?
 
-      effective_category_id = column&.move_to_category_id || topic.category_id
+      effective_category_id = column&.move_to_category_id || category_id || topic.category_id
       cat_match = category_ids.blank? || category_ids.include?(effective_category_id)
 
       effective_tag_ids = topic.tag_ids | tag_ids_to_add

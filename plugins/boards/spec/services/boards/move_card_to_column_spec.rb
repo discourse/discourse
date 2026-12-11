@@ -233,6 +233,109 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when the source column's tag is required by the topic's category" do
+      fab!(:acting_user, :trust_level_2)
+      fab!(:queued_tag) { Fabricate(:tag, name: "queued") }
+      fab!(:ineligible_tag) { Fabricate(:tag, name: "first-replacement") }
+      fab!(:eligible_tag) { Fabricate(:tag, name: "valid-replacement") }
+      fab!(:required_group) { Fabricate(:tag_group, tags: [queued_tag, eligible_tag]) }
+      fab!(:category) do
+        Fabricate(
+          :category,
+          category_required_tag_groups: [
+            CategoryRequiredTagGroup.new(tag_group: required_group, min_count: 1),
+          ],
+        )
+      end
+      fab!(:topic) { Fabricate(:topic_with_op, user: acting_user, category:, tags: [queued_tag]) }
+      fab!(:source) { Fabricate(:boards_column, board:, tag: queued_tag) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        board.update!(tag_ids: [queued_tag.id, ineligible_tag.id, eligible_tag.id])
+      end
+
+      it "chooses a replacement that still satisfies the category and moves the same card" do
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.tags).to contain_exactly(eligible_tag)
+      end
+    end
+
+    context "when the required destination category requires the board repair tag" do
+      fab!(:acting_user, :trust_level_2)
+      fab!(:topic) { Fabricate(:topic_with_op, user: acting_user) }
+      fab!(:required_tag, :tag)
+      fab!(:required_group) { Fabricate(:tag_group, tags: [required_tag]) }
+      fab!(:required_category) do
+        Fabricate(
+          :category,
+          category_required_tag_groups: [
+            CategoryRequiredTagGroup.new(tag_group: required_group, min_count: 1),
+          ],
+        )
+      end
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        board.update!(category_ids: [required_category.id], tag_ids: [required_tag.id])
+      end
+
+      it "applies the category change with its required tag and moves the same card" do
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(required_category)
+        expect(topic.tags).to contain_exactly(required_tag)
+      end
+    end
+
+    context "when the destination and repair tags would exceed the topic tag limit" do
+      fab!(:destination_tag) { Fabricate(:tag, name: "first-column-tag") }
+      fab!(:repair_tag) { Fabricate(:tag, name: "second-board-tag") }
+      fab!(:unrelated_tag) { Fabricate(:tag, name: "unrelated-existing-tag") }
+      fab!(:source_tag, :tag)
+      fab!(:source) { Fabricate(:boards_column, board:, tag: source_tag) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.max_tags_per_topic = 2
+        topic.update!(tags: [source_tag, unrelated_tag])
+        destination.update!(tag: destination_tag)
+        board.update!(tag_ids: [source_tag.id, repair_tag.id])
+      end
+
+      it "rejects the move and preserves the card's column and the topic's existing tags" do
+        aggregate_failures do
+          expect(result).to fail_to_find_a_model(:card)
+          expect(card.reload.column).to eq(source)
+          expect(topic.reload.tags).to contain_exactly(source_tag, unrelated_tag)
+          expect(Boards::CardHistory.where(card:)).to be_empty
+        end
+      end
+    end
+
     context "when placement changes the topic to a category hidden from the actor" do
       fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
 

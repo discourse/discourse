@@ -6,6 +6,7 @@ module Boards
 
     options do
       attribute :constraint_fix
+      attribute :topic_category_id, :integer
       attribute :topic_tag_ids_to_add, :array, default: -> { [] }
     end
 
@@ -83,6 +84,7 @@ module Boards
         unless board.topic_will_match_after_mutation?(
                  topic,
                  column,
+                 category_id: options.topic_category_id,
                  tag_ids_to_add: options.topic_tag_ids_to_add,
                )
           raise Discourse::InvalidParameters.new(
@@ -102,12 +104,7 @@ module Boards
         end
 
         card.save!
-        apply_column_mutations!(
-          topic,
-          column,
-          guardian,
-          tag_ids_to_add: options.topic_tag_ids_to_add,
-        )
+        apply_column_mutations!(topic, column, guardian, options:)
         card
       end
     rescue ActiveRecord::RecordNotUnique, ActiveRecord::StatementInvalid => error
@@ -121,12 +118,12 @@ module Boards
       card.created_by_id ||= guardian.user.id
       CardOrdering.place_card!(card, column:, after_card_id: params.after_card_id)
       card.save!
-      apply_column_mutations!(topic, column, guardian, tag_ids_to_add: options.topic_tag_ids_to_add)
+      apply_column_mutations!(topic, column, guardian, options:)
       card
     end
 
-    def apply_column_mutations!(topic, column, guardian, tag_ids_to_add:)
-      if tag_ids_to_add.blank?
+    def apply_column_mutations!(topic, column, guardian, options:)
+      if options.topic_tag_ids_to_add.blank? && options.topic_category_id.nil?
         if column.tag_id.blank? && column.move_to_category_id.blank? &&
              column.move_to_assigned.blank? && column.move_to_status.blank?
           return
@@ -134,7 +131,13 @@ module Boards
         return unless guardian.can_edit?(topic)
       end
 
-      TopicMutator.apply!(topic:, column:, guardian:, tag_ids_to_add:)
+      TopicMutator.apply!(
+        topic:,
+        column:,
+        guardian:,
+        category_id: options.topic_category_id,
+        tag_ids_to_add: options.topic_tag_ids_to_add,
+      )
     end
 
     def build_floater_card(board, column, params, guardian)

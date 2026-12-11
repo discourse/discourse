@@ -183,6 +183,34 @@ RSpec.describe DiscourseWorkflows::Nodes::MoveCardToColumn::V1 do
     expect(destination.cards).to contain_exactly(first_card, last_card)
   end
 
+  it "rejects a failed constraint fix expression before moving that item" do
+    failed_card = Fabricate(:boards_card, column: source)
+    moved_card = Fabricate(:boards_card, column: source)
+
+    failed, moved =
+      execute_node_items(
+        input_items: [
+          { "json" => { "card_id" => failed_card.id, "repair" => nil } },
+          { "json" => { "card_id" => moved_card.id, "repair" => { "enabled" => false } } },
+        ],
+        node_settings: {
+          "onError" => "continueErrorOutput",
+        },
+        card_id: "={{ $json.card_id }}",
+        constraint_fix: "={{ $json.repair.enabled }}",
+      )
+
+    expect(failed).to include(
+      DiscourseWorkflows::Item::FAILED_KEY => true,
+      "pairedItem" => {
+        "item" => 0,
+      },
+    )
+    expect(moved).to include("json" => include("card_id" => moved_card.id, "changed" => true))
+    expect(failed_card.reload.column).to eq(source)
+    expect(moved_card.reload.column).to eq(destination)
+  end
+
   it "adds a topic to the board and applies the destination tag" do
     output = execute_node(topic_id: topic.id)
 

@@ -133,6 +133,7 @@ if defined?(DiscourseWorkflows)
                 guardian = exec_ctx.actor_from_parameter("actor_username", item_index).guardian
                 fields = %w[board_id column_id constraint_fix] + source_fields(exec_ctx, item_index)
                 params = fields.index_with { |name| exec_ctx.get_node_parameter(name, item_index) }
+                exec_ctx.ensure_no_expression_errors!
                 wrap(move_card(guardian, params, item_index))
               end
             [items]

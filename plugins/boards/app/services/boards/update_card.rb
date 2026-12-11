@@ -7,6 +7,7 @@ module Boards
     options do
       attribute :raw_card_params, default: -> { {} }
       attribute :constraint_fix
+      attribute :topic_category_id, :integer
       attribute :topic_tag_ids_to_add, :array, default: -> { [] }
     end
 
@@ -194,6 +195,7 @@ module Boards
           unless board.topic_will_match_after_mutation?(
                    card.topic,
                    column,
+                   category_id: options.topic_category_id,
                    tag_ids_to_add: options.topic_tag_ids_to_add,
                  )
             raise Discourse::InvalidParameters.new(
@@ -219,6 +221,7 @@ module Boards
             topic: card.topic,
             column:,
             guardian:,
+            category_id: options.topic_category_id,
             tag_ids_to_add: options.topic_tag_ids_to_add,
           )
         end

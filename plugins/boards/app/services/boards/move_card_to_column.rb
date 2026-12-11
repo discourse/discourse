@@ -57,15 +57,13 @@ module Boards
 
         model :constraint_fix, :select_constraint_fix, optional: true
         policy :can_fix_constraints
-        only_if(:configured_category_required_for_tag_fix?) { step :apply_column_category }
-        only_if(:category_fix_needed?) { step :apply_category_fix }
 
         model :card, :place_card
         only_if(:reconcile_loose_card_tags?) { step :apply_column_tags_to_loose_card }
         only_if(:topic_card?) do
           step :refresh_topic_placement
           policy :can_see_topic
-          only_if(:reconcile_topic_tags?) { step :apply_column_tags_to_topic }
+          only_if(:reconcile_topic_placement?) { step :apply_topic_placement }
           step :verify_column_tags
           step :verify_board_constraints
         end
@@ -168,33 +166,16 @@ module Boards
       !constraint_fix.nil?
     end
 
-    def configured_category_required_for_tag_fix?(constraint_fix:, column:, topic:, source_card:)
-      source_card&.column_id == column.id && constraint_fix["tag_ids"].present? &&
-        constraint_fix["category_id"].nil? && column.move_to_category_id.present? &&
-        column.move_to_category_id != topic.category_id
-    end
-
-    def apply_column_category(topic:, column:, guardian:)
-      guardian.ensure_can_edit!(topic)
-      TopicMutator.move_topic_to_category(topic, column, guardian, guardian.user)
-      topic.reload
-    end
-
-    def category_fix_needed?(constraint_fix:)
-      constraint_fix["category_id"].present?
-    end
-
-    def apply_category_fix(constraint_fix:, board:, topic:, guardian:)
-      ConstraintFixer.apply!(fix: constraint_fix.slice("category_id"), board:, topic:, guardian:)
-    end
-
     def place_card(board:, column:, source_card:, topic:, guardian:, constraint_fix:)
       if source_card&.column_id == column.id
         source_card
       else
         params = { board_id: board.id, column_id: column.id }
-        # Applying repair tags after placement lets topic sync keep the moved card.
-        options = { topic_tag_ids_to_add: constraint_fix.fetch("tag_ids", []) }
+        # Repairing the topic after placement lets topic sync keep the moved card.
+        options = {
+          topic_category_id: constraint_fix["category_id"],
+          topic_tag_ids_to_add: constraint_fix.fetch("tag_ids", []),
+        }
         result =
           if source_card
             UpdateCard.call(guardian:, params: params.merge(id: source_card.id), options:)
@@ -209,8 +190,11 @@ module Boards
       topic.reload
     end
 
-    def reconcile_topic_tags?(source_card:, card:, topic:, column:, constraint_fix:)
+    def reconcile_topic_placement?(source_card:, card:, topic:, column:, constraint_fix:)
       return if source_card && source_card.column_id != card.column_id
+
+      category_id = column.move_to_category_id || constraint_fix["category_id"]
+      return true if constraint_fix.present? && category_id && category_id != topic.category_id
 
       tag_ids =
         ColumnTagResolver.resolve_tag_ids(
@@ -220,14 +204,19 @@ module Boards
       tag_ids.sort != topic.tag_ids.sort
     end
 
-    def apply_column_tags_to_topic(topic:, column:, guardian:, constraint_fix:)
+    def apply_topic_placement(topic:, column:, guardian:, constraint_fix:)
       guardian.ensure_can_edit!(topic)
-      TopicMutator.move_topic_tags(
-        topic,
-        column,
-        guardian,
-        tag_ids_to_add: constraint_fix.fetch("tag_ids", []),
-      )
+      if constraint_fix.present?
+        TopicMutator.apply_constraint_fix!(
+          topic:,
+          column:,
+          guardian:,
+          category_id: constraint_fix["category_id"],
+          tag_ids_to_add: constraint_fix.fetch("tag_ids", []),
+        )
+      else
+        TopicMutator.move_topic_tags(topic, column, guardian)
+      end
     end
 
     def reconcile_loose_card_tags?(source_card:, card:)
