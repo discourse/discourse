@@ -876,7 +876,7 @@
       );
       background-attachment: fixed;
       background-size: var(--d-select-shimmer-band) 100%;
-      animation: d-select-skeleton-sweep var(--d-skeleton-duration, 2s) linear
+      animation: d-select-skeleton-sweep var(--d-skeleton-duration, 2.4s) linear
         infinite;
     }
   }
