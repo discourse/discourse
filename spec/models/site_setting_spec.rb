@@ -422,6 +422,18 @@ RSpec.describe SiteSetting do
       ).not_to include(:default_locale)
     end
 
+    it "includes the `default_locale` setting in only_overridden when it is overridden" do
+      expect(
+        SiteSetting.all_settings(only_overridden: true).map { |s| s[:setting] },
+      ).not_to include(:default_locale)
+
+      SiteSetting.default_locale = "de"
+
+      expect(SiteSetting.all_settings(only_overridden: true).map { |s| s[:setting] }).to include(
+        :default_locale,
+      )
+    end
+
     it "includes only settings for the specified category" do
       expect(SiteSetting.all_settings(filter_categories: ["required"]).count).to eq(11)
     end

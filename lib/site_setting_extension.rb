@@ -607,7 +607,12 @@ module SiteSettingExtension
           true
         end
       end
-      .unshift(include_locale_setting && !only_overridden ? locale_setting_hash : nil)
+      .unshift(
+        if include_locale_setting &&
+             (!only_overridden || locale_setting_hash[:value] != locale_setting_hash[:default])
+          locale_setting_hash
+        end,
+      )
       .compact
   end
 
