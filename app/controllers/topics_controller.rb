@@ -1210,7 +1210,7 @@ class TopicsController < ApplicationController
     operator = TopicsBulkAction.new(current_user, topic_ids, operation, group: operation[:group])
     hijack(info: "topics bulk action #{operation[:type]}") do
       if %w[change_tags append_tags].include?(operation[:type]) && operation[:tag_ids].blank? &&
-           operation[:tags].is_a?(Array) &&
+           operation[:tags].is_a?(Array) && operation[:tags].present? &&
            Topic
              .where(id: topic_ids)
              .includes(:category, :first_post)
