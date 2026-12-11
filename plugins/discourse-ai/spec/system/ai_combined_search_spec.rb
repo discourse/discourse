@@ -157,7 +157,12 @@ describe "AI combined search" do
         [topic_1, topic_2, *more_topics],
         follow_up: "What if I no longer have access to my email?",
       )
-      search.expect_related_metadata(more_topics.last, category:, replies: 12, date: "2d")
+      search.expect_related_metadata(
+        more_topics.last,
+        category:,
+        replies: 12,
+        date: I18n.t("js.dates.tiny.x_days", count: 2),
+      )
       search.expect_scrollable_results
     ensure
       page.current_window.resize_to(1400, 1400)
@@ -486,7 +491,7 @@ describe "AI combined search" do
       search.submit(header: true)
       wait_for_request("widget configuration", after: 2)
       expect(requests.last.fetch(:scope)).to eq("topic:#{inside.id}")
-      search.expect_tab_label("context", "This topic")
+      search.expect_tab_label("context", I18n.t("js.discourse_ai.ai_search.tabs.this_topic"))
     end
 
     it "credits a category result click to the query the reader typed" do
@@ -510,7 +515,7 @@ describe "AI combined search" do
       visit inside.url
       search.open_header
       ask("widget configuration?", header: true)
-      search.expect_tab("context", label: "This topic")
+      search.expect_tab("context", label: I18n.t("js.discourse_ai.ai_search.tabs.this_topic"))
       search.select_tab("topics")
       search.open_topic(outside)
       expect(PageObjects::Pages::Topic.new).to have_topic_title(outside.title)
@@ -527,7 +532,7 @@ describe "AI combined search" do
       visit inside.url
       search.open_header
       ask("widget configuration?", header: true)
-      search.expect_tab("context", label: "This topic")
+      search.expect_tab("context", label: I18n.t("js.discourse_ai.ai_search.tabs.this_topic"))
       expect_opening("widget configuration?", tab: "context", reason: "topic_match")
       expect(requests.last.fetch(:scope)).to eq("topic:#{inside.id}")
 
@@ -546,7 +551,7 @@ describe "AI combined search" do
         visit inside.url
         search.open_header
         ask("widget configuration", header: true)
-        search.expect_tab_label("context", "This topic")
+        search.expect_tab_label("context", I18n.t("js.discourse_ai.ai_search.tabs.this_topic"))
         search.expect_tab("topics")
         expect_opening("widget configuration", tab: "topics", reason: "topic_results")
       end

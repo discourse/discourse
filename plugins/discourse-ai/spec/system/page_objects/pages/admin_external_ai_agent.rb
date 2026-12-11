@@ -8,6 +8,7 @@ module PageObjects
       API_KEY = ".ai-external-agent-setup__item .ai-external-agent-setup__generated-key"
       SETUP = ".ai-external-agent-setup"
       DISCONNECT_MODAL = ".ai-external-agent-disconnect"
+      I18N_PREFIX = "js.discourse_ai.ai_agent.external"
 
       def visit_connect
         page.visit("#{AGENTS_PATH}/external/new")
@@ -30,7 +31,9 @@ module PageObjects
       end
 
       def has_instructions_step?
-        within("#{SETUP} #{INSTRUCTIONS}") { has_button?("View instructions") }
+        within("#{SETUP} #{INSTRUCTIONS}") do
+          has_button?(I18n.t("#{I18N_PREFIX}.instructions.view"))
+        end
       end
 
       def generated_key
@@ -42,11 +45,11 @@ module PageObjects
       end
 
       def copy_instructions
-        within(INSTRUCTIONS) { click_button("Copy instructions") }
+        find("#{INSTRUCTIONS} .ai-external-agent-instructions__copy").click
       end
 
       def copy_key
-        within(API_KEY) { click_button("Copy API key") }
+        find("#{API_KEY} .generated-api-key__copy-btn").click
       end
 
       def has_setup_text?(text)
@@ -54,15 +57,15 @@ module PageObjects
       end
 
       def enable_feature
-        within(SETUP) { click_button("Enable AI bot") }
+        within(SETUP) { click_button(I18n.t("#{I18N_PREFIX}.notice.enable")) }
       end
 
       def generate_key
-        within(SETUP) { click_button("Generate key") }
+        within(SETUP) { click_button(I18n.t("#{I18N_PREFIX}.setup.generate_key")) }
       end
 
       def talk
-        within(SETUP) { click_link("Talk to this bot") }
+        within(SETUP) { click_link(I18n.t("#{I18N_PREFIX}.setup.talk")) }
       end
 
       def open_admin_grant
@@ -71,7 +74,7 @@ module PageObjects
       end
 
       def open_disconnect
-        within(".ai-external-agent-settings") { click_button("Disconnect bot") }
+        within(".ai-external-agent-settings") { click_button(I18n.t("#{I18N_PREFIX}.disconnect")) }
       end
 
       def has_no_agent_row?(agent)

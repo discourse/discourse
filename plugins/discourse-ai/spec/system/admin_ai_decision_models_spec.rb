@@ -58,7 +58,7 @@ RSpec.describe "Managing decision models" do
       find(".ai-decision-model-editor__test-btn").click
       expect(page).to have_css(
         ".ai-decision-model-editor__test-result.alert-success",
-        text: "yes: 97%",
+        text: I18n.t("js.discourse_ai.decision_models.test_success", percentage: 97),
       )
       find(".back-button").click
       expect(page).to have_css(".ai-models-list__row[data-model-type='decision']", text: "d3")

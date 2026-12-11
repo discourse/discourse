@@ -4,6 +4,10 @@ RSpec.describe "Share conversation" do
   fab!(:gpt_4) { Fabricate(:llm_model, name: "gpt-4") }
   fab!(:agent) { Fabricate(:ai_agent, name: "Share Agent", default_llm: gpt_4).tap(&:ensure_user!) }
   let(:bot_user) { agent.user }
+  let(:ai_label) do
+    title = I18n.t("js.discourse_ai.ai_bot.ai_title")
+    "<span title='#{title}'>#{I18n.t("js.discourse_ai.ai_bot.ai_label")}</span>"
+  end
 
   let(:pm) do
     Fabricate(
@@ -69,7 +73,7 @@ RSpec.describe "Share conversation" do
       <details class='ai-quote' data-ai-generated='true'>
       <summary>
       <span>This is my special PM</span>
-      <span title='Conversation with AI'>AI</span>
+      #{ai_label}
       </summary>
 
       **ai_sharer:**
@@ -106,7 +110,7 @@ RSpec.describe "Share conversation" do
       <details class='ai-quote' data-ai-generated='true'>
       <summary>
       <span>This is my special PM</span>
-      <span title='Conversation with AI'>AI</span>
+      #{ai_label}
       </summary>
 
       **ai_sharer:**
@@ -140,7 +144,7 @@ RSpec.describe "Share conversation" do
       <details class='ai-quote' data-ai-generated='true'>
       <summary>
       <span>This is my special PM</span>
-      <span title='Conversation with AI'>AI</span>
+      #{ai_label}
       </summary>
 
       **ai_sharer:**

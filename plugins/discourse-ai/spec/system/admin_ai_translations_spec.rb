@@ -6,6 +6,7 @@ describe "Admin AI translations" do
   let(:translations_page) { PageObjects::Pages::AdminAiTranslations.new }
   let(:form) { PageObjects::Components::FormKit.new(".ai-translations__settings-panel") }
   let(:toasts) { PageObjects::Components::Toasts.new }
+  let(:progress_targets) { "js.discourse_ai.translations.model_progress.targets" }
 
   before do
     enable_current_plugin
@@ -92,16 +93,16 @@ describe "Admin AI translations" do
       expect(page).to have_no_css(".ai-translations__overview .admin-config-area-card")
       expect(page).to have_css(
         ".ai-translations__cached-results",
-        text: "Showing cached results from",
+        text: I18n.t("js.discourse_ai.translations.cached_results_notice").split("%{").first.strip,
       )
       expect(page).to have_no_content("estimated to take")
       expect(page).to have_css(
         ".ai-translation-model-progress-overview-card__headline",
-        text: "All 18 eligible categories are fully translated.",
+        text: I18n.t("#{progress_targets}.category.all_translated", count: 18),
       )
       expect(page).to have_css(
         ".ai-translation-model-progress-overview-card__headline",
-        text: "There are 142 tags for translation.",
+        text: I18n.t("#{progress_targets}.tag.total", count: 142),
       )
 
       screenshot_marker(label: "ai-admin-translations", only: "desktop")
@@ -155,7 +156,16 @@ describe "Admin AI translations" do
       ".ai-translations__toggle-hint",
       text: I18n.t("js.discourse_ai.translations.admin_actions.enable_translations_disabled"),
     )
-    form.field("content_localization_supported_locales").select("English")
+    # Picked by value, the row's name adds the native name in other languages.
+    locales_field = form.field("content_localization_supported_locales").component
+    locales_picker =
+      PageObjects::Components::SelectKit.new(
+        "#" + locales_field.find(".form-kit__control-custom > .multi-select")["id"],
+      )
+    locales_picker.expand
+    locales_picker.search(I18n.t("js.languages.en.name"))
+    locales_picker.select_row_by_value("en")
+    locales_picker.collapse
     expect(translations_page).to have_toggle_disabled
     form.submit
     expect(toasts).to have_success(I18n.t("js.saved"))
