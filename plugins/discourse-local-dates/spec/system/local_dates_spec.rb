@@ -22,8 +22,11 @@ describe "Local dates" do
   let(:local_date) { PageObjects::Components::LocalDate.new }
   let(:markup) { "<img src=x>" }
 
-  def formatted_date_for_year(month, day)
-    Date.parse("#{year}-#{month}-#{day}").strftime("%A, %B %-d, %Y")
+  # The page formats with moment in the site's locale.
+  def formatted_date_for_year(month, day, time = nil, format: "dddd, LL")
+    value = Date.new(year, month, day).iso8601
+    value += "T#{time}" if time
+    page.evaluate_script("moment(#{value.to_json}).format(#{format.to_json})")
   end
 
   it "renders local dates and date ranges correctly" do
@@ -72,7 +75,7 @@ describe "Local dates" do
 
       find("span[data-date]:nth-of-type(6)").click
       expect(page.find("[data-content] .current .date-time")).to have_text(
-        "#{formatted_date_for_year(12, 22)} 11:57 AM → #{formatted_date_for_year(12, 23)} 11:58 AM",
+        "#{formatted_date_for_year(12, 22)} 11:57 AM → #{formatted_date_for_year(12, 23, "11:58", format: "LLLL")}",
         exact: true,
       )
       page.send_keys(:escape)

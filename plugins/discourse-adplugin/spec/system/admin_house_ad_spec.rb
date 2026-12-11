@@ -131,7 +131,10 @@ describe "Admin House Ad" do
 
       find("tr[data-plugin-name='discourse-adplugin'] .admin-plugins-list__name").click
 
-      expect(page).to have_css(".admin-plugin-config-page__top-nav-item", text: "House Ads")
+      expect(page).to have_css(
+        ".admin-plugin-config-page__top-nav-item",
+        text: I18n.t("admin_js.admin.adplugin.house_ads.title"),
+      )
     end
   end
 end

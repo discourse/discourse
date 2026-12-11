@@ -2,6 +2,7 @@
 
 describe "Recalculate Scores Form" do
   let(:recalculate_scores_modal) { PageObjects::Modals::RecalculateScoresForm.new }
+  let(:recalculating_text) { I18n.t("js.gamification.recalculating").tr("\u00A0", " ") }
 
   fab!(:admin)
   fab!(:leaderboard, :gamification_leaderboard)
@@ -13,8 +14,11 @@ describe "Recalculate Scores Form" do
     sign_in(admin)
   end
 
+  # The modal formats with moment in English month names and the site's date format.
   def format_date(date)
-    date.midnight.strftime("%b %-d, %Y")
+    page.evaluate_script(
+      "moment.utc(#{date.to_date.iso8601.to_json}).locale('en').format(#{I18n.t("js.dates.long_with_year_no_time").to_json})",
+    )
   end
 
   it "shows the date range for each preset" do
@@ -48,9 +52,7 @@ describe "Recalculate Scores Form" do
 
       recalculate_scores_modal.submit_button.click
 
-      expect(recalculate_scores_modal.status).to have_content(
-        I18n.t("js.gamification.recalculating"),
-      )
+      expect(recalculate_scores_modal.status).to have_content(recalculating_text)
       expect(recalculate_scores_modal).to have_disabled_submit_button
 
       try_until_success { expect(Jobs::RecalculateScores.jobs.count).to eq(1) }
@@ -72,9 +74,7 @@ describe "Recalculate Scores Form" do
       recalculate_scores_modal.fill_since_date(5.days.ago.to_date)
       recalculate_scores_modal.submit_button.click
 
-      expect(recalculate_scores_modal.status).to have_content(
-        I18n.t("js.gamification.recalculating"),
-      )
+      expect(recalculate_scores_modal.status).to have_content(recalculating_text)
       expect(Jobs::RecalculateScores.jobs.count).to eq(1)
     end
   end

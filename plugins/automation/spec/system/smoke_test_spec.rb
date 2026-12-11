@@ -58,7 +58,9 @@ describe "DiscourseAutomation | smoke test" do
 
     find(".admin-config-area-empty-list__cta-button").click
 
-    find(".admin-section-landing__header-filter").set("user group membership through badge")
+    find(".admin-section-landing__header-filter").set(
+      I18n.t("discourse_automation.scriptables.user_group_membership_through_badge.title"),
+    )
     find(".admin-section-landing-item__content", match: :first).click
     fill_in("automation-name", with: "aaaaa")
     select_kit = PageObjects::Components::SelectKit.new(".triggerables")

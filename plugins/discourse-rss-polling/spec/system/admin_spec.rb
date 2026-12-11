@@ -115,7 +115,7 @@ RSpec.describe "Rss Polling - admin" do
     expect(page).to have_css(".rss-polling-feed-form")
     expect(page).to have_css(".rss-polling-feed-form__poll")
     expect(page).to have_css(".rss-polling-feed-history")
-    expect(page).to have_content("1 imported")
+    expect(page).to have_content(I18n.t("js.admin.rss_polling.history.imported_count", count: 1))
   end
 
   it "disables Poll now while the feed has unsaved edits" do

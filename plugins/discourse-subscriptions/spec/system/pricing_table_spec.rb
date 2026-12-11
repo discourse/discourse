@@ -59,7 +59,10 @@ RSpec.describe "Pricing Table", allow_network: ["js.stripe.com"] do
 
     expect(page).to have_css("li.nav-item_subscribe a[href='/s']")
     find("li.nav-item_subscribe a").click
-    expect(page).to have_selector("div.title-wrapper h1", text: "Subscribe")
+    expect(page).to have_selector(
+      "div.title-wrapper h1",
+      text: I18n.t("js.discourse_subscriptions.subscribe.title"),
+    )
   end
 
   it "links to the pricing table and shows a message when it is not set up" do
@@ -71,7 +74,7 @@ RSpec.describe "Pricing Table", allow_network: ["js.stripe.com"] do
 
     expect(page).to have_selector(
       "div.container",
-      text: "There are currently no products available.",
+      text: I18n.t("js.discourse_subscriptions.subscribe.no_products"),
     )
   end
 
@@ -100,7 +103,7 @@ RSpec.describe "Pricing Table", allow_network: ["js.stripe.com"] do
 
     expect(page).to have_selector(
       "div.container",
-      text: "Log in or create an account to subscribe.",
+      text: I18n.t("js.discourse_subscriptions.subscribe.unauthenticated"),
     )
   end
 

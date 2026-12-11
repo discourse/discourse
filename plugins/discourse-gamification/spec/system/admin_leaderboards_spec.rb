@@ -28,8 +28,8 @@ describe "Admin leaderboards" do
     admin_leaderboard_page.full_form.field("from_date").fill_in(12.months.ago.end_of_month)
     admin_leaderboard_page.full_form.field("to_date").fill_in(11.months.ago.end_of_month)
 
-    admin_leaderboard_page.select_included_groups("admins")
-    admin_leaderboard_page.select_excluded_groups("trust_level_0")
+    admin_leaderboard_page.select_included_groups(Group[:admins].name)
+    admin_leaderboard_page.select_excluded_groups(Group[:trust_level_0].name)
     admin_leaderboard_page.full_form.submit
 
     expect(page).to have_content(I18n.t("js.gamification.leaderboard.save_success"))

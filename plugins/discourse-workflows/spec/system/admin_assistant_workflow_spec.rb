@@ -121,7 +121,9 @@ RSpec.describe "Admin Assistant workflow approval preview" do
 
     click_button(I18n.t("discourse_ai.ai_bot.chat_tool_approval.approve_label"))
 
-    expect(page).to have_text("Approved by @#{admin.username}")
+    expect(page).to have_text(
+      I18n.t("discourse_ai.ai_bot.chat_tool_approval.approved", username: admin.username),
+    )
     workflow = DiscourseWorkflows::Workflow.order(:id).last
     expect(workflow).to have_attributes(name: "Topic triage", created_by_id: admin.id)
     expect(workflow).not_to be_published
