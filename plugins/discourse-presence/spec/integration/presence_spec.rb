@@ -426,6 +426,50 @@ RSpec.describe "discourse-presence" do
       expect(channel.can_enter?(user_id: user.id)).to eq(false)
     end
 
+    it "keeps public whisper translation refresh-only after either group membership changes" do
+      %i[whisper localization].each do |revoked_access|
+        whisperers = Fabricate(:group)
+        whisperers.add(user)
+        SiteSetting.whispers_allowed_groups = whisperers.id.to_s
+        SiteSetting.content_localization_enabled = true
+        SiteSetting.content_localization_allowed_groups = group.id.to_s
+        SiteSetting.content_localization_allow_author_localization = false
+        post = Fabricate(:whisper, topic: public_topic, user: user2)
+        name = "/discourse-presence/translate/#{post.id}"
+        channel = PresenceChannel.new(name)
+        expect(channel.config.allowed_user_ids).to include(user.id)
+        expect(channel.can_view?(user_id: user.id)).to eq(true)
+
+        messages =
+          MessageBus.track_publish(channel.message_bus_channel_name) do
+            channel.present(user_id: user.id, client_id: "public-whisper-translation")
+            channel.leave(user_id: user.id, client_id: "public-whisper-translation")
+          end
+        expect(messages.map(&:data)).to eq([{ "refresh" => true }, { "refresh" => true }])
+
+        (revoked_access == :whisper ? whisperers : group).remove(user)
+        channel = PresenceChannel.new(name)
+        expect(channel.can_view?(user_id: user.id)).to eq(false)
+        expect(channel.config.invalidate_only).to eq(true)
+
+        client =
+          MessageBus::Client.new(
+            client_id: "public-whisper-viewer",
+            user_id: user.id,
+            message_bus: MessageBus,
+          )
+        message =
+          MessageBus::Message.new(
+            1,
+            1,
+            "/presence#{name}",
+            { "entering_users" => [{ "id" => user2.id }] },
+          )
+        message.user_ids = [user.id]
+        expect(client.allowed?(message)).to eq(false)
+      end
+    end
+
     it "treats logged-in category access as unrestricted without bypassing whisper access" do
       category.set_permissions(logged_in_users: :full)
       category.save!

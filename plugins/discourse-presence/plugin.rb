@@ -154,7 +154,7 @@ after_initialize do
         allowed_group_ids: shared_group_ids.presence,
         allowed_user_ids: allowed_user_ids.presence,
         cacheable: false,
-        invalidate_only: audience.invalidate_only || restriction.invalidate_only,
+        invalidate_only: true,
       )
     end
 
