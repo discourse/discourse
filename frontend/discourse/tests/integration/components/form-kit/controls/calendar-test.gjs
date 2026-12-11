@@ -60,7 +60,9 @@ module(
       await fillIn(".form-kit__control-time", "11:12");
       await formKit().submit();
 
-      assert.deepEqual(data, { foo: new Date(2025, 4, 3, 11, 12) });
+      const expected = new Date();
+      expected.setHours(11, 12, 0, 0);
+      assert.deepEqual(data, { foo: expected });
     });
 
     test("clearing the time restores it on blur", async function (assert) {
