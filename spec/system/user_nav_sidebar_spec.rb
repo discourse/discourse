@@ -10,6 +10,7 @@ RSpec.describe "User nav sidebar" do
 
   let(:panel) { "#d-sidebar .sidebar-sections.user-nav-panel" }
   let(:sidebar_dropdown) { PageObjects::Components::SidebarHeaderDropdown.new }
+  let(:manage_user) { I18n.t("admin_js.admin.user.manage_user") }
 
   before do
     SiteSetting.navigation_menu = "sidebar"
@@ -33,15 +34,15 @@ RSpec.describe "User nav sidebar" do
     expect(page).to have_css(section("preferences"))
 
     within(panel) do
-      expect(page).to have_link("Summary")
+      expect(page).to have_link(I18n.t("js.user.summary.title"))
       expect(page).to have_css("[data-section-name='user-nav-messages']")
     end
-    expect(page).to have_no_link("Badges")
+    expect(page).to have_no_link(I18n.t("js.badges.title"))
 
     BadgeGranter.grant(Badge.find(Badge::Autobiographer), current_user)
 
     visit("/u/alice/summary")
-    within(panel) { expect(page).to have_link("Badges") }
+    within(panel) { expect(page).to have_link(I18n.t("js.badges.title")) }
   end
 
   it "keeps the user panel across Activity, Summary and Preferences but not on Latest" do
@@ -53,12 +54,18 @@ RSpec.describe "User nav sidebar" do
     # Read, Drafts and Bookmarks are gated on the user controller rather than
     # the user model, so they are easy to drop by accident.
     within(section("activity")) do
-      %w[All Topics Replies Likes Read Drafts Bookmarks].each do |label|
-        expect(page).to have_link(label)
-      end
+      %w[
+        user.filters.all
+        user_action_groups.4
+        user_action_groups.5
+        user_action_groups.1
+        user.read
+        drafts.label
+        user_action_groups.3
+      ].each { |key| expect(page).to have_link(I18n.t("js.#{key}")) }
     end
 
-    find(panel).click_link("Summary")
+    find(panel).click_link(I18n.t("js.user.summary.title"))
 
     expect(page).to have_current_path("/u/alice/summary")
     expect(page).to have_css(
@@ -78,19 +85,22 @@ RSpec.describe "User nav sidebar" do
   it "takes staff from a profile to its admin page and keeps the user panel active" do
     visit("/u/bob/summary")
 
-    expect(find(panel)).to have_link("Manage user", href: "/admin/users/#{other_user.id}/bob")
+    expect(find(panel)).to have_link(manage_user, href: "/admin/users/#{other_user.id}/bob")
     expect(find("#{section("profile")} .sidebar-section-link", match: :first).text).to eq(
-      "Manage user",
+      manage_user,
     )
     # The panel carries it now, so the profile button would be a duplicate.
     expect(page).to have_no_css(".controls .user-admin")
 
-    find(panel).click_link("Manage user")
+    find(panel).click_link(manage_user)
 
     expect(page).to have_current_path("/admin/users/#{other_user.id}/bob")
     expect(page).to have_css(panel)
-    within(panel) { expect(page).to have_link("Summary") }
-    expect(page).to have_css(".sidebar-sections__back-to-forum", text: "Back to Forum")
+    within(panel) { expect(page).to have_link(I18n.t("js.user.summary.title")) }
+    expect(page).to have_css(
+      ".sidebar-sections__back-to-forum",
+      text: I18n.t("js.sidebar.back_to_forum"),
+    )
     expect(page).to have_css(section("preferences"))
     expect(page).to have_no_css(".admin-users.admin-config-page")
 
@@ -107,7 +117,10 @@ RSpec.describe "User nav sidebar" do
 
     expect(page).to have_current_path("/admin/users/#{other_user.id}/bob")
     expect(page).to have_css(panel)
-    expect(page).to have_css(".sidebar-sections__back-to-forum", text: "Back to Admin")
+    expect(page).to have_css(
+      ".sidebar-sections__back-to-forum",
+      text: I18n.t("js.sidebar.back_to_admin"),
+    )
     # Came from the users list, so its header and tabs are the trail back.
     expect(page).to have_css(".admin-users.admin-config-page")
   end
@@ -116,7 +129,7 @@ RSpec.describe "User nav sidebar" do
     visit("/admin/users/#{other_user.id}/bob")
     expect(page).to have_css(panel)
 
-    find(panel).click_link("Summary")
+    find(panel).click_link(I18n.t("js.user.summary.title"))
 
     expect(page).to have_current_path("/u/bob/summary")
     expect(page).to have_css(panel)
@@ -126,7 +139,13 @@ RSpec.describe "User nav sidebar" do
     visit("/u/alice/messages")
 
     within(section("messages")) do
-      %w[Latest Sent New Unread Archive].each { |label| expect(page).to have_link(label) }
+      %w[
+        categories.latest
+        user.messages.sent
+        user.messages.new
+        user.messages.unread
+        user.messages.archive
+      ].each { |key| expect(page).to have_link(I18n.t("js.#{key}")) }
     end
 
     # The bar keeps the controls that live in it; only the parts the panel
@@ -137,8 +156,8 @@ RSpec.describe "User nav sidebar" do
     visit("/u/alice/messages/group/cats")
 
     within(section("messages")) do
-      expect(page).to have_link("Latest")
-      expect(page).to have_no_link("Sent")
+      expect(page).to have_link(I18n.t("js.categories.latest"))
+      expect(page).to have_no_link(I18n.t("js.user.messages.sent"))
     end
   end
 
@@ -162,7 +181,7 @@ RSpec.describe "User nav sidebar" do
 
     # The count belongs in the suffix, not folded into the label.
     visit("/u/alice/activity")
-    expect(page).to have_link("Drafts")
+    expect(page).to have_link(I18n.t("js.drafts.label"))
     expect(page).to have_css(link_suffix("activity-drafts"))
 
     current_user.user_option.update!(sidebar_show_count_of_new_items: true)
@@ -172,7 +191,7 @@ RSpec.describe "User nav sidebar" do
     expect(page).to have_no_css(link_suffix("messages-new"))
 
     visit("/u/alice/activity")
-    expect(page).to have_link("Drafts")
+    expect(page).to have_link(I18n.t("js.drafts.label"))
     expect(page).to have_css(link_badge("activity-drafts"), text: "1")
   end
 
@@ -221,12 +240,12 @@ RSpec.describe "User nav sidebar" do
 
     expect(page).to have_css(panel)
     expect(page).to have_no_css(".user-navigation-primary")
-    within(panel) { expect(page).to have_link("Summary") }
+    within(panel) { expect(page).to have_link(I18n.t("js.user.summary.title")) }
 
     # Everything that depends on who is viewing stays out.
     expect(page).to have_no_css(section("preferences"))
     expect(page).to have_no_css(section("messages"))
-    expect(page).to have_no_link("Manage user")
+    expect(page).to have_no_link(manage_user)
 
     # Too few links left to be worth filtering.
     expect(page).to have_no_css(".sidebar-filter__input")

@@ -1010,7 +1010,12 @@ describe "Custom sidebar sections" do
 
     expect(page).to have_css(
       ".dialog-body",
-      text: I18n.t("js.sidebar.sections.custom.localizations.remove_cleared_confirm", count: 1),
+      text:
+        I18n.t(
+          "js.sidebar.sections.custom.localizations.remove_cleared_confirm",
+          count: 1,
+          locale: :en,
+        ),
     )
 
     section_modal.confirm_update

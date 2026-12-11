@@ -179,9 +179,9 @@ describe "Viewing sidebar" do
       end
 
       context "with translation override" do
-        fab!(:translation_override) do
+        before do
           TranslationOverride.upsert!(
-            "en",
+            I18n.locale,
             "js.sidebar.sections.community.links.my_messages.content",
             "Overrided",
           )
