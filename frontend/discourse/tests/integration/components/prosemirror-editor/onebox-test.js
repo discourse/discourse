@@ -1,6 +1,7 @@
-import { click, settled } from "@ember/test-helpers";
+import { click, settled, waitFor } from "@ember/test-helpers";
 import { setLocalCache } from "pretty-text/oneboxer-cache";
 import { toggleMark } from "prosemirror-commands";
+import { closeHistory, redo, redoDepth, undo } from "prosemirror-history";
 import { EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import { module, test } from "qunit";
 import { buildEngine } from "discourse/static/markdown-it";
@@ -39,6 +40,338 @@ module(
   "Integration | Component | prosemirror-editor - onebox extension",
   function (hooks) {
     setupRenderingTest(hooks);
+
+    function oneboxResponse() {
+      return [
+        200,
+        { "Content-Type": "text/html" },
+        '<aside class="onebox">Example</aside>',
+      ];
+    }
+
+    async function typePastOnebox(assert, url = URL) {
+      const [editor] = await setupRichEditor(assert, "x");
+      const { view } = editor;
+      view.dispatch(closeHistory(view.state.tr.insertText(url, 1, 2)));
+      view.dom.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Enter",
+          keyCode: 13,
+          shiftKey: true,
+          bubbles: true,
+        })
+      );
+      view.dispatch(closeHistory(view.state.tr.insertText("next")));
+      assert.strictEqual(editor.value, `${url}\nnext`);
+      assert.dom(".onebox-wrapper").doesNotExist();
+      return editor;
+    }
+
+    test("Undo reaches the original text after a Shift+Enter onebox resolves", async function (assert) {
+      const editor = await typePastOnebox(assert);
+      const { view } = editor;
+      // A slow preview can arrive after the typing history group has closed.
+      view.dispatch(closeHistory(view.state.tr));
+      await settled();
+      assert.dom(".onebox-wrapper").exists();
+      undo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, `${URL}\nnext`);
+      assert.dom(".onebox-wrapper").doesNotExist();
+      await settled();
+      assert.dom(".ProseMirror .onebox-loading").doesNotExist();
+      redo(view.state, view.dispatch);
+      assert.dom(".onebox-wrapper").exists();
+      assert.strictEqual(editor.value, `${URL}\nnext`);
+      undo(view.state, view.dispatch);
+      undo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, `${URL}\n`);
+      undo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, "x");
+    });
+
+    test("Redo restores the next line when a Shift+Enter onebox resolves after Undo", async function (assert) {
+      const editor = await typePastOnebox(assert);
+      const { view } = editor;
+      undo(view.state, view.dispatch);
+      await settled();
+      assert.dom(".onebox-wrapper").doesNotExist();
+      assert.dom(".ProseMirror .onebox-loading").doesNotExist();
+      assert.true(redo(view.state, view.dispatch));
+      assert.dom(".onebox-wrapper").exists();
+      assert.strictEqual(editor.value, `${URL}\nnext`);
+      assert.strictEqual(
+        view.state.tr.insertText("!").doc.lastChild.lastChild.textContent,
+        "next!"
+      );
+      undo(view.state, view.dispatch);
+      assert.strictEqual(
+        editor.value,
+        `${URL}\nnext`,
+        "the deferred preview has its own undo step"
+      );
+      undo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, `${URL}\n`);
+      undo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, "x");
+    });
+
+    for (const SelectionType of [NodeSelection, TextSelection]) {
+      test(`copying only a card via ${SelectionType.name} pastes it as a standalone card`, async function (assert) {
+        const editor = await typePastOnebox(assert);
+        const { view } = editor;
+        await settled();
+        view.dispatch(
+          view.state.tr.setSelection(SelectionType.create(view.state.doc, 1, 2))
+        );
+        const { dom, text } = view.serializeForClipboard(
+          view.state.selection.content()
+        );
+        assert.strictEqual(text, URL);
+        moveCursorTo(view, view.state.doc.content.size - 1);
+        view.dispatch(view.state.tr.split(view.state.selection.from));
+        view.dispatch(view.state.tr.insertText("/docs"));
+        moveCursorTo(view, view.state.doc.content.size - 1 - "/docs".length);
+        view.pasteHTML(dom.innerHTML);
+        await settled();
+        assert.strictEqual(editor.value, `${URL}\nnext\n\n${URL}\n\n/docs`);
+      });
+    }
+
+    test("formatting a card on a Shift+Enter line preserves the formatted URL", async function (assert) {
+      const editor = await typePastOnebox(assert);
+      const { view } = editor;
+      await settled();
+      view.dispatch(
+        view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 2))
+      );
+      toggleMark(view.state.schema.marks.strong)(view.state, view.dispatch);
+      view.dispatch(
+        view.state.tr.insertText("!", view.state.doc.content.size - 1)
+      );
+      await settled();
+      assert.dom(".onebox-wrapper").doesNotExist();
+      assert.strictEqual(editor.value, `**${URL}**\nnext!`);
+    });
+
+    test("preview-only Redo keeps the line break before another link", async function (assert) {
+      const editor = await typePastOnebox(assert);
+      const { view } = editor;
+      view.dispatch(view.state.tr.insertText(" see https://example.org today"));
+      const original = editor.value;
+      view.dispatch(closeHistory(view.state.tr));
+      await settled();
+      assert.dom(".onebox-wrapper").exists();
+
+      undo(view.state, view.dispatch);
+      redo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, original);
+    });
+
+    test("preview-only Redo preserves the caret in a later paragraph", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "x\n\nsecond\n\nthird");
+      const { view } = editor;
+      view.dispatch(closeHistory(view.state.tr.insertText(URL, 1, 2)));
+      moveCursorTo(view, view.state.doc.content.size - 1);
+      view.dispatch(closeHistory(view.state.tr));
+      await settled();
+      assert.dom(".onebox-wrapper").exists();
+
+      undo(view.state, view.dispatch);
+      redo(view.state, view.dispatch);
+      view.dispatch(view.state.tr.insertText("!"));
+      assert.strictEqual(view.state.doc.lastChild.textContent, "third!");
+    });
+
+    test("typing above a loading preview has its own Undo and Redo", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "");
+      const { view } = editor;
+      view.pasteHTML(
+        `<p>first<br><a href="${URL}" data-markup="linkify">${URL}</a><br>last</p>`
+      );
+      moveCursorTo(view, 6);
+      view.dispatch(closeHistory(view.state.tr.insertText("!")));
+      await settled();
+      assert.dom(".onebox-wrapper").exists();
+
+      undo(view.state, view.dispatch);
+      assert.dom(".onebox-wrapper").doesNotExist();
+      assert.strictEqual(editor.value, `first!\n${URL}\nlast`);
+      undo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, `first\n${URL}\nlast`);
+      redo(view.state, view.dispatch);
+      redo(view.state, view.dispatch);
+      assert.dom(".onebox-wrapper").exists();
+      view.dispatch(view.state.tr.insertText("?"));
+      assert.strictEqual(editor.value, `first!?\n${URL}\nlast`);
+    });
+
+    test("undoing an edit and then the preview restores the original Markdown", async function (assert) {
+      const editor = await typePastOnebox(assert);
+      const { view } = editor;
+      await settled();
+      const end = view.state.doc.content.size - 1;
+      view.dispatch(view.state.tr.insertText("!", end));
+      assert.strictEqual(editor.value, `${URL}\nnext!`);
+      undo(view.state, view.dispatch);
+      assert.dom(".onebox-wrapper").exists();
+      undo(view.state, view.dispatch);
+      assert.dom(".onebox-wrapper").doesNotExist();
+      assert.strictEqual(editor.value, `${URL}\nnext`);
+    });
+
+    test("undoing one preview preserves the source around another rendered preview", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "");
+      const { view } = editor;
+      const second = Promise.withResolvers();
+      pretender.get("/onebox", async (request) => {
+        if (request.queryParams.url === OTHER_URL) {
+          await second.promise;
+        }
+        return oneboxResponse();
+      });
+      view.pasteHTML(
+        `<p><a href="${URL}" data-markup="linkify">${URL}</a><br>middle</p><p><a href="${OTHER_URL}" data-markup="linkify">${OTHER_URL}</a><br>tail</p>`
+      );
+      const source = `${URL}\nmiddle\n\n${OTHER_URL}\ntail`;
+      assert.strictEqual(editor.value, source);
+      try {
+        await waitFor(".onebox-wrapper");
+      } finally {
+        second.resolve();
+      }
+      await settled();
+      assert.dom(".onebox-wrapper").exists({ count: 2 });
+
+      undo(view.state, view.dispatch);
+      assert.dom(".onebox-wrapper").exists({ count: 1 });
+      assert.strictEqual(editor.value, source);
+    });
+
+    test("Show preview retries a failed URL while Redo is available", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "x\n\nother", {
+        withMenus: true,
+      });
+      const { view } = editor;
+      pretender.get("/onebox", () => [404, {}, ""]);
+      view.dispatch(closeHistory(view.state.tr.insertText(URL, 1, 2)));
+      moveCursorTo(view, view.state.doc.content.size - 1);
+      await settled();
+      view.dispatch(closeHistory(view.state.tr.insertText("!")));
+      undo(view.state, view.dispatch);
+      moveCursorTo(view, 5);
+      await settled();
+      assert.true(redoDepth(view.state) > 0);
+      pretender.get("/onebox", oneboxResponse);
+      await click(".composer-link-toolbar__show-preview");
+      assert.dom(".onebox-wrapper").exists();
+      assert.strictEqual(redoDepth(view.state), 0);
+      undo(view.state, view.dispatch);
+      assert.dom(".onebox-wrapper").doesNotExist();
+    });
+
+    test("a deferred inline preview preserves a partially formatted URL", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "x");
+      const { view } = editor;
+      view.dispatch(
+        closeHistory(view.state.tr.insertText("see " + URL + " ", 1, 2))
+      );
+      view.dispatch(closeHistory(view.state.tr.insertText("!")));
+      undo(view.state, view.dispatch);
+      await settled();
+      const end = 5 + URL.length;
+      view.dispatch(
+        view.state.tr.addMark(
+          end - 4,
+          end,
+          view.state.schema.marks.strong.create()
+        )
+      );
+      await settled();
+      view.dispatch(
+        view.state.tr.insertText("!", view.state.doc.content.size - 1)
+      );
+      assert.true(
+        view.state.doc.textContent.includes(URL),
+        "keeps the whole URL"
+      );
+      assert.true(
+        editor.value.includes("**html**"),
+        "saves the formatted end of the URL"
+      );
+    });
+
+    test("Undo restores a line card when its prefix is removed", async function (assert) {
+      const url = "https://example.org";
+      pretender.get("/onebox", oneboxResponse);
+      const editor = await typePastOnebox(assert, url);
+      const { view } = editor;
+      await settled();
+      view.dispatch(closeHistory(view.state.tr.insertText("see ", 1)));
+      assert.dom(".onebox-wrapper").doesNotExist();
+      undo(view.state, view.dispatch);
+      assert.dom(".onebox-wrapper").exists();
+      assert.strictEqual(editor.value, `${url}\nnext`);
+      redo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, `see ${url}\nnext`);
+    });
+
+    test("undoing an inline preview preserves adjacent brackets in the draft", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "x");
+      const { view } = editor;
+      view.dispatch(
+        closeHistory(view.state.tr.insertText(`see [${URL}] here`, 1, 2))
+      );
+      const original = editor.value;
+      await settled();
+      assert.dom("a.inline-onebox").exists();
+      view.dispatch(closeHistory(view.state.tr.insertText("!")));
+      assert.strictEqual(editor.value, original + "!");
+      undo(view.state, view.dispatch);
+      undo(view.state, view.dispatch);
+      assert.dom("a.inline-onebox").doesNotExist();
+      assert.strictEqual(view.state.doc.textContent, `see [${URL}] here`);
+      assert.strictEqual(editor.value, original);
+    });
+
+    test("a formatted autolink cannot request a preview", async function (assert) {
+      const [editor] = await setupRichEditor(assert, `**<${URL}>**`, {
+        withMenus: true,
+      });
+      moveCursorTo(editor.view, 3);
+      await settled();
+      assert.dom(".composer-link-toolbar__edit").exists();
+      assert.dom(".composer-link-toolbar__show-preview").doesNotExist();
+    });
+
+    test("a deferred onebox keeps newly typed text before the URL", async function (assert) {
+      const editor = await typePastOnebox(assert);
+      const { view } = editor;
+      undo(view.state, view.dispatch);
+      await settled();
+      view.dispatch(
+        view.state.tr.insert(1, view.state.schema.text("new text "))
+      );
+      await settled();
+      assert.dom(".onebox-wrapper").doesNotExist();
+      assert.true(view.state.doc.textContent.startsWith("new text "));
+    });
+
+    test("two deferred oneboxes in one paragraph preserve both cards and following text", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "");
+      const { view } = editor;
+      view.pasteHTML(
+        `<p><a href="${URL}" data-markup="linkify">${URL}</a><br><a href="${OTHER_URL}" data-markup="linkify">${OTHER_URL}</a><br>tail</p>`
+      );
+      view.dispatch(closeHistory(view.state.tr.insertText("!")));
+      undo(view.state, view.dispatch);
+      await settled();
+      assert.dom(".onebox-wrapper").doesNotExist();
+      assert.true(redo(view.state, view.dispatch));
+      await settled();
+      assert.dom(".onebox-wrapper").exists({ count: 2 });
+      view.dispatch(view.state.tr.insertText("?"));
+      assert.strictEqual(editor.value, `${URL}\n${OTHER_URL}\ntail!?`);
+    });
 
     // Oneboxes are parsed as links with "linkify" markup
     test("onebox can be omitted as a markdown-it feature", async function (assert) {
@@ -349,18 +682,17 @@ module(
       assert.true(editor.value.includes(URL), "the url is kept as text");
     });
 
-    test("promotes a lone inline onebox to a full onebox when the cursor leaves its line", async function (assert) {
+    test("leaving a lone inline onebox promotes it to a full card with its own Undo", async function (assert) {
       const [editor] = await setupRichEditor(assert, "a\n\nb");
       const { view } = editor;
 
       const text = `${URL} `;
-      const tr = view.state.tr.insertText(text, 1, 2);
+      const tr = closeHistory(view.state.tr.insertText(text, 1, 2));
       tr.setSelection(TextSelection.create(tr.doc, 1 + text.length));
       view.dispatch(tr);
       await settled();
       assert.dom("a.inline-onebox").exists("starts as an inline onebox");
 
-      // Move the cursor into the second paragraph.
       moveCursorTo(view, lastParagraphStart(view.state.doc));
       await settled();
 
@@ -373,6 +705,17 @@ module(
         `${URL} \n\nb`,
         "leaves the markdown the user typed alone"
       );
+
+      undo(view.state, view.dispatch);
+      assert.dom("a.inline-onebox").exists("undo restores the inline preview");
+      undo(view.state, view.dispatch);
+      assert.dom("a.inline-onebox").doesNotExist();
+      undo(view.state, view.dispatch);
+      assert.strictEqual(editor.value, "a\n\nb");
+      for (let i = 0; i < 3; i++) {
+        redo(view.state, view.dispatch);
+      }
+      assert.dom(".onebox-wrapper").exists("Redo restores the full card");
     });
 
     // Top-level URLs never become inline oneboxes, so they reach the full
@@ -409,10 +752,7 @@ module(
       );
     });
 
-    // A URL alone on a line within a multi-line paragraph (a hard break, e.g.
-    // shift+enter) must split into a clean block onebox plus a paragraph for the
-    // following line — not a stray empty paragraph wrapping the block.
-    test("a URL followed by a hard break and text splits into onebox + paragraph", async function (assert) {
+    test("a full card on a Shift+Enter line keeps the paragraph and hard break", async function (assert) {
       const [editor] = await setupRichEditor(assert, "x");
       const { view } = editor;
       const { schema } = view.state;
@@ -433,9 +773,8 @@ module(
 
       assert.dom(".onebox-wrapper").exists("becomes a full onebox");
       assert.strictEqual(
-        view.state.doc.firstChild.type.name,
-        "onebox",
-        "the onebox is the first node — no empty paragraph before it"
+        view.state.doc.firstChild.child(1).type.name,
+        "hard_break"
       );
       assert.strictEqual(
         editor.value,

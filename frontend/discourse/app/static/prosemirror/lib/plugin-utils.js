@@ -106,7 +106,7 @@ export function getChangedRanges(tr) {
     }
 
     ranges.forEach(({ from, to }) => {
-      const change = { new: {}, old: {} };
+      const change = { step: steps[index], new: {}, old: {} };
       change.new.from = mapping.slice(index).map(from, -1);
       change.new.to = mapping.slice(index).map(to);
       change.old.from = mapping.invert().map(change.new.from, -1);

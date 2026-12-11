@@ -64,6 +64,7 @@ import { createSchema } from "../core/schema.js";
 import Serializer from "../core/serializer.js";
 import placeholder from "../extensions/placeholder.ts";
 import type GlimmerNodeView from "../lib/glimmer-node-view.js";
+import { shouldPublishMarkdown } from "../lib/onebox-render-step.js";
 import * as utils from "../lib/plugin-utils.js";
 import TextManipulation, {
   type CustomState,
@@ -364,6 +365,7 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
 
     const state = EditorState.create({ schema: this.schema, plugins });
 
+    let pendingEdit: ProsemirrorState.Transaction | undefined;
     this.view = new EditorView(container, {
       state,
       nodeViews: extractNodeViews(this.extensions, params),
@@ -380,13 +382,16 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
       }),
       editable: () => this.args.disabled !== true,
       dispatchTransaction: (tr) => {
-        this.view.updateState(this.view.state.apply(tr));
+        const nextState = this.view.state.apply(tr);
+        if (shouldPublishMarkdown(tr)) {
+          pendingEdit = tr;
+        }
 
-        // serializing rewrites the whole document, so only the user's own
-        // edits, the ones they can undo, may replace the value
-        if (tr.docChanged && tr.getMeta("addToHistory") !== false) {
-          // If this gets expensive, we can debounce it
-          const value = this.convertToMarkdown(this.view.state.doc);
+        // A plugin can dispatch a newer edit while the view updates.
+        this.view.updateState(nextState);
+        if (pendingEdit === tr) {
+          pendingEdit = undefined;
+          const value = this.convertToMarkdown(nextState.doc);
           this.#lastSerialized = value;
           this.args.change?.({ target: { value } });
         }
