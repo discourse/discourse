@@ -45,12 +45,12 @@ describe "Review queue | author penalty" do
         visible: :all,
       )
       expect(page).to have_css(
-        ".review-item__meta-flagged-user .svg-icon-title[title='This user is silenced.']",
+        ".review-item__meta-flagged-user .svg-icon-title[title='#{I18n.t("js.user.silenced_permanently")}']",
         visible: :all,
       )
 
       review_page.click_timeline_tab
-      expect(page).to have_css(".timeline-event__title", text: "Author silenced automatically")
+      expect(review_page).to have_timeline_event_title("author_silenced_automatically")
     end
 
     it "lifts the silence without resolving the flag" do
@@ -74,14 +74,20 @@ describe "Review queue | author penalty" do
       page.visit("/review")
 
       review_page.select_bundled_action(reviewable, "post-delete_and_agree", bundle_index: 1)
-      expect(page).to have_css(".fk-d-default-toast__title", text: "Post deleted.")
+      expect(page).to have_css(
+        ".fk-d-default-toast__title",
+        text: I18n.t("reviewables.actions.delete_and_agree.complete"),
+      )
 
       review_page.select_bundled_action(
         other_reviewable,
         "post-agree_and_keep_hidden",
         bundle_index: 1,
       )
-      expect(page).to have_css(".fk-d-default-toast__title", text: "Post kept hidden.")
+      expect(page).to have_css(
+        ".fk-d-default-toast__title",
+        text: I18n.t("reviewables.actions.agree_and_keep_hidden.complete"),
+      )
 
       expect(page).to have_css(".reviewable-undo-penalty", count: 1)
     end
@@ -91,14 +97,17 @@ describe "Review queue | author penalty" do
 
       review_page.select_bundled_action(reviewable, "post-delete_and_agree", bundle_index: 1)
 
-      expect(page).to have_css(".fk-d-default-toast__message", text: "spammer99 is still silenced.")
+      expect(page).to have_css(
+        ".fk-d-default-toast__message",
+        text: I18n.t("js.review.author_penalty.toast.still_silenced", username: author.username),
+      )
       expect(author.reload).to be_silenced
 
       find(".reviewable-undo-penalty").click
 
       expect(page).to have_css(
         ".fk-d-default-toast__message",
-        text: "spammer99 is no longer silenced.",
+        text: I18n.t("js.review.author_penalty.toast.undone", username: author.username),
       )
       expect(author.reload).not_to be_silenced
     end

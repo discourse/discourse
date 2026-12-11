@@ -92,7 +92,10 @@ RSpec.describe "Flagging a user profile" do
     sign_in(moderator)
     reviewable = ReviewableFlaggedProfile.sole
     review_page.visit_reviewable(reviewable)
-    expect(review_page).to have_context_question(reviewable, "Is this profile illegal?")
+    expect(review_page).to have_context_question(
+      reviewable,
+      review_page.flagged_context_question("reviewable_flagged_profile", "illegal"),
+    )
     within(".reviewable-user-fields") do
       expect(page).to have_link(target.username, href: target.relative_url)
       expect(page).to have_css(".bio .value", text: bio)
@@ -176,8 +179,12 @@ RSpec.describe "Flagging a user profile" do
 
     PageObjects::Pages::User.new.visit(target)
     notice = find(".user-profile-flagged-notice")
-    expect(notice).to have_text("This profile has 1 pending flag.")
-    notice.click_link("Review")
+    expect(notice).to have_text(
+      ActionView::Base.full_sanitizer.sanitize(
+        I18n.t("js.flagging_profile.pending_review", count: 1, url: "/review/#{report.id}"),
+      ),
+    )
+    notice.click_link(href: "/review/#{report.id}")
 
     expect(page).to have_current_path("/review/#{report.id}")
   end
@@ -213,10 +220,19 @@ RSpec.describe "Flagging a user profile" do
     sign_in(moderator)
     reviewable = ReviewableFlaggedProfile.sole
     review_page.visit_reviewable(reviewable)
-    expect(review_page).to have_context_question(reviewable, "Is this profile spam?")
+    expect(review_page).to have_context_question(
+      reviewable,
+      review_page.flagged_context_question("reviewable_flagged_profile", "spam"),
+    )
     within(".review-item__moderator-actions") do
-      expect(page).to have_css(".reviewable-action-dropdown .select-kit-header", text: "Yes")
-      expect(page).to have_css(".reviewable-action-dropdown .select-kit-header", text: "No")
+      expect(page).to have_css(
+        ".reviewable-action-dropdown .select-kit-header",
+        text: I18n.t("reviewables.actions.agree.title"),
+      )
+      expect(page).to have_css(
+        ".reviewable-action-dropdown .select-kit-header",
+        text: I18n.t("reviewables.actions.disagree_bundle.title"),
+      )
     end
     review_page.select_bundled_action(
       reviewable,
@@ -242,8 +258,14 @@ RSpec.describe "Flagging a user profile" do
 
     sign_in(moderator)
     review_page.visit_reviewable(report)
-    expect(review_page).to have_context_question(report, "Is this profile inappropriate?")
-    expect(page).to have_css(".review-item__flag-badges", exact_text: "Inappropriate")
+    expect(review_page).to have_context_question(
+      report,
+      review_page.flagged_context_question("reviewable_flagged_profile", "inappropriate"),
+    )
+    expect(page).to have_css(
+      ".review-item__flag-badges",
+      exact_text: I18n.t("post_action_types.inappropriate.title"),
+    )
 
     review_page.select_bundled_action(
       report,
@@ -256,7 +278,10 @@ RSpec.describe "Flagging a user profile" do
     modal.confirm(I18n.t("reviewables.actions.remove_profile_content.title"))
     expect(review_page).to have_reviewable_with_problem_confirmed_status(report)
     review_page.visit_reviewable(report)
-    expect(page).to have_css(".review-item__flag-badges", exact_text: "Inappropriate")
+    expect(page).to have_css(
+      ".review-item__flag-badges",
+      exact_text: I18n.t("post_action_types.inappropriate.title"),
+    )
   end
 
   it "removes a closed profile report from the pending queue when deleting its last reporter" do
@@ -287,10 +312,14 @@ RSpec.describe "Flagging a user profile" do
     expect(review_page).to have_reviewables([queued_post, reopened, shared])
     review_page.select_bundled_action(queued_post, "delete_user")
     modal = PageObjects::Modals::DsaModeration.new
-    expect(modal).to have_action_title("Delete @#{reporter.username}?")
-    expect(modal.body).to have_no_text("Are you sure you want to delete @#{reporter.username}?")
+    expect(modal).to have_action_title(
+      I18n.t("reviewables.actions.reject_user.delete.confirm_title", username: reporter.username),
+    )
+    expect(modal.body).to have_no_text(
+      I18n.t("reviewables.actions.reject_user.delete.confirm", username: reporter.username),
+    )
     expect(modal).to have_classification
-    modal.confirm("Delete user")
+    modal.confirm(I18n.t("reviewables.actions.reject_user.delete.title"))
 
     expect(review_page).to have_reviewables([queued_post, shared])
     expect(review_page).to have_reviewable_with_pending_status(shared)

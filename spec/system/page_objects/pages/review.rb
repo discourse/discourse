@@ -161,6 +161,14 @@ module PageObjects
         end
       end
 
+      def flagged_context_question(reviewable_type, flag_type)
+        I18n.t(
+          "js.review.context_question.is_this_post",
+          reviewable_type: I18n.t("js.review.types.#{reviewable_type}.noun"),
+          reviewable_human_score_types: I18n.t("post_action_types.#{flag_type}.title").downcase,
+        )
+      end
+
       def has_no_context_question?(reviewable, text)
         within(reviewable_by_id(reviewable.id)) do
           page.has_no_css?(".review-item__aside-title", text: text)
@@ -188,16 +196,30 @@ module PageObjects
       end
 
       def has_claimed_history_item?(user)
-        page.has_css?(".timeline-event__icon .d-icon-user-plus") && page.has_text?("Claimed by")
+        page.has_css?(".timeline-event__icon .d-icon-user-plus") &&
+          has_timeline_event_title?("claimed_by", username: user.username)
       end
 
       def has_unclaimed_history_item?(user)
-        page.has_css?(".timeline-event__icon .d-icon-user-xmark") && page.has_text?("Unclaimed by")
+        page.has_css?(".timeline-event__icon .d-icon-user-xmark") &&
+          has_timeline_event_title?("unclaimed_by", username: user.username)
       end
 
       def has_created_at_history_item?
         page.has_css?(".timeline-event__icon .d-icon-pen-to-square") &&
-          page.has_text?("Post created by")
+          has_timeline_event_title?("target_created_by")
+      end
+
+      # The title ends in a relative date and its parts are separate elements, so match it with a
+      # pattern built from the translation.
+      def has_timeline_event_title?(key, username: nil)
+        title =
+          Regexp
+            .escape(I18n.t("js.review.timeline.#{key}"))
+            .sub("%\\{username\\}", username ? Regexp.escape(username) : ".*")
+            .sub("%\\{relativeDate\\}", ".+")
+            .gsub("\\ ", "\\s*")
+        page.has_css?(".timeline-event__title", text: Regexp.new(title))
       end
 
       def click_timeline_tab
@@ -221,7 +243,9 @@ module PageObjects
       end
 
       def has_problem_confirmed_item_in_timeline?(reviewable)
-        within(reviewable_by_id(reviewable.id)) { page.has_text?("Problem confirmed by") }
+        within(reviewable_by_id(reviewable.id)) do
+          has_timeline_event_title?("problem_confirmed_by")
+        end
       end
 
       def has_reviewable_with_pending_status?(reviewable)
@@ -233,7 +257,7 @@ module PageObjects
       end
 
       def has_no_problem_found_item_in_timeline?(reviewable)
-        within(reviewable_by_id(reviewable.id)) { page.has_text?("No problem found by") }
+        within(reviewable_by_id(reviewable.id)) { has_timeline_event_title?("no_problem_found_by") }
       end
 
       def has_reviewable_with_status?(reviewable, status)
@@ -251,11 +275,11 @@ module PageObjects
       end
 
       def has_rejected_item_in_timeline?(reviewable)
-        within(reviewable_by_id(reviewable.id)) { page.has_text?("Rejected by") }
+        within(reviewable_by_id(reviewable.id)) { has_timeline_event_title?("rejected_by") }
       end
 
       def has_approved_item_in_timeline?(reviewable)
-        within(reviewable_by_id(reviewable.id)) { page.has_text?("Approved by") }
+        within(reviewable_by_id(reviewable.id)) { has_timeline_event_title?("approved_by") }
       end
 
       def has_answers_starting_with?(reviewable, labels)
