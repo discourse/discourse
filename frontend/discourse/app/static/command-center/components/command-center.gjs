@@ -163,7 +163,9 @@ export default class CommandCenter extends Component {
 
   constructor() {
     super(...arguments);
-    this.context = buildContext(getOwner(this));
+    this.context = buildContext(getOwner(this), {
+      composerToolbarEvent: this.args.composerToolbarEvent,
+    });
     this.args.registerBeforeClose?.(() => this.#handleEscapeBeforeClose());
 
     if (!this.activeSubMenu) {

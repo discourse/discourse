@@ -49,6 +49,7 @@ export default class CommandCenterModal extends Component {
     >
       <CommandCenter
         @closeModal={{@closeModal}}
+        @composerToolbarEvent={{@model.composerToolbarEvent}}
         @initialQuery={{@model.initialQuery}}
         @initialScope={{@model.initialScope}}
         @registerBeforeClose={{this.registerBeforeClose}}

@@ -6,6 +6,7 @@ import {
   registerCommandCenterAction,
   registerCommandCenterProvider,
 } from "discourse/lib/command-center/registry";
+import { clearPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
 import { restoreBaseUri, setPrefix } from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import {
@@ -2362,6 +2363,171 @@ module("Unit | Service | command-center", function (hooks) {
       } else {
         delete I18n.translations.en_GB;
       }
+    }
+  });
+
+  test("surfaces prioritized composer actions and executes popup menu options when composer is open", async function (assert) {
+    const closedItems = getSyncItems({
+      query: "",
+      context: buildContext(this.owner),
+    });
+    assert.false(
+      closedItems.some((item) => item.group === "composer"),
+      "omits composer actions when composer is closed"
+    );
+
+    const realComposer = this.owner.lookup("service:composer");
+    const leafActionSpy = sinon.spy();
+    const subActionSpy = sinon.spy();
+
+    withPluginApi((api) => {
+      api.addComposerToolbarPopupMenuOption({
+        name: "custom-details",
+        translatedLabel: "Insert custom details",
+        icon: "caret-right",
+        shortcut: "alt+d",
+        condition: true,
+        action: leafActionSpy,
+      });
+      api.addComposerToolbarPopupMenuOption({
+        name: "hidden-opt",
+        translatedLabel: "Hidden option",
+        condition: false,
+        action: () => {},
+      });
+      api.addComposerToolbarPopupMenuOption({
+        name: "custom-sub",
+        translatedLabel: "Custom submenu",
+        icon: ({ state }) => (state?.inWrap ? "check" : "folder"),
+        condition: true,
+        submenu: [
+          {
+            name: "sub-leaf",
+            translatedTitle: "Sub leaf title",
+            condition: true,
+            action: subActionSpy,
+          },
+        ],
+      });
+    });
+
+    realComposer.set("model", {
+      viewOpenOrFullscreen: true,
+      composeState: "fullscreen",
+    });
+
+    try {
+      const storeToolbarState = sinon.spy();
+      const onPopupMenuAction = sinon.spy((option, event) => {
+        if (typeof option.action === "function") {
+          option.action(event);
+        }
+      });
+      const togglePreview = sinon.spy();
+      const toggleFullscreen = sinon.spy();
+      const toolbarEvent = {
+        state: { inWrap: true },
+        selected: { start: 0, end: 0, value: "" },
+        getText: () => "hello",
+      };
+
+      const composerContext = {
+        ...buildContext(this.owner, { composerToolbarEvent: toolbarEvent }),
+        composer: {
+          model: realComposer.model,
+          allowPreview: true,
+          allowUpload: false,
+          popupMenuOptions: realComposer.popupMenuOptions,
+          createToolbarEvent: () => null,
+          storeToolbarState,
+          onPopupMenuAction,
+          togglePreview,
+          toggleFullscreen,
+        },
+      };
+
+      const emptyGroups = groupItems(
+        getSyncItems({ query: "", context: composerContext })
+      );
+      assert.strictEqual(
+        emptyGroups[0]?.key,
+        "composer",
+        "places composer group first ahead of navigation and actions"
+      );
+
+      const detailsItems = getSyncItems({
+        query: "custom details",
+        context: composerContext,
+      });
+      const customDetailsItem = detailsItems.find(
+        (item) => item.id === "composer:popup:custom-details"
+      );
+      assert.strictEqual(
+        customDetailsItem?.shortcut,
+        "alt+d",
+        "preserves explicit modifier shortcuts on popup menu options"
+      );
+
+      const hiddenItems = getSyncItems({
+        query: "hidden option",
+        context: composerContext,
+      });
+      assert.false(
+        hiddenItems.some((item) => item.id === "composer:popup:hidden-opt"),
+        "excludes popup menu options whose condition is false"
+      );
+
+      const submenuItem = getSyncItems({
+        query: "custom submenu",
+        context: composerContext,
+      }).find((item) => item.id === "composer:popup:custom-sub");
+      assert.strictEqual(
+        submenuItem?.icon,
+        "check",
+        "resolves function-based popup icons using toolbar state"
+      );
+      assert.strictEqual(
+        submenuItem?.children?.[0]?.id,
+        "composer:popup:sub-leaf",
+        "maps submenu entries into command center children"
+      );
+      assert.strictEqual(
+        submenuItem?.children?.[0]?.label,
+        "Sub leaf title",
+        "falls back to translatedTitle when popup label is omitted"
+      );
+
+      const insertLinkItem = getSyncItems({
+        query: "insert link",
+        context: composerContext,
+      }).find((item) => item.id === "composer:insert-link");
+      assert.strictEqual(
+        insertLinkItem?.shortcut,
+        "mod+k",
+        "exposes composer insert-link action with mod+k shortcut"
+      );
+
+      await executeItem(customDetailsItem, composerContext);
+      assert.true(
+        storeToolbarState.calledOnceWithExactly(toolbarEvent),
+        "stores snapshotted toolbar state before running popup action"
+      );
+      assert.true(
+        onPopupMenuAction.calledOnce,
+        "dispatches popup action through composer service"
+      );
+      assert.strictEqual(
+        onPopupMenuAction.firstCall.args[1],
+        toolbarEvent,
+        "passes snapshotted toolbarEvent even when createToolbarEvent returns null"
+      );
+      assert.true(
+        leafActionSpy.calledOnceWithExactly(toolbarEvent),
+        "invokes custom popup option action with snapshotted toolbarEvent"
+      );
+    } finally {
+      realComposer.set("model", null);
+      clearPopupMenuOptions();
     }
   });
 });
