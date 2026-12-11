@@ -43,6 +43,7 @@ module DiscourseEvents
             staff_user_ids =
               if category.read_restricted?
                 User
+                  .human_users
                   .where("admin OR moderator")
                   .where.not(id: GroupUser.where(group_id: allowed_group_ids).select(:user_id))
                   .filter_map { |user| user.id if user.guardian.can_join_chat_channel?(self) }
