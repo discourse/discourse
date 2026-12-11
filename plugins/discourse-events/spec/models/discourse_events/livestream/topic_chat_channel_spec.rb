@@ -208,6 +208,8 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
 
       members.add(moderator)
       members.add(admin)
+      moderator.reload
+      admin.reload
       channel.reload
       expect(moderator.guardian.can_join_chat_channel?(channel)).to eq(true)
       expect(admin.guardian.can_join_chat_channel?(channel)).to eq(true)
