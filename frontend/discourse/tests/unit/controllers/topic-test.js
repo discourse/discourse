@@ -56,9 +56,11 @@ module("Unit | Controller | topic", function (hooks) {
         reply_direct_usernames: ["direct"],
       });
     });
-    const composer = controller.composer;
-    const open = sinon.stub(composer, "open").resolves();
-    composer.set("model", { prependText() {} });
+    const open = sinon.stub().resolves();
+    controller.set("composer", {
+      open,
+      model: { prependText() {} },
+    });
 
     await controller.replyAsNewTopic({ topic: model, url: "/t/1/1" });
 

@@ -70,6 +70,13 @@ acceptance(`Topic`, function (needs) {
   });
 
   test("Reply as new message", async function (assert) {
+    let reloads = 0;
+    pretender.get("/t/12", () => {
+      reloads++;
+      const topic = cloneJSON(topicFixtures["/t/12/1.json"]);
+      topic.details.reply_direct_usernames = ["someguy", "test"];
+      return response(topic);
+    });
     await visit("/t/pm-for-testing/12");
     await click(".topic-post[data-post-number='1'] button.share");
     await click("button.new-topic");
@@ -83,6 +90,7 @@ acceptance(`Topic`, function (needs) {
         "fills composer with the ring string"
       );
 
+    assert.strictEqual(reloads, 1, "refreshes recipients before composing");
     const privateMessageUsers = selectKit("#private-message-users");
     assert.strictEqual(
       privateMessageUsers.header().value(),

@@ -10,6 +10,9 @@ import Draft from "discourse/models/draft";
 import discoveryFixtures from "discourse/tests/fixtures/discovery-fixtures";
 import topicFixtures from "discourse/tests/fixtures/topic";
 import userFixtures from "discourse/tests/fixtures/user-fixtures";
+import pretender, {
+  response as pretenderResponse,
+} from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
   selectText,
@@ -166,6 +169,13 @@ acceptance("Composer Actions", function (needs) {
   });
 
   test("reply_as_new_group_message", async function (assert) {
+    let reloads = 0;
+    pretender.get("/t/130", () => {
+      reloads++;
+      const topic = cloneJSON(topicFixtures["/t/130.json"]);
+      topic.details.reply_direct_usernames = ["foo"];
+      return pretenderResponse(topic);
+    });
     await visit("/t/lorem-ipsum-dolor-sit-amet/130");
     await click(".create.reply");
     const composerActions = composerActionsDropdown();
@@ -173,6 +183,7 @@ acceptance("Composer Actions", function (needs) {
     await composerActions.selectRowByValue("reply_as_new_group_message");
 
     const privateMessageUsers = selectKit("#private-message-users");
+    assert.strictEqual(reloads, 1, "refreshes recipients before composing");
     assert.deepEqual(privateMessageUsers.header().value(), "foo,foo_group");
   });
 
