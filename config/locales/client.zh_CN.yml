@@ -1144,6 +1144,7 @@ zh_CN:
         target_deleted: "帖子已删除"
         target_deleted_by: "帖子已被 %{username} 删除 · %{relativeDate}"
         queued_post_deleted_by: "已排队的帖子已被 %{username} · %{relativeDate} 删除"
+        queued_for_approval_by: "已排队等待 %{username} · %{relativeDate}批准"
         flagged: "被举报"
         flagged_as_by: "被 %{username} 举报为%{flagReason} · %{relativeDate}"
         claimed: "已申领"
@@ -2053,6 +2054,7 @@ zh_CN:
         choose_new: "选择一个新密码"
         choose: "选择一个密码"
         verify_identity: "要继续，请验证您的身份。"
+        revoke_apps: "同时退出所有已连接的应用程序（如果您认为其他人访问了您的帐户，建议这样做）。"
         title: "密码重置"
         remove: "移除密码"
         remove_disabled: "在移除密码之前，该帐户至少需要一种其他登录方法（例如，通行密钥或关联的外部帐户）。"
@@ -3019,6 +3021,7 @@ zh_CN:
       standard: 标准
       fluentui: Fluent Emoji
       noto: Noto Emoji
+      noto_3d: Noto 3D 表情符号
       twemoji: Twemoji
     category_page_style:
       categories_only: "仅类别"
@@ -3279,6 +3282,7 @@ zh_CN:
       more_emoji: "更多…"
       options: "选项"
       ai_content:
+        menu: "为 AI 内容添加标签……"
         code: "代码"
         quote: "引用"
         details: "详细信息"
@@ -5830,6 +5834,7 @@ zh_CN:
       hub: "Hub"
     safe_mode:
       enabled: "安全模式已启用，要退出安全模式，请关闭此浏览器窗口"
+    theme_preview_notice: "您目前正在预览某个主题。"
     exit_theme_preview: "退出预览"
     theme_preview_failed: "无法预览主题，因为它不存在，或者您没有访问它的权限。"
     image_removed: "（图片被移除）"
@@ -7998,6 +8003,7 @@ zh_CN:
           site_contact_group_help: |
             受邀接收所有自动发送的个人消息的群组。
           your_organization: "您的组织"
+          your_organization_description: "关于本网站运营方的详细信息。"
           company_name: "名称"
           company_name_placeholder: "ExampleCo"
           company_url: "网站"
@@ -8552,6 +8558,7 @@ zh_CN:
           inactive_filter: "停用"
           updates_available_filter: "有可用更新"
           theme_setting_saved: "主题设置已保存！"
+          setting_link_label: "链接到 %{name} 设置"
           theme_site_setting_saved: "主题站点设置已保存！"
         schema:
           title: "编辑 %{name} 设置"
@@ -8816,6 +8823,7 @@ zh_CN:
             mcp_client_updated: "更新 MCP OAuth 客户端"
             delete_user: "删除用户"
             create_bot: "创建机器人"
+            change_bot_interactivity: "改变机器人交互性"
             change_trust_level: "更改信任级别"
             change_username: "更改用户名"
             change_site_setting: "更改站点设置"
@@ -8884,6 +8892,8 @@ zh_CN:
             web_hook_update: "更新网络钩子"
             web_hook_destroy: "销毁网络钩子"
             web_hook_deactivate: "停用网络钩子"
+            web_hook_ping: "Webhook 检测"
+            web_hook_redeliver: "Webhook 重发"
             embeddable_host_create: "创建可嵌入的主机"
             embeddable_host_update: "更新可嵌入的主机"
             embeddable_host_destroy: "销毁可嵌入的主机"
@@ -9221,6 +9231,9 @@ zh_CN:
               description: "用于集成、Webhook 或通过 API 自动发布内容的帐户。"
           back: "返回机器人"
           help: "机器人是无法登录的用户帐户，用于集成和自动发布。"
+          interactive_bot: "互动"
+          interactive_column: "互动？"
+          interactive_bot_description: "通知此机器人有关论坛提及、直接回复和发送给它的私人消息。启用聊天功能后，也将其显示在私信选择器中。"
           generate_api_key: "生成 API 密钥"
           generate_api_key_description: "仅当外部服务充当此机器人时才需要。Discourse 插件不需要。"
           scope_mode_description: "该密钥仅拥有此机器人的权限。"
@@ -9284,6 +9297,8 @@ zh_CN:
         silence_reason_hidden_label: "你为什么要静音？这个文本只会对员工和这个用户可见。请保持简短。"
         silence_reason_title: "禁言原因"
         silence_reason_placeholder: "禁言原因"
+        silence_notice_message: "给用户的消息"
+        silence_notice_message_placeholder: "（可选）向被静音用户收到的消息添加详细信息。"
         suspended_until: "（直到 %{until}）"
         suspend_forever: "永久封禁"
         cant_suspend: "无法封禁此用户。"
@@ -9583,6 +9598,7 @@ zh_CN:
           text: "文本"
           textarea: "文本区域"
           date: "日期"
+          number: "数字"
           confirm: "确认"
           dropdown: "下拉菜单"
           multiselect: "多选"
@@ -9632,6 +9648,8 @@ zh_CN:
         interpolation_key_invalid: "未知密钥 – 将不会进行插值"
         unknown:
           title: "上一个默认值未被记录"
+          description: "此自定义设置早于默认跟踪功能。请查看下方当前的默认设置并确认，以便跟踪未来的更改。"
+          acknowledge: "确认当前默认设置"
         outdated:
           title: "此翻译已过时"
           description: "自此替换创建以来，此键的默认翻译已更改。请在下面检查您的翻译是否与对原始意图所做的任何更改相符。"
@@ -9790,6 +9808,7 @@ zh_CN:
           modal_title: 徽章组
         granted_by: 授予人
         granted_at: 授予时间
+        reason_help: 帖子或主题的链接
         save: 保存
         delete: 删除
         delete_confirm: 确定要删除此徽章吗？
