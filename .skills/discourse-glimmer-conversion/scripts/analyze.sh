@@ -82,20 +82,38 @@ fi
 # Recursive search over source files, printing path:line:text (or paths with -l). Ripgrep is
 # about twenty times faster over the external checkouts; grep is the fallback.
 # SEARCH_EXT (comma-separated extensions) overrides the file types for one call.
+# -U lets \s span line breaks, which prettier puts inside multi-line calls; every line of a
+# match is printed.
 search() {
-  local mode=-n
-  [[ "$1" == -l ]] && { mode=-l; shift; }
+  local mode=-n multiline=0
+  while [[ "${1:-}" == -l || "${1:-}" == -U ]]; do
+    [[ "$1" == -l ]] && mode=-l || multiline=1
+    shift
+  done
   local pattern="$1" ext="${SEARCH_EXT:-gjs,gts,js,ts,hbs,es6}" args=() e d status=0
   shift
   [[ $# -gt 0 ]] || return 0
   if command -v rg >/dev/null; then
     args=(--no-config -uu --sort path --with-filename "$mode" -g "*.{$ext}")
+    (( multiline )) && args+=(-U)
     for d in node_modules dist .git tmp public; do args+=(-g "!$d"); done
     rg "${args[@]}" -e "$pattern" -- "$@" || status=$?
   else
     for e in ${ext//,/ }; do args+=(--include="*.$e"); done
     for d in node_modules dist .git tmp public; do args+=(--exclude-dir="$d"); done
-    grep -rE "$mode" "${args[@]}" -- "$pattern" "$@" || status=$?
+    if (( multiline )); then
+      grep -rl --null "${args[@]}" -e '' -- "$@" | SEARCH_RE="$pattern" SEARCH_MODE="$mode" xargs -0 perl -0777 -ne '
+        my @lines = split /\n/, $_, -1;
+        my %seen;
+        while (/$ENV{SEARCH_RE}/mg) {
+          if ($ENV{SEARCH_MODE} eq "-l") { print "$ARGV\n"; last }
+          my $first = substr($_, 0, $-[0]) =~ tr/\n//;
+          my $last = substr($_, 0, $+[0] - 1) =~ tr/\n//;
+          for my $i ($first .. $last) { print "$ARGV:", $i + 1, ":$lines[$i]\n" if !$seen{$i}++ }
+        }' || status=$?
+    else
+      grep -rE "$mode" "${args[@]}" -- "$pattern" "$@" || status=$?
+    fi
   fi
   if (( status > 1 )); then
     echo "Search failed (status $status) for pattern: $pattern" >&2
@@ -293,7 +311,7 @@ if [[ -n "$class_name" ]]; then
 fi
 
 hr "modifyClass targets (core, bundled plugins, target repo)"
-patches="$(search "modifyClass\(\s*[\"'\`]component:(${resolver_alt})[\"'\`]" ${src_dirs[@]+"${src_dirs[@]}"})" || exit $?
+patches="$(search -U "modifyClass\(\s*[\"'\`]component:(${resolver_alt})[\"'\`]" ${src_dirs[@]+"${src_dirs[@]}"})" || exit $?
 printf '%s\n' "$patches" | grep -v '^$' | strip_root | prefix "" || true
 
 if [[ ${#external_dirs[@]} -gt 0 ]]; then
@@ -301,8 +319,8 @@ if [[ ${#external_dirs[@]} -gt 0 ]]; then
   ext_re="modifyClass\(\s*[\"'\`]component:(${resolver_alt})[\"'\`]|\{\{component \"(${resolver_alt})\""
   [[ "$kind" == "core" || "$kind" == "plugin" ]] && ext_re="${ext_re}|\"${import_path}(\.g?[jt]s)?\""
   [[ -n "$alias_alt" ]] && ext_re="${ext_re}|\"(${alias_alt})(\.g?[jt]s)?\"|\{\{(${alias_resolver_alt:-$resolver_name})[ }]"
-  [[ -n "$class_name" ]] && ext_re="${ext_re}|<${class_name}([^A-Za-z0-9_]|\$)|extends ${class_name}([^A-Za-z0-9_]|\$)|${class_name}\.extend\("
-  external_hits="$(search "$ext_re" "${external_dirs[@]}")" || exit $?
+  [[ -n "$class_name" ]] && ext_re="${ext_re}|<${class_name}\b|extends ${class_name}\b|${class_name}\.extend\("
+  external_hits="$(search -U "$ext_re" "${external_dirs[@]}")" || exit $?
   alias_hits="$(alias_usages "${external_dirs[@]}")" || exit $?
   external_hits="$(printf '%s\n%s\n' "$external_hits" "$alias_hits" | merge_hits)" || exit $?
   printf '%s\n' "$external_hits" | grep -v -e '^$' -e "^$file:" | strip_root | prefix "" || true

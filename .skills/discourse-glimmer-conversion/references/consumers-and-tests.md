@@ -69,6 +69,15 @@ A template-only export makes an external `extends` fail at import time and leave
 for compatibility, scope the `ember/no-empty-glimmer-component-classes` exception to that
 class and name the consumer.
 
+The function form, `api.modifyClass("component:x", (Superclass) => class extends ...)`,
+copies only prototype members onto the existing class (`lib/class-prepend.js`). An
+overridden `constructor` never runs, and a base class field can't be replaced. Patch a
+getter, action, or `willDestroy` that the Glimmer class actually uses instead. A fix that
+must also work on older cores, which still have the classic component, can branch on
+`Object.getOwnPropertyDescriptor(Superclass.prototype, "topics")`
+(discourse-global-communities#1462). If the patch needs a class field, the component has
+to expose an extension point, such as a getter or a value transformer.
+
 ## Tests
 
 ### Integration tests for the component
