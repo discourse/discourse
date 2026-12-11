@@ -19,7 +19,7 @@ module PageObjects
 
       def reload_with_pending_pagination
         # Capybara's refresh waits for AJAX to settle, but pagination is intentionally held open.
-        page.driver.with_playwright_page(&:reload)
+        page.driver.with_browser_page(&:reload)
         self
       end
 
@@ -335,10 +335,10 @@ module PageObjects
       def user_scroll_by(distance:)
         start_position = current_scroll_position
 
-        page.driver.with_playwright_page do |playwright_page|
-          viewport = playwright_page.viewport_size
-          playwright_page.mouse.move(viewport[:width] * 0.65, viewport[:height] * 0.5)
-          playwright_page.mouse.wheel(0, distance)
+        page.driver.with_browser_page do |browser_page|
+          viewport = browser_page.viewport_size
+          browser_page.mouse.move(viewport[:width] * 0.65, viewport[:height] * 0.5)
+          browser_page.mouse.wheel(0, distance)
         end
 
         page.evaluate_async_script(<<~JS, start_position)
@@ -574,11 +574,29 @@ module PageObjects
       end
 
       def scroll_post_near_top(post, offset: 80)
-        page.execute_script(<<~JS)
-          const post = document.querySelector("[data-post-number='#{post.post_number}']");
-          post.scrollIntoView();
-          window.scrollBy(0, -#{offset});
-        JS
+        # If the target post or an ancestor is currently cloaked off-screen,
+        # scroll to the cloaked placeholder so it uncloaks before aligning.
+        5.times do
+          found = page.evaluate_script(<<~JS)
+            (() => {
+              const post = document.querySelector("[data-post-number='#{post.post_number}']");
+              if (post) {
+                post.scrollIntoView();
+                window.scrollBy(0, -#{offset});
+                return true;
+              }
+              const cloaked =
+                document.querySelector("[data-cloaked-post-number='#{post.post_number}']") ||
+                document.querySelector(".nested-post--cloaked");
+              if (cloaked) {
+                cloaked.scrollIntoView();
+              }
+              return false;
+            })()
+          JS
+          break if found
+          has_css?("[data-post-number='#{post.post_number}']", wait: 1)
+        end
         self
       end
 

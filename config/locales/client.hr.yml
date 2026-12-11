@@ -18,6 +18,10 @@ hr:
         close: "Zatvori"
       fold:
         to: "za"
+      liquid:
+        sections:
+          tags: "oznake"
+          filters: "Filteri"
     user_api_key:
       authorize: "Odobriti"
       deny: "Odustani"
@@ -39,6 +43,7 @@ hr:
         access_permission_editor: "Urednik"
         access_permission_owner: "Vlasnik"
         access_permission_remove: "Ukloni"
+        grantee_removed: "Uklonjen/a je  %{name}"
     number:
       format:
         separator: "."
@@ -271,7 +276,7 @@ hr:
       pt:
         name: portugalski
       pt_BR:
-        name: portugalski
+        name: brazilski portugalski
       ro:
         name: rumunjski
       ru:
@@ -1438,6 +1443,25 @@ hr:
         rate_limit_error: "Arhive računa možete preuzeti jednom dnevno, pokušajte ponovo sutra."
       new_private_message: "Nova poruka"
       private_message: "Poruka"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Posjeta"
+        visit_days:
+          one: "%{formatted_number} dan"
+          few: "%{formatted_number} dana"
+          other: "%{formatted_number} dana"
+        replies: "Odgovori"
+        more_groups: "+%{count} još"
+        featured_topic_replies:
+          one: "%{formatted_number} odgovor"
+          few: "%{formatted_number} odgovora"
+          other: "%{formatted_number} odgovora"
+        featured_topic_likes:
+          one: "%{formatted_number} lajk"
+          few: "%{formatted_number} lajka"
+          other: "%{formatted_number} lajkkova"
       private_messages: "Poruke"
       upcoming_changes:
         for_user:
@@ -4311,6 +4335,7 @@ hr:
     category:
       none: "(nema kategorije)"
       all: "Sve kategorije"
+      choose: "Kategorija…"
       edit: "Izmijeni"
       edit_title: "Uredite ovu kategoriju"
       edit_dialog_title: "Uredi: %{categoryName}"

@@ -656,21 +656,6 @@ fi:
       body: |
         Pyyntösi ryhmään @%{group_name} liittymiseksi on hyväksytty, ja olet nyt jäsen.
   education:
-    until_posts:
-      one: "ensimmäisen %{count} viestin"
-      other: "ensimmäisen %{count} viestin"
-    "new-topic": |
-      Kiitos osallistumisestasi sivustolle %{site_name}!
-
-      Ennen kuin lähetät viestin, valitse kategoria tai tunniste ryhmitelläksesi tämän aiheen siihen liittyvien keskustelujen kanssa, jotta muiden on helppo löytää se.
-
-      Lisää vinkkejä ja neuvoja yhteisöömme osallistumiseen saat [tutustumalla yhteisön sääntöihimme](%{base_path}/guidelines).
-    "new-reply": |
-      Kiitos osallistumisestasi sivustolle %{site_name}!
-
-      Muista, että olemme kaikki oikeita ihmisiä. Ole ystävällinen muille yhteisön jäsenille.
-
-      Lisää vinkkejä ja neuvoja yhteisöömme osallistumiseen saat [tutustumalla yhteisön sääntöihimme](%{base_path}/guidelines).
     dominating_topic: Olet kirjoittanut paljon tähän aiheeseen! Voisit antaa muillekin mahdollisuuden osallistua.
     get_a_room:
       one: Olet vastannut käyttäjälle @%{reply_username} kerran, tiesitkö, että voit lähettää hänelle henkilökohtaisen viestin?
@@ -687,6 +672,8 @@ fi:
         featured_link: "Ketjulinkki"
         category_id: "Alue"
       post:
+        raw: "Leipäteksti"
+      post_localization:
         raw: "Leipäteksti"
       user_profile:
         bio_raw: "Tietoa minusta"
@@ -1714,7 +1701,6 @@ fi:
     allow_uncategorized_topics: "Salli ketjujen aloittaminen valitsematta aluetta. VAROITUS: alueettomat ketjut täytyy siirtää jollekin alueelle ennen kuin poistat asetuksen käytöstä."
     allow_duplicate_topic_titles: "Salli ketjun aloittaminen identtisellä otsikolla."
     unique_posts_mins: "Kuinka monen minuutin kuluttua käyttäjä voi lähettää uudestaan samansisältöisen viestin"
-    educate_until_posts: "Näytä uuden käyttäjän ohje, kun käyttäjä alkaa kirjoittamaan ensimmäistä (n) viestiään viestikenttään."
     site_description: "Kuvaile tätä sivustoa yhdellä lauseella. Näkyy kaikille vierailijoille, mukaan lukien anonyymit käyttäjät."
     short_site_description: "Lyhyt muutaman sanan kuvaus. Näkyy kaikille vierailijoille, mukaan lukien anonyymit käyttäjät."
     contact_email: "Sivustosta vastaavan henkilön sähköpostiosoite. Siihen lähetetään kriittiset ilmoitukset, ja se näkyy myös <a href='%{base_path}/about' target='_blank'>/about</a>-sivulla. Näkyy anonyymeille käyttäjille julkisilla sivustoilla."

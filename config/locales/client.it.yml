@@ -20,6 +20,10 @@ it:
         go: "Vai"
       fold:
         to: "a"
+      liquid:
+        sections:
+          tags: "etichette"
+          filters: "Filtri"
     user_api_key:
       authorize: "Autorizza"
       deny: "Annulla"
@@ -41,6 +45,7 @@ it:
         access_permission_editor: "Redattore"
         access_permission_owner: "Proprietario"
         access_permission_remove: "Rimuovi"
+        grantee_removed: "Rimosso %{name}"
     number:
       format:
         separator: ","
@@ -246,7 +251,7 @@ it:
       pt:
         name: Portoghese
       pt_BR:
-        name: Portoghese
+        name: Portoghese brasiliano
       ro:
         name: Rumeno
       ru:
@@ -1361,6 +1366,23 @@ it:
         rate_limit_error: "Gli archivi degli account possono essere scaricati una volta al giorno, riprova domani."
       new_private_message: "Nuovo Messaggio"
       private_message: "Messaggio"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Visite"
+        visit_days:
+          one: "%{formatted_number} giorno"
+          other: "%{formatted_number} giorni"
+        replies: "Risposte"
+        more_groups: "+%{count} altri"
+        trust_level: "Livello di attendibilità"
+        featured_topic_replies:
+          one: "%{formatted_number} risposta"
+          other: "%{formatted_number} risposte"
+        featured_topic_likes:
+          one: "%{formatted_number} Mi piace"
+          other: "%{formatted_number} Mi piace"
       private_messages: "Messaggi"
       upcoming_changes:
         for_user:
@@ -4102,6 +4124,7 @@ it:
     category:
       none: "(nessuna categoria)"
       all: "Tutte le categorie"
+      choose: "Categoria…"
       edit: "Modifica"
       edit_title: "Modifica questa categoria"
       edit_dialog_title: "Modifica: %{categoryName}"

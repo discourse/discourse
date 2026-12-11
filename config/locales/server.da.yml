@@ -463,10 +463,6 @@ da:
     request_accepted_pm:
       body: |
         Din anmodning om at blive en del af @%{group_name} er blevet accepteret, og du er nu medlem.
-  education:
-    until_posts:
-      one: "%{count} indlæg"
-      other: "%{count} indlæg"
   activerecord:
     attributes:
       category:
@@ -476,6 +472,8 @@ da:
         featured_link: "Fremhævet link"
         category_id: "Kategori"
       post:
+        raw: "Brødtekst"
+      post_localization:
         raw: "Brødtekst"
       user_profile:
         bio_raw: "Om mig"
@@ -1361,7 +1359,6 @@ da:
     allow_uncategorized_topics: "Tillad at emner kan oprettes uden et kategori. ADVARSEL: Hvis der er nogen ikke-kategoriserede emner, skal du først kategorisere dem inden du deaktiverer dette."
     allow_duplicate_topic_titles: "Tillad emner med identiske titler ."
     unique_posts_mins: "Hvor mange minutter der skal gå før en bruger kan skrive et indlæg med det samme indhold igen."
-    educate_until_posts: "Når brugeren begynder at skrive deres første (n) nye indlæg, skal pop op panel med ny bruger undervisning vises i editoren."
     crawl_images: "Hent billeder fra eksterne URLs for at indsætte de korrekte bredde og højde dimensioner."
     download_remote_images_threshold: "Minimum hukommelse påkrævet på drev for at downloade billeder lokalt (i procent)"
     editing_grace_period: "For (n) sekunder efter postering, vil redigering ikke skabe et nyt indlæg."

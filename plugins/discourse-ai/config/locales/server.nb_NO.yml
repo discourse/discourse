@@ -71,6 +71,9 @@ nb_NO:
       edit_category:
         errors:
           not_found: "Kategorien finnes ikke."
+      get_category:
+        errors:
+          not_found: "Kategorien finnes ikke."
       set_category_permissions:
         errors:
           not_found: "Kategorien finnes ikke."

@@ -444,9 +444,6 @@ ko:
     request_accepted_pm:
       body: |
         @%{group_name} 가입 요청이 수락되었으며 이제 회원이 되었습니다.
-  education:
-    until_posts:
-      other: "%{count}개의 게시물"
   activerecord:
     attributes:
       category:
@@ -457,6 +454,8 @@ ko:
         category_id: "카테고리"
       post:
         raw: "본문"
+      post_localization:
+        raw: "바디"
       user_profile:
         bio_raw: "내 정보"
       user:
@@ -1328,7 +1327,6 @@ ko:
     allow_uncategorized_topics: "카테고리 없이 주제 생성을 허용합니다. 경고: 카테고리가 없는 주제가 있을 경우 이 기능을 비활성화하기 전에 카테고리를 다시 지정해야 합니다."
     allow_duplicate_topic_titles: "동일한 중복 제목을 가진 주제를 허용합니다."
     unique_posts_mins: "사용자가 동일한 콘텐츠로 다시 게시물을 작성하기 위해 필요한 시간(분)"
-    educate_until_posts: "사용자가 첫 (n)개의 새 게시물을 작성하기 시작하면 작성기에 신규 사용자 교육 패널 팝업을 표시합니다."
     crawl_images: "원격 URL에서 이미지를 가져와 올바른 너비 및 높이 치수를 삽입합니다."
     download_remote_images_threshold: "원격 이미지를 로컬에 다운로드하기 위한 최소 디스크 공간(%)"
     editing_grace_period: "게시 후 (n)초 동안은 편집해도 게시 히스토리에 새 버전이 생성되지 않습니다."

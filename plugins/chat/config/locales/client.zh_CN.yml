@@ -56,6 +56,7 @@ zh_CN:
         chat_messages:
           other: "%{formatted_number} 条聊天消息"
     chat:
+      new_chat: "新聊天"
       homepage_option: "聊天频道"
       edit_category:
         tab_title: "聊天"
@@ -97,6 +98,10 @@ zh_CN:
       no_pinned_messages: "此频道中没有置顶消息。"
       pin_message: "置顶消息"
       unpin_message: "取消置顶消息"
+      broadcast_to_channel: "发送至 #%{channelName}"
+      remove_broadcast_from_channel: "从 #%{channelName} 中移除"
+      broadcast_to_dm: "也请通过主私信发送。"
+      remove_broadcast_from_dm: "从主私信中移除"
       pinned: "已置顶"
       browse_all_channels: "浏览所有频道"
       see_in: "参见"
@@ -538,10 +543,13 @@ zh_CN:
           other: "<span>%{commaSeparatedUsernames} 和其他 %{count} 人回应了 </span>:%{emoji}:"
       composer:
         toggle_toolbar: "切换工具栏"
+        rich_text: "富文本"
         italic_text: "斜体"
         bold_text: "粗体"
         code_text: "代码文本"
         send: "发送"
+        broadcast_label: "同时发送至 #%{channelName}"
+        broadcast_label_dm: "也请通过主私信发送。"
       quote:
         original_channel: '最初在<a href="%{channelLink}">%{channel}</a>中发送。'
         copy_success: "聊天引用已复制到剪贴板"
@@ -598,6 +606,7 @@ zh_CN:
         short_title: 搜索
         title: 搜索聊天
         aria_label: "切换到聊天搜索"
+        channel_aria_label: "搜索此频道"
         no_results: "找不到结果"
         sort:
           relevance: "相关性"
@@ -723,6 +732,8 @@ zh_CN:
         replies:
           other: "%{count} 个回复"
         label: 消息串
+        broadcast_also_sent_to: "已发送至"
+        broadcast_sent_from_thread: "发自主题帖"
         close: "关闭消息串"
         original_message:
           started_by: "发起人"

@@ -1010,21 +1010,6 @@ sv:
       body: |
         Din begäran om tillträde i @%{group_name} har godkänts och du är nu medlem.
   education:
-    until_posts:
-      one: "%{count} inlägg"
-      other: "%{count} inlägg"
-    "new-topic": |
-      Tack för att du bidrar till %{site_name}!
-
-      Välj en kategori eller tagg innan du publicerar, så att ämnet hamnar bland relaterade diskussioner och blir lättare för andra att hitta.
-
-      Läs gärna våra [riktlinjer för gemenskapen](%{base_path}/guidelines) för fler tips om hur du deltar.
-    "new-reply": |
-      Tack för att du bidrar till %{site_name}!
-
-      Kom ihåg att vi alla är riktiga människor. Var vänlig mot andra medlemmar i gemenskapen.
-
-      Läs gärna våra [riktlinjer för gemenskapen](%{base_path}/guidelines) för fler tips om hur du deltar.
     dominating_topic: Du har skrivit många inlägg i det här ämnet! Låt gärna andra också komma till tals.
     get_a_room:
       one: Du har svarat @%{reply_username} en gång. Visste du att du i stället kan skicka ett personligt meddelande?
@@ -1042,6 +1027,8 @@ sv:
         category_id: "Kategori"
       post:
         raw: "Inlägg"
+      post_localization:
+        raw: "Huvuddel"
       user_profile:
         bio_raw: "Om mig"
       user:
@@ -2204,7 +2191,6 @@ sv:
     allow_duplicate_topic_titles: "Tillåt ämnen med identiska rubriker."
     allow_duplicate_topic_titles_category: "Tillåt ämnen med samma rubrik om de ligger i olika kategorier. {{setting:allow_duplicate_topic_titles}} måste vara inaktiverad."
     unique_posts_mins: "Hur många minuter innan en användare kan göra ett inlägg med precis samma innehåll igen"
-    educate_until_posts: "Visa hjälppanelen för nya användare tills användaren har gjort (n) nya inlägg."
     title: "Webbplatsens namn. Det visas för alla besökare, även anonyma. Om du ändrar titeln kan användare av webbplatsens PWA få en fråga om de vill uppdatera eller avinstallera appen."
     site_description: "Beskriv denna webbplats med en mening. Synligt för alla besökare, även anonyma användare."
     short_site_description: "Kort beskrivning med några få ord. Synlig för alla besökare, även anonyma användare."
@@ -2564,7 +2550,6 @@ sv:
     composer_media_optimization_image_resize_dimensions_threshold: "Minsta bildbredd för att utlösa storleksändring på klientsidan"
     composer_media_optimization_image_resize_width_target: "Bilder som är bredare än {{setting:composer_media_optimization_image_resize_dimensions_threshold}} ändras till den här bredden. Värdet måste vara större än eller lika med {{setting:composer_media_optimization_image_resize_dimensions_threshold}}."
     composer_media_optimization_image_encode_quality: "JPG-kodningskvalitet som används i omkodningsprocessen."
-    composer_media_optimization_image_convert_enabled: "Aktiverar konvertering i webbläsaren av JXL-, HEIC- och animerade GIF-bilder före uppladdning. JXL och HEIC konverteras till JPEG, och animerade GIF-bilder som är större än gränsvärdet konverteras till animerade WEBP-bilder."
     composer_media_optimization_gif_conversion_threshold: "Minsta GIF-filstorlek i byte för att utlösa konvertering i webbläsaren till animerad WEBP."
     video_conversion_enabled: "Aktivera videokonvertering för uppladdade videofiler. Då kan videor konverteras till format som fungerar på webben."
     video_conversion_service: "Videokonverteringstjänst som ska användas."
@@ -3869,8 +3854,6 @@ sv:
     private_topic_title: "Ämne #%{id}"
     contents_hidden: "Gå till inlägget för att se dess innehåll."
     moderation_appeal_instructions: "Om du vill överklaga beslutet kontaktar du %{email}"
-    moderation_reason: "Mer specifikt bröt ditt inlägg mot följande regel för gemenskapen: **%{ground}**. %{explanation}"
-    moderation_reason_for_responders: "Mer specifikt bröt inlägget som du svarade på mot följande regel för gemenskapen: **%{ground}**. %{explanation}"
     post_hidden:
       title: "Inlägget dolt"
       preview: "Inlägget har dolts efter flaggningar från medlemmar i gemenskapen."

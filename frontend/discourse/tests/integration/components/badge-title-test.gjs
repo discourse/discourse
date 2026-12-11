@@ -37,4 +37,43 @@ module("Integration | Component | BadgeTitle", function (hooks) {
 
     assert.strictEqual(this.currentUser.title, "Test");
   });
+
+  test("saving the none placeholder clears the title", async function (assert) {
+    this.currentUser.set("title", "Test");
+    const subject = selectKit();
+    const selectableUserBadges = [
+      EmberObject.create({
+        id: 0,
+        badge: { name: "(none)" },
+      }),
+      EmberObject.create({
+        id: 42,
+        badge_id: 102,
+        badge: { name: "Test" },
+      }),
+    ];
+    const saved = [];
+
+    pretender.put("/u/eviltrout/preferences/badge_title", (request) => {
+      saved.push(new URLSearchParams(request.requestBody).get("user_badge_id"));
+      return response({});
+    });
+
+    await render(
+      <template>
+        <BadgeTitle @selectableUserBadges={{selectableUserBadges}} />
+      </template>
+    );
+
+    await subject.expand();
+    await subject.selectRowByValue(0);
+    await click(".btn");
+
+    assert.deepEqual(saved, ["0"], "no user badge is saved");
+    assert.strictEqual(
+      this.currentUser.title,
+      "",
+      "the placeholder's name doesn't become the title"
+    );
+  });
 });

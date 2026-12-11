@@ -8,14 +8,19 @@ class McpUserAuthorizationsController < ApplicationController
     authorizations =
       current_user
         .mcp_oauth_authorizations
-        .includes(:user, :client, :scope_records, :access_tokens)
+        .includes(:user, :client, :scope_records)
         .order(updated_at: :desc)
         .to_a
     statuses = DiscourseMcp::AuthorizationStatus.for(authorizations)
+    usage = McpOauthAccessToken.usage_by_authorization_id(authorizations.map(&:id))
     render json: {
              authorizations:
                authorizations.map do |authorization|
-                 serialize(authorization, status: statuses.fetch(authorization.id))
+                 serialize(
+                   authorization,
+                   status: statuses.fetch(authorization.id),
+                   usage: usage.fetch(authorization.id),
+                 )
                end,
            }
   end
@@ -33,11 +38,7 @@ class McpUserAuthorizationsController < ApplicationController
     raise Discourse::InvalidAccess if current_user.username_lower != params[:username].to_s.downcase
   end
 
-  def serialize(authorization, status:)
-    active_tokens =
-      authorization.access_tokens.select do |token|
-        token.revoked_at.nil? && token.expires_at.future?
-      end
+  def serialize(authorization, status:, usage:)
     {
       id: authorization.id,
       client_name: authorization.client.name,
@@ -47,8 +48,8 @@ class McpUserAuthorizationsController < ApplicationController
       scopes: authorization.scopes,
       authorized_at: authorization.consented_at,
       consented_at: authorization.consented_at,
-      last_used_at: authorization.access_tokens.filter_map(&:last_used_at).max,
-      token_count: active_tokens.length,
+      last_used_at: usage[:last_used_at],
+      token_count: usage[:token_count],
     }
   end
 end

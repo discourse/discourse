@@ -24,6 +24,10 @@ zh_TW:
         go: "開始"
       fold:
         to: "發至"
+      liquid:
+        sections:
+          tags: "標簽"
+          filters: "過濾器"
     user_api_key:
       title: '授權「%{application_name}」'
       authorize: "授權"
@@ -79,6 +83,7 @@ zh_TW:
         access_permission_remove: "移除"
         access_permission_remove_description: "移除此受授權者的權限"
         add_group: "新增使用者或群組"
+        grantee_removed: "%{name}移除"
         mandatory_acl_tooltip: "此權限為 %{name} 的必要權限，無法移除。"
         mandatory: "必要"
         disallowed: "不允許"
@@ -268,7 +273,7 @@ zh_TW:
       pt:
         name: 葡萄牙語
       pt_BR:
-        name: 葡萄牙語
+        name: 葡萄牙語（巴西）
       ro:
         name: 羅馬尼亞語
       ru:
@@ -1521,6 +1526,20 @@ zh_TW:
         rate_limit_error: "帳戶歸檔每天只能下載一次，請明天再試。"
       new_private_message: "新訊息"
       private_message: "訊息"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "造訪次數"
+        visit_days:
+          other: "%{formatted_number} 天"
+        replies: "回覆"
+        more_groups: "+%{count} 更多"
+        trust_level: "信任等級"
+        featured_topic_replies:
+          other: "%{formatted_number} 則回覆"
+        featured_topic_likes:
+          other: "%{formatted_number} 個讚"
       private_messages: "訊息"
       upcoming_changes:
         title: "即將推出的變更"
@@ -3023,77 +3042,9 @@ zh_TW:
       bad_api_key: "Klipy API 金鑰遺失或無效。請檢查 GIF API 金鑰設定。"
       error_rate_limit: "我們已達到 GIF API 的速率限制。請稍候再試。"
       error_search_too_long: "請將搜尋查詢縮短至 50 個字元以下，然後再試一次。"
-    codemirror:
-      expression:
-        sections:
-          recommended: "建議"
-          properties: "屬性"
-          methods: "方法"
-          metadata: "中繼資料"
-          globals: "全域變數"
-        methods:
-          string:
-            length: "字串中的字元數量。"
-            includes: "若字串包含子字串則傳回 true。"
-            startsWith: "若字串以指定字元開頭則傳回 true。"
-            endsWith: "若字串以指定字元結尾則傳回 true。"
-            split: "將字串分割為子字串陣列。"
-            replaceAll: "取代搜尋字串的所有出現處。"
-            replace: "取代搜尋字串的第一個出現處。"
-            trim: "移除字串兩端的空白字元。"
-            trimStart: "移除字串開頭的空白字元。"
-            trimEnd: "移除字串結尾的空白字元。"
-            toLowerCase: "將字串轉換為小寫。"
-            toUpperCase: "將字串轉換為大寫。"
-            slice: "擷取字串的一部分。"
-            substring: "傳回字串中兩個索引之間的部分。"
-            indexOf: "傳回第一次出現位置的索引；若找不到則傳回 -1。"
-            match: "使用規則運算式比對字串。"
-            concat: "串接一個或多個字串。"
-          number:
-            toFixed: "以固定的小數位數格式化數字。"
-            toString: "傳回數字的字串表示形式。"
-            toPrecision: "將數字格式化為指定的精確位數。"
-            toLocaleString: "傳回依地區設定格式化的字串表示形式。"
-          boolean:
-            toString: "將 true 轉換為「true」，將 false 轉換為「false」。"
-          array:
-            length: "陣列中的元素數量。"
-            map: "對每個元素呼叫函式，並以結果建立新陣列。"
-            filter: "以通過測試的元素建立新陣列。"
-            find: "傳回第一個符合測試函式的元素。"
-            includes: "若陣列包含指定值，則傳回 true。"
-            join: "將所有元素合併為字串。"
-            slice: "傳回陣列一部分的淺層複本。"
-            sort: "就地排序陣列中的元素。"
-            reverse: "反轉元素順序。"
-            reduce: "將陣列歸納為單一值。"
-            indexOf: "傳回該值第一次出現的索引；若找不到則傳回 -1。"
-            concat: "將陣列及／或值合併成新陣列。"
-          date:
-            toISOString: "以 ISO 8601 格式字串傳回日期。"
-            toLocaleDateString: "傳回依地區設定格式化的日期字串。"
-            getTime: "傳回自 Unix 紀元起算的毫秒數。"
-            getFullYear: "傳回四位數年份。"
-            getMonth: "傳回月份（0–11）。"
-            getDate: "傳回月份中的日期（1–31）。"
-            getHours: "傳回小時（0–23）。"
-            getMinutes: "傳回分鐘（0–59）。"
-            toLocaleString: "傳回依地區設定的日期與時間字串。"
-        globals:
-          Math: "數學常數與函式（Math.round、Math.random 等）。"
-          JSON: "JSON 剖析與序列化（JSON.parse、JSON.stringify）。"
-          Object: "物件工具（Object.keys、Object.values、Object.entries）。"
-          Array: "陣列工具（Array.isArray、Array.from）。"
-          String: "字串建構函式與工具。"
-          Number: "數字工具（Number.isInteger、Number.parseFloat）。"
-          Date: "日期建構函式。使用 new Date() 建立日期。"
-          parseInt: "剖析字串並傳回整數。"
-          parseFloat: "剖析字串並傳回浮點數。"
-          encodeURIComponent: "以特殊字元取代方式編碼 URI 元件。"
-          decodeURIComponent: "解碼已編碼的 URI 元件。"
-          isNaN: "若值為 NaN 則傳回 true。"
-          isFinite: "若值為有限數字則傳回 true。"
+    composer_picker:
+      tabs:
+        gifs: "GIF"
     composer:
       autocomplete:
         username_missing: "所選自動完成結果缺少使用者名稱。"
@@ -4753,6 +4704,7 @@ zh_TW:
     category:
       none: "( 無分類 )"
       all: "所有分類"
+      choose: "選擇一個分類…"
       edit: "編輯"
       edit_title: "編輯此類別"
       edit_dialog_title: "編輯：%{categoryName}"

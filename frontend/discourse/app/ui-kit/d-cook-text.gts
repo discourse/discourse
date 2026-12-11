@@ -10,6 +10,7 @@ import { resolveAllShortUrls } from "pretty-text/upload-short-url";
 import { ajax } from "discourse/lib/ajax";
 import { loadOneboxes } from "discourse/lib/load-oneboxes";
 import { cook } from "discourse/lib/text";
+import DDecoratedHtml from "discourse/ui-kit/d-decorated-html";
 
 /** The site settings this component reads. */
 type SiteSettings = {
@@ -33,6 +34,9 @@ interface DCookTextSignature {
 
     /** Options for resolving the short upload URLs in the cooked text. */
     opts?: object;
+
+    /** Whether to apply the cooked-element decorators, such as math rendering. */
+    decorate?: boolean;
 
     /** Called with the height of the rendered text, in pixels, after it is cooked. */
     onOffsetHeightCalculated?: (offsetHeight: number | undefined) => void;
@@ -95,12 +99,16 @@ export default class DCookText extends Component<DCookTextSignature> {
   <template>
     <div
       ...attributes
-      {{didUpdate this.buildOneboxes this.cooked}}
-      {{didUpdate this.resolveShortUrls this.cooked}}
-      {{didUpdate this.calculateOffsetHeight this.cooked}}
+      {{didUpdate this.buildOneboxes this.cooked @decorate}}
+      {{didUpdate this.resolveShortUrls this.cooked @decorate}}
+      {{didUpdate this.calculateOffsetHeight this.cooked @decorate}}
       {{didUpdate this.loadCookedText @rawText}}
     >
-      {{this.cooked}}
+      {{#if @decorate}}
+        <DDecoratedHtml @html={{this.cooked}} />
+      {{else}}
+        {{this.cooked}}
+      {{/if}}
     </div>
   </template>
 }

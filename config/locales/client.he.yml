@@ -30,6 +30,10 @@ he:
         close: "סגירה"
       fold:
         to: "עד"
+      liquid:
+        sections:
+          tags: "תגיות"
+          filters: "מסננים"
     user_api_key:
       title: 'אישור של „%{application_name}”'
       authorize: "אישור"
@@ -74,6 +78,7 @@ he:
         access_permission_owner: "בעלות"
         access_permission_remove: "הסרה"
         add_group: "הוספת משתמש או קבוצה"
+        grantee_removed: "הוסרו %{name}"
         mandatory: "חובה"
         disallowed: "אסור"
     carousel:
@@ -1607,6 +1612,18 @@ he:
         rate_limit_error: "ניתן להוריד ארכיוני חשבון פעם ביום, נא לנסות שוב מחר."
       new_private_message: "הודעה חדשה"
       private_message: "הודעה"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "ביקורים"
+        replies: "תשובות"
+        more_groups: "+%{count} נוסף"
+        trust_level: "דרגת אמון"
+        featured_topic_likes:
+          one: "לייק"
+          two: "שני לייקים"
+          other: "%{formatted_number} לייקים"
       private_messages: "הודעות"
       upcoming_changes:
         title: "שינויים צפויים"
@@ -3111,10 +3128,6 @@ he:
       publish: "פרסום טיוטה משותפת"
       confirm_publish: "לפרסם את הטיוטה הזו?"
       publishing: "נושא מתפרסם…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "נתוני על"
     composer:
       autocomplete:
         username_missing: "תוצאת ההשלמה האוטומטית שנבחרה היא שם משתמש חסר."
@@ -4714,6 +4727,7 @@ he:
     category:
       none: "(ללא קטגוריה)"
       all: "כל הקטגוריות"
+      choose: "קטגוריה…"
       edit: "עריכה"
       edit_title: "עריכת הקטגוריה הזאת"
       edit_dialog_title: "עריכה: %{categoryName}"

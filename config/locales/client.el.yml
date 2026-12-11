@@ -20,6 +20,10 @@ el:
         go: "Εμπρός"
       fold:
         to: "προς"
+      liquid:
+        sections:
+          tags: "ετικέτες"
+          filters: "Φίλτρα"
     user_api_key:
       title: 'Εξουσιοδότηση "%{application_name}"'
       authorize: "Εξουσιοδότηση"
@@ -60,6 +64,7 @@ el:
         access_permission_editor: "Επεξεργαστής"
         access_permission_owner: "Ιδιοκτήτης"
         access_permission_remove: "Αφαίρεση"
+        grantee_removed: "Αφαίρεσε την ομάδα %{name}"
     carousel:
       go_to_slide: "Μετάβαση στη διαφάνεια %{index}"
       previous: "Προηγούμενη διαφάνεια"
@@ -271,7 +276,7 @@ el:
       pt:
         name: Πορτογαλικά
       pt_BR:
-        name: Πορτογαλικά
+        name: Πορτογαλικά Βραζιλίας
       ro:
         name: Ρουμάνικα
       ru:
@@ -1514,6 +1519,23 @@ el:
         rate_limit_error: "Τα αρχεία λογαριασμών μπορούν να ληφθούν μία φορά την ημέρα, δοκιμάστε ξανά αύριο."
       new_private_message: "Νέο Μήνυμα"
       private_message: "Μήνυμα"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Επισκέψεις"
+        visit_days:
+          one: "%{formatted_number} ημέρα"
+          other: "%{formatted_number} ημέρες"
+        replies: "Απαντήσεις"
+        more_groups: "+%{count} περισσότερο"
+        trust_level: "Επίπεδο εμπιστοσύνης"
+        featured_topic_replies:
+          one: "%{formatted_number} απάντηση"
+          other: "%{formatted_number} απαντήσεις"
+        featured_topic_likes:
+          one: "%{formatted_number} «μου αρέσει»"
+          other: "%{formatted_number} «μου αρέσει»"
       private_messages: "Μηνύματα"
       upcoming_changes:
         title: "Επερχόμενες αλλαγές"
@@ -2933,10 +2955,9 @@ el:
       composer_title: "Εισαγωγή GIF"
       no_results: "Εισαγάγετε μια λέξη-κλειδί παραπάνω για να αναζητήσετε GIF."
       browse_categories: "Περιήγηση ανά κατηγορία"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Μεταδεδομένα"
+    composer_picker:
+      tabs:
+        gifs: "GIF"
     composer:
       autocomplete:
         username_missing: "Λείπει το όνομα χρήστη από το επιλεγμένο αποτέλεσμα αυτόματης συμπλήρωσης."
@@ -4541,6 +4562,7 @@ el:
     category:
       none: "(χωρίς κατηγορία)"
       all: "Όλες οι κατηγορίες"
+      choose: "Κατηγορία…"
       edit: "Επεξεργασία"
       edit_title: "Επεξεργασία αυτής της κατηγορίας"
       edit_dialog_title: "Επεξεργασία: %{categoryName}"

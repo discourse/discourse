@@ -572,20 +572,26 @@ Controls, as we use the term here, refer to the UI widgets that allow a user to 
 
 ## @format
 
-Controls accept a `@format` property which can be: `small`, `medium`, `large`, or `full`.
+Controls accept a `@format` property which can be: `small`, `medium`, `large`, `max`, or `full`.
 
 Form Kit sets defaults for each control, but you can override them using `@format`:
 
-- small: `100px`
-- medium: `220px`
-- large: `400px`
+- small: `75px`
+- medium: `200px`
+- large: `325px`
+- max: `75ch`
 - full: `100%`
+
+Below the `sm` breakpoint (40rem), every format except `small` fills the row.
 
 Additionally, the following CSS variables are provided to customize these defaults:
 
 - small: `--form-kit-small-input`
 - medium: `--form-kit-medium-input`
 - large: `--form-kit-large-input`
+- max: `--form-kit-max-input`
+
+The variables are defined on the page's root, so a control outside a form can use them to match one.
 
 ## @labelFormat
 

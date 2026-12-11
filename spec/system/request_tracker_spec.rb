@@ -85,7 +85,6 @@ describe "Request tracking" do
     end
 
     it "tracks a crawler visit correctly" do
-      # Can't change playwright user agent for now... so change site settings to make Discourse detect chrome as a crawler
       SiteSetting.crawler_user_agents += "|chrome"
 
       events =

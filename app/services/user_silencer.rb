@@ -135,7 +135,19 @@ class UserSilencer
         )
       end
 
-    { decision:, reason:, from_system: true }
+    if @opts[:reason_key]
+      reason =
+        StaffMessageFormat.format_preset(
+          :silence,
+          @opts[:reason_key],
+          @opts[:message_body],
+          locale:,
+        )
+    end
+
+    options = { decision:, reason:, from_system: true }
+    options[:community_rule] = @opts[:community_rule] if @opts[:community_rule]
+    options
   end
 
   def formatted_silence_end

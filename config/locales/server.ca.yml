@@ -372,10 +372,6 @@ ca:
       logged_in_users: "Usuaris que han iniciat la sessió"
     request_membership_pm:
       title: "Sol·licitud d'afiliació a @%{group_name}"
-  education:
-    until_posts:
-      one: "%{count} publicació"
-      other: "%{count} publicacions"
   activerecord:
     attributes:
       category:
@@ -385,6 +381,8 @@ ca:
         featured_link: "Enllaç destacat"
         category_id: "Categoria"
       post:
+        raw: "Cos"
+      post_localization:
         raw: "Cos"
       user_profile:
         bio_raw: "Quant a mi"
@@ -1214,7 +1212,6 @@ ca:
     allow_uncategorized_topics: "Permet crear temes sense categoria. ATENCIÓ: si hi ha temes sense categoria, haureu de categoritzar-los abans de desactivar aquesta opció."
     allow_duplicate_topic_titles: "Permet temes amb títols idèntics, duplicats."
     unique_posts_mins: "Quants minuts abans que un usuari pugui fer una publicació amb el mateix contingut una altra vegada"
-    educate_until_posts: "Quan l'usuari comença a escriure les seves primeres (n) publicacions noves, mostra en l'editor la guia d'ús en menú emergent. "
     crawl_images: "Recupera imatges d'adreces URL remotes per a inserir-hi les dimensions correctes d'amplada i alçada."
     download_remote_images_threshold: "L'espai mínim necessari en el disc per a descarregar imatges remotes en local (percentatge)"
     editing_grace_period: "Durant (n) segons després de publicar, l'edició no crearà una nova versió en l'historial de publicació."

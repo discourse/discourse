@@ -14,6 +14,10 @@ ca:
         close: "Tanca"
       fold:
         to: "a"
+      liquid:
+        sections:
+          tags: "etiquetes"
+          filters: "Filtres"
     user_api_key:
       authorize: "Autoritza"
       deny: "Cancel·la"
@@ -34,6 +38,7 @@ ca:
         access_permission_editor: "Editor"
         access_permission_owner: "Propietari"
         access_permission_remove: "Elimina"
+        grantee_removed: "Ha suprimit %{name}"
     number:
       format:
         separator: "."
@@ -949,6 +954,19 @@ ca:
       edit: "Edita preferències"
       new_private_message: "Missatge nou"
       private_message: "Missatge"
+      profile_page:
+        visits: "Visites"
+        visit_days:
+          one: "%{formatted_number} dia"
+          other: "%{formatted_number} dies"
+        replies: "Respostes"
+        more_groups: "+%{count} més"
+        featured_topic_replies:
+          one: "%{formatted_number} resposta"
+          other: "%{formatted_number} respostes"
+        featured_topic_likes:
+          one: "%{formatted_number} 'm'agrada'"
+          other: "%{formatted_number} 'm'agrada'"
       private_messages: "Missatges"
       upcoming_changes:
         for_user:
@@ -2539,6 +2557,7 @@ ca:
     category:
       none: "(sense categoria)"
       all: "Totes les categories"
+      choose: "Categoria…"
       edit: "Edita"
       edit_dialog_title: "Edita: %{categoryName}"
       view: "Mostra temes per categories"

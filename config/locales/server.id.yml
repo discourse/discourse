@@ -473,8 +473,6 @@ id:
       body: |
         Permintaan Anda untuk memasukkan @%{group_name} telah diterima dan Anda sekarang menjadi anggota.
   education:
-    until_posts:
-      other: "%{count} post"
     get_a_room:
       other: Anda telah membalas ke @%{reply_username} %{count} kali, tahukah Anda bahwa Anda dapat mengirimkan pesan pribadi kepada mereka?
   activerecord:
@@ -486,6 +484,8 @@ id:
         featured_link: "Tautan Pilihan"
         category_id: "Kategori"
       post:
+        raw: "Konten"
+      post_localization:
         raw: "Konten"
       user_profile:
         bio_raw: "Tentang Saya"

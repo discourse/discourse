@@ -460,12 +460,6 @@ lt:
     request_accepted_pm:
       body: |
         Jūsų prašymas įstoti į @%{group_name} buvo priimtas ir dabar esate narys.
-  education:
-    until_posts:
-      one: "%{count} pranešimas"
-      few: "%{count} pranešimai"
-      many: "%{count} pranešimų"
-      other: "%{count} pranešimų"
   activerecord:
     attributes:
       category:
@@ -475,6 +469,8 @@ lt:
         featured_link: "Išskirtinė nuoroda"
         category_id: "Kategorija"
       post:
+        raw: "Tekstas"
+      post_localization:
         raw: "Tekstas"
       user_profile:
         bio_raw: "Apie mane"

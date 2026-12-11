@@ -57,15 +57,6 @@ module("Integration | Component | AiFeatures", function (hooks) {
       AdminPluginNavManagerStub
     );
 
-    pretender.get("/admin/plugins/discourse-ai/ai-llms.json", () => {
-      return response({
-        ai_llms: [
-          { id: 1, display_name: "GPT-5" },
-          { id: 2, display_name: "Claude" },
-        ],
-      });
-    });
-
     pretender.get("/admin/config/site_settings.json", () => {
       return response({
         site_settings: [
@@ -74,6 +65,10 @@ module("Integration | Component | AiFeatures", function (hooks) {
             value: "1",
             default: "",
             type: "enum",
+            valid_values: [
+              { name: "GPT-5", value: 1 },
+              { name: "Claude", value: 2 },
+            ],
           },
         ],
       });

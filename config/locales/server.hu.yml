@@ -666,21 +666,6 @@ hu:
       body: |
         A(z) @%{group_name} csoporthoz való csatlakozási kérését elfogadtuk, és már tag.
   education:
-    until_posts:
-      one: "%{count} bejegyzés"
-      other: "%{count} bejegyzés"
-    "new-topic": |
-      Köszönjük, hogy hozzájárultál a %{site_name} témához!
-
-      Mielőtt hozzászólnál, kérlek, válassz egy kategóriát vagy címkét, hogy csoportosítsd ezt a témát a kapcsolódó beszélgetésekkel, hogy mások könnyen megtalálhassák.
-
-      További tippekért és tanácsokért a közösségünkben való részvétellel kapcsolatban [tekintsd meg közösségi irányelveinket](%{base_path}/irányelvek).
-    "new-reply": |
-      Köszönjük, hogy hozzájárultál %{site_name} oldalunkhoz!
-
-      Ne feledd, mindannyian igazi emberek vagyunk. Kérlek, légy kedves a közösség többi tagjához.
-
-      További tippekért és tanácsokért a közösségünkben való részvétellel kapcsolatban [tekintsd meg közösségi irányelveinket](%{base_path}/irányelvek).
     dominating_topic: Sok hozzászólást tettél ebbe a témába! Fontold meg, hogy másoknak is adsz lehetőséget a hozzászóláshoz
     get_a_room:
       one: 'Egyszer már válaszoltál neki: @%{reply_username} , tudtad, hogy küldhetsz neki személyes üzenetet is?'
@@ -697,6 +682,8 @@ hu:
         featured_link: "Kiemelt link"
         category_id: "Kategória"
       post:
+        raw: "Törzs"
+      post_localization:
         raw: "Törzs"
       user_profile:
         bio_raw: "Bemutatkozás"
@@ -1747,7 +1734,6 @@ hu:
     allow_uncategorized_topics: "Témák létrehozásának engedélyezése kategória nélkül. FIGYELMEZTETÉS: Ha vannak kategorizálatlan témák, újra kell kategorizálnia azokat, mielőtt kikapcsolná."
     allow_duplicate_topic_titles: "Engedélyezze az azonos, duplikált címekkel rendelkező témákat."
     unique_posts_mins: "Hány percnek kell eltelnie, mielőtt egy felhasználó újra ugyanazzal a tartalommal tehet közzé bejegyzést"
-    educate_until_posts: "Amikor a felhasználó elkezdi gépelni az első (n) új bejegyzését, mutassa meg az új felhasználói oktatópanel felugró ablakot a szerkesztőben."
     title: "A webhely neve. Minden látogató számára látható, beleértve a névtelen felhasználókat is. Vegye figyelembe, hogy a cím megváltoztatása esetén a PWA felhasználóinak egy figyelmeztetést küldhet, amely arra kéri őket, hogy frissítsék vagy távolítsák el az alkalmazást."
     site_description: "Jellemezze az oldalt egy mondatban. Minden látogató számára látható, beleértve a névtelen felhasználókat is."
     short_site_description: "Rövid leírás néhány szóban. Minden látogató számára látható, beleértve a névtelen felhasználókat is."

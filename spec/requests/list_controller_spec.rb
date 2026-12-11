@@ -850,6 +850,19 @@ RSpec.describe ListController do
   end
 
   describe "#private_messages_group" do
+    it "requires access to the target user's message list" do
+      other_member = Fabricate(:user)
+      group.add(user)
+      group.add(other_member)
+      sign_in(user)
+
+      get "/topics/private-messages-group/#{other_member.username}/#{group.name}.json"
+      expect(response.status).to eq(404)
+
+      get "/topics/private-messages-group/#{other_member.username}/#{group.name}/archive.json"
+      expect(response.status).to eq(404)
+    end
+
     describe "#private_messages_group_new and #private_messages_group_unread" do
       before do
         group.add(user)
@@ -2416,6 +2429,18 @@ RSpec.describe ListController do
         response.parsed_body["topic_list"]["topics"].map { |topic| topic["id"] },
       ).to contain_exactly(topic.id)
       expect(sql_queries.sum(&:bytesize)).to be < 50_000
+    end
+
+    it "rejects oversized invalid tag and category filters without superlinear regex backtracking" do
+      original_timeout = Regexp.timeout
+      Regexp.timeout = 0.1
+
+      get "/filter.json", params: { q: "tag:#{"a" * 9_999}! category:#{"a" * 9_999}!" }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["topic_list"]["topics"]).to be_empty
+    ensure
+      Regexp.timeout = original_timeout
     end
 
     it "returns category definition topics if `show_category_definitions_in_topic_lists` site setting is enabled" do

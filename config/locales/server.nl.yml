@@ -674,21 +674,6 @@ nl:
       body: |
         Je lidmaatschapsverzoek voor @%{group_name} is geaccepteerd, je bent nu lid.
   education:
-    until_posts:
-      one: "%{count} bericht"
-      other: "%{count} berichten"
-    "new-topic": |
-      Bedankt voor je bijdrage aan %{site_name}!
-
-      Selecteer voordat je een bericht plaatst een categorie of tag om dit topic te groeperen met gerelateerde discussies, zodat anderen het gemakkelijk kunnen vinden.
-
-      [Zie onze communityrichtlijnen](%{base_path}/guidelines) voor meer tips en advies over deelname aan onze community.
-    "new-reply": |
-      Bedankt voor je bijdrage aan %{site_name}!
-
-      Vergeet niet dat we allemaal echte mensen zijn. Wees vriendelijk voor de andere communityleden.
-
-      [Zie onze communityrichtlijnen](%{base_path}/guidelines) voor meer tips en advies over deelname aan onze community.
     dominating_topic: Je hebt veel in dit topic geplaatst! Geef anderen ook de kans om mee te doen.
     get_a_room:
       one: Je hebt één keer geantwoord op @%{reply_username}. Wist je dat je diegene in plaats daarvan een persoonlijk bericht kunt sturen?
@@ -705,6 +690,8 @@ nl:
         featured_link: "Aanbevolen link"
         category_id: "Categorie"
       post:
+        raw: "Inhoud"
+      post_localization:
         raw: "Inhoud"
       user_profile:
         bio_raw: "Over mij"
@@ -1770,7 +1757,6 @@ nl:
     allow_uncategorized_topics: "Topics maken zonder categorie toestaan. WAARSCHUWING: als er topics zonder categorie zijn, moet je deze opnieuw aan een categorie toewijzen voordat dit wordt uitgezet."
     allow_duplicate_topic_titles: "Topics met dezelfde identieke titels toestaan"
     unique_posts_mins: "Hoeveel minuten iemand moet wachten voordat deze een bericht met dezelfde inhoud mag plaatsen"
-    educate_until_posts: "De pop-up voor nieuwe gebruikers weergeven als een gebruiker begint met het typen van de eerste (n) nieuwe berichten in de berichteditor."
     title: "De naam van deze site. Zichtbaar voor alle bezoekers, inclusief anonieme gebruikers. Bij het wijzigen van deze titel kunnen gebruikers van de PWA worden gevraagd om de app bij te werken of te verwijderen."
     site_description: "Beschrijf deze site in één zin. Zichtbaar voor alle bezoekers, inclusief anonieme gebruikers."
     short_site_description: "Korte beschrijving in een paar woorden. Zichtbaar voor alle bezoekers, inclusief anonieme gebruikers."

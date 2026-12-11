@@ -15,10 +15,11 @@ module DiscourseTopicVoting
 
       policy :can_see_topic
       policy :topic_is_votable
-      policy :topic_not_already_voted
-      policy :current_user_can_vote
 
       transaction do
+        step :lock_voter
+        policy :topic_not_already_voted
+        policy :current_user_can_vote
         model :vote, :create_vote
         step :refresh_vote_count
       end
@@ -39,6 +40,11 @@ module DiscourseTopicVoting
 
       def topic_is_votable(topic:)
         topic.can_vote?
+      end
+
+      # Serializes a user's concurrent casts so the vote limit check sees committed votes
+      def lock_voter(guardian:)
+        guardian.user.lock!("FOR NO KEY UPDATE")
       end
 
       def topic_not_already_voted(guardian:, topic:)

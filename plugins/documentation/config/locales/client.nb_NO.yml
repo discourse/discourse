@@ -1,0 +1,39 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+nb_NO:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategori"
+  js:
+    documentation:
+      move_selection:
+        position: "Posisjon"
+      simple_mode:
+        updated: "Oppdatert"
+      category_settings:
+        sidebar_structure_editor:
+          mode_none: "Deaktivert"
+          mode_direct: "Tekstbehandler"
+          add_menu:
+            label: "Legg til…"
+            topic: "Emne"
+          save: "Lagre"
+          batch_select_all: "velg alle"
+          batch_delete: "fjern valgte"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Søk"
+            shown: "%{shown} av %{total}"
+            selected:
+              one: "%{count} valgte"
+              other: "%{count} valgte"
+            clear: "Tøm"
+            dismiss: "Avslå"

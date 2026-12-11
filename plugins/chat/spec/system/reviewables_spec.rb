@@ -19,11 +19,7 @@ describe "Reviewables" do
 
   context "when visiting reviews for messages " do
     it "lists the correct message" do
-      # Wait for the review content, not for fonts and other assets to finish loading.
-      page.driver.with_playwright_page do |browser_page|
-        url = URI.join(browser_page.url, "/review?type=Chat%3A%3AReviewableMessage").to_s
-        browser_page.goto(url, waitUntil: "commit")
-      end
+      visit "/review?type=Chat%3A%3AReviewableMessage"
 
       expect(page).to have_css(".review-item__post-content", text: message_1.message)
     end

@@ -6,7 +6,7 @@ describe "Admin Onboarding Banner" do
 
   let(:banner) { PageObjects::Components::AdminOnboardingBanner.new }
   let(:design_wizard_panel) { PageObjects::Components::DesignWizardPanel.new }
-  let(:create_invite_modal) { PageObjects::Modals::CreateInvite.new }
+  let(:create_invite_modal) { PageObjects::Modals::CreateInviteWithRoles.new }
   let(:category_page) { PageObjects::Pages::Category.new }
   let(:category_form) { PageObjects::Components::FormKit.new(".form-kit") }
   let(:category_type_card) { PageObjects::Components::CategoryTypeCard.new }
@@ -23,7 +23,6 @@ describe "Admin Onboarding Banner" do
   end
 
   before do
-    SiteSetting.enable_invite_modal_with_roles = false
     SiteSetting.enable_site_owner_onboarding = true
     SiteSetting.default_theme_id = Theme.foundation_theme.id
 
@@ -97,9 +96,10 @@ describe "Admin Onboarding Banner" do
       Fabricate(:invite, invited_by: admin, email: "existing@example.com") # avoid the empty state
 
       PageObjects::Pages::UserInvitedPending.new.visit(admin)
+      cdp.allow_clipboard
       find(".user-invite-buttons .btn", match: :first).click
       create_invite_modal.save_button.click
-      expect(create_invite_modal).to have_copy_button
+      expect(create_invite_modal).to have_summary
       create_invite_modal.close
 
       visit("/")
@@ -182,8 +182,9 @@ describe "Admin Onboarding Banner" do
 
       banner.click_step_action("invite_collaborators")
       expect(create_invite_modal).to be_open
+      cdp.allow_clipboard
       create_invite_modal.save_button.click
-      expect(create_invite_modal).to have_copy_button
+      expect(create_invite_modal).to have_summary
 
       create_invite_modal.close
 
@@ -345,103 +346,15 @@ describe "Admin Onboarding Banner" do
     end
   end
 
-  describe "AI agent tab" do
-    before do
-      SiteSetting.mcp_server_enabled = true
-      McpPrimitive.create!(kind: "tool", identifier: "discourse_get_setup_guide", enabled: true)
-    end
+  it "only shows the checklist, even when agents can use the setup guide" do
+    SiteSetting.mcp_server_enabled = true
+    McpPrimitive.create!(kind: "tool", identifier: "discourse_get_setup_guide", enabled: true)
 
-    it "starts on the step by step tab" do
-      visit("/")
+    visit("/")
 
-      expect(banner.tab("Step by step")["aria-selected"]).to eq("true")
-      expect(banner.step_names).to eq(%w[select_theme create_category invite_collaborators])
-    end
-
-    it "gives the admin a prompt that points their agent at this site" do
-      cdp.allow_clipboard
-      visit("/")
-
-      banner.tab("With an AI agent").click
-      expect(banner.agent_panel).to have_css(
-        ".admin-onboarding-agent__prompt-text",
-        text: "#{Discourse.base_url}/mcp",
-      )
-
-      banner.agent_panel.find(".admin-onboarding-agent__copy-prompt").click
-
-      cdp.clipboard_has_text?(
-        I18n.t(
-          "js.admin_onboarding_banner.agent.prompt",
-          site_url: Discourse.base_url,
-          mcp_url: "#{Discourse.base_url}/mcp",
-          instructions_url: "#{Discourse.base_url}/agent-setup.md",
-        ),
-      )
-    end
-
-    it "shows when an agent has connected and folds the prompt away" do
-      StaffActionLogger.new(admin).log_admin_onboarding_step_completed("connect_agent")
-
-      visit("/")
-      banner.tab("With an AI agent").click
-
-      expect(banner.agent_panel).to have_css(
-        ".admin-onboarding-agent__connected",
-        text: I18n.t("js.admin_onboarding_banner.agent.connected"),
-      )
-      expect(banner.agent_panel).to have_no_css(".admin-onboarding-agent__prompt")
-
-      banner.agent_panel.find(".admin-onboarding-agent__toggle-prompt").click
-
-      expect(banner.agent_panel).to have_css(
-        ".admin-onboarding-agent__prompt-text",
-        text: "#{Discourse.base_url}/mcp",
-      )
-    end
-
-    it "links to where the admin can disconnect agents" do
-      client =
-        McpOauthClient.create!(
-          client_id: "onboarding-agent",
-          name: "Onboarding agent",
-          registration_type: "pre_registered",
-          trust_state: "approved",
-          redirect_uris: ["http://127.0.0.1/callback"],
-        )
-      McpOauthAuthorization.create!(
-        user: admin,
-        client:,
-        resource: DiscourseMcp.resource_url,
-        consented_at: Time.zone.now,
-        status: "active",
-      )
-
-      visit("/")
-      banner.tab("With an AI agent").click
-      banner.agent_panel.find(".admin-onboarding-agent__note a").click
-
-      expect(page).to have_current_path("/u/#{admin.username}/preferences/security")
-      expect(page).to have_css(".user-mcp-authorizations", text: "Onboarding agent")
-    end
-
-    it "isn't offered when the MCP server is disabled" do
-      SiteSetting.mcp_server_enabled = false
-
-      visit("/")
-
-      expect(banner).to be_visible
-      expect(banner).to have_no_tabs
-    end
-
-    it "isn't offered when agents can't use the setup guide" do
-      McpPrimitive.find_by!(identifier: "discourse_get_setup_guide").update!(enabled: false)
-
-      visit("/")
-
-      expect(banner).to be_visible
-      expect(banner).to have_no_tabs
-    end
+    expect(banner).to be_visible
+    expect(banner).to have_no_tabs
+    expect(banner.step_names).to eq(%w[select_theme create_category invite_collaborators])
   end
 
   describe "steps completed away from the banner" do
@@ -506,8 +419,9 @@ describe "Admin Onboarding Banner" do
       expect(banner.step_completed?("create_category")).to eq(true)
 
       banner.click_step_action("invite_collaborators")
+      cdp.allow_clipboard
       create_invite_modal.save_button.click
-      expect(create_invite_modal).to have_copy_button
+      expect(create_invite_modal).to have_summary
       create_invite_modal.close
 
       expect(banner.step_completed?("invite_collaborators")).to eq(true)

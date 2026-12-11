@@ -14,6 +14,10 @@ sl:
         close: "Zapri"
       fold:
         to: "do"
+      liquid:
+        sections:
+          tags: "oznake"
+          filters: "Filtri"
     user_api_key:
       deny: "Prekliči"
       copied: "Kopirano!"
@@ -31,6 +35,7 @@ sl:
         access_permission_editor: "Urednik"
         access_permission_owner: "Skrbnik"
         access_permission_remove: "Odstrani"
+        grantee_removed: "Je odstranil %{name}"
     number:
       format:
         separator: ","
@@ -1081,6 +1086,28 @@ sl:
       edit: "Uredi Nastavitve"
       new_private_message: "Novo ZS"
       private_message: "Zasebno sporočilo"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Obiskov"
+        visit_days:
+          one: "%{formatted_number} dan"
+          two: "%{formatted_number} dneva"
+          few: "%{formatted_number} dnevi"
+          other: "%{formatted_number} dni"
+        replies: "Odgovori"
+        more_groups: "+%{count} več"
+        featured_topic_replies:
+          one: "%{formatted_number} odgovor"
+          two: "%{formatted_number} odgovora"
+          few: "%{formatted_number} odgovori"
+          other: "%{formatted_number} odgovorov"
+        featured_topic_likes:
+          one: "%{formatted_number} všeček"
+          two: "%{formatted_number} všečka"
+          few: "%{formatted_number} všečke"
+          other: "%{formatted_number} všečkov"
       private_messages: "Zasebna sporočila"
       upcoming_changes:
         for_user:
@@ -3054,6 +3081,7 @@ sl:
     category:
       none: "(brez kategorije)"
       all: "Vse kategorije"
+      choose: "Kategorija…"
       edit: "Uredi"
       edit_dialog_title: "Uredi: %{categoryName}"
       view: "Poglej teme v kategoriji"

@@ -705,21 +705,6 @@ fr:
       body: |
         Votre demande à rejoindre le groupe @%{group_name} a été acceptée et vous êtes désormais membre.
   education:
-    until_posts:
-      one: "%{count} message"
-      other: "%{count} messages"
-    "new-topic": |
-      Merci de votre contribution à %{site_name} !
-
-      Avant de publier, veuillez sélectionner une catégorie ou une étiquette pour regrouper ce sujet avec les discussions connexes afin que les autres utilisateurs puissent le retrouver facilement.
-
-      Pour obtenir plus d'astuces et de conseils sur la façon de participer à notre communauté, [consultez les règles de la communauté] (%{base_path}/guidelines).
-    "new-reply": |
-      Merci de votre contribution à %{site_name} !
-
-      Souvenez-vous que nous sommes des personnes réelles. Faites preuve de bienveillance à l'égard des autres membres de votre communauté.
-
-      Pour obtenir plus d'astuces et de conseils sur la façon de participer à notre communauté, [consultez les règles de la communauté] (%{base_path}/guidelines).
     dominating_topic: Vous avez publié beaucoup de choses dans ce sujet ! Envisagez de donner aux autres utilisateurs la possibilité de participer également.
     get_a_room:
       one: Vous avez répondu une fois à @%{reply_username}, saviez-vous que vous pouvez lui envoyer un message privé à la place ?
@@ -736,6 +721,8 @@ fr:
         featured_link: "Lien à la une"
         category_id: "Catégorie"
       post:
+        raw: "Corps"
+      post_localization:
         raw: "Corps"
       user_profile:
         bio_raw: "À propos de moi"
@@ -1855,7 +1842,6 @@ fr:
     allow_duplicate_topic_titles: "Autoriser la création de sujets ayant des titres identiques."
     allow_duplicate_topic_titles_category: "Autoriser les sujets ayant des titres identiques ou en double si la catégorie est différente. {{setting:allow_duplicate_topic_titles}} doit être désactivé."
     unique_posts_mins: "Combien de temps avant qu'un utilisateur puisse publier le même contenu à nouveau"
-    educate_until_posts: "Lors de la rédaction des (n) premiers nouveaux sujets de l'utilisateur, afficher le panneau d'aide à la saisie."
     title: "Le nom de ce site. Visible pour tous les visiteurs, y compris les utilisateurs anonymes. Notez que la modification de ce titre peut envoyer une invite aux utilisateurs de la PWA leur demandant de mettre à jour ou de désinstaller l'application."
     site_description: "Décrivez ce site en une phrase. Visible par tous les visiteurs, y compris les utilisateurs anonymes."
     short_site_description: "Brève description en quelques mots. Visible par tous les visiteurs, y compris les utilisateurs anonymes."
@@ -2198,7 +2184,6 @@ fr:
     composer_media_optimization_image_resize_dimensions_threshold: "Largeur d'image minimale pour déclencher le redimensionnement côté client"
     composer_media_optimization_image_resize_width_target: "Les images dont la largeur est supérieure à {{setting:composer_media_optimization_image_resize_dimensions_threshold}} seront redimensionnées à cette largeur. La valeur doit être supérieure ou égale à {{setting:composer_media_optimization_image_resize_dimensions_threshold}}."
     composer_media_optimization_image_encode_quality: "Qualité d'encodage JPG utilisée dans le processus de réencodage."
-    composer_media_optimization_image_convert_enabled: "Active la conversion côté client des images JXL, HEIC et GIF animées avant leur téléversement. Les images JXL et HEIC sont converties au format JPEG, et les GIF animés dépassant le seuil sont convertis au format WEBP animé."
     composer_media_optimization_gif_conversion_threshold: "Taille minimale d'un fichier GIF, en octets, pour déclencher sa conversion côté client au format WEBP animé."
     video_conversion_enabled: "Activez la conversion vidéo pour les fichiers vidéo téléversés. Cela permet de convertir les vidéos dans des formats compatibles avec le Web."
     video_conversion_service: "Le service de conversion vidéo à utiliser pour traiter les vidéos téléversées."

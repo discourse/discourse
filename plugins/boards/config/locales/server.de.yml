@@ -5,7 +5,69 @@
 # https://translate.discourse.org/
 
 de:
+  discourse_workflows:
+    errors:
+      create_board_column:
+        board_not_found: "Das Board für diese Spalte konnte nicht gefunden werden."
+        forbidden: "Der Benutzer, der den Workflow ausführt, hat keine Berechtigung, dieses Board zu verwalten."
+        invalid_params: "Board-Spalte konnte nicht erstellt werden: %{errors}"
+        failed: "Die Board-Spalte konnte nicht erstellt werden."
+      create_board:
+        forbidden: "Board konnte nicht erstellt werden: %{policy_reason}"
+        invalid_params: "Board konnte nicht erstellt werden: %{errors}"
+        acl_failed: "Die Zugriffsberechtigungen des Boards konnten nicht erstellt werden. Überprüfe die ausgewählten Gruppen und Berechtigungen."
+        failed: "Das Board konnte nicht erstellt werden."
+  site_settings:
+    boards_enabled: "Organisiere Themen und einfache eigenständige „Floater“-Karten in konfigurierbaren Kanban-Boards und -Spalten mit Drag-and-drop, jeweils mit einer speziell dafür entwickelten Verwaltungsoberfläche und Zugriffskontrolle pro Board. Rufe <a href='%{base_path}/boards'>/boards</a> auf, um loszulegen."
+    boards_manage_board_allowed_groups: "Gruppen, die Boards erstellen und konfigurieren dürfen."
+  access_control_list:
+    errors:
+      "Boards::Board_user_will_lose_permission": "Wenn du diese Änderung vornimmst, verlierst du die Berechtigung, dieses Board zu verwalten. Fortsetzen?"
+      "Boards::Board_user_will_lose_permission_on_create": "Wenn du dieses Board mit diesen Berechtigungen erstellst, kannst du es nicht verwalten. Fortsetzen?"
   boards:
+    board:
+      errors:
+        acl_update_failed: "Board-Berechtigungen konnten nicht aktualisiert werden."
+        acl_create_failed: "Board-Berechtigungen konnten nicht erstellt werden."
+    errors:
+      too_many_acl: "Du kannst höchstens %{max} Board-Berechtigungen gleichzeitig festlegen."
+      too_many_owner_user_ids: "Du kannst höchstens %{max} Board-Besitzer gleichzeitig festlegen."
+      slug_unavailable: "Dieser Board-Slug wird bereits verwendet. Bitte wähle einen anderen Slug."
+      board_not_found: "Board nicht gefunden"
+      board_read_forbidden: "Du hast keine Berechtigung, dieses Board anzuzeigen"
+      board_create_forbidden: "Du hast keine Berechtigung, Boards zu erstellen"
+      board_write_forbidden: "Du hast keine Berechtigung, dieses Board zu bearbeiten"
+      board_manage_forbidden: "Du hast keine Berechtigung, dieses Board zu verwalten"
+      column_not_found: "Spalte nicht gefunden"
+      column_move_out_of_bounds: "Die Spalte kann nicht weiter in diese Richtung verschoben werden"
+      card_not_found: "Karte nicht gefunden"
+      notes_too_long:
+        one: "Notizen dürfen nicht länger als %{count} Zeichen sein."
+        other: "Notizen dürfen nicht länger als %{count} Zeichen sein."
+      invalid_card_type: "Ungültiger Kartentyp"
+      unknown_group_ids: "Unbekannte Gruppen-IDs: %{group_ids}"
+      unknown_category_ids: "Unbekannte Kategorie-IDs: %{category_ids}"
+      unknown_tag_ids: "Unbekannte Schlagwort-IDs: %{tag_ids}"
+      topic_covered_by_filter: "Dies ist die einzige Karte für dieses Thema auf dem Board und sie entspricht den Filtern des Boards, daher kann sie nicht entfernt werden."
+      category_definition_topic: "Themen zur Kategoriedefinition können nicht zu einem Board hinzugefügt werden."
+      topic_already_in_column: "Dieses Thema hat bereits eine Karte in dieser Spalte."
+      invalid_assignee: "Es konnte kein Benutzer oder keine Gruppe mit dem Namen „%{name}“ gefunden werden."
+      topic_does_not_match_constraints: "Dieses Thema entspricht nicht den Einschränkungen des Boards für Kategorien und Schlagwörter."
+      unknown_tag_name: "Unbekanntes Schlagwort: „%{tag_name}“"
+      unknown_tag_names: "Unbekannte Schlagwörter: %{tag_names}"
+      cannot_assign: "Du hast keine Berechtigung zum Zuweisen."
+      assignment_carry_over_failed: "Die Zuweisung der Karte konnte nicht auf das Thema übertragen werden."
+      cannot_use_same_tag_multiple_times: "Du kannst dasselbe Schlagwort (%{tag_name}) nicht mehrfach für Spalten im selben Board verwenden."
+      cannot_reorder_recency_column: "Karten in nach Aktualität sortierten Spalten können nicht neu angeordnet werden."
+      invalid_column_sort: "Ungültige Spaltensortierung: %{sort}"
     onebox:
+      archived: "Archiviertes Board"
+      inline_to_card: "Karte „%{card_name}“ auf Board „%{board_name}“"
+      inline_to_board: "Board „%{board_name}“"
       created_by: "Erstellt von %{username}"
+      column_count:
+        one: "%{count} Spalte"
+        other: "%{count} Spalten"
+      board: "Board"
+      card: "Board-Karte"
       updated_by: "Aktualisiert von %{username}"

@@ -10,6 +10,8 @@ uk:
       title: "Політика"
       accepted_tooltip: "Користувачі, які прийняли цю політику"
       not_accepted_tooltip: "Користувачі, які не прийняли цю політику"
+      accepted: "Схвалено"
+      accepted_count: "Прийнято: %{count}"
       accept_policy: "Прийняти політику"
       revoke_policy: "Відкликати політику"
       edit_reason: "Налаштування політик змінено"

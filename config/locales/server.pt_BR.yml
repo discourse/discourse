@@ -668,21 +668,6 @@ pt_BR:
       body: |
         Seu pedido para entrar no @%{group_name} foi aceito e agora você é um membro.
   education:
-    until_posts:
-      one: "%{count} postagem"
-      other: "%{count} postagens"
-    "new-topic": |
-      Agradecemos sua contribuição para o %{site_name}!
-
-      Antes de postar, selecione uma categoria ou etiquetas para agrupar este tópico nas discussões relacionadas e facilitar a identificação.
-
-      Para obter mais dicas e conselhos sobre como participar da nossa comunidade, [confira as diretrizes da nossa comunidade](%{base_path}/guidelines).
-    "new-reply": |
-      Agradecemos sua contribuição para o %{site_name}!
-
-      Lembre-se: somos pessoas reais. Seja gentil com os outros membros da nossa comunidade.
-
-      Para obter mais dicas e conselhos sobre como participar da nossa comunidade, [confira as diretrizes da nossa comunidade](%{base_path}/guidelines).
     dominating_topic: Você postou muito neste tópico! Considere dar às outras pessoas uma chance para elas também participarem.
     get_a_room:
       one: Você respondeu a %{reply_username} vez, sabia que poderia ter enviado uma mensagem pessoal em vez de fazer isso?
@@ -699,6 +684,8 @@ pt_BR:
         featured_link: "Link em destaque"
         category_id: "Categoria"
       post:
+        raw: "Corpo"
+      post_localization:
         raw: "Corpo"
       user_profile:
         bio_raw: "Sobre mim"
@@ -1749,7 +1736,6 @@ pt_BR:
     allow_uncategorized_topics: "Permitir criação de tópicos sem categoria. AVISO: se existe algum tópico sem categoria, você deve movê-los para uma categoria antes de desativar esta opção."
     allow_duplicate_topic_titles: "Permitir tópicos com títulos duplicados e idênticos."
     unique_posts_mins: "Com quantos minutos de antecedência um(a) usuário(a) pode criar uma postagem com o mesmo conteúdo outra vez"
-    educate_until_posts: "Quando o(a) usuário(a) começa a digitar suas primeiras (n) postagens novas, exiba o pop-up com o painel instrutivo do novo(a) usuário(a) no compositor."
     title: "O nome deste site. Visível para todos os visitantes, inclusive usuários anônimos. Observe que a alteração deste título poderá enviar uma notificação aos usuários do PWA solicitando que atualizem ou desinstalem o aplicativo."
     site_description: "Descreva este site em uma frase. Visível para todos os visitantes, incluindo usuários anônimos."
     short_site_description: "Breve descrição em poucas palavras. Visível para todos os visitantes, incluindo usuários anônimos."

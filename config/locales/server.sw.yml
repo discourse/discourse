@@ -263,10 +263,6 @@ sw:
       staff: "Wasaidizi"
     request_membership_pm:
       title: "Ombi la Uanachama wa @%{group_name}"
-  education:
-    until_posts:
-      one: "%{count} chapisho"
-      other: "%{count} machapisho"
   activerecord:
     attributes:
       category:
@@ -275,6 +271,8 @@ sw:
         title: "Kichwa cha Habari"
         category_id: "Kategoria"
       post:
+        raw: "Mwili"
+      post_localization:
         raw: "Mwili"
       user_profile:
         bio_raw: "Kuhusu Mimi"
@@ -856,7 +854,6 @@ sw:
     allow_uncategorized_topics: "Ruhusu mada zitengenezwe bila kategoria. ONYO: Kama kuna mada ambazo hazina kategoria, itakubidi uziweke kwenye kategoria kabla ya kuzima hii."
     allow_duplicate_topic_titles: "Ruhusu mada zenye vichwa vya habari vinavyofanana au vinavyojirudia."
     unique_posts_mins: "Dakika ngapi zipite kabla mtumiaji ajachapisha mada yenye maandishi yale yale tena."
-    educate_until_posts: "Mtumiaji akianza kuandika machapisho mapya (n), onyesha paneli ya ufundishaji kwenye sehemu ya kuandika maneno."
     editing_grace_period: "Kwa sekundi (n) baada ya kuchapisha, uhariri hautatengeneza nakala mpya kwenye historia ya chapisho."
     staff_edit_locks_post: "Machapisho hayataweza kufanyiwa uhariri kama yakihaririwa na wafanyakazi"
     delete_removed_posts_after: "Machapisho yaliyofutwa na mwandishi yataondolewa baada ya masaa (n). Kama ikiwaset kwenye 0, machapisho yataondolewa hapo hapo."

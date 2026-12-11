@@ -345,6 +345,8 @@ zh_CN:
           handled: "已处理"
         blocked:
           needs_input: "需要更多的信息。 打开要审核的项目。"
+          must_claim: "尚未认领。打开项目以认领其主题并申请。"
+          claimed_by_other: "已被其他用户认领。打开物品查看详情。"
       dsa_classification:
         suggest: "通过 AI 提出建议"
         suggested_by_ai: "由 AI 建议"
@@ -390,10 +392,23 @@ zh_CN:
           tool_ref: "工具"
           llm_model_id: "LLM 模型"
           arguments: "参数"
+          loading_arguments: "正在加载工具参数…"
           list_item: "列表条目"
           add_list_item: "添加条目"
+          remove_list_item: "移除项目"
+          invalid_json: "在执行此步骤之前，请修复或还原 JSON。"
+          revert_json: "撤销 JSON 编辑"
+          json_arguments: "参数以 JSON 格式提供"
+          json_arguments_description: "请以 JSON 对象的形式输入此工具的参数，使用下面列出的确切键。"
+          invalid_arguments: "已保存的参数不是对象。清除它们即可编辑单个参数。"
+          clear_arguments: "清除参数"
+          stale_argument: "已保存的参数“%{name}”不在工具的当前签名中。"
+          remove_argument: "移除参数"
+          true_value: "True"
+          false_value: "False"
         mcp_tool:
           mcp_server_id: "MCP 服务器"
+          mcp_server_id_description: "参数将使用该服务器配置的凭据（如果有）发送到该服务器。"
           tool_name: "工具"
           arguments: "参数"
         classify:
@@ -475,6 +490,21 @@ zh_CN:
             chat_direct_messages: "聊天消息"
             chat_channel_mentions: "聊天 @mentions"
             none: "不可用"
+        status_notes:
+          no_languages: "未选择任何语言"
+          no_llm: "暂无语言模型"
+          hidden_from_readers: "对读者隐藏"
+          no_image_generation_tool: "添加工具"
+          no_embedding_model: "添加模型"
+          no_embedding_model_selected: "未选择型号"
+          missing: "缺失： %{items}"
+        setup_items:
+          app_id: "应用程序 ID"
+          public_key: "公钥"
+          allowed_servers: "允许的服务器"
+          agent: "拥有机器人用户的代理"
+        agentless_notes:
+          forum_search: "论坛搜索，无人工智能模型"
         toggle: "启用 %{name}"
         set_up: "设置"
         no_llm: "未选择 LLM"
@@ -500,6 +530,7 @@ zh_CN:
           enabled: "已启用"
           not_enabled: "未启用"
         filters:
+          all: "任何状态"
           text: "搜索功能、代理、模型或群组……"
           no_results: "找不到符合您的筛选条件的功能。"
           reset: "重置"
@@ -548,7 +579,13 @@ zh_CN:
             ask_ai_reports: "询问 AI 报告"
         embeddings:
           name: "嵌入向量"
+          description: "通过含义查找内容。支持相关主题和人工智能搜索。"
           related_topics: "相关话题"
+          semantic_search: "AI搜索结果"
+          quick_search: "AI快速搜索结果"
+          hyde: "更优的搜索查询（HyDE）"
+          add_model: "添加嵌入模型"
+          no_models: "首先你需要一个嵌入模型。"
           setting_groups:
             model_settings: "模型设置"
             related_topics: "相关话题"
@@ -561,6 +598,7 @@ zh_CN:
             settings: "基本设置"
         discord:
           name: "Discord 集成"
+          description: "允许人们通过 Discord 搜索此论坛"
           search: "Discord 搜索"
           setting_groups:
             settings: "基本设置"
@@ -598,6 +636,11 @@ zh_CN:
             automation: "自动化"
             agents: "智能体"
         review_queue:
+          name: "查看队列建议"
+          description: "使用决策模型为新的审查项目提出工作人员行动建议。"
+          add_model: "添加决策模型"
+          no_models: "添加决策模型以开始生成评论队列建议。"
+          reviewable_action: "建议进行审查操作"
           setting_groups:
             settings: "设置"
         image_caption:
@@ -638,19 +681,77 @@ zh_CN:
         description: "自动将论坛上的所有内容翻译成用户的首选语言"
         sections:
           languages: "语言"
+          scope: "要翻译什么"
+          backfill: "现有内容"
+          readers: "读者"
+          agents: "代理和模型"
           advanced: "高级"
+        hidden_from_readers: '翻译已生成，但对读者隐藏。请更新<a href="#ai-translations-readers">读者设置</a>以使其可见。'
+        more_language_settings: "更多语言设置"
+        waiting_for_languages: "翻译功能已开启，但只有选择至少一种语言后才会进行翻译。"
         settings:
+          content_localization_supported_locales:
+            label: "翻译成"
           ai_translation_category_scope:
             label: "类别"
+            description: "要翻译哪些类别？私人消息单独设置。"
+          ai_translation_categories:
+            label: "选定类别"
+            description: "以上列出的类别包括或排除在外。"
           ai_translation_personal_messages:
             label: "个人信息"
+            description: "需要翻译哪些个人信息？"
             choices:
               none: "无"
+              group: "仅限群组消息"
               all: "所有"
+          ai_translation_include_bot_content:
+            label: "翻译机器人撰写的内容"
+            description: "同时翻译机器人账号发布的帖子。"
+          ai_translation_backfill_start_date:
+            label: "自……以来翻译现有内容"
+            description: "在此日期（UTC）之后创建的帖子和主题将在后台自动翻译。留空则仅翻译新内容。"
+          ai_translation_backfill_hourly_rate:
+            label: "每小时现有内容"
+            description: "每小时要翻译的现有帖子和主题数量。设置为 0 可暂停。"
+          content_localization_enabled:
+            label: "向读者显示译文"
+            description: "当有翻译版本时，读者可以看到他们首选语言的内容。"
           content_localization_language_switcher:
+            label: "语言切换器"
+            description: "谁可以从标题中选择一种语言。"
             choices:
               none: "没有人"
+              anonymous: "匿名访客"
               all: "所有人"
+          set_locale_from_param:
+            label: "语言链接"
+            description: "任何人都可以通过在地址中添加语言来打开该语言的页面，例如 ?tl=es。"
+          content_localization_crawler_param:
+            label: "让搜索引擎索引翻译内容"
+            description: "向跟踪语言链接的搜索引擎提供翻译后的内容。"
+          content_localization_use_default_locale_when_unsupported:
+            label: "回退到默认语言"
+            description: "如果读者未在上方选择语言，则他们看到的将是网站默认语言的内容。"
+          ai_translation_locale_detector_agent:
+            label: "语言检测代理"
+            description: "检测内容是用哪种语言编写的。"
+          ai_translation_locale_detector_decision_model:
+            label: "语言检测决策模型"
+            description: "在向语言检测代理询问之前，先检测出它能够准确识别的语言。留空则仅使用代理。"
+          ai_translation_post_raw_translator_agent:
+            label: "帖子翻译代理"
+            description: "翻译帖子。"
+          ai_translation_topic_title_translator_agent:
+            label: "主题标题翻译代理"
+            description: "翻译主题标题。"
+          ai_translation_short_text_translator_agent:
+            label: "短文本翻译代理"
+            description: "翻译类别、标签和其他短文本。"
+          ai_translation_verbose_logs:
+            label: "详细日志"
+            description: "编写详细的翻译作业日志以便进行故障排除。"
+        settings_save_error: "部分设置无法保存。请查看以下错误信息。"
         max_locales_reached: "您最多只能选择 %{max} 种语言。"
         locale_count: "%{count}/%{max} 已选择"
         cached_results_notice: "正在显示自 %{relative_time} 起的缓存结果。"
@@ -963,6 +1064,8 @@ zh_CN:
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
+        automatic_image_tools: "自动使用所有已启用的图像生成工具"
+        no_image_tools: "未启用图像生成工具。"
         new_bot_option:
           label: "AI 智能体"
           description: "创建机器人及其语言模型、提示、工具和权限。"
@@ -979,11 +1082,15 @@ zh_CN:
           fewer: "显示部分"
         tools_modal:
           configured_status: "已配置"
+          description: "描述"
           group: "群组"
           tool: "工具"
           selected: "已选择 (%{count})"
           all_groups: "所有群组"
           group_count: "%{name} (%{count})"
+          selected_count_label: "所选"
+          mcp_server_assigned: "已指定"
+          mcp_server_unassigned: "已取消指定"
           configure: "配置"
           back: "返回工具"
         native_tools_help: "启用“始终使用默认语言模型”且所选默认语言模型支持提供商原生工具时，这些工具（例如网络搜索或页面获取）将显示。"
@@ -999,16 +1106,6 @@ zh_CN:
         subagent_self: "一个代理不能将自身选为子代理"
         subagents_not_found: "所选子代理 ID 不存在： %{ids}"
         subagent_tool_collision: "拥有子代理的代理无法配置名为 spawn_agent 的工具。"
-        mcp_server_tools_help: "所选 MCP 服务器默认会公开所有工具。您可以针对每个智能体筛选工具，以减少 token 使用量并专注于特定工具。"
-        mcp_server_tool_count:
-          other: "%{count} 个工具"
-        mcp_server_enabled_tool_count:
-          other: "%{count} 工具已启用"
-        mcp_server_all_tools_enabled: "所有工具均已启用"
-        mcp_server_enabled_tools:
-          other: "%{count} 个工具已启用，共 %{total} 个"
-        mcp_server_choose_tools: "选择工具"
-        mcp_server_edit_tools: "编辑工具"
         tool_strategies:
           all: "应用于所有回复"
           replies:
@@ -1065,18 +1162,6 @@ zh_CN:
         mcp_server_cost_value:
           other: "~%{tokens} token，%{count} 个工具"
         mcp_server_tokens_only: "~%{tokens} token"
-        mcp_tools_modal:
-          title: "%{name} 个工具"
-          summary: "默认情况下，此智能体可以使用此服务器上的所有工具。选择较小的工具集可以限制访问权限并降低请求成本。"
-          filter_placeholder: "筛选工具"
-          select_all: "全选"
-          clear_all: "全部清除"
-          selection_summary:
-            other: "已选择 %{count} 个工具，共 %{total} 个"
-          empty: "没有工具符合此筛选条件。"
-        tool_severity_medium: "中等容量"
-        tool_severity_high: "高容量"
-        tool_severity_too_many: "工具过多"
         tool_tokens_warning: "过多的工具会占用宝贵的对话内存，从而降低 AI 的性能。请考虑移除非必要的工具。"
         tool_count_warning: "每个工具的定义都会在每次请求时发送给模型。工具过多会增加 token 的使用量，并可能使模型感到困惑，从而导致工具选择质量下降。因此，请仅保留此智能体实际需要的工具。"
         forced_tools: "强制工具"
@@ -1312,6 +1397,7 @@ zh_CN:
           cloudflare-clef: "Cloudflare 在 Workers AI 上开发的开源多模态决策模型"
           cloudflare-clef-flash: "Workers AI 上的 Clef 的更小、更快的版本"
           gpt-6-luna: "OpenAI 的决策模型基于 Decisions API，并支持图像处理。"
+          gemini-decision-1: "Google 基于 Gemini Decisions API 的决策模型，支持图像处理。"
         display_name: "名称"
         model: "模型"
         provider: "提供商"
@@ -1335,6 +1421,7 @@ zh_CN:
           typesafe: "类型安全"
           open_ai: "OpenAI决策"
           CDCK: "CDCK"
+          gemini: "Gemini 决策"
       mcp_servers:
         short_title: "MCP 服务器"
         new: "新 MCP 服务器"
@@ -1855,6 +1942,8 @@ zh_CN:
       ai_bot:
         title: "AI 机器人"
         agent_menu_heading: "智能体"
+        model_menu_heading: "语言模型"
+        manage_language_models: "管理语言模型"
         pm_warning: "版主会定期监控 AI 聊天机器人消息。"
         cancel_streaming: "停止回复"
         try_again: "重试"
@@ -1922,12 +2011,14 @@ zh_CN:
             "1": "Mixtral-8x7B V0.1"
         conversations:
           tab_label: "AI"
+          new_conversation: "新的AI对话"
           homepage_option: "AI 机器人对话"
           preview:
             title: "登录后提问"
             body: "从人工智能获取答案，并将您的对话保存在此处以便日后继续查看。"
           header: "我能帮上什么忙？"
           submit: "提交问题"
+          disclaimer: "AI 可以犯错误。验证重要信息。"
           placeholder: "提问…"
           new: "新问题"
           min_input_length_message:
@@ -1999,6 +2090,8 @@ zh_CN:
         related_replies:
           other: "%{count} 条回复"
         answer_label: "AI 答案"
+        cached_answer: "根据您之前的搜索（%{age}）"
+        refresh_answer: "生成新答案"
         follow_up_label: "提出后续问题"
         follow_up_placeholder: "提出后续问题…"
         ask: "提问"
@@ -2010,6 +2103,7 @@ zh_CN:
           topics: "话题"
           this_topic: "话题"
           messages: "消息"
+          answer_ready: "答案已准备好"
           no_answer: "未找到人工智能答案"
         no_keyword_matches: "未找到匹配的关键词。"
         no_answer: "AI 没能找到一个明确的答案。 %{askLink}"

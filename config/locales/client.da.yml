@@ -17,6 +17,9 @@ da:
         close: "Luk"
       fold:
         to: "til"
+      liquid:
+        sections:
+          tags: "tags"
     user_api_key:
       authorize: "Autoriser"
       deny: "Annuller"
@@ -38,6 +41,7 @@ da:
         access_permission_editor: "Redaktør"
         access_permission_owner: "Ejer"
         access_permission_remove: "Fjern"
+        grantee_removed: "Fjernede %{name}"
     number:
       format:
         separator: "."
@@ -239,7 +243,7 @@ da:
       pt:
         name: Portugisisk
       pt_BR:
-        name: Portugisisk
+        name: Brasiliansk portugisisk
       ro:
         name: Rumænsk
       ru:
@@ -1283,6 +1287,23 @@ da:
         rate_limit_error: "Kontoarkiver kan downloades én gang om dagen, prøv venligst igen i morgen."
       new_private_message: "Ny Besked"
       private_message: "Besked"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Besøg"
+        visit_days:
+          one: "%{formatted_number} dag"
+          other: "%{formatted_number} dage"
+        replies: "Svar"
+        more_groups: "+%{count} mere"
+        trust_level: "Tillidsniveau"
+        featured_topic_replies:
+          one: "%{formatted_number} svar"
+          other: "%{formatted_number} svar"
+        featured_topic_likes:
+          one: "%{formatted_number} synes om"
+          other: "%{formatted_number} synes om"
       private_messages: "Beskeder"
       upcoming_changes:
         for_user:
@@ -3528,6 +3549,7 @@ da:
     category:
       none: "(ingen kategori)"
       all: "Alle kategorier"
+      choose: "Kategori…"
       edit: "Rediger"
       edit_title: "Rediger denne kategori"
       edit_dialog_title: "Rediger: %{categoryName}"

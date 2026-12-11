@@ -15,6 +15,10 @@ pt:
         close: "Fechar"
       fold:
         to: "para"
+      liquid:
+        sections:
+          tags: "etiquetas"
+          filters: "Filtros"
     user_api_key:
       authorize: "Autorizar"
       deny: "Cancelar"
@@ -35,6 +39,7 @@ pt:
         access_permission_editor: "Editor"
         access_permission_owner: "Dono(a)"
         access_permission_remove: "Remover"
+        grantee_removed: "Removeu %{name}"
     number:
       format:
         separator: "."
@@ -1358,6 +1363,22 @@ pt:
         rate_limit_error: "Os arquivos da conta podem ser transferidos uma vez por dia, por favor, tente novamente amanhã."
       new_private_message: "Nova Mensagem"
       private_message: "Mensagem"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Visitas"
+        visit_days:
+          one: "%{formatted_number} dia"
+          other: "%{formatted_number} dias"
+        replies: "Respostas"
+        more_groups: "+%{count} mais"
+        featured_topic_replies:
+          one: "%{formatted_number} resposta"
+          other: "%{formatted_number} respostas"
+        featured_topic_likes:
+          one: "%{formatted_number} gosto"
+          other: "%{formatted_number} gostos"
       private_messages: "Mensagens"
       upcoming_changes:
         for_user:
@@ -3916,6 +3937,7 @@ pt:
     category:
       none: "(sem categoria)"
       all: "Todas as categorias"
+      choose: "Categoria…"
       edit: "Editar"
       edit_title: "Editar esta categoria"
       edit_dialog_title: "Editar: %{categoryName}"

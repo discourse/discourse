@@ -20,6 +20,10 @@ fi:
         go: "Siirry"
       fold:
         to: "-"
+      liquid:
+        sections:
+          tags: "tunnisteet"
+          filters: "Suodattimet"
     user_api_key:
       authorize: "Anna käyttöoikeus"
       deny: "Peruuta"
@@ -41,6 +45,7 @@ fi:
         access_permission_editor: "Muokkaaja"
         access_permission_owner: "Isäntä"
         access_permission_remove: "Poista"
+        grantee_removed: "Poistettiin %{name}"
     number:
       format:
         separator: ","
@@ -246,7 +251,7 @@ fi:
       pt:
         name: Portugali
       pt_BR:
-        name: Portugali
+        name: Brasilianportugali
       ro:
         name: Romania
       ru:
@@ -1361,6 +1366,23 @@ fi:
         rate_limit_error: "Tiliarkiston voi ladata kerran vuorokaudessa. Yritä huomenna uudelleen."
       new_private_message: "Uusi viesti"
       private_message: "Viesti"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Vierailuja"
+        visit_days:
+          one: "%{formatted_number} päivä"
+          other: "%{formatted_number} päivää"
+        replies: "Vastaukset"
+        more_groups: "+%{count} muuta"
+        trust_level: "Luottamustaso"
+        featured_topic_replies:
+          one: "%{formatted_number} vastaus"
+          other: "%{formatted_number} vastausta"
+        featured_topic_likes:
+          one: "%{formatted_number} tykkäys"
+          other: "%{formatted_number} tykkäystä"
       private_messages: "Viestit"
       upcoming_changes:
         for_user:
@@ -4104,6 +4126,7 @@ fi:
     category:
       none: "(ei aluetta)"
       all: "Kaikki alueet"
+      choose: "Alue…"
       edit: "Muokkaa"
       edit_title: "Muokkaa tätä aluetta"
       edit_dialog_title: "Muokkaa: %{categoryName}"

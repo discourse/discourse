@@ -405,6 +405,8 @@ pl_PL:
         errors:
           decision_model_not_found: "Nie znaleziono modelu decyzyjnego o identyfikatorze %{id}"
           classify_failed: "Model decyzyjny '%{decision_model}' nie mógł odpowiedzieć: %{error}"
+          invalid_question_name: "„%{name}” nie może być użyte jako nazwa pytania, ponieważ w dalszych krokach będzie ono używane do odwoływania się do odpowiedzi. Używaj tylko liter, cyfr i podkreśleń, rozpoczynając od litery."
+          invalid_question_name_with_suggestion: "„%{name}” nie może być użyte jako nazwa pytania, ponieważ w dalszych krokach będzie ono używane do odwoływania się do odpowiedzi. Używaj tylko liter, cyfr i podkreśleń, na przykład „%{suggestion}”."
       uploads:
         not_found: "Nie znaleziono przesłania %{upload_id}"
         not_visible: "%{username} nie można zobaczyć przesłania %{upload_id}"
@@ -415,6 +417,20 @@ pl_PL:
         skipped: "Przesłanie %{upload_id} (%{filename}) nie zostało wysłane: %{message}"
     tools:
       custom_name: "%{name} (niestandardowe)"
+      api_run_failed: "Niestandardowe narzędzie AI nie mogło zostać ukończone."
+      catalog_names:
+        change_topic_category: "Zmień kategorię tematu"
+        change_topic_tags: "Zmień tagi tematu"
+        create_category: "Utwórz kategorię"
+        create_tag: "Utwórz tag"
+        delete_category: "Usuń kategorię"
+        edit_category: "Aktualizuj kategorię"
+        edit_tag: "Zaktualizuj tag"
+        find_category: "Znajdź kategorie"
+        get_category: "Pobierz ustawienia kategorii"
+        list_categories: "Wymień kategorie"
+        list_tags: "Wymień tagi"
+        set_category_permissions: "Ustaw uprawnienia kategorii"
       presets:
         browse_web_jina:
           name: "Przeglądaj sieć (jina.ai)"
@@ -645,6 +661,7 @@ pl_PL:
         no_user_for_agent: "Wybrany agent AI nie ma żadnego użytkownika konwersacji"
         target_unavailable: "Nie możesz już odpowiadać w tej konwersacji"
       reply_error: "Przepraszamy, wygląda na to, że nasz system napotkał nieoczekiwany problem podczas próby udzielenia odpowiedzi.\n\n[details='Szczegóły błędu']\n%{details}\n[/details]"
+      tool_discovery_failed: "Nie udało mi się dokończyć tej odpowiedzi za pomocą dostępnych narzędzi. Spróbuj ponownie."
       context_preparation_error: "Nie udało mi się bezpiecznie przygotować tej konwersacji bez utraty historii (%{reason}). Proszę spróbować ponownie. Jeśli problem będzie się powtarzał, rozpocznij nową konwersację z potrzebnym kontekstem, zmniejsz ostatnie żądanie lub dane wyjściowe narzędzia albo użyj modelu z większym oknem kontekstowym."
       default_pm_prefix: "[PW bota AI bez tytułu]"
       thinking: "Myślenie"
@@ -1026,7 +1043,9 @@ pl_PL:
           help: "Umożliwia modelowi pisanie i uruchamianie kodu Python w piaskownicy dostawcy, gdy agent jest wymuszony do obsługiwanego Gemini LLM."
       tool_summary:
         load_admin_tools: "Narzędzia do administrowania obciążeniem"
+        tool_discovery: "Znajdź i załaduj narzędzia"
         theme_app_handoff: "Sprawdzanie, jak tworzyć motywy za pomocą aplikacji AI"
+        connect_ai_app: "Sprawdzanie sposobu podłączenia aplikacji AI"
         install_popular_theme: "Zainstaluj motyw"
         enable_mcp_theme_access: "Pozwól aplikacjom AI tworzyć motywy"
         load_discourse_website_page: "Załaduj stronę internetową Discourse"
@@ -1043,6 +1062,7 @@ pl_PL:
         random_picker: "Losowy selektor"
         categories: "Wymień kategorie"
         find_category: "Znajdź kategorię"
+        get_category: "Pobierz kategorię"
         users: "Wyświetl użytkowników"
         flag_post: "Oflaguj post"
         close_topic: "Zamknij temat"
@@ -1100,7 +1120,9 @@ pl_PL:
         researcher_dry_run: "Przygotowywanie badań"
       tool_help:
         load_admin_tools: "Załaduj narzędzia administracyjne potrzebne do realizacji żądania."
+        tool_discovery: "Znajdź i załaduj wybrane narzędzia dla bieżącej odpowiedzi."
         theme_app_handoff: "Wyjaśnij, jak tworzyć motywy za pomocą aplikacji AI za pośrednictwem serwera MCP"
+        connect_ai_app: "Wyjaśnij, jak połączyć własną aplikację AI z tą witryną za pośrednictwem serwera MCP"
         install_popular_theme: "Zainstaluj gotowy motyw obsługiwany przez Discourse bez jego udostępniania"
         enable_mcp_theme_access: "Pozwól aplikacjom AI tworzyć motywy za pośrednictwem serwera MCP"
         load_discourse_website_page: "Załaduj nazwaną stronę z oficjalnej witryny Discourse"
@@ -1117,6 +1139,7 @@ pl_PL:
         random_picker: "Wybierz losową liczbę lub losowy element listy"
         categories: "Wyświetl wszystkie publicznie widoczne kategorie na forum"
         find_category: "Znajdź kategorię według nazwy, w tym kategorie prywatne, wraz z uprawnieniami"
+        get_category: "Odczytaj ustawienia kategorii, którą zarządzasz według identyfikatora"
         users: "Wyświetl użytkowników na forum"
         flag_post: "Oflaguj bieżący wpis do sprawdzenia przez zespół"
         close_topic: "Zamknij lub otwórz temat"
@@ -1173,6 +1196,7 @@ pl_PL:
         researcher: "Informacje o forum badawczym z wykorzystaniem bota AI"
       tool_description:
         load_admin_tools: "Ładowanie narzędzi administracyjnych"
+        tool_discovery: "Znajdowanie i ładowanie narzędzi dla tej odpowiedzi"
         load_discourse_website_page: "Załadowano stronę %{page_name} z oficjalnej witryny Discourse"
         read_artifact: "Odczytaj artefakt sieciowy za pomocą bota AI"
         view_image: "Przeanalizowano obraz dostępny podczas tego zadania"
@@ -1233,6 +1257,7 @@ pl_PL:
           few: "Znaleziono %{count} kategorie pasujące do „%{query}”"
           many: "Znaleziono %{count} kategorii pasujących do „%{query}”"
           other: "Znaleziono %{count} kategorii pasujących do „%{query}”"
+        get_category: "Odczytaj ustawienia kategorii"
         users:
           one: "Znaleziono %{count} użytkownika"
           few: "Znaleziono %{count} użytkowników"
@@ -1408,6 +1433,11 @@ pl_PL:
         errors:
           no_query: "Trzeba podać nazwę kategorii albo slug."
           not_allowed: "Wyszukiwanie kategorii jest dostępne tylko dla osób zarządzających kategoriami w prywatnych rozmowach."
+      get_category:
+        errors:
+          invalid_id: "Wymagany jest pozytywny identyfikator kategorii."
+          not_allowed: "Ustawienia kategorii dostępne są wyłącznie dla osób zarządzających kategoriami w prywatnej rozmowie z agentem AI."
+          not_found: "Nie odnaleziono kategorii."
       set_category_permissions:
         errors:
           unavailable: "Na tej stronie nie ma możliwości zmiany uprawnień dla kategorii."
@@ -1655,6 +1685,13 @@ pl_PL:
         theme_components: "Gotowe elementy motywu, takie jak niestandardowe linki w nagłówku: %{base_url}/admin/config/customize/components"
     mcp_app_setup:
       none: "żadne"
+      not_allowed: "Tylko administratorzy mogą tutaj podłączać własne aplikacje AI."
+      unavailable: "Podłączenie własnej aplikacji AI nie jest tutaj możliwe."
+      private_only: "Funkcja ta działa tylko w prywatnej rozmowie z asystentem, ponieważ wyświetla listę podłączonych aplikacji."
+      server_locked: "Globalne ustawienie wyłącza serwer MCP, więc nie można go tu włączyć."
+      starter_messages:
+        site_setup: "Pomóż mi skonfigurować moją witrynę Discourse pod adresem %{site_url}. Wywołaj discourse_get_setup_guide, a następnie pokaż mi plan, zanim cokolwiek zmienisz."
+        general: "Jestem administratorem witryny Discourse %{site_url}i jesteś z nią połączony. Zapytaj mnie, co chcę zrobić, a następnie pokaż mi plan, zanim cokolwiek zmienisz."
       notes:
         approved_domains: "Aplikacje mogą logować się tylko z zatwierdzonych domen (%{domains}). Jeśli strona logowania aplikacji wskazuje, że jest prywatna, dodaj jej domenę, na przykład claude.ai lub chatgpt.com, w ustawieniach MCP: %{settings_url}"
         pre_registered_only: "Aplikacje mogą się logować dopiero po zarejestrowaniu ich przez administratora w klientach MCP: %{clients_url}"

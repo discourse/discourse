@@ -227,6 +227,33 @@ describe Jobs::DiscoursePostEventBulkInvite do
             )
           end
 
+          it "reports a failed invite for a new going attendee at capacity" do
+            post_event_1.update!(max_attendees: 1)
+            Fabricate(
+              :post_event_invitee,
+              event: post_event_1,
+              user: invitee_4,
+              status: DiscourseEvents::Events::Invitee.statuses[:going],
+            )
+
+            SystemMessage.expects(:create_from_system_user).with(
+              user_1,
+              :discourse_post_event_bulk_invite_failed,
+              processed: 1,
+              failed: 1,
+              logs:
+                "[#{Time.zone.now}] Skipping '#{invitee_3.username}' due to max attendees reached",
+            )
+
+            Jobs::DiscoursePostEventBulkInvite.new.execute(
+              event_id: post_event_1.id,
+              invitees: [{ "identifier" => invitee_3.username, "attendance" => "going" }],
+              current_user_id: user_1.id,
+            )
+
+            expect(post_event_1.invitees.pluck(:user_id)).to contain_exactly(invitee_4.id)
+          end
+
           it "updates recurrence scope when a going attendee is bulk invited again at capacity" do
             post_event_1.update!(max_attendees: 1)
             invitee_klass = DiscourseEvents::Events::Invitee

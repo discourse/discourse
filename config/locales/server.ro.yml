@@ -375,11 +375,6 @@ ro:
       moderators: "Responsabil pentru a răspunde la semnalări, a modera discuțiile și a ajuta membrii cu conturile lor"
       trust_level_0: "Membrii noi cu abilități limitate, care învață normele și funcționalitatea comunității"
       trust_level_1: "Membri cu mai multă încredere, care au demonstrat un angajament inițial prin lectură și pot accesa acum mai multe funcții. Toți membrii acestui grup sunt, de asemenea, membri ai grupului trust_level_0."
-  education:
-    until_posts:
-      one: "o postare"
-      few: "%{count} postări"
-      other: "%{count} de postări"
   activerecord:
     attributes:
       category:
@@ -389,6 +384,8 @@ ro:
         featured_link: "Link promovat"
         category_id: "Categorie"
       post:
+        raw: "Corp"
+      post_localization:
         raw: "Corp"
       user_profile:
         bio_raw: "Despre mine"
@@ -1058,7 +1055,6 @@ ro:
     allow_uncategorized_topics: "Permite crearea de subiecte fără categorie. ATENȚIE: Dacă o să ai postări fără categorie, va trebui să le identifici înainte să poți dezactiva din nou această setare."
     allow_duplicate_topic_titles: "Permite subiecte cu titluri duplicat sau identice."
     unique_posts_mins: "Câte minute până ce un utilizator poate posta din nou o postare cu același conținut"
-    educate_until_posts: "Când utilizatorul începe să scrie primele (n) postări, arată panelul de instruire în spațiul pentru scris postarea."
     title: "Numele acestui site. Vizibil pentru toți vizitatorii, inclusiv utilizatorii anonimi. Reține că schimbarea acestui titlu poate trimite o solicitare utilizatorilor PWA, solicitându-le fie să actualizeze, fie să dezinstaleze aplicația."
     crawl_images: "Recuperează imaginile din URL-uri la distanță pentru a insera dimensiunile corecte de înălțime și lățime."
     download_remote_images_threshold: "Spațiul minim necesar pentru descărcarea imaginilor la distanță pe local (în procente)"

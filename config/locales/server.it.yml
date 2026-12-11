@@ -656,21 +656,6 @@ it:
       body: |
         La tua richiesta di far parte di @%{group_name} è stata accettata e ora sei un membro.
   education:
-    until_posts:
-      one: "%{count} messaggio"
-      other: "%{count} messaggi"
-    "new-topic": |
-      Grazie per aver contribuito a %{site_name}!
-
-      Prima di pubblicare, seleziona una categoria o un'etichetta per raggruppare questo argomento con discussioni correlate, così che sia più facile per gli altri trovarlo.
-
-      Per ulteriori suggerimenti e consigli sulla partecipazione alla nostra community, [consulta le nostre linee guida](%{base_path}/guidelines).
-    "new-reply": |
-      Grazie per aver contribuito a %{site_name}!
-
-      Ricorda, siamo tutte persone reali. Sii gentile con gli altri membri della community.
-
-      Per ulteriori suggerimenti e consigli sulla partecipazione alla nostra community, [consulta le nostre linee guida](%{base_path}/guidelines).
     dominating_topic: Hai scritto molto su questo argomento! Considera di dare anche ad altri l'opportunità di partecipare.
     get_a_room:
       one: Abbiamo notato che hai già risposto una volta a @%{reply_username}. Sapevi che puoi anche scambiare messaggi personali con questa persona?
@@ -688,6 +673,8 @@ it:
         category_id: "Categoria"
       post:
         raw: "Contenuto"
+      post_localization:
+        raw: "Corpo"
       user_profile:
         bio_raw: "Info su di me"
       user:
@@ -1708,7 +1695,6 @@ it:
     allow_uncategorized_topics: "Permetti la creazione di argomenti senza categoria. ATTENZIONE: se ci sono argomenti senza categoria, devi ricategorizzarli prima di disabilitare questa opzione."
     allow_duplicate_topic_titles: "Permetti più argomenti con lo stesso identico titolo."
     unique_posts_mins: "Quanti minuti prima che un utente possa creare un altro messaggio con lo stesso contenuto"
-    educate_until_posts: "Per i primi (n) messaggi di un utente, mostra la finestra a discesa con il pannello di istruzioni per nuovi utenti."
     site_description: "Descrivi questo sito con una frase. Visibile a tutti i visitatori inclusi gli utenti anonimi."
     short_site_description: "Breve descrizione in poche parole. Visibile a tutti i visitatori inclusi gli utenti anonimi."
     contact_email: "Indirizzo email di contatto del principale responsabile di questo sito. Utilizzato per notifiche cruciali, nonché visualizzato sul modulo <a href='%{base_path}/about' target='_blank'>/about</a>. Visibile agli utenti anonimi sui siti pubblici."

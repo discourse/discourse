@@ -18,6 +18,10 @@ vi:
         close: "Đóng lại"
       fold:
         to: "tới"
+      liquid:
+        sections:
+          tags: "Thẻ"
+          filters: "Bộ lọc"
     user_api_key:
       deny: "Hủy"
       copied: "Đã sao chép!"
@@ -37,6 +41,7 @@ vi:
         access_permission_remove: "Bỏ"
         access_permission_remove_description: "Gỡ bỏ quyền của đối tượng này"
         add_group: "Thêm người dùng hoặc nhóm"
+        grantee_removed: "Đã xóa %{name}"
         mandatory_acl_tooltip: "Quyền này là bắt buộc đối với %{name} và không thể gỡ bỏ"
         mandatory: "Bắt buộc"
         disallowed: "Không cho phép"
@@ -221,7 +226,7 @@ vi:
       pt:
         name: Tiếng Bồ Đào Nha
       pt_BR:
-        name: Tiếng Bồ Đào Nha
+        name: Tiếng Bồ Đào Nha (Brazil)
       ro:
         name: Tiếng Romania
       ru:
@@ -1354,6 +1359,19 @@ vi:
         rate_limit_error: "Bản sao tài khoản chỉ có thể tải xuống một lần mỗi ngày, vui lòng thử lại vào ngày mai."
       new_private_message: "Tin nhắn mới"
       private_message: "Nhắn tin"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Ngày ghé thăm"
+        visit_days:
+          other: "%{formatted_number} ngày"
+        replies: "Lượt trả lời"
+        more_groups: "+%{count} khác"
+        featured_topic_replies:
+          other: "%{formatted_number} trả lời"
+        featured_topic_likes:
+          other: "%{formatted_number} lượt thích"
       private_messages: "Tin nhắn"
       upcoming_changes:
         title: "Các thay đổi sắp tới"
@@ -2742,10 +2760,6 @@ vi:
     gifs:
       placeholder: "Tìm kiếm KLIPY"
       powered_by: "Cung cấp bởi Klipy"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Metadata"
     composer:
       autocomplete:
         username_missing: "Kết quả tự động điền được chọn thiếu tên người dùng."
@@ -4112,6 +4126,7 @@ vi:
     category:
       none: "(chưa có chuyên mục)"
       all: "Tất cả chuyên mục"
+      choose: "Chuyênmục…"
       edit: "Sửa"
       edit_title: "Sửa chuyên mục này"
       edit_dialog_title: "Chỉnh sửa: %{categoryName}"

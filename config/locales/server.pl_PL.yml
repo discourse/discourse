@@ -476,6 +476,7 @@ pl_PL:
         other: "Wartość musi mieć maksymalnie %{count} znaków."
       resolve_group_membership_requires_list: "resolve_group_membership można używać tylko z typem: lista"
       resolve_group_membership_requires_group_list: "resolve_group_membership wymaga typu listy: grupa"
+      color_list_value_not_valid: "Każda wartość musi być 6-cyfrowym kodem szesnastkowym koloru, np. ff0000."
       resolve_group_membership_requires_groups_property: "Argumentu resolve_group_membership można używać tylko z typem: grupy w schematach obiektów. Nieprawidłowa właściwość: %{property}"
       objects:
         invalid_objects: "Wartość musi być tablicą obiektów."
@@ -1118,23 +1119,6 @@ pl_PL:
       body: |
         Twoja prośba o dołączenie do @%{group_name} została zaakceptowana i jesteś teraz jej członkiem.
   education:
-    until_posts:
-      one: "%{count} wpis"
-      few: "%{count} wpisy"
-      many: "%{count} wpisów"
-      other: "%{count} wpisów"
-    "new-topic": |
-      Dziękujemy za wkład w %{site_name}!
-
-      Zanim napiszesz, wybierz kategorię lub tag, aby pogrupować ten temat z powiązanymi dyskusjami, dzięki czemu inni będą mogli go łatwo znaleźć.
-
-      Aby uzyskać więcej wskazówek i porad dotyczących uczestnictwa w naszej społeczności, [sprawdź nasze zasady społeczności](%{base_path}/guidelines).
-    "new-reply": |
-      Dziękujemy za wkład w %{site_name}!
-
-      Pamiętaj, że wszyscy jesteśmy prawdziwymi ludźmi. Bądź miły dla innych członków społeczności.
-
-      Aby uzyskać więcej wskazówek i porad dotyczących uczestnictwa w naszej społeczności, [sprawdź nasze wytyczne społeczności](%{base_path}/guidelines).
     dominating_topic: Dużo napisałeś w tym temacie! Rozważ danie innym również możliwości wzięcia udziału.
     get_a_room:
       one: Odpowiedziałeś na @%{reply_username} raz. Czy wiesz, że zamiast tego możesz wysłać prywatną wiadomość?
@@ -1153,6 +1137,8 @@ pl_PL:
         featured_link: "Polecany link"
         category_id: "Kategoria"
       post:
+        raw: "Treść"
+      post_localization:
         raw: "Treść"
       user_profile:
         bio_raw: "O mnie"
@@ -2379,7 +2365,7 @@ pl_PL:
     allow_duplicate_topic_titles: "Pozwól na tworzenie tematów o identycznych tytułach."
     allow_duplicate_topic_titles_category: "Zezwól na tematy z identycznymi, zduplikowanymi tytułami, jeśli kategoria jest inna. {{setting:allow_duplicate_topic_titles}} musi być wyłączone."
     unique_posts_mins: "Ile minut musi upłynąć zanim użytkownik będzie mógł/mogła ponownie zrobić wpis z tą samą treścią"
-    educate_until_posts: "Wyświetlaj okno edukacyjne po rozpoczęciu pisania dopóki nowy użytkownik nie napisze tylu wpisów."
+    educate_until_posts: "Poczekaj, aż użytkownik utworzy (n) wpisów, zanim wyświetlisz w edytorze przypomnienia o odpowiedziach, np. sugerujące wiadomość prywatną lub wskazujące, że użytkownik opublikował wiele postów w danym temacie."
     title: "Nazwa tej witryny. Widoczna dla wszystkich odwiedzających, w tym użytkowników anonimowych. Należy pamiętać, że zmiana tego tytułu może spowodować wyświetlenie użytkownikom aplikacji PWA monitu o zaktualizowanie lub odinstalowanie aplikacji."
     site_description: "Opisz tę stronę w jednym zdaniu. Widoczne dla wszystkich odwiedzających, w tym użytkowników anonimowych."
     short_site_description: "Krótki opis w kilku słowach. Widoczne dla wszystkich odwiedzających, w tym użytkowników anonimowych."
@@ -2739,7 +2725,6 @@ pl_PL:
     composer_media_optimization_image_resize_dimensions_threshold: "Minimalna szerokość obrazu, aby wywołać zmianę rozmiaru po stronie klienta"
     composer_media_optimization_image_resize_width_target: "Obrazy o szerokości większej niż {{setting:composer_media_optimization_image_resize_dimensions_threshold}} zostaną dopasowane do tej szerokości. Szerokość musi być większa niż {{setting:composer_media_optimization_image_resize_dimensions_threshold}}."
     composer_media_optimization_image_encode_quality: "Jakość kodowania JPG używana w procesie ponownego kodowania."
-    composer_media_optimization_image_convert_enabled: "Umożliwia konwersję obrazów JXL, HEIC i animowanych GIF po stronie klienta przed przesłaniem. Pliki JXL i HEIC są konwertowane do formatu JPEG, a animowane pliki GIF o rozmiarze większym niż próg są konwertowane do animowanego WEBP."
     composer_media_optimization_gif_conversion_threshold: "Minimalny rozmiar pliku GIF w bajtach, który powoduje konwersję po stronie klienta do animowanego pliku WEBP."
     video_conversion_enabled: "Włącz konwersję wideo dla przesłanych plików wideo. Umożliwia to konwersję filmów do formatów kompatybilnych z internetem."
     video_conversion_service: "Usługa konwersji wideo służąca do przetwarzania przesłanych filmów."
@@ -3283,6 +3268,7 @@ pl_PL:
     floating_dismiss_topics_on_mobile: "Wyświetla na urządzeniu mobilnym pływający przycisk „Odrzuć...” dla listy tematów, aby ułatwić dostęp i zwolnić miejsce u góry listy tematów"
     rename_faq_to_guidelines: "Ta zmiana zmienia nazwę strony FAQ na Wytyczne. Strona FAQ będzie nadal dostępna pod adresem /faq. Ustawienie {{setting:faq_url}} działa jak poprzednio."
     enable_category_hashtag_cards: "Wyświetla pływającą kartę kategorii po najechaniu kursorem na hashtag kategorii, jeśli użytkownik ma uprawnienia do wyświetlania tej kategorii."
+    enable_composer_picker_and_rich_chat: "Umożliw członkom pisanie wiadomości na czacie w edytorze tekstu sformatowanego, z opcjonalnym paskiem formatowania, oraz połącz selektory emoji i GIF-ów w jednym okienku z zakładkami w edytorze postów i czatów."
     enable_simplified_category_creation: "Umożliwia uproszczony proces tworzenia kategorii z mniejszą liczbą opcji i bardziej przejrzystym interfejsem."
     reporting_improvements: "Ulepszenia nawigacji, projektu i użyteczności raportów administracyjnych Discourse."
     modernize_foundation_theme: "Zmiana ta wprowadza modyfikacje projektowe do motywu Foundation w Discourse."
@@ -3296,6 +3282,7 @@ pl_PL:
     update_whispers_allowed_groups_default: "Aktualizujemy domyślne ustawienie {{setting:whispers_allowed_groups}} , aby umożliwić pracownikom publikowanie szeptów. Jeśli to ustawienie zostało wcześniej zmienione, konfiguracja nie ulegnie zmianie, chyba że je zresetujesz."
     sidebar_user_navigation: "Przenosi nawigację po stronach użytkownika — profilu, aktywności, powiadomień, wiadomości, zaproszeń i preferencji — z poziomych pasków kart do dedykowanego panelu bocznego, podobnie jak w przypadku panelu administracyjnego. Na urządzeniach mobilnych panel jest dostępny z menu hamburgerowego."
     mobile_footer_navigation: "Zastępuje przycisk menu w nagłówku mobilnym paskiem kart u dołu ekranu. Nawigacja w stopce zawiera karty dla każdego obszaru witryny, przycisk menu globalnego oraz przycisk do tworzenia nowej treści. Wtyczki mogą dodawać własne pozycje menu i menu podrzędne za pomocą nowego interfejsu API."
+    user_profile_redesign: "Przeprojektowano profile użytkowników, wprowadzając uproszczony nagłówek, który wyświetla nazwę użytkownika, status i grupy na każdej stronie profilu, a także dodano sekcje O mnie, Statystyka i Odznaki do karty Podsumowanie."
     mobile_footer_navigation_tabs: "Wybierz, które karty i w jakiej kolejności będą się pojawiać, gdy włączona jest opcja {{setting:mobile_footer_navigation}}. Domyślnie są to karty zarejestrowane przez witrynę i jej wtyczki. Użytkownicy widzą tylko karty sekcji, do których mają dostęp."
     enable_generated_llms_txt: "Generuje zwięzły plik /llms.txt, gdy nie przesłano pliku niestandardowego. Dokument opisuje publiczne ścieżki odnajdywania, preferowany interfejs Discourse MCP oraz odpowiedzialny dostęp agenta. Aby dostroić automatyczny dostęp, skonfiguruj {{setting:slow_down_crawler_user_agents}} i {{setting:slow_down_crawler_rate}}."
     enable_markdown_endpoints: "Obsługiwane tematy i listy tematów są obsługiwane w formacie Markdown za pośrednictwem adresów URL .md i żądań z nagłówkiem Accept: text/markdown. Zawsze obowiązują standardowe zasady widoczności i prywatności profilu."
@@ -3873,6 +3860,7 @@ pl_PL:
       invalid: "jest nieprawidłowy."
       not_allowed: "nie jest dopuszczany od tego dostawcy poczty. Użyj innego adresu email."
       blocked: "nie jest dozwolony."
+      alias_taken: "jest aliasem adresu, który jest już w użyciu."
       revoked: "Maile do \"%{email}\" do %{date} nie będą wysyłane."
       does_not_exist: "N/A"
     website:
@@ -4122,8 +4110,8 @@ pl_PL:
     private_topic_title: "Temat#%{id}"
     contents_hidden: "Proszę przejść do wpisu, aby wyświetlić jego zawartość."
     moderation_appeal_instructions: "Aby odwołać się od tej decyzji, skontaktuj się z %{email}"
-    moderation_reason: "Dokładniej rzecz biorąc, Twój wpis naruszył następującą zasadę społeczności: **%{ground}**. %{explanation}"
-    moderation_reason_for_responders: "Dokładniej rzecz ujmując, wpis, na który odpowiedziałeś, naruszał następującą zasadę społeczności: **%{ground}**. %{explanation}"
+    moderation_guideline: "Moderator oparł swoją decyzję na następujących wytycznych:"
+    moderation_guideline_for_responders: "Moderator podjął decyzję o usunięciu oryginalnego wpisu, kierując się następującymi wytycznymi:"
     post_hidden:
       title: "Ukryty wpis"
       preview: "Wpis został ukryty z powodu flag zgłoszonych przez członków społeczności."
@@ -6605,7 +6593,12 @@ pl_PL:
       blocked_or_internal: "Nie można użyć adresu URL ładunku, ponieważ jest on adresowany do zablokowanego lub wewnętrznego adresu IP"
       unsafe: "Nie można użyć adresu URL ładunku, ponieważ jest niebezpieczny"
   form_templates:
+    invalid_answer: "Odpowiedź na %{field} jest nieprawidłowa."
+    output_unavailable: "Nie można wyrenderować szablonu wyjściowego tego formularza. Prosimy o kontakt z członkiem personelu."
     errors:
+      invalid_output_template: "nie jest prawidłowym szablonem: %{error}"
+      invalid_field: "ma pole, które nie jest zestawem opcji"
+      invalid_field_options: "ma pole, którego atrybuty lub walidacje nie są zestawami opcji"
       invalid_yaml: "nie jest prawidłowym ciągiem YAML"
       invalid_type: "zawiera nieprawidłowy typ szablonu: %{type} (prawidłowe typy to: %{valid_types})"
       missing_type: "brakuje typu pola"

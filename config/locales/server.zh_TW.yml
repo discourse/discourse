@@ -659,20 +659,6 @@ zh_TW:
       body: |
         您加入 @%{group_name} 的申請已獲接受，現在您已是成員。
   education:
-    until_posts:
-      other: "%{count} 篇貼文"
-    "new-topic": |
-      感謝您為 %{site_name} 做出貢獻！
-
-      發布前，請選擇一個分類或標籤，將此主題與相關討論歸在一起，方便其他人找到。
-
-      如需更多參與社群的提示與建議，請[查看我們的社群準則](%{base_path}/guidelines)。
-    "new-reply": |
-      感謝您為 %{site_name} 做出貢獻！
-
-      請記得，我們都是真實的人。請善待其他社群成員。
-
-      如需更多參與社群的提示與建議，請[查看我們的社群準則](%{base_path}/guidelines)。
     dominating_topic: 您在此主題中已發布許多內容！也請考慮讓其他人有參與的機會。
     get_a_room:
       other: 您已回覆 @%{reply_username} %{count} 次，知道也可以改傳私人訊息給對方嗎？
@@ -689,6 +675,8 @@ zh_TW:
         category_id: "分類"
       post:
         raw: "正文"
+      post_localization:
+        raw: "內文"
       user_profile:
         bio_raw: "自我介紹"
       user:
@@ -1797,7 +1785,6 @@ zh_TW:
     allow_duplicate_topic_titles: "允許有相同或重復標題的主題。"
     allow_duplicate_topic_titles_category: "若分類不同，允許主題使用完全相同的重複標題。必須停用 {{setting:allow_duplicate_topic_titles}}。"
     unique_posts_mins: "使用者可以再次發布相同內容的貼文前需要等待的分鐘數"
-    educate_until_posts: "當使用者開始輸入他們的前幾 (n) 個新貼文時，在編輯器中顯示彈出式新使用者教育面板。"
     title: "此網站的名稱。所有訪客（包括匿名使用者）都能看到。請注意，變更此標題可能會向 PWA 使用者顯示提示，要求他們更新或解除安裝應用程式。"
     site_description: "用一句話描述此網站。所有訪客（包括匿名使用者）都能看到。"
     short_site_description: "以幾個字提供簡短說明。所有訪客（包括匿名使用者）都能看到。"
@@ -2149,7 +2136,6 @@ zh_TW:
     composer_media_optimization_image_resize_dimensions_threshold: "觸發用戶端調整尺寸的圖片寬度下限"
     composer_media_optimization_image_resize_width_target: "寬度大於 {{setting:composer_media_optimization_image_resize_dimensions_threshold}} 的圖片會調整為此寬度。此值必須大於或等於 {{setting:composer_media_optimization_image_resize_dimensions_threshold}}。"
     composer_media_optimization_image_encode_quality: "重新編碼程序使用的 JPG 編碼品質。"
-    composer_media_optimization_image_convert_enabled: "啟用上傳前在用戶端轉換 JXL、HEIC 與動畫 GIF 圖片。JXL 與 HEIC 會轉換為 JPEG；大於門檻的動畫 GIF 會轉換為動畫 WEBP。"
     composer_media_optimization_gif_conversion_threshold: "觸發用戶端轉換為動畫 WEBP 的 GIF 檔案大小下限（位元組）。"
     video_conversion_enabled: "啟用上傳影片檔案的影片轉換，讓影片可轉換為與網頁相容的格式。"
     video_conversion_service: "用於處理上傳影片的影片轉換服務。"

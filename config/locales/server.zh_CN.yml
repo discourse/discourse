@@ -75,10 +75,12 @@ zh_CN:
       date_with_timezone: "%{date} (%{timezone})"
   mcp:
     errors:
+      author_must_match: "此连接充当 %{username} ，不能以其他用户的身份创建内容。省略 author_username 或使用 %{username}。"
       authoring_guide_unavailable: "指南不可用。请从本站存储库的 .skills/ 或 docs/developer-guides/ 目录下选择一个 Markdown 文件（最大 256 KiB）。"
       category_create_failed: "无法创建类别。"
       category_delete_confirmation_required: "类别删除必须得到确认"
       category_delete_name_mismatch: "类别名称不匹配"
+      category_emoji_required: "表情符号必须包含短代码名称，例如 dog 或 paw_prints。"
       category_not_found: "未找到类别"
       category_update_failed: "类别无法更新"
       category_update_required: "必须至少提供一个类别字段。"
@@ -101,6 +103,10 @@ zh_CN:
       invalid_date: "无效日期"
       invalid_directory_period: "无效的目录时间范围"
       invalid_reply_mode: "无效回复模式"
+      moderation_confirmation_required: "将 confirm 设置为 true，以证明此特定审核操作是已请求的。"
+      moderation_invalid_duration_reason: "请提供不超过 300 个字符的非空白理由，以及从 1 到 %{max} 的 duration_days。"
+      moderation_operation_failed: "审核操作无法验证。请先查看用户当前状态再重试。"
+      moderation_user_not_found: "未找到该用户。请使用完全匹配的现有用户名。"
       post_not_found: "帖子未找到"
       post_not_created: "无法发布该帖子"
       user_directory_disabled: "用户目录已禁用"
@@ -122,6 +128,10 @@ zh_CN:
       private_message_recipient_required: "至少需要一位私信接收者"
       private_message_single_recipient: "请提供一个用户、群组或电子邮件收件人"
       post_revision_not_found: "未找到修订后的帖子"
+      report_date_range: "请提供一个不超过 %{count} 天的日期范围，且 start_date 必须早于 end_date。"
+      report_failed: "报告无法生成。"
+      report_not_found: "报告未找到或不可用"
+      report_timeout: "报告生成耗时过长。请尝试缩短日期范围或缩小筛选条件。"
       reviewable_action_failed: "可审核操作失败"
       reviewable_action_unavailable: "可审核的操作已不可用"
       reviewable_confirmation_required: "需要明确确认才能进行可审核的操作"
@@ -141,8 +151,24 @@ zh_CN:
       site_setting_value_forbidden: "重置站点设置时，请勿提供值。"
       site_setting_value_required: "设置站点设置时，请提供值"
       site_setting_verification_failed: "无法验证站点设置更新。"
+      source_path_unavailable: "请选择文档中列出的源目录下的已跟踪源文件。绝对路径、私有配置和符号链接转义均不可用。"
+      source_too_large: "源输出文件过大。请使用更窄的查询语句、更少的行数，或使用不超过 2 MiB 的文件。"
+      source_unavailable: "无法检出源文件或报告的提交。未获取最新版本回退文件。"
+      theme_children_must_be_components: "只有独立主题才能拥有子组件，并且每个 child_theme_id 都必须指向一个已存在的组件。首先需要将 component:true 设置为独立子组件。"
+      theme_code_compile_failed: "主题编译失败；未提交任何更改： %{message}"
+      theme_code_js_invalid: "主题的 JavaScript 包编译失败，可能是其他文件的问题；未提交任何更改： %{message}"
+      theme_code_required: "请提供 CSS 或 JavaScript 文件。忽略未更改的输入；显式使用空字符串可删除托管文件。"
+      theme_code_stale: "主题代码自您上次阅读后已更改。请先调用 discourse_get_theme 并使用其当前的 code_revision 版本进行编辑。"
+      theme_code_too_large: "主题代码必须是文本文件，每个文件最多包含 65,536 个字符。"
       theme_create_failed: "主题创建失败。"
+      theme_field_location_invalid: "该字段没有受支持的主题文件路径，因此无法加载。页面 CSS 请使用 target_common，name_scss；JavaScript 模块请使用 target_extra_js，文件名指定为 .js。对于内联代码，建议使用 discourse_set_theme_code。"
+      theme_field_source_conflict: "请提供内联值或上传 ID，二者不可兼得。"
+      theme_field_type_invalid: "未知主题字段类型“%{type}”。"
+      theme_field_upload_not_found: "未找到上传文件。请使用上传工具返回的现有上传 ID。"
+      theme_field_value_required: "字段“%{name}”需要一个字符串值（用于内联数据源）或上传变量的 upload_id。要删除现有字段，请将值显式设置为空字符串。"
+      theme_inline_field_upload: "字段“%{name}”是一个内联源字段。请将其代码放入值中，并省略 upload_id；上传 ID 仅支持主题上传变量。对于 CSS/JavaScript，请推荐使用 discourse_set_theme_code。"
       theme_not_found: "主题未找到"
+      theme_parents_must_be_themes: "只有组件才能附加到父主题，并且每个 parent_theme_id 都必须指向一个已存在的独立主题。使用 component:true 可以先进行转换，也可以在同一次更新中进行转换。"
       theme_update_failed: "主题无法更新"
       theme_update_required: "至少提供一个主题字段以供更新"
       theme_confirmation_required: "请确认此主题操作后再继续。"
@@ -155,16 +181,29 @@ zh_CN:
       theme_not_remote: "该主题没有 Git 仓库。"
       theme_remote_mismatch: "仓库 URL 已更改。请在继续操作前再次阅读主题。"
       theme_setting_value_invalid: "设置主题时需要提供值，还原主题时则省略该值。"
+      tag_group_not_found: "未找到标签组"
+      tag_group_tags_unresolved: "一个或多个选定的标签无法应用。请使用有效的标签名称或原始标签 ID。"
+      tag_group_unknown_tags: "一个或多个选定的标签不存在"
+      tag_group_unknown_permission_groups: "一个或多个权限组不存在"
+      tag_group_tag_creation_confirmation: "名称选择器需要 allow_tag_creation=true；使用标签 ID 选择现有标签"
+      tag_group_update_required: "至少提供一个标签组字段以进行更新"
+      tag_group_delete_confirmation: "确认删除并提供当前标签组的准确名称。"
       theme_setting_type_invalid: "主题设置 %{name} 需要一个类型为 %{type} 的值"
       theme_setting_not_found: "该主题未声明此设置"
       theme_translation_not_found: "该主题未声明一个或多个翻译键"
       topic_not_found: "找不到话题"
       topic_update_required: "至少提供一个要更新的主题字段"
       top_period_only_for_top_view: "热门时间范围仅支持热门视图"
+      webhook_confirmation: "请先使用 %{field}=true 确认此操作，然后再继续。"
+      webhook_changed: "webhook 目标地址、活动状态或事件状态已更改。请重新阅读后再继续操作。"
+      webhook_destination_unreachable: "无法解析目标主机。请检查主机名并重试。"
       webhook_event_not_deliverable: "此事件无法重新发送。请使用 ping 工具发送 ping 事件。"
       webhook_event_not_found: "此事件不属于此 Webhook 或已不再可用。"
+      webhook_invalid_destination: "提供不带 URL 凭据或片段的 HTTP 或 HTTPS 目标地址"
+      webhook_no_change: "至少提供一个具有不同值的 webhook 字段"
       webhook_not_found: "未找到 Webhook"
       webhook_unknown_selection: "%{field} 中的一个或多个 ID 未知或不可用"
+      webhook_wildcard_events: "通配符 Webhook 也无法选择单个事件类型"
       upload_not_found: "未找到上传文件"
       upload_too_large: "上传文件过大"
       user_create_failed: "无法创建用户"
@@ -276,6 +315,7 @@ zh_CN:
       user_will_not_have_permission_on_create: "如果您使用这些权限创建此实体，您将无法访问它。是否继续？"
   topic_category_changed: "从 %{from} 到 %{to}"
   topic_category_changed_from: "来自%{from}"
+  topic_category_changed_to: "致 %{to}"
   topic_tag_changed:
     added_and_removed: "%{added}添加，%{removed}移除"
     added: "%{added}添加"
@@ -340,6 +380,7 @@ zh_CN:
         no_returned_value: "迁移 '%{name}' 未返回任何值（或者返回 null 或未定义）。它必须返回 Map 对象"
         wrong_return_type: "迁移 '%{name}' 返回未知数据类型。必须返回 Map 对象"
         runtime_error: "迁移 '%{name}' 遇到以下运行时错误：%{error}"
+        invalid_translation_key: "迁移“%{name}”无法将设置移动到翻译键“%{key}”，因为它在主题的英文区域设置文件中未声明为文本。"
         unknown_setting_returned_by_migration: "迁移 '%{name}' 返回的设置 '%{setting_name}' 未在主题的 settings.yml 文件中声明"
     errors:
       component_no_user_selectable: "主题组件无法由用户选择"
@@ -348,6 +389,15 @@ zh_CN:
       no_multilevels_components: "具有子主题的主题本身不能是子主题"
       optimized_link: 优化的图片链接是暂时的，不应包含在主题源代码中。
     settings_errors:
+      translatable_requires_translation_key: "'%{schema}'模式具有可翻译字段，必须声明一个类型为字符串且必需的'translation_key'属性。"
+      translatable_requires_string: "可翻译属性“%{property}”必须具有字符串类型。"
+      object_translation_metadata: "'%{path}' 的 translations 选项必须是一个映射。"
+      object_translation_locale: "'%{path}' 的默认区域设置必须是受支持的语言之一；得到的是 %{value}。"
+      object_translation_identifier: "'%{path}'（%{value}）处的标识符必须以小写字母开头，仅包含小写字母、数字和下划线，且最多为 80 个字符。"
+      object_translation_duplicate: "此集合中已使用标识符“%{value}”和“%{path}”。"
+      object_translation_length: "翻译键“%{path}”超过 400 字节。"
+      object_translation_property: "可翻译字段或集合“%{path}”必须以小写字母开头，并且只能包含小写字母、数字和下划线。"
+      object_translation_key_conflict: "对象设置 %{setting} 为其文本预留了 %{key} 命名空间。保存前，请重命名此设置或将本地化文件翻译移出此命名空间。"
       invalid_yaml: "提供的 YAML 无效。"
       data_type_inclusion: "设置 `%{name}` 类型不受支持。支持的类型为 `integer`、`bool`、`list` 、`enum` 和 `upload`"
       name_too_long: "有一个设置的名称过长。最大长度为 255"
@@ -647,6 +697,9 @@ zh_CN:
   authenticator_not_found: "身份验证方法不存在或已被禁用。"
   authenticator_no_connect: "此身份验证服务提供商不允许连接到现有论坛帐户。"
   invalid_api_credentials: "您没有权限查看请求的资源。API 用户名或者密钥无效。"
+  remove_password_too_soon:
+    other: "设置密码后，您可以在 %{count} 分钟内删除密码。"
+  scoped_api_key_html_not_allowed: "带有作用域的 API 密钥不能用于请求 HTML 页面。请改用 JSON 格式请求。"
   provider_not_enabled: "您没有权限查看请求的资源。身份验证服务提供商未启用。"
   provider_not_found: "您没有权限查看请求的资源。身份验证服务提供商不存在。"
   read_only_mode_enabled: "该网站正处于只读模式。交互功能已被禁用。"
@@ -701,6 +754,8 @@ zh_CN:
   too_many_mentions_newuser:
     other: "抱歉，新用户在一个帖子中只能提及 %{count} 个用户。"
   no_embedded_media_allowed_group: "对不起，你不能在帖子中包含图片、视频或音频。你可以在句子里链接到它们。"
+  localization_adds_media: "抱歉，翻译内容不能包含原文中没有的图片、视频或音频。"
+  edit_adds_media_needing_review: "抱歉，您添加到帖子中的图片、视频或音频需要审核。请改用新的回复形式发布。"
   no_embedded_media_allowed: "对不起，新用户不能在帖子中包含图片、视频或音频。你可以在句子里链接到它们。"
   too_many_embedded_media:
     other: "抱歉，新用户只能在帖子中包含 %{count} 个图片、视频或音频文件。"
@@ -715,6 +770,7 @@ zh_CN:
     other: "抱歉，您在一篇帖子中只能包含 %{count} 条引用。"
   contains_blocked_word: "抱歉，您不能使用 '%{word}'；这是不被允许的。"
   contains_blocked_words: "抱歉，您不能发帖。不允许的字词：%{words}。"
+  edit_adds_words_needing_approval: "抱歉，您编辑的内容包含一些需要审核的词语。请将其发布在新的回复中。"
   spamming_host: "抱歉，您不能发布指向该主机的链接。"
   user_is_suspended: "被封禁的用户不允许发帖。"
   topic_not_found: "出了点问题。或许此话题在您查看时已被关闭或删除。"
@@ -859,20 +915,6 @@ zh_CN:
       body: |
         您加入 @%{group_name} 的请求已被接受，现在您是其中一员了。
   education:
-    until_posts:
-      other: "%{count} 个帖子"
-    "new-topic": |
-      感谢您对 %{site_name} 做出贡献！
-
-      发帖之前，请选择一个类别或标签，将此话题与相关讨论分组，以便其他人可以轻松找到它。
-
-      有关参与我们社区的更多提示和建议，请[查看我们的社区准则](%{base_path}/guidelines)。
-    "new-reply": |
-      感谢您对 %{site_name} 的贡献！
-
-      请记住，我们都是活生生的人。请友善对待您的社区成员。
-
-      有关参与社区的更多提示和建议，请[查看我们的社区准则](%{base_path}/guidelines)。
     dominating_topic: 您在这个话题中发表了很多帖子！请考虑让其他人也有机会参与进来。
     get_a_room:
       other: 您已回复 @%{reply_username} %{count} 次，您知道您可以向他们发送个人消息吗？
@@ -888,6 +930,8 @@ zh_CN:
         featured_link: "精选链接"
         category_id: "类别"
       post:
+        raw: "正文"
+      post_localization:
         raw: "正文"
       user_profile:
         bio_raw: "自我介绍"
@@ -1222,6 +1266,7 @@ zh_CN:
     missing_session: "我们无法检测您的帐户是否已创建，请确保您已启用 Cookie。"
     activated: "抱歉，此帐户已被激活。"
     email_change_not_allowed: "此帐户以前已激活，因此它只能使用其当前的电子邮件地址重新激活。"
+    email_change_not_allowed_after_invite: "该账户已接受邀请，因此只能使用其当前电子邮件地址激活。"
     admin_confirm:
       title: "确认管理员帐户"
       description: "确定要将 <b>%{target_username} (%{target_email})</b> 设为管理员吗？"
@@ -2014,7 +2059,7 @@ zh_CN:
     allow_duplicate_topic_titles: "允许有相同或重复标题的话题。"
     allow_duplicate_topic_titles_category: "如果类别不同，允许有相同或重复标题的话题。必须禁用 allow_duplicate_topic_titles。"
     unique_posts_mins: "用户可以再次发布相同内容的帖子前需要等待的分钟数"
-    educate_until_posts: "当用户开始输入他们的前几 (n) 个新帖子时，在编辑器中显示弹出式新用户教育面板。"
+    educate_until_posts: "等待用户发布 (n) 条帖子后，才在编辑器中显示回复提示，例如建议发送私人消息或指出他们在某个主题中发布了很多帖子。"
     title: "此站点的名称。对所有访客（包括匿名用户）可见。请注意，更改此标题可能会向 PWA 用户发送提示，询问他们是更新还是卸载应用。"
     site_description: "用一句话描述此网站。对包括匿名用户在内的所有访客可见。"
     short_site_description: "几个字的简短描述。对包括匿名用户在内的所有访客可见。"
@@ -2370,7 +2415,6 @@ zh_CN:
     composer_media_optimization_image_resize_dimensions_threshold: "触发客户端大小调整的最小图片宽度"
     composer_media_optimization_image_resize_width_target: "宽度大于 {{setting:composer_media_optimization_image_resize_dimensions_threshold}} 的图片将调整为此宽度。必须 >= {{setting:composer_media_optimization_image_resize_dimensions_threshold}}。"
     composer_media_optimization_image_encode_quality: "重新编码过程中使用的 JPG 编码质量。"
-    composer_media_optimization_image_convert_enabled: "在上传前，启用 JXL、HEIC 和动画 GIF 图片的客户端转换。JXL 和 HEIC 会转换为 JPEG，大于阈值的动画 GIF 会转换为动画 WEBP。"
     composer_media_optimization_gif_conversion_threshold: "触发客户端转换为动画 WEBP 的最小 GIF 文件大小（以字节为单位）。"
     video_conversion_enabled: "为上传的视频文件启用视频转换。这可以将视频转换为与网页兼容的格式。"
     video_conversion_service: "用于处理所上传视频的视频转换服务。"
@@ -2908,6 +2952,7 @@ zh_CN:
     enable_new_defaults_for_trust_level_3_requirements: "我们更新了 TL3 的默认要求，使其对大型活跃社区的成员更加合理。如果您之前覆盖了这些设置，即将进行的更改将不会产生任何影响。"
     floating_dismiss_topics_on_mobile: "在移动设备上为话题列表显示一个浮动式 'Dismiss...' 按钮，以方便用户访问，并腾出话题列表顶部的空间"
     rename_faq_to_guidelines: "此次更改将“常见问题解答”页面重命名为“准则”。“常见问题解答”页面仍可通过 /faq 访问。{{setting:faq_url}} 设置与以前一样有效。"
+    enable_category_hashtag_cards: "如果用户有权查看某个类别，则当鼠标悬停在类别标签上时，显示一个浮动类别卡片。"
     enable_simplified_category_creation: "使用更少的选项和更简洁的界面简化类别创建流程。"
     reporting_improvements: "改进了 Discourse 管理员报告的导航、设计和实用性。"
     modernize_foundation_theme: "此次更改对 Discourse 中的 Foundation 主题引入了设计修改。"
@@ -2917,8 +2962,10 @@ zh_CN:
     improved_crawler_detection: "启用改进的爬虫跟踪功能，从而可更精准地识别疑似爬虫，并确保流量统计的准确性。"
     enable_invite_modal_with_roles: "启用重新设计的邀请流程，管理员可以直接以管理员身份邀请他人。受邀者注册后即成为版主，在邀请人通过电子邮件确认后，受邀者将成为管理员。"
     update_pending_users_reminder_default: "我们将{{setting:pending_users_reminder_delay_minutes}}设置的默认值更新为 30 分钟，以便管理人员在有新成员等待审批时能够及时收到通知。如果您之前更改过此设置，则此次更改不会生效。"
+    enable_new_default_for_hide_suspension_reasons_and_hide_silencing_reasons: "我们正在更新 {{setting:hide_suspension_reasons}} 和 {{setting:hide_silencing_reasons}} 设置的默认值，以隐藏这些原因。如果您之前更改过其中任何一个设置，此次更改不会影响之前的设置。"
     update_whispers_allowed_groups_default: "我们正在更新 {{setting:whispers_allowed_groups}} 设置的默认值，允许管理员和版主默认发送私密回复。如果你此前修改过此设置，现有配置将保持不变，除非你将其重置为默认值。"
     sidebar_user_navigation: "将用户页面（个人资料、活动、通知、消息、邀请和偏好设置）的导航从水平标签栏移至独立的侧边栏面板，与管理后台的导航方式相同。在移动设备上，该面板可通过汉堡菜单访问。"
+    mobile_footer_navigation: "将移动端顶部菜单按钮替换为屏幕底部的标签栏。底部导航栏包含网站各区域的标签、全局菜单按钮以及用于撰写新内容的按钮。插件可以使用新的 API 添加自定义菜单项和二级菜单。"
     enable_generated_llms_txt: "当未上传自定义文件时，生成简洁的 /llms.txt 文件。该文档描述了公共发现路径、首选的 Discourse MCP 接口以及负责的代理访问权限。要调整自动访问，请配置 {{setting:slow_down_crawler_user_agents}} 和 {{setting:slow_down_crawler_rate}}。"
     enable_markdown_endpoints: "支持以 Markdown 格式提供主题和主题列表，通过 .md URL 和带有 Accept: text/markdown 标头的请求来实现。常规的可见性和个人资料隐私规则始终适用。"
     errors:
@@ -3015,6 +3062,10 @@ zh_CN:
       about_page_extra_groups_show_description: "包括描述"
       clean_up_inactive_users_after_days: "已停用|闲置|未激活"
       company_url: "网站"
+      content_localization_crawler_param: "让搜索引擎索引翻译"
+      content_localization_enabled: "向读者展示译文"
+      content_localization_supported_locales: "翻译成"
+      content_localization_use_default_locale_when_unsupported: "回退到默认语言"
       default_composition_mode: "rte|富文本|输入框|Markdown|富文本编辑器"
       embed_full_app: "完整应用模式"
       extended_site_description: "社区描述"
@@ -3025,7 +3076,9 @@ zh_CN:
       logo_small_dark: "深色小徽标"
       navigation_menu: "边栏|标题下拉菜单"
       purge_unactivated_users_grace_period_days: "已停用|闲置|未激活"
+      set_locale_from_param: "语言链接"
       short_site_description: "社区标题"
+      site_archived: "启用存档模式|禁用存档模式"
       site_contact_group_name: "网站联系群组"
       site_contact_username: "网站联系人名称"
       site_description: "社区摘要"
@@ -3037,6 +3090,7 @@ zh_CN:
         value: "DiscourseConnect 密钥"
   search:
     extreme_load_error: "网站负载过大，搜索被禁用，请稍后再试"
+    keyword_search_timeout: "搜索耗时过长。请尝试更具体的关键词。"
     within_post: "#%{post_number}，来自 %{username}"
     types:
       category: "类别"
@@ -3623,6 +3677,18 @@ zh_CN:
       title: "帖子被隐藏"
       preview: "由于社区成员的举报，帖子已被隐藏。"
       subject_template: "帖子因社区举报而被隐藏"
+      text_body_template: |
+        您好，
+
+        这是来自 %{site_name} 的自动消息，通知您[您的帖子](%{base_url}%{url}) 已被隐藏。
+
+        %{flag_reason}
+
+        此帖子因社区举报而被隐藏，请考虑如何修改帖子以反映社区的反馈。**您可以在 %{edit_delay} 分钟后编辑帖子，帖子将自动解除隐藏。**
+
+        但是，如果帖子第二次被社区隐藏，它将一直保持隐藏状态，直到工作人员处理为止。
+
+        如需更多指导，请参阅我们的[社区准则](%{base_url}/guidelines)。
     reviewable_queued_post_revise_and_reject_edit_post: "您可以编辑下方的原帖并重新提交以进行建议的更改，或者如果您有任何疑问，请回复此消息。"
     reviewable_queued_post_revise_and_reject_edit_post_no_reply: "您可以编辑下方的原帖并重新提交，以进行建议的更改。"
     reviewable_queued_post_revise_and_reject_edit_topic: "您可以编辑下方的话题原帖并重新提交以进行建议的更改，或者如果您有任何疑问，请回复此消息。"
@@ -3675,9 +3741,27 @@ zh_CN:
       title: "帖子被再次隐藏"
       preview: "由于社区成员的再次举报，帖子已被隐藏。"
       subject_template: "帖子因社区举报而被隐藏，已通知管理人员"
+      text_body_template: |
+        您好，
+
+        这是来自 %{site_name} 的自动消息，通知您[您的帖子](%{base_url}%{url}) 再次被隐藏。
+
+        %{flag_reason}
+
+        社区已举报此帖子，因此它已被隐藏。**由于此帖子已被隐藏多次，您的帖子将一直保持隐藏状态，直到工作人员处理为止。**
+
+        如需更多指导，请参阅我们的[社区准则](%{base_url}/guidelines)。
     queued_by_staff:
       title: "帖子需要审批"
       subject_template: "帖子被管理人员隐藏，等待审批"
+      text_body_template: |
+        您好，
+
+        这是来自 %{site_name} 的自动消息，通知您[您的帖子](%{base_url}%{url}已被隐藏。
+
+        您的帖子将保持隐藏状态，直到工作人员审核为止。
+
+        如需更多指导，请参阅我们的[社区准则](%{base_url}/guidelines)。
     flags_disagreed:
       title: "遭到举报的帖子被管理人员恢复"
       subject_template: "遭到举报的帖子被管理人员恢复"
@@ -4220,7 +4304,20 @@ zh_CN:
         有关其他指导，请参阅我们的[社区准则](%{base_url}/guidelines)。
     moderator_silence:
       date_with_timezone: "%{date} (UTC%{offset})"
+      title: "版主静音"
       subject_template: "您的帐户已被禁言"
+      timed: "这是来自 %{site_name} 的自动消息，通知您版主已将您的帐户禁言，禁言期至 %{silenced_till}。"
+      indefinite: "这是来自 %{site_name} 的自动消息，通知您版主已无限期禁言您的帐户。"
+      text_body_template: |
+        您好，
+
+        %{decision}
+
+        原因： %{reason}
+
+        您的账号被禁言期间，您仍然可以阅读讨论，但无法参与讨论。
+
+        如需更多指导，请参阅我们的[社区准则](%{base_url}/guidelines)。
     silenced_by_staff:
       title: "被管理人员禁言"
       preview: "帐户已被临时暂停。"
@@ -4247,6 +4344,16 @@ zh_CN:
     user_automatically_silenced_with_reason:
       title: "用户被自动禁言"
       subject_template: "新用户 %{username} 因社区举报被禁言"
+      text_body_template: |
+        这是一条自动消息。
+
+        新用户 [%{username}](%{user_url}) 已被自动禁言。
+
+        原因： %{reason}
+
+        请[查看标记](%{base_url}/review)。如果 %{username} 被错误地禁言，请点击[该用户的管理页面](%{user_url}上的解除禁言按钮。
+
+        此阈值可通过 `silence_new_user` 站点设置进行更改。
     spam_post_blocked:
       title: "垃圾信息帖子被屏蔽"
       subject_template: "新用户 %{username} 的帖子因重复链接被屏蔽"
@@ -4592,10 +4699,26 @@ zh_CN:
       title: "帐户被封禁"
       subject_template: "[%{email_prefix}] 您的帐户已被封禁"
       subject_template_improved: "您的帐户已被封禁"
+      text_body_template: |
+        您好，
+
+        这是来自 %{site_name} 的自动消息，通知您您的帐户已被暂停，直至 %{suspended_till}。
+
+        原因： %{reason}
+
+        如需更多帮助，请参阅我们的[社区准则](%{base_url}/guidelines)。
     account_suspended_forever:
       title: "帐户被封禁"
       subject_template: "[%{email_prefix}] 您的帐户已被封禁"
       subject_template_improved: "您的帐户已被封禁"
+      text_body_template: |
+        您好，
+
+        这是来自 %{site_name} 的自动消息，通知您您的帐户已被暂停。
+
+        原因： %{reason}
+
+        如需更多帮助，请参阅我们的[社区准则](%{base_url}/guidelines)。
     account_deleted:
       title: "帐户已删除"
       subject_template: "[%{email_prefix}] 您的帐户已被删除"
@@ -4800,6 +4923,13 @@ zh_CN:
     signup_after_reject:
       title: "拒绝后注册"
       subject_template: "您加入 %{site_name} 的请求被拒绝"
+      reason_line: "\n\n原因： %{reason}"
+      text_body_template: |
+        您好，
+
+        这是来自 %{site_name} 的自动消息，通知您工作人员已拒绝您的注册申请。%{reason_line}
+
+        如需更多指导，请参阅我们的[社区准则](%{base_url}/guidelines)。
     signup:
       title: "注册"
       preview: "确认您的帐户。"
@@ -4871,6 +5001,8 @@ zh_CN:
     welcome_message: "# 欢迎来到 %{title}"
   upload:
     edit_reason: "下载图片的本地副本"
+    too_many_short_urls:
+      other: "一次请求中最多只能查找 %{count} 个 URL。"
     unauthorized: "抱歉，您尝试上传的文件不被允许（允许的扩展名：%{authorized_extensions}）。"
     images_only: "抱歉，此设置仅支持上传图片。"
     pasted_image_filename: "粘贴图片"
@@ -4879,6 +5011,7 @@ zh_CN:
     empty: "抱歉，您提供的文件是空的。"
     failed: "抱歉，上传失败。请再试一次。"
     ico_as_avatar: "抱歉，ICO 图片不能用作头像。"
+    unsupported_avatar_format: "抱歉，此文件格式不能用作头像。"
     optimize_failure_message: "优化上传的图片时出错。"
     download_failure: "从外部提供商下载文件失败。"
     size_mismatch_failure: "上传到 S3 的文件大小与外部上传文件的预期大小不匹配。%{additional_detail}"
@@ -4934,6 +5067,8 @@ zh_CN:
     group_smtp_disabled_for_group: "smtp 已对该群组禁用"
   appearance_changes:
     dark_palette_name: "%{name} 黑暗"
+    draft_name: "%{name} （草稿）"
+    previous_name: "%{name} （上一页）"
   color_schemes:
     base_theme_name: "基础"
     light: "浅色"
@@ -5414,6 +5549,31 @@ zh_CN:
     title: "开发者模式"
     enable_rack_mini_profiler: "启用 Rack Mini Profiler，使其在会话切换后保持 1 小时。"
     enter: "进入开发者模式"
+  popular_themes:
+    graceful:
+      description: "Discourse 的一款轻盈优雅的主题。"
+    material_design:
+      description: "该主题的设计灵感源自 Material Design，并提供了多种配色方案。"
+    mint:
+      description: "薄荷绿主题，首页设有特色分类和搜索横幅。"
+    simple:
+      description: "简洁的首页设计，采用经典的颜色和字体。"
+    brand_header:
+      description: "添加一个顶部横幅，其中包含您的徽标、导航链接和社交图标。"
+    custom_header_links:
+      description: "轻松地向页眉添加自定义文本链接。"
+    category_banners:
+      description: "使用您现有的分类信息在分类页面上显示横幅广告。"
+    tag_banners:
+      description: "使用您现有的标签详细信息在标签页面上显示横幅广告。"
+    sidebar_theme_toggle:
+      description: "如果用户可以选择多个主题，则在侧边栏菜单的页脚显示主题选择器。"
+    header_submenus:
+      description: "允许您构建带有子菜单（下拉菜单）的标题菜单。"
+    table_of_contents:
+      description: "在编辑器中单击一下，即可在主题侧边栏生成交互式目录。"
+    easy_footer:
+      description: "无需编写任何 HTML 代码即可添加完全响应式的页脚。"
   design_wizard:
     themes:
       concord:

@@ -20,6 +20,10 @@ ja:
         go: "開始"
       fold:
         to: "終了:"
+      liquid:
+        sections:
+          tags: "タグ"
+          filters: "フィルター"
     user_api_key:
       title: '「%{application_name}」の承認'
       authorize: "承認"
@@ -46,6 +50,7 @@ ja:
         access_permission_editor: "編集者"
         access_permission_owner: "オーナー"
         access_permission_remove: "削除"
+        grantee_removed: "%{name} を削除しました"
     carousel:
       go_to_slide: "スライド %{index} に移動"
       previous: "前のスライド"
@@ -227,7 +232,7 @@ ja:
       pt:
         name: ポルトガル語
       pt_BR:
-        name: ポルトガル語
+        name: ポルトガル語 (ブラジル)
       ro:
         name: ルーマニア語
       ru:
@@ -1359,6 +1364,21 @@ ja:
         rate_limit_error: "アカウントのアーカイブは 1 日 1 回ダウンロードできます。明日もう一度お試しください。"
       new_private_message: "新規メッセージ"
       private_message: "メッセージ"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "アクセス"
+        visit_days:
+          other: "%{formatted_number} 日"
+        topics_started: "開始したトピック数"
+        replies: "返信"
+        more_groups: "他 %{count}"
+        trust_level: "信頼レベル"
+        featured_topic_replies:
+          other: "返信: %{formatted_number} 件"
+        featured_topic_likes:
+          other: "%{formatted_number}「いいね！」"
       private_messages: "メッセージ"
       upcoming_changes:
         title: "次回の変更"
@@ -2712,10 +2732,6 @@ ja:
       publish: "共有の下書きを公開"
       confirm_publish: "この下書きを公開してもよろしいですか？"
       publishing: "トピックを公開中…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "メタデータ"
     composer:
       autocomplete:
         username_missing: "選択した自動補完候補にはユーザー名がありません。"
@@ -4075,6 +4091,7 @@ ja:
     category:
       none: "(カテゴリなし)"
       all: "すべてのカテゴリ"
+      choose: "カテゴリ…"
       edit: "編集"
       edit_title: "このカテゴリの編集"
       edit_dialog_title: "編集: %{categoryName}"

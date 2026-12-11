@@ -114,6 +114,18 @@
     padding-block: 0.75rem;
   }
 
+  &__error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding-block: 0.75rem;
+
+    p {
+      margin: 0;
+    }
+  }
+
   .fc-header-toolbar > .fc-toolbar-chunk {
     align-items: center;
     flex-wrap: wrap;

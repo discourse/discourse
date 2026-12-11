@@ -745,6 +745,29 @@ RSpec.describe SessionController do
       expect(response.body).to eq(existing_email_body)
     end
 
+    context "when signing up with an email from a disallowed domain" do
+      before do
+        user
+        SiteSetting.allowed_email_domains = "allowed.com"
+      end
+
+      it "returns the not allowed error without sending a code for any email" do
+        expect_not_enqueued_with(job: :send_email_login_code) do
+          post "/session/login-code.json", params: honeypot_magic(email: user.email, signup: true)
+          existing_email_response = response.parsed_body
+
+          post "/session/login-code.json",
+               params: honeypot_magic(email: "unknown@example.com", signup: true)
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to eq(existing_email_response)
+          expect(response.parsed_body["error"]).to eq(
+            User.new.errors.full_message(:email, I18n.t("user.email.not_allowed")),
+          )
+        end
+      end
+    end
+
     context "when the signup IP has reached the account limit" do
       let(:ip_address) { "192.0.2.1" }
 
@@ -2320,6 +2343,46 @@ RSpec.describe SessionController do
 
         expect(response).to be_redirect
       end
+    end
+  end
+
+  describe "#become_admin" do
+    it "signs in as the first admin through the become endpoint" do
+      Rails.env.stubs(:development?).returns(true)
+      Fabricate(:admin)
+
+      get "/session-become-admin/"
+
+      expect(response).to redirect_to("/session/#{admin.username}/become")
+      follow_redirect!
+      expect(session[:current_user_id]).to eq(admin.id)
+    end
+
+    it "returns 404 outside development" do
+      get "/session-become-admin/"
+
+      expect(response.status).to eq(404)
+    end
+
+    it "returns 403 with setup instructions when impersonation is disabled" do
+      original_value = ENV.delete("DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE")
+      Rails.env.stubs(:development?).returns(true)
+
+      get "/session-become-admin/"
+
+      expect(response.status).to eq(403)
+      expect(response.body).to include("export DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE=1")
+    ensure
+      ENV["DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE"] = original_value
+    end
+
+    it "returns 404 when there are no admins" do
+      Rails.env.stubs(:development?).returns(true)
+      admin.update!(admin: false)
+
+      get "/session-become-admin/"
+
+      expect(response.status).to eq(404)
     end
   end
 

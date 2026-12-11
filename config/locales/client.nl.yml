@@ -20,6 +20,10 @@ nl:
         go: "Gaan"
       fold:
         to: "tot"
+      liquid:
+        sections:
+          tags: "tags"
+          filters: "Filters"
     user_api_key:
       title: '''%{application_name}'' autoriseren'
       authorize: "Autoriseren"
@@ -56,6 +60,7 @@ nl:
         access_permission_editor: "Bewerker"
         access_permission_owner: "Eigenaar"
         access_permission_remove: "Verwijderen"
+        grantee_removed: "%{name} verwijderd"
     carousel:
       go_to_slide: "Ga naar dia %{index}"
       previous: "Vorige dia"
@@ -265,7 +270,7 @@ nl:
       pt:
         name: Portugees
       pt_BR:
-        name: Portugees
+        name: Portugees (Brazilië)
       ro:
         name: Roemeens
       ru:
@@ -1497,6 +1502,24 @@ nl:
         rate_limit_error: "Accountarchieven kunnen één keer per dag worden gedownload. Probeer het morgen opnieuw."
       new_private_message: "Nieuw bericht"
       private_message: "Bericht"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Bezoeken"
+        visit_days:
+          one: "%{formatted_number} dag"
+          other: "%{formatted_number} dagen"
+        topics_started: "Gestarte topics"
+        replies: "Antwoorden"
+        more_groups: "+ nog %{count}"
+        trust_level: "Vertrouwensniveau"
+        featured_topic_replies:
+          one: "%{formatted_number} antwoord"
+          other: "%{formatted_number} antwoorden"
+        featured_topic_likes:
+          one: "%{formatted_number} like"
+          other: "%{formatted_number} likes"
       private_messages: "Berichten"
       upcoming_changes:
         title: "Aankomende wijzigingen"
@@ -2943,10 +2966,6 @@ nl:
       publish: "Gedeeld concept publiceren"
       confirm_publish: "Weet je zeker dat je dit concept wilt publiceren?"
       publishing: "Topic publiceren…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Metagegevens"
     composer:
       autocomplete:
         username_missing: "De gebruikersnaam ontbreekt in het geselecteerde automatisch ingevulde resultaat."
@@ -4528,6 +4547,7 @@ nl:
     category:
       none: "(geen categorie)"
       all: "Alle categorieën"
+      choose: "Categorie…"
       edit: "Bewerken"
       edit_title: "Bewerk deze categorie"
       edit_dialog_title: "Bewerken: %{categoryName}"

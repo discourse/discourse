@@ -171,6 +171,9 @@ sk:
     unknown_model: "Neznámy model AI"
     tools:
       custom_name: "%{name} (vlastné)"
+      catalog_names:
+        list_categories: "Zoznam kategórií"
+        list_tags: "Zoznam značiek"
       presets:
         browse_web_jina:
           name: "Prehľadávať web (jina.ai)"
@@ -526,6 +529,9 @@ sk:
         errors:
           not_found: "Téma sa nenašla."
       edit_category:
+        errors:
+          not_found: "Kategória sa nenašla."
+      get_category:
         errors:
           not_found: "Kategória sa nenašla."
       set_category_permissions:

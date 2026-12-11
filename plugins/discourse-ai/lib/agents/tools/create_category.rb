@@ -3,40 +3,18 @@
 module DiscourseAi
   module Agents
     module Tools
-      class CreateCategory < Tool
+      class CreateCategory < McpCategoryTool
+        MCP_IDENTIFIER = "discourse_create_category"
+        LEGACY_NAME = "create_category"
+        FIELDS = %i[name description parent_category_id color text_color].freeze
+
         def self.signature
           {
             name: name,
             description:
-              "Creates a new category and returns its ID and full URL to link to it. Copy the returned URL unchanged; it already includes the category ID, so never append an ID or number. Create parent categories before their subcategories, and use list_categories to find parent category IDs.",
+              "Creates a new category and returns its ID and full URL to link to it. Copy the returned URL unchanged; it already includes the category ID, so never append an ID or number. Create parent categories before their subcategories, and use #{ListCategories.name} to find parent category IDs.",
             parameters: [
-              {
-                name: "name",
-                description: "The display name for the new category",
-                type: "string",
-                required: true,
-              },
-              {
-                name: "description",
-                description: "A description for the new category",
-                type: "string",
-              },
-              {
-                name: "parent_category_id",
-                description: "The ID of the parent category, when creating a subcategory",
-                type: "integer",
-              },
-              {
-                name: "color",
-                description:
-                  "The background color, as a 6 digit hex code (e.g. 0088CC). Defaults to the site default when omitted.",
-                type: "string",
-              },
-              {
-                name: "text_color",
-                description: "The text color, as a 6 digit hex code (e.g. FFFFFF)",
-                type: "string",
-              },
+              *category_parameters(*FIELDS),
               {
                 name: "reason",
                 description: "Short explanation of why the category is being created",
@@ -45,10 +23,6 @@ module DiscourseAi
               },
             ],
           }
-        end
-
-        def self.name
-          "create_category"
         end
 
         def self.requires_approval?
@@ -71,35 +45,20 @@ module DiscourseAi
             return error_response(I18n.t("discourse_ai.ai_bot.create_category.errors.no_name"))
           end
 
-          if parameters[:parent_category_id].present? && parent_category.blank?
+          if reason.blank?
+            return error_response(I18n.t("discourse_ai.ai_bot.create_category.errors.no_reason"))
+          end
+
+          candidate = category_operation.prepare(category_arguments, user: guardian.user)
+          if candidate.parent_category_id && !candidate.parent_category
             return(
               error_response(I18n.t("discourse_ai.ai_bot.create_category.errors.parent_not_found"))
             )
           end
 
-          if parameters[:description].present? &&
-               parameters[:description].size > CategoryCreator::MAX_DESCRIPTION_LENGTH
-            return(
-              error_response(
-                I18n.t(
-                  "category.errors.description_too_long",
-                  count: CategoryCreator::MAX_DESCRIPTION_LENGTH,
-                ),
-              )
-            )
+          if candidate.errors.present? || !candidate.valid?
+            error_response(candidate.errors.full_messages.to_sentence)
           end
-
-          if reason.blank?
-            return error_response(I18n.t("discourse_ai.ai_bot.create_category.errors.no_reason"))
-          end
-
-          # Model validations (duplicate name, name length, color format) run
-          # against the unsaved candidate so an invalid request is rejected
-          # before it is queued for approval.
-          candidate = Category.new(category_attributes.merge(user: guardian.user))
-          return error_response(candidate.errors.full_messages.to_sentence) if !candidate.valid?
-
-          nil
         end
 
         def description_args
@@ -127,25 +86,12 @@ module DiscourseAi
 
         private
 
-        def parent_category
-          @parent_category ||= Category.find_by(id: parameters[:parent_category_id])
-        end
-
-        def category_attributes
-          attributes = {
-            name: parameters[:name],
-            description: parameters[:description].presence,
-            parent_category_id: parent_category&.id,
-          }
-          %i[color text_color].each do |param|
-            value = parameters[param]
-            attributes[param] = value.to_s.delete_prefix("#") if value.present?
-          end
-          attributes
+        def category_arguments
+          parameters.slice(*FIELDS).compact_blank.stringify_keys
         end
 
         def perform_create
-          category = CategoryCreator.create(guardian, category_attributes)
+          category = category_operation.create(category_arguments, guardian:)
 
           if category.persisted?
             {

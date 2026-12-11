@@ -46,6 +46,9 @@ sl:
             weekly: "Tedensko"
             monthly: "Mesečno"
             never: "Nikoli"
+        pill:
+          neutral: "Jutri"
+          category_name: "Osebje"
         tooltips:
           description: "Opis"
           header: "Glava"

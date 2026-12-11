@@ -127,6 +127,7 @@ zh_CN:
         colors:
           title: "颜色"
         design_variables:
+          title: "设计变量"
           type: "类型"
           default: "默认"
         dialog:
@@ -492,6 +493,13 @@ zh_CN:
           keyboard_gate_description: "在手机上，快捷键只是噪音。`capabilities.hasKeyboard` 会根据精细的主指针或屏幕键盘从未发送过的按键事件来推断是否存在物理键盘，而如果没有它，`DShortcut` 就不会绘制或播报任何内容。`@always` 则选择不执行此操作，因为该表面仅用于记录按键信息。"
           keyboard_gate_try_this: "在手机上打开此页面：默认芯片会消失，而 `@always` 芯片会保留。配对键盘并按下修饰键，默认芯片就会出现，无需重新加载页面。"
           keyboard_gate_note: "除了键盘快捷键帮助模态框和此页面之外，网站上的所有快捷方式都受到限制。"
+        pill:
+          neutral: "明天"
+          success: "已递送"
+          danger: "不可用"
+          locked: "只读"
+          scheduled: "已计划的"
+          category_name: "管理人员"
         empty_state:
           title: "空状态"
         tooltips:

@@ -20,6 +20,10 @@ ar:
         close: "إغلاق"
       fold:
         to: "إلى"
+      liquid:
+        sections:
+          tags: "الوسوم"
+          filters: "المرشحات"
     user_api_key:
       title: 'تفويض "%{application_name}"'
       authorize: "تفويض"
@@ -75,6 +79,7 @@ ar:
         access_permission_remove: "إزالة"
         access_permission_remove_description: "إزالة الإذن لهذا المستفيد"
         add_group: "إضافة مستخدم أو مجموعة"
+        grantee_removed: "تمت إزالة %{name}"
         mandatory_acl_tooltip: "هذا الإذن إلزامي لـ %{name} ولا يمكن إزالته"
         mandatory: "إلزامي"
         disallowed: "غير مسموح به"
@@ -403,7 +408,7 @@ ar:
       pt:
         name: البرتغالية
       pt_BR:
-        name: البرتغالية
+        name: البرتغالية البرازيلية
       ro:
         name: الرومانية
       ru:
@@ -1885,6 +1890,33 @@ ar:
         rate_limit_error: "يمكن تنزيل أرشيفات الحساب مرة واحدة يوميًا. يُرجى إعادة المحاولة غدًا."
       new_private_message: "رسالة جديدة"
       private_message: "رسالة"
+      profile_page:
+        visits: "الزيارات"
+        visit_days:
+          zero: "%{formatted_number} من الأيام"
+          one: "يوم واحد (%{formatted_number})"
+          two: "%{formatted_number} من الأيام"
+          few: "%{formatted_number} من الأيام"
+          many: "%{formatted_number} من الأيام"
+          other: "%{formatted_number} من الأيام"
+        topics_started: "الموضوعات المطروحة"
+        replies: "الردود"
+        more_groups: "+%{count} أكثر"
+        trust_level: "مستوى الثقة"
+        featured_topic_replies:
+          zero: "%{formatted_number} من الردود"
+          one: "رد واحد (%{formatted_number})"
+          two: "%{formatted_number} من الردود"
+          few: "%{formatted_number} من الردود"
+          many: "%{formatted_number} من الردود"
+          other: "%{formatted_number} من الردود"
+        featured_topic_likes:
+          zero: "%{formatted_number} إعجابًا"
+          one: "إعجاب واحد (%{formatted_number})"
+          two: "إعجابَين (%{formatted_number})"
+          few: "%{formatted_number} إعجابًا"
+          many: "%{formatted_number} إعجابًا"
+          other: "%{formatted_number} إعجابًا"
       private_messages: "الرسائل"
       upcoming_changes:
         title: "التغييرات القادمة"
@@ -3600,77 +3632,9 @@ ar:
       bad_api_key: "مفتاح واجهة برمجة تطبيقات Klipy مفقود أو غير صالح. يُرجى التحقُّق من إعداد مفتاح واجهة برمجة تطبيقات صور GIF."
       error_rate_limit: "لقد وصلنا إلى الحد الأقصى لمعدَّل استخدام واجهة برمجة تطبيقات GIF. يُرجى الانتظار لحظة ثم إعادة المحاولة."
       error_search_too_long: "يُرجى اختصار عبارة البحث إلى أقل من 50 حرفًا، ثم إعادة المحاولة."
-    codemirror:
-      expression:
-        sections:
-          recommended: "موصى بها"
-          properties: "الخصائص"
-          methods: "الطرق"
-          metadata: "البيانات الوصفية"
-          globals: "العناصر العامة"
-        methods:
-          string:
-            length: "عدد الأحرف في السلسلة النصية."
-            includes: "تُرجِع القيمة \"true\" إذا كانت السلسلة النصية تحتوي على السلسلة الفرعية."
-            startsWith: "تُرجع القيمة \"true\" إذا كانت السلسلة النصية تبدأ بالأحرف المُعطاة."
-            endsWith: "تُرجع القيمة \"true\" إذا كانت السلسلة النصية تنتهي بالأحرف المُعطاة."
-            split: "يقسِّم السلسلة النصية إلى مصفوفة من السلاسل الفرعية."
-            replaceAll: "يستبدل جميع حالات ظهور سلسلة البحث."
-            replace: "يستبدل أول ظهور لسلسلة البحث."
-            trim: "يزيل المسافات البيضاء من طرفي السلسلة النصية."
-            trimStart: "يزيل المسافات البيضاء من بداية السلسلة النصية."
-            trimEnd: "يزيل المسافات البيضاء من نهاية السلسلة النصية."
-            toLowerCase: "يحوِّل السلسلة النصية إلى أحرف صغيرة."
-            toUpperCase: "يحوِّل السلسلة النصية إلى أحرف كبيرة."
-            slice: "يستخرج جزءًا من السلسلة النصية."
-            substring: "يُرجع الجزء من السلسلة النصية الواقع بين مؤشِّري البداية والنهاية."
-            indexOf: "يُرجع مؤشر أول ظهور، أو -1 إذا لم يتم العثور عليه."
-            match: "يطابق السلسلة النصية مع تعبير نمطي."
-            concat: "يدمج سلسلة نصية واحدة أو أكثر."
-          number:
-            toFixed: "ينسِّق العدد بعددٍ ثابت من المنازل العشرية."
-            toString: "يُرجع تمثيلًا للعدد على هيئة سلسلة نصية."
-            toPrecision: "ينسِّق العدد وفق دقة محدَّدة."
-            toLocaleString: "يُرجع تمثيلًا للسلسلة النصية يكون حساسًا للغة."
-          boolean:
-            toString: "يحوِّل القيمة true إلى \"true\" والقيمة false إلى \"false\"."
-          array:
-            length: "عدد العناصر في المصفوفة."
-            map: "يُنشِئ مصفوفة جديدة بنتائج استدعاء دالة على كل عنصر."
-            filter: "يُنشِئ مصفوفة جديدة بالعناصر التي تجتاز الاختبار."
-            find: "يُرجع أول عنصر يحقِّق شرط دالة الاختبار."
-            includes: "تُرجع القيمة \"true\" إذا كانت المصفوفة تحتوي على القيمة المحدَّدة."
-            join: "يدمج جميع العناصر في سلسلة نصية."
-            slice: "يُرجع نسخة سطحية من جزء من المصفوفة."
-            sort: "يرتِّب عناصر المصفوفة في مكانها."
-            reverse: "يعكس ترتيب العناصر."
-            reduce: "يختزل المصفوفة في قيمة واحدة."
-            indexOf: "يُرجع أول مؤشر للقيمة، أو -1 إذا لم يتم العثور عليها."
-            concat: "يدمج المصفوفات و/أو القيم في مصفوفة جديدة."
-          date:
-            toISOString: "يُرجع التاريخ على هيئة سلسلة نصية متوافقة مع معيار ISO 8601."
-            toLocaleDateString: "يُرجع سلسلة نصية للتاريخ تكون حساسة للغة."
-            getTime: "يُرجع عدد المللي ثانية منذ بداية حقبة Unix."
-            getFullYear: "يُرجع السنة بتنسيق مكوَّن من 4 أرقام."
-            getMonth: "يُرجع الشهر (0-11)."
-            getDate: "يُرجع رقم اليوم من الشهر (1-31)."
-            getHours: "يُرجع الساعة (0-23)."
-            getMinutes: "يُرجع الدقائق (0-59)."
-            toLocaleString: "يُرجع سلسلة نصية للتاريخ والوقت تكون حساسة للغة."
-        globals:
-          Math: "الثوابت والدوال الرياضية (Math.round، وMath.random، إلى آخره)"
-          JSON: "تحليل نص JSON وتحويله إلى سلسلة نصية (JSON.parse, JSON.stringify)"
-          Object: "أدوات الكائنات (Object.keys، وObject.values، وObject.entries)"
-          Array: "أدوات مساعدة المصفوفات (Array.isArray, Array.from)"
-          String: "مُنشِئ وأدوات مساعدة السلاسل النصية"
-          Number: "أدوات مساعدة الأرقام (Number.isInteger, Number.parseFloat)"
-          Date: "مُنشِئ التواريخ. استخدم دالة Date() الجديدة لإنشاء التواريخ."
-          parseInt: "يحلِّل سلسلة نصية ويُرجع عددًا صحيحًا."
-          parseFloat: "يحلِّل سلسلة نصية ويُرجع عددًا ذا فاصلة عائمة."
-          encodeURIComponent: "يرمِّز مكوِّن URI عن طريق استبدال الأحرف الخاصة."
-          decodeURIComponent: "يفك ترميز مكوِّن URI مرمَّز."
-          isNaN: "يُرجع \"true\" إذ كانت القيمة هي NaN."
-          isFinite: "يُرجع \"true\" إذا كانت القيمة عددًا محدودًا."
+    composer_picker:
+      tabs:
+        gifs: "صور GIF"
     composer:
       autocomplete:
         username_missing: "النتيجة المختارة من الإكمال التلقائي تفتقد اسم المستخدم."
@@ -5834,6 +5798,7 @@ ar:
     category:
       none: "(بلا فئة)"
       all: "جميع الفئات"
+      choose: "الفئة…"
       edit: "تعديل"
       edit_title: "تعديل هذه الفئة"
       edit_dialog_title: "تعديل: %{categoryName}"

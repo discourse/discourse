@@ -19,19 +19,9 @@ import { i18n } from "discourse-i18n";
 import { autoTrackedArray } from "../lib/tracked-tools.ts";
 
 let _messagesCache = {};
-let _educationMessageShown = false;
 
 export function resetComposerMessagesCache() {
   _messagesCache = {};
-  _educationMessageShown = false;
-}
-
-function visibleMessages(messages) {
-  if (!_educationMessageShown) {
-    return messages?.content || [];
-  }
-
-  return messages?.content?.filter((msg) => msg.id !== "education") || [];
 }
 
 /**
@@ -77,7 +67,6 @@ export default class ComposerMessages extends Component {
     this.appEvents.on("composer:find-similar", this, this._findSimilar);
     this.appEvents.on("composer-messages:close", this, this._closeTop);
     this.appEvents.on("composer-messages:create", this, this._create);
-    this.appEvents.on("composer:saved", this, this._resetEducationMessageState);
     this.reset();
   }
 
@@ -89,11 +78,6 @@ export default class ComposerMessages extends Component {
     this.appEvents.off("composer:find-similar", this, this._findSimilar);
     this.appEvents.off("composer-messages:close", this, this._closeTop);
     this.appEvents.off("composer-messages:create", this, this._create);
-    this.appEvents.off(
-      "composer:saved",
-      this,
-      this._resetEducationMessageState
-    );
   }
 
   get composer() {
@@ -186,10 +170,6 @@ export default class ComposerMessages extends Component {
     });
   }
 
-  _resetEducationMessageState() {
-    _educationMessageShown = false;
-  }
-
   // Called after the user has typed a reply.
   // Some messages only get shown after being typed.
   @debounce(INPUT_DELAY)
@@ -207,10 +187,6 @@ export default class ComposerMessages extends Component {
       }
 
       this.popup(msg);
-
-      if (msg.id === "education") {
-        _educationMessageShown = true;
-      }
     }
 
     if (this.composer.privateMessage) {
@@ -393,14 +369,11 @@ export default class ComposerMessages extends Component {
 
     this.checkedMessages = true;
 
-    visibleMessages(messages).forEach((msg) => {
+    (messages?.content || []).forEach((msg) => {
       if (msg.wait_for_typing) {
         addUniqueValueToArray(this.queuedForTyping, msg);
       } else {
         this.popup(msg);
-        if (msg.id === "education") {
-          _educationMessageShown = true;
-        }
       }
     });
   }

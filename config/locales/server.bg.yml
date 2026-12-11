@@ -63,7 +63,7 @@ bg:
   posts: "публикации"
   views: "преглеждания"
   loading: "Зареждане"
-  sign_up: "Регистрирай се"
+  sign_up: "Регистрирайте се"
   log_in: "Вход"
   submit: "Изпрати"
   purge_reason: "Автоматично изтрит като изоставен, неактивен акаунт"
@@ -184,8 +184,8 @@ bg:
     start_discussion: "Започване на дискусия "
     continue: "Продължаване на дискусия"
     more_replies:
-      one: "още един отговор"
-      other: "%{count} повече отговори"
+      one: "още %{count} отговор"
+      other: "още %{count} отговора"
     permalink: "Постоянен адрес"
     imported_from: "Това е упътваща дискусионна тема за първоначалното влизане в %{link}"
     in_reply_to: "▶ %{username}"
@@ -276,10 +276,6 @@ bg:
       admins: "Админи"
       moderators: "Модератори"
       staff: "Персонал"
-  education:
-    until_posts:
-      one: "%{count} публикация"
-      other: "%{count} публикации"
   activerecord:
     attributes:
       category:
@@ -288,6 +284,8 @@ bg:
         title: "Заглавие"
         category_id: "Категория"
       post:
+        raw: "Тяло"
+      post_localization:
         raw: "Тяло"
       user_profile:
         bio_raw: "За мен"
@@ -820,7 +818,6 @@ bg:
     allow_uncategorized_topics: "Позволи създаването на теми без категория. ВНИМАНИЕ: Ако има някакви не категоризирани теми, трябва да ги категоризирате, преди да изключите тази опция."
     allow_duplicate_topic_titles: "Позволи теми с идентични, дублиращи се заглавия."
     unique_posts_mins: "Колко минути са необходими, за да може потребителя да направи отново публикация със същото съдържание"
-    educate_until_posts: "Когато потребителят започне да пише своите първи (n) публикации, покажи поп-ъп панела за \"обучение на нови потребители\" в \"composer\" панела. "
     crawl_images: "Възстановете изображенията от отдалечения URLs, за да въведете размери с правилната дължина и ширина."
     download_remote_images_threshold: "Минимум необходимо дисково пространство за изтеглянето на отдалечените изображения ( в проценти)"
     editing_grace_period: "За(n) секунди след публикуването , системата няма да запише нова версия в историята на публикациите."
@@ -1163,6 +1160,8 @@ bg:
     welcome_user:
       preview: "Добре дошли в %{site_name}!"
       subject_template: "Добре дошли в %{site_name}!"
+    welcome_tl1_user:
+      subject_template: "Благодарим ти, че прекарваш време с нас"
     welcome_invite:
       preview: "Добре дошли в %{site_name}!"
       subject_template: "Добре дошли в %{site_name}!"
@@ -1210,7 +1209,7 @@ bg:
   user_notifications:
     previous_discussion: "Предишни Отговори"
     in_reply_to: "В отговор до"
-    posted_by: "Публикувано от &{username} на %{post_date}"
+    posted_by: "Публикувано от %{username} на %{post_date}"
     user_replied:
       title: "Потребителят е отговорил"
     digest:
@@ -1277,13 +1276,13 @@ bg:
       name: Редактор
       description: ' Редактиране на първа публикация'
     basic_user:
-      name: Основно
+      name: Начинаещ
     member:
       name: Член
     regular:
       name: Редовен
     leader:
-      name: лидер
+      name: Лидер
     welcome:
       name: Добре дошли
       description: Получил харесване
@@ -1385,7 +1384,7 @@ bg:
     initial_post_raw: Тази тема съдържа дневните репорти за производителноста на твоя сайт.
     initial_topic_title: Репорти за производителноста на сайта
   tags:
-    title: "Тагове"
+    title: "Етикети"
     limited_to_one_tag_from_group: "Етикетите %{tags} не могат да се използват едновременно. Моля, включете само един от тях."
   finish_installation:
     register:

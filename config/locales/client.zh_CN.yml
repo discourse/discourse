@@ -63,6 +63,10 @@ zh_CN:
         folded_lines: "折叠行"
         unfolded_lines: "未折叠的行"
         to: "至"
+      liquid:
+        sections:
+          tags: "标签"
+          filters: "筛选器"
     user_api_key:
       title: '授权“%{application_name}”'
       authorize: "授权"
@@ -119,6 +123,9 @@ zh_CN:
         access_permission_remove: "移除"
         access_permission_remove_description: "移除此授权对象的权限"
         add_group: "添加用户或群组"
+        grantee_added: "已将 %{name} 添加为 %{permission}"
+        grantee_removed: "移除了 %{name}"
+        grantee_permission_changed: "%{name} 现在是 %{permission}"
         mandatory_acl_tooltip: "此权限是 %{name} 的必要权限，无法移除"
         mandatory: "必要"
         disallowed: "不允许"
@@ -309,7 +316,7 @@ zh_CN:
       pt:
         name: 葡萄牙语
       pt_BR:
-        name: 葡萄牙语
+        name: 巴西葡萄牙语
       ro:
         name: 罗马尼亚语
       ru:
@@ -399,10 +406,15 @@ zh_CN:
     skip_to_last_reply: "跳转到最后一条回复"
     skip_to_top: "跳转到顶部"
     skip_user_nav: "跳到个人资料内容"
+    a11y_announcement_separator: ". "
+    color_input:
+      picker: "选择一种颜色"
     reorder:
       announcement: "将 %{label} 移动到 %{total} 的位置 %{position}"
       announcement_cross_list: "将 %{label} 移动到 %{list}，位置 %{position} ，共 %{total}。"
       handle: "重新排序 %{label}"
+      actions: "对 %{label} 的操作"
+      actions_description: "使用方向键在行之间移动。按 Enter 键执行操作。"
       handle_description: "使用方向键在行之间移动。按 Enter 键查看移动选项。"
       handle_description_drag_only: "拖动即可移动此行。"
       remove: "移除 %{label}"
@@ -479,6 +491,7 @@ zh_CN:
       toggle_safe_mode: "切换安全模式"
       toggle_verbose_localization: "切换详细本地化"
       open_styleguide: "打开样式指南"
+      become_admin: "成为管理员"
       disable_dev_tools: "禁用开发者工具"
       toggle_upcoming_changes_debug: "切换即将推出的更改调试"
     s3:
@@ -620,6 +633,7 @@ zh_CN:
           title: "外观和感觉"
           description: "选择字体以及会员首先看到的内容。"
       sections:
+        colors: "默认颜色模式"
         fonts: "字体"
         logo: "徽标"
         homepage: "首页"
@@ -628,6 +642,9 @@ zh_CN:
         applying: "应用…"
         custom_theme_notice: "您的网站当前使用 %{name} 作为其默认主题。请选择以下主题进行预览。保存后将替换您当前的主题。"
       colors:
+        palette: "调色板"
+        manage_palettes_prompt: "想要自定义调色板，或者控制成员可以选择哪些调色板？"
+        manage_palettes: "管理调色板"
         modes:
           label: "颜色模式"
           both: "浅色与深色"
@@ -951,6 +968,8 @@ zh_CN:
       deleted_user: "（用户已删除）"
       user:
         avatar: "被举报时的头像"
+        profile_header: "标记时的配置文件头"
+        card_background: "用户卡片背景（标记时）"
         bio: "个人简介"
         website: "网站"
         username: "用户名"
@@ -1057,6 +1076,10 @@ zh_CN:
           title: "所有已审核"
         all:
           title: "一切"
+      pending_post_approval: "审批后"
+      pending_topic_approval: "主题审批"
+      pending_account_approval: "账户审批"
+      account_review: "账户审核"
       context_question:
         is_this_post: "此%{reviewable_type}是否%{reviewable_human_score_types}？"
         delimiter: "或者"
@@ -1067,6 +1090,7 @@ zh_CN:
         approve_topic: "是否批准此话题？"
       types:
         reviewable_flagged_profile:
+          title: "已标记的个人资料"
           noun: "资料"
         reviewable_flagged_post:
           title: "被举报的帖子"
@@ -1095,6 +1119,7 @@ zh_CN:
           noun: "评论"
       flagged_as: "被标记为"
       view_image: "查看图片"
+      profile_flagged_as: "个人资料被标记为"
       post_flagged_as: "帖子被标记为"
       chat_flagged_as: "聊天被标记为"
       queued_post_label: "已加入队列的帖子"
@@ -1109,6 +1134,7 @@ zh_CN:
         target_deleted: "帖子已删除"
         target_deleted_by: "帖子已被 %{username} 删除 · %{relativeDate}"
         queued_post_deleted_by: "已排队的帖子已被 %{username} · %{relativeDate} 删除"
+        queued_for_approval_by: "已排队等待 %{username} · %{relativeDate}批准"
         flagged: "被举报"
         flagged_as_by: "被 %{username} 举报为%{flagReason} · %{relativeDate}"
         claimed: "已申领"
@@ -1222,7 +1248,9 @@ zh_CN:
       start_of_next_business_week: "星期一"
       start_of_next_business_week_alt: "下周一"
       start_of_next_business_week_saturday: "星期六"
+      start_of_next_business_week_saturday_alt: "下周六"
       start_of_next_business_week_sunday: "星期日"
+      start_of_next_business_week_sunday_alt: "下周日"
       next_week: "下周"
       two_weeks: "两周"
       next_month: "下个月"
@@ -1624,7 +1652,43 @@ zh_CN:
         rate_limit_error: "帐户归档每天只能下载一次，请明天再试。"
       new_private_message: "新消息"
       private_message: "私信"
+      profile_badges:
+        favorite: "最喜欢的"
+        earned_on: "已获得 %{date}"
+        earned_times:
+          other: "获得 %{number} 次（上次获得 %{date} 次）"
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+        more_badges_label:
+          other: "更多徽章"
+      profile_page:
+        visits: "访问量"
+        visits_per_week:
+          other: "一周%{formatted_number} 天"
+        visits_per_month:
+          other: "一个月%{formatted_number} 天"
+        visits_less_than_monthly: "每月不到1天"
+        visit_days:
+          other: "%{formatted_number} 天"
+        topics_started: "话题已开启"
+        replies: "回复"
+        replies_per_visit: "大约每次访问 %{formatted_number}"
+        visits_per_reply: "大约每 %{formatted_number} 次访问中出现1次"
+        likes_per_post: "每篇帖子的点赞数"
+        likes_total:
+          other: "%{formatted_number} 点赞总数"
+        more_groups: "+%{count}"
+        trust_level: "信任级别"
+        trust_level_of: "信任等级 %{level} 为 %{max}"
+        featured_topic_replies:
+          other: "%{formatted_number} 条回复"
+        featured_topic_likes:
+          other: "%{formatted_number} 个赞"
+      private_message_user: "消息 %{username}"
       private_messages: "消息"
+      filter_posts_in_topic:
+        other: "显示此主题中 %{username} 的 %{count} 条帖子"
+      delete_user: "删除 %{username}"
       upcoming_changes:
         title: "即将推出的更改"
         for_user:
@@ -1657,6 +1721,7 @@ zh_CN:
         mute_option: "已设为免打扰"
         mute_option_title: "您将不会收到来自此用户的任何通知、个人消息或直接聊天消息。"
         normal_option: "常规"
+        notification_level_for_user: "来自 %{username}的通知： %{level}"
         normal_option_title: "如果此用户回复、引用或提到您，您将收到通知。"
       notification_schedule:
         title: "通知时间表"
@@ -1840,6 +1905,8 @@ zh_CN:
       unread_message_count: "消息"
       admin_delete: "删除"
       users: "用户"
+      staff_only_setting: "仅限员工。 %{username} 无法更改。"
+      self_only_setting: "只有 %{username} 才能使用此功能。"
       muted_users: "已设为免打扰"
       muted_users_instructions: "屏蔽来自这些用户的所有通知和私信。"
       allowed_pm_users: "已允许"
@@ -2019,6 +2086,7 @@ zh_CN:
         choose_new: "选择一个新密码"
         choose: "选择一个密码"
         verify_identity: "要继续，请验证您的身份。"
+        revoke_apps: "同时退出所有已连接的应用程序（如果您认为其他人访问了您的帐户，建议这样做）。"
         title: "密码重置"
         remove: "移除密码"
         remove_disabled: "在移除密码之前，该帐户至少需要一种其他登录方法（例如，通行密钥或关联的外部帐户）。"
@@ -2056,9 +2124,12 @@ zh_CN:
         show_key_description: "手动输入"
         short_description: |
           使用一次性安全代码或实体安全密钥保护您的帐户。
+        extended_description: |
+          双因素身份验证会在您登录时增加一个验证步骤，包括使用外部帐户登录时。令牌可以在<a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a>和<a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a>设备上生成。
         use: "使用身份验证器应用"
         enforced_with_oauth_notice: "您需要启用双重身份验证。只有在使用密码登录时，您才会被提示使用此验证方式，而使用外部身份验证或社交登录方式时则不需要。"
         enforced_notice: "您需要启用双重身份验证才能访问此网站。"
+        external_login_required: "为确认您的身份以进行双因素身份验证，请先注销并重新登录。"
         disable: "禁用"
         disable_confirm: "确定要禁用双重身份验证吗？"
         delete: "删除"
@@ -2108,12 +2179,15 @@ zh_CN:
         never_used: "从未使用"
         not_allowed_error: "通行密钥注册过程超时、被取消或不被允许。"
         already_added_error: "您已注册此通行密钥，无需再次注册。"
+        confirm_button: "使用密码确认"
+        external_login_required: "为确认您的身份，请在管理密码前注销并重新登录。"
       change_about:
         title: "更改自我介绍"
         error: "更改此值时出错。"
       change_username:
         title: "更改用户名"
         confirm: "确定要更改您的用户名吗？"
+        confirm_other: "您确定要更改 %{username} 的用户名吗？"
         taken: "抱歉，该用户名已被使用。"
         invalid: "该用户名无效，用户名只能包含字母和数字"
       add_email:
@@ -2126,6 +2200,7 @@ zh_CN:
         success: "我们已向该地址发送一封电子邮件。请按照确认说明进行操作。"
         success_via_admin: "我们已向该地址发送一封电子邮件。用户需要按照电子邮件中的确认说明进行操作。"
         success_staff: "我们已向您当前的地址发送一封电子邮件。请按照确认说明进行操作。"
+        success_staff_via_admin: "我们已向用户当前使用的邮箱地址发送了一封邮件。他们需要按照邮件中的确认说明进行操作。"
         back_to_preferences: "返回偏好设置"
         confirm_success: "您的电子邮件已更新。"
         confirm: "确认"
@@ -2506,10 +2581,18 @@ zh_CN:
         cannot_send_password_reset_email: "无法发送密码重置电子邮件。"
         instructions: "请确认您的身份以完成此操作。"
         fine_print: "我们要求您确认您的身份，因为这是一项潜在的敏感操作。一旦通过身份验证，只有在几个小时不活动后才会要求重新进行身份验证。"
+        use_email_code: "使用电子邮件验证码进行确认。"
+        send_email_code: "发送验证码"
+        code_instructions: "我们已向 <b>%{email}</b>发送了6位数的验证码。请在下方输入验证码以确认您的身份。"
+        code_instructions_generic: "我们已向您的邮箱发送了一封包含6位验证码的邮件。请在下方输入验证码以确认您的身份。"
         confirm_code: "确认"
         resend_code: "重新发送验证码"
         resend_code_countdown: "重新发送验证码 (%{count}s)"
         code_resent: "我们发送了一个新的验证码。"
+        use_another_method: "使用其他方法"
+        confirm_with_provider: "请使用 %{provider} 确认。"
+        cannot_send_email_code: "无法发送验证码。"
+        external_login_required: "为确认您的身份，请退出登录并重新登录。"
       password:
         title: "密码"
         too_short:
@@ -2841,6 +2924,7 @@ zh_CN:
       use_password_instead: "改用密码登录"
       email_me_code: "通过电子邮件向我发送一次性登录代码"
       signup_title: "创建您的帐户"
+      signup_email_instructions: "输入您的电子邮件地址即可加入此社区。"
       user_fields_title: "即将完成"
       user_fields_instructions: "只需再填写一些详细信息，即可完成帐户创建。"
       signup_details_title: "选择您的用户名和头像"
@@ -2984,6 +3068,7 @@ zh_CN:
       standard: 标准
       fluentui: Fluent Emoji
       noto: Noto Emoji
+      noto_3d: Noto 3D 表情符号
       twemoji: Twemoji
     category_page_style:
       categories_only: "仅类别"
@@ -3002,6 +3087,8 @@ zh_CN:
       disabled: "不显示"
       sidebar_footer: "在边栏页脚中显示"
       header: "在页眉中显示"
+    allowed_user_locales:
+      all: "所有语言"
     category_scope:
       all: "所有公开和不公开类别"
       public: "公开类别"
@@ -3165,77 +3252,11 @@ zh_CN:
       bad_api_key: "Klipy API 密钥缺失或无效。请检查 GIF API 密钥设置。"
       error_rate_limit: "我们已经达到 GIF API 速率限值。请稍等片刻，然后重试。"
       error_search_too_long: "请将关键字缩短至 50 个字符以内，然后重试。"
-    codemirror:
-      expression:
-        sections:
-          recommended: "推荐"
-          properties: "属性"
-          methods: "方法"
-          metadata: "元数据"
-          globals: "全局"
-        methods:
-          string:
-            length: "字符串中的字符数。"
-            includes: "如果字符串包含该子字符串，则返回 true。"
-            startsWith: "如果字符串以给定的字符开头，则返回 true。"
-            endsWith: "如果字符串以给定的字符结尾，则返回 true。"
-            split: "将字符串拆分成子字符串数组。"
-            replaceAll: "替换搜索字符串的所有匹配项。"
-            replace: "替换搜索字符串的第一个匹配项。"
-            trim: "移除字符串两端的空格。"
-            trimStart: "移除字符串开头的空格。"
-            trimEnd: "移除字符串末尾的空格。"
-            toLowerCase: "将字符串转换为小写。"
-            toUpperCase: "将字符串转换为大写。"
-            slice: "提取字符串的一部分。"
-            substring: "返回字符串中两个索引之间的部分。"
-            indexOf: "返回首次出现的位置索引；如果找不到，则返回 -1。"
-            match: "将字符串与正则表达式进行匹配。"
-            concat: "连接一个或多个字符串。"
-          number:
-            toFixed: "使用固定的小数位数格式化数字。"
-            toString: "返回数字的字符串表示形式。"
-            toPrecision: "将数字格式化为指定的精度。"
-            toLocaleString: "返回与区域设置相关的字符串表示。"
-          boolean:
-            toString: "将 true 转换为 'true'，将 false 转换为 'false'。"
-          array:
-            length: "数组中元素的数量。"
-            map: "创建一个新数组，其中包含对每个元素调用一个函数所产生的结果。"
-            filter: "创建一个新数组，其中包含通过测试的元素。"
-            find: "返回满足测试函数的第一个元素。"
-            includes: "如果数组包含指定的值，则返回 true。"
-            join: "将所有元素连接成一个字符串。"
-            slice: "返回数组的某一部分的浅拷贝。"
-            sort: "就地对数组元素进行排序。"
-            reverse: "反转元素顺序。"
-            reduce: "将数组缩减为单个值。"
-            indexOf: "返回值的第一个索引，如果找不到，则返回 -1。"
-            concat: "将数组和/或值合并到一个新数组中。"
-          date:
-            toISOString: "以 ISO 8601 字符串形式返回日期。"
-            toLocaleDateString: "返回与区域设置相关的日期字符串。"
-            getTime: "返回自 Unix 纪元以来的毫秒数。"
-            getFullYear: "返回四位数年份。"
-            getMonth: "返回月份 (0-11)。"
-            getDate: "返回当月几号 (1-31)。"
-            getHours: "返回小时 (0-23)。"
-            getMinutes: "返回分钟 (0-59)。"
-            toLocaleString: "返回与区域设置相关的日期和时间字符串。"
-        globals:
-          Math: "数学常数和函数（Math.round、Math.random 等）"
-          JSON: "JSON 解析和序列化（JSON.parse、JSON.stringify）。"
-          Object: "对象实用程序（Object.keys、Object.values、Object.entries）。"
-          Array: "数组实用程序（Array.isArray、Array.from）。"
-          String: "字符串构造函数和实用程序。"
-          Number: "数字实用程序（Number.isInteger、Number.parseFloat）。"
-          Date: "日期构造函数。使用 new Date() 创建日期。"
-          parseInt: "解析字符串并返回整数。"
-          parseFloat: "解析字符串并返回浮点数。"
-          encodeURIComponent: "通过替换特殊字符对 URI 组件进行编码。"
-          decodeURIComponent: "解码已编码的 URI 组件。"
-          isNaN: "如果值为 NaN，则返回 true。"
-          isFinite: "如果值为有限数，则返回 true。"
+    composer_picker:
+      label: "表情符号和 GIF 选择器"
+      tabs:
+        emoji: "表情符号"
+        gifs: "GIF"
     composer:
       autocomplete:
         username_missing: "所选自动补全结果缺少用户名。"
@@ -3244,6 +3265,7 @@ zh_CN:
       more_emoji: "更多…"
       options: "选项"
       ai_content:
+        menu: "为 AI 内容添加标签……"
         code: "代码"
         quote: "引用"
         details: "详细信息"
@@ -3381,6 +3403,8 @@ zh_CN:
       blockquote_title: "块引用"
       blockquote_text: "块引用"
       heading_text: "标题"
+      strikethrough_title: "删除线"
+      strikethrough_text: "删除线文字"
       code_title: "预先格式化的文本"
       code_text: "将预先格式化的文本缩进 4 个空格"
       paste_code_text: "在此处键入或粘贴代码"
@@ -3809,6 +3833,7 @@ zh_CN:
         post:
           count:
             label: 帖子
+            invalid_range: "最小发帖数量不能大于最大发帖数量。"
           min:
             placeholder: 最小值
             aria_label: 按最小帖子数筛选
@@ -3822,6 +3847,7 @@ zh_CN:
             after: 晚于
         views:
           label: 浏览量
+          invalid_range: "最低浏览量不能大于最高浏览量。"
         min_views:
           placeholder: 最小值
           aria_label: 按最小浏览量筛选
@@ -4311,6 +4337,7 @@ zh_CN:
         replies_short: "%{current} / %{total}"
       progress:
         title: "话题进度"
+        position: "主题进度， %{current} 共 %{total}"
         jump_prompt: "跳到…"
         jump_prompt_of:
           other: "/%{count} 个帖子"
@@ -4585,6 +4612,7 @@ zh_CN:
         actions: "批量操作"
     post:
       accessible_heading: "由 %{username} 于 %{date} 发布"
+      accessible_reply_heading: "发帖人 %{username} %{date}回复帖子 #%{replyTo}"
       ai_generated: "AI"
       ai_generated_title: "这些内容部分或全部由 AI 生成"
       heading_anchor: "标题链接"
@@ -4966,6 +4994,9 @@ zh_CN:
         delete_description: "删除后，此类别及其设置将无法恢复。其中的话题需要事先重新指定。"
         delete_title_forbidden: "无法删除此类别"
       empty_state:
+        title: "开始对话"
+        body: "本类别下的新主题将显示在此处。"
+        create_topic: "创建第一个主题"
         edit_category: "编辑类别"
       create: "新建类别"
       create_with_type: "新建%{typeName}类别"
@@ -4996,6 +5027,11 @@ zh_CN:
         icon_required: "选择一个图标。"
         groups_required: "为此审批模式选择至少一个群组。"
       name: "类别名称"
+      name_and_style: "类别名称和样式"
+      choose_style: "选择类别样式（当前为 %{style}）"
+      choose_style_with_icon: "选择类别样式（目前为 %{name} 图标）"
+      choose_style_with_emoji: "选择类别样式（目前为 %{name} 表情符号）"
+      choose_style_with_emoji_tone: "选择类别样式（目前为 %{name} 表情符号、 %{tone}）"
       icon_search_placeholder: "搜索…"
       description: "描述"
       logo: "类别徽标图片"
@@ -5214,6 +5250,22 @@ zh_CN:
           other: "剩余 %{count} 个字符"
     flagging_profile:
       action: "举报"
+      flag_user: "举报 %{username}"
+      anonymous_description: '要举报此个人资料上的非法内容，请发送电子邮件至 <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>。'
+      by_you:
+        spam: "您已将此个人资料标记为垃圾信息，版主已收到通知。"
+        inappropriate: "您已将此个人资料标记为不当内容，版主已收到通知。"
+        illegal: "您已将此个人资料标记为非法，版主已收到通知。"
+        notify_moderators: "您已将此个人资料标记为需要版主关注，版主已收到通知。"
+        custom: "您已将此个人资料标记为 %{custom}，版主已收到通知。"
+        generic: "您举报了此个人资料，版主已收到通知。"
+      pending_review:
+        other: "此个人资料有 %{count} 个待审核标记。<a href='%{url}'>请审核</a>"
+      description:
+        spam: "此账号发布垃圾广告或链接到垃圾网站。"
+        inappropriate: "此个人资料包含辱骂性或不当内容。"
+        illegal: "我认为此个人资料包含非法内容。"
+        notify_moderators: "此个人资料中还有其他内容需要版主关注。"
     flagging_topic:
       title: "感谢您维护社区的文明！"
       action: "举报话题"
@@ -5309,6 +5361,10 @@ zh_CN:
     history: "历史记录"
     raw_email:
       title: "传入电子邮件"
+      view: "查看收到的电子邮件"
+      formats: "电子邮件格式"
+      download: "下载（.eml）"
+      open_html: "打开 HTML"
       not_available: "不可用！"
     categories_list: "类别列表"
     filters:
@@ -5783,6 +5839,7 @@ zh_CN:
       hub: "Hub"
     safe_mode:
       enabled: "安全模式已启用，要退出安全模式，请关闭此浏览器窗口"
+    theme_preview_notice: "您目前正在预览某个主题。"
     exit_theme_preview: "退出预览"
     theme_preview_failed: "无法预览主题，因为它不存在，或者您没有访问它的权限。"
     image_removed: "（图片被移除）"
@@ -5829,6 +5886,7 @@ zh_CN:
       expand_btn: "展开表"
       view_table: "查看表"
     second_factor_auth:
+      no_available_method: "您当前使用的任何双因素身份验证方式均不适用于此请求。请重新开始。"
       redirect_after_success: "第二重身份验证成功。正在重定向到之前的页面…"
     sidebar:
       title: "边栏"
@@ -6034,6 +6092,7 @@ zh_CN:
       select_template: "选择表单模板"
     form_templates:
       upload_field:
+        type_and_extension_required: "选择与 %{types} 匹配的文件，并具有以下扩展名之一： %{extensions}。"
         upload: "上传"
         uploading: "正在上传"
       errors:
@@ -6426,8 +6485,10 @@ zh_CN:
             management: "注册更新"
             manual: "由管理员管理"
             automatic: "自动"
+            dynamic: "由客户注册"
             manual_description: "管理员负责管理此客户端的名称和重定向 URI。元数据刷新不会更改这些内容，因此请保持其最新状态。"
             automatic_description: "名称和重定向 URI 会根据已发布的客户端元数据进行更新。更改其中任何一项都会将两者切换到管理员管理模式。"
+            dynamic_description: "此客户端在连接时自动注册。编辑其名称或重定向 URI 会将其切换到管理员管理模式，即使尚未有人授权，该模式也会保留。"
             create: "添加客户端"
             created: "已添加 OAuth 客户端。"
             edit: "编辑 OAuth 客户端"
@@ -6479,6 +6540,7 @@ zh_CN:
             registration_type:
               pre_registered: "预先注册"
               cimd: "客户端 ID 元数据"
+              dcr: "动态注册"
             authorization_status:
               active: "有效"
               server_disabled: "服务器已禁用"
@@ -7592,13 +7654,19 @@ zh_CN:
         save: "保存"
         cancel: "取消"
         continue: "继续"
+        copy_key: "复制 API 密钥"
         key_copied_to_clipboard: "API 密钥已复制到剪贴板"
+        key_copy_failed: "无法复制 API 密钥"
         back: "返回到 API 密钥"
         revoke: "撤销"
         undo_revoke: "取消撤销"
         revoked: "已撤销"
         delete: 永久删除
         no_api_keys: "您还没有任何 API 密钥。"
+        filtered_by_username: "显示 %{username} 的 API 密钥"
+        show_all: "显示所有键"
+        no_keys_for_user: "此帐户没有 API 密钥。"
+        load_more: "加载更多密钥"
       api:
         generate_master: "生成主 API 密钥"
         none: "当前没有有效的 API 密钥。"
@@ -7628,6 +7696,7 @@ zh_CN:
         user_placeholder: 输入用户名
         description_placeholder: 此密钥将被如何使用？
         save: 保存
+        new_key: 新密钥
         revoked: 已撤消
         delete: 永久删除
         not_shown_again: 此密钥将不会再显示。在继续之前，请务必进行备份。
@@ -7665,6 +7734,8 @@ zh_CN:
               delete: 删除帖子。
               recover: 恢复一个帖子。
               list: 列出最新帖子和不公开帖子。也支持 RSS。
+            private_messages:
+              list: 列出用户收件箱、已发送邮件、新邮件、未读邮件和存档列表中的私人邮件。所有用户的密钥必须限制为仅限特定用户名使用。
             revisions:
               read: "获取最新修订或特定修订。"
               modify: "隐藏、显示、取消列出、重新列出或还原版本。"
@@ -7949,6 +8020,7 @@ zh_CN:
           site_contact_group_help: |
             受邀接收所有自动发送的个人消息的群组。
           your_organization: "您的组织"
+          your_organization_description: "关于本网站运营方的详细信息。"
           company_name: "名称"
           company_name_placeholder: "ExampleCo"
           company_url: "网站"
@@ -7993,6 +8065,7 @@ zh_CN:
             invalid_applies_to: "必选"
             topic: "话题"
             post: "帖子"
+            userprofile: "用户个人资料"
             chat_message: "聊天消息"
             enabled: "保存后启用此自定义举报"
             create_warning: "自定义举报一旦使用，只能禁用或编辑，而无法删除。"
@@ -8486,6 +8559,7 @@ zh_CN:
           inactive_filter: "停用"
           updates_available_filter: "有可用更新"
           theme_setting_saved: "主题设置已保存！"
+          setting_link_label: "链接到 %{name} 设置"
           theme_site_setting_saved: "主题站点设置已保存！"
         schema:
           title: "编辑 %{name} 设置"
@@ -8521,6 +8595,8 @@ zh_CN:
           title: "颜色"
           edit: "编辑"
           view: "查看"
+          set_default_light: "设置为浅色"
+          set_default_dark: "设置为深色"
           set_default_success: "%{schemeName} 设置为 %{themeName} 的默认调色板"
           saved_refreshing: "已保存！正在刷新颜色…"
           from_theme: "来自主题：%{name}"
@@ -8748,6 +8824,7 @@ zh_CN:
             mcp_client_updated: "更新 MCP OAuth 客户端"
             delete_user: "删除用户"
             create_bot: "创建机器人"
+            change_bot_interactivity: "改变机器人交互性"
             change_trust_level: "更改信任级别"
             change_username: "更改用户名"
             change_site_setting: "更改站点设置"
@@ -8811,11 +8888,14 @@ zh_CN:
             change_name: "更改名称"
             topic_timestamps_changed: "已更改话题时间戳"
             approve_user: "批准的用户"
+            approve_account_review: "已批准的账户审核"
             removed_avatar: "已移除头像"
             web_hook_create: "创建网络钩子"
             web_hook_update: "更新网络钩子"
             web_hook_destroy: "销毁网络钩子"
             web_hook_deactivate: "停用网络钩子"
+            web_hook_ping: "Webhook 检测"
+            web_hook_redeliver: "Webhook 重发"
             embeddable_host_create: "创建可嵌入的主机"
             embeddable_host_update: "更新可嵌入的主机"
             embeddable_host_destroy: "销毁可嵌入的主机"
@@ -9000,6 +9080,9 @@ zh_CN:
           delete: "删除"
           toggle_preview: "切换预览"
         new_template_form:
+          output:
+            label: "输出模板"
+            description: "文章的 Markdown 格式为可选。插入答案时，请使用字段 ID，例如 %{example}；支持 Liquid 标签以及 join 和 default 过滤器。留空则使用默认标题和答案。"
           submit: "保存"
           cancel: "取消"
           name:
@@ -9153,6 +9236,9 @@ zh_CN:
               description: "用于集成、Webhook 或通过 API 自动发布内容的帐户。"
           back: "返回机器人"
           help: "机器人是无法登录的用户帐户，用于集成和自动发布。"
+          interactive_bot: "互动"
+          interactive_column: "互动？"
+          interactive_bot_description: "通知机器人有关提及、回复和私信的信息。将其添加到聊天私信选择器中。"
           generate_api_key: "生成 API 密钥"
           generate_api_key_description: "仅当外部服务充当此机器人时才需要。Discourse 插件不需要。"
           scope_mode_description: "该密钥仅拥有此机器人的权限。"
@@ -9216,6 +9302,8 @@ zh_CN:
         silence_reason_hidden_label: "你为什么要静音？这个文本只会对员工和这个用户可见。请保持简短。"
         silence_reason_title: "禁言原因"
         silence_reason_placeholder: "禁言原因"
+        silence_notice_message: "给用户的消息"
+        silence_notice_message_placeholder: "（可选）向被静音用户收到的消息添加详细信息。"
         suspended_until: "（直到 %{until}）"
         suspend_forever: "永久封禁"
         cant_suspend: "无法封禁此用户。"
@@ -9224,6 +9312,7 @@ zh_CN:
         post_edits: "帖子编辑"
         view_edits: "查看编辑"
         penalty_post_actions: "您想对关联帖子做什么？"
+        penalty_remove_profile_content: "同时删除公开的个人资料内容，包括姓名、简介和头像。"
         penalty_post_delete: "删除帖子"
         penalty_post_delete_replies: "删除帖子 + 任何回复"
         penalty_post_delete_all: "删除用户发布的所有话题和回复"
@@ -9245,6 +9334,7 @@ zh_CN:
         admin: "管理员？"
         suspended: "已封禁？"
         staged: "暂存？"
+        show_admin_profile_for_user: "%{username} 的管理页面"
         manage_user: "管理用户"
         show_public_profile: "显示公开个人资料"
         action_logs: "操作日志"
@@ -9404,6 +9494,10 @@ zh_CN:
         trust_level_3_requirements: "信任级别 3 要求"
         trust_level_locked: "已锁定"
         trust_level_automatic: "自动"
+        trust_level_locked_tip: "自动晋升和降职功能已禁用。"
+        trust_level_unlocked_tip: "Discourse 可以自动提升或降低此用户的权限。"
+        lock_trust_level: "锁定级别"
+        unlock_trust_level: "解锁级别"
         silenced_count: "被禁言"
         suspended_count: "被封禁"
         last_six_months: "过去 6 个月"
@@ -9512,6 +9606,7 @@ zh_CN:
           text: "文本"
           textarea: "文本区域"
           date: "日期"
+          number: "数字"
           confirm: "确认"
           dropdown: "下拉菜单"
           multiselect: "多选"
@@ -9561,6 +9656,8 @@ zh_CN:
         interpolation_key_invalid: "未知密钥 – 将不会进行插值"
         unknown:
           title: "上一个默认值未被记录"
+          description: "此自定义设置早于默认跟踪功能。请查看下方当前的默认设置并确认，以便跟踪未来的更改。"
+          acknowledge: "确认当前默认设置"
         outdated:
           title: "此翻译已过时"
           description: "自此替换创建以来，此键的默认翻译已更改。请在下面检查您的翻译是否与对原始意图所做的任何更改相符。"
@@ -9598,12 +9695,18 @@ zh_CN:
         sections:
           ungrouped: "其他"
         units:
+          characters:
+            other: "字符"
           days:
             other: "天"
           hours:
             other: "小时"
+          megapixels:
+            other: "百万像素"
           mentions:
             other: "提及"
+          milliseconds:
+            other: "毫秒"
           minutes:
             other: "分钟"
           months:
@@ -9684,6 +9787,11 @@ zh_CN:
           modal_no: "不，仅对以后应用变更"
         simple_list:
           add_item: "添加条目…"
+        color_list:
+          add: "添加颜色"
+          already_listed: "已列入名单"
+          color: "颜色 %{position}"
+          new_color: "新颜色"
         json_schema:
           edit: 启动编辑器
           modal_title: "编辑 %{name}"
@@ -9694,11 +9802,15 @@ zh_CN:
           add_document_types: "文档"
           add_types_title: "允许扩展名 %{types}"
           add_types_toast: "添加了 %{types} 文件类型"
+          already_allowed: "已允许： %{types}"
         mandatory_group: "群组为必选项"
         requires_confirmation_messages:
           default:
             prompt: "更改此设置可能会对您的网站产生深远或意想不到的后果。确定要继续吗？"
             confirm: "是，我确定"
+          allowed_user_locales:
+            prompt: "已保存语言被移除的用户将使用网站默认语言。如果之后允许使用这些语言，他们保存的语言选择将被保留并再次使用。是否继续？"
+            confirm: "是的，更新界面语言"
           min_password_length:
             prompt: "您即将修改密码政策。这将影响所有从现在起更改密码的用户。确定要继续吗？"
             confirm: "是，更新密码政策"
@@ -9744,6 +9856,7 @@ zh_CN:
           modal_title: 徽章组
         granted_by: 授予人
         granted_at: 授予时间
+        reason_help: 帖子或主题的链接
         save: 保存
         delete: 删除
         delete_confirm: 确定要删除此徽章吗？

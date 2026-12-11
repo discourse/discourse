@@ -674,21 +674,6 @@ tr_TR:
       body: |
         %{group_name} adlı gruba katılma talebiniz kabul edildi ve artık üyesiniz.
   education:
-    until_posts:
-      one: "%{count} gönderi"
-      other: "%{count} gönderi"
-    "new-topic": |
-      %{site_name}'a katkıda bulunduğunuz için teşekkürler!
-
-      Gönderi paylaşmadan önce lütfen bu konuyu ilgili tartışmalarla gruplandırmak için bir kategori veya etiket seçin, böylece başkalarının bu konuyu kolayca bulmasını sağlayabilirsiniz.
-
-      Topluluğumuza katılımla ilgili daha fazla ipucu ve tavsiye için [topluluk kurallarımıza göz atın](%{base_path}/guidelines).
-    "new-reply": |
-      %{site_name} sitesine katkıda bulunduğunuz için teşekkürler!
-
-      Unutmayın, hepimiz gerçek insanlarız. Lütfen diğer topluluk üyelerine karşı nazik olun.
-
-      Topluluğumuza katılımla ilgili daha fazla ipucu ve tavsiye için [topluluk kurallarımıza göz atın](%{base_path}/guidelines).
     dominating_topic: Bu konuda çok fazla gönderi paylaştınız! Başkalarına da katılma fırsatı vermeyi düşünün.
     get_a_room:
       one: '%{reply_username} adlı kullanıcıya kez yanıt verdiniz, bunun yerine ona bir kişisel mesaj gönderebileceğinizi biliyor muydunuz?'
@@ -705,6 +690,8 @@ tr_TR:
         featured_link: "Öne Çıkan Bağlantı"
         category_id: "Kategori"
       post:
+        raw: "Gövde"
+      post_localization:
         raw: "Gövde"
       user_profile:
         bio_raw: "Hakkımda"
@@ -1770,7 +1757,6 @@ tr_TR:
     allow_uncategorized_topics: "Konuların kategorisiz oluşturulmasına izin verin. UYARI: Kategorize edilmemiş konular varsa bu özelliği kapatmadan önce bunları yeniden kategorize etmeniz gerekir."
     allow_duplicate_topic_titles: "Aynı, yinelenen başlıklara sahip konulara izin verin."
     unique_posts_mins: "Bir kullanıcının aynı içeriğe sahip bir gönderiyi tekrar yapabilmesi için kaç dakika geçmesi gerektiği"
-    educate_until_posts: "Kullanıcı ilk (n) yeni gönderisini yazmaya başladığında, oluşturucuda açılır yeni kullanıcı eğitim panelini gösterin."
     title: "Bu sitenin adı. Anonim kullanıcılar dahil tüm ziyaretçiler tarafından görülebilir. Bu başlığı değiştirdiğinizde, PWA kullanıcılarına uygulamayı güncellemeleri veya kaldırmaları istenen bir uyarı gönderilebileceğini unutmayın."
     site_description: "Bu siteyi bir cümleyle tanımlayın. Anonim kullanıcılar dahil tüm ziyaretçiler tarafından görülebilir."
     short_site_description: "Birkaç kelimelik kısa açıklama. Anonim kullanıcılar dahil tüm ziyaretçiler tarafından görülebilir."

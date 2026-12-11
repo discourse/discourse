@@ -12,6 +12,7 @@ zh_CN:
         max_prompt_tokens: "上下文窗口"
   dashboard:
     problem:
+      ai_spam_scan_errors: "AI垃圾邮件检测功能无法扫描帖子，因为其AI模型未响应。请检查模型配置、服务提供商可用性或信用问题。<a href='%{base_path}/admin/plugins/discourse-ai/ai-spam'>请检查垃圾邮件检测设置</a>。"
       ai_llm_status:
         other: "<a href='%{base_path}/admin/plugins/discourse-ai/ai-llms/%{target}/edit'>%{model_name}</a> 需要注意。在过去的 %{count} 小时，它在 %{total_calls} 次请求中有 %{failed_calls} 次没有响应。"
       ai_credit_soft_limit: "%{model_name} 仅剩余 %{percentage_remaining}% 的点数。点数将在 %{reset_date} 重置。<a href='%{url}'>查看 AI 模型</a>"
@@ -57,6 +58,10 @@ zh_CN:
           <b>由 <a href="%{base_path}/admin/plugins/automation/automation/%{automation_id}">%{automation_name}</a> 规则触发。</b>
         notify_author_pm:
           subject: "您的帖子已暂时移除供审核"
+          body: |
+            您好 @%{username}，
+
+            ，您在“%{topic_title}”中的帖子已被暂时移除，并放入审核队列，等待版主审核。如果审核通过，帖子将自动恢复，您可以再次[查看您的帖子](%{base_url}%{post_url})。
       llm_report:
         title: 使用 AI 的定期报告
         description: "基于大语言模型的定期报告"
@@ -181,6 +186,7 @@ zh_CN:
     ai_ask_ai_allowed_groups: "允许使用 Ask AI 及其后续交接的群组。Ask AI 代理的权限、后续代理的权限以及常规的主题、类别和私人消息可见性仍然有效。语义私人消息搜索需要 {{setting:ai_embeddings_generate_for_pms}}。对已授权用户可见的内容（包括受限主题和私人消息）可能会发送到已配置的 LLM 提供商。"
     ai_google_custom_search_api_key: "Google 自定义搜索 API 的 API 密钥，请参阅：https://developers.google.com/custom-search"
     ai_google_custom_search_cx: "Google 自定义搜索 API 的 CX"
+    ai_google_custom_search_url: "Google 自定义搜索 API 的端点。仅当需要使用提供相同 API 的服务时才可更改此端点。"
     ai_discord_search_enabled: "启用 Discord 搜索功能"
     ai_discord_app_id: "您要将 Discord 搜索关联到的 Discord 应用程序的 ID"
     ai_discord_app_public_key: "您要将 Discord 搜索关联到的 Discord 应用程序的公钥"
@@ -203,12 +209,24 @@ zh_CN:
     keywords:
       ai_default_llm_model: "默认语言模型"
       ai_discord_search_enabled: "discord 集成"
+      ai_embeddings_semantic_quick_search_enabled: "AI带来的快速搜索结果"
+      ai_embeddings_semantic_search_enabled: "AI搜索结果"
+      ai_embeddings_semantic_search_use_hyde: "更好的搜索查询（海德）"
       ai_helper_automatic_chat_thread_title: "聊天消息串标题"
       ai_sentiment_backfill_post_max_age_days: "发布年龄限制（天数）"
       ai_sentiment_emotion_classification_strategy: "后端"
       ai_sentiment_sentiment_classification_strategy: "后端"
       ai_summarization_enabled: "总结"
       ai_summary_gists_enabled: "话题列表的简短总结"
+      ai_translation_backfill_hourly_rate: "每小时现有内容"
+      ai_translation_backfill_start_date: "自……以来翻译现有内容"
+      ai_translation_categories: "选定类别"
+      ai_translation_include_bot_content: "翻译机器人撰写的内容"
+      ai_translation_locale_detector_agent: "语言检测代理"
+      ai_translation_locale_detector_decision_model: "语言检测决策模型"
+      ai_translation_post_raw_translator_agent: "翻译后代理"
+      ai_translation_short_text_translator_agent: "短文本翻译代理"
+      ai_translation_topic_title_translator_agent: "主题标题 翻译代理"
   reviewables:
     reasons:
       flagged_by_toxicity: AI 插件将其分类为有毒后对其进行了标记。
@@ -333,6 +351,13 @@ zh_CN:
     unknown_model: "未知 AI 模型"
     multiple_models: "多种模型"
     discourse_workflows:
+      ai_tool:
+        errors:
+          unavailable: "所选的AI工具无法用于工作流程执行。"
+          invalid_arguments: "AI 工具的参数无效"
+          invalid_schema: "该工具返回了一个无法解析的参数模式。"
+          llm_not_found: "未找到所选语言模型。"
+          failed: "AI 工具失败了。"
       ai_agent:
         errors:
           invalid_mode: "'%{mode}' 不是受支持的 AI 智能体执行模式。"
@@ -354,6 +379,14 @@ zh_CN:
         skipped: "上传 %{upload_id} (%{filename}) 未发送： %{message}"
     tools:
       custom_name: "%{name}（自定义）"
+      catalog_names:
+        change_topic_category: "更改主题类别"
+        create_category: "创建类别"
+        create_tag: "创建标签"
+        delete_category: "删除类别"
+        edit_category: "更新类别"
+        list_categories: "列出类别"
+        list_tags: "列出标签"
       presets:
         browse_web_jina:
           name: "浏览网页 (jina.ai)"
@@ -365,6 +398,14 @@ zh_CN:
           name: "图片生成…"
         image_generation_custom:
           name: "自定义"
+        image_generation_openai:
+          name: "GPT Image 2.6 Flare"
+        image_generation_openai_sunburst:
+          name: "GPT Image 2.6 Sunburst"
+        image_generation_gemini:
+          name: "Nano Banana 2.1"
+        image_generation_gemini_pro:
+          name: "Nano Banana Pro"
         image_generation_flux:
           name: "FLUX 1.1 Pro"
         image_generation_flux2:
@@ -411,6 +452,15 @@ zh_CN:
         invalid_header_value: "无效的 MCP 标头值"
         invalid_annotated_argument: "无效的 MCP 注释工具参数"
         timeout: "MCP 服务器请求超时。"
+        connection_failed: "与 MCP 服务器的连接失败。如果这是写入操作，请检查操作是否完成后再重试。"
+        connection_blocked: "MCP 服务器地址解析为私有或其他不允许的网络地址。"
+        dns_lookup_failed: "无法解析MCP服务器主机名。"
+        reconnect_required: "此MCP连接需要管理员重新连接。"
+        too_many_tool_pages: "MCP 服务器返回了超过 %{max} 页的工具。"
+        tool_catalog_too_large: "MCP 服务器工具目录超出了 %{max} 字节。"
+        too_many_tools: "MCP 服务器宣传的工具超过 %{max} 个。"
+        repeated_tool_list_cursor: "MCP 服务器重复执行工具列表分页光标。"
+        failure_limit: "由于 MCP 反复失败，本轮调用已停止。请解释错误原因和未完成的工作；不要声称成功或重试。"
         oauth_authorization_required: "使用此 MCP 服务器前需要进行 OAuth 授权。请从管理界面将其连接到 %{issuer}。"
         oauth_discovery_failed: "无法发现此 MCP 服务器的 OAuth 授权详细信息。"
         oauth_discovery_failed_with_status: "OAuth 发现失败，状态为 %{status}。"
@@ -610,6 +660,12 @@ zh_CN:
         revert_appearance_title: "返回： %{name}"
         revert_appearance_details: "恢复网站在 %{name} 上线之前的样子。"
         revert_appearance_question: "你想切换回去吗？"
+        install_theme_title: "安装主题： %{name}"
+        install_theme_details: "%{description} 从 Discourse 维护的 %{remote_url}安装主题，但不会将其设置为默认主题，以便您可以先预览。它运行自己的代码，并拥有自己的布局和调色板。"
+        install_theme_question: "您想安装此主题吗？"
+        use_theme_title: "使用主题： %{name}"
+        use_theme_details: "此站点已安装 %{name} 主题。保存更改后，您可以预览并将其设置为默认主题，而无需立即更改站点。"
+        use_theme_question: "您想使用此主题吗？"
         topic_status_label: "状态变更："
         topic_visibility_label: "改变可见性："
         topic_solution_label: "更改解决方案："
@@ -666,7 +722,12 @@ zh_CN:
         question: "您要进行此更改吗？"
         category_question: "您是否要将此更改更改为 %{category}？"
         category_change: "将 `%{field}` 从 %{before} 更改为 %{after}"
+        category_group_access_label: "%{group}:"
+        category_access_levels:
+          none: "无访问权限"
         category_group_access_change: "将 `%{group}` 从 %{before} 更改为 %{after}"
+        category_permissions_question: "您想更改谁可以访问此类别吗？"
+        delete_category_title: "删除类别： %{category}"
         empty_value: "空的"
         approved: "由 @%{username} 批准。"
         rejected: "由 @%{username} 拒绝。"
@@ -1220,6 +1281,9 @@ zh_CN:
           nothing_to_edit: "名称、描述、颜色或文本颜色中至少需要提供一项。"
           no_reason: "编辑分类需要提供理由。"
         success: "类别“%{name}”已成功更新。"
+      get_category:
+        errors:
+          not_found: "找不到类别。"
       set_category_permissions:
         errors:
           not_found: "找不到类别。"
@@ -1418,6 +1482,7 @@ zh_CN:
         theme_components: "现成的主题组件，例如自定义头部链接： %{base_url}/admin/config/customize/components"
     mcp_app_setup:
       none: "无"
+      server_locked: "全局设置会关闭 MCP 服务器，因此无法在此处启用。"
       notes:
         approved_domains: "应用只能从已批准的域名登录（%{domains}）。如果应用的登录页面显示该页面为私有页面，请在 MCP 设置中添加其域名，例如 claude.ai 或 chatgpt.com： %{settings_url}"
         pre_registered_only: "应用程序只有在管理员注册后才能登录，注册方式为 MCP 客户端： %{clients_url}"

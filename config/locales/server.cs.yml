@@ -753,23 +753,6 @@ cs:
       body: |
         Vaše žádost o vstup do @%{group_name} byla přijata a nyní jste členem.
   education:
-    until_posts:
-      one: "příspěvek"
-      few: "%{count} příspěvky"
-      many: "%{count} příspěvků"
-      other: "%{count} příspěvků"
-    "new-topic": |
-      Děkujeme, že jste přispěli na %{site_name}!
-
-      Než začnete psát, vyberte prosím kategorii nebo štítek, abyste toto téma seskupili do souvisejících diskusí a ostatní ho snadno našli.
-
-      Další tipy a rady týkající se účasti v naší komunitě naleznete [v pokynech pro komunitu](%{base_path}/guidelines).
-    "new-reply": |
-      Děkujeme, že jste přispěli na %{site_name}!
-
-      Nezapomeňte, že všichni jsme skuteční lidé. Buďte prosím ke svým kolegům z komunity laskaví.
-
-      Další tipy a rady týkající se účasti v naší komunitě naleznete [v pokynech pro komunitu](%{base_path}/guidelines).
     dominating_topic: Do tohoto tématu jste toho hodně napsali! Zvažte, zda byste neměli dát i ostatním příležitost se zapojit.
     get_a_room:
       one: Již jste jednou odpověděli uživateli @%{reply_username}, věděli jste, že jim místo toho můžete poslat soukromou zprávu?
@@ -788,6 +771,8 @@ cs:
         featured_link: "Doporučený odkaz"
         category_id: "Kategorie"
       post:
+        raw: "Tělo"
+      post_localization:
         raw: "Tělo"
       user_profile:
         bio_raw: "O mně"
@@ -1886,7 +1871,6 @@ cs:
     allow_uncategorized_topics: "Povolit vytváření témat bez kategorie. VAROVÁNÍ: Pokud již existují témata bez přiřazené kategorie, musíte je před vypnutím překategorizovat."
     allow_duplicate_topic_titles: "Povolit témata se stejným, duplicitním názvem"
     unique_posts_mins: "Kolik minut musí uplynout, než může uživatel zaslat příspěvek se stejným obsahem"
-    educate_until_posts: "Když uživatel začne psát svých prvních (n) nových příspěvků, zobrazit v editoru vyskakovací panel pro vzdělávání nových uživatelů."
     site_description: "Popište tento web jednou větou. Viditelné pro všechny návštěvníky včetně anonymních uživatelů."
     short_site_description: "Stručný popis v několika slovech. Viditelný pro všechny návštěvníky včetně anonymních uživatelů."
     contact_email: "E-mailová adresa klíčové kontaktní osoby odpovědné za tento web. Používá se pro kritická oznámení a zobrazuje se také na <a href='%{base_path}/about' target='_blank'>/about</a>. Viditelná pro anonymní uživatele na veřejných stránkách."

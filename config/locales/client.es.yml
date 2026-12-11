@@ -20,6 +20,10 @@ es:
         go: "Ir"
       fold:
         to: "a"
+      liquid:
+        sections:
+          tags: "etiquetas"
+          filters: "Filtros"
     user_api_key:
       title: 'Autorizar a «%{application_name}»'
       authorize: "Autorizar"
@@ -56,6 +60,7 @@ es:
         access_permission_editor: "Editor"
         access_permission_owner: "Propietario"
         access_permission_remove: "Eliminar"
+        grantee_removed: "Eliminado %{name}"
     carousel:
       go_to_slide: "Ir a la diapositiva %{index}"
       previous: "Diapositiva anterior"
@@ -1495,6 +1500,24 @@ es:
         rate_limit_error: "Los archivos de la cuenta solo pueden descargarse una vez al día, inténtalo de nuevo mañana."
       new_private_message: "Nuevo mensaje"
       private_message: "Mensaje"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Visitas"
+        visit_days:
+          one: "%{formatted_number} día"
+          other: "%{formatted_number} días"
+        topics_started: "Temas creados"
+        replies: "Respuestas"
+        more_groups: "+%{count} más"
+        trust_level: "Nivel de confianza"
+        featured_topic_replies:
+          one: "%{formatted_number} respuesta"
+          other: "%{formatted_number} respuestas"
+        featured_topic_likes:
+          one: "%{formatted_number} me gusta"
+          other: "%{formatted_number} me gusta"
       private_messages: "Mensajes"
       upcoming_changes:
         title: "Próximos cambios"
@@ -2941,10 +2964,6 @@ es:
       publish: "Publicar borrador compartido"
       confirm_publish: "¿Seguro que quieres publicar este borrador?"
       publishing: "Publicando tema…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Metadatos"
     composer:
       autocomplete:
         username_missing: "Falta el nombre de usuario en el resultado de autocompletar seleccionado."
@@ -4472,6 +4491,7 @@ es:
     category:
       none: "(sin categoría)"
       all: "Todas las categorías"
+      choose: "Categoría…"
       edit: "Editar"
       edit_title: "Editar esta categoría"
       edit_dialog_title: "Editar: %{categoryName}"

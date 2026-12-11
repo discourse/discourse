@@ -221,11 +221,6 @@ bs_BA:
       admins: "Admins"
       moderators: "Moderators"
       staff: "Staff"
-  education:
-    until_posts:
-      one: "%{count} objava"
-      few: "%{count} objave"
-      other: "%{count} objava"
   activerecord:
     attributes:
       category:
@@ -234,6 +229,8 @@ bs_BA:
         title: "Naslov"
         category_id: "Kategorija"
       post:
+        raw: "Tijelo"
+      post_localization:
         raw: "Tijelo"
       user_profile:
         bio_raw: "O Meni"
@@ -713,7 +710,6 @@ bs_BA:
     min_search_term_length: "Minimum valid search term length in characters"
     allow_duplicate_topic_titles: "Allow topics with identical, duplicate titles."
     unique_posts_mins: "How many minutes before a user can make a post with the same content again"
-    educate_until_posts: "When the user starts typing their first (n) new posts, show the pop-up new user education panel in the composer."
     crawl_images: "Retrieve images from remote URLs to insert the correct width and height dimensions."
     download_remote_images_threshold: "Minimum disk space necessary to download remote images locally (in percent)"
     editing_grace_period: "For (n) seconds after posting, editing will not create a new version in the post history."

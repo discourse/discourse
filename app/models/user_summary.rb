@@ -153,21 +153,16 @@ class UserSummary
       .where(
         id: post_count_query.order("count(*) DESC").limit(MAX_SUMMARY_RESULTS).pluck("category_id"),
       )
-      .pluck(
-        :id,
-        :name,
-        :color,
-        :text_color,
-        :style_type,
-        :icon,
-        :emoji,
-        :slug,
-        :read_restricted,
-        :parent_category_id,
-      )
-      .each do |c|
-        top_categories[c[0].to_i] = CategoryWithCounts.new(
-          Hash[CategoryWithCounts::KEYS.zip(c)].merge(topic_count: 0, post_count: 0),
+      .includes(:localizations)
+      .each do |category|
+        attributes = CategoryWithCounts::KEYS.index_with { |key| category.public_send(key) }
+        if category.uncategorized?
+          attributes[:name] = I18n.t("uncategorized_category_name")
+        elsif ContentLocalization.show_translated_category?(category, @guardian)
+          attributes[:name] = category.get_localization&.name.presence || category.name
+        end
+        top_categories[category.id] = CategoryWithCounts.new(
+          attributes.merge(topic_count: 0, post_count: 0),
         )
       end
 

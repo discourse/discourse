@@ -672,21 +672,6 @@ es:
       body: |
         Tu solicitud para entrar al grupo @%{group_name} ha sido aceptada y ahora eres parte de él.
   education:
-    until_posts:
-      one: "%{count} publicación"
-      other: "%{count} publicaciones"
-    "new-topic": |
-      ¡Gracias por contribuir a %{site_name}!
-
-      Antes de publicar, selecciona una categoría o etiqueta para agrupar este tema con discusiones relacionadas para que otras personas puedan encontrarlo fácilmente.
-
-      Para obtener más consejos y sugerencias sobre cómo participar en nuestra comunidad, [consulta nuestras directrices de la comunidad](%{base_path}/directrices).
-    "new-reply": |
-      ¡Gracias por contribuir a %{site_name}!
-
-      Recuerda que todos somos personas. Por favor, sé amable con los demás miembros de la comunidad.
-
-      Para obtener más consejos y sugerencias sobre cómo participar en nuestra comunidad, [consulta nuestras directrices de la comunidad](%{base_path}/directrices).
     dominating_topic: '¡Has publicado mucho en este tema! Considera dar a los demás la oportunidad de participar.'
     get_a_room:
       one: Has respondido a @%{reply_username} una vez, ¿sabías que podrías enviarle un mensaje privado en su lugar?
@@ -703,6 +688,8 @@ es:
         featured_link: "Enlace destacado"
         category_id: "Categoría"
       post:
+        raw: "Cuerpo"
+      post_localization:
         raw: "Cuerpo"
       user_profile:
         bio_raw: "Acerca de mí"
@@ -1765,7 +1752,6 @@ es:
     allow_uncategorized_topics: "Permitir la creación de temas sin categoría. AVISO: Si ya hay algún tema sin categoría, debes recategorizarlo antes de desactivar esta opción."
     allow_duplicate_topic_titles: "Permitir temas con títulos idénticos, duplicados."
     unique_posts_mins: "Cantidad de minutos que deben pasar antes de que un usuario pueda publicar el mismo contenido de nuevo"
-    educate_until_posts: "Cuando el usuario comienza a escribir sus primeras (n) publicaciones, mostrar el panel emergente de consejos para usuarios nuevos en el editor."
     title: "El nombre de este sitio. Visible para todos los visitantes, incluidos los usuarios anónimos. Ten en cuenta que cambiar este título puede enviar un aviso a los usuarios de la PWA pidiéndoles que actualicen o desinstalen la aplicación."
     site_description: "Describe este sitio en una frase. Visible para todos los visitantes, incluidos los usuarios anónimos."
     short_site_description: "Breve descripción en pocas palabras. Visible para todos los visitantes, incluidos los usuarios anónimos."

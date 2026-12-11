@@ -437,9 +437,6 @@ vi:
       staff: "Nhân viên"
       anonymous_users: "Người dùng ẩn danh"
       logged_in_users: "Người dùng đã đăng nhập"
-  education:
-    until_posts:
-      other: "%{count} tút"
   activerecord:
     attributes:
       category:
@@ -448,6 +445,8 @@ vi:
         title: "Tiêu đề"
         category_id: "Chuyên mục"
       post:
+        raw: "Thân"
+      post_localization:
         raw: "Thân"
       user_profile:
         bio_raw: "GIới thiệu bản thân"
@@ -1144,7 +1143,6 @@ vi:
     duplicate_topic_titles: "Cho phép tạo bài viết mới trùng tiêu đề với bài viết đã có hay không. Khi chọn 'Cho phép trên các chuyên mục khác nhau', tiêu đề có thể dùng lại nếu thuộc các chuyên mục riêng biệt. Những bài viết mà người tạo không có quyền xem sẽ không tính là trùng lặp."
     allow_duplicate_topic_titles: "Cho phép các chủ đề trùng tiêu đề."
     unique_posts_mins: "Trong bao nhiêu phút người sử dụng có thể viết tút khác với nội dung giống nhau"
-    educate_until_posts: "Khi thành viên bắt đầu đăng (n) tút đầu tiên, hiện pop-up để hướng dẫn họ khi soạn thảo."
     crawl_images: "Lấy hình ảnh tử URL bên ngoài để thêm vào đúng chiều dài và chiều cao."
     download_remote_images_threshold: "Dung lượng tối thiểu cần để tải ảnh từ xa về lưu trữ (tính bằng phần trăm)"
     editing_grace_period: "Trong khoảng (n) giây sau khi gửi tút, chỉnh sửa sẽ không tạo ra một phiên bản mới trong bài lịch sử tút."

@@ -57,18 +57,17 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         upload
       end
 
-      def stub_embeddings
-        @counter = 0
+      it "allows search within uploads" do
         stub_request(:post, cloudflare_embedding_def.url).to_return(
           status: 200,
-          body: lambda { |req| { result: { data: [[@counter += 2] * 1024] } }.to_json },
-          headers: {
-          },
+          body:
+            lambda do |request|
+              text = JSON.parse(request.body).fetch("text").first
+              # Rank fragments by their first number, independently of indexing order.
+              score = text.start_with?("testing ") ? 1 : Integer(text.split.first)
+              { result: { data: [[score] * cloudflare_embedding_def.dimensions] } }.to_json
+            end,
         )
-      end
-
-      it "allows search within uploads" do
-        stub_embeddings
 
         upload1 = create_upload(<<~TXT, "test.txt")
           1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30

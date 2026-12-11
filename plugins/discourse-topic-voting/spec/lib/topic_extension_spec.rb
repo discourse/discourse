@@ -53,6 +53,37 @@ describe DiscourseTopicVoting::TopicExtension do
     end
   end
 
+  describe "#user_voted?" do
+    it "checks vote existence without loading all votes into memory" do
+      DiscourseTopicVoting::Vote.create!(user: user2, topic:)
+      user
+      fresh_topic = Topic.find(topic.id)
+
+      queries = track_sql_queries { expect(fresh_topic.user_voted?(user)).to eq(false) }
+
+      expect(fresh_topic.association(:votes)).not_to be_loaded
+      expect(queries.length).to eq(1)
+      expect(queries.first).to include("LIMIT 1")
+
+      DiscourseTopicVoting::Vote.create!(user:, topic:)
+      expect(fresh_topic.user_voted?(user)).to eq(true)
+    end
+
+    it "reuses preloaded votes without querying" do
+      DiscourseTopicVoting::Vote.create!(user:, topic:)
+      user2
+      preloaded_topic = Topic.includes(:votes).find(topic.id)
+
+      queries =
+        track_sql_queries do
+          expect(preloaded_topic.user_voted?(user)).to eq(true)
+          expect(preloaded_topic.user_voted?(user2)).to eq(false)
+        end
+
+      expect(queries).to be_empty
+    end
+  end
+
   describe "topic associations" do
     it "keeps soft-deleted topics available from votes and vote counts" do
       vote = DiscourseTopicVoting::Vote.create!(user: user, topic: topic)

@@ -432,10 +432,6 @@ gl:
     request_accepted_pm:
       body: |
         A súa solicitude para entrar no grupo @%{group_name} foi aceptada, así que agora xa é membro.
-  education:
-    until_posts:
-      one: "%{count} publicación"
-      other: "%{count} publicacións"
   activerecord:
     attributes:
       category:
@@ -445,6 +441,8 @@ gl:
         featured_link: "Ligazón salientada"
         category_id: "Categoría"
       post:
+        raw: "Mensaxe"
+      post_localization:
         raw: "Mensaxe"
       user_profile:
         bio_raw: "Acerca de min"
@@ -1304,7 +1302,6 @@ gl:
     allow_uncategorized_topics: "Permitir a creación de temas sen categoría. AVISO: se hai algún tema sen categoría, debe recategorizalos antes de desactivar esta opción."
     allow_duplicate_topic_titles: "Permitir temas con títulos idénticos, duplicados."
     unique_posts_mins: "Minutos que deben transcorrer antes de que un usuario poida volver publicar o mesmo contido"
-    educate_until_posts: "Cando o usuario comeza a escribir as súas primeiras (n) publicacións, mostrarlle o panel emerxente cos consellos para usuarios novos no editor."
     crawl_images: "Recuperar imaxes desde URL remotos para inserilas coas dimensións correctas de largura e altura."
     download_remote_images_threshold: "Espazo mínimo que cómpre no disco para descargar imaxes remotas de forma local (en porcentaxe)"
     editing_grace_period: "Durante (n) segundos despois de publicar, pódese editar sen chegar a crear unha nova versión no historial."

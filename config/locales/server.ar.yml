@@ -894,25 +894,6 @@ ar:
       body: |
         تم قبول طلبك لدخول ⁨@%{group_name}⁩ وأصبحت الآن عضوًا.
   education:
-    until_posts:
-      zero: "%{count} منشور"
-      one: "منشور واحد (%{count})"
-      two: "منشوران (%{count})"
-      few: "%{count} منشورات"
-      many: "%{count} منشورًا"
-      other: "%{count} منشور"
-    "new-topic": |
-      شكرًا لك على المساهمة في %{site_name}!
-
-      قبل النشر، يُرجى اختيار فئة أو وسم لتجميع هذا الموضوع مع المناقشات ذات الصلة، حتى يسهل على الآخرين العثور عليه.
-
-      لمزيد من النصائح والإرشادات حول المشاركة في مجتمعنا، [اطلع على إرشادات مجتمعنا](%{base_path}/إرشادات).
-    "new-reply": |
-      شكرًا لك على المساهمة في %{site_name}!
-
-      تذكر، كلنا أشخاص حقيقيون. يرجى التحلي باللطف مع أعضاء المجتمع الآخرين.
-
-      لمزيد من النصائح والإرشادات حول المشاركة في مجتمعنا، [اطلع على إرشادات مجتمعنا](%{base_path}/إرشادات).
     dominating_topic: لقد نشرت كثيرًا في هذا الموضوع! فكّر في إتاحة الفرصة للآخرين للمشاركة أيضًا.
     get_a_room:
       zero: لقد رددت على @%{reply_username} %{count} مرة، هل تعلم أنه يمكنك إرسال رسالة شخصية إليهم بدلًا من ذلك؟
@@ -933,6 +914,8 @@ ar:
         featured_link: "رابط مميَّز"
         category_id: "الفئة"
       post:
+        raw: "النص الأساسي"
+      post_localization:
         raw: "النص الأساسي"
       user_profile:
         bio_raw: "نبذة عني"
@@ -2176,7 +2159,6 @@ ar:
     allow_duplicate_topic_titles: "السماح بالموضوعات ذات العناوين المتطابقة المتكررة"
     allow_duplicate_topic_titles_category: "السماح بالموضوعات ذات العناوين المتطابقة والمتكررة إذا كانت الفئة مختلفة. يجب إيقاف {{setting:allow_duplicate_topic_titles}}."
     unique_posts_mins: "عدد الدقائق قبل أن يتمكن العضو من إنشاء منشور يتضمَّن المحتوى نفسه مجددًا"
-    educate_until_posts: "إظهار اللوحة التعليمية المنبثقة للمستخدمين الجدُد عندما يبدأ العضو في كتابة منشوراته الأولى (n)"
     title: "اسم هذا الموقع. يظهر لجميع الزوار، بما فيهم المستخدمون المجهولون. يُرجى العلم أن تغيير هذا الاسم قد يُرسل إشعارًا لمستخدمي تطبيق الويب التقدمي (PWA) يطلب منهم تحديث التطبيق أو إلغاء تثبيته."
     site_description: "صِف هذا الموقع بجملة واحدة. مرئي لجميع الزوار، بما في ذلك المستخدمون المجهولون."
     short_site_description: "وصف قصير من بضع كلمات. مرئي لجميع الزوار، بما في ذلك المستخدمون المجهولون."
@@ -2519,7 +2501,6 @@ ar:
     composer_media_optimization_image_resize_dimensions_threshold: "الحد الأدنى لعرض الصورة لتشغيل تغيير الحجم من جانب العميل"
     composer_media_optimization_image_resize_width_target: "سيتم تغيير حجم الصور التي يزيد عرضها عن {{setting:composer_media_optimization_image_resize_dimensions_threshold}} إلى هذا العرض. يجب أن تكون أكبر من أو تساوي {{setting:composer_media_optimization_image_resize_dimensions_threshold}}."
     composer_media_optimization_image_encode_quality: "جودة ترميز JPEG المُستخدَمة في عملية إعادة الترميز"
-    composer_media_optimization_image_convert_enabled: "تفعيل تحويل الصور من نوع JXL وHEIC وملفات GIF المتحركة على جانب العميل قبل تحميلها. يتم تحويل صور JXL وHEIC إلى صيغة JPEG، بينما تُحوَّل صور GIF المتحركة التي يتجاوز حجمها الحدّ المسموح إلى صيغة WEBP متحركة."
     composer_media_optimization_gif_conversion_threshold: "الحد الأدنى لحجم ملف GIF بالبايت الذي يؤدي إلى تحويله من جهة العميل إلى WEBP متحرك"
     video_conversion_enabled: "تفعيل ميزة تحويل مقاطع الفيديو للملفات المحملة. يُمكّن هذا من تحويل الفيديوهات إلى صيغ متوافقة مع متصفحات الويب."
     video_conversion_service: "خدمة تحويل الفيديو التي ستُستخدم لمعالجة مقاطع الفيديو المحملة."

@@ -26,6 +26,12 @@ el:
   discourse_ai:
     unknown_model: "Άγνωστο μοντέλο AI"
     tools:
+      catalog_names:
+        create_category: "Δημιουργία κατηγορίας"
+        delete_category: "Διαγραφή κατηγορίας"
+        edit_category: "Ενημέρωση κατηγορίας"
+        list_categories: "Λίστα κατηγοριών"
+        list_tags: "Λίστα ετικετών"
       presets:
         image_generation_custom:
           name: "Προσαρμοσμένο"
@@ -120,6 +126,9 @@ el:
         errors:
           not_found: "Το θέμα δε βρέθηκε."
       edit_category:
+        errors:
+          not_found: "Η κατηγορία δεν βρέθηκε."
+      get_category:
         errors:
           not_found: "Η κατηγορία δεν βρέθηκε."
       set_category_permissions:

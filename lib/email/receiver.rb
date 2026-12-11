@@ -212,8 +212,9 @@ module Email
     end
 
     def too_many_mime_parts?(part)
-      boundary = part.boundary
-      return false if boundary.blank?
+      # Mirror Mail::Body#extract_parts, which splits on a bare `--` when the
+      # boundary is missing or empty.
+      boundary = part.boundary.to_s
 
       count = 0
       part
@@ -1259,6 +1260,11 @@ module Email
       elsif destination.is_a?(Category)
         return false if user.staged? && !destination.email_in_allow_strangers
         if user.groups.any? && !user.in_any_groups?(SiteSetting.email_in_allowed_groups_map)
+          return false
+        end
+
+        if !user.staged? && !sent_to_mailinglist_mirror?(destination) &&
+             !user.guardian.can_create?(Topic, destination)
           return false
         end
 

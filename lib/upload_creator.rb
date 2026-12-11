@@ -497,6 +497,8 @@ class UploadCreator
   end
 
   def should_optimize?
+    return true if animated_emoji_conversion_candidate?
+
     # GIF is too slow (plus, we'll soon be converting them to MP4)
     # Optimizing SVG is useless
     return false if @file.path =~ /\.(gif|svg)\z/i
@@ -507,6 +509,8 @@ class UploadCreator
   end
 
   def optimize!
+    return convert_animated_emoji! if animated_emoji_conversion_candidate?
+
     OptimizedImage.ensure_safe_paths!(@file.path)
     FileHelper.optimize_image!(@file.path)
     extract_image_info!
@@ -581,6 +585,65 @@ class UploadCreator
     end
   ensure
     jpeg_tempfile&.close! unless @file.equal?(jpeg_tempfile)
+  end
+
+  ANIMATED_EMOJI_MAX_DIMENSION = 128
+  ANIMATED_EMOJI_WEBP_QUALITY = 80
+
+  # Checked at both `should_optimize?` and `optimize!`: the generic optimize path admits non-candidates.
+  def animated_emoji_conversion_candidate?
+    @opts[:type] == "custom_emoji" && %i[gif webp].include?(@image_info.type) && animated?
+  end
+
+  def convert_animated_emoji!
+    # Stay in the source format when webp is unauthorized, or the validator
+    # would reject the converted upload; emoji uploaders are staff, so the
+    # staff list counts.
+    webp =
+      [
+        SiteSetting.authorized_extensions,
+        SiteSetting.authorized_extensions_for_staff,
+      ].any? { |list| list.include?("*") || list.downcase.split(/[|\s]+/).include?("webp") }
+    output_format = webp ? "webp" : @image_info.type.to_s
+
+    if output_format == @image_info.type.to_s &&
+         @image_dimensions.max <= ANIMATED_EMOJI_MAX_DIMENSION
+      return
+    end
+
+    converted = Tempfile.new(%W[image .#{output_format}])
+    from = @file.path
+    to = converted.path
+
+    OptimizedImage.ensure_safe_paths!(from, to)
+
+    # size: :down fits each frame in the box without upscaling or cropping
+    DiscourseVips.thumbnail(
+      input_path: from,
+      output_path: to,
+      input_format: @image_info.type.to_s,
+      width: ANIMATED_EMOJI_MAX_DIMENSION,
+      height: ANIMATED_EMOJI_MAX_DIMENSION,
+      size: :down,
+      quality: (ANIMATED_EMOJI_WEBP_QUALITY if webp),
+      strip_metadata: SiteSetting.strip_image_metadata,
+      animated: true,
+      operation: :upload_animated_emoji_conversion,
+      timeout: MAX_CONVERT_FORMAT_SECONDS,
+    )
+
+    # A codec swap must clearly win; a same-format resize must not regress
+    if File.size(to) <= File.size(from) * (webp ? 0.9 : 1)
+      @file.respond_to?(:close!) ? @file.close! : @file.close
+      @file = converted
+      extract_image_info!
+    end
+  rescue DiscourseVips::Error => error
+    Rails.logger.warn(
+      "Animated custom emoji optimization failed, keeping original: #{error.message}",
+    )
+  ensure
+    converted&.close! unless @file.equal?(converted)
   end
 
   def animated?

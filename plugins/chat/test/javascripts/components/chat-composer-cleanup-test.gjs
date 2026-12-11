@@ -154,9 +154,9 @@ module("Component | ChatComposer | cleanup on unmount", function (hooks) {
       </template>
     );
 
-    const firstInteractor = composerService.textarea;
-    const firstTextarea = firstInteractor.textarea;
-    const firstPasteHandler = firstInteractor.textManipulation.paste;
+    const firstEditor = composerService.editor;
+    const firstTextarea = firstEditor.element;
+    const firstPasteHandler = firstEditor.paste;
     const removeTextareaSpy = sinon.spy(firstTextarea, "removeEventListener");
 
     assert.strictEqual(
@@ -169,22 +169,13 @@ module("Component | ChatComposer | cleanup on unmount", function (hooks) {
     await settled();
 
     assert.true(
-      isDestroyed(firstInteractor),
-      "destroys textarea interactor on unmount"
-    );
-    assert.strictEqual(
-      firstInteractor.textarea,
-      null,
-      "clears textarea reference on interactor teardown"
-    );
-    assert.true(
       removeTextareaSpy.calledWith("paste", firstPasteHandler),
       "removes paste listener from textarea"
     );
     assert.strictEqual(
-      composerService.textarea,
+      composerService.editor,
       null,
-      "clears service textarea on unmount"
+      "clears service editor on unmount"
     );
     assert.strictEqual(
       composerService.scroller,
@@ -194,7 +185,7 @@ module("Component | ChatComposer | cleanup on unmount", function (hooks) {
 
     showA.value = true;
     await settled();
-    const secondInteractor = composerService.textarea;
+    const secondEditor = composerService.editor;
     assert.strictEqual(
       composerService.scroller,
       scrollerA,
@@ -203,11 +194,11 @@ module("Component | ChatComposer | cleanup on unmount", function (hooks) {
 
     showB.value = true;
     await settled();
-    const thirdInteractor = composerService.textarea;
+    const thirdEditor = composerService.editor;
     assert.notStrictEqual(
-      thirdInteractor,
-      secondInteractor,
-      "creates a new interactor for the newer composer"
+      thirdEditor,
+      secondEditor,
+      "registers the newer composer's editor"
     );
     assert.strictEqual(
       composerService.scroller,
@@ -218,14 +209,10 @@ module("Component | ChatComposer | cleanup on unmount", function (hooks) {
     showA.value = false;
     await settled();
 
-    assert.true(
-      isDestroyed(secondInteractor),
-      "destroys replaced composer interactor"
-    );
     assert.strictEqual(
-      composerService.textarea,
-      thirdInteractor,
-      "preserves newer composer textarea"
+      composerService.editor,
+      thirdEditor,
+      "preserves newer composer editor"
     );
     assert.strictEqual(
       composerService.scroller,

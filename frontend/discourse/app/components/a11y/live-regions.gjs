@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { cancel, next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
+import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";
 
 /**
  * The live element of one announcement. It is added empty and given its text a run-loop turn
@@ -50,24 +51,34 @@ export default class A11yLiveRegions extends Component {
     return this.a11y.liveRegionWriteCount("assertive");
   }
 
+  get atRoot() {
+    return !this.a11y.liveRegionOutlet;
+  }
+
   get politeWriteCount() {
     return this.a11y.liveRegionWriteCount("polite");
   }
 
   <template>
-    <LiveRegion
-      @id="a11y-announcements-polite"
-      @live="polite"
-      @role="status"
-      @text={{this.a11y.politeMessage}}
-      @writeCount={{this.politeWriteCount}}
-    />
-    <LiveRegion
-      @id="a11y-announcements-assertive"
-      @live="assertive"
-      @role="alert"
-      @text={{this.a11y.assertiveMessage}}
-      @writeCount={{this.assertiveWriteCount}}
-    />
+    <DConditionalInElement
+      @append={{true}}
+      @element={{this.a11y.liveRegionOutlet}}
+      @inline={{this.atRoot}}
+    >
+      <LiveRegion
+        @id="a11y-announcements-polite"
+        @live="polite"
+        @role="status"
+        @text={{this.a11y.politeMessage}}
+        @writeCount={{this.politeWriteCount}}
+      />
+      <LiveRegion
+        @id="a11y-announcements-assertive"
+        @live="assertive"
+        @role="alert"
+        @text={{this.a11y.assertiveMessage}}
+        @writeCount={{this.assertiveWriteCount}}
+      />
+    </DConditionalInElement>
   </template>
 }

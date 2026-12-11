@@ -404,6 +404,15 @@ sv:
         skipped: "Uppladdningen %{upload_id} (%{filename}) skickades inte: %{message}"
     tools:
       custom_name: "%{name} (anpassad)"
+      catalog_names:
+        change_topic_category: "Ändra ämneskategori"
+        create_category: "Skapa kategori"
+        create_tag: "Skapa tagg"
+        delete_category: "Ta bort kategori"
+        edit_category: "Uppdatera kategori"
+        list_categories: "Visar kategorier"
+        list_tags: "Visar taggar"
+        set_category_permissions: "Ställ in kategoribehörigheter"
       presets:
         browse_web_jina:
           name: "Hämta webbsidor (jina.ai)"
@@ -1365,6 +1374,9 @@ sv:
         errors:
           no_query: "Du måste ange ett kategorinamn eller dess kortnamn i webbadressen."
           not_allowed: "Kategorisökning är bara tillgänglig för personer som hanterar kategorier och i privata konversationer."
+      get_category:
+        errors:
+          not_found: "Kategorin hittades inte."
       set_category_permissions:
         errors:
           unavailable: "Det går inte att ändra kategoribehörigheter på den här webbplatsen."
@@ -1608,6 +1620,7 @@ sv:
         theme_components: "Färdiga temakomponenter, till exempel egna länkar i sidhuvudet: %{base_url}/admin/config/customize/components"
     mcp_app_setup:
       none: "ingen"
+      server_locked: "En global inställning håller MCP-servern avstängd, så den kan inte aktiveras här."
       notes:
         approved_domains: "AI-program kan bara logga in från godkända domäner (%{domains}). Om ett programs inloggningssida säger att sidan är privat lägger du till dess domän, till exempel claude.ai eller chatgpt.com, under MCP-inställningar: %{settings_url}"
         pre_registered_only: "AI-program kan bara logga in när en administratör har registrerat dem under OAuth-klienter: %{clients_url}"

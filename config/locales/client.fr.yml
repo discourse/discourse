@@ -21,6 +21,10 @@ fr:
         go: "Valider"
       fold:
         to: "pour"
+      liquid:
+        sections:
+          tags: "étiquettes"
+          filters: "Filtres"
     user_api_key:
       title: 'Autoriser « %{application_name} »'
       authorize: "Autoriser"
@@ -76,6 +80,7 @@ fr:
         access_permission_remove: "Supprimer"
         access_permission_remove_description: "Supprimer la permission pour ce bénéficiaire"
         add_group: "Ajouter un utilisateur ou un groupe"
+        grantee_removed: "Suppression de %{name}"
         mandatory_acl_tooltip: "Cette permission est obligatoire pour %{name} et ne peut pas être supprimée."
         mandatory: "Obligatoire"
         disallowed: "Interdit"
@@ -292,7 +297,7 @@ fr:
       pt:
         name: Portugais
       pt_BR:
-        name: Portugais
+        name: Portugais brésilien
       ro:
         name: Roumain
       ru:
@@ -541,19 +546,6 @@ fr:
       pm_title: "Messages suggérés"
     admin_onboarding_banner:
       congrats_onboarding_complete: "Félicitations pour avoir terminé le processus d'intégration !"
-      tabs_label: "Comment mettre en place ta communauté"
-      step_by_step: "Pas à pas"
-      agent:
-        tab: "Avec un agent IA"
-        intro: "Collez ce prompt dans votre agent IA. Il se connectera à ce site, vous demandera votre choix et vous présentera un plan avant toute modification."
-        restart_note: "Certains agents ne détectent une nouvelle connexion qu'après un redémarrage. Si le vôtre ne trouve pas les outils de ce site après votre connexion, redémarrez-le ou ouvrez une nouvelle conversation et collez à nouveau le prompt."
-        prompt: "Aidez-moi à configurer mon site Discourse à l'adresse %{site_url}. Connectez-vous à son serveur MCP à l'adresse %{mcp_url} (instructions : %{instructions_url}), puis appelez discourse_get_setup_guide et montrez-moi un plan avant de modifier quoi que ce soit."
-        copy_prompt: "Copier le prompt"
-        prompt_copied: "Prompt copié"
-        safety_note: "Ne collez jamais de mot de passe ni de jeton dans la conversation. Vous pouvez déconnecter les agents à tout moment dans la section Applications MCP de <a href='%{preferences_url}'>vos préférences de sécurité</a>."
-        connected: "Votre agent IA est connecté. Poursuivez la conversation."
-        show_prompt: "Afficher le prompt"
-        hide_prompt: "Masquer le prompt"
       select_theme:
         title: "Personnalisez votre site"
         show_light_screenshot: "Afficher une capture d'écran claire"
@@ -1590,6 +1582,20 @@ fr:
         rate_limit_error: "Les archives du compte peuvent être téléchargées une fois par jour, veuillez réessayer demain."
       new_private_message: "Créer un message direct"
       private_message: "Message direct"
+      profile_page:
+        visits: "Visites"
+        visit_days:
+          one: "%{formatted_number} jour"
+          other: "%{formatted_number} jours"
+        replies: "Réponses"
+        more_groups: "+%{count} autres"
+        trust_level: "Niveau de confiance"
+        featured_topic_replies:
+          one: "%{formatted_number} réponse"
+          other: "%{formatted_number} réponses"
+        featured_topic_likes:
+          one: "%{formatted_number} « j'aime »"
+          other: "%{formatted_number} « j'aime »"
       private_message_user: "Message %{username}"
       private_messages: "Messages directs"
       delete_user: "Supprimer %{username}"
@@ -3114,77 +3120,9 @@ fr:
       bad_api_key: "La clé API Klipy est manquante ou invalide. Veuillez vérifier les paramètres de la clé API GIF."
       error_rate_limit: "Nous avons atteint la limite de requêtes de l'API GIF. Veuillez patienter quelques instants et réessayer."
       error_search_too_long: "Veuillez raccourcir votre requête de recherche à moins de 50 caractères et réessayer."
-    codemirror:
-      expression:
-        sections:
-          recommended: "Recommandé"
-          properties: "Propriétés"
-          methods: "Méthodes"
-          metadata: "Métadonnées"
-          globals: "Éléments globaux"
-        methods:
-          string:
-            length: "Le nombre de caractères dans la chaîne."
-            includes: "Renvoie « true » si la chaîne contient la sous-chaîne."
-            startsWith: "Renvoie « true » si la chaîne commence par les caractères indiqués."
-            endsWith: "Renvoie « true » si la chaîne se termine par les caractères indiqués."
-            split: "Divise la chaîne en un tableau de sous-chaînes."
-            replaceAll: "Remplace toutes les occurrences d'une chaîne de recherche."
-            replace: "Remplace la première occurrence d'une chaîne de recherche."
-            trim: "Supprime les espaces aux deux extrémités de la chaîne."
-            trimStart: "Supprime les espaces au début de la chaîne."
-            trimEnd: "Supprime les espaces à la fin de la chaîne."
-            toLowerCase: "Convertit la chaîne en minuscules."
-            toUpperCase: "Convertit la chaîne en majuscules."
-            slice: "Extrait une partie de la chaîne de caractères."
-            substring: "Renvoie la partie de la chaîne située entre deux indices."
-            indexOf: "Renvoie l'index de la première occurrence, ou -1 si elle n'est pas trouvée."
-            match: "Fait correspondre la chaîne à une expression régulière."
-            concat: "Concatène une ou plusieurs chaînes de caractères."
-          number:
-            toFixed: "Formate le nombre avec un nombre fixe de décimales."
-            toString: "Renvoie une représentation sous forme de chaîne de caractères du nombre."
-            toPrecision: "Formate le nombre avec une précision spécifiée."
-            toLocaleString: "Renvoie une représentation sous forme de chaîne de caractères tenant compte des paramètres régionaux."
-          boolean:
-            toString: "Convertit « true » en « true » et « false » en « false »."
-          array:
-            length: "Le nombre d'éléments dans le tableau."
-            map: "Crée un nouveau tableau contenant les résultats de l'appel d'une fonction sur chaque élément."
-            filter: "Crée un nouveau tableau contenant les éléments qui réussissent le test."
-            find: "Renvoie le premier élément qui satisfait la fonction de test."
-            includes: "Renvoie « true » si le tableau contient la valeur indiquée."
-            join: "Rassemble tous les éléments en une seule chaîne de caractères."
-            slice: "Renvoie une copie superficielle d'une partie du tableau."
-            sort: "Trie les éléments du tableau en place."
-            reverse: "Inverse l'ordre des éléments."
-            reduce: "Réduit le tableau à une valeur unique."
-            indexOf: "Renvoie le premier index de la valeur, ou -1 s'il n'est pas trouvé."
-            concat: "Fusionne les tableaux et/ou les valeurs dans un nouveau tableau."
-          date:
-            toISOString: "Renvoie la date sous forme de chaîne ISO 8601."
-            toLocaleDateString: "Renvoie une chaîne de date tenant compte des paramètres régionaux."
-            getTime: "Renvoie le nombre de millisecondes écoulées depuis l'époque Unix."
-            getFullYear: "Renvoie l'année à quatre chiffres."
-            getMonth: "Renvoie le mois (0-11)."
-            getDate: "Renvoie le jour du mois (1-31)."
-            getHours: "Renvoie l'heure (0-23)."
-            getMinutes: "Renvoie les minutes (0-59)."
-            toLocaleString: "Renvoie une chaîne de date et d'heure tenant compte des paramètres régionaux."
-        globals:
-          Math: "Constantes et fonctions mathématiques (Math.round, Math.random, etc.)"
-          JSON: "Analyse et sérialisation JSON (JSON.parse, JSON.stringify)."
-          Object: "Utilitaires d'objets (Object.keys, Object.values, Object.entries)."
-          Array: "Utilitaires de tableaux (Array.isArray, Array.from)."
-          String: "Constructeur de chaînes et utilitaires."
-          Number: "Utilitaires numériques (Number.IsInteger, Number.ParseFloat)."
-          Date: "Constructeur de date. Utilisez new Date() pour créer des dates."
-          parseInt: "Analyse une chaîne et renvoie un entier."
-          parseFloat: "Analyse une chaîne et renvoie un nombre à virgule flottante."
-          encodeURIComponent: "Encode un composant d'URI en remplaçant les caractères spéciaux."
-          decodeURIComponent: "Décode un composant URI encodé."
-          isNaN: "Renvoie « true » si la valeur est NaN."
-          isFinite: "Renvoie « true » si la valeur est un nombre fini."
+    composer_picker:
+      tabs:
+        gifs: "GIF"
     composer:
       autocomplete:
         username_missing: "Le résultat de saisie semi-automatique sélectionné ne contient pas de nom d'utilisateur."
@@ -4892,6 +4830,7 @@ fr:
     category:
       none: "(aucune catégorie)"
       all: "Toutes les catégories"
+      choose: "Catégorie…"
       edit: "Modifier"
       edit_title: "Modifier cette catégorie"
       edit_dialog_title: "Modifier : %{categoryName}"
