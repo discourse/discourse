@@ -71,7 +71,7 @@ class Invite < ActiveRecord::Base
     return if email.blank?
     user = Invite.find_user_by_email(email)
 
-    if user && user.id != invited_users&.first&.user_id
+    if user
       self.email_already_exists = true
       errors.add(:base, user_exists_error_msg(email))
     end
