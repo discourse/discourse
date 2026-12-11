@@ -3,13 +3,19 @@
 # Prints how many examples a run will execute before the first one starts, so
 # tools that follow the output can show progress against a total.
 class ExampleCountAnnouncer
-  # Any other formatter may write machine-readable output to the same stream,
-  # such as JSON lines or a turbo_rspec subprocess's partial results. RSpec
-  # adds the deprecation formatter to every run.
-  HUMAN_READABLE_FORMATTERS = [
+  RESULT_FORMATTERS = [
     RSpec::Core::Formatters::ProgressFormatter,
     RSpec::Core::Formatters::DocumentationFormatter,
+  ]
+
+  # Any other formatter may write machine-readable output to the same stream,
+  # such as JSON lines or a turbo_rspec subprocess's partial results. RSpec
+  # adds the rest of these to runs on its own.
+  HUMAN_READABLE_FORMATTERS = [
+    *RESULT_FORMATTERS,
     RSpec::Core::Formatters::DeprecationFormatter,
+    RSpec::Core::Formatters::FallbackMessageFormatter,
+    RSpec::Core::Formatters::ProfileFormatter,
   ]
 
   def self.install(config)
@@ -21,9 +27,11 @@ class ExampleCountAnnouncer
   end
 
   def start(notification)
-    return if @config.formatters.any? { |f| HUMAN_READABLE_FORMATTERS.exclude?(f.class) }
+    formatters = @config.formatters
+    return if formatters.any? { |f| HUMAN_READABLE_FORMATTERS.exclude?(f.class) }
 
     count = RSpec::Core::Formatters::Helpers.pluralize(notification.count, "example")
-    @config.output_stream.puts "Running #{count}"
+    outputs = formatters.filter_map { |f| f.output if RESULT_FORMATTERS.include?(f.class) }
+    outputs.uniq.each { |output| output.puts "Running #{count}" }
   end
 end
