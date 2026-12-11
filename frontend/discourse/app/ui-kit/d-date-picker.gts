@@ -72,6 +72,8 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
     };
   });
 
+  #loading = false;
+
   _picker: Pikaday | null = null;
 
   get placeholder() {
@@ -88,12 +90,12 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
   }
 
   @action
-  onChange(event: Event & { firedBy?: unknown }) {
+  onChange(event: Event) {
     const { value } = event.target as HTMLInputElement;
 
-    // Pikaday reports picked and typed dates, but not a field the user cleared.
-    // Its own updates carry `firedBy`.
-    if (this.site.mobileView || (!value && !event.firedBy)) {
+    // Pikaday reports picked and typed dates, but not a field the user cleared,
+    // by typing or with Delete in the calendar.
+    if (this.site.mobileView || (!value && !this.#loading)) {
       this._handleSelection(value);
     }
   }
@@ -128,11 +130,13 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
     const picker = new PikadayClass(Object.assign(options, this._opts()));
     this._picker = picker;
 
+    this.#loading = true;
     if (this.args.value) {
       picker.setDate(moment(this.args.value).toDate(), true);
     } else {
       picker.setDate(null);
     }
+    this.#loading = false;
   }
 
   _handleSelection(value: Date | string) {

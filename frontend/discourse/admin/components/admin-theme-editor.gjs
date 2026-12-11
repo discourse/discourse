@@ -41,6 +41,15 @@ export default class AdminThemeEditor extends Component {
   // Field values change in place, so edits bump this to rerender.
   #revision = tracked(0);
 
+  // Fresh for each field that opens.
+  @cached
+  get openField() {
+    void this.args.theme;
+    void this.args.currentTargetName;
+    void this.args.fieldName;
+    return { edited: false };
+  }
+
   get activeSection() {
     const { currentTargetName, fieldName, theme } = this.args;
     void this.#revision.value;
@@ -48,7 +57,8 @@ export default class AdminThemeEditor extends Component {
     const themeValue = untrack(() =>
       theme.getField(currentTargetName, fieldName)
     );
-    if (!themeValue && fieldName === "js") {
+    // Offer the starter code as an empty JS field opens, not once the user empties it.
+    if (!themeValue && fieldName === "js" && !this.openField.edited) {
       return JS_DEFAULT_VALUE;
     }
     return themeValue;
@@ -171,6 +181,7 @@ export default class AdminThemeEditor extends Component {
       this.args.fieldName,
       value
     );
+    this.openField.edited = true;
     this.#revision.value++;
   }
 
