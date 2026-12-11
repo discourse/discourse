@@ -70,8 +70,10 @@ export default class DiscourseTopic extends Component {
 
   <template>
     {{this.enteredTopic}}
+    {{! Themes and plugins select the topic wrapper by the classic ember-view class. }}
     <div
       class={{dConcatClass
+        "ember-view"
         (if @multiSelect "multi-select")
         @topic.archetype
         (if @topic.is_warning "is-warning")
