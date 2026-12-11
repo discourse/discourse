@@ -195,13 +195,7 @@ module DiscourseUpdates
         setting_name = feature[:upcoming_change_setting_name]
         next false if setting_name.blank?
 
-        # Changes removed before display state was tracked have no flag, so only
-        # an explicit false hides them.
-        status = UpcomingChanges.current_statuses[setting_name] || {}
-        retired =
-          !SiteSetting.has_setting?(setting_name) && status[:status] == "permanent" &&
-            status[:was_conditionally_displayed] != false
-        next false if retired
+        next false if UpcomingChanges.retired_permanent?(setting_name)
 
         !permanent_upcoming_change_names.include?(setting_name)
       end
