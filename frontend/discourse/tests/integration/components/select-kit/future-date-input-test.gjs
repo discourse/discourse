@@ -335,7 +335,7 @@ module(
       test("puts a row's date under its name when it doesn't fit", async function (assert) {
         const narrow = document.createElement("style");
         narrow.textContent =
-          "[data-identifier='future-date-input'][data-content] { width: 8em !important; }";
+          ".future-date-input .d-select { width: 8em; } [data-identifier='future-date-input'][data-content] { --d-select-menu-max-width: 8em; }";
         document.head.append(narrow);
 
         try {
