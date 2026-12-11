@@ -227,6 +227,36 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when the destination tag cannot be applied inside a caller transaction" do
+      fab!(:destination_tag, :tag)
+      fab!(:destination_category, :category)
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id) }
+
+      before do
+        destination.update!(tag: destination_tag, move_to_category: destination_category)
+        SiteSetting.tagging_enabled = false
+      end
+
+      it "rolls back the failed move while letting the caller commit its changes" do
+        original_category = topic.category
+
+        Boards::Board.transaction(requires_new: true) do
+          expect(result).to fail_a_step(:verify_column_tags)
+          board.update!(name: "Renamed by the caller")
+        end
+
+        aggregate_failures do
+          expect(card.reload.column).to eq(source)
+          expect(topic.reload.category).to eq(original_category)
+          expect(Boards::CardHistory.where(card:)).to be_empty
+          expect(board.reload.name).to eq("Renamed by the caller")
+        end
+      end
+    end
+
     context "when a topic card already in the destination fails board constraints" do
       fab!(:required_category, :category)
       fab!(:card) { Fabricate(:boards_topic_card, board:, column: destination, topic:) }

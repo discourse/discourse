@@ -45,7 +45,7 @@ module Boards
         Discourse::InvalidParameters,
         Discourse::NotFound,
         ActiveRecord::RecordNotFound do
-      transaction do
+      transaction(requires_new: true) do
         step :lock_board
         policy :can_write_board
         model :column
