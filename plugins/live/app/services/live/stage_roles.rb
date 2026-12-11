@@ -168,6 +168,8 @@ module Live
       def reconcile_resumed_metadata!(room, user, metadata)
         metadata[:role] = effective_role(room, user)
         metadata.except!(:speak_invited_at, :speak_invited_by, :speak_invited_by_id)
+        # Approval skips members who aren't present, leaving the hand up.
+        metadata.delete(:hand_raised_at) if %w[moderator speaker].include?(metadata[:role])
 
         if room.stage? && !user.guardian.can_speak_in_live_room?(room)
           metadata[:is_muted] = true

@@ -1645,6 +1645,28 @@ RSpec.describe Live::RoomsController do
       entry = response.parsed_body["participants"].find { |p| p["id"] == other_participant.id }
       expect(entry).to include("reconnecting" => true, "role" => "participant", "is_muted" => true)
     end
+
+    it "drops the raised hand of a reconnecting stage member approved while away" do
+      room.update!(room_type: Live::Room::ROOM_TYPE_STAGE)
+      sign_in(user)
+      Live::ParticipantTracker.pin_transport!(room.id, "mesh")
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::ParticipantTracker.add(room.id, other_participant.id)
+      Live::ParticipantTracker.update_metadata(
+        room.id,
+        other_participant.id,
+        { role: "participant", hand_raised_at: 123.0 },
+      )
+      Live::ParticipantTracker.create_participant_session!(room.id, other_participant.id)
+      Live::ParticipantTracker.expire_presence(room.id, other_participant.id)
+      Live::StageRoles.grant_session_speaker!(room, other_participant)
+
+      get "/live/rooms/#{room.id}/participants.json"
+
+      entry = response.parsed_body["participants"].find { |p| p["id"] == other_participant.id }
+      expect(entry).to include("reconnecting" => true, "role" => "speaker")
+      expect(entry).not_to have_key("hand_raised_at")
+    end
   end
 
   describe "#heartbeat on a private room" do
