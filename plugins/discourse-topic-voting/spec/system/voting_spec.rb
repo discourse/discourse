@@ -49,8 +49,10 @@ RSpec.describe "Topic voting" do
 
     # visit user activity page
     topic_page.click_my_votes
-    expect(user_page.active_user_primary_navigation).to have_text("Activity")
-    expect(user_page.active_user_secondary_navigation).to have_text("Votes")
+    expect(user_page.active_user_primary_navigation).to have_text(I18n.t("js.user.activity_stream"))
+    expect(user_page.active_user_secondary_navigation).to have_text(
+      I18n.t("js.topic_voting.vote_title_plural"),
+    )
     expect(page).to have_css(".topic-list-body tr[data-topic-id=\"#{topic1.id}\"]")
     find(".topic-list-body tr[data-topic-id=\"#{topic1.id}\"] a.raw-link").click
 
@@ -225,7 +227,10 @@ RSpec.describe "Topic voting" do
 
           find(".title-voting .voting-wrapper__count").click
           expect(page).to have_css(".voting-voters__avatar", count: 2)
-          expect(page).to have_css(".voting-voters__overflow", text: "and 2 more...")
+          expect(page).to have_css(
+            ".voting-voters__overflow",
+            text: I18n.t("js.topic_voting.and_more_voters", count: 2),
+          )
         end
       end
     end

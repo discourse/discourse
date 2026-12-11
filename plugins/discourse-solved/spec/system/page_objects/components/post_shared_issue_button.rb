@@ -31,7 +31,8 @@ module PageObjects
       end
 
       def has_count?(count)
-        label = count.zero? ? "Me too" : "Me too (#{count})"
+        label = I18n.t("js.solved.shared_issue.label")
+        label = I18n.t("js.solved.shared_issue.label_with_count", label:, count:) if count > 0
         within_post { has_css?(SELECTOR, exact_text: label) }
       end
 

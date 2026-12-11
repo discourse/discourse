@@ -26,12 +26,12 @@ describe "Data Explorer | Add query to admin dashboard" do
 
   it "adds the query to the dashboard and removes it again" do
     query_runner.visit_admin_query(query.id)
-    expect(query_runner).to have_dashboard_toggle("Add to dashboard")
+    expect(query_runner).to have_dashboard_toggle(I18n.t("js.explorer.dashboard.add"))
 
     query_runner.click_dashboard_toggle
 
     expect(toasts).to have_success(I18n.t("js.explorer.dashboard.added"))
-    expect(query_runner).to have_dashboard_toggle("Remove from dashboard")
+    expect(query_runner).to have_dashboard_toggle(I18n.t("js.explorer.dashboard.remove"))
     expect(
       AdminDashboardReport.exists?(source: "data_explorer_query", identifier: query.id.to_s),
     ).to eq(true)
@@ -39,14 +39,14 @@ describe "Data Explorer | Add query to admin dashboard" do
     query_runner.click_dashboard_toggle
 
     expect(toasts).to have_success(I18n.t("js.explorer.dashboard.removed"))
-    expect(query_runner).to have_dashboard_toggle("Add to dashboard")
+    expect(query_runner).to have_dashboard_toggle(I18n.t("js.explorer.dashboard.add"))
     expect(AdminDashboardReport.count).to eq(0)
   end
 
   it "shows the added query on the admin dashboard" do
     query_runner.visit_admin_query(query.id)
     query_runner.click_dashboard_toggle
-    expect(query_runner).to have_dashboard_toggle("Remove from dashboard")
+    expect(query_runner).to have_dashboard_toggle(I18n.t("js.explorer.dashboard.remove"))
 
     page.visit("/admin")
 

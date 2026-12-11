@@ -47,15 +47,18 @@ RSpec.describe "Data Explorer AI query generation" do
       visit("/admin/plugins/discourse-data-explorer/queries/new")
 
       expect(page).to have_css(".query-mode-switch")
-      expect(page).to have_css(".query-new__ai-heading", text: "Generate with AI")
+      expect(page).to have_css(
+        ".query-new__ai-heading",
+        text: I18n.t("js.explorer.ai.description_title"),
+      )
       expect(page).to have_css(".query-new__ai-section [data-name='prompt'] textarea")
-      expect(page).to have_button("Generate")
+      expect(page).to have_button(I18n.t("js.explorer.ai.generate"))
 
-      find(".query-mode-switch .d-segmented-control__label", text: "Write SQL").click
+      find(".query-mode-switch .d-segmented-control__label:has(input[value='manual'])").click
       expect(page).to have_css(".query-new__manual-form")
       expect(page).to have_no_css(".query-new__ai-section")
 
-      find(".query-mode-switch .d-segmented-control__label", text: "Generate with AI").click
+      find(".query-mode-switch .d-segmented-control__label:has(input[value='ai'])").click
       expect(page).to have_css(".query-new__ai-section")
       expect(page).to have_no_css(".query-new__manual-form")
     end
@@ -79,12 +82,12 @@ RSpec.describe "Data Explorer AI query generation" do
       fill_in("query-ai-prompt-input", with: "show me popular topics")
       expect(page).to have_css(".query-ai-prompt__regenerate:not([disabled])")
 
-      find(".query-mode-switch .d-segmented-control__label", text: "Write SQL").click
+      find(".query-mode-switch .d-segmented-control__label:has(input[value='manual'])").click
       expect(page).to have_css(".query-mode-switch input[value='manual']:checked", visible: :all)
       expect(page).to have_no_css(".query-ai-prompt")
       expect(page).to have_no_css(".query-results-modes input[value='sql']", visible: :all)
 
-      find(".query-mode-switch .d-segmented-control__label", text: "Generate with AI").click
+      find(".query-mode-switch .d-segmented-control__label:has(input[value='ai'])").click
       expect(page).to have_field("query-ai-prompt-input", with: "")
     end
 
@@ -138,7 +141,7 @@ RSpec.describe "Data Explorer AI query generation" do
 
       find(".query-new__top-bar .back-button").click
       within(".discourse-data-explorer-query-list") { click_link("First query") }
-      find(".query-mode-switch .d-segmented-control__label", text: "Write SQL").click
+      find(".query-mode-switch .d-segmented-control__label:has(input[value='manual'])").click
       expect(page).to have_no_css(".query-ai-prompt")
 
       find(".back-button").click
