@@ -6,10 +6,12 @@ en:
       nodes:
         "action:create_board_column": "Create board column"
         "action:create_board": "Create board"
+        "action:move_card_to_column": "Move card to column"
         "trigger:card_moved": "Card moved"
       node_descriptions:
         "action:create_board_column": "Create a column on a board with an optional icon, color, tag, and default sort"
         "action:create_board": "Create a board with access permissions and optional tag and category constraints"
+        "action:move_card_to_column": "Move a card within a board or add a topic to a column"
         "trigger:card_moved": "Fires when a card is moved from one column to another on a board"
       create_board_column:
         board_id: "Board"
@@ -32,6 +34,18 @@ en:
         actor_username: "Performed by user"
         acl: "Board access"
         acl_description: "Choose who can view, edit, and manage the board."
+      move_card_to_column:
+        board_id: "Board"
+        column_id: "Column"
+        column_id_description: "Use a dynamic column ID when the board is set dynamically."
+        source_type: "Move by"
+        source_type_card: "Card"
+        source_type_topic: "Topic"
+        topic_id: "Topic ID"
+        card_id: "Card ID"
+        constraint_fix: "Fix board constraints"
+        constraint_fix_description: "Change the topic's category or add a tag when needed to meet the board's rules."
+        actor_username: "Performed by user"
       card_moved:
         board_id: "Board"
         board_id_description: "Choose a board to limit this trigger, or leave blank for all boards."

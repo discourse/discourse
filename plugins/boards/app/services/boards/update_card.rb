@@ -7,6 +7,8 @@ module Boards
     options do
       attribute :raw_card_params, default: -> { {} }
       attribute :constraint_fix
+      attribute :topic_category_id, :integer
+      attribute :topic_tag_ids_to_add, :array, default: -> { [] }
     end
 
     params do
@@ -190,7 +192,12 @@ module Boards
             ConstraintFixer.apply!(fix: constraint_fix, board:, topic: card.topic, guardian:)
           end
 
-          unless board.topic_will_match_after_mutation?(card.topic, column)
+          unless board.topic_will_match_after_mutation?(
+                   card.topic,
+                   column,
+                   category_id: options.topic_category_id,
+                   tag_ids_to_add: options.topic_tag_ids_to_add,
+                 )
             raise Discourse::InvalidParameters.new(
                     I18n.t("boards.errors.topic_does_not_match_constraints"),
                   )
@@ -209,7 +216,15 @@ module Boards
         if card.floater? && (column.id != original_column_id || tags_changed)
           LooseCardTagMutator.apply_to_card!(card:, column:)
         end
-        TopicMutator.apply!(topic: card.topic, column:, guardian:) if column_changed_for_topic_card
+        if column_changed_for_topic_card
+          TopicMutator.apply!(
+            topic: card.topic,
+            column:,
+            guardian:,
+            category_id: options.topic_category_id,
+            tag_ids_to_add: options.topic_tag_ids_to_add,
+          )
+        end
 
         card.save!
         context[:column_changed] = column_changed

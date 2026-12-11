@@ -1,0 +1,79 @@
+# frozen_string_literal: true
+
+RSpec.describe Boards::Action::SelectColumnConstraintFix do
+  describe ".call" do
+    subject(:fix) do
+      described_class.call(
+        topic:,
+        column:,
+        categories_needed:,
+        tags_needed:,
+        guardian: acting_user.guardian,
+      )
+    end
+
+    fab!(:acting_user, :user)
+    fab!(:board, :boards_board)
+    fab!(:column) { Fabricate(:boards_column, board:) }
+    fab!(:topic)
+
+    let(:categories_needed) { [] }
+    let(:tags_needed) { [] }
+
+    before { enable_current_plugin }
+
+    context "without constraint mismatches" do
+      it { is_expected.to eq({}) }
+    end
+
+    context "when several categories are offered" do
+      fab!(:acting_user, :moderator)
+      fab!(:first_public_category, :category)
+      fab!(:second_public_category, :category)
+      fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+
+      let(:categories_needed) do
+        [private_category.id, second_public_category.id, first_public_category.id]
+      end
+
+      it "selects the first category the actor can move the topic to" do
+        expect(fix).to eq("category_id" => second_public_category.id)
+      end
+    end
+
+    context "when the only offered category is inaccessible" do
+      fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+
+      let(:categories_needed) { [private_category.id] }
+
+      it { is_expected.to be_nil }
+    end
+
+    context "when multiple tags are offered, including a sibling column's tag" do
+      fab!(:sibling_tag) { Fabricate(:tag, name: "a-sibling") }
+      fab!(:first_eligible_tag) { Fabricate(:tag, name: "b-eligible") }
+      fab!(:last_eligible_tag) { Fabricate(:tag, name: "c-eligible") }
+      fab!(:sibling_column) { Fabricate(:boards_column, board:, tag: sibling_tag) }
+
+      let(:tags_needed) { [last_eligible_tag.name, sibling_tag.name, first_eligible_tag.name] }
+
+      it "selects the alphabetically first eligible tag that will survive the move" do
+        expect(fix).to eq("tag_ids" => [first_eligible_tag.id])
+      end
+    end
+
+    context "when the target category restricts the available tags" do
+      fab!(:allowed_tag) { Fabricate(:tag, name: "b-allowed") }
+      fab!(:other_tag) { Fabricate(:tag, name: "a-other") }
+      fab!(:target_category) { Fabricate(:category, allowed_tags: [allowed_tag.name]) }
+
+      let(:tags_needed) { [other_tag.name, allowed_tag.name] }
+
+      before { column.update!(move_to_category: target_category) }
+
+      it "selects a tag permitted in the destination's configured category" do
+        expect(fix).to eq("tag_ids" => [allowed_tag.id])
+      end
+    end
+  end
+end

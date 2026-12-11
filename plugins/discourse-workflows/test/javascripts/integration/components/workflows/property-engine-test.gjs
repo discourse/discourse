@@ -1897,6 +1897,48 @@ module("Integration | Component | workflows property engine", function (hooks) {
     );
   });
 
+  test("shows names for saved and newly selected remote combo box values", async function (assert) {
+    pretender.post(
+      "/admin/plugins/discourse-workflows/dynamic-node-parameters/options.json",
+      () =>
+        response([
+          { id: 30, name: "In progress" },
+          { id: 31, name: "Done" },
+        ])
+    );
+
+    this.configuration = { board_id: 42, column_id: 30 };
+    this.nodeType = "action:move_card_to_column";
+    this.nodeTypes = [{ name: this.nodeType, version: "1.0" }];
+    this.schema = {
+      column_id: {
+        type: "integer",
+        type_options: {
+          load_options_method: "columns",
+          load_options_depends_on: ["board_id"],
+        },
+        ui: { control: "combo_box" },
+        control_options: { load_selected_option: true },
+      },
+    };
+
+    const formApi = await renderEngine(this, { withFormApi: true });
+    const selector = selectKit(".combo-box");
+
+    assert.strictEqual(
+      selector.header().label(),
+      "In progress",
+      "resolves the saved selection before the dropdown opens"
+    );
+
+    await selector.expand();
+    await waitFor(".combo-box .select-kit-row[data-value='31']");
+    await selector.selectRowByValue(31);
+
+    assert.strictEqual(selector.header().label(), "Done", "shows the new name");
+    assert.strictEqual(formApi.get("column_id"), 31, "stores the integer ID");
+  });
+
   test("renders remote multi-select options from load options", async function (assert) {
     const requests = [];
     pretender.post(

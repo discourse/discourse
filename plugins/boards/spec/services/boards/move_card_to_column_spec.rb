@@ -1,0 +1,577 @@
+# frozen_string_literal: true
+
+RSpec.describe Boards::MoveCardToColumn do
+  describe described_class::Contract, type: :model do
+    subject(:contract) { described_class.new(board_id: 1, column_id: 2, topic_id: 3) }
+
+    it { is_expected.to validate_presence_of(:board_id) }
+    it { is_expected.to validate_presence_of(:column_id) }
+    it { is_expected.to allow_values(1, "1").for(:board_id) }
+    it { is_expected.not_to allow_values(0, -1, "1.5", "1x").for(:board_id) }
+    it { is_expected.not_to allow_value("2x").for(:column_id) }
+    it { is_expected.not_to allow_value("3x").for(:topic_id) }
+
+    it "requires a source ID" do
+      contract.topic_id = nil
+
+      expect(contract).not_to be_valid
+      expect(contract.errors[:base]).to contain_exactly(
+        I18n.t("boards.errors.move_card_source_required"),
+      )
+    end
+
+    it "rejects a card ID together with a topic ID" do
+      contract.card_id = 4
+
+      expect(contract).not_to be_valid
+      expect(contract.errors[:base]).to contain_exactly(
+        I18n.t("boards.errors.move_card_source_required"),
+      )
+    end
+
+    context "with a card ID as the source" do
+      subject(:contract) { described_class.new(board_id: 1, column_id: 2, card_id: 3) }
+
+      it { is_expected.to allow_value("3").for(:card_id) }
+      it { is_expected.not_to allow_value("3x").for(:card_id) }
+    end
+  end
+
+  describe ".call" do
+    subject(:result) { described_class.call(params:, **dependencies) }
+
+    fab!(:acting_user, :admin)
+    fab!(:board, :boards_board)
+    fab!(:destination) { Fabricate(:boards_column, board:) }
+    fab!(:topic, :topic_with_op)
+
+    let(:params) { { board_id: board.id, column_id: destination.id, topic_id: topic.id } }
+    let(:dependencies) { { guardian: acting_user.guardian } }
+    let(:channel) { "/boards/#{board.id}" }
+    let(:messages) { MessageBus.track_publish(channel) { result } }
+
+    before { enable_current_plugin }
+
+    context "without a valid source" do
+      let(:params) { super().except(:topic_id) }
+
+      it { is_expected.to fail_a_contract }
+    end
+
+    context "when the board is unreadable" do
+      fab!(:acting_user, :user)
+
+      it { is_expected.to fail_to_find_a_model(:board) }
+    end
+
+    context "when the actor has read access only" do
+      fab!(:acting_user, :user)
+
+      before do
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "view",
+          users: [acting_user],
+        )
+      end
+
+      it { is_expected.to fail_a_policy(:can_write_board) }
+    end
+
+    context "when the destination column belongs to another board" do
+      fab!(:other_column, :boards_column)
+
+      let(:params) { super().merge(column_id: other_column.id) }
+
+      it { is_expected.to fail_to_find_a_model(:column) }
+    end
+
+    context "when the requested card belongs to another board" do
+      fab!(:other_card, :boards_card)
+
+      let(:params) { super().except(:topic_id).merge(card_id: other_card.id) }
+
+      it { is_expected.to fail_to_find_a_model(:requested_card) }
+    end
+
+    context "when the requested card points to an unlisted topic the actor cannot discover" do
+      fab!(:acting_user, :user)
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:unlisted_topic) { Fabricate(:topic, visible: false) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic: unlisted_topic) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id) }
+
+      before do
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+      end
+
+      it { is_expected.to fail_a_policy(:can_see_topic) }
+    end
+
+    context "when the requested card points to a deleted topic" do
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id) }
+
+      before { topic.update_columns(deleted_at: Time.current) }
+
+      it { is_expected.to fail_a_policy(:can_see_topic) }
+    end
+
+    context "when the topic has multiple source cards on the board" do
+      fab!(:first_source) { Fabricate(:boards_column, board:) }
+      fab!(:second_source) { Fabricate(:boards_column, board:) }
+      fab!(:first_card) { Fabricate(:boards_topic_card, board:, column: first_source, topic:) }
+      fab!(:second_card) { Fabricate(:boards_topic_card, board:, column: second_source, topic:) }
+
+      it { is_expected.to fail_to_find_a_model(:source_card) }
+    end
+
+    context "when the actor cannot apply a required category fix" do
+      fab!(:acting_user, :user)
+      fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+
+      let(:params) { super().merge(constraint_fix: true) }
+
+      before do
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        board.update!(category_ids: [private_category.id])
+      end
+
+      it { is_expected.to fail_a_policy(:can_fix_constraints) }
+    end
+
+    context "with a required category fix enabled" do
+      fab!(:required_category, :category)
+
+      let(:params) { super().merge(constraint_fix: true) }
+
+      before { board.update!(category_ids: [required_category.id]) }
+
+      it "places the topic after fixing its category" do
+        expect(result).to run_successfully
+        expect(topic.reload.category).to eq(required_category)
+        expect(destination.cards.sole.topic).to eq(topic)
+      end
+    end
+
+    context "when the first category offered for a category-only fix requires more tags" do
+      fab!(:acting_user, :trust_level_2)
+      fab!(:existing_tag, :tag)
+      fab!(:topic) { Fabricate(:topic_with_op, user: acting_user, tags: [existing_tag]) }
+      fab!(:first_category) { Fabricate(:category, minimum_required_tags: 2) }
+      fab!(:second_category, :category)
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        board.update!(category_ids: [first_category.id, second_category.id])
+      end
+
+      it "moves the topic to the next category using its existing tags" do
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(second_category)
+        expect(topic.tags).to contain_exactly(existing_tag)
+      end
+    end
+
+    context "when a board tag must replace a sibling column tag in the same group" do
+      fab!(:queued_tag) { Fabricate(:tag, name: "queued") }
+      fab!(:reviewed_tag) { Fabricate(:tag, name: "reviewed") }
+      fab!(:unrelated_tag, :tag)
+      fab!(:status_group) do
+        Fabricate(:tag_group, tags: [queued_tag, reviewed_tag], one_per_topic: true)
+      end
+      fab!(:source) { Fabricate(:boards_column, board:, tag: queued_tag) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+      fab!(:destination_card) { Fabricate(:boards_card, board:, column: destination) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        topic.update!(tags: [queued_tag, unrelated_tag])
+        board.update!(tag_ids: [queued_tag.id, reviewed_tag.id])
+      end
+
+      it "moves the existing card and swaps the status tags in a single update" do
+        events = DiscourseEvent.track_events(:topic_tags_changed) { result }
+
+        expect(result).to run_successfully
+        expect(result[:card]).to eq(card)
+        expect(destination.cards.order(:position)).to eq([destination_card, card])
+        expect(topic.reload.tags).to contain_exactly(reviewed_tag, unrelated_tag)
+        expect(events).to contain_exactly(
+          a_hash_including(
+            params: [
+              topic,
+              {
+                old_tag_names: contain_exactly(queued_tag.name, unrelated_tag.name),
+                new_tag_names: contain_exactly(reviewed_tag.name, unrelated_tag.name),
+                user: acting_user,
+              },
+            ],
+          ),
+        )
+      end
+    end
+
+    context "when the first allowed category cannot satisfy the board's tag constraint" do
+      fab!(:required_tag, :tag)
+      fab!(:other_tag, :tag)
+      fab!(:first_category) { Fabricate(:category, allowed_tags: [other_tag.name]) }
+      fab!(:second_category) { Fabricate(:category, allowed_tags: [required_tag.name]) }
+
+      let(:params) { super().merge(constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        board.update!(
+          category_ids: [first_category.id, second_category.id],
+          tag_ids: [required_tag.id],
+        )
+      end
+
+      it "places the topic in the first category compatible with the required tag" do
+        expect(result).to run_successfully
+        expect(destination.cards.sole.topic).to eq(topic)
+        expect(topic.reload.category).to eq(second_category)
+        expect(topic.tags).to contain_exactly(required_tag)
+      end
+    end
+
+    context "when the source column's tag is required by the topic's category" do
+      fab!(:acting_user, :trust_level_2)
+      fab!(:queued_tag) { Fabricate(:tag, name: "queued") }
+      fab!(:ineligible_tag) { Fabricate(:tag, name: "first-replacement") }
+      fab!(:eligible_tag) { Fabricate(:tag, name: "valid-replacement") }
+      fab!(:required_group) { Fabricate(:tag_group, tags: [queued_tag, eligible_tag]) }
+      fab!(:category) do
+        Fabricate(
+          :category,
+          category_required_tag_groups: [
+            CategoryRequiredTagGroup.new(tag_group: required_group, min_count: 1),
+          ],
+        )
+      end
+      fab!(:topic) { Fabricate(:topic_with_op, user: acting_user, category:, tags: [queued_tag]) }
+      fab!(:source) { Fabricate(:boards_column, board:, tag: queued_tag) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        board.update!(tag_ids: [queued_tag.id, ineligible_tag.id, eligible_tag.id])
+      end
+
+      it "chooses a replacement that still satisfies the category and moves the same card" do
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.tags).to contain_exactly(eligible_tag)
+      end
+    end
+
+    context "when the required destination category requires the board repair tag" do
+      fab!(:acting_user, :trust_level_2)
+      fab!(:topic) { Fabricate(:topic_with_op, user: acting_user) }
+      fab!(:required_tag, :tag)
+      fab!(:required_group) { Fabricate(:tag_group, tags: [required_tag]) }
+      fab!(:required_category) do
+        Fabricate(
+          :category,
+          category_required_tag_groups: [
+            CategoryRequiredTagGroup.new(tag_group: required_group, min_count: 1),
+          ],
+        )
+      end
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        board.update!(category_ids: [required_category.id], tag_ids: [required_tag.id])
+      end
+
+      it "applies the category change with its required tag and moves the same card" do
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(required_category)
+        expect(topic.tags).to contain_exactly(required_tag)
+      end
+    end
+
+    context "when the destination and repair tags would exceed the topic tag limit" do
+      fab!(:destination_tag) { Fabricate(:tag, name: "first-column-tag") }
+      fab!(:repair_tag) { Fabricate(:tag, name: "second-board-tag") }
+      fab!(:unrelated_tag) { Fabricate(:tag, name: "unrelated-existing-tag") }
+      fab!(:source_tag, :tag)
+      fab!(:source) { Fabricate(:boards_column, board:, tag: source_tag) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id, constraint_fix: true) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.max_tags_per_topic = 2
+        topic.update!(tags: [source_tag, unrelated_tag])
+        destination.update!(tag: destination_tag)
+        board.update!(tag_ids: [source_tag.id, repair_tag.id])
+      end
+
+      it "rejects the move and preserves the card's column and the topic's existing tags" do
+        aggregate_failures do
+          expect(result).to fail_to_find_a_model(:card)
+          expect(card.reload.column).to eq(source)
+          expect(topic.reload.tags).to contain_exactly(source_tag, unrelated_tag)
+          expect(Boards::CardHistory.where(card:)).to be_empty
+        end
+      end
+    end
+
+    context "when the configured destination category requires the column tag" do
+      fab!(:acting_user, :trust_level_2)
+      fab!(:topic) { Fabricate(:topic_with_op, user: acting_user) }
+      fab!(:destination_tag, :tag)
+      fab!(:required_group) { Fabricate(:tag_group, tags: [destination_tag]) }
+      fab!(:destination_category) do
+        Fabricate(
+          :category,
+          category_required_tag_groups: [
+            CategoryRequiredTagGroup.new(tag_group: required_group, min_count: 1),
+          ],
+        )
+      end
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        destination.update!(move_to_category: destination_category, tag: destination_tag)
+      end
+
+      it "applies both column settings and preserves the card" do
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.category).to eq(destination_category)
+        expect(topic.tags).to contain_exactly(destination_tag)
+      end
+
+      it "rolls back the placement when the category requires a different tag" do
+        original_category_id = topic.category_id
+        required_group.update!(tags: [Fabricate(:tag)])
+
+        aggregate_failures do
+          expect(result).to fail_to_find_a_model(:card)
+          expect(card.reload.column).to eq(source)
+          expect(topic.reload.category_id).to eq(original_category_id)
+          expect(topic.tags).to be_empty
+          expect(Boards::CardHistory.where(card:)).to be_empty
+        end
+      end
+    end
+
+    context "when placement changes the topic to a category hidden from the actor" do
+      fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+
+      before do
+        SiteSetting.suppress_secured_categories_from_admin = true
+        destination.update!(move_to_category: private_category)
+      end
+
+      it "rejects the placement and rolls back the category change" do
+        original_category_id = topic.category_id
+
+        expect(result).to fail_a_policy(:can_see_topic)
+        expect(topic.reload.category_id).to eq(original_category_id)
+        expect(destination.cards).to be_empty
+      end
+    end
+
+    context "when the actor cannot edit a topic that needs its sibling column tag removed" do
+      fab!(:acting_user, :user)
+      fab!(:sibling_tag, :tag)
+      fab!(:sibling_column) { Fabricate(:boards_column, board:, tag: sibling_tag) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        topic.tags << sibling_tag
+      end
+
+      it "rolls back the new card when column tag reconciliation fails" do
+        expect(result).to fail_with_exception(Discourse::InvalidAccess)
+        expect(destination.cards).to be_empty
+        expect(topic.reload.tags).to contain_exactly(sibling_tag)
+      end
+    end
+
+    context "when the destination tag could not be applied" do
+      fab!(:destination_tag, :tag)
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id) }
+
+      before do
+        destination.update!(tag: destination_tag)
+        SiteSetting.tagging_enabled = false
+      end
+
+      it "rolls back the card move and its history" do
+        expect(result).to fail_a_step(:verify_column_tags)
+        expect(card.reload.column).to eq(source)
+        expect(Boards::CardHistory.where(card:)).to be_empty
+      end
+    end
+
+    context "when a move hides the topic inside a caller transaction" do
+      fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id) }
+
+      before do
+        SiteSetting.suppress_secured_categories_from_admin = true
+        destination.update!(move_to_category: private_category)
+      end
+
+      it "rolls back the failed move while letting the caller commit its changes" do
+        original_category = topic.category
+
+        Boards::Board.transaction(requires_new: true) do
+          expect(result).to fail_a_policy(:can_see_topic)
+          board.update!(name: "Renamed by the caller")
+        end
+
+        aggregate_failures do
+          expect(card.reload.column).to eq(source)
+          expect(topic.reload.category).to eq(original_category)
+          expect(Boards::CardHistory.where(card:)).to be_empty
+          expect(board.reload.name).to eq("Renamed by the caller")
+        end
+      end
+    end
+
+    context "when a topic card already in the destination fails board constraints" do
+      fab!(:required_category, :category)
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: destination, topic:) }
+
+      before { board.update!(category_ids: [required_category.id]) }
+
+      it { is_expected.to fail_a_step(:verify_board_constraints) }
+    end
+
+    context "when the topic is new to the board" do
+      it "creates the topic card and records its creation" do
+        expect(result).to run_successfully
+        card = destination.cards.sole
+        expect(result[:card]).to eq(card)
+        expect(card.topic).to eq(topic)
+        expect(result[:changed]).to eq(true)
+        expect(Boards::CardHistory.where(card:).sole).to have_attributes(
+          action: "card_created",
+          acting_user:,
+        )
+      end
+
+      it "publishes the creation to the board's audience" do
+        expect(messages).to contain_exactly(
+          have_attributes(
+            data: {
+              type: "board_updated",
+              client_id: nil,
+            },
+            user_ids: include(board.created_by_id),
+          ),
+        )
+      end
+    end
+
+    context "when the topic already has a card in another column" do
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      it "moves the same card and publishes the old and new columns" do
+        events = DiscourseEvent.track_events(:boards_card_moved) { result }
+
+        expect(result).to run_successfully
+        expect(result[:card]).to eq(card.reload)
+        expect(card.column).to eq(destination)
+        expect(events).to contain_exactly(
+          a_hash_including(
+            params: [
+              board,
+              a_hash_including(id: card.id, old_column_id: source.id, column_id: destination.id),
+              acting_user,
+            ],
+          ),
+        )
+      end
+    end
+
+    context "when the requested card is already in the destination column" do
+      fab!(:card) { Fabricate(:boards_card, board:, column: destination) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id) }
+
+      it "reports an unchanged placement without publishing to the board" do
+        expect(messages).to be_empty
+        expect(result).to run_successfully
+        expect(result[:card]).to eq(card)
+        expect(result[:changed]).to eq(false)
+      end
+    end
+  end
+end

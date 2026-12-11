@@ -48,6 +48,7 @@ if defined?(DiscourseWorkflows)
                 },
                 control_options: {
                   filterable: true,
+                  load_selected_option: true,
                   resets: ["arguments"],
                 },
                 display_options: {

@@ -1,6 +1,10 @@
 en:
   discourse_workflows:
     errors:
+      move_card_to_column:
+        invalid_source_type: "Choose Card or Topic as the source for this move."
+        forbidden: "The workflow execution user does not have permission to move this card."
+        not_found: "Could not find the board, column, card, or topic, or the workflow execution user does not have permission to access it."
       create_board_column:
         board_not_found: "Could not find the board for this column."
         forbidden: "The workflow execution user does not have permission to manage this board."
@@ -35,6 +39,10 @@ en:
       column_not_found: "Column not found"
       column_move_out_of_bounds: "Column cannot be moved further in that direction"
       card_not_found: "Card not found"
+      move_card_source_required: "Provide either a topic ID or a card ID."
+      ambiguous_topic_card: "This topic has multiple cards on the board. Provide a card ID to choose which card to move."
+      column_tags_not_applied: "The destination column's tag rules could not be applied to this topic."
+      move_card_failed: "Could not move the card to this column."
       notes_too_long:
         one: "Notes can't be longer than %{count} character."
         other: "Notes can't be longer than %{count} characters."
