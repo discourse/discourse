@@ -40,7 +40,7 @@ export default class FKControlCalendar extends FKBaseControl {
   @action
   setTime(time) {
     const [hours, minutes] = time.split(":").map(Number);
-    const updatedDate = new Date(this.args.field.value.getTime());
+    const updatedDate = new Date(this.args.field.value ?? Date.now());
     updatedDate.setHours(hours, minutes, 0, 0);
     this.args.field.set(updatedDate);
   }

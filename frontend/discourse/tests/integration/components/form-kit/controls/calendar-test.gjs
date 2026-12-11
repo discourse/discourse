@@ -43,6 +43,26 @@ module(
       });
     });
 
+    test("setting the time without a date", async function (assert) {
+      let data = { foo: null };
+      const mutateData = (x) => (data = x);
+
+      await render(
+        <template>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="calendar" as |field|>
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      await fillIn(".form-kit__control-time", "11:12");
+      await formKit().submit();
+
+      assert.deepEqual(data, { foo: new Date(2025, 4, 3, 11, 12) });
+    });
+
     test("@includeTime", async function (assert) {
       await render(
         <template>
