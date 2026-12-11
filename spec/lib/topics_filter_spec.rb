@@ -1480,6 +1480,21 @@ RSpec.describe TopicsFilter do
         )
       end
 
+      it "keeps tag exclusions independent of the required tag predicates" do
+        excluded_tag = Fabricate(:tag, name: "excluded-tag")
+        Fabricate(:topic, tags: [tag, tag2, tag3])
+        Fabricate(:topic, tags: [tag, tag2, excluded_tag])
+
+        scope =
+          TopicsFilter.new(guardian: Guardian.new).filter_from_query_string(
+            "tag:#{tag.name} tag:#{tag2.name} -tag:#{tag3.name} -tag:#{excluded_tag.name}",
+          )
+
+        expect(scope.pluck(:id)).to contain_exactly(topic_with_tag_and_tag2.id)
+        expect(scope.to_sql).not_to match(/JOIN topic_tags/)
+        expect(scope.to_sql.scan(/(?:FROM|JOIN) "?topic_tags"?\b/).size).to eq(4)
+      end
+
       it "returns topics with any specified tag for `tags:tag1,tag2`" do
         expect(filtered("tags:#{tag.name},#{tag2.name}")).to contain_exactly(
           topic_with_tag.id,
@@ -1624,6 +1639,21 @@ RSpec.describe TopicsFilter do
           topic_with_tag_and_tag2.id,
           topic_with_tag2.id,
         )
+      end
+
+      it "does not count literal plus signs in a tag group name as extra conditions" do
+        tag_group.update!(name: "C++")
+        query = Array.new(19, "status:open").join(" ")
+        filter = TopicsFilter.new(guardian: Guardian.new)
+
+        ids = filter.filter_from_query_string("#{query} tag-group:\"C++\"").pluck(:id)
+
+        expect(ids).to contain_exactly(
+          topic_with_tag.id,
+          topic_with_tag_and_tag2.id,
+          topic_with_tag2.id,
+        )
+        expect(filter.invalid_filters).to eq([])
       end
 
       it "excludes topics with tags in the specified excluded tag group" do

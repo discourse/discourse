@@ -24,10 +24,6 @@ class TopicsFilter
   MAX_FILTERS = 20
   private_constant :MAX_FILTERS
 
-  # These filters resolve every `,`-separated value with its own subquery.
-  COMMA_EXPANDING_FILTERS = %w[category].freeze
-  private_constant :COMMA_EXPANDING_FILTERS
-
   QUOTED_VALUE_PATTERN = '"[^"]*"|\'[^\']*\''
   private_constant :QUOTED_VALUE_PATTERN
 
@@ -57,7 +53,7 @@ class TopicsFilter
     ).freeze
   private_constant :IN_VALUES
 
-  SELF_NEGATING_FILTERS = %w[category order].freeze
+  SELF_NEGATING_FILTERS = %w[category order tag].freeze
   private_constant :SELF_NEGATING_FILTERS
 
   RANGE_FILTERS = {
@@ -403,9 +399,14 @@ class TopicsFilter
   end
 
   def filter_conditions_count(filter, value)
-    count = value.count("+") + 1
-    count *= value.count(",") + 1 if COMMA_EXPANDING_FILTERS.include?(filter)
-    count
+    return value.count(",") + 1 if filter == "category"
+
+    if %w[tag users group].include?(filter) ||
+         DiscoursePluginRegistry.custom_filter_mappings.any? { |mapping| mapping.key?(filter) }
+      return value.count("+") + 1
+    end
+
+    1
   end
 
   def unusable_value?(filter, value)
@@ -805,33 +806,24 @@ class TopicsFilter
       tags = match[:tag_names].split(match[:delimiter])
       tag_ids = DiscourseTagging.visible_tag_ids_resolving_synonyms(tags, @guardian)
 
-      if match[:delimiter] == ","
-        include_topics_with_any_tags(tag_ids)
-      elsif tag_ids.length < tags.length
-        @scope = @scope.none
-      else
-        include_topics_with_all_tags(tag_ids)
+      if match[:delimiter] != "," && tag_ids.length < tags.length
+        @scope = @scope.none if key_prefix != "-"
+        next
       end
-    end
-  end
 
-  def topic_tags_alias
-    @topic_tags_alias ||= 0
-    "tt#{@topic_tags_alias += 1}"
-  end
+      tagged_topics = TopicTag.where(tag_id: tag_ids).select(:topic_id)
 
-  def include_topics_with_all_tags(tag_ids)
-    tag_ids.each do |tag_id|
-      sql_alias = topic_tags_alias
+      if match[:delimiter] != ","
+        tagged_topics = tagged_topics.group(:topic_id).having("COUNT(*) = ?", tag_ids.size)
+      end
+
       @scope =
-        @scope.joins(
-          "INNER JOIN topic_tags #{sql_alias} ON #{sql_alias}.topic_id = topics.id AND #{sql_alias}.tag_id = #{tag_id}",
-        )
+        if key_prefix == "-"
+          @scope.where.not(id: tagged_topics)
+        else
+          @scope.where(id: tagged_topics)
+        end
     end
-  end
-
-  def include_topics_with_any_tags(tag_ids)
-    @scope = @scope.where(id: TopicTag.where(tag_id: tag_ids).select(:topic_id))
   end
 
   def filter_locale(values:)
