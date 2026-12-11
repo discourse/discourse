@@ -1,4 +1,5 @@
 import Service, { service } from "@ember/service";
+import privateMessageRecipients from "discourse/lib/private-message-recipients";
 import { escapeExpression } from "discourse/lib/utilities";
 import {
   CREATE_SHARED_DRAFT,
@@ -70,16 +71,10 @@ export default class ComposerActionStateService extends Service {
   }
 
   async replyAsNewGroupMessageSelected(options, topic) {
-    const recipients = [];
-    const details = topic.details;
-    recipients.push(
-      ...(details.reply_direct_usernames ??
-        details.allowed_users.map((user) => user.username))
-    );
-    details.allowed_groups.forEach((g) => recipients.push(g.name));
+    const recipients = await privateMessageRecipients(topic);
 
     options.action = PRIVATE_MESSAGE;
-    options.recipients = recipients.join(",");
+    options.recipients = recipients;
     options.archetypeId = "private_message";
 
     await this.#replyFromExisting(

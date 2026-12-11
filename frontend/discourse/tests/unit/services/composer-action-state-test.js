@@ -61,7 +61,7 @@ module("Unit | Service | composer-action-state", function (hooks) {
     });
   });
 
-  test("reply as a new group message uses the suggested direct addresses without changing participants", async function (assert) {
+  test("reply as a new group message refreshes suggested addresses after participant edits", async function (assert) {
     const composer = this.owner.lookup("service:composer");
     sinon.stub(composer, "destroyDraft").resolves();
     sinon.stub(composer, "close");
@@ -76,16 +76,29 @@ module("Unit | Service | composer-action-state", function (hooks) {
       details: {
         allowed_users: participants,
         allowed_groups: [{ name: "team" }],
-        reply_direct_usernames: ["sender", "direct"],
+        reply_direct_usernames: ["sender", "removed"],
       },
     };
+
+    const reload = sinon.stub().callsFake(async () => {
+      pm.details.reply_direct_usernames = ["sender", "direct"];
+      pm.details.allowed_groups = [{ name: "new_team" }];
+    });
+    pm.reload = reload;
 
     await this.composerActionState.selectAction("reply_as_new_group_message", {
       options: {},
       topic: pm,
     });
 
-    assert.strictEqual(open.firstCall.args[0].recipients, "sender,direct,team");
+    assert.true(
+      reload.calledOnce,
+      "fetches current recipients before composing"
+    );
+    assert.strictEqual(
+      open.firstCall.args[0].recipients,
+      "sender,direct,new_team"
+    );
     assert.deepEqual(
       pm.details.allowed_users.map((user) => user.username),
       ["sender", "overlapping", "direct"]

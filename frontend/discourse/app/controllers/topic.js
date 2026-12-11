@@ -43,6 +43,7 @@ import { wantsNewWindow } from "discourse/lib/intercept-click";
 import discourseLater from "discourse/lib/later";
 import { deepMerge } from "discourse/lib/object";
 import { consumeOptimisticPostUpdate } from "discourse/lib/optimistic-post-updates";
+import privateMessageRecipients from "discourse/lib/private-message-recipients";
 import { buildQuote } from "discourse/lib/quote";
 import QuoteState from "discourse/lib/quote-state";
 import { extractLinkMeta } from "discourse/lib/render-topic-featured-link";
@@ -1482,13 +1483,7 @@ export default class TopicController extends Controller {
 
     let options;
     if (this.get("model.isPrivateMessage")) {
-      let users = this.get("model.details.allowed_users");
-      let groups = this.get("model.details.allowed_groups");
-
-      let recipients = [];
-      users.forEach((user) => recipients.push(user.username));
-      groups.forEach((group) => recipients.push(group.name));
-      recipients = recipients.join();
+      const recipients = await privateMessageRecipients(post.topic);
 
       options = {
         action: Composer.PRIVATE_MESSAGE,

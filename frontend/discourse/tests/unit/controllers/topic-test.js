@@ -30,6 +30,47 @@ module("Unit | Controller | topic", function (hooks) {
     this.store = getOwner(this).lookup("service:store");
   });
 
+  test("share follow-up PM refreshes visibility-aware recipients", async function (assert) {
+    const controller = getOwner(this).lookup("controller:topic");
+    const model = this.store.createRecord("topic", {
+      id: 1,
+      archetype: "private_message",
+      title: "Original message",
+    });
+    model.details.updateFromJson({
+      allowed_users: [{ id: 2, username: "removed" }],
+      allowed_groups: [],
+      reply_direct_usernames: ["removed"],
+    });
+    controller.set("model", model);
+    sinon
+      .stub(controller.quoteState, "markdown")
+      .resolves({ markdown: "", opts: {} });
+    const reload = sinon.stub(model, "reload").callsFake(async () => {
+      model.details.updateFromJson({
+        allowed_users: [
+          { id: 3, username: "direct" },
+          { id: 4, username: "overlapping" },
+        ],
+        allowed_groups: [{ id: 5, name: "team" }],
+        reply_direct_usernames: ["direct"],
+      });
+    });
+    const composer = controller.composer;
+    const open = sinon.stub(composer, "open").resolves();
+    composer.set("model", { prependText() {} });
+
+    await controller.replyAsNewTopic({ topic: model, url: "/t/1/1" });
+
+    assert.true(reload.calledOnce);
+    assert.strictEqual(open.firstCall.args[0].recipients, "direct,team");
+    assert.deepEqual(
+      model.details.allowed_users.map((user) => user.username),
+      ["direct", "overlapping"],
+      "all direct grants remain in the participant map"
+    );
+  });
+
   test("removing a direct recipient requires confirmation without group membership information", async function (assert) {
     const controller = getOwner(this).lookup("controller:topic");
     const model = this.store.createRecord("topic", { id: 1 });
