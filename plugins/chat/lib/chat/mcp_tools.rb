@@ -72,6 +72,9 @@ module Chat
         )
 
       def self.call(arguments:, request_context:)
+        if !request_context.guardian.can_chat?
+          raise DiscourseMcp::ToolError, "Unable to list chat messages"
+        end
         result =
           Chat::ListChannelMessages.call(
             params: {

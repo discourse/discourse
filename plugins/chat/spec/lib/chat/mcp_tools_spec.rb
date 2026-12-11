@@ -53,6 +53,17 @@ describe Chat::McpTools::ListMessages do
       described_class.call(arguments: { "channel_id" => private_channel.id }, request_context:)
     end.to raise_error(DiscourseMcp::ToolError)
   end
+
+  it "refuses a user who is not allowed to chat when guests can view public channels" do
+    SiteSetting.chat_allowed_groups = [
+      Group::AUTO_GROUPS[:staff],
+      Group::AUTO_GROUPS[:anonymous_users],
+    ].join("|")
+
+    expect do
+      described_class.call(arguments: { "channel_id" => channel.id }, request_context:)
+    end.to raise_error(DiscourseMcp::ToolError)
+  end
 end
 
 describe Chat::McpTools::ListChannels do
