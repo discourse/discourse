@@ -2,9 +2,14 @@ import { ajax } from "discourse/lib/ajax";
 import { avatarUrl } from "discourse/lib/avatar-utils";
 import getURL from "discourse/lib/get-url";
 import { isValidSearchTerm, searchForTerm } from "discourse/lib/search";
+import PMTagSectionLink from "discourse/lib/sidebar/user/tags-section/pm-tag-section-link";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import { skipSearch } from "discourse/lib/user-search";
-import { buildTagUrl } from "discourse/static/command-center/url-utils";
+import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
+import {
+  buildTagUrl,
+  sanitizeCommandUrl,
+} from "discourse/static/command-center/url-utils";
 import { i18n } from "discourse-i18n";
 
 const MAX_TAG_RESULTS = 6;
@@ -185,26 +190,57 @@ function buildGroupItem(group, context, modes) {
   };
 }
 
-function mapUsersAndGroups(result, context) {
+function rankCandidates(items, term) {
+  if (!term || items.length < 2) {
+    return items;
+  }
+
+  return items
+    .map((item, index) => ({
+      item,
+      index,
+      score: scoreCommandItem(item, term)?.score || 0,
+    }))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map((entry) => entry.item);
+}
+
+function resolvePmTagUrl(tag, currentUser, router) {
+  if (!currentUser || !router) {
+    return null;
+  }
+
+  const link = new PMTagSectionLink({ tag, currentUser });
+  try {
+    return sanitizeCommandUrl(router.urlFor(link.route, ...link.models));
+  } catch {
+    return null;
+  }
+}
+
+function mapUsersAndGroups(result, context, term = "") {
   if (!result) {
     return [];
   }
 
-  const items = [];
-
-  for (const user of (result.users || []).slice(0, 8)) {
+  const users = [];
+  for (const user of result.users || []) {
     if (user?.username) {
-      items.push(buildUserItem(user, context, ["default", "users"]));
+      users.push(buildUserItem(user, context, ["default", "users"]));
     }
   }
 
-  for (const group of (result.groups || []).slice(0, 5)) {
+  const groups = [];
+  for (const group of result.groups || []) {
     if (group?.name) {
-      items.push(buildGroupItem(group, context, ["default", "users"]));
+      groups.push(buildGroupItem(group, context, ["default", "users"]));
     }
   }
 
-  return items;
+  return [
+    ...rankCandidates(users, term).slice(0, 8),
+    ...rankCandidates(groups, term).slice(0, 5),
+  ];
 }
 
 async function awaitAbortable(promise, signal) {
@@ -239,7 +275,7 @@ function parseSearchQuery(query) {
 }
 
 async function fetchMatchingTags(term, context, signal) {
-  const { siteSettings, sessionCache } = context || {};
+  const { currentUser, router, sessionCache, siteSettings } = context || {};
   if (!siteSettings?.tagging_enabled || !term) {
     return [];
   }
@@ -267,6 +303,21 @@ async function fetchMatchingTags(term, context, signal) {
       sessionCache?.set(cacheKey, rawResults);
     }
 
+    const pmTagsById = new Map();
+    const pmTagsByName = new Map();
+    for (const rawTag of currentUser?.sidebarTags || []) {
+      if (typeof rawTag !== "object" || rawTag === null || !rawTag.pm_only) {
+        continue;
+      }
+
+      if (rawTag.id != null) {
+        pmTagsById.set(String(rawTag.id), rawTag);
+      }
+      if (rawTag.name) {
+        pmTagsByName.set(rawTag.name.toLowerCase(), rawTag);
+      }
+    }
+
     const items = [];
     for (const entry of rawResults) {
       if (!entry || entry.model) {
@@ -280,19 +331,31 @@ async function fetchMatchingTags(term, context, signal) {
 
       const name = rawName.endsWith("::tag") ? rawName.slice(0, -5) : rawName;
       const slug = entry.slug || name;
+      const savedPmTag =
+        (entry.id != null ? pmTagsById.get(String(entry.id)) : null) ||
+        pmTagsByName.get(name.toLowerCase());
+      const pmTag =
+        savedPmTag || (entry.pm_only ? { id: entry.id, name, slug } : null);
+      const url = pmTag
+        ? resolvePmTagUrl(pmTag, currentUser, router)
+        : buildTagUrl({ id: entry.id, name, slug: entry.slug });
+      if (!url) {
+        continue;
+      }
+
       items.push({
         id: `tag:${name}`,
         label: name,
         subtitle: i18n("command_center.subtitles.tag"),
         icon: "tag",
-        url: buildTagUrl({ id: entry.id, name, slug: entry.slug }),
+        url,
         group: "tags",
         modes: ["default", "entities"],
         keywords: [name, slug, "tag"].filter(Boolean),
       });
     }
 
-    return items.slice(0, limit || MAX_TAG_RESULTS);
+    return rankCandidates(items, term).slice(0, limit || MAX_TAG_RESULTS);
   } catch {
     return [];
   }
@@ -326,7 +389,7 @@ async function fetchMatchingUsersAndGroups(term, context, signal) {
       sessionCache?.set(cacheKey, result);
     }
 
-    return mapUsersAndGroups(result, context);
+    return mapUsersAndGroups(result, context, term);
   } catch {
     return [];
   }

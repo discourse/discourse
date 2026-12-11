@@ -2141,7 +2141,57 @@ module("Unit | Service | command-center", function (hooks) {
     );
   });
 
-  test("routes saved pm_only sidebar tags to userPrivateMessages.tags.show", function (assert) {
+  test("ranks user and group candidates before applying default palette limits", async function (assert) {
+    resetUserSearchCache();
+
+    pretender.get("/tags/filter/search", () => response({ results: [] }));
+    pretender.get("/search/query", () =>
+      response({ posts: [], topics: [], users: [], groups: [] })
+    );
+    pretender.get("/u/search/users", () =>
+      response({
+        users: [
+          { id: 101, username: "u1", name: "Jón A" },
+          { id: 102, username: "u2", name: "Jón B" },
+          { id: 103, username: "u3", name: "Jón C" },
+          { id: 104, username: "u4", name: "Jón D" },
+          { id: 105, username: "u5", name: "Jón E" },
+          { id: 106, username: "joseph", name: "Joseph" },
+        ],
+        groups: [
+          { id: 201, name: "g1", full_name: "Jóns A" },
+          { id: 202, name: "g2", full_name: "Jóns B" },
+          { id: 203, name: "g3", full_name: "Jóns C" },
+          { id: 204, name: "journalists", full_name: "Journalists" },
+        ],
+      })
+    );
+
+    const items = await getAsyncItems({
+      query: "jo",
+      context: buildContext(this.owner),
+    });
+
+    const userIds = items
+      .filter((item) => item.group === "users")
+      .map((item) => item.id);
+    assert.deepEqual(
+      userIds,
+      ["user:joseph", "user:u1", "user:u2", "user:u3", "user:u4"],
+      "ranks stronger user match before applying default 5-user limit"
+    );
+
+    const groupIds = items
+      .filter((item) => item.group === "groups")
+      .map((item) => item.id);
+    assert.deepEqual(
+      groupIds,
+      ["group:journalists", "group:g1", "group:g2"],
+      "ranks stronger group match before applying default 3-group limit"
+    );
+  });
+
+  test("routes saved pm_only sidebar tags to userPrivateMessages.tags.show", async function (assert) {
     this.owner.lookup("service:site-settings").tagging_enabled = true;
     updateCurrentUser({
       username: "Alice",
@@ -2150,6 +2200,12 @@ module("Unit | Service | command-center", function (hooks) {
         { id: 11, name: "public-tag", slug: "public-tag", pm_only: false },
       ],
     });
+
+    pretender.get("/tags/filter/search", () =>
+      response({
+        results: [{ id: 10, name: "pm-secret", slug: "pm-secret" }],
+      })
+    );
 
     const context = buildContext(this.owner);
     const pmTagItems = getSyncItems({ query: "#pm-secret", context });
@@ -2173,6 +2229,29 @@ module("Unit | Service | command-center", function (hooks) {
     assert.false(
       noRouterItems.some((item) => item.id === "tag:pm-secret"),
       "does not fall back to public tag URL when PM route cannot be resolved"
+    );
+
+    const asyncPmTagItems = await getAsyncItems({
+      query: "#pm/secret",
+      context,
+    });
+    assert.strictEqual(
+      asyncPmTagItems.find((item) => item.id === "tag:pm-secret")?.url,
+      "/u/alice/messages/tags/pm-secret",
+      "routes async tag hits matching saved pm_only sidebar tags to userPrivateMessages.tags.show"
+    );
+
+    const noRouterAsyncItems = await getAsyncItems({
+      query: "#pm/secret",
+      context: {
+        ...context,
+        router: null,
+        sessionCache: new Map(),
+      },
+    });
+    assert.false(
+      noRouterAsyncItems.some((item) => item.id === "tag:pm-secret"),
+      "skips async pm_only tag hit when PM route cannot be resolved"
     );
   });
 
