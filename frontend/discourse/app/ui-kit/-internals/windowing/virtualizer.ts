@@ -61,9 +61,21 @@ export interface VirtualizerOptions {
   onChange: () => void;
   followOnAppend: boolean;
   scrollEndThreshold?: number;
+  /** Empty space before the first row, in pixels. Row offsets include it. */
+  paddingStart?: number;
+  /** Empty space after the last row, in pixels. The total size includes it. */
+  paddingEnd?: number;
   /** Space reserved above a revealed row by leading sticky rows, in pixels. */
   scrollPaddingStart?: number;
+  /** Space kept below a row revealed at the end of the viewport, in pixels. */
+  scrollPaddingEnd?: number;
   rangeExtractor?: (range: VirtualRange) => number[];
+  /**
+   * Runs before the engine takes each new viewport size: once on mount, on every
+   * resize, and on {@link remeasureViewport}. Use it to re-read anything that
+   * depends on the viewport's size.
+   */
+  onViewportMeasure?: () => void;
 }
 
 /**
@@ -227,12 +239,30 @@ export function keyFor(item: unknown, field?: string): VirtualKey {
  */
 const RECT_CALLBACKS = new WeakMap<object, (rect: Rect) => void>();
 
+/**
+ * The caller's `onViewportMeasure`, keyed by engine. Held here rather than handed
+ * to the engine, which has no such option.
+ */
+const VIEWPORT_MEASURE_LISTENERS = new WeakMap<object, () => void>();
+
 function observeElementRectWithHandle(
   instance: ElementEngine,
   callback: (rect: Rect) => void
 ) {
-  RECT_CALLBACKS.set(instance, callback);
-  return observeElementRect(instance, callback);
+  const measured = (rect: Rect) => {
+    VIEWPORT_MEASURE_LISTENERS.get(instance)?.();
+    callback(rect);
+  };
+  RECT_CALLBACKS.set(instance, measured);
+  return observeElementRect(instance, measured);
+}
+
+function listenForViewportMeasure(engine: object, listener?: () => void) {
+  if (listener) {
+    VIEWPORT_MEASURE_LISTENERS.set(engine, listener);
+  } else {
+    VIEWPORT_MEASURE_LISTENERS.delete(engine);
+  }
 }
 
 /**
@@ -420,10 +450,13 @@ export function rangeExtractorKeepingMounted(
 export function createElementVirtualizer(
   options: VirtualizerOptions
 ): VirtualizerApi {
-  return new Virtualizer<HTMLElement, HTMLElement>({
+  const { onViewportMeasure, ...engineOptions } = options;
+  const engine = new Virtualizer<HTMLElement, HTMLElement>({
     ...ELEMENT_ADAPTER,
-    ...options,
+    ...engineOptions,
   });
+  listenForViewportMeasure(engine, onViewportMeasure);
+  return engine;
 }
 
 /**
@@ -438,5 +471,10 @@ export function updateElementVirtualizer(
   virtualizer: VirtualizerApi,
   options: VirtualizerOptions
 ): void {
-  (virtualizer as ElementEngine).setOptions({ ...ELEMENT_ADAPTER, ...options });
+  const { onViewportMeasure, ...engineOptions } = options;
+  listenForViewportMeasure(virtualizer, onViewportMeasure);
+  (virtualizer as ElementEngine).setOptions({
+    ...ELEMENT_ADAPTER,
+    ...engineOptions,
+  });
 }

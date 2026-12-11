@@ -47,6 +47,39 @@ const EDGE_HYSTERESIS = 4;
  */
 const SCROLL_EPSILON = 1.5;
 
+/**
+ * The custom property a consumer sets for the gap before the first row and after
+ * the last.
+ */
+const PADDING_TOKEN = "--d-virtual-list-padding-block";
+
+let paddingTokenRegistered = false;
+
+/**
+ * Registers the token as a `<length>`, so computed style returns it in pixels
+ * whatever unit a consumer sets it in. A second registration of the same name
+ * throws, so it runs once per document.
+ */
+function registerPaddingToken() {
+  if (paddingTokenRegistered) {
+    return;
+  }
+  paddingTokenRegistered = true;
+  try {
+    CSS.registerProperty({
+      name: PADDING_TOKEN,
+      syntax: "<length>",
+      inherits: true,
+      initialValue: "0px",
+    });
+  } catch (e) {
+    // Something else on the page registered the name first.
+    if (!(e instanceof DOMException && e.name === "InvalidModificationError")) {
+      throw e;
+    }
+  }
+}
+
 type KeepMounted = (
   indices: readonly number[],
   range: VirtualRange
@@ -68,6 +101,8 @@ interface PublishedState {
   virtualItems: readonly VirtualItem[];
   totalSize: number;
   range: VisibleRange | null;
+  /** The gap before the first row, in pixels. Every row's `start` includes it. */
+  paddingStart: number;
 }
 
 interface StateSignature {
@@ -200,6 +235,7 @@ export default class DVirtualizer<T> extends Modifier<
   #lastSignature: StateSignature | null = null;
   #lastEmittedRange: VisibleRange | null = null;
   #named: DVirtualizerSignature<T>["Args"]["Named"] | null = null;
+  #padding = 0;
   #stickyHeight = 0;
   #virtualizer: VirtualizerApi | null = null;
   #warnedZeroHeight = false;
@@ -283,6 +319,10 @@ export default class DVirtualizer<T> extends Modifier<
       ? Math.max(0, Math.floor(threshold!))
       : DEFAULT_EDGE_THRESHOLD;
 
+    if (!this.#virtualizer) {
+      this.#installPadding(element);
+    }
+
     const options = this.#buildOptions(named);
 
     if (!this.#virtualizer) {
@@ -318,6 +358,73 @@ export default class DVirtualizer<T> extends Modifier<
     this.#scheduleFlush();
   }
 
+  /**
+   * Locks the scroller's block padding at zero and reads the token that replaces
+   * it.
+   *
+   * Stylesheet padding here would throw off the scroll height and leave a band
+   * above pinned rows. Only an inline `!important` outranks a theme's own
+   * `!important`.
+   *
+   * @param element - The scroll viewport.
+   */
+  #installPadding(element: HTMLDivElement) {
+    registerPaddingToken();
+    element.style.setProperty("padding-block", "0", "important");
+    this.#padding = this.#readPadding(element);
+    this.#writeScrollPaddingEnd(element);
+  }
+
+  /**
+   * Reads the token. This costs a style read, so call it only on install and when
+   * the viewport is measured, never per scroll step.
+   *
+   * @param element - The scroll viewport.
+   * @returns The gap in pixels, or 0 for anything that is not a positive length.
+   */
+  #readPadding(element: HTMLDivElement): number {
+    const value = parseFloat(
+      getComputedStyle(element).getPropertyValue(PADDING_TOKEN)
+    );
+    return Number.isFinite(value) ? Math.max(0, value) : 0;
+  }
+
+  /**
+   * Re-reads the token when the viewport is measured. A media or container query
+   * can change it along with the viewport's size.
+   */
+  #syncPadding() {
+    const element = this.#element;
+    const virtualizer = this.#virtualizer;
+    // Skips the measurement taken while mounting, which `#installPadding` covers.
+    if (!element || !virtualizer || !this.#named || isDestroying(this)) {
+      return;
+    }
+    const padding = this.#readPadding(element);
+    if (padding === this.#padding) {
+      return;
+    }
+    this.#padding = padding;
+    this.#writeScrollPaddingEnd(element);
+    updateElementVirtualizer(virtualizer, this.#buildOptions(this.#named));
+    this.#scheduleFlush();
+  }
+
+  /**
+   * The keyboard cursor's reveal reads the scroller's CSS scroll padding, so this
+   * keeps the gap below a revealed row. It is written only for a nonzero gap, so a
+   * list without the token keeps a consumer's own value.
+   *
+   * @param element - The scroll viewport.
+   */
+  #writeScrollPaddingEnd(element: HTMLDivElement) {
+    if (this.#padding) {
+      element.style.scrollPaddingBottom = `${this.#padding}px`;
+    } else {
+      element.style.removeProperty("scroll-padding-bottom");
+    }
+  }
+
   /** The element whose height stands in for the whole list. */
   #sizer() {
     return (
@@ -341,6 +448,12 @@ export default class DVirtualizer<T> extends Modifier<
    * An empty list gets no height at all: the `empty` block renders inside this
    * element, and a self-centering empty state would collapse into a zero-height box.
    *
+   * It also writes the gap before the first row as padding inside that height, so
+   * the padding follows the gap the engine was last given rather than a token
+   * changed since. Absolutely placed rows ignore the padding, since their offset
+   * includes the gap. Pinned rows stay in normal flow, so the padding moves them
+   * below it.
+   *
    * @param options - `grow` raises the height but never lowers it.
    */
   #applySizerHeight({ grow = false } = {}) {
@@ -351,7 +464,14 @@ export default class DVirtualizer<T> extends Modifier<
 
     if (!(this.#named?.items.length ?? 0)) {
       sizer.style.removeProperty("height");
+      sizer.style.removeProperty("padding-block-start");
       return;
+    }
+
+    if (this.#padding) {
+      sizer.style.paddingBlockStart = `${this.#padding}px`;
+    } else {
+      sizer.style.removeProperty("padding-block-start");
     }
 
     const total = this.#virtualizer.getTotalSize();
@@ -476,9 +596,13 @@ export default class DVirtualizer<T> extends Modifier<
           return;
         }
         const before = this.#element?.scrollTop;
-        this.#virtualizer?.scrollToIndex(edge === "end" ? count - 1 : 0, {
-          align: edge === "end" ? "end" : "start",
-        });
+        if (edge === "end") {
+          this.#virtualizer?.scrollToIndex(count - 1, { align: "end" });
+        } else {
+          // Revealing the first row would align it with the edge and hide the
+          // gap above it.
+          this.#virtualizer?.scrollToOffset(0);
+        }
         this.#syncScrollOffset(before);
       },
       armEdge: (edge) => {
@@ -631,7 +755,13 @@ export default class DVirtualizer<T> extends Modifier<
       // the append, so a reader who has scrolled up to read history is never
       // yanked down by arriving rows.
       followOnAppend: named.anchor === "bottom",
+      paddingStart: this.#padding,
+      paddingEnd: this.#padding,
+      // Pinned rows stick at the edge, so a revealed row only needs their height
+      // above it. Below, the gap keeps a revealed last row at the end of the list.
       scrollPaddingStart: this.#stickyHeight,
+      scrollPaddingEnd: this.#padding,
+      onViewportMeasure: () => this.#syncPadding(),
     };
 
     // Left unset the engine keeps its own 1px default. `setOptions` skips
@@ -687,11 +817,13 @@ export default class DVirtualizer<T> extends Modifier<
     this.#resyncScrollOffset();
 
     const virtualItems = this.#virtualizer.getVirtualItems();
-    const stickyHeight =
-      virtualItems.find(
-        (item) =>
-          item.index === Math.min(this.#named?.stickyCount ?? 0, count) - 1
-      )?.end ?? 0;
+    const lastPinned = virtualItems.find(
+      (item) =>
+        item.index === Math.min(this.#named?.stickyCount ?? 0, count) - 1
+    );
+    // Row offsets include the gap before the list, but pinned rows stick at the
+    // edge.
+    const stickyHeight = lastPinned ? lastPinned.end - this.#padding : 0;
     if (stickyHeight !== this.#stickyHeight) {
       this.#stickyHeight = stickyHeight;
       // Measurement follows option construction, so publish the measured zone again.
@@ -701,13 +833,7 @@ export default class DVirtualizer<T> extends Modifier<
       );
     }
     if (this.#element) {
-      // A row scrolled into view keeps clear of the scroller's own padding, and sticky rows stick
-      // below the top padding, so the hidden zone starts at the edge. The engine's offsets already
-      // start inside that padding, so its option leaves it out.
-      const style = getComputedStyle(this.#element);
-      const paddingTop = parseFloat(style.paddingTop) || 0;
-      this.#element.style.scrollPaddingTop = `${stickyHeight + paddingTop}px`;
-      this.#element.style.scrollPaddingBottom = `${parseFloat(style.paddingBottom) || 0}px`;
+      this.#element.style.scrollPaddingTop = `${stickyHeight}px`;
     }
     const totalSize = this.#virtualizer.getTotalSize();
     const range = this.#virtualizer.range;
@@ -735,6 +861,7 @@ export default class DVirtualizer<T> extends Modifier<
           virtualItems: publishedItems,
           totalSize,
           range: publishedRange,
+          paddingStart: this.#padding,
         })
       );
 

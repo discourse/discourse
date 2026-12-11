@@ -216,8 +216,9 @@ interface DVirtualListSignature<T> {
      * A list container keeps its native markers unless it also carries a `@role`,
      * since suppressing them costs the implicit list semantics some screen readers
      * derive from the marker. The container's own box spacing is zeroed either
-     * way, so a consumer that wants visible markers owns both `list-style` and the
-     * indent they need.
+     * way, apart from the gap `--d-virtual-list-padding-block` adds before the
+     * first row and after the last, so a consumer that wants visible markers owns
+     * both `list-style` and the indent they need.
      */
     as?: string;
     /** Gives consumers a stable hook for sizing and styling the scroll viewport. */
@@ -396,6 +397,15 @@ interface DVirtualListSignature<T> {
  * The consumer must give the outer viewport a nonzero height. Without one,
  * windowing has no visible area and renders no rows.
  *
+ * For space before the first row and after the last, set
+ * `--d-virtual-list-padding-block` on the viewport or an ancestor, in any
+ * length unit. Rows still scroll to the viewport's edge, and the gap shows only
+ * at the ends. An empty list gets no gap, so space the `empty` block yourself.
+ *
+ * The token is read on mount and whenever the viewport is resized or
+ * remeasured, so a media or container query can set it. Don't pad the viewport
+ * itself: its block padding is held at zero.
+ *
  * `@stickyCount` keeps that many leading rows mounted and stacked at the top while
  * scrolling. Put these rows first in `@items` and give them an opaque background.
  * Their measured height reserves scroll padding so revealed rows remain below them.
@@ -494,7 +504,9 @@ export default class DVirtualList<T> extends Component<
       }
       if (index < (this.args.stickyCount ?? 0)) {
         element.style.position = "sticky";
-        element.style.top = `${start}px`;
+        // Row offsets include the gap before the list, but a pinned row sticks
+        // at the scroller's edge.
+        element.style.top = `${start - this.#paddingStart}px`;
         element.style.zIndex = "1";
         element.style.removeProperty("transform");
         element.style.removeProperty("inset-inline");
@@ -511,6 +523,12 @@ export default class DVirtualList<T> extends Component<
       element.style.transform = `translateY(${start}px)`;
     }
   );
+
+  /**
+   * The gap before the first row, as last published. It is not tracked, because it
+   * only changes along with every row's `start`, which already re-runs `placeRow`.
+   */
+  #paddingStart = 0;
 
   /**
    * The last published context of each mounted row. A row whose context is unchanged gets the
@@ -598,7 +616,9 @@ export default class DVirtualList<T> extends Component<
     virtualItems: readonly VirtualItem[];
     totalSize: number;
     range: VisibleRange | null;
+    paddingStart: number;
   }) {
+    this.#paddingStart = state.paddingStart;
     this._virtualItems = state.virtualItems;
   }
 
