@@ -2087,6 +2087,44 @@ RSpec.describe CategoriesController do
       expect(response.parsed_body["category"]).not_to have_key("acl")
     end
 
+    it "is returned by find_by_slug and find only when requested by an admin" do
+      sign_in(admin)
+
+      get "/c/#{category.slug}/find_by_slug.json"
+      expect(response.parsed_body["category"]).not_to have_key("acl")
+      get "/c/#{category.slug}/find_by_slug.json", params: { include_acl: true }
+      expect(readback.size).to eq(2)
+
+      get "/categories/find.json", params: { slug_path: category.slug, include_permissions: true }
+      expect(response.parsed_body["categories"].last).not_to have_key("acl")
+      get "/categories/find.json",
+          params: {
+            slug_path: category.slug,
+            include_permissions: true,
+            include_acl: true,
+          }
+      expect(response.parsed_body["categories"].last["acl"].size).to eq(2)
+
+      sign_in(Fabricate(:moderator))
+      get "/c/#{category.slug}/find_by_slug.json", params: { include_acl: true }
+      expect(response.parsed_body["category"]).not_to have_key("acl")
+    end
+
+    it "is limited to the requested category when reading with ancestors" do
+      child = Fabricate(:category, parent_category: category)
+      sign_in(admin)
+      get "/categories/find.json",
+          params: {
+            slug_path: "#{category.slug}/#{child.slug}",
+            include_permissions: true,
+            include_acl: true,
+          }
+
+      by_id = response.parsed_body["categories"].index_by { |c| c["id"] }
+      expect(by_id[category.id]).not_to have_key("acl")
+      expect(by_id[child.id]).to have_key("acl")
+    end
+
     it "is excluded from list serialization" do
       sign_in(admin)
       get "/categories.json"

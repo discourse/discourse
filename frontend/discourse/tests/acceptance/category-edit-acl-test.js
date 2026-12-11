@@ -49,18 +49,29 @@ function latestSavePayload() {
   return JSON.parse(request.requestBody);
 }
 
+function categoryPayload(acl) {
+  const payload = cloneJSON(fixturesByUrl["/c/1/show.json"]);
+  if (acl) {
+    payload.category.acl = cloneJSON(acl);
+  }
+  return payload;
+}
+
 function stubAcl(server, acl) {
-  server.get("/c/1/show.json", () => {
-    const payload = cloneJSON(fixturesByUrl["/c/1/show.json"]);
-    if (acl) {
-      payload.category.acl = cloneJSON(acl);
-    }
-    return response(payload);
-  });
+  server.get("/c/bug/find_by_slug.json", () => response(categoryPayload(acl)));
+  server.get("/categories/find", () =>
+    response({ categories: [categoryPayload(acl).category] })
+  );
   server.get("/access-control/inherited.json", () =>
     response({ inherited_acl: [] })
   );
   server.post("/access-control/evaluate.json", () => response({}));
+}
+
+function editorFetches() {
+  return pretender.handledRequests.filter(({ url }) =>
+    /^\/(c\/(bug\/find_by_slug|1\/show)\.json|categories\/find)/.test(url)
+  );
 }
 
 acceptance("Category Edit - Moderation ACL", function (needs) {
@@ -257,9 +268,40 @@ acceptance("Category Edit - Moderation ACL, non-admin", function (needs) {
     assert.dom(".category-permissions-table").exists();
     assert.dom(".d-access-control").doesNotExist();
     assert.false(
-      pretender.handledRequests.some(({ url }) =>
-        url.startsWith("/c/1/show.json")
+      pretender.handledRequests.some(
+        ({ url }) =>
+          url.startsWith("/c/1/show.json") || url.includes("include_acl")
       )
     );
+  });
+});
+
+acceptance("Category Edit - Moderation ACL, fetches", function (needs) {
+  needs.user({ admin: true });
+  needs.site({ access_control: ACCESS_CONTROL });
+  needs.pretender((server) => stubAcl(server, [ADMINS]));
+
+  test("reads the ACL with the editor's single category request", async function (assert) {
+    await visit("/c/bug/edit/security");
+
+    const fetches = editorFetches();
+    assert.strictEqual(fetches.length, 1, "no separate ACL fetch");
+    assert.true(fetches[0].url.includes("include_acl=true"));
+    assert.dom(rowSelector(1)).exists();
+  });
+});
+
+acceptance("Category Edit - Moderation ACL, lazy loaded", function (needs) {
+  needs.user({ admin: true });
+  needs.site({ access_control: ACCESS_CONTROL, lazy_load_categories: true });
+  needs.pretender((server) => stubAcl(server, [ADMINS]));
+
+  test("reads the ACL with the editor's single category request", async function (assert) {
+    await visit("/c/bug/edit/security");
+
+    const fetches = editorFetches();
+    assert.strictEqual(fetches.length, 1, "no separate ACL fetch");
+    assert.true(fetches[0].url.includes("include_acl=true"));
+    assert.dom(rowSelector(1)).exists();
   });
 });

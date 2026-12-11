@@ -101,9 +101,13 @@ class CategorySerializer < SiteCategorySerializer
     scope && scope.can_edit?(object)
   end
 
-  # Admin editor readback only; callers opt in with `include_acl: true`.
+  # Admin editor readback only; callers opt in with `include_acl: true`, and may
+  # narrow it to a single category with `acl_category_id`.
   def include_acl?
-    !!@options[:include_acl] && scope&.is_admin? && SiteSetting.enable_category_moderation_acl
+    return false if !@options[:include_acl]
+    return false if @options[:acl_category_id] && @options[:acl_category_id] != object.id
+
+    !!scope&.is_admin? && SiteSetting.enable_category_moderation_acl
   end
 
   def acl

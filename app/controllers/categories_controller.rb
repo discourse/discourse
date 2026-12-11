@@ -375,7 +375,7 @@ class CategoriesController < ApplicationController
       .exists?
     Category.preload_user_fields!(guardian, [@category])
 
-    render_serialized(@category, CategorySerializer)
+    render_serialized(@category, CategorySerializer, include_acl: params[:include_acl].present?)
   end
 
   def visible_groups
@@ -419,7 +419,12 @@ class CategoriesController < ApplicationController
       Category.preload_custom_fields(categories, Site.preloaded_category_custom_fields)
     end
 
-    render_serialized(categories, serializer, root: :categories, scope: guardian)
+    options = { root: :categories, scope: guardian }
+    if serializer == CategorySerializer && params[:include_acl].present?
+      options.merge!(include_acl: true, acl_category_id: categories.last.id)
+    end
+
+    render_serialized(categories, serializer, **options)
   end
 
   def hierarchical_search

@@ -460,13 +460,20 @@ export default class Category extends RestModel {
 
   static async asyncFindBySlugPath(
     slugPath: string,
-    opts: { includePermissions?: boolean } = {}
+    opts: { includePermissions?: boolean; includeAcl?: boolean } = {}
   ): Promise<Category | undefined> {
-    const data: { slug_path: string; include_permissions?: boolean } = {
+    const data: {
+      slug_path: string;
+      include_permissions?: boolean;
+      include_acl?: boolean;
+    } = {
       slug_path: slugPath,
     };
     if (opts.includePermissions) {
       data.include_permissions = true;
+    }
+    if (opts.includeAcl) {
+      data.include_acl = true;
     }
 
     const result = await ajax<{
@@ -474,8 +481,12 @@ export default class Category extends RestModel {
     }>("/categories/find", { data });
 
     const categories = result["categories"].map(
-      (category: CategoryFields | Category) => {
+      (category: CategoryFields | Category, index, all) => {
+        const acl = (category as CategoryFields).acl;
         category = Site.current().updateCategory(category);
+        if (opts.includeAcl && index === all.length - 1) {
+          (category as Category).acl = Array.isArray(acl) ? acl : undefined;
+        }
         // `Category` extends `CategoryFields`, so the reassignment above does not
         // narrow the union; `updateCategory` returns the model.
         if (opts.includePermissions) {
@@ -589,19 +600,32 @@ export default class Category extends RestModel {
   }
 
   static reloadBySlugPath(
-    slugPath: string
+    slugPath: string,
+    opts: { includeAcl?: boolean } = {}
   ): Promise<{ category: CategoryFields }> {
-    return ajax(`/c/${slugPath}/find_by_slug.json`);
+    return ajax(`/c/${slugPath}/find_by_slug.json`, {
+      data: opts.includeAcl ? { include_acl: true } : undefined,
+    });
   }
 
+  /**
+   * With `includeAcl`, the model's `acl` is replaced by what the server sent:
+   * an array, or undefined when the response carries none.
+   */
   static reloadCategoryWithPermissions(
     params: { slug: string },
     store: StoreService,
-    site: Site
+    site: Site,
+    opts: { includeAcl?: boolean } = {}
   ): Promise<Category> {
-    return this.reloadBySlugPath(params.slug).then((result) =>
-      this._includePermissions(result.category, store, site)
-    );
+    return this.reloadBySlugPath(params.slug, opts).then((result) => {
+      const acl = result.category.acl;
+      const model = this._includePermissions(result.category, store, site);
+      if (opts.includeAcl) {
+        model.acl = Array.isArray(acl) ? acl : undefined;
+      }
+      return model;
+    });
   }
 
   static _includePermissions(

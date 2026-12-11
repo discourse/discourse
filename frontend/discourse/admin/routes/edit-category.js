@@ -9,9 +9,18 @@ export default class EditCategory extends DiscourseRoute {
   @service categoryTypeChooser;
 
   model(params) {
+    // Only the admin-scoped payload carries the ACL, so it rides on the
+    // editor's own request instead of a second fetch.
+    const includeAcl = !!this.currentUser?.admin;
+
     return this.site.lazy_load_categories
-      ? Category.asyncFindBySlugPath(params.slug, { includePermissions: true })
-      : Category.reloadCategoryWithPermissions(params, this.store, this.site);
+      ? Category.asyncFindBySlugPath(params.slug, {
+          includePermissions: true,
+          includeAcl,
+        })
+      : Category.reloadCategoryWithPermissions(params, this.store, this.site, {
+          includeAcl,
+        });
   }
 
   async afterModel(model) {
@@ -19,8 +28,6 @@ export default class EditCategory extends DiscourseRoute {
       this.router.replaceWith("/404");
       return;
     }
-
-    await this.#loadAcl(model);
 
     // Load parent category permissions if this is a subcategory
     if (model.parent_category_id) {
@@ -41,18 +48,5 @@ export default class EditCategory extends DiscourseRoute {
     return i18n("category.edit_dialog_title", {
       categoryName: this.currentModel.name,
     });
-  }
-
-  // Only the admin-scoped show payload carries the ACL, so the editor reads it
-  // from there instead of the lookups that serve every viewer.
-  async #loadAcl(model) {
-    let acl;
-    if (this.currentUser?.admin) {
-      ({
-        category: { acl },
-      } = await Category.reloadById(model.id));
-    }
-
-    model.set("acl", Array.isArray(acl) ? acl : undefined);
   }
 }
