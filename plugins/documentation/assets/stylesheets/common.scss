@@ -219,6 +219,10 @@ body.doc-simple-mode {
     display: inline-flex;
     align-items: center;
     gap: 0.35em;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    white-space: normal;
+    text-align: start;
   }
 
   &__mode-option {
@@ -341,12 +345,10 @@ body.doc-simple-mode {
   }
 
   &__missing-topics-text {
+    // Keep the sections below stable as the loading message changes to a count.
     flex: 1 1 12em;
-
-    @include container.until(sm, doc-index-notice) {
-      min-block-size: 2lh;
-      align-content: center;
-    }
+    min-block-size: 2lh;
+    align-content: center;
   }
 
   &__missing-topics-actions {
@@ -355,8 +357,17 @@ body.doc-simple-mode {
     gap: var(--space-2);
     max-inline-size: 100%;
 
+    // Reviewing the last topic can replace two actions with a single shorter one.
+    @include container.until(sm, doc-index-notice) {
+      flex-basis: 100%;
+    }
+
     .btn-link {
       white-space: normal;
+
+      @include container.until(xs, doc-index-notice) {
+        min-block-size: 2lh;
+      }
     }
   }
 
