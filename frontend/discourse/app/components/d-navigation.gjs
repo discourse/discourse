@@ -132,11 +132,10 @@ export default class DNavigation extends Component {
   }
 
   get categoryNotificationLevel() {
-    if (
-      this.currentUser?.indirectly_muted_category_ids?.includes(
-        this.args.category.id
-      )
-    ) {
+    const mutedIds =
+      this.currentUser &&
+      get(this.currentUser, "indirectly_muted_category_ids");
+    if (mutedIds?.includes(this.args.category.id)) {
       return NotificationLevels.MUTED;
     } else {
       return get(this.args.category, "notification_level");
