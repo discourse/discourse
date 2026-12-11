@@ -550,7 +550,7 @@ export default class DModal extends Component<DModalSignature> {
 
   /**
    * The focused field when it drives a rendered listbox through `aria-autocomplete` and
-   * `aria-controls`, or a search of that kind that holds a query; otherwise `null`.
+   * `aria-controls`, or a select's search field; otherwise `null`.
    */
   #focusedListField(): HTMLInputElement | null {
     const field = document.activeElement;
@@ -560,8 +560,9 @@ export default class DModal extends Component<DModalSignature> {
     ) {
       return null;
     }
-    // A query that matched nothing leaves no listbox, but the search still owns its keys.
-    if (field.value !== "" && field.getAttribute("role") !== "combobox") {
+    // A search with no listbox (one that matched nothing, or is below a minimum length) still
+    // owns its keys.
+    if (field.getAttribute("role") !== "combobox") {
       return field;
     }
 
