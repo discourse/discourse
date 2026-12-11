@@ -6,6 +6,14 @@ RSpec.describe Onebox::Engine::InstagramOnebox do
   let(:onebox_options) do
     { allowed_iframe_regexes: Onebox::Engine.origins_to_regexes(["https://www.instagram.com"]) }
   end
+  let(:post_page) { <<~HTML }
+    <html>
+      <head>
+        <meta property="og:title" content="National Geographic on Instagram">
+        <meta property="og:description" content="A photo from the field">
+      </head>
+    </html>
+  HTML
 
   it "oneboxes links that include the username" do
     link_with_profile = "https://www.instagram.com/bennyblood24/p/CARbvuYDm3Q/"
@@ -47,11 +55,22 @@ RSpec.describe Onebox::Engine::InstagramOnebox do
       expect(Oneboxer.preview(link, invalidate_oneboxes: true)).to include("placeholder-icon image")
     end
 
-    it "renders html using an iframe" do
-      onebox = described_class.new(link)
-      html = onebox.to_html
+    it "renders an iframe for the embed without the profile name" do
+      link_with_profile = "https://www.instagram.com/bennyblood24/p/CARbvuYDm3Q/"
 
-      expect(html).to include("<iframe")
+      expect(Onebox.preview(link_with_profile, onebox_options).to_s).to include(
+        'src="https://www.instagram.com/p/CARbvuYDm3Q/embed"',
+      )
+    end
+
+    it "renders a generic onebox when the post cannot be embedded" do
+      stub_request(:get, api_link).to_return(status: 400)
+      stub_request(:get, link).to_return(status: 200, body: post_page)
+
+      html = Onebox.preview(link, onebox_options).to_s
+
+      expect(html).to include("National Geographic on Instagram")
+      expect(html).not_to include("<iframe")
     end
   end
 
@@ -75,6 +94,15 @@ RSpec.describe Onebox::Engine::InstagramOnebox do
     it "renders html using an iframe" do
       expect(html).to include("<iframe")
     end
+
+    it "renders a generic onebox when the legacy endpoint does not return JSON" do
+      stub_request(:get, api_link).to_return(status: 200, body: "<html></html>")
+      stub_request(:get, link).to_return(status: 200, body: post_page)
+
+      expect(Onebox.preview(link, onebox_options).to_s).to include(
+        "National Geographic on Instagram",
+      )
+    end
   end
 
   describe ".===" do
@@ -86,6 +114,16 @@ RSpec.describe Onebox::Engine::InstagramOnebox do
     it "matches valid Instagram TV URL" do
       valid_url_tv = URI("https://instagram.com/tv/abc123xyz")
       expect(described_class === valid_url_tv).to eq(true)
+    end
+
+    it "matches valid Instagram reel URL" do
+      valid_url_reel = URI("https://www.instagram.com/reel/abc123xyz/")
+      expect(described_class === valid_url_reel).to eq(true)
+    end
+
+    it "matches URL with a dotted profile name" do
+      valid_url_profile = URI("https://www.instagram.com/some.user/p/abc123xyz/")
+      expect(described_class === valid_url_profile).to eq(true)
     end
 
     it "matches valid short URL from instagr.am" do

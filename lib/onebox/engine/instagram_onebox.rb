@@ -5,60 +5,56 @@ module Onebox
     class InstagramOnebox
       include Engine
       include StandardEmbed
-      include LayoutSupport
+
+      # Instagram no longer reports media dimensions. The embed is at most 540px
+      # wide, and this height fits a 4:5 portrait post plus the embed chrome.
+      EMBED_WIDTH = 540
+      EMBED_HEIGHT = 883
 
       matches_domain("www.instagram.com", "instagram.com", "instagr.am")
       always_https
       requires_iframe_origins "https://www.instagram.com"
 
       def self.matches_path(path)
-        path.match?(%r{^/(?:[\w\-]+/)?(?:p|tv)/[a-zA-Z\d_-]+/?(?:\?.*)?$})
+        path.match?(%r{^/(?:[\w\-.]+/)?(?:p|tv|reel)/[a-zA-Z\d_-]+/?(?:\?.*)?$})
       end
 
       def clean_url
-        url
-          .scan(
-            %r{^https?://(?:www\.)?(?:instagram\.com|instagr\.am)/?(?:.*)/(?:p|tv)/[a-zA-Z\d_-]+},
-          )
-          .flatten
-          .first
-      end
-
-      def data
-        @data ||=
-          begin
-            oembed = get_oembed
-            if oembed.data.empty?
-              raise "No oEmbed data found. Ensure 'facebook_app_access_token' is valid"
-            end
-
-            {
-              link: clean_url.gsub("/#{oembed.author_name}/", "/") + "/embed",
-              title: "@#{oembed.author_name}",
-              image: oembed.thumbnail_url,
-              image_width: oembed.data[:thumbnail_width],
-              image_height: oembed.data[:thumbnail_height],
-              description: Onebox::Helpers.truncate(oembed.title, 250),
-            }
-          end
+        type, id = uri.path.match(%r{/(p|tv|reel)/([a-zA-Z\d_-]+)}).captures
+        "https://www.instagram.com/#{type}/#{id}"
       end
 
       def placeholder_html
+        return generic_onebox.placeholder_html unless embeddable?
+
         ::Onebox::Helpers.image_placeholder_html
       end
 
       def to_html
+        return generic_onebox.to_html unless embeddable?
+
         <<-HTML
           <iframe
-            src="#{data[:link]}"
-            width="#{data[:image_width]}"
-            height="#{data[:image_height].to_i + 98}"
+            src="#{clean_url}/embed"
+            width="#{EMBED_WIDTH}"
+            height="#{EMBED_HEIGHT}"
             frameborder="0"
           ></iframe>
         HTML
       end
 
       protected
+
+      def embeddable?
+        get_oembed.data.present?
+      rescue MultiJson::ParseError
+        false
+      end
+
+      def generic_onebox
+        @generic_onebox ||=
+          AllowlistedGenericOnebox.new(url, timeout).tap { |onebox| onebox.options = options }
+      end
 
       def access_token
         (options[:facebook_app_access_token] || Onebox.options.facebook_app_access_token).to_s
