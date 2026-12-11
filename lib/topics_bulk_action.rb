@@ -356,9 +356,21 @@ class TopicsBulkAction
     return if tags.blank?
 
     topics_with_tags.each do |t|
-      merged = t.tags.map(&:name) | tags
-      if DiscourseTagging.tags_for_saving(merged, guardian, unlimited: true).size >
-           SiteSetting.max_tags_per_topic
+      unless guardian.can_edit_tags?(t)
+        @errors[I18n.t("tags.user_not_permitted")] += 1
+        next
+      end
+
+      merged =
+        DiscourseTagging.tags_for_saving(t.tags.map(&:name) | tags, guardian, unlimited: true)
+      Tag
+        .where_name(merged)
+        .joins(:target_tag)
+        .includes(:target_tag)
+        .each { |tag| merged[merged.index(tag.name)] = tag.target_tag.name }
+      merged.uniq!
+
+      if merged.size > SiteSetting.max_tags_per_topic
         @errors[I18n.t("tags.too_many_tags_for_topic", count: SiteSetting.max_tags_per_topic)] += 1
         next
       end

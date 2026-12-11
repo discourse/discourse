@@ -1006,6 +1006,19 @@ RSpec.describe TopicsBulkAction do
         expect(topic.reload.tags).to contain_exactly(tag1, tag2, tag3)
       end
 
+      it "deduplicates synonyms before checking the topic tag limit" do
+        SiteSetting.max_tags_per_topic = 1
+        topic.tags = [tag1]
+        synonym = Fabricate(:tag, target_tag: tag1)
+
+        bulk_action =
+          TopicsBulkAction.new(topic.user, [topic.id], type: "append_tags", tag_ids: [synonym.id])
+
+        expect(bulk_action.perform!).to eq([topic.id])
+        expect(bulk_action.errors).to be_empty
+        expect(topic.reload.tags).to contain_exactly(tag1)
+      end
+
       it "is a no-op when appending empty array" do
         topic_ids =
           TopicsBulkAction.new(topic.user, [topic.id], type: "append_tags", tag_ids: []).perform!
@@ -1052,6 +1065,20 @@ RSpec.describe TopicsBulkAction do
         expect(topic_ids).to eq([])
         expect(topic.reload.tags).to contain_exactly(tag1, tag2)
       end
+    end
+
+    it "checks topic permission before validating the merged tags" do
+      Guardian.any_instance.expects(:can_edit_tags?).with(topic).returns(false)
+      DiscourseTagging.expects(:tags_for_saving).never
+
+      bulk_action =
+        TopicsBulkAction.new(topic.user, [topic.id], type: "append_tags", tag_ids: [tag3.id])
+
+      expect(bulk_action.perform!).to be_empty
+      expect(bulk_action.errors).to eq(I18n.t("tags.user_not_permitted") => 1)
+      expect(topic.reload.tags).to contain_exactly(tag1, tag2)
+      expect(first_post.reload.version).to eq(1)
+      expect(PostRevision.where(post: first_post)).to be_empty
     end
 
     it "does not send notifications" do

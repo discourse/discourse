@@ -5967,7 +5967,7 @@ RSpec.describe TopicsController do
           I18n.t("tags.too_many_tags_for_topic", count: 1),
         )
         expect(target_topic.reload.tags).to contain_exactly(kept_tag)
-        expect(appended_tag.reload.topic_count).to eq(0)
+        expect(appended_tag.topics).to be_empty
       end
 
       it "allows a normalized duplicate append at the topic limit" do
