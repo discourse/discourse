@@ -35,7 +35,7 @@ describe "Default to Subcategory when parent Category doesn't allow posting" do
           describe "Category has subcategory" do
             it "enables New Topic and selects the default subcategory" do
               category_page.visit(category)
-              expect(category_page).to have_button("New Topic", disabled: false)
+              expect(category_page).to have_button(I18n.t("js.topic.create"), disabled: false)
               category_page.new_topic_button.click
               select_kit =
                 PageObjects::Components::SelectKit.new("#reply-control.open .category-chooser")
@@ -46,7 +46,7 @@ describe "Default to Subcategory when parent Category doesn't allow posting" do
           describe "Category does not have subcategory" do
             it "enables New Topic without selecting a category" do
               category_page.visit(category_with_no_subcategory)
-              expect(category_page).to have_button("New Topic", disabled: false)
+              expect(category_page).to have_button(I18n.t("js.topic.create"), disabled: false)
 
               category_page.new_topic_button.click
               select_kit =
@@ -60,7 +60,7 @@ describe "Default to Subcategory when parent Category doesn't allow posting" do
         describe "Can post on home page" do
           it "selects the default category in the composer" do
             page.visit("latest")
-            expect(page).to have_button("New Topic", disabled: false)
+            expect(page).to have_button(I18n.t("js.topic.create"), disabled: false)
             page.find("#create-topic").click
             select_kit =
               PageObjects::Components::SelectKit.new("#reply-control.open .category-chooser")
@@ -79,7 +79,7 @@ describe "Default to Subcategory when parent Category doesn't allow posting" do
           describe "Category does not have subcategory" do
             it "opens composer with no category selected" do
               category_page.visit(category_with_no_subcategory)
-              expect(category_page).to have_button("New Topic", disabled: false)
+              expect(category_page).to have_button(I18n.t("js.topic.create"), disabled: false)
 
               category_page.new_topic_button.click
               select_kit =
@@ -92,7 +92,7 @@ describe "Default to Subcategory when parent Category doesn't allow posting" do
         describe "Can post on home page" do
           it "composer should open" do
             page.visit("latest")
-            expect(page).to have_button("New Topic", disabled: false)
+            expect(page).to have_button(I18n.t("js.topic.create"), disabled: false)
             page.find("#create-topic").click
 
             select_kit =
@@ -111,7 +111,7 @@ describe "Default to Subcategory when parent Category doesn't allow posting" do
 
       it "opens composer with no category selected" do
         category_page.visit(category)
-        expect(category_page).to have_button("New Topic", disabled: false)
+        expect(category_page).to have_button(I18n.t("js.topic.create"), disabled: false)
 
         page.find("#create-topic").click
         select_kit = PageObjects::Components::SelectKit.new("#reply-control.open .category-chooser")

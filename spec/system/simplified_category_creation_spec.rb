@@ -71,7 +71,12 @@ describe "Simplified Category Creation" do
         accent = category_type_card.icon_color("discussion")
         category_type_card.find_type_card("discussion").click
         expect(category_page).to have_style_icon("paragraph", color: accent)
-        expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "discussion"))
+        expect(page).to have_content(
+          I18n.t(
+            "js.category.create_with_type",
+            typeName: I18n.t("category_types.discussion.title"),
+          ),
+        )
         expect(page).to have_current_path("/new-category/general")
       end
 
@@ -94,7 +99,9 @@ describe "Simplified Category Creation" do
     it "skips type selection when only discussion is available and creates a category with name and color" do
       category_page.visit_new_category
       expect(page).to have_current_path("/new-category/general")
-      expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "discussion"))
+      expect(page).to have_content(
+        I18n.t("js.category.create_with_type", typeName: I18n.t("category_types.discussion.title")),
+      )
       expect(page).to have_no_css(".category-type-selector")
 
       form.field("name").fill_in("Test Category")

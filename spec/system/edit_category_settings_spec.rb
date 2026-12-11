@@ -22,7 +22,10 @@ describe "Edit Category Settings" do
       expect(form.field("default_view").value).to eq("hot")
 
       visit "/c/#{category.slug}/#{category.id}"
-      expect(page).to have_css(".navigation-container .hot.active", text: "Hot")
+      expect(page).to have_css(
+        ".navigation-container .hot.active",
+        text: I18n.t("js.filters.hot.title"),
+      )
     end
   end
 

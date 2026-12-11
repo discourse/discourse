@@ -38,8 +38,8 @@ describe "New Category" do
 
     category_page.save_settings
 
-    expect(page).to have_current_path(%r{\A/t/about-the-new-category-category/\d+\z})
     expect(page).to have_content(I18n.t("category.replace_paragraph"))
+    expect(page).to have_current_path(Category.find_by!(name: "New Category").topic_url)
   end
 
   it "keeps the action bar clear of the Powered by Discourse badge" do
