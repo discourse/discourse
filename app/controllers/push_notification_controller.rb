@@ -18,7 +18,21 @@ class PushNotificationController < ApplicationController
     render json: success_json
   end
 
+  def renew
+    with_authenticated_session do
+      token_id = guardian.auth_token_id || raise(Discourse::InvalidAccess)
+      PushNotificationPusher.renew(
+        current_user,
+        params.require(:old_endpoint),
+        push_params,
+        user_auth_token_id: token_id,
+      )
+    end
+    head :no_content
+  end
+
   def unsubscribe
+    PushSubscription.validate_endpoint!(push_params[:endpoint])
     PushNotificationPusher.unsubscribe(current_user, push_params)
     render json: success_json
   end

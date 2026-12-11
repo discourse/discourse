@@ -4,26 +4,20 @@ import { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
 import {
   alertChannel,
-  disable as disableDesktopNotifications,
   init as initDesktopNotifications,
   onNotification as onDesktopNotification,
 } from "discourse/lib/desktop-notifications";
 import EmbedMode from "discourse/lib/embed-mode";
 import { isTesting } from "discourse/lib/environment";
-import {
-  isPushNotificationsEnabled,
-  register as registerPushNotifications,
-  unsubscribe as unsubscribePushNotifications,
-} from "discourse/lib/push-notifications";
 import { currentThemeId } from "discourse/lib/theme-selector";
 
 class SubscribeUserNotificationsInit {
   @service appEvents;
   @service capabilities;
   @service currentUser;
+  @service desktopNotifications;
   @service messageBus;
   @service pmTopicTrackingState;
-  @service router;
   @service site;
   @service siteSettings;
 
@@ -75,18 +69,8 @@ class SubscribeUserNotificationsInit {
     if (!isTesting()) {
       this.messageBus.subscribe(alertChannel(this.currentUser), this.onAlert);
 
-      initDesktopNotifications(this.messageBus);
-
-      if (isPushNotificationsEnabled(this.currentUser)) {
-        disableDesktopNotifications();
-        registerPushNotifications(
-          this.currentUser,
-          this.router,
-          this.appEvents
-        );
-      } else if (!this.currentUser.isInDoNotDisturb()) {
-        unsubscribePushNotifications(this.currentUser);
-      }
+      initDesktopNotifications(this.messageBus, this.desktopNotifications);
+      this.desktopNotifications.initializePush();
     }
   }
 

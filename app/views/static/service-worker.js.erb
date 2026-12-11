@@ -100,28 +100,30 @@ self.addEventListener('notificationclick', function(event) {
 });
 
 self.addEventListener('pushsubscriptionchange', function(event) {
+  var oldSubscription = event.oldSubscription;
+  // Only the previous endpoint can identify the login that opted in.
+  if (!oldSubscription) {
+    return;
+  }
+
   event.waitUntil(
-    Promise.all(
-      fetch('<%= Discourse.base_url %>/push_notifications/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-        body: new URLSearchParams({
-          "subscription[endpoint]": event.newSubscription.endpoint,
-          "subscription[keys][auth]": event.newSubscription.toJSON().keys.auth,
-          "subscription[keys][p256dh]": event.newSubscription.toJSON().keys.p256dh,
-          "send_confirmation": false
+    Promise.resolve(event.newSubscription || self.registration.pushManager.subscribe(oldSubscription.options))
+      .then(function(newSubscription) {
+        return fetch('<%= Discourse.base_url %>/session/csrf', {
+          headers: { Accept: 'application/json' }
         })
-      }),
-      fetch('<%= Discourse.base_url %>/push_notifications/unsubscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-        body: new URLSearchParams({
-          "subscription[endpoint]": event.oldSubscription.endpoint,
-          "subscription[keys][auth]": event.oldSubscription.toJSON().keys.auth,
-          "subscription[keys][p256dh]": event.oldSubscription.toJSON().keys.p256dh
-        })
+          .then(function(response) { return response.json(); })
+          .then(function(json) {
+            return fetch('<%= Discourse.base_url %>/push_notifications/renew.json', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': json.csrf },
+              body: JSON.stringify({
+                old_endpoint: oldSubscription.endpoint,
+                subscription: newSubscription.toJSON()
+              })
+            });
+          });
       })
-    )
   );
 });
 

@@ -1,11 +1,28 @@
 # frozen_string_literal: true
 
 class PushSubscription < ActiveRecord::Base
+  MAX_ENDPOINT_BYTES = 2048
+
   belongs_to :user
   belongs_to :user_auth_token, optional: true
 
   # Bulk token deletions skip callbacks and can leave orphaned subscriptions.
   scope :with_unexpired_login, -> { where(user_auth_token_id: UserAuthToken.unexpired.select(:id)) }
+
+  # jsonb rejects \u0000, which legacy rows can still hold
+  scope :with_endpoint,
+        ->(endpoint) do
+          where(
+            "CASE WHEN strpos(data, '\\u0000') = 0 THEN data::jsonb ->> 'endpoint' END = ?",
+            endpoint,
+          )
+        end
+
+  def self.validate_endpoint!(endpoint)
+    if !endpoint.is_a?(String) || endpoint.blank? || endpoint.bytesize > MAX_ENDPOINT_BYTES
+      raise Discourse::InvalidParameters.new(:endpoint)
+    end
+  end
 
   def parsed_data
     JSON.parse(data)

@@ -125,22 +125,34 @@ class PushNotificationPusher
   end
 
   def self.subscribe(user, push_params, send_confirmation, user_auth_token_id:)
-    return if revoked_endpoint?(push_params[:endpoint])
+    endpoint = push_params[:endpoint]
+    PushSubscription.validate_endpoint!(endpoint)
+    return if revoked_endpoint?(endpoint)
 
     data = push_params.to_json
-    matching = user.push_subscriptions.where(data: data).order(id: :desc).to_a
-    if subscription = matching.shift
-      if subscription.user_auth_token_id != user_auth_token_id
-        subscription.update!(user_auth_token_id:)
-      end
+    raise Discourse::InvalidParameters.new(:subscription) if data.include?("\\u0000")
+    matching = user.push_subscriptions.with_endpoint(endpoint).order(id: :desc).to_a
+
+    if existing = matching.shift
       PushSubscription.where(id: matching.map(&:id)).delete_all if matching.present?
+      existing.update!(data:, user_auth_token_id:)
       return
     end
 
     RateLimiter.new(user, "push-subscribe", SUBSCRIBE_RATE_LIMIT_PER_HOUR, 1.hour).performed!
-    subscription = user.push_subscriptions.create!(data: data, user_auth_token_id:)
+    subscription = user.push_subscriptions.create!(data:, user_auth_token_id:)
     prune_subscriptions(user)
     DB.after_commit { confirm_subscription(user, subscription.id) } if send_confirmation == "true"
+  end
+
+  def self.renew(user, old_endpoint, push_params, user_auth_token_id:)
+    PushSubscription.validate_endpoint!(old_endpoint)
+    old = user.push_subscriptions.where(user_auth_token_id:).with_endpoint(old_endpoint)
+    return unless old.lock.exists?
+    return if revoked_endpoint?(push_params[:endpoint])
+
+    old.delete_all if old_endpoint != push_params[:endpoint]
+    subscribe(user, push_params, false, user_auth_token_id:)
   end
 
   def self.confirm_subscription(user, subscription_id)
@@ -196,7 +208,10 @@ class PushNotificationPusher
   end
 
   def self.unsubscribe(user, subscription)
-    PushSubscription.where(user: user, data: subscription.to_json).delete_all
+    endpoint = subscription[:endpoint]
+    return if !endpoint.is_a?(String) || endpoint.blank?
+
+    PushSubscription.where(user: user).with_endpoint(endpoint).delete_all
   end
 
   def self.get_badge

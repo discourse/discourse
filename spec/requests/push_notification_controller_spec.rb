@@ -29,6 +29,167 @@ RSpec.describe PushNotificationController do
   context "when logged in" do
     before { sign_in(user) }
 
+    describe "POST /push_notifications/renew" do
+      let(:replacement) { subscription.merge(endpoint: "https://push.example/new") }
+
+      def renew(replacement)
+        post "/push_notifications/renew.json",
+             params: {
+               old_endpoint: subscription[:endpoint],
+               subscription: replacement,
+             },
+             as: :json
+      end
+
+      before { post "/push_notifications/subscribe.json", params: { subscription: } }
+
+      it "rotates an endpoint belonging to the current login" do
+        renew(replacement)
+
+        expect(response).to have_http_status(:no_content)
+        row = user.push_subscriptions.sole
+        expect(row.parsed_data).to eq(replacement.deep_stringify_keys)
+        expect(row.user_auth_token_id).to eq(user.user_auth_tokens.sole.id)
+      end
+
+      it "refreshes the keys when the endpoint is unchanged" do
+        rotated = subscription.merge(keys: { p256dh: "new-key", auth: "new-auth" })
+        renew(rotated)
+
+        expect(response).to have_http_status(:no_content)
+        expect(user.push_subscriptions.sole.parsed_data).to eq(rotated.deep_stringify_keys)
+      end
+
+      it "ignores renewal after switching accounts" do
+        other_user = Fabricate(:user)
+        sign_out
+        sign_in(other_user)
+        renew(replacement)
+
+        expect(response).to have_http_status(:no_content)
+        expect(other_user.push_subscriptions).to be_empty
+      end
+
+      it "ignores an endpoint belonging to another login for the same account" do
+        old = user.push_subscriptions.sole
+        reset!
+        sign_in(user)
+        renew(replacement)
+
+        expect(response).to have_http_status(:no_content)
+        expect(user.push_subscriptions.reload).to contain_exactly(old)
+        expect(old.reload.parsed_data).to eq(subscription.deep_stringify_keys)
+      end
+    end
+
+    it "rejects missing, blank, and non-string endpoints without storing subscriptions" do
+      [nil, "", " ", 1, false, true, [], {}].each do |endpoint|
+        post "/push_notifications/subscribe.json",
+             params: {
+               subscription: {
+                 endpoint: endpoint,
+                 keys: {
+                   p256dh: "key",
+                   auth: "auth",
+                 },
+               },
+               send_confirmation: false,
+             },
+             as: :json
+
+        expect(response.status).to eq(400)
+        expect(user.push_subscriptions).to be_empty
+      end
+
+      post "/push_notifications/subscribe.json",
+           params: {
+             subscription: {
+               keys: {
+                 p256dh: "key",
+                 auth: "auth",
+               },
+             },
+           },
+           as: :json
+
+      expect(response.status).to eq(400)
+      expect(user.push_subscriptions).to be_empty
+    end
+
+    it "rejects malformed unsubscribe endpoints without deleting valid subscriptions" do
+      existing = Fabricate(:push_subscription, user: user)
+      [nil, "", " ", 1, false, true, [], {}].each do |endpoint|
+        post "/push_notifications/unsubscribe.json",
+             params: {
+               subscription: {
+                 endpoint: endpoint,
+                 keys: {
+                   p256dh: "key",
+                   auth: "auth",
+                 },
+               },
+             },
+             as: :json
+
+        expect(response.status).to eq(400)
+        expect(user.push_subscriptions).to contain_exactly(existing)
+      end
+    end
+
+    it "rejects an endpoint over the size limit" do
+      endpoint = "https://push.example/".ljust(PushSubscription::MAX_ENDPOINT_BYTES + 1, "a")
+      post "/push_notifications/subscribe.json",
+           params: {
+             subscription: {
+               endpoint: endpoint,
+               keys: {
+                 p256dh: "256dh",
+                 auth: "auth",
+               },
+             },
+             send_confirmation: false,
+           }
+
+      expect(response.status).to eq(400)
+      expect(user.push_subscriptions).to be_empty
+    end
+
+    it "rejects subscriptions containing null bytes" do
+      post "/push_notifications/subscribe.json",
+           params: {
+             subscription: {
+               endpoint: "https://fcm.googleapis.com/fcm/send/abc",
+               keys: {
+                 p256dh: "256dh",
+                 auth: "a\u0000",
+               },
+             },
+             send_confirmation: false,
+           },
+           as: :json
+
+      expect(response.status).to eq(400)
+      expect(user.push_subscriptions).to be_empty
+    end
+
+    it "accepts an endpoint at the size limit" do
+      endpoint = "https://push.example/".ljust(PushSubscription::MAX_ENDPOINT_BYTES, "a")
+      post "/push_notifications/subscribe.json",
+           params: {
+             subscription: {
+               endpoint: endpoint,
+               keys: {
+                 p256dh: "256dh",
+                 auth: "auth",
+               },
+             },
+             send_confirmation: false,
+           }
+
+      expect(response.status).to eq(200)
+      expect(user.push_subscriptions.sole.parsed_data["endpoint"]).to eq(endpoint)
+    end
+
     it "subscribes the user" do
       post "/push_notifications/subscribe.json",
            params: {
@@ -116,6 +277,38 @@ RSpec.describe PushNotificationController do
       expect(user.push_subscriptions.count).to eq(1)
     end
 
+    it "leaves another user's subscription for the same endpoint alone" do
+      other_user = Fabricate(:user)
+      subscription = { endpoint: "endpoint", keys: { p256dh: "256dh", auth: "auth" } }
+      existing = PushSubscription.create!(user: other_user, data: subscription.to_json)
+
+      post "/push_notifications/subscribe.json",
+           params: {
+             subscription: subscription,
+             send_confirmation: false,
+           }
+
+      expect(response.status).to eq(200)
+      expect(user.push_subscriptions.count).to eq(1)
+      expect(other_user.push_subscriptions.reload).to contain_exactly(existing)
+    end
+
+    it "updates rotated keys on the user's existing subscription" do
+      subscription = { endpoint: "endpoint", keys: { p256dh: "old-key", auth: "old-auth" } }
+      existing = PushSubscription.create!(user: user, data: subscription.to_json)
+      subscription[:keys] = { auth: "new-auth", p256dh: "new-key" }
+
+      post "/push_notifications/subscribe.json",
+           params: {
+             subscription: subscription,
+             send_confirmation: false,
+           }
+
+      expect(response.status).to eq(200)
+      expect(user.push_subscriptions).to contain_exactly(existing)
+      expect(existing.reload.parsed_data).to eq(subscription.deep_stringify_keys)
+    end
+
     it "rate limits registering new subscriptions" do
       RateLimiter.enable
 
@@ -161,6 +354,28 @@ RSpec.describe PushNotificationController do
 
       expect(response.status).to eq(200)
       expect(user.push_subscriptions).to eq([])
+    end
+
+    it "unsubscribes by endpoint when the stored keys differ" do
+      subscription = { endpoint: "endpoint", keys: { p256dh: "old-key", auth: "old-auth" } }
+      PushSubscription.create!(user: user, data: subscription.to_json)
+      subscription[:keys] = { p256dh: "new-key", auth: "new-auth" }
+
+      post "/push_notifications/unsubscribe.json", params: { subscription: subscription }
+
+      expect(response.status).to eq(200)
+      expect(user.push_subscriptions).to be_empty
+    end
+
+    it "leaves another user's subscription for the same endpoint alone when unsubscribing" do
+      other_user = Fabricate(:user)
+      subscription = { endpoint: "endpoint", keys: { p256dh: "key", auth: "auth" } }
+      existing = PushSubscription.create!(user: other_user, data: subscription.to_json)
+
+      post "/push_notifications/unsubscribe.json", params: { subscription: subscription }
+
+      expect(response.status).to eq(200)
+      expect(other_user.push_subscriptions.reload).to contain_exactly(existing)
     end
   end
 end
