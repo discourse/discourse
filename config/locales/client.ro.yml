@@ -68,6 +68,7 @@ ro:
         access_permission_editor: "Editor"
         access_permission_owner: "Deținător"
         access_permission_remove: "Elimină"
+        grantee_removed: "%{name} a fost eliminată"
     number:
       format:
         separator: "."
@@ -296,8 +297,6 @@ ro:
       pl_PL:
         name: Poloneză
       pt:
-        name: Portugheză
-      pt_BR:
         name: Portugheză
       ro:
         name: Română
@@ -1336,6 +1335,18 @@ ro:
       edit: "Editează preferințe"
       new_private_message: "Mesaj nou"
       private_message: "Mesaj"
+      profile_page:
+        visits: "Vizite"
+        visit_days:
+          one: "%{formatted_number} zi"
+          few: "%{formatted_number} de zile"
+          other: "%{formatted_number} zile"
+        replies: "Răspunsuri"
+        more_groups: "+încă %{count}"
+        featured_topic_replies:
+          one: "%{formatted_number} răspuns"
+          few: "%{formatted_number} de răspunsuri"
+          other: "%{formatted_number} răspunsuri"
       private_messages: "Mesaje"
       upcoming_changes:
         for_user:

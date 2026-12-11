@@ -157,22 +157,22 @@ function math_input(state, silent, delimiterCode) {
   return true;
 }
 
-function findClosingDelimiter(src, start, close) {
-  const closeLength = close.length;
+// Inline math this long isn't realistic; capping the scan keeps many unclosed
+// openers linear instead of each rescanning the rest of the post.
+const MAX_INLINE_MATH_LENGTH = 2000;
 
-  for (let i = start; i <= src.length - closeLength; i++) {
-    if (src.slice(i, i + closeLength) !== close) {
-      continue;
+function findClosingDelimiter(state, start, close) {
+  const src = state.src;
+  const closeFirst = close.charCodeAt(0);
+  const last =
+    Math.min(state.posMax, start + MAX_INLINE_MATH_LENGTH) - close.length;
+
+  for (let i = start; i <= last; i++) {
+    const code = src.charCodeAt(i);
+    if (code === 10) {
+      return -1;
     }
-
-    let backslashes = 0;
-    let j = i - 1;
-    while (j >= 0 && src.charCodeAt(j) === CHAR_CODES.BACKSLASH) {
-      backslashes++;
-      j--;
-    }
-
-    if (backslashes % 2 === 0) {
+    if (code === closeFirst && src.startsWith(close, i) && !isEscaped(src, i)) {
       return i;
     }
   }
@@ -193,14 +193,14 @@ function math_input_delimited(state, silent, open, close) {
   }
 
   const start = pos + open.length;
-  const end = findClosingDelimiter(state.src, start, close);
+  const end = findClosingDelimiter(state, start, close);
 
   if (end === -1) {
     return false;
   }
 
   const data = state.src.slice(start, end);
-  if (!data || data.includes("\n")) {
+  if (!data) {
     return false;
   }
 

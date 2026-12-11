@@ -1042,6 +1042,8 @@ sv:
         category_id: "Kategori"
       post:
         raw: "Inlägg"
+      post_localization:
+        raw: "Huvuddel"
       user_profile:
         bio_raw: "Om mig"
       user:
@@ -3868,8 +3870,6 @@ sv:
     private_topic_title: "Ämne #%{id}"
     contents_hidden: "Gå till inlägget för att se dess innehåll."
     moderation_appeal_instructions: "Om du vill överklaga beslutet kontaktar du %{email}"
-    moderation_reason: "Mer specifikt bröt ditt inlägg mot följande regel för gemenskapen: **%{ground}**. %{explanation}"
-    moderation_reason_for_responders: "Mer specifikt bröt inlägget som du svarade på mot följande regel för gemenskapen: **%{ground}**. %{explanation}"
     post_hidden:
       title: "Inlägget dolt"
       preview: "Inlägget har dolts efter flaggningar från medlemmar i gemenskapen."

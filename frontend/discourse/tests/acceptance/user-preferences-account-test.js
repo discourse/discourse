@@ -431,6 +431,30 @@ acceptance("User Preferences - Account", function (needs) {
       "saves the selected group as the primary group"
     );
   });
+
+  test("shows a title with special characters as written", async function (assert) {
+    customUserProps = {
+      title: null,
+      groups: [
+        {
+          id: 44,
+          name: "ubuntu",
+          automatic: false,
+          title: "<b>Ubuntu</b> & friends",
+        },
+      ],
+    };
+
+    await visit("/u/eviltrout/preferences/account");
+    await selectKit(".pref-title .combo-box").expand();
+
+    assert
+      .dom(".pref-title .select-kit-row[data-value='<b>Ubuntu</b> & friends']")
+      .hasText("<b>Ubuntu</b> & friends");
+    assert
+      .dom(".pref-title .select-kit-row b")
+      .doesNotExist("renders the title's markup as text");
+  });
 });
 
 acceptance("User Preferences — Account - Download Archive", function (needs) {

@@ -870,6 +870,14 @@
     font-size: var(--font-down-1);
   }
 
+  &--collapsed {
+    > .nested-post__main > .nested-post__article,
+    > .nested-post__main > .nested-post__placeholder,
+    > .nested-post__main > .nested-post-children {
+      display: none;
+    }
+  }
+
   &__collapsed-bar {
     grid-column: 2;
     grid-row: 1;
@@ -1009,6 +1017,10 @@
 .nested-post-children {
   grid-column: 2;
   grid-row: 2;
+
+  &[hidden] {
+    display: none;
+  }
 
   &__load-more {
     margin: 0.5em 0;

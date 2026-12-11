@@ -446,6 +446,8 @@ gl:
         category_id: "Categoría"
       post:
         raw: "Mensaxe"
+      post_localization:
+        raw: "Mensaxe"
       user_profile:
         bio_raw: "Acerca de min"
       user:

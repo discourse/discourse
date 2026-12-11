@@ -1,0 +1,47 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ja:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "カテゴリ"
+  js:
+    documentation:
+      move_selection:
+        destination: "リンク先"
+        position: "位置"
+      simple_mode:
+        updated: "更新"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "移動しない"
+          mode_none: "無効"
+          mode_direct: "編集者"
+          add_menu:
+            label: "追加…"
+            topic: "トピック"
+            link: "リンク"
+          section_title_placeholder: "セクションのタイトル"
+          edit_link_title: "%{title} の編集"
+          all_topics_section: "すべてのトピック"
+          save: "保存"
+          batch_edit: "一括選択"
+          batch_select_all: "すべて選択"
+          batch_delete: "選択済みを削除"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "検索"
+            search_placeholder: "タイトルで絞り込みます"
+            shown: "%{shown} / %{total}"
+            selected:
+              other: "%{count} 個選択済み"
+            clear: "クリア"
+            retry: "再試行"
+            dismiss: "閉じる"

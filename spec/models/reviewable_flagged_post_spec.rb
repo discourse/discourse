@@ -575,16 +575,17 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
     context "when sending moderation notices" do
       let(:rule) do
         {
-          "ground" => "Community Guidelines: Be agreeable",
-          "explanation" => "Personal attacks are not allowed.",
+          "ground" => "Community Guidelines: Q&A [labels]",
+          "explanation" => "Use file_names and leave :smile: and &lt; as text.",
         }
       end
       let(:classification) do
         { community_rule: rule, category: DsaStatementOfRecord::TERMS_VIOLATION_CATEGORY }
       end
       let(:flag_reason) { I18n.t("flag_reasons.inappropriate", base_path: Discourse.base_path) }
-      let(:paragraph) do
-        "More specifically, your post violated the following community guideline: **#{rule["ground"]}**. #{rule["explanation"]}"
+      let(:paragraph) { "The moderator based this decision on the following guideline:" }
+      let(:reply_paragraph) do
+        "The moderator based the decision to remove the original post on the following guideline:"
       end
 
       before do
@@ -616,16 +617,32 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
         SystemMessage.create(recipient, type, options)
       end
 
-      def expect_notice(args:, baseline:, paragraph: nil, flag_reason: self.flag_reason)
-        expected_body = baseline.raw
-        expected_body =
-          expected_body.sub(flag_reason, "#{flag_reason}\n\n#{paragraph}") if paragraph
-
+      def expect_notice(args:, baseline:, paragraph: nil)
         Jobs::SendSystemMessage.new.perform(args)
+        notice = Post.last
 
-        expect(Post.last.raw).to eq(expected_body)
-        expect(Post.last.topic.title).to eq(baseline.topic.title)
-        expect(Post.last.topic.allowed_users).to match_array(baseline.topic.allowed_users)
+        raw = notice.raw
+        if paragraph
+          details = Nokogiri::HTML5.fragment(notice.cooked).css("details").sole
+          expect(details["open"]).to be_nil
+          expect(details.at_css("summary").text).to eq(rule.fetch("ground"))
+          expect(details.at_css("p").text).to eq(rule.fetch("explanation"))
+          intro = details.previous_element
+          expect(intro.text).to eq(paragraph)
+          expect(intro.previous_element.at_css("a")["href"]).to eq(
+            "#{Discourse.base_url}/guidelines",
+          )
+          expect(details.next_element.text).to eq(
+            "To appeal this decision, contact appeals@example.com",
+          )
+          expect(details.next_element.next_element).to be_nil
+          raw = raw.sub(%r{\n\n#{Regexp.escape(paragraph)}\n\n<details\b.*?</details>}m, "")
+        end
+
+        expect(raw).to eq(baseline.raw)
+        expect(notice.topic.title).to eq(baseline.topic.title)
+        expect(notice.topic.allowed_users).to match_array(baseline.topic.allowed_users)
+        notice
       end
 
       it "adds the selected rule and explanation to the hiding notice for agree_and_hide" do
@@ -638,7 +655,107 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
         expect_notice(args: Jobs::SendSystemMessage.jobs.sole["args"].first, baseline:, paragraph:)
       end
 
+      it "uses the ordinary email excerpt for a moderation notice" do
+        SiteSetting.post_excerpts_in_emails = true
+        SiteSetting.post_excerpt_maxlength = 40
+        NotificationEmailer.enable
+        author = post.user
+        author.user_option.update!(email_messages_level: UserOption.email_level_types[:always])
+        reviewable = PostActionCreator.inappropriate(user, post).reviewable
+        Jobs::SendSystemMessage.clear
+        Jobs::PostAlert.clear
+        Jobs::UserEmail.clear
+
+        reviewable.perform(moderator, :agree_and_hide, dsa_classification: classification)
+        Jobs::SendSystemMessage.drain
+        Jobs::PostAlert.drain
+        Jobs::UserEmail.drain
+
+        mail = ActionMailer::Base.deliveries.sole
+        excerpt = Nokogiri::HTML5.fragment(mail.html_part.decoded).at_css(".post-wrapper.excerpt")
+        expect(excerpt.text).not_to include(rule.fetch("ground"))
+        expect(mail.text_part.decoded).to include(Post.last.raw)
+      end
+
+      it "includes the selected rule only in the suspension email for the reviewed account" do
+        SiteSetting.dsa_moderation_appeal_email = ""
+        author = post.user
+        other_user = Fabricate(:user)
+        reviewable = PostActionCreator.inappropriate(user, post).reviewable
+        Jobs::CriticalUserEmail.clear
+
+        reviewable.perform(
+          moderator,
+          :agree_and_suspend,
+          reason: "Repeated violations",
+          suspend_until: 2.days.from_now,
+          other_user_ids: [other_user.id],
+          dsa_classification: classification,
+        )
+        Jobs::CriticalUserEmail.drain
+
+        messages = ActionMailer::Base.deliveries.index_by { |mail| mail.to.sole }
+        expect(messages.keys).to contain_exactly(author.email, other_user.email)
+        primary_mail = messages.fetch(author.email)
+        expect(primary_mail.text_part.decoded).to include(
+          rule.fetch("ground"),
+          rule.fetch("explanation"),
+        )
+        quote = Nokogiri::HTML5.fragment(primary_mail.html_part.decoded).at_css("blockquote")
+        expect(quote.text).to include(rule.fetch("ground"), rule.fetch("explanation"))
+        expect(quote.previous_element.previous_element.text).to include("For additional guidance")
+        expect(quote.xpath("following-sibling::p")).to be_empty
+        expect(primary_mail.text_part.decoded.rstrip).to end_with(rule.fetch("explanation"))
+        expect(messages.fetch(other_user.email).text_part.decoded).not_to include(
+          rule.fetch("ground"),
+        )
+      end
+
+      it "appends the rule to an existing translation when there is no appeal address" do
+        SiteSetting.dsa_moderation_appeal_email = ""
+        SiteSetting.allowed_user_locales = "fr"
+        post.user.update!(locale: "fr")
+        reviewable = PostActionCreator.inappropriate(user, post).reviewable
+        Jobs::SendSystemMessage.clear
+
+        reviewable.perform(moderator, :agree_and_hide, dsa_classification: classification)
+        Jobs::SendSystemMessage.drain
+
+        notice = Nokogiri::HTML5.fragment(Post.last.cooked)
+        details = notice.at_css("details")
+        expect(details.at_css("summary").text).to eq(rule.fetch("ground"))
+        expect(details.previous_element.previous_element.at_css("a")["href"]).to eq(
+          "#{Discourse.base_url}/guidelines",
+        )
+        expect(details.next_element).to be_nil
+      end
+
+      it "keeps custom notice copy and includes the selected rule before the appeal" do
+        TranslationOverride.upsert!(
+          "en",
+          "system_messages.post_hidden.text_body_template",
+          "Custom message: %{flag_reason}\n\n[Read the rules](%{base_url}/guidelines)",
+        )
+        reviewable = PostActionCreator.inappropriate(user, post).reviewable
+        Jobs::SendSystemMessage.clear
+
+        reviewable.perform(moderator, :agree_and_hide, dsa_classification: classification)
+        Jobs::SendSystemMessage.drain
+
+        notice = Nokogiri::HTML5.fragment(Post.last.cooked)
+        expect(notice.element_children.map { |node| node.text.squish }).to eq(
+          [
+            Nokogiri::HTML5.fragment(PrettyText.cook("Custom message: #{flag_reason}")).text.strip,
+            "Read the rules",
+            paragraph,
+            "#{rule.fetch("ground")}#{rule.fetch("explanation")}",
+            "To appeal this decision, contact appeals@example.com",
+          ],
+        )
+      end
+
       it "adds the selected rule and explanation to the removal notice for delete_and_agree" do
+        post.update!(raw: "I am documenting the %{moderation_guideline} translation variable.")
         baseline = existing_notice(type: :flags_agreed_and_post_deleted)
         reviewable = PostActionCreator.inappropriate(user, post).reviewable
         Jobs::SendSystemMessage.clear
@@ -646,6 +763,41 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
         reviewable.perform(moderator, :delete_and_agree, dsa_classification: classification)
 
         expect_notice(args: Jobs::SendSystemMessage.jobs.sole["args"].first, baseline:, paragraph:)
+      end
+
+      it "preserves literal code from a removed post without consuming the guideline" do
+        raw = <<~MARKDOWN.chomp
+          ```ruby
+          puts "hello"
+          ```
+
+          <details class="moderation-guideline"><summary>Example title</summary><p>Example text</p></details>
+        MARKDOWN
+        post.update!(raw:)
+        NotificationEmailer.enable
+        post.user.user_option.update!(email_messages_level: UserOption.email_level_types[:always])
+        reviewable = PostActionCreator.inappropriate(user, post).reviewable
+        Jobs::SendSystemMessage.clear
+        Jobs::PostAlert.clear
+        Jobs::UserEmail.clear
+
+        reviewable.perform(moderator, :delete_and_agree, dsa_classification: classification)
+        Jobs::SendSystemMessage.drain
+        Jobs::PostAlert.drain
+        Jobs::UserEmail.drain
+
+        notice = Nokogiri::HTML5.fragment(Post.last.cooked)
+        expect(notice.at_css("pre code").text.chomp).to eq(raw)
+        details = notice.css("details").sole
+        expect(details.at_css("summary").text).to eq(rule.fetch("ground"))
+        expect(details.previous_element.previous_element.text).to include("Please review")
+        expect(details.next_element.text).to include("To appeal this decision")
+
+        mail = ActionMailer::Base.deliveries.sole
+        html = Nokogiri::HTML5.fragment(mail.html_part.decoded)
+        expect(html.at_css("pre code").text.chomp).to eq(raw)
+        expect(html.text).to include(rule.fetch("ground"))
+        expect(mail.text_part.decoded).to include(Post.last.raw)
       end
 
       it "adds the selected rule and explanation to the removal notice for delete_and_ignore" do
@@ -693,9 +845,7 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
         expect_notice(
           args: notices.find { |notice| notice["user_id"] == reply.user_id },
           baseline: responder_baseline,
-          flag_reason: responder_reason,
-          paragraph:
-            "More specifically, the post you replied to violated the following community guideline: **#{rule["ground"]}**. #{rule["explanation"]}",
+          paragraph: reply_paragraph,
         )
       end
 
@@ -738,10 +888,41 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
         expect_notice(
           args: notices.find { |notice| notice["user_id"] == reply.user_id },
           baseline: responder_baseline,
-          flag_reason: responder_reason,
-          paragraph:
-            "More specifically, the post you replied to violated the following community guideline: **#{rule["ground"]}**. #{rule["explanation"]}",
+          paragraph: reply_paragraph,
         )
+      end
+
+      it "keeps the rule outside quoted code in a translated reply notice" do
+        SiteSetting.allowed_user_locales = "zh_CN"
+        SiteSetting.notify_users_after_responses_deleted_on_flagged_post = true
+        original_code = "```ruby\nputs :hello"
+        post.update!(raw: original_code)
+        responder = Fabricate(:user, locale: "zh_CN")
+        PostCreator.create!(
+          responder,
+          topic_id: post.topic_id,
+          reply_to_post_number: post.post_number,
+          raw: "Please keep the discussion respectful.",
+        )
+        post.reload
+        reviewable = PostActionCreator.inappropriate(user, post).reviewable
+        Jobs::SendSystemMessage.clear
+
+        reviewable.perform(moderator, :delete_and_agree_replies, dsa_classification: classification)
+
+        responder_job =
+          Jobs::SendSystemMessage.jobs.find { |job| job["args"].first["user_id"] == responder.id }
+        Jobs::SendSystemMessage.new.perform(responder_job["args"].first)
+        notice = Nokogiri::HTML5.fragment(Post.last.cooked)
+        expect(notice.css("pre code").map { |code| code.text.chomp }).to eq(
+          [original_code, "Please keep the discussion respectful."],
+        )
+        details = notice.css("details").sole
+        expect(details.at_css("summary").text).to eq(rule.fetch("ground"))
+        expect(details.previous_element.previous_element.at_css("a")["href"]).to end_with(
+          "/guidelines",
+        )
+        expect(details.next_element.at_css("a")["href"]).to eq("mailto:appeals@example.com")
       end
 
       it "adds the selected rule and explanation to the notice when a post is hidden again" do
@@ -993,29 +1174,16 @@ RSpec.describe ReviewableFlaggedPost, type: :model do
         )
       end
 
-      it "records a statement when agree_and_keep_deleted handles the flagged post reviewable" do
+      it "keeps deleted content deleted without DSA classification" do
         post.trash!(admin)
 
-        expect { reviewable.perform(admin, :agree_and_keep_deleted) }.to change(
-          DsaStatementOfRecord,
-          :count,
-        ).by(1)
+        actions = reviewable.actions_for(admin.guardian).to_a
+        keep_deleted = actions.find { |action| action.server_action == "agree_and_keep_deleted" }
+        expect(keep_deleted.dsa_classification_required).to eq(false)
 
-        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
-
-        expect(statement).to be_pending
-        expect(statement.payload).to eq(
-          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
-          "decision_facts" => "The flagged post was removed.",
-          "source_type" => "SOURCE_VOLUNTARY",
-          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
-          "automated_detection" => "No",
-          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
-          "content_type" => ["CONTENT_TYPE_TEXT"],
-          "content_date" => post.created_at.to_date.iso8601,
-          "application_date" => Date.current.iso8601,
-          "decision_visibility" => ["DECISION_VISIBILITY_CONTENT_REMOVED"],
-        )
+        expect {
+          expect(reviewable.perform(admin, :agree_and_keep_deleted)).to be_success
+        }.not_to change(DsaStatementOfRecord, :count)
       end
 
       it "creates no statement when agree_and_restore handles the flagged post reviewable" do

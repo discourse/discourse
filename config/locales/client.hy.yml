@@ -39,6 +39,7 @@ hy:
         access_permission_editor: "Խմբագրիչ"
         access_permission_owner: "Սեփականատեր"
         access_permission_remove: "Հեռացնել"
+        grantee_removed: "Հեռացրել է %{name}-ին"
     number:
       format:
         separator: "."
@@ -1155,6 +1156,22 @@ hy:
         rate_limit_error: "Հաշվի արխիվները կարելի է ներբեռնել միայն օրը մեկ անգամ, խնդրում ենք կրկին փորձել վաղը:"
       new_private_message: "Նոր Հաղորդագրություն"
       private_message: "Հաղորդագրություն"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Այցելություններ"
+        visit_days:
+          one: "%{formatted_number} օր"
+          other: "%{formatted_number} օր"
+        replies: "Պատասխաններ"
+        more_groups: "+%{count} ավելի"
+        featured_topic_replies:
+          one: "%{formatted_number} պատասխան"
+          other: "%{formatted_number} պատասխան"
+        featured_topic_likes:
+          one: "%{formatted_number} հավանում"
+          other: "%{formatted_number} հավանում"
       private_messages: "Հաղորդագրություններ"
       upcoming_changes:
         for_user:
@@ -3183,6 +3200,7 @@ hy:
     category:
       none: "(կատեգորիա չկա)"
       all: "Բոլոր կատեգորիաները"
+      choose: "Կատեգորիա…"
       edit: "Խմբագրել"
       edit_dialog_title: "Խմբագրել՝ %{categoryName}"
       view: "Դիտել Կատեգորիայի Թեմաները"

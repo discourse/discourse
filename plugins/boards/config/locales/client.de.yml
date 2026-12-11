@@ -89,6 +89,7 @@ de:
         move_left: "Nach links verschieben"
         move_right: "Nach rechts verschieben"
         column_controls: "Spaltenaktionen"
+        card_actions: "Kartenaktionen"
         board_settings: "Board-Einstellungen"
         confirm_delete_column: "Bist du sicher, dass du diese Spalte löschen möchtest? Alle Karten in dieser Spalte werden gelöscht und können nicht wiederhergestellt werden. Die zugrunde liegenden Themen von Themenkarten werden nicht gelöscht."
         confirm_delete_column_with_cards: "Bist du sicher, dass du diese Spalte löschen möchtest? Alle %{count} Karten in dieser Spalte werden gelöscht und können nicht wiederhergestellt werden. Die zugrunde liegenden Themen von Themenkarten werden nicht gelöscht."

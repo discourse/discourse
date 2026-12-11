@@ -42,12 +42,16 @@ export default class AdminPenaltyReason extends Component {
     this.#updateReason();
   }
 
+  // The key is a second argument so callers that only take the text keep working.
   #updateReason() {
-    this.args.onChangeReason(
-      this.isCustomReason
-        ? this.customReason
-        : i18n(`admin.user.suspend_reasons.${this.selectedReason}`)
-    );
+    if (this.isCustomReason) {
+      this.args.onChangeReason(this.customReason, null);
+    } else {
+      this.args.onChangeReason(
+        i18n(`admin.user.suspend_reasons.${this.selectedReason}`),
+        this.selectedReason
+      );
+    }
   }
 
   <template>
