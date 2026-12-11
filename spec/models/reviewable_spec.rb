@@ -550,10 +550,10 @@ RSpec.describe Reviewable, type: :model do
       expect(Reviewable.list_for(acl_user)).to contain_exactly(in_category)
     end
 
-    it "still hides reviewables in categories the user cannot see" do
-      grant(private_category, "moderate")
+    it "still hides reviewables in other categories the user cannot see" do
+      grant(category, "moderate")
 
-      expect(Reviewable.viewable_by(acl_user, preload: false)).to be_empty
+      expect(Reviewable.viewable_by(acl_user, preload: false)).to contain_exactly(in_category)
     end
 
     it "works with legacy category group moderation off" do

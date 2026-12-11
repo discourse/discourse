@@ -113,11 +113,14 @@ RSpec.describe Guardian do
       expect(guardian.moderated_category_ids).to be_empty
     end
 
-    it "does not change ordinary category access" do
+    it "makes only the granted category readable" do
       grant(private_category, "manage_private_spaces", user:)
 
       guardian = guardian_for(user)
-      expect(guardian.can_see_category?(private_category)).to eq(false)
+      expect(guardian.can_see_category?(private_category)).to eq(true)
+      expect(guardian.can_see_category?(Fabricate(:private_category, group: other_group))).to eq(
+        false,
+      )
       expect(guardian.can_see_category?(category)).to eq(true)
       expect(guardian.can_edit_category?(category)).to eq(false)
     end

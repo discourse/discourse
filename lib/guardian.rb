@@ -749,14 +749,13 @@ class Guardian
   end
 
   # Only the ACL-granted part, honoring the ACL setting and anonymity; the
-  # legacy moderation-group scope is deliberately left as it was.
+  # legacy moderation-group scope is deliberately left as it was. Grants whose
+  # parent chain isn't reachable are dropped.
   def category_acl_moderation_ids
     return [] if !category_acl_moderation_allowed?
 
-    target_ids_with_any_acl_permissions(
-      Category,
-      [Category::ACL_PERMISSIONS.moderate, Category::ACL_PERMISSIONS.manage_private_spaces],
-    )
+    @category_acl_moderation_ids ||=
+      Acl::CategoryReach.new(user, readable_ids: base_secure_category_ids).moderation_ids
   end
 
   def legacy_category_group_moderator_scope

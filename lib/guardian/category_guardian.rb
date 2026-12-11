@@ -53,8 +53,14 @@ module CategoryGuardian
     can_perform_action_available_to_group_moderators?(category.topic)
   end
 
+  # Restricted categories the user can read, including ones reachable through
+  # an inherited or direct category moderation grant.
   def secure_category_ids
-    @secure_category_ids ||= @user.secure_category_ids
+    @secure_category_ids ||= (base_secure_category_ids | category_acl_moderation_ids).sort
+  end
+
+  def base_secure_category_ids
+    @base_secure_category_ids ||= @user.secure_category_ids
   end
 
   # all allowed category ids
