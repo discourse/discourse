@@ -137,6 +137,24 @@ describe Chat do
       )
     end
 
+    it "only delivers current-policy events to a newly authorized category group" do
+      original_group = Fabricate(:group)
+      replacement_group = Fabricate(:group)
+      user = Fabricate(:user, refresh_auto_groups: true)
+      replacement_group.add(user)
+      channel = Fabricate(:private_category_channel, group: original_group)
+      previous_messages = retained_messages(channel)
+
+      channel.category.set_permissions(replacement_group => :full)
+      channel.category.save!
+
+      client = client_for(user)
+      expect(previous_messages.map { |message| client.allowed?(message) }).to eq([false, false])
+      expect(retained_messages(channel).map { |message| client.allowed?(message) }).to eq(
+        [true, true],
+      )
+    end
+
     it "rejects legacy typing audiences without blocking direct messages" do
       admin = Fabricate(:admin)
       message = MessageBus::Message.new(1, 1, "/presence/chat-reply/1", {})

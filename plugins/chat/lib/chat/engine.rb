@@ -36,13 +36,35 @@ module Chat
     return group_ids if !user || !SiteSetting.chat_enabled
 
     # Reuse API authorization, including plugin restrictions, rather than inferring it from groups.
-    channel_ids =
-      ChannelFetcher.allowed_channels(user.guardian).where(chatable_type: "Category").pluck(:id)
-    group_ids.to_a + channel_ids.map { |channel_id| message_bus_audience_id(channel_id) }
+    channels =
+      ChannelFetcher
+        .allowed_channels(user.guardian)
+        .where(chatable_type: "Category")
+        .pluck(:id, :chatable_id)
+    permissions =
+      CategoryGroup
+        .where(category_id: channels.map(&:last))
+        .pluck(:category_id, :group_id, :permission_type)
+        .group_by(&:first)
+
+    group_ids.to_a +
+      channels.map do |channel_id, category_id|
+        message_bus_audience_id(
+          channel_id,
+          permissions:
+            permissions.fetch(category_id, []).map { |_, group_id, type| [group_id, type] },
+        )
+      end
   end
 
-  def self.message_bus_audience_id(channel_id)
-    "chat-channel-#{channel_id}"
+  def self.message_bus_audience_id(channel_id, permissions: nil)
+    permissions ||=
+      CategoryGroup.where(
+        category_id: CategoryChannel.where(id: channel_id).select(:chatable_id),
+      ).pluck(:group_id, :permission_type)
+
+    # New category grants must not match payloads retained under an earlier policy.
+    "chat-channel-#{channel_id}-#{Digest::SHA256.hexdigest(permissions.sort.to_json)}"
   end
 
   def self.message_bus_allowed_group_ids
