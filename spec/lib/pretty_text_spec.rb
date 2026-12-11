@@ -369,6 +369,10 @@ RSpec.describe PrettyText do
       expect(cooked).to eq(html.strip)
     end
 
+    it "does not treat inline block bbcode followed by another tag as a block" do
+      expect(PrettyText.cook("[quote]te **s** t[/quote][x]")).not_to include("aside")
+    end
+
     it "handles bbcode edge cases" do
       expect(PrettyText.cook "[constructor]\ntest").to eq("<p>[constructor]<br>\ntest</p>")
     end
@@ -841,7 +845,7 @@ RSpec.describe PrettyText do
       expect(PrettyText.cook(raw_html, omit_nofollow: true)).to match(/noopener/)
     end
 
-    it "adds the noopener attribute even if omit_nofollow option is given" do
+    it "adds noopener, nofollow, and ugc when omit_nofollow is false" do
       raw_html = '<a href="https://www.mysite.com/" target="_blank">Check out my site!</a>'
       expect(PrettyText.cook(raw_html, omit_nofollow: false)).to match(/noopener nofollow ugc/)
     end
@@ -3305,6 +3309,11 @@ HTML
 
         expect(cook_duration(raw)).to be < 2
       end
+    end
+
+    it "cooks a long line starting with a block bbcode tag in roughly linear time" do
+      raw = "[excerpt]" + ("[x=" * 6_000) + (" a" * 6_000) + "]"
+      expect(cook_duration(raw)).to be < 2
     end
   end
 end
