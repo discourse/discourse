@@ -1,5 +1,5 @@
 """Helpers shared by the conversion scripts: git and gh calls, the external checkouts, module
-resolution, the .gjs/.gts neighborhood rule (SKILL.md Step 1), and which modules are classic or
+resolution, the .gjs/.gts neighborhood rule (SKILL.md, "Choose the file type"), and which modules are classic or
 Glimmer components (`Modules`)."""
 
 import json
@@ -115,7 +115,7 @@ def resolve(spec, importer_dir, roots, exists, prefix=""):
 
 
 def neighborhood(rel, listdir):
-    """The evidence for SKILL.md Step 1's .gjs/.gts rule. `rel` is the component's repo-relative
+    """The evidence for the .gjs/.gts rule in SKILL.md ("Choose the file type"). `rel` is the component's repo-relative
     path and `listdir(dir)` lists the file names in a repo-relative dir."""
     here, name = posixpath.split(rel)
     base = name.rsplit(".", 1)[0]
@@ -183,6 +183,13 @@ GLIMMER = {"@glimmer/component", "@ember/component/template-only"}
 COMMENT_RE = re.compile(r"/\*.*?\*/|^\s*//[^\n]*", re.S | re.M)
 CLASS_RE = re.compile(r"(?<![\w$.\-\"'])class(?:\s+(?!extends\b)(\w+))?(?=[\s<])")
 EXTEND_DEF_RE = re.compile(r"(?:(?:const|let|var)\s+(\w+)\s*=\s*|export\s+default\s+|[(,]\s*)(\w+)\.extend\(")
+
+
+def split_template(src):
+    """(class part, template part), split at the class's own template, not at a module-level
+    `const X = <template>` above it."""
+    m = re.search(r"^  <template>", src, re.M) or re.search(r"<template>", src)
+    return (src[: m.start()], src[m.end():]) if m else (src, "")
 
 
 def module_key(path):
@@ -357,6 +364,7 @@ class Modules:
 
     def target(self, source, from_key):
         """The module key an import specifier resolves to, or None."""
+        source = re.sub(r"\.(gjs|gts|js|ts)$", "", source)  # module keys carry no extension
         if source.startswith("."):
             stem = posixpath.normpath(posixpath.join(posixpath.dirname(from_key), source))
             return next((k for k in (stem, f"{stem}/index") if k in self.modules), None)

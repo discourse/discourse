@@ -7,7 +7,7 @@ candidates, not easy conversions. The score is a heuristic for ordering batches;
 pick still goes through analyze.sh and the pre-flight plan.
 
 Usage: .skills/discourse-glimmer-conversion/scripts/rank-targets.py [--top N] [--json PATH] [--list]
-`--list` prints the classic inventory and stops (SKILL.md Step 0).
+`--list` prints the classic inventory and stops.
 Run from the core checkout. `git fetch origin main` first.
 """
 
@@ -17,7 +17,7 @@ import json
 import os
 import re
 
-from common import Modules, default_export_name, external_dirs, module_key, module_roots, neighborhood, read_blobs, resolve, run, search_matches, tsconfig_paths
+from common import Modules, default_export_name, external_dirs, module_key, module_roots, neighborhood, read_blobs, resolve, run, search_matches, split_template, tsconfig_paths
 
 REF = "origin/main"
 ROOTS = ["frontend/discourse", "plugins"]
@@ -31,14 +31,11 @@ BLOCKED = {
     "frontend/discourse/app/components/avatar-uploader.gjs": "writes uploadedAvatarId/uploadedAvatarTemplate back into callers, three external plugins included; needs @done(upload) and coordinated external updates",
     "frontend/discourse/app/components/second-factor-form.gjs": "secondFactorMethod/Token flow back through four callers, one via LoginModal -> LocalLoginForm; needs callbacks threaded through",
     "plugins/styleguide/assets/javascripts/discourse/components/styleguide-markdown.js": "cooks its own rendered block via innerHTML; needs a markdown arg instead",
-    "frontend/discourse/app/components/search-advanced-options.gjs": "plugins override its classic init/didReceiveAttrs and call this.set to parse custom terms; waits on #47394 (searchTerm outlet arg), discourse-category-experts#242 and a discourse-global-communities fix",
     "plugins/chat/assets/javascripts/discourse/components/chat-to-topic-selector.gjs": "topicTitle/categoryId/tags/selection flow back to the archive-channel modal by two-way binding; needs callbacks there",
     "frontend/discourse/app/components/user-fields/base.js": "the subclasses bind `<Input @value={{this.value}}>` to the caller's value; the hierarchy needs a callback redesign across signup and preferences",
     "plugins/chat/assets/javascripts/discourse/components/chat-composer-uploads.gjs": "didReceiveAttrs cancels uploads and re-seeds from @existingUploads on any arg change, and @onUploadChanged feeds draft.uploads back; trace the reset trigger first",
     "frontend/discourse/app/ui-kit/d-textarea.gjs": "the vendored Ember TextArea: @value is two-way and event args (@input, @focusIn, @focusOut) replace its classic handlers; the composer, assign, data-explorer and two external plugins rely on the write-back, so it needs an API redesign",
     "frontend/discourse/app/ui-kit/d-time-shortcut-picker.gjs": "observers turn <Input>-written customDate/customTime into selectShortcut, and the options getter writes state the template reads",
-    "frontend/discourse/app/components/topic-timer-info.gjs": "patched by modifyClass in the live-topic-timer theme; needs a ship-or-wait decision",
-    "frontend/discourse/app/components/composer-messages.gjs": "patched by modifyClass in the discourse-upload-warning theme; needs a ship-or-wait decision",
 }
 MUTATING_ARGS =r"value|values|checked|selection|tags|content|status|topicTitle|categoryId|postAction|reason|capsLockOn"
 HOOKS = ["didInsertElement", "willDestroyElement", "didDestroyElement", "didReceiveAttrs", "didUpdateAttrs",
@@ -54,7 +51,7 @@ REF_TOKENS = r'<[A-Z][A-Za-z0-9_]*|from "[^"]+"|component:[a-z0-9/_-]+|component
 def in_flight():
     out = run(["gh", "pr", "list", "--state", "open", "--label", "glimmer-conversion", "--limit", "200",
                "--json", "files", "--jq", ".[].files[].path"])
-    return set(out.split())
+    return set(out.splitlines())
 
 
 def reference_index(tree):
@@ -79,7 +76,7 @@ def resolver_name(path):
 
 
 def score(path, src, ext_blob, refs, importers, listdir):
-    body, tpl = (src.split("<template>", 1) + [""])[:2]
+    body, tpl = split_template(src)
     n = lambda p, s=body: len(re.findall(p, s))
     cls = default_export_name(src)
     base = os.path.basename(path.rsplit(".", 1)[0])
@@ -134,11 +131,13 @@ def main():
     ap.add_argument("--list", action="store_true")
     opts = ap.parse_args()
 
-    tree = run(["git", "ls-tree", "-r", "--name-only", REF, "--", *ROOTS]).split()
+    tree = run(["git", "ls-tree", "-r", "-z", "--name-only", REF, "--", *ROOTS]).split("\0")[:-1]
     modules = Modules(REF)
     classic = modules.classic(tuple(f"{r}/" for r in ROOTS))
     if not classic:
         raise SystemExit(f"no classic components found on {REF}; the classifier is more likely broken than the job done")
+    if stale := sorted(set(BLOCKED) - set(classic)):
+        raise SystemExit("BLOCKED lists files that are no longer classic; remove them:\n  " + "\n  ".join(stale))
     if opts.list:
         print("\n".join(classic))
         return
@@ -150,7 +149,7 @@ def main():
     skip = {f.rsplit(".", 1)[0] for f in in_flight()}
     bases = {f: list(modules.bases(module_key(f))) for f in classic}
     select_kit = {f for f in classic if "/select-kit/" in f or any("/select-kit/" in b for b in bases[f])}
-    # a subclass converts with its base (SKILL.md Step 0), whose score counts it
+    # a subclass converts with its base (SKILL.md, Scope), whose score counts it
     listed = {module_key(f) for f in classic}
     subclasses = {f for f in classic if bases[f] and bases[f][0] in listed}
     candidates = [f for f in classic if f not in select_kit and f not in subclasses and f.rsplit(".", 1)[0] not in skip]
@@ -166,7 +165,7 @@ def main():
     print(f"{len(classic)} classic on {REF}; {len(classic) - len(candidates)} excluded (in flight, select-kit and its subclasses, subclasses of a listed base)")
     print(f"{len(ranked)} ranked, {len(blocked)} blocked, {len(dead)} unreachable\n")
     for r in dead:
-        print(f"  DEAD? {r['file']}  (delete, don't convert; confirm per SKILL.md Step 1)")
+        print(f"  DEAD? {r['file']}  (delete, don't convert; confirm per SKILL.md, Analyze)")
     for r in blocked:
         print(f"  BLOCKED {r['file']}: {BLOCKED[r['file']]}")
     print(f"\n{'#':>3} {'sc':>3} {'ln':>4} {'st':>3} {'wrapper':<12} {'flags':<34} file")

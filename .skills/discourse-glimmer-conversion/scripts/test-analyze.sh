@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks that analyze.sh reports modifyClass patches split across lines by prettier, with
-# ripgrep and with the grep fallback.
+# Checks that analyze.sh reports external usages: modifyClass patches split across lines by
+# prettier, curly invocations, and single-quoted requires, with ripgrep and the grep fallback.
 #
 # Usage: .skills/discourse-glimmer-conversion/scripts/test-analyze.sh
 set -uo pipefail
@@ -21,6 +21,13 @@ api.modifyClass(
 JS
 cat > "$initializers/single-line.js" <<'JS'
 api.modifyClass("component:d-navigation", { pluginId: "fixture" });
+JS
+
+cat > "$initializers/curly.hbs" <<'HBS'
+{{d-navigation filterType="latest"}}
+HBS
+cat > "$initializers/require.js" <<'JS'
+const DNavigation = require('discourse/components/d-navigation').default;
 JS
 
 # PATH with each directory holding rg swapped for a copy of its links minus rg, so the other
@@ -45,7 +52,7 @@ check() {
     failures=$((failures + 1))
     return
   }
-  for f in multi-line.js:2: single-line.js:1:; do
+  for f in multi-line.js:2: single-line.js:1: curly.hbs:1: require.js:1:; do
     if command grep -q "fixture/.*/$f" <<<"$output"; then
       echo "ok   $label: $f"
     else

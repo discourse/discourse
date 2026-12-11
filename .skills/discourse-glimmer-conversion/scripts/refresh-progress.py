@@ -26,7 +26,7 @@ def status(repo, number):
         run(["gh", "pr", "view", number, "--repo", repo, "--json", "state,reviewDecision"]))
     if pr["state"] == "MERGED":
         return MERGED
-    return APPROVED if pr["reviewDecision"] == "APPROVED" else None
+    return APPROVED if pr["state"] == "OPEN" and pr["reviewDecision"] == "APPROVED" else None
 
 
 lines = open(PATH).read().split("\n")

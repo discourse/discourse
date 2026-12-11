@@ -22,7 +22,11 @@ CLASS = re.compile(
     r"(?P<base>\w+)(?:<.*?>)?\s*\{(?P<body>.*?)\n  <template>(?P<template>.*?)</template>",
     re.S,
 )
-MEMBER = re.compile(r"^  (?:@\w+(?:\([^)]*\))?\s+)*(?:get |set |async |static )?#?(\w+)\s*(?:=[^=]|\(|;)", re.M)
+MEMBER = re.compile(
+    r"^  (?:@\w+(?:\([^)]*\))?\s+)*(?:(?:get|set|async|static|declare|private|public|protected|readonly|override)\s+)*"
+    r"#?(\w+)[?!]?\s*(?::[^=;(\n]+)?(?:=[^=]|\(|;)",
+    re.M,
+)
 # value reads only: `{{@x}}`, `(fn @x)`, `@x.y`; not `@x=` arguments passed to children
 ARG_READ = re.compile(r"(?<![\w-])@(\w+)(?=[}\s).|])")
 ELEMENTLESS_MODIFIER = re.compile(r"^  #?(\w+)\s*=\s*modifier\(\s*\(\s*(?:_\w*)?\s*[,)]", re.M)

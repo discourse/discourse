@@ -58,9 +58,17 @@ resolver_name="${rel#*/components/}"
 class_name="$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from common import default_export_name; print(default_export_name(open(sys.argv[2]).read()) or "")' "$script_dir" "$file")" || exit $?
 base_name="$(basename "$rel")"
 
-# Split at <template> so class-level greps ignore the template and vice versa.
-class_part="$(awk '/<template>/{exit} {print}' "$file")" || exit $?
-template_part="$(awk 'f{print} /<template>/{f=1}' "$file")" || exit $?
+# Split at the class's own <template> so class-level greps ignore the template and vice versa.
+# A module-level `const X = <template>` above the class is not the split point.
+split_line="$(awk '/^  <template>/{print NR; exit}' "$file")" || exit $?
+[[ -n "$split_line" ]] || split_line="$(awk '/<template>/{print NR; exit}' "$file")" || exit $?
+if [[ -n "$split_line" ]]; then
+  class_part="$(head -n "$((split_line - 1))" "$file")" || exit $?
+  template_part="$(tail -n "+$((split_line + 1))" "$file")" || exit $?
+else
+  class_part="$(cat "$file")" || exit $?
+  template_part=""
+fi
 
 cd "$core_dir" || exit $?
 
@@ -266,6 +274,19 @@ call_sites="$(search "$site_re" ${src_dirs[@]+"${src_dirs[@]}"})" || exit $?
 alias_sites="$(alias_usages ${src_dirs[@]+"${src_dirs[@]}"})" || exit $?
 call_sites="$(printf '%s\n%s\n' "$call_sites" "$alias_sites" | merge_hits)" || exit $?
 call_sites="$(printf '%s\n' "$call_sites" | grep -v "^$file:" | grep -v "^${rel}\.[a-z]*:" || true)"
+# A relative import of another module with the same basename is not a call site.
+call_sites="$(printf '%s\n' "$call_sites" | python3 -c '
+import os, re, sys
+stem, base = sys.argv[1], sys.argv[2]
+relative = re.compile(r"from \"(\.{1,2}/(?:[^\"]*/)?%s(?:\.g?[jt]s)?)\"" % re.escape(base))
+for line in sys.stdin:
+    path, _, rest = line.partition(":")
+    if m := relative.search(rest):
+        target = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(path)), m[1]))
+        if re.sub(r"\.g?[jt]s$", "", target) != stem:
+            continue
+    sys.stdout.write(line)
+' "${file%.*}" "$base_name")" || exit $?
 printf '%s\n' "$call_sites" | grep -v '^$' | strip_root | prefix "" || true
 # A component nothing renders is dead code: delete it instead of converting it. Connectors are
 # the exception, since the plugin-outlet system renders them by directory path.
@@ -276,7 +297,7 @@ if [[ -z "$call_sites" && "$rel" != */connectors/* ]]; then
   echo "     If nothing renders it, propose deleting the file rather than converting it."
 fi
 
-hr "file type: .gjs or .gts (SKILL.md Step 1; follow the neighborhood, not the original)"
+hr "file type: .gjs or .gts (SKILL.md, Choose the file type; follow the neighborhood, not the original)"
 printf '%s\n' "$call_sites" | python3 "$script_dir/file-type.py" "$core_dir" "$file" "$rel" || exit $?
 
 hr "class fields that call sites also pass as args (classic lets the arg win; Glimmer needs this.args.x ?? default)"
@@ -316,9 +337,9 @@ printf '%s\n' "$patches" | grep -v '^$' | strip_root | prefix "" || true
 
 if [[ ${#external_dirs[@]} -gt 0 ]]; then
   hr "external checkouts under $all_the (flag, do not edit; single pass, about ten seconds)"
-  ext_re="modifyClass\(\s*[\"'\`]component:(${resolver_alt})[\"'\`]|\{\{component \"(${resolver_alt})\""
-  [[ "$kind" == "core" || "$kind" == "plugin" ]] && ext_re="${ext_re}|\"${import_path}(\.g?[jt]s)?\""
-  [[ -n "$alias_alt" ]] && ext_re="${ext_re}|\"(${alias_alt})(\.g?[jt]s)?\"|\{\{(${alias_resolver_alt:-$resolver_name})[ }]"
+  ext_re="modifyClass\(\s*[\"'\`]component:(${resolver_alt})[\"'\`]|\{\{component [\"'](${resolver_alt})[\"']|\{\{#?(${resolver_alt})[ }]"
+  [[ "$kind" == "core" || "$kind" == "plugin" ]] && ext_re="${ext_re}|[\"']${import_path}(\.g?[jt]s)?[\"']"
+  [[ -n "$alias_alt" ]] && ext_re="${ext_re}|[\"'](${alias_alt})(\.g?[jt]s)?[\"']"
   [[ -n "$class_name" ]] && ext_re="${ext_re}|<${class_name}\b|extends ${class_name}\b|${class_name}\.extend\("
   external_hits="$(search -U "$ext_re" "${external_dirs[@]}")" || exit $?
   alias_hits="$(alias_usages "${external_dirs[@]}")" || exit $?

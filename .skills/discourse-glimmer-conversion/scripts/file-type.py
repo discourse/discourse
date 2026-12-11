@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The "file type" section of analyze.sh: the evidence for SKILL.md Step 1's .gjs/.gts rule.
+"""The "file type" section of analyze.sh: the evidence for the .gjs/.gts rule in SKILL.md ("Choose the file type").
 
 Usage: file-type.py CORE_DIR COMPONENT REL < call-site lines (path:line:text, as analyze.sh prints them)
 REL is the component's path relative to its repo, without the extension (analyze.sh's $rel).
