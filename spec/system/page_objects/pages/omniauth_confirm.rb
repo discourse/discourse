@@ -17,7 +17,10 @@ module PageObjects
       end
 
       def has_title_for_provider?(provider_name)
-        has_css?(".omniauth-confirm__title", text: "Log in with #{provider_name}")
+        has_css?(
+          ".omniauth-confirm__title",
+          text: I18n.t("login.omniauth_confirm_title", provider: provider_name),
+        )
       end
 
       def has_provider_info?(provider_name)
@@ -29,7 +32,7 @@ module PageObjects
       end
 
       def has_continue_button?
-        has_button?("Continue")
+        has_button?(I18n.t("login.omniauth_confirm_button"))
       end
 
       def click_continue

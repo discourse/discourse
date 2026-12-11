@@ -12,7 +12,7 @@ module PageObjects
 
       def report_illegal_content
         body.choose("radio_dsa_report")
-        footer.click_button("Continue")
+        footer.find(".flag-modal__continue").click
       end
 
       def has_no_selected_illegal_report?

@@ -9,7 +9,7 @@ module PageObjects
       end
 
       def click_manage_2fa_authentication
-        click_button "Manage Two-Factor Authentication"
+        click_button I18n.t("js.user.second_factor.enable")
         PageObjects::Modals::ConfirmSession.new
       end
 

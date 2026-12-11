@@ -9,7 +9,10 @@ module PageObjects
       end
 
       def click_filter_all
-        find(".select-kit-header", text: "All Events").click
+        find(
+          ".select-kit-header",
+          text: I18n.t("admin_js.admin.web_hooks.events.filter_status.all"),
+        ).click
       end
 
       def open_filter(current_option)
@@ -17,11 +20,17 @@ module PageObjects
       end
 
       def click_filter_delivered
-        find(".select-kit-row", text: "Delivered").click
+        find(
+          ".select-kit-row",
+          text: I18n.t("admin_js.admin.web_hooks.events.filter_status.successful"),
+        ).click
       end
 
       def click_filter_failed
-        find(".select-kit-row", text: "Failed").click
+        find(
+          ".select-kit-row",
+          text: I18n.t("admin_js.admin.web_hooks.events.filter_status.failed"),
+        ).click
       end
 
       def has_web_hook_event?(id)

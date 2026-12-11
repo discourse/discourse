@@ -17,7 +17,7 @@ module PageObjects
       end
 
       def request_email_code
-        click_button("Get email code")
+        click_button(I18n.t("js.dsa_notice.get_email_code"))
       end
 
       def fill_verification_code(code)
@@ -27,11 +27,11 @@ module PageObjects
       end
 
       def has_verified_email?
-        has_button?("Verified", disabled: true)
+        has_button?(I18n.t("js.dsa_notice.email_verified"), disabled: true)
       end
 
       def has_confirmation?
-        has_css?(".dsa-notice h1", text: "Report received")
+        has_css?(".dsa-notice h1", text: I18n.t("js.dsa_notice.received"))
       end
 
       def submit_report(content_url:, name:, explanation:)

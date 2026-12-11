@@ -58,7 +58,7 @@ module PageObjects
       end
 
       def click_bulk_actions
-        page.find("button", text: "Bulk actions").click
+        page.find("button", text: I18n.t("js.post_list.bulk.actions")).click
         self
       end
 
@@ -73,11 +73,7 @@ module PageObjects
       end
 
       def has_selected_count?(count)
-        if count == 1
-          page.has_content?("#{count} post selected")
-        else
-          page.has_content?("#{count} posts selected")
-        end
+        page.has_content?(I18n.t("js.post_list.bulk.selected", count: count))
       end
 
       def has_draft_selected?(index = 0)

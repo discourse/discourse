@@ -23,7 +23,10 @@ module PageObjects
       end
 
       def has_dsa_learn_more_link?(url)
-        has_css?("[role='tooltip'] a[href='#{url}'][target='_blank']", text: "Learn more…")
+        has_css?(
+          "[role='tooltip'] a[href='#{url}'][target='_blank']",
+          text: I18n.t("js.learn_more"),
+        )
       end
 
       def click_category_help
@@ -65,7 +68,7 @@ module PageObjects
       end
 
       def continue
-        within(full_modal_selector) { click_button("Continue", exact: true) }
+        within(full_modal_selector) { click_button(I18n.t("js.continue"), exact: true) }
       end
 
       def click_previous_step
@@ -73,19 +76,21 @@ module PageObjects
       end
 
       def has_disabled_continue?
-        within(full_modal_selector) { has_button?("Continue", exact: true, disabled: true) }
+        within(full_modal_selector) do
+          has_button?(I18n.t("js.continue"), exact: true, disabled: true)
+        end
       end
 
       def back
-        within(full_modal_selector) { click_button("Back", exact: true) }
+        within(full_modal_selector) { click_button(I18n.t("js.back_button"), exact: true) }
       end
 
       def has_cancel_button?
-        within(full_modal_selector) { has_button?("Cancel", exact: true) }
+        within(full_modal_selector) { has_button?(I18n.t("js.cancel"), exact: true) }
       end
 
       def has_no_cancel_button?
-        within(full_modal_selector) { has_no_button?("Cancel", exact: true) }
+        within(full_modal_selector) { has_no_button?(I18n.t("js.cancel"), exact: true) }
       end
 
       def has_disabled_button?(label)

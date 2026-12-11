@@ -28,7 +28,7 @@ module PageObjects
       end
 
       def has_no_back_to_all_reports?
-        has_no_link?("Back to all reports")
+        has_no_link?(I18n.t("admin_js.admin.reports.back"))
       end
 
       def go_back

@@ -116,11 +116,11 @@ module PageObjects
       end
 
       def has_disabled_save?
-        find_button("Save", disabled: true)
+        find_button(I18n.t("js.sidebar.sections.custom.save"), disabled: true)
       end
 
       def has_enabled_save?
-        find_button("Save", disabled: false)
+        find_button(I18n.t("js.sidebar.sections.custom.save"), disabled: false)
       end
 
       def has_localization_controls?
@@ -185,7 +185,10 @@ module PageObjects
       end
 
       def has_section_links_label?
-        page.has_css?(".sidebar-section-form__links-label", text: "Section links")
+        page.has_css?(
+          ".sidebar-section-form__links-label",
+          text: I18n.t("js.sidebar.sections.custom.links.title"),
+        )
       end
 
       def has_section_name?(name)

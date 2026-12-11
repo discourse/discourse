@@ -13,7 +13,10 @@ module PageObjects
       end
 
       def find_badge_row_by_granter(granter)
-        user_badges_table.find(:table_row, { "Granted By" => "#{granter.username}" })
+        user_badges_table.find(
+          :table_row,
+          { I18n.t("admin_js.admin.badges.granted_by") => "#{granter.username}" },
+        )
       end
     end
   end
