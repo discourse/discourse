@@ -644,7 +644,7 @@ export default class ProsemirrorTextManipulation implements TextManipulation {
 
         if (uploadingTextMatch && uploadingTextMatch[0]) {
           const pattern = new RegExp(
-            uploadingTextMatch[0].trim() + "\\s?: ([^…]+)"
+            uploadingTextMatch[0].trim() + "\\s?: ([^…]+?)\\s?…"
           );
           const match = node.attrs.alt.match(pattern);
 

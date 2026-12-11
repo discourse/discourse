@@ -23,6 +23,7 @@ import trailingParagraph from "discourse/static/prosemirror/extensions/trailing-
 import uploadPlaceholder from "discourse/static/prosemirror/extensions/upload-placeholder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { testMarkdown } from "discourse/tests/helpers/rich-editor-helper";
+import I18n from "discourse-i18n";
 
 module("Integration | Component | ProsemirrorEditor", function (hooks) {
   setupRenderingTest(hooks);
@@ -85,6 +86,46 @@ module("Integration | Component | ProsemirrorEditor", function (hooks) {
     assert
       .dom(".ProseMirror strong")
       .exists("it renders the strong markdown as HTML");
+  });
+
+  test("auto-grids image placeholders when the uploading text has a space before the ellipsis", async function (assert) {
+    const translations = I18n.translations[I18n.locale].js;
+    const uploadingFilename = translations.uploading_filename;
+    translations.uploading_filename = "Uploading: %{filename} …";
+
+    try {
+      withPluginApi((api) => {
+        api.registerRichEditorExtension(grid);
+        api.registerRichEditorExtension(image);
+      });
+
+      let textManipulation;
+      const handleSetup = (value) => {
+        textManipulation = value;
+      };
+
+      await render(
+        <template><ProsemirrorEditor @onSetup={{handleSetup}} /></template>
+      );
+
+      const files = [1, 2, 3].map((number) => ({
+        id: `image-${number}`,
+        name: `image ${number}.png`,
+        data: new File(["image"], `image ${number}.png`, {
+          type: "image/png",
+        }),
+      }));
+
+      files.forEach((file) => textManipulation.placeholder.insert(file));
+      textManipulation.autoGridImages(files.map((file) => file.name));
+      await settled();
+
+      assert
+        .dom(".composer-image-grid")
+        .exists({ count: 1 }, "the image placeholders are wrapped in a grid");
+    } finally {
+      translations.uploading_filename = uploadingFilename;
+    }
   });
 
   test("auto-grids image filenames using generic placeholders", async function (assert) {
