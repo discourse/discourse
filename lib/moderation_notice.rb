@@ -40,6 +40,10 @@ class ModerationNotice
 
     I18n.with_locale(locale) do
       content = I18n.t("flag_reasons.removal.#{content_type}") if content_type
+      if content_type && !flag_type
+        return { flag_reason: I18n.t("flag_reasons.removal.unspecified", content:) }
+      end
+
       reason =
         I18n.t(
           "#{prefix}.#{flag_type}",
@@ -48,7 +52,6 @@ class ModerationNotice
           content:,
         )
       return { flag_reason: reason } if reason || !content_type
-      return { flag_reason: I18n.t("flag_reasons.removal.unspecified", content:) } unless flag_type
 
       {
         flag_reason:

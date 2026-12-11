@@ -172,6 +172,27 @@ module ReviewableActionBuilder
 
   private
 
+  def notify_content_removal(performed_by:, args:, user:, message_type:, content_type:)
+    return unless performed_by.human? && performed_by.staff?
+    return if args[:decision_automation] == :full || user.blank?
+
+    message_options = yield
+    return unless message_options
+
+    ModerationNotice.enqueue(
+      user:,
+      message_type:,
+      content_type:,
+      post_action_type_id: reviewable_scores.order(created_at: :desc).first&.reviewable_score_type,
+      message_options: {
+        **message_options,
+        **Dsa::AppealInstructions.message_options,
+        community_rule: Dsa::ModerationGuideline.selected_rule(args[:dsa_classification]),
+        from_system: true,
+      },
+    )
+  end
+
   def moderation_action(performed_by:, args:)
     ReviewableModerationActions.new(
       post:,

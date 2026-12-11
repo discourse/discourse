@@ -149,28 +149,18 @@ class ReviewablePostVotingComment < Reviewable
   private
 
   def notify_comment_removal(performed_by:, args:)
-    return unless performed_by.human? && performed_by.staff?
-    return if args[:decision_automation] == :full
-
-    user = comment_creator
-    return if user.blank?
-
-    context_topic = post&.topic || topic || Post.with_deleted.find_by(id: comment.post_id)&.topic
-    return if context_topic.blank? || context_topic.trashed?
-
-    ModerationNotice.enqueue(
-      user:,
+    notify_content_removal(
+      performed_by:,
+      args:,
+      user: comment_creator,
       message_type: "flagged_voting_comment_removed",
       content_type: :comment,
-      post_action_type_id: reviewable_scores.order(created_at: :desc).first&.reviewable_score_type,
-      message_options: {
-        **Dsa::AppealInstructions.message_options,
-        community_rule: Dsa::ModerationGuideline.selected_rule(args[:dsa_classification]),
-        from_system: true,
-        flagged_post_raw_content: comment.raw,
-        context_url: post&.full_url || context_topic.url,
-      },
-    )
+    ) do
+      context_topic = post&.topic || topic || Post.with_deleted.find_by(id: comment.post_id)&.topic
+      next if context_topic.blank? || context_topic.trashed?
+
+      { flagged_post_raw_content: comment.raw, context_url: post&.full_url || context_topic.url }
+    end
   end
 
   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
