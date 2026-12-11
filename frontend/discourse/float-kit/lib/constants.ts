@@ -299,6 +299,15 @@ export interface MenuOptions extends TooltipOptions {
 
   /** Whether to set the content's width to the trigger's width. */
   matchTriggerWidth: boolean;
+
+  /** Whether to cap the content's height at the room left on the side it opens on. */
+  constrainHeightToViewport: boolean;
+
+  /**
+   * Whether to shift the float along its side to keep it on screen. A float too tall for its
+   * side is then pushed back over its trigger, so a float that caps its height turns this off.
+   */
+  crossAxisShift: boolean;
 }
 
 /** One action button rendered by the default toast. */
@@ -494,6 +503,8 @@ export const MENU: { options: MenuOptions; portalOutletId: string } = {
     class: null,
     matchTriggerMinWidth: false,
     matchTriggerWidth: false,
+    constrainHeightToViewport: false,
+    crossAxisShift: true,
     portalOutletElement: null,
   },
   portalOutletId: "d-menu-portal-outlet",

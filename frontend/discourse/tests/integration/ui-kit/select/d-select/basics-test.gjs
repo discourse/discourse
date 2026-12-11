@@ -759,6 +759,46 @@ module(
       }
     });
 
+    test("a panel with room on no side shrinks to fit below its trigger instead of covering it", async function (assert) {
+      const options = Array.from({ length: 200 }, (_, index) => ({
+        id: index,
+        name: `Option ${index}`,
+      }));
+      // Lift the height caps so the panel is taller than the room above and below the trigger,
+      // and widen the trigger so the panel has no room beside it either.
+      const fixture = document.querySelector("#ember-testing");
+      fixture.style.setProperty("--d-select-list-max-height", "2000px");
+      fixture.style.setProperty("--d-select-panel-max-height", "2000px");
+
+      try {
+        await render(
+          <template>
+            <div style="height: 160px"></div>
+            <DSelect style="width: 1800px" @options={{options}} />
+          </template>
+        );
+        await click("[role='combobox']");
+
+        const trigger = find(".d-select__trigger").getBoundingClientRect();
+        const panel = find("[data-placement]").getBoundingClientRect();
+        const bounds = document
+          .querySelector("#ember-testing-container")
+          .getBoundingClientRect();
+        // Below the trigger has the most room, so the panel goes there.
+        assert.true(
+          panel.top >= trigger.bottom,
+          `the panel (${panel.top}) starts below the trigger (${trigger.bottom})`
+        );
+        assert.true(
+          panel.bottom <= bounds.bottom + 1,
+          `the panel (${panel.bottom}) ends within the visible area (${bounds.bottom})`
+        );
+      } finally {
+        fixture.style.removeProperty("--d-select-list-max-height");
+        fixture.style.removeProperty("--d-select-panel-max-height");
+      }
+    });
+
     test("@menuGroupIdentifier closes another open menu of the group", async function (assert) {
       await render(
         <template>

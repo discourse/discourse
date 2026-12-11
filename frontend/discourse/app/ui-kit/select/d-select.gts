@@ -812,8 +812,12 @@ export default class DSelect extends Component<DSelectSignature> {
       ...attributes
       @ariaLabel={{this.presenter.ariaLabelText}}
       @ariaLabelledBy={{this.presenter.ariaLabelledBy}}
+      {{! Where no side has room for the panel, it shrinks to the room on its side, and only
+        its list scrolls, rather than being pushed back over the trigger. }}
+      @constrainHeightToViewport={{true}}
       @contentClass={{this.contentClass}}
       @contentRole={{this.presenter.panelContentRole}}
+      @crossAxisShift={{false}}
       {{! DMenu only vetoes its own trigger open; keyboard opens and edits check isLocked
         themselves. }}
       @disabled={{this.presenter.isLocked}}

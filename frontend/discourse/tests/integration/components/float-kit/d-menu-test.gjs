@@ -810,6 +810,53 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.dom(".fk-d-menu").hasStyle({ maxWidth: "20px" });
   });
 
+  test("@constrainHeightToViewport caps the content at the room on its side", async function (assert) {
+    await render(
+      <template>
+        <DMenu
+          @constrainHeightToViewport={{true}}
+          @inline={{true}}
+          @label="label"
+        >
+          <:content><div style="height: 3000px"></div></:content>
+        </DMenu>
+      </template>
+    );
+    await open();
+
+    assert.true(
+      find(".fk-d-menu__inner-content").style.maxHeight.endsWith("px"),
+      "the content gets a pixel height cap"
+    );
+  });
+
+  test("@crossAxisShift={{false}} keeps a menu too tall for its side off its trigger", async function (assert) {
+    // Only below is allowed, so the menu can't flip to a side with more room.
+    const below = ["bottom-start"];
+    await render(
+      <template>
+        <div style="height: 160px"></div>
+        <DMenu
+          @crossAxisShift={{false}}
+          @fallbackPlacements={{below}}
+          @inline={{true}}
+          @label="label"
+          @placement="bottom-start"
+        >
+          <:content><div style="height: 3000px"></div></:content>
+        </DMenu>
+      </template>
+    );
+    await open();
+
+    const trigger = find(".fk-d-menu__trigger").getBoundingClientRect();
+    const menu = find(".fk-d-menu").getBoundingClientRect();
+    assert.true(
+      menu.top >= trigger.bottom,
+      `the menu (${menu.top}) starts below the trigger (${trigger.bottom})`
+    );
+  });
+
   test("applies position", async function (assert) {
     await render(
       <template><DMenu @inline={{true}} @label="label" /></template>
