@@ -13,12 +13,6 @@ export default class FKControlCalendar extends FKBaseControl {
     return `${this.args.field.name}-container`;
   }
 
-  get date() {
-    return this.args.field.value
-      ? moment(this.args.field.value).format("YYYY-MM-DD")
-      : null;
-  }
-
   get time() {
     return this.args.field.value
       ? moment(this.args.field.value).format("HH:mm")
@@ -71,7 +65,7 @@ export default class FKControlCalendar extends FKBaseControl {
 
   @action
   formatForInput(date) {
-    return moment(date).format("YYYY-MM-DD");
+    return date ? moment(date).format("YYYY-MM-DD") : null;
   }
 
   <template>
@@ -99,7 +93,7 @@ export default class FKControlCalendar extends FKBaseControl {
         min={{this.formatForInput this.minDate}}
         name={{@field.name}}
         type="date"
-        value={{this.date}}
+        value={{this.formatForInput @field.value}}
         {{on "change" (withEventValue this.setDate)}}
       />
     {{/if}}

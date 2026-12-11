@@ -95,6 +95,8 @@ module(
 
       assert.dom(".date-picker-container").doesNotExist();
       assert.dom(".form-kit__control-date").exists();
+      assert.dom(".form-kit__control-date").doesNotHaveAttribute("min");
+      assert.dom(".form-kit__control-date").doesNotHaveAttribute("max");
     });
 
     test("native date input shows the field value", async function (assert) {
