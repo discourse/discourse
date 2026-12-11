@@ -1394,8 +1394,12 @@ module(
       }
     });
 
-    test("dropping back below @minChars restores the keep-typing hint", async function (assert) {
-      const load = () => ITEMS;
+    test("dropping back below @minChars restores the keep-typing hint without asking the source", async function (assert) {
+      const asked = [];
+      const load = (filter) => {
+        asked.push(filter);
+        return ITEMS;
+      };
 
       await render(
         <template>
@@ -1419,6 +1423,11 @@ module(
       assert
         .dom(".d-select__min-chars")
         .exists("and restores the keep-typing hint");
+      assert.deepEqual(
+        asked,
+        ["app"],
+        "the source is never asked for the short query"
+      );
     });
 
     test("@minChars below 2 asserts, since a one-character minimum is no minimum", async function (assert) {

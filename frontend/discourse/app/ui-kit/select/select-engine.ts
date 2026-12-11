@@ -1177,6 +1177,7 @@ export default class SelectEngine {
     this.#state.filter = filter;
     if (
       opts.listShown &&
+      !this.belowMinChars &&
       this.answersSynchronously &&
       this.filterDebounceDelay === 0
     ) {
