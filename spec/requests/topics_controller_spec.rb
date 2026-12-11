@@ -5942,6 +5942,57 @@ RSpec.describe TopicsController do
         expect(topic_by_name.reload.tags).to include(tag_by_name)
       end
 
+      it "preserves existing tags when a normalized append exceeds the topic limit" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.max_tags_per_topic = 1
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        appended_tag = Fabricate(:tag, name: "red-blue")
+        kept_tag = Fabricate(:tag, name: "kept")
+        target_topic = Fabricate(:topic_with_op, user: user, tags: [kept_tag])
+
+        put "/topics/bulk.json",
+            params: {
+              topic_ids: [target_topic.id],
+              operation: {
+                type: "append_tags",
+                tags: ["red  blue"],
+              },
+            },
+            as: :json
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["topic_ids"]).to be_empty
+        expect(response.parsed_body["errors"]).to include(
+          I18n.t("tags.too_many_tags_for_topic", count: 1),
+        )
+        expect(target_topic.reload.tags).to contain_exactly(kept_tag)
+        expect(appended_tag.reload.topic_count).to eq(0)
+      end
+
+      it "allows a normalized duplicate append at the topic limit" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.max_tags_per_topic = 1
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        kept_tag = Fabricate(:tag, name: "red-blue")
+        target_topic = Fabricate(:topic_with_op, user: user, tags: [kept_tag])
+
+        put "/topics/bulk.json",
+            params: {
+              topic_ids: [target_topic.id],
+              operation: {
+                type: "append_tags",
+                tags: ["red  blue"],
+              },
+            },
+            as: :json
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["errors"]).to be_blank
+        expect(target_topic.reload.tags).to contain_exactly(kept_tag)
+      end
+
       it "manages tags with add, remove, replace and remove_all_tags" do
         SiteSetting.tagging_enabled = true
         SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]

@@ -357,6 +357,11 @@ class TopicsBulkAction
 
     topics_with_tags.each do |t|
       merged = t.tags.map(&:name) | tags
+      if DiscourseTagging.tags_for_saving(merged, guardian, unlimited: true).size >
+           SiteSetting.max_tags_per_topic
+        @errors[I18n.t("tags.too_many_tags_for_topic", count: SiteSetting.max_tags_per_topic)] += 1
+        next
+      end
       apply_tag_revision(t, merged)
     end
   end
