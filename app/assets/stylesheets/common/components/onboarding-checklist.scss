@@ -1,0 +1,148 @@
+.onboarding-checklist {
+  box-sizing: border-box;
+  position: relative;
+  border-radius: var(--d-border-radius);
+  border: 1px solid var(--content-border-color);
+  overflow: hidden;
+  container: onboarding-checklist / inline-size;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: min-content;
+    padding-inline-start: var(--space-4);
+    background: var(--background-color, var(--primary-100));
+  }
+
+  &__header-text {
+    display: flex;
+    flex-flow: row wrap;
+    gap: 0 var(--space-4);
+    align-items: center;
+    min-width: 0;
+  }
+
+  &__header-actions {
+    flex-shrink: 0;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: inherit;
+    font-weight: 600;
+    line-height: inherit;
+  }
+
+  &__title-icon {
+    margin-inline-end: var(--space-2);
+    font-size: var(--font-down-1);
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.onboarding-step {
+  display: flex;
+  flex-direction: row;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--content-border-color);
+  gap: var(--space-4);
+  align-items: center;
+  text-align: start;
+
+  // the sidebar changes how much room the card gets, so stack on the
+  // card's own width rather than the viewport's
+  @container onboarding-checklist (width < 48rem) {
+    display: grid;
+    gap: 0;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "text action" "description action";
+    padding: var(--space-2);
+  }
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:first-child {
+    border-top: 1px solid var(--content-border-color);
+  }
+
+  &__checkbox {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+
+    @container onboarding-checklist (width < 48rem) {
+      display: block;
+      justify-self: baseline;
+    }
+  }
+
+  &__checkbox-icon {
+    font-size: var(--font-down-1);
+
+    &.--completed {
+      color: var(--success);
+    }
+  }
+
+  &__toggle {
+    margin-inline-start: calc(var(--space-2) * -1);
+    padding: var(--space-2);
+    font-size: var(--font-down-1);
+
+    &.--completed {
+      --d-button-transparent-icon-color: var(--success);
+    }
+  }
+
+  &__title {
+    font-weight: 600;
+    font-size: var(--font-down-1);
+    overflow-wrap: anywhere;
+
+    @container onboarding-checklist (width < 48rem) {
+      grid-area: text;
+    }
+  }
+
+  &__description {
+    font-size: var(--font-down-1);
+    color: var(--primary-700);
+    overflow-wrap: anywhere;
+
+    @container onboarding-checklist (width < 48rem) {
+      grid-area: description;
+      justify-self: baseline;
+    }
+  }
+
+  &__action {
+    --d-button-transparent-text-color: var(--tertiary);
+    margin-inline-start: auto;
+
+    @container onboarding-checklist (width < 48rem) {
+      grid-area: action;
+      margin-inline-start: 0;
+    }
+  }
+
+  &__action .btn-link {
+    font-weight: 600;
+
+    &.--completed {
+      --d-button-transparent-text-color: var(--primary-medium);
+      font-weight: 400;
+    }
+
+    &.--completed:hover {
+      --d-button-transparent-text-color--hover: var(--primary-high);
+    }
+  }
+}

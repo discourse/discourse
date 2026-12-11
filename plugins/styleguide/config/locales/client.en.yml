@@ -503,6 +503,14 @@ en:
           keyboard_gate_description: "A shortcut is noise on a phone. `capabilities.hasKeyboard` infers a physical keyboard from a fine primary pointer, or from a keydown an on-screen keyboard never sends, and `DShortcut` draws and announces nothing without it. `@always` opts out, for surfaces that exist to document the keys."
           keyboard_gate_try_this: "Open this page on a phone: the default chip disappears while the `@always` one stays. Pair a keyboard and press a modifier key, and the default chip appears without a reload."
           keyboard_gate_note: "Every shortcut on the site is gated except the keyboard shortcuts help modal and this page."
+        confetti:
+          title: "Confetti"
+          description: "DConfetti is a single burst of confetti that marks something the user just achieved. Render it at the moment of the achievement; it plays once and leaves nothing visible behind."
+          burst_example: "A burst"
+          burst_description: "The burst spreads from the centre of the nearest positioned ancestor. Give it a class to move its origin."
+          burst_try_this: "Press the button, then turn on reduced motion in your system settings and press it again: nothing is drawn."
+          burst_note: "The burst is decorative. It is hidden from assistive technology, so announce the achievement in text as well."
+          celebrate: "Celebrate"
         pill:
           title: "Pill"
           description: "DPill is a short label on a tinted background, set beside other content: a relative day next to a time, a note on a category, how soon an event starts. One look for all of them, so pills read the same wherever they appear."

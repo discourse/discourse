@@ -45,6 +45,7 @@ RSpec.describe "Styleguide Smoke Test" do
       },
       { href: "/atoms/topic-link", title: "Topic Link and Status", body: ".topic-status.--closed" },
       { href: "/atoms/pill", title: "Pill", body: ".d-pill" },
+      { href: "/atoms/confetti", title: "Confetti", body: ".styleguide-confetti" },
       {
         href: "/atoms/segmented-control",
         title: "Segmented Control (Button toggle group)",

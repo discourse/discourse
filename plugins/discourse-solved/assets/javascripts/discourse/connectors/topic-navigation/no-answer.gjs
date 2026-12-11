@@ -5,12 +5,12 @@ import { service } from "@ember/service";
 import TopicNavigationPopup from "discourse/components/topic-navigation-popup";
 import { isTesting } from "discourse/lib/environment";
 import discourseLater from "discourse/lib/later";
+import DConfetti from "discourse/ui-kit/d-confetti";
 import { i18n } from "discourse-i18n";
 
 const ONE_WEEK = 7 * 24 * 60 * 60 * 1000; // milliseconds
 const MAX_DURATION_WITH_NO_ANSWER = ONE_WEEK;
 const DISPLAY_DELAY = isTesting() ? 0 : 2000;
-const CONFETTI_PARTICLE_COUNT = 50;
 
 export default class NoAnswer extends Component {
   static shouldRender(args, context) {
@@ -69,30 +69,19 @@ export default class NoAnswer extends Component {
     );
   }
 
-  get confettiParticles() {
-    return Array.from({ length: CONFETTI_PARTICLE_COUNT }, (_, i) => i);
-  }
-
   hidePopup() {
     if (!this.show) {
       return;
     }
 
     this.show = false;
-
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      this.showConfetti = true;
-    }
+    this.showConfetti = true;
   }
 
   <template>
     <div class="topic-navigation-outlet no-answer" ...attributes>
       {{#if this.showConfetti}}
-        <div class="solved-confetti">
-          {{#each this.confettiParticles}}
-            <div class="solved-confetti-particle"></div>
-          {{/each}}
-        </div>
+        <DConfetti class="solved-confetti" />
       {{/if}}
       {{#if this.show}}
         <TopicNavigationPopup

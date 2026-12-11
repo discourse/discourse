@@ -1,13 +1,15 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { ajax } from "discourse/lib/ajax";
+import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { i18n } from "discourse-i18n";
 import MemberOnboardingChannelChooser from "./member-onboarding-channel-chooser.js";
 
 export default class MemberOnboardingChannelDestination extends Component {
-  @tracked _channel = null;
+  @service chatApi;
+
+  #channel = tracked(null);
 
   constructor() {
     super(...arguments);
@@ -15,8 +17,8 @@ export default class MemberOnboardingChannelDestination extends Component {
   }
 
   get content() {
-    return this.selectedId && this._channel?.id === this.selectedId
-      ? [this._channel]
+    return this.selectedId && this.#channel.value?.id === this.selectedId
+      ? [this.#channel.value]
       : [];
   }
 
@@ -29,7 +31,7 @@ export default class MemberOnboardingChannelDestination extends Component {
 
   @action
   selectChannel(id, channel) {
-    this._channel = channel;
+    this.#channel.value = channel;
     this.args.onChange(id ? `/chat/c/${channel.slug || "-"}/${id}` : "");
   }
 
@@ -39,9 +41,9 @@ export default class MemberOnboardingChannelDestination extends Component {
       return;
     }
     try {
-      const { channel } = await ajax(`/chat/api/channels/${id}`);
+      const { channel } = await this.chatApi.channel(id);
       if (!this.isDestroying && this.selectedId === id) {
-        this._channel = channel;
+        this.#channel.value = channel;
       }
     } catch (error) {
       popupAjaxError(error);

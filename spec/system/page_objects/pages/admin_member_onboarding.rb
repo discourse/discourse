@@ -10,7 +10,7 @@ module PageObjects
 
       def add_suggestion(title)
         within(".admin-member-onboarding__suggestion", text: title) do
-          click_button("Add", exact: true)
+          click_button("Add to checklist", exact: true)
         end
       end
 
@@ -30,14 +30,11 @@ module PageObjects
       end
 
       def editor
-        PageObjects::Components::FormKit.new(".admin-member-onboarding__editor")
+        PageObjects::Components::FormKit.new(".admin-member-onboarding-item-form .form-kit")
       end
 
       def start_item
-        if has_css?(".d-page-subheader [data-trigger]", wait: 0)
-          find(".d-page-subheader [data-trigger]").click
-        end
-        click_button("Add checklist item")
+        find(".admin-member-onboarding__header-add-item").click
       end
 
       def add_item(title, destination: :profile)
@@ -55,7 +52,7 @@ module PageObjects
 
       def has_saved_item?(title)
         has_css?(".admin-member-onboarding__items .admin-member-onboarding__item", text: title) &&
-          has_no_css?(".admin-member-onboarding__editor")
+          has_no_css?(".admin-member-onboarding-item-form")
       end
 
       def has_checklist_row?(title, description)
@@ -63,18 +60,17 @@ module PageObjects
           ".admin-member-onboarding__items .admin-member-onboarding__row",
           text: title,
         ) do |row|
-          row.has_css?("strong", text: title) && row.has_css?("p", text: description) &&
+          row.has_css?(".admin-member-onboarding__item-title", text: title) &&
+            row.has_css?(".admin-member-onboarding__item-description", text: description) &&
             row.has_button?("Edit") && row.has_css?(".d-reorderable-list__handle") &&
             row.has_css?(".d-reorderable-list__remove")
         end
       end
 
       def has_preview_row?(title, description, button, path)
-        has_css?(
-          ".admin-member-onboarding__preview .member-onboarding-checklist__item",
-          text: title,
-        ) do |row|
-          row.has_css?("strong", text: title) && row.has_css?("p", text: description) &&
+        has_css?(".admin-member-onboarding__preview .onboarding-step", text: title) do |row|
+          row.has_css?(".onboarding-step__title", text: title) &&
+            row.has_css?(".onboarding-step__description", text: description) &&
             row.has_button?(title, exact: true) && row.has_link?(button, href: path) &&
             row.has_no_button?("Edit") &&
             row.has_no_css?(".d-reorderable-list__handle, .d-reorderable-list__remove")
@@ -83,8 +79,9 @@ module PageObjects
 
       def has_suggestion_row?(title, description)
         has_css?(".admin-member-onboarding__suggestion", text: title) do |row|
-          row.has_css?("strong", text: title) && row.has_css?("p", text: description) &&
-            row.has_button?("Add", exact: true) && row.has_no_button?("Edit") &&
+          row.has_css?(".admin-member-onboarding__item-title", text: title) &&
+            row.has_css?(".admin-member-onboarding__item-description", text: description) &&
+            row.has_button?("Add to checklist", exact: true) && row.has_no_button?("Edit") &&
             row.has_no_css?(".d-reorderable-list__handle, .d-reorderable-list__remove")
         end
       end
@@ -106,29 +103,27 @@ module PageObjects
         )
       end
 
-      def cancel_editor
-        within(".admin-member-onboarding-editor") { click_button("Cancel", exact: true) }
+      def leave_item_form
+        find(".back-button").click
       end
 
-      def close_editor_with_escape
-        find(".admin-member-onboarding-editor input[name='title']").send_keys(:escape)
-      end
-
-      def has_item_modal?(title)
-        has_css?(".admin-member-onboarding-editor .d-modal__title", text: title) &&
-          has_button?("Save item", exact: true)
+      def has_item_form?(title)
+        has_css?(
+          ".admin-member-onboarding-item-form .admin-config-area-card__title",
+          text: title,
+        ) && has_button?("Save item", exact: true)
       end
 
       def has_destination_field?(label)
         has_css?(
-          ".admin-member-onboarding__editor .form-kit__field label",
+          ".admin-member-onboarding-item-form .form-kit__field label",
           text: label,
           exact_text: true,
         )
       end
 
       def destination_chooser
-        PageObjects::Components::SelectKit.new(".admin-member-onboarding__editor .select-kit")
+        PageObjects::Components::SelectKit.new(".admin-member-onboarding-item-form .select-kit")
       end
 
       def choose_destination(name)
@@ -159,11 +154,11 @@ module PageObjects
       end
 
       def has_selected_destination?(name)
-        has_css?(".admin-member-onboarding__editor .select-kit-header", text: name)
+        has_css?(".admin-member-onboarding-item-form .select-kit-header", text: name)
       end
 
       def has_destination_error?
-        has_css?(".admin-member-onboarding__editor .form-kit__errors")
+        has_css?(".admin-member-onboarding-item-form .form-kit__errors")
       end
 
       def reset_preview

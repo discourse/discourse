@@ -7475,7 +7475,8 @@ en:
           suggestions: "Suggested items"
           suggestions_description: "Add suggested items to your checklist. A suggested item you remove comes back here."
           suggestions_empty: "All suggested items are in the checklist."
-          add: "Add"
+          add_suggestion: "Add to checklist"
+          back: "Back to member onboarding"
           fields:
             title: "Title"
             description: "Description"

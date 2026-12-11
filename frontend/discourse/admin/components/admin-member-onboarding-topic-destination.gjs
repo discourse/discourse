@@ -7,7 +7,7 @@ import TopicChooser from "discourse/select-kit/components/topic-chooser";
 import { i18n } from "discourse-i18n";
 
 export default class AdminMemberOnboardingTopicDestination extends Component {
-  @tracked _topic = null;
+  #topic = tracked(null);
 
   constructor() {
     super(...arguments);
@@ -15,8 +15,8 @@ export default class AdminMemberOnboardingTopicDestination extends Component {
   }
 
   get content() {
-    return this.selectedId && this._topic?.id === this.selectedId
-      ? [this._topic]
+    return this.selectedId && this.#topic.value?.id === this.selectedId
+      ? [this.#topic.value]
       : [];
   }
 
@@ -29,7 +29,7 @@ export default class AdminMemberOnboardingTopicDestination extends Component {
 
   @action
   selectTopic(id, topic) {
-    this._topic = topic;
+    this.#topic.value = topic;
     this.args.onChange(id ? `/t/${topic.slug || "-"}/${id}` : "");
   }
 
@@ -41,7 +41,7 @@ export default class AdminMemberOnboardingTopicDestination extends Component {
     try {
       const topic = await Topic.find(id, {});
       if (!this.isDestroying && this.selectedId === id) {
-        this._topic = topic;
+        this.#topic.value = topic;
       }
     } catch (error) {
       popupAjaxError(error);

@@ -215,7 +215,7 @@ export interface UserApiKey {
 export interface MemberOnboardingChecklistItem {
   id: number;
   title: string;
-  description: string;
+  description: string | null;
   link_type: string;
   url: string;
   button_text: string;

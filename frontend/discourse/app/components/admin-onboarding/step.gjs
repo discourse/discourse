@@ -2,13 +2,13 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import OnboardingChecklistStep from "discourse/components/onboarding-checklist/step";
 import {
   completeOnboardingStep,
   isOnboardingStepCompleted,
 } from "discourse/lib/admin-onboarding";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 export default class OnboardingStep extends Component {
@@ -41,10 +41,6 @@ export default class OnboardingStep extends Component {
 
   get name() {
     return this.constructor.name;
-  }
-
-  get checkboxIcon() {
-    return this.completed ? "circle-check" : "far-circle";
   }
 
   get title() {
@@ -88,34 +84,22 @@ export default class OnboardingStep extends Component {
   }
 
   <template>
-    <div class="onboarding-step" id={{this.name}}>
-      <div class="onboarding-step__checkbox">
-        {{~dIcon
-          this.checkboxIcon
-          class=(dConcatClass
-            "onboarding-step__checkbox-icon" (if this.completed "--completed")
-          )
+    <OnboardingChecklistStep
+      id={{this.name}}
+      @completed={{this.completed}}
+      @description={{this.description}}
+      @title={{this.title}}
+    >
+      <DButton
+        class={{dConcatClass
+          "btn-transparent btn-small btn-link"
+          (if this.completed "--completed")
         }}
-        <span class="onboarding-step__title">{{this.title}}</span>
-
-      </div>
-
-      <div class="onboarding-step__description">
-        {{this.description}}
-      </div>
-      <div class="onboarding-step__action">
-        <DButton
-          class={{dConcatClass
-            "btn-transparent btn-small btn-link"
-            (if this.completed "--completed")
-          }}
-          @action={{this.performAction}}
-          @label={{this.buttonLabel}}
-          {{on "pointerenter" this.prefetch}}
-          {{on "focus" this.prefetch}}
-        />
-
-      </div>
-    </div>
+        @action={{this.performAction}}
+        @label={{this.buttonLabel}}
+        {{on "pointerenter" this.prefetch}}
+        {{on "focus" this.prefetch}}
+      />
+    </OnboardingChecklistStep>
   </template>
 }

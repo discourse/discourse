@@ -540,6 +540,8 @@ Discourse::Application.routes.draw do
         get "/welcome-banner/themes-with-setting" => "welcome_banner#themes_with_setting"
         get "/welcome-banner" => "welcome_banner#index"
         get "/member-onboarding" => "member_onboarding#show"
+        get "/member-onboarding/new" => "member_onboarding#show"
+        get "/member-onboarding/:id" => "member_onboarding#show", :constraints => { id: /\d+/ }
         put "/member-onboarding" => "member_onboarding#update"
         put "/logo" => "logo#update"
         put "/fonts" => "fonts#update"

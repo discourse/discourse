@@ -1,10 +1,10 @@
-import { ajax } from "discourse/lib/ajax";
+import MemberOnboardingConfiguration from "discourse/admin/lib/member-onboarding-configuration";
 import DiscourseRoute from "discourse/routes/discourse";
 import { i18n } from "discourse-i18n";
 
 export default class AdminConfigMemberOnboardingRoute extends DiscourseRoute {
   model() {
-    return ajax("/admin/config/member-onboarding.json");
+    return MemberOnboardingConfiguration.load();
   }
 
   titleToken() {

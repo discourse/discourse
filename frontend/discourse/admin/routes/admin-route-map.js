@@ -410,7 +410,14 @@ export default function () {
           this.route("settings", { path: "/" });
         });
         this.route("adminWelcomeBanner", { path: "/welcome-banner" });
-        this.route("memberOnboarding", { path: "/member-onboarding" });
+        this.route(
+          "memberOnboarding",
+          { path: "/member-onboarding" },
+          function () {
+            this.route("new");
+            this.route("edit", { path: "/:item_id" });
+          }
+        );
         this.route("navigation", function () {
           this.route("settings", { path: "/" });
         });

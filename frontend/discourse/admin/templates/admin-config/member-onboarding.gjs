@@ -1,4 +1,3 @@
-import AdminMemberOnboarding from "discourse/admin/components/admin-member-onboarding";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import { i18n } from "discourse-i18n";
@@ -19,11 +18,17 @@ export default <template>
           @path="/admin/config/member-onboarding"
         />
       </:breadcrumbs>
+      <:actions as |actions|>
+        <actions.Primary
+          class="admin-member-onboarding__header-add-item"
+          @disabled={{@model.full}}
+          @label="admin.config.member_onboarding.add_item"
+          @route="adminConfig.memberOnboarding.new"
+        />
+      </:actions>
     </DPageHeader>
-    <div class="admin-config-area">
-      <div class="admin-config-area__primary-content">
-        <AdminMemberOnboarding @model={{@model}} />
-      </div>
+    <div class="admin-container admin-config-page__main-area">
+      {{outlet}}
     </div>
   </div>
 </template>

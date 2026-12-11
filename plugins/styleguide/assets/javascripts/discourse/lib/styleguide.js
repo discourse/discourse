@@ -12,6 +12,7 @@ import topicLink from "../components/sections/atoms/10-topic-link-status.gjs";
 import shortcut from "../components/sections/atoms/11-shortcut.gjs";
 import designVariables from "../components/sections/atoms/12-design-variables.gjs";
 import pill from "../components/sections/atoms/13-pill.gjs";
+import confetti from "../components/sections/atoms/14-confetti.gjs";
 import breadCrumbs from "../components/sections/molecules/bread-crumbs.gjs";
 import categories from "../components/sections/molecules/categories.gjs";
 import charCounter from "../components/sections/molecules/char-counter.gjs";
@@ -77,6 +78,7 @@ const SECTIONS = [
   { component: topicLink, category: "atoms", id: "topic-link" },
   { component: shortcut, category: "atoms", id: "shortcut" },
   { component: pill, category: "atoms", id: "pill" },
+  { component: confetti, category: "atoms", id: "confetti" },
   { component: designVariables, category: "atoms", id: "design-variables" },
   {
     component: segmentedControl,
