@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Chart classic vs Glimmer component counts per half-year (or quarter), for core and for bundled plugins and themes.
 
-Above the charts, count the campaign PRs opened, as logged in PROGRESS.md: to core, to other repos in the
-`discourse` and `discourse-org` organizations, and to third-party repos.
+Below the charts, count the campaign PRs opened outside core, as logged in PROGRESS.md: to other repos in
+the `discourse` and `discourse-org` organizations, and to third-party repos.
 
 Reads origin/main through git (no checkout) and counts every component the app source defines: each
 component class or `.extend(...)`, each `<template>` outside a class body (`const X = <template>`,
@@ -19,8 +19,10 @@ Not counted: route templates, legacy connector objects (`setupComponent` hooks),
 the runtime machinery in INFRA.
 
 Usage: .skills/discourse-glimmer-conversion/scripts/component-history.py [--period half|quarter] [--years 4] [--out PATH] [--json PATH] [--recount] [--now PATH]
-Run from the core checkout. `git fetch origin main` first. `--now` counts a checkout's working tree
-(e.g. an unmerged batch) for the "Now" column; it must be a worktree of this repo.
+Run from the core checkout. `git fetch origin main` first. The "Now" column also counts local `0-glimmer-*`
+branches whose PR is still open or that have no PR, merged onto origin/main; a branch that conflicts is
+skipped, usually because it already landed. `--now` starts from a checkout's working tree (e.g. an unmerged
+batch) instead of origin/main; it must be a worktree of this repo.
 """
 
 import argparse
@@ -40,7 +42,8 @@ GROUPS = [("core", "Core"), ("bundled", "Bundled plugins and themes")]
 PERIODS = {"half": (6, "H"), "quarter": (3, "Q")}
 PROGRESS = os.path.join(os.path.dirname(__file__), "..", "PROGRESS.md")
 PR_ENTRY = re.compile(r"^- \[[^\]]*#\d+\]\(https://github\.com/([^/]+)/([^/]+)/pull/\d+\)", re.M)
-PR_GROUPS = [("core", "Core"), ("org", "Plugins, themes and tools outside core"), ("third", "Third-party repos")]
+PR_GROUPS = [("org", "Plugins, themes, and other"), ("third", "Third-party repos")]
+BRANCHES = "refs/heads/0-glimmer-*"
 # (classic, glimmer, skipped) for core and bundled at past snapshots, which never move. Keyed by sha so
 # other ranges still get counted; refresh with --recount after changing the classifier.
 KNOWN = {
@@ -85,11 +88,8 @@ def snapshots(years, period, now=None):
 def pr_counts():
     counts = dict.fromkeys((g for g, _ in PR_GROUPS), 0)
     for owner, repo in PR_ENTRY.findall(open(PROGRESS).read()):
-        if (owner, repo) == ("discourse", "discourse"):
-            group = "core"
-        else:
-            group = "org" if owner in ("discourse", "discourse-org") else "third"
-        counts[group] += 1
+        if (owner, repo) != ("discourse", "discourse"):
+            counts["org" if owner in ("discourse", "discourse-org") else "third"] += 1
     return counts
 
 
@@ -107,6 +107,39 @@ def snapshot_worktree(path):
     if run(["git", "cat-file", "-t", sha], ok=(0, 128)).strip() != "commit":
         raise SystemExit(f"--now {path} isn't a worktree of this repo")
     return sha, base
+
+
+def unmerged_branches():
+    """Local conversion branches whose PR is still open, or that have no PR."""
+    branches = run(["git", "for-each-ref", "--format=%(refname:short)", BRANCHES]).split()
+    states = {pr["headRefName"]: pr["state"] for pr in json.loads(run(
+        ["gh", "pr", "list", "--repo", "discourse/discourse", "--state", "all", "--label", "glimmer-conversion",
+         "--limit", "500", "--json", "headRefName,state"]))}
+    out = []
+    for b in branches:
+        if b not in states:
+            prs = json.loads(run(["gh", "pr", "list", "--repo", "discourse/discourse", "--state", "all",
+                                  "--head", b, "--json", "state"]))
+            states[b] = prs[0]["state"] if prs else None
+        if states[b] in (None, "OPEN"):
+            out.append(b)
+    return out
+
+
+def with_branches(base, branches):
+    """(commit of `base` with each branch merged in, the branches that added anything)."""
+    included = []
+    for b in branches:
+        # a clean merge prints only the tree; a conflict adds the conflicted paths and messages
+        tree, *conflicts = run(["git", "merge-tree", "--write-tree", base, b], ok=(0, 1)).strip().split("\n")
+        if conflicts:
+            print(f"skipped {b}: conflicts with {base[:10]}")
+            continue
+        if tree == run(["git", "rev-parse", f"{base}^{{tree}}"]).strip():
+            continue
+        base = run(["git", "commit-tree", tree, "-p", base, "-p", b], stdin=f"merge {b}\n").strip()
+        included.append(b)
+    return base, included
 
 
 def group_of(path):
@@ -293,14 +326,14 @@ def _bar(x, y, w, h, color, radius):
     )
 
 
-def table(rows, group):
+def table(rows, group, title):
     body = "".join(
         f"<tr><td>{html.escape(r['label'])}</td><td>{r['date']}</td><td>{r['counts'][group]['classic']}</td>"
         f"<td>{r['counts'][group]['glimmer']}</td><td>{r['counts'][group]['skipped']}</td></tr>"
         for r in rows
     )
     return (
-        "<details><summary>Table</summary><table><tr><th>Period</th><th>Commit date</th><th>Classic</th>"
+        f"<details><summary>{title} table</summary><table><tr><th>Period</th><th>Commit date</th><th>Classic</th>"
         f"<th>Glimmer</th><th>Not counted</th></tr>{body}</table></details>"
     )
 
@@ -310,22 +343,21 @@ def stats(prs):
         f'<div class="stat"><span>{title}</span><b>{prs[g]}</b></div>'
         for g, title in PR_GROUPS
     )
-    return f'<section class="chart"><h2>Campaign PRs opened</h2><div class="stats">{tiles}</div></section>'
+    return f'<section class="chart"><h2>Additional PRs</h2><div class="stats">{tiles}</div></section>'
 
 
 def render(rows, period, prs, note=""):
+    groups = [(g, t) for g, t in GROUPS if any(r["counts"][g]["classic"] + r["counts"][g]["glimmer"] for r in rows)]
     charts = "".join(
-        f'<section class="chart"><h2>{title}</h2>{svg_chart(rows, g)}{table(rows, g)}</section>'
-        for g, title in GROUPS
-        if any(r["counts"][g]["classic"] + r["counts"][g]["glimmer"] for r in rows)
+        f'<section class="chart"><h2>{title}</h2>{svg_chart(rows, g)}</section>' for g, title in groups
     )
+    tables = "".join(table(rows, g, title) for g, title in groups)
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>Classic vs Glimmer components</title>
 <style>{CSS}</style></head><body><div class="viz-root">
 <h1>Classic vs Glimmer components</h1>
 <p class="sub">Discourse {REF}, first-parent commit before each {"half-year" if period == "half" else "quarter"} start (UTC). Bundled counts grow as plugin and theme repos get merged into core.{note}</p>
-{stats(prs)}
 <div class="legend"><span style="--c:var(--series-2)">Classic</span><span style="--c:var(--series-1)">Glimmer</span></div>
-{charts}<div class="tip"></div></div><script>{JS}</script></body></html>"""
+{charts}{stats(prs)}<section class="tables">{tables}</section><div class="tip"></div></div><script>{JS}</script></body></html>"""
 
 
 def main():
@@ -344,6 +376,11 @@ def main():
         now, base = snapshot_worktree(path)
         note = f" Now is the working tree of {html.escape(os.path.basename(path))} on {base[:10]}."
         print(f"Now: {path} on {base[:10]} as {now[:10]}")
+    merged, included = with_branches(now or run(["git", "rev-parse", REF]).strip(), unmerged_branches())
+    if included:
+        now = merged
+        note += f" Now also includes the unmerged branches {', '.join(html.escape(b) for b in included)}."
+        print(f"Now includes {', '.join(included)}")
 
     rows = []
     for label, date, sha in snapshots(args.years, args.period, now):
